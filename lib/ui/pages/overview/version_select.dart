@@ -34,7 +34,6 @@ import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
-import 'package:copper_launcher/ui/vars.dart';
 import 'package:flutter/material.dart';
 import '../../feature/version_icon.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
@@ -581,7 +580,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
                 ),
               ),
               Text(
-                '${liked} 个收藏',
+                '$liked 个收藏',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.itemHint,
                 ),
@@ -906,51 +905,5 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   Widget build(BuildContext context) {
     // 页内导航栏并入页头：目录切换、新建 / 导入 / 扫描都在信息条里
     return MainPageLayout(page: _buildVersionViewPage());
-  }
-}
-
-/// 空页面入场动画：淡入 + 缩放浮现
-class _EmptyPageEntrance extends StatefulWidget {
-  final Widget child;
-
-  const _EmptyPageEntrance({required this.child});
-
-  @override
-  State<_EmptyPageEntrance> createState() => _EmptyPageEntranceState();
-}
-
-class _EmptyPageEntranceState extends State<_EmptyPageEntrance>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController controller;
-  late final Animation<double> fade;
-  late final Animation<double> scale;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = AnimationController(vsync: this, duration: animationDuration);
-    final curved = CurvedAnimation(
-      parent: controller,
-      curve: Curves.easeOutBack,
-    );
-    fade = curved;
-    scale = Tween<double>(begin: 0.6, end: 1.0).animate(curved);
-    Future.delayed(const Duration(milliseconds: 200)).whenComplete(() {
-      controller.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: fade,
-      child: ScaleTransition(scale: scale, child: widget.child),
-    );
   }
 }

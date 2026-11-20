@@ -13,7 +13,7 @@ class HomeDriftingGrid extends StatefulWidget {
   const HomeDriftingGrid({
     super.key,
     this.animate = true,
-    this.cycleDuration = const Duration(seconds: 26),
+    this.cycleDuration = const Duration(seconds: 78),
     this.staticPhase = 0.25,
   });
 
@@ -46,7 +46,9 @@ class HomeDriftingGrid extends StatefulWidget {
   /// 是否播放缓慢漂移；关闭或单帧渲染时定格在 [staticPhase]
   final bool animate;
 
-  /// 网格沿水平方向平移一格所需的周期
+  /// 网格走完一个完整循环的周期：水平推进 3 格、垂直推进 2 格
+  ///
+  /// 周期按 3 倍放大，水平速度与原观感一致（40px / 26s），垂直仅快约 2.6%
   final Duration cycleDuration;
 
   /// 静态定格时的相位（0~1）
@@ -256,16 +258,45 @@ class _DriftingGridPainter extends CustomPainter {
   final Color accentColor;
 
   static const double _cellSize = 40.0;
+
+  /// 一个循环内水平 / 垂直推进的格数；两者都取整格，相位 1→0 时位移正好绕回整格，
+  /// 网格线不会在接缝处跳位
+  static const int _horizontalCellsPerCycle = 3;
+  static const int _verticalCellsPerCycle = 2;
+
+  static const double _lineWidth = 1.0;
   static const double _dotRadius = 1.6;
-  static const double _verticalSpeedRatio = 0.65;
+  static const int _dotAlphaDark = 58;
+  static const int _dotAlphaLight = 42;
+
+  /// 微光最暗时占峰值 alpha 的比例；与 [_dotWaveAlphaSpan] 相加为 1
+  static const double _dotMinAlphaRatio = 0.35;
+  static const double _dotWaveAlphaSpan = 0.65;
+
+  /// 相邻交叉点的呼吸相位差，让微光彼此错开、不同时闪
+  static const double _dotWaveColumnPhase = 0.7;
+  static const double _dotWaveRowPhase = 0.5;
+
+  /// 微光选点哈希：取模后只留两个余数，约每 11 个交叉点亮 2 个
+  static const int _dotColumnStride = 37;
+  static const int _dotRowStride = 17;
+  static const int _dotSparsity = 11;
+
+  /// 径向遮罩：中心接近不透明，边缘几乎透明，让网格自然消隐
+  static const List<Color> _maskColors = [
+    Color(0xF0FFFFFF),
+    Color(0x98FFFFFF),
+    Color(0x18FFFFFF),
+  ];
+  static const List<double> _maskStops = [0.0, 0.58, 1.0];
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
     final progress = phase.value % 1.0;
-    final dx = progress * _cellSize;
-    final dy = ((progress * _verticalSpeedRatio) % 1.0) * _cellSize;
+    final dx = progress * _cellSize * _horizontalCellsPerCycle;
+    final dy = progress * _cellSize * _verticalCellsPerCycle;
     final rect = Offset.zero & size;
 
     // 经由离屏层叠径向 dstIn 遮罩，使边缘自然消隐而非生硬裁切
@@ -273,17 +304,18 @@ class _DriftingGridPainter extends CustomPainter {
 
     final linePaint = Paint()
       ..color = lineColor
-      ..strokeWidth = 1.0;
+      ..strokeWidth = _lineWidth;
 
+    // 起点按本周期最大推进格数预留，保证推进到周期末尾时左侧仍有线
     for (
-      double x = -_cellSize + dx;
+      double x = dx - _cellSize * (_horizontalCellsPerCycle + 1);
       x <= size.width + _cellSize;
       x += _cellSize
     ) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), linePaint);
     }
     for (
-      double y = -_cellSize + dy;
+      double y = dy - _cellSize * (_verticalCellsPerCycle + 1);
       y <= size.height + _cellSize;
       y += _cellSize
     ) {
@@ -294,17 +326,24 @@ class _DriftingGridPainter extends CustomPainter {
     final dotPaint = Paint();
     final columns = (size.width / _cellSize).ceil() + 2;
     final rows = (size.height / _cellSize).ceil() + 2;
-    final maxAlpha = dark ? 58 : 42;
-    for (var col = -1; col <= columns; col++) {
-      for (var row = -1; row <= rows; row++) {
-        final hash = (col * 37 + row * 17) % 11;
+    final maxAlpha = dark ? _dotAlphaDark : _dotAlphaLight;
+    for (var col = -(_horizontalCellsPerCycle + 1); col <= columns; col++) {
+      for (var row = -(_verticalCellsPerCycle + 1); row <= rows; row++) {
+        final hash =
+            (col * _dotColumnStride + row * _dotRowStride) % _dotSparsity;
         if (hash != 0 && hash != 4) continue;
         final x = col * _cellSize + dx;
         final y = row * _cellSize + dy;
         final wave =
             0.5 +
-            0.5 * math.sin((progress * 2 * math.pi) + col * 0.7 + row * 0.5);
-        final alpha = (maxAlpha * (0.35 + 0.65 * wave)).round();
+            0.5 *
+                math.sin(
+                  (progress * 2 * math.pi) +
+                      col * _dotWaveColumnPhase +
+                      row * _dotWaveRowPhase,
+                );
+        final alpha =
+            (maxAlpha * (_dotMinAlphaRatio + _dotWaveAlphaSpan * wave)).round();
         dotPaint.color = accentColor.withAlpha(alpha);
         canvas.drawCircle(Offset(x, y), _dotRadius, dotPaint);
       }
@@ -315,8 +354,8 @@ class _DriftingGridPainter extends CustomPainter {
       ..shader = const RadialGradient(
         center: Alignment(0.15, -0.05),
         radius: 0.92,
-        colors: [Color(0xF0FFFFFF), Color(0x98FFFFFF), Color(0x18FFFFFF)],
-        stops: [0.0, 0.58, 1.0],
+        colors: _maskColors,
+        stops: _maskStops,
       ).createShader(rect);
     canvas.drawRect(rect, maskPaint);
 
