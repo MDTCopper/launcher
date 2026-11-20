@@ -77,7 +77,19 @@ class _HomeDriftingGridState extends State<HomeDriftingGrid>
 
   static const _resizeResumeDelay = Duration(milliseconds: 500);
   static const _boostDurationMs = 460;
-  static const _boostPhaseDelta = 0.65;
+
+  /// 与 [_DriftingGridPainter] 共用的网格几何，只为反算脉冲位移而就近重新声明；
+  /// 改 painter 的格距或单周期格数时这两处必须同步（painter 仍保持自己的私有常量）
+  static const double _cellSize = 40.0;
+  static const int _horizontalCellsPerCycle = 3;
+
+  /// 一次切页脉冲推进的水平像素位移，沿用原「0.65 格 × 40px」的观感
+  static const double _boostTravelPx = 26.0;
+
+  /// 由像素位移反算相位增量：一个完整周期水平推进
+  /// [_cellSize] × [_horizontalCellsPerCycle] 像素，脉冲只吃掉其中 26px
+  static const double _boostPhaseDelta =
+      _boostTravelPx / (_cellSize * _horizontalCellsPerCycle);
 
   @override
   void initState() {
@@ -274,12 +286,21 @@ class _DriftingGridPainter extends CustomPainter {
   static const double _dotWaveAlphaSpan = 0.65;
 
   /// 相邻交叉点的呼吸相位差，让微光彼此错开、不同时闪
-  static const double _dotWaveColumnPhase = 0.7;
-  static const double _dotWaveRowPhase = 0.5;
+  ///
+  /// 位移周期是 (3, 2) 格，接缝处 (col, row) 与 (col+3, row+2) 落在同一个屏幕位置，
+  /// 所以相位必须满足 3·列相位 + 2·行相位 ≡ 0 (mod 2π)，否则接缝处微光亮度会整批跳变；
+  /// 列相位取 2π/9 ≈ 40°，与原版 0.7 rad 同一量级（相邻微光缓变明暗的手感来源），
+  /// 行相位 2π/3 由该约束反解，3×(2π/9) + 2×(2π/3) = 2π
+  static const double _dotWaveColumnPhase = 2 * math.pi / 9;
+  static const double _dotWaveRowPhase = 2 * math.pi / 3;
 
   /// 微光选点哈希：取模后只留两个余数，约每 11 个交叉点亮 2 个
-  static const int _dotColumnStride = 37;
-  static const int _dotRowStride = 17;
+  ///
+  /// 同样要沿位移周期不变，需 3·列系数 + 2·行系数 ≡ 0 (mod [_dotSparsity])，
+  /// 否则接缝处点阵会整批换位；(7, 6) 满足 3×7 + 2×6 = 33 ≡ 0，
+  /// 且最近邻间距中位 40px 与原版 (37, 17) 点阵一致
+  static const int _dotColumnStride = 7;
+  static const int _dotRowStride = 6;
   static const int _dotSparsity = 11;
 
   /// 径向遮罩：中心接近不透明，边缘几乎透明，让网格自然消隐
