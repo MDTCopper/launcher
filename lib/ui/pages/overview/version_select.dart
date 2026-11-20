@@ -7,6 +7,7 @@ import 'package:copper_launcher/domain/steam_library.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
 import 'package:copper_launcher/domain/version_variant.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/ui/components/animation/appear_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
@@ -727,19 +728,12 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     return CuListTile(
       borderRadius: BorderRadius.zero,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 36,
-          height: 36,
-          child: VersionIcon(
-            version: version,
-            height: 36,
-            width: 36,
-            fallbackScale: 1.0,
-            fit: BoxFit.cover,
-          ),
-        ),
+      leading: VersionIcon(
+        version: version,
+        height: 36,
+        fallbackScale: 1.0,
+        fit: BoxFit.cover,
+        borderRadius: AppRadius.itemShape,
       ),
       title: Text(
         version.tag,

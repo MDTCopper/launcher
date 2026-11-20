@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:copper_launcher/core/app_config.dart';
-import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// 全局常驻的「若隐若现」漂移网格背景层
@@ -157,14 +157,15 @@ class _HomeDriftingGridState extends State<HomeDriftingGrid>
 
   @override
   Widget build(BuildContext context) {
-    final skin = cuSkinOf(context);
+    final colors = AppColors.of(context);
     return IgnorePointer(
       child: RepaintBoundary(
         child: CustomPaint(
           painter: _DriftingGridPainter(
             phase: _phase,
-            dark: skin.dark,
-            accent: skin.accent,
+            dark: colors.isDark,
+            lineColor: colors.gridLine,
+            accentColor: colors.interactive,
           ),
           size: Size.infinite,
         ),
@@ -177,14 +178,18 @@ class _DriftingGridPainter extends CustomPainter {
   _DriftingGridPainter({
     required this.phase,
     required this.dark,
-    required this.accent,
+    required this.lineColor,
+    required this.accentColor,
   }) : super(repaint: phase);
 
   final ValueNotifier<double> phase;
   final bool dark;
-  final Color accent;
+  final Color lineColor;
+  final Color accentColor;
 
   static const double _cellSize = 40.0;
+  static const double _dotRadius = 1.6;
+  static const double _verticalSpeedRatio = 0.65;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -192,16 +197,14 @@ class _DriftingGridPainter extends CustomPainter {
 
     final progress = phase.value % 1.0;
     final dx = progress * _cellSize;
-    final dy = ((progress * 0.65) % 1.0) * _cellSize;
+    final dy = ((progress * _verticalSpeedRatio) % 1.0) * _cellSize;
     final rect = Offset.zero & size;
 
     // 经由离屏层叠径向 dstIn 遮罩，使边缘自然消隐而非生硬裁切
     canvas.saveLayer(rect, Paint());
 
     final linePaint = Paint()
-      ..color = dark
-          ? Colors.white.withAlpha(18)
-          : const Color(0xFF4A3423).withAlpha(15)
+      ..color = lineColor
       ..strokeWidth = 1.0;
 
     for (
@@ -223,6 +226,7 @@ class _DriftingGridPainter extends CustomPainter {
     final dotPaint = Paint();
     final columns = (size.width / _cellSize).ceil() + 2;
     final rows = (size.height / _cellSize).ceil() + 2;
+    final maxAlpha = dark ? 58 : 42;
     for (var col = -1; col <= columns; col++) {
       for (var row = -1; row <= rows; row++) {
         final hash = (col * 37 + row * 17) % 11;
@@ -232,9 +236,9 @@ class _DriftingGridPainter extends CustomPainter {
         final wave =
             0.5 +
             0.5 * math.sin((progress * 2 * math.pi) + col * 0.7 + row * 0.5);
-        final alpha = ((dark ? 58 : 42) * (0.35 + 0.65 * wave)).round();
-        dotPaint.color = accent.withAlpha(alpha);
-        canvas.drawCircle(Offset(x, y), 1.6, dotPaint);
+        final alpha = (maxAlpha * (0.35 + 0.65 * wave)).round();
+        dotPaint.color = accentColor.withAlpha(alpha);
+        canvas.drawCircle(Offset(x, y), _dotRadius, dotPaint);
       }
     }
 
@@ -254,6 +258,7 @@ class _DriftingGridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DriftingGridPainter oldDelegate) =>
       oldDelegate.dark != dark ||
-      oldDelegate.accent != accent ||
+      oldDelegate.lineColor != lineColor ||
+      oldDelegate.accentColor != accentColor ||
       oldDelegate.phase != phase;
 }

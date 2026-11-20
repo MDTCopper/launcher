@@ -102,3 +102,15 @@ abstract final class AppControlHeight {
   /// 48 列表项与触控目标的下限
   static const double item = 48;
 }
+
+/// 磨砂玻璃高斯模糊半径刻度
+abstract final class AppBlur {
+  /// 12 极轻磨砂（角落小工具栏等）
+  static const double subtle = 12;
+
+  /// 16 卡片级磨砂（看板卡）
+  static const double panel = 16;
+
+  /// 20 浮层级磨砂（底部启动区）
+  static const double dock = 20;
+}

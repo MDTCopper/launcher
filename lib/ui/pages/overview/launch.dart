@@ -4,14 +4,14 @@ import 'package:copper_launcher/domain/game_instance.dart';
 import 'package:copper_launcher/ui/components/animation/appear_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
-import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/pages/overview/home_board.dart';
 import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
 import 'package:copper_launcher/ui/pages/overview/home_launch_dock.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// 主页：漂移网格画布 + 模数栅格看板 + 可切换样式的底部启动区
@@ -25,6 +25,12 @@ class LaunchPage extends StatefulWidget {
 class _LaunchPageState extends State<LaunchPage> {
   static const _dockStyleSettingKey = 'home_dock_style';
   static const _boardCardsSettingKey = 'home_board_cards';
+
+  /// 为右上角悬浮工具栏预留的右侧空白，防止看板卡片与之重合
+  static const _boardRightReserve = 200.0;
+
+  /// 为底部启动区预留的底部空间
+  static const _boardBottomReserve = 88.0;
 
   late HomeDockStyle _dockStyle;
   late List<HomeBoardCardId> _enabledBoardCards;
@@ -208,7 +214,7 @@ class _LaunchPageState extends State<LaunchPage> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      padding: const EdgeInsets.all(AppSpacing.section),
       child: ValueListenableBuilder<Mindustry?>(
         valueListenable: config.versionOptions.selectedVersionNotifier,
         builder: (context, selectedVersion, _) {
@@ -217,8 +223,8 @@ class _LaunchPageState extends State<LaunchPage> {
               Positioned(
                 left: 0,
                 top: 0,
-                right: 196,
-                bottom: 84,
+                right: _boardRightReserve,
+                bottom: _boardBottomReserve,
                 child: Align(
                   alignment: Alignment.topLeft,
                   child: CuSingleChildScrollView(
@@ -242,8 +248,7 @@ class _LaunchPageState extends State<LaunchPage> {
                   slot: 1,
                   offset: const Offset(0, -0.10),
                   exitOffset: const Offset(0, -0.14),
-                  duration: const Duration(milliseconds: 200),
-                  child: _buildCornerToolbar(cuSkinOf(context)),
+                  child: _buildCornerToolbar(context),
                 ),
               ),
               Positioned(
@@ -255,7 +260,6 @@ class _LaunchPageState extends State<LaunchPage> {
                   offset: const Offset(0, 0.16),
                   exitOffset: const Offset(0, 0.20),
                   scale: 0.98,
-                  duration: const Duration(milliseconds: 220),
                   child: HomeLaunchDock(
                     style: _dockStyle,
                     selectedVersion: selectedVersion,
@@ -274,36 +278,37 @@ class _LaunchPageState extends State<LaunchPage> {
     );
   }
 
-  Widget _buildCornerToolbar(TemplateSkin skin) {
+  Widget _buildCornerToolbar(BuildContext context) {
+    final colors = AppColors.of(context);
     return CuFrostedPanel(
-      radius: 8,
-      blur: 14,
-      opacity: skin.dark ? 0.60 : 0.72,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.itemShape,
+      blur: AppBlur.subtle,
+      padding: const EdgeInsets.all(AppSpacing.tight),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              skin,
+              context,
               icon: Icons.dashboard_customize_outlined,
               label: '看板',
               onTap: () => _showBoardMenu(buttonContext),
             ),
           ),
-          _buildToolbarDivider(skin),
+          _buildToolbarDivider(colors),
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              skin,
+              context,
               icon: Icons.view_carousel_outlined,
               label: '布局',
               onTap: () => _showDockStyleMenu(buttonContext),
             ),
           ),
-          _buildToolbarDivider(skin),
+          _buildToolbarDivider(colors),
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              skin,
+              context,
               icon: Icons.wallpaper_outlined,
               label: '背景',
               onTap: () => _showBackgroundMenu(buttonContext),
@@ -314,37 +319,38 @@ class _LaunchPageState extends State<LaunchPage> {
     );
   }
 
-  Widget _buildToolbarDivider(TemplateSkin skin) {
+  Widget _buildToolbarDivider(AppColors colors) {
     return Container(
-      width: 1,
-      height: 12,
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      color: skin.border.withAlpha(150),
+      width: AppBorderWidth.hairline,
+      height: AppSpacing.group,
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.inline),
+      color: colors.border,
     );
   }
 
   Widget _buildToolChip(
-    TemplateSkin skin, {
+    BuildContext context, {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
   }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return CuPressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(5),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      borderRadius: AppRadius.controlShape,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.related,
+        vertical: AppSpacing.tight,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 4,
+        spacing: AppSpacing.tight,
         children: [
-          Icon(icon, size: 13, color: skin.textSecondary),
+          Icon(icon, size: AppIconSize.inline, color: colors.itemSecondary),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: skin.textSecondary,
-            ),
+            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
           ),
         ],
       ),

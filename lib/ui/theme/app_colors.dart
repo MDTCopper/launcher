@@ -84,16 +84,23 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.itemSecondary,
     required this.itemOnInteractive,
     required this.itemHint,
+    Color? accentText,
+    Color? onAccentTint,
     required this.interactiveLow,
     required this.interactive,
     required this.interactiveHigh,
     required this.splash,
+    Color? selectedBackground,
     required this.border,
     required this.borderFocus,
     required this.contentBorder,
     required this.contentBorderHover,
     required this.contentBorderFocus,
     required this.contentBackgroundFocus,
+    Color? frostedBackground,
+    Color? frostedSubtleBackground,
+    Color? frostedBorder,
+    Color? gridLine,
     required this.scrollbarThumb,
     required this.scrollbarThumbHover,
     required this.scrollbarThumbPressed,
@@ -109,7 +116,32 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.lowBackgroundOnCard,
     required this.highBackgroundOnCard,
     this.isDark = false,
-  });
+  }) : _accentText = accentText,
+       _onAccentTint = onAccentTint,
+       _selectedBackground = selectedBackground,
+       _frostedBackground = frostedBackground,
+       _frostedSubtleBackground = frostedSubtleBackground,
+       _frostedBorder = frostedBorder,
+       _gridLine = gridLine;
+
+  final Color? _accentText;
+  final Color? _onAccentTint;
+  final Color? _selectedBackground;
+  final Color? _frostedBackground;
+  final Color? _frostedSubtleBackground;
+  final Color? _frostedBorder;
+  final Color? _gridLine;
+
+  Color get accentText => _accentText ?? interactive;
+  Color get onAccentTint => _onAccentTint ?? itemPrimary;
+  Color get selectedBackground => _selectedBackground ?? indicatorBackground;
+  Color get frostedBackground =>
+      _frostedBackground ?? cardBackground.withAlpha(isDark ? 199 : 214);
+  Color get frostedSubtleBackground =>
+      _frostedSubtleBackground ?? cardBackground.withAlpha(isDark ? 158 : 189);
+  Color get frostedBorder => _frostedBorder ?? border;
+  Color get gridLine =>
+      _gridLine ?? (isDark ? itemPrimary : itemSecondary).withAlpha(18);
 
   /// 种子色板：只给一个主题色，整套 token 由 HCT 解出来
   ///
@@ -144,11 +176,16 @@ class AppColors extends ThemeExtension<AppColors> {
       itemSecondary: Color(tones.textSecondary),
       itemOnInteractive: Color(tones.onAccent),
       itemHint: Color(tones.textTertiary),
+      accentText: Color(tones.accentText),
+      onAccentTint: Color(tones.onAccentTint),
 
       interactiveLow: Color(accentRamp.at(shift(dark ? -7 : 7))),
       interactive: accent,
       interactiveHigh: Color(accentRamp.at(shift(dark ? 7 : -7))),
       splash: dark ? const Color(0x1FFFFFFF) : const Color(0x1A000000),
+      selectedBackground: accent.withAlpha(
+        ((dark ? 0.23 : 0.26) * 255).round(),
+      ),
 
       border: Color(tones.border),
       borderFocus: Color(tones.accentText),
@@ -157,6 +194,17 @@ class AppColors extends ThemeExtension<AppColors> {
       contentBorderHover: Color(tones.textTertiary),
       contentBorderFocus: Color(tones.accentText),
       contentBackgroundFocus: Color(tones.accentTint),
+
+      frostedBackground: Color(
+        tones.surface,
+      ).withAlpha(((dark ? 0.78 : 0.84) * 255).round()),
+      frostedSubtleBackground: Color(
+        tones.surface,
+      ).withAlpha(((dark ? 0.62 : 0.74) * 255).round()),
+      frostedBorder: dark
+          ? Color(neutralRamp.at(30)).withAlpha(110)
+          : Color(tones.border).withAlpha(210),
+      gridLine: Color(neutralRamp.at(dark ? 95 : 22)).withAlpha(dark ? 18 : 15),
 
       scrollbarThumb: Color(tones.borderStrong),
       scrollbarThumbHover: Color(tones.textTertiary),
@@ -659,16 +707,23 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? itemSecondary,
     Color? itemOnInteractive,
     Color? itemHint,
+    Color? accentText,
+    Color? onAccentTint,
     Color? interactiveLow,
     Color? interactive,
     Color? interactiveHigh,
     Color? splash,
+    Color? selectedBackground,
     Color? border,
     Color? borderFocus,
     Color? inputBorder,
     Color? inputBorderHover,
     Color? inputBorderFocus,
     Color? inputBackgroundFocus,
+    Color? frostedBackground,
+    Color? frostedSubtleBackground,
+    Color? frostedBorder,
+    Color? gridLine,
     Color? scrollbarThumb,
     Color? scrollbarThumbHover,
     Color? scrollbarThumbPressed,
@@ -693,16 +748,24 @@ class AppColors extends ThemeExtension<AppColors> {
       itemSecondary: itemSecondary ?? this.itemSecondary,
       itemOnInteractive: itemOnInteractive ?? this.itemOnInteractive,
       itemHint: itemHint ?? this.itemHint,
+      accentText: accentText ?? this.accentText,
+      onAccentTint: onAccentTint ?? this.onAccentTint,
       interactiveLow: interactiveLow ?? this.interactiveLow,
       interactive: interactive ?? this.interactive,
       interactiveHigh: interactiveHigh ?? this.interactiveHigh,
       splash: splash ?? this.splash,
+      selectedBackground: selectedBackground ?? this.selectedBackground,
       border: border ?? this.border,
       borderFocus: borderFocus ?? this.borderFocus,
       contentBorder: inputBorder ?? contentBorder,
       contentBorderHover: inputBorderHover ?? contentBorderHover,
       contentBorderFocus: inputBorderFocus ?? contentBorderFocus,
       contentBackgroundFocus: inputBackgroundFocus ?? contentBackgroundFocus,
+      frostedBackground: frostedBackground ?? this.frostedBackground,
+      frostedSubtleBackground:
+          frostedSubtleBackground ?? this.frostedSubtleBackground,
+      frostedBorder: frostedBorder ?? this.frostedBorder,
+      gridLine: gridLine ?? this.gridLine,
       scrollbarThumb: scrollbarThumb ?? this.scrollbarThumb,
       scrollbarThumbHover: scrollbarThumbHover ?? this.scrollbarThumbHover,
       scrollbarThumbPressed:
@@ -718,6 +781,7 @@ class AppColors extends ThemeExtension<AppColors> {
       shadow: shadow ?? this.shadow,
       lowBackgroundOnCard: lowBackgroundOnCard ?? this.lowBackgroundOnCard,
       highBackgroundOnCard: highBackgroundOnCard ?? this.highBackgroundOnCard,
+      isDark: isDark,
     );
   }
 
@@ -741,10 +805,17 @@ class AppColors extends ThemeExtension<AppColors> {
         t,
       )!,
       itemHint: Color.lerp(itemHint, other.itemHint, t)!,
+      accentText: Color.lerp(accentText, other.accentText, t)!,
+      onAccentTint: Color.lerp(onAccentTint, other.onAccentTint, t)!,
       interactiveLow: Color.lerp(interactiveLow, other.interactiveLow, t)!,
       interactive: Color.lerp(interactive, other.interactive, t)!,
       interactiveHigh: Color.lerp(interactiveHigh, other.interactiveHigh, t)!,
       splash: Color.lerp(splash, other.splash, t)!,
+      selectedBackground: Color.lerp(
+        selectedBackground,
+        other.selectedBackground,
+        t,
+      )!,
       border: Color.lerp(border, other.border, t)!,
       borderFocus: Color.lerp(borderFocus, other.borderFocus, t)!,
       contentBorder: Color.lerp(contentBorder, other.contentBorder, t)!,
@@ -763,6 +834,18 @@ class AppColors extends ThemeExtension<AppColors> {
         other.contentBackgroundFocus,
         t,
       )!,
+      frostedBackground: Color.lerp(
+        frostedBackground,
+        other.frostedBackground,
+        t,
+      )!,
+      frostedSubtleBackground: Color.lerp(
+        frostedSubtleBackground,
+        other.frostedSubtleBackground,
+        t,
+      )!,
+      frostedBorder: Color.lerp(frostedBorder, other.frostedBorder, t)!,
+      gridLine: Color.lerp(gridLine, other.gridLine, t)!,
       scrollbarThumb: Color.lerp(scrollbarThumb, other.scrollbarThumb, t)!,
       scrollbarThumbHover: Color.lerp(
         scrollbarThumbHover,
@@ -801,6 +884,7 @@ class AppColors extends ThemeExtension<AppColors> {
         other.highBackgroundOnCard,
         t,
       )!,
+      isDark: t < 0.5 ? isDark : other.isDark,
     );
   }
 }

@@ -3,8 +3,8 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/animation/appear_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
-import 'package:copper_launcher/ui/components/core/cu_skin.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// 主页看板卡片类型（后续新卡片直接在这里追加，再于 [HomeBoard] 注册模板构建）
@@ -59,11 +59,15 @@ class HomeBoardCardTemplate extends StatelessWidget {
   final Color? leadingDotColor;
   final VoidCallback? onTap;
 
+  static const double _statusDotSize = AppSpacing.related;
+
   @override
   Widget build(BuildContext context) {
-    final skin = cuSkinOf(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
     final content = Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.group),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -71,44 +75,42 @@ class HomeBoardCardTemplate extends StatelessWidget {
             children: [
               if (leadingDotColor != null) ...[
                 Container(
-                  width: 6,
-                  height: 6,
+                  width: _statusDotSize,
+                  height: _statusDotSize,
                   decoration: BoxDecoration(
                     color: leadingDotColor,
                     shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.related),
               ] else ...[
-                Icon(icon, size: 13, color: skin.accentText),
-                const SizedBox(width: 5),
+                Icon(icon, size: AppIconSize.inline, color: colors.accentText),
+                const SizedBox(width: AppSpacing.tight),
               ],
               Expanded(
                 child: Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: skin.textSecondary,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: colors.itemSecondary,
                   ),
                 ),
               ),
               ?trailing,
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.related),
           Expanded(
             child: Align(alignment: Alignment.centerLeft, child: body),
           ),
           if (footer != null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.tight),
             Text(
               footer!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10.5, color: skin.textTertiary),
+              style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
             ),
           ],
         ],
@@ -119,14 +121,13 @@ class HomeBoardCardTemplate extends StatelessWidget {
         ? content
         : CuPressable(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: AppRadius.panelShape,
             child: content,
           );
 
     return CuFrostedPanel(
-      radius: 11,
-      blur: 16,
-      opacity: skin.dark ? 0.62 : 0.74,
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
       child: interactiveChild,
     );
   }
@@ -151,9 +152,9 @@ class HomeBoard extends StatelessWidget {
   final ValueChanged<Mindustry> onSelectVersion;
   final VoidCallback onOpenVersionSelect;
 
-  static const double _cardHeight = 100.0;
-  static const double _gap = 10.0;
-  static const double _singleWidth = 176.0;
+  static const double _cardHeight = 104.0;
+  static const double _gap = AppSpacing.related + AppSpacing.inline;
+  static const double _singleWidth = 180.0;
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +191,6 @@ class HomeBoard extends StatelessWidget {
                         offset: const Offset(0, 0.08),
                         exitOffset: const Offset(0, -0.09),
                         scale: 0.965,
-                        duration: const Duration(milliseconds: 220),
                         child: _buildCard(context, cardId),
                       ),
                     ),
@@ -210,9 +210,8 @@ class HomeBoard extends StatelessWidget {
   }
 
   double _unitWidthFor(double maxWidth, int columns) {
-    final ideal = _singleWidth;
     final availablePerCol = (maxWidth - _gap * (columns - 1)) / columns;
-    return availablePerCol < ideal ? availablePerCol : ideal;
+    return availablePerCol < _singleWidth ? availablePerCol : _singleWidth;
   }
 
   HomeBoardCardSpan _spanOf(HomeBoardCardId id) => switch (id) {
@@ -261,7 +260,8 @@ class HomeBoard extends StatelessWidget {
   }
 
   Widget _buildRecentPlayCard(BuildContext context) {
-    final skin = cuSkinOf(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final versions = config.versionOptions.versionFolds
         .expand((fold) => fold.versions)
         .toList();
@@ -280,7 +280,7 @@ class HomeBoard extends StatelessWidget {
       title: '最近游玩',
       trailing: Text(
         '累计',
-        style: TextStyle(fontSize: 10, color: skin.textTertiary),
+        style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
       ),
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -288,17 +288,16 @@ class HomeBoard extends StatelessWidget {
         children: [
           Text(
             valueText,
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w700,
-              color: skin.textPrimary,
-              height: 1.05,
+            style: textTheme.headlineLarge?.copyWith(
+              color: colors.itemPrimary,
+              height: 1.0,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.tight),
           Text(
             unitText,
-            style: TextStyle(fontSize: 11, color: skin.textSecondary),
+            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
           ),
         ],
       ),
@@ -307,28 +306,26 @@ class HomeBoard extends StatelessWidget {
   }
 
   Widget _buildOnlineStatusCard(BuildContext context) {
-    final skin = cuSkinOf(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.onlineStatus.icon,
       title: '联机状态',
-      leadingDotColor: skin.textTertiary,
-      trailing: _templateChip(skin, '模板'),
+      leadingDotColor: colors.itemHint,
+      trailing: _buildTemplateChip(context, '模板'),
       body: Text(
         '待接入联机状态',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: skin.textPrimary,
-        ),
+        style: textTheme.titleMedium?.copyWith(color: colors.itemPrimary),
       ),
       footer: '后续展示好友在线与联机房间',
     );
   }
 
   Widget _buildQuickSwitchCard(BuildContext context) {
-    final skin = cuSkinOf(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final current = selectedVersion;
     final candidates = <Mindustry>[
       ?current,
@@ -340,17 +337,17 @@ class HomeBoard extends StatelessWidget {
       title: '快捷切换',
       trailing: Text(
         '${candidates.length} 个版本',
-        style: TextStyle(fontSize: 10, color: skin.textTertiary),
+        style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
       ),
       body: candidates.isEmpty
-          ? _buildEmptyQuickSwitchRow(skin)
+          ? _buildEmptyQuickSwitchRow(context)
           : Row(
-              spacing: 6,
+              spacing: AppSpacing.related,
               children: [
                 for (final version in candidates)
                   Expanded(
                     child: _buildQuickVersionItem(
-                      skin,
+                      context,
                       version: version,
                       active: version.id == current?.id,
                     ),
@@ -360,19 +357,28 @@ class HomeBoard extends StatelessWidget {
     );
   }
 
-  Widget _buildEmptyQuickSwitchRow(TemplateSkin skin) {
+  Widget _buildEmptyQuickSwitchRow(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return CuPressable(
       onTap: onOpenVersionSelect,
-      borderRadius: BorderRadius.circular(7),
-      backgroundColor: skin.sunken.withAlpha(skin.dark ? 110 : 140),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      borderRadius: AppRadius.itemShape,
+      backgroundColor: colors.lowBackgroundOnCard,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.group,
+        vertical: AppSpacing.related,
+      ),
       child: Row(
         children: [
-          Icon(Icons.add_rounded, size: 14, color: skin.accentText),
-          const SizedBox(width: 6),
+          Icon(
+            Icons.add_rounded,
+            size: AppIconSize.inline,
+            color: colors.accentText,
+          ),
+          const SizedBox(width: AppSpacing.related),
           Text(
             '选择或下载一个游戏版本',
-            style: TextStyle(fontSize: 11.5, color: skin.textSecondary),
+            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
           ),
         ],
       ),
@@ -380,10 +386,12 @@ class HomeBoard extends StatelessWidget {
   }
 
   Widget _buildQuickVersionItem(
-    TemplateSkin skin, {
+    BuildContext context, {
     required Mindustry version,
     required bool active,
   }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final meta = active
         ? '当前'
         : version.lastLaunchTime == null
@@ -392,36 +400,35 @@ class HomeBoard extends StatelessWidget {
 
     return CuPressable(
       onTap: active ? null : () => onSelectVersion(version),
-      borderRadius: BorderRadius.circular(7),
+      borderRadius: AppRadius.itemShape,
       backgroundColor: active
-          ? skin.accentTint
-          : skin.sunken.withAlpha(skin.dark ? 115 : 145),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          ? colors.indicatorBackground
+          : colors.lowBackgroundOnCard,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.related,
+        vertical: AppSpacing.tight,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
-        spacing: 2,
+        spacing: AppSpacing.inline,
         children: [
           Text(
             version.tag,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.25,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              color: active ? skin.onAccentTint : skin.textPrimary,
-            ),
+            style: (active ? textTheme.titleSmall : textTheme.bodySmall)
+                ?.copyWith(
+                  color: active ? colors.onAccentTint : colors.itemPrimary,
+                ),
           ),
           Text(
             meta,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 10,
-              height: 1.25,
-              color: active ? skin.onAccentTint : skin.textTertiary,
+            style: textTheme.labelSmall?.copyWith(
+              color: active ? colors.onAccentTint : colors.itemHint,
             ),
           ),
         ],
@@ -430,7 +437,8 @@ class HomeBoard extends StatelessWidget {
   }
 
   Widget _buildInstanceDigestCard(BuildContext context) {
-    final skin = cuSkinOf(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final version = selectedVersion;
     final modeLabel = version == null
         ? '未选择版本'
@@ -443,51 +451,49 @@ class HomeBoard extends StatelessWidget {
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.instanceDigest.icon,
       title: '实例概览',
-      trailing: _templateChip(skin, '模板'),
+      trailing: _buildTemplateChip(context, '模板'),
       body: Text(
         version == null ? '--' : version.release,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          color: skin.textPrimary,
-        ),
+        style: textTheme.headlineMedium?.copyWith(color: colors.itemPrimary),
       ),
       footer: modeLabel,
     );
   }
 
   Widget _buildCloudSyncCard(BuildContext context) {
-    final skin = cuSkinOf(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.cloudSync.icon,
       title: '云存档',
-      trailing: _templateChip(skin, '模板'),
+      trailing: _buildTemplateChip(context, '模板'),
       body: Text(
         '待接入云同步',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: skin.textPrimary,
-        ),
+        style: textTheme.titleMedium?.copyWith(color: colors.itemPrimary),
       ),
       footer: '后续展示最近同步与备份状态',
     );
   }
 
-  Widget _templateChip(TemplateSkin skin, String label) {
+  Widget _buildTemplateChip(BuildContext context, String label) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.tight,
+        vertical: AppSpacing.inline,
+      ),
       decoration: BoxDecoration(
-        color: skin.sunken.withAlpha(skin.dark ? 150 : 185),
-        borderRadius: BorderRadius.circular(4),
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.controlShape,
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 9.5, color: skin.textTertiary),
+        style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
       ),
     );
   }

@@ -4,11 +4,11 @@ import 'dart:ui' show lerpDouble;
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
-import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/material.dart';
 
@@ -124,10 +124,13 @@ class HomeLaunchDock extends StatefulWidget {
 class _HomeLaunchDockState extends State<HomeLaunchDock>
     with SingleTickerProviderStateMixin {
   static const _poseDuration = Duration(milliseconds: 360);
+  static const _tileResizeDuration = Duration(milliseconds: 240);
+  static const _versionSwitchDuration = Duration(milliseconds: 220);
+
   static const _stageHeight = 72.0;
-  static const _shellPadding = 7.0;
-  static const _dockedButtonGap = 8.0;
-  static const _splitMinGap = 12.0;
+  static const _shellPadding = AppSpacing.related;
+  static const _dockedButtonGap = AppSpacing.related;
+  static const _splitMinGap = AppSpacing.group;
 
   /// 浮岛总宽上限，避免超宽屏下拉得过散
   static const _islandMaxWidth = 560.0;
@@ -139,14 +142,18 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   static const _compactMaxTileWidth = 252.0;
 
   /// 启动按钮合体态 ↔ 独立态尺寸（随 splitT 连续插值，杜绝高度瞬变）
-  static const _dockedLaunchHeight = 42.0;
-  static const _splitLaunchHeight = 48.0;
-  static const _dockedLaunchPaddingH = 18.0;
-  static const _splitLaunchPaddingH = 22.0;
+  static const _dockedLaunchHeight = AppControlHeight.standard;
+  static const _splitLaunchHeight = AppControlHeight.item;
+  static const _dockedLaunchPaddingH = AppSpacing.section;
+  static const _splitLaunchPaddingH = AppSpacing.block;
 
+  static const _versionIconSize = 40.0;
+  static const _settingButtonSize = AppControlHeight.standard;
   static const _settingIcon = Icons.settings_outlined;
   static const _switchHintIcon = Icons.unfold_more_rounded;
-  static const _menuPositionDelegate = _AboveMousePositionDelegate(gap: 4);
+  static const _menuPositionDelegate = _AboveMousePositionDelegate(
+    gap: AppSpacing.tight,
+  );
 
   late final AnimationController _poseController = AnimationController(
     vsync: this,
@@ -183,7 +190,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
 
   @override
   Widget build(BuildContext context) {
-    final skin = cuSkinOf(context);
+    final colors = AppColors.of(context);
     final version = widget.selectedVersion;
 
     if (version == null) {
@@ -193,7 +200,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
             : Alignment.bottomCenter,
         duration: _poseDuration,
         curve: Curves.easeInOutCubic,
-        child: _buildEmptyDock(skin),
+        child: _buildEmptyDock(context, colors),
       );
     }
 
@@ -203,7 +210,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         animation: _poseController,
         builder: (context, _) {
           final pose = _currentPose;
-          final shellRadius = lerpDouble(13.0, 14.0, pose.islandT)!;
           final launchHeight = lerpDouble(
             _dockedLaunchHeight,
             _splitLaunchHeight,
@@ -214,7 +220,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
             _splitLaunchPaddingH,
             pose.splitT,
           )!;
-          final launchRadius = lerpDouble(10.0, 11.0, pose.splitT)!;
 
           return CustomMultiChildLayout(
             delegate: _HomeDockLayoutDelegate(
@@ -228,23 +233,28 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
             children: [
               LayoutId(
                 id: _DockPart.shellBackground,
-                child: CuFrostedPanel(
-                  radius: shellRadius,
-                  blur: 22,
-                  child: const SizedBox.expand(),
+                child: const CuFrostedPanel(
+                  style: CuFrostedStyle.standard,
+                  borderRadius: AppRadius.panelShape,
+                  child: SizedBox.expand(),
                 ),
               ),
               LayoutId(
                 id: _DockPart.versionCluster,
-                child: _buildVersionCluster(skin, version: version, pose: pose),
+                child: _buildVersionCluster(
+                  context,
+                  colors: colors,
+                  version: version,
+                  pose: pose,
+                ),
               ),
               LayoutId(
                 id: _DockPart.launchButton,
                 child: _buildLaunchButton(
-                  skin,
+                  context,
+                  colors: colors,
                   height: launchHeight,
                   horizontalPadding: launchPaddingH,
-                  radius: launchRadius,
                 ),
               ),
             ],
@@ -255,7 +265,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }
 
   Widget _buildVersionCluster(
-    TemplateSkin skin, {
+    BuildContext context, {
+    required AppColors colors,
     required Mindustry version,
     required _DockPose pose,
   }) {
@@ -275,30 +286,33 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       children: [
         Flexible(
           child: _buildVersionTile(
-            skin,
+            context,
+            colors: colors,
             version: version,
             minWidth: tileMinWidth,
             maxWidth: tileMaxWidth,
           ),
         ),
         Container(
-          width: 1,
-          height: 24,
-          margin: const EdgeInsets.symmetric(horizontal: 5),
-          color: skin.border,
+          width: AppBorderWidth.hairline,
+          height: AppControlHeight.iconButton,
+          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
+          color: colors.border,
         ),
-        _buildSettingButton(skin),
+        _buildSettingButton(colors),
       ],
     );
   }
 
   /// 三套布局完全统一的版本 tile：不改文案与字号，版本切换时平滑适配宽度
   Widget _buildVersionTile(
-    TemplateSkin skin, {
+    BuildContext context, {
+    required AppColors colors,
     required Mindustry version,
     required double minWidth,
     required double maxWidth,
   }) {
+    final textTheme = Theme.of(context).textTheme;
     final badgeLabel = _versionBadgeText(version);
     final storageLabel = _versionStorageLabel(version);
     final tooltip = isDesktop ? '点击选择版本 · 右键快切最近版本' : '点击选择版本 · 长按快切最近版本';
@@ -308,16 +322,19 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       child: _wrapRecentContextMenu(
         child: CuPressable(
           onTap: widget.onSelectVersionTap,
-          borderRadius: BorderRadius.circular(9),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          borderRadius: AppRadius.itemShape,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.related,
+            vertical: AppSpacing.tight,
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
             child: AnimatedSize(
-              duration: const Duration(milliseconds: 240),
+              duration: _tileResizeDuration,
               curve: Curves.easeOutCubic,
               alignment: Alignment.centerLeft,
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
+                duration: _versionSwitchDuration,
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
                 layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -341,8 +358,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                   key: ValueKey(version.id),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _buildFilledVersionIcon(skin, version: version, size: 38),
-                    const SizedBox(width: 10),
+                    _buildFilledVersionIcon(colors, version: version),
+                    const SizedBox(width: AppSpacing.group),
                     Flexible(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,35 +373,32 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                                   version.tag,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: skin.textPrimary,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    color: colors.itemPrimary,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: AppSpacing.tight),
                               Icon(
                                 _switchHintIcon,
-                                size: 15,
-                                color: skin.textTertiary,
+                                size: AppIconSize.inline,
+                                color: colors.itemHint,
                               ),
                             ],
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpacing.inline),
                           Row(
                             mainAxisSize: MainAxisSize.min,
-                            spacing: 6,
+                            spacing: AppSpacing.related,
                             children: [
-                              _buildVersionBadge(skin, badgeLabel),
+                              _buildVersionBadge(textTheme, colors, badgeLabel),
                               Flexible(
                                 child: Text(
                                   storageLabel,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    color: skin.textTertiary,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colors.itemHint,
                                   ),
                                 ),
                               ),
@@ -393,6 +407,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                         ],
                       ),
                     ),
+                    const SizedBox(width: AppSpacing.tight),
                   ],
                 ),
               ),
@@ -405,106 +420,121 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
 
   /// 圆角铺满的版本图标
   Widget _buildFilledVersionIcon(
-    TemplateSkin skin, {
+    AppColors colors, {
     required Mindustry version,
-    required double size,
   }) {
     return Container(
-      width: size,
-      height: size,
+      width: _versionIconSize,
+      height: _versionIconSize,
       decoration: BoxDecoration(
-        color: skin.sunken.withAlpha(skin.dark ? 165 : 205),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: skin.border),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: VersionIcon(
-          version: version,
-          height: size,
-          width: size,
-          fallbackScale: 1.0,
-          fit: BoxFit.cover,
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
         ),
+      ),
+      child: VersionIcon(
+        version: version,
+        height: _versionIconSize,
+        fallbackScale: 1.0,
+        fit: BoxFit.cover,
+        borderRadius: AppRadius.itemShape,
       ),
     );
   }
 
-  Widget _buildVersionBadge(TemplateSkin skin, String text) {
+  Widget _buildVersionBadge(
+    TextTheme textTheme,
+    AppColors colors,
+    String text,
+  ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.tight + AppSpacing.inline,
+        vertical: AppSpacing.inline,
+      ),
       decoration: BoxDecoration(
-        color: skin.accentTint,
-        borderRadius: BorderRadius.circular(4),
+        color: colors.indicatorBackground,
+        borderRadius: AppRadius.controlShape,
       ),
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 10,
+        style: textTheme.labelSmall?.copyWith(
           fontWeight: FontWeight.w600,
-          color: skin.onAccentTint,
+          color: colors.onAccentTint,
         ),
       ),
     );
   }
 
   /// 三套布局完全统一的设置按钮
-  Widget _buildSettingButton(TemplateSkin skin) {
+  Widget _buildSettingButton(AppColors colors) {
     return HintLayer(
       hint: '版本设置',
       child: CuPressable(
         onTap: widget.onVersionSettingTap,
-        backgroundColor: skin.raised.withAlpha(skin.dark ? 110 : 170),
-        borderRadius: BorderRadius.circular(9),
-        decoration: BoxDecoration(border: Border.all(color: skin.border)),
+        backgroundColor: colors.highBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: colors.border,
+            width: AppBorderWidth.hairline,
+          ),
+        ),
         child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(_settingIcon, size: 17, color: skin.textSecondary),
+          width: _settingButtonSize,
+          height: _settingButtonSize,
+          child: Icon(
+            _settingIcon,
+            size: AppIconSize.item,
+            color: colors.itemSecondary,
+          ),
         ),
       ),
     );
   }
 
   Widget _buildLaunchButton(
-    TemplateSkin skin, {
+    BuildContext context, {
+    required AppColors colors,
     required double height,
     required double horizontalPadding,
-    required double radius,
   }) {
-    final borderRadius = BorderRadius.circular(radius);
+    final textTheme = Theme.of(context).textTheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: borderRadius,
+        borderRadius: AppRadius.itemShape,
         boxShadow: [
           BoxShadow(
-            color: skin.accent.withAlpha(skin.dark ? 70 : 52),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: colors.shadow,
+            blurRadius: AppBlur.panel,
+            offset: const Offset(0, AppSpacing.tight),
           ),
         ],
       ),
       child: CuPressable(
         onTap: widget.onLaunchTap,
-        backgroundColor: skin.accent,
-        hoverColor: skin.hoverOn(skin.accent),
-        pressedColor: skin.pressedOn(skin.accent),
-        borderRadius: borderRadius,
+        backgroundColor: colors.interactive,
+        hoverColor: colors.solidHoverOn(colors.interactive),
+        pressedColor: colors.solidPressedOn(colors.interactive),
+        borderRadius: AppRadius.itemShape,
         padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
         child: SizedBox(
           height: height,
           child: Row(
             mainAxisSize: MainAxisSize.min,
-            spacing: 6,
+            spacing: AppSpacing.related,
             children: [
-              Icon(Icons.play_arrow_rounded, size: 21, color: skin.onAccent),
+              Icon(
+                Icons.play_arrow_rounded,
+                size: AppIconSize.item,
+                color: colors.itemOnInteractive,
+              ),
               Text(
                 '启动游戏',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: skin.onAccent,
-                  letterSpacing: 0.3,
+                style: textTheme.titleMedium?.copyWith(
+                  color: colors.itemOnInteractive,
                 ),
               ),
             ],
@@ -515,7 +545,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }
 
   /// 未选择版本空态
-  Widget _buildEmptyDock(TemplateSkin skin) {
+  Widget _buildEmptyDock(BuildContext context, AppColors colors) {
+    final textTheme = Theme.of(context).textTheme;
     final hintSuffix = !widget.hasAnyVersion
         ? ''
         : isDesktop
@@ -526,27 +557,30 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       constraints: const BoxConstraints(maxWidth: 460),
       child: _wrapRecentContextMenu(
         child: CuFrostedPanel(
-          radius: 14,
-          blur: 22,
-          padding: const EdgeInsets.fromLTRB(12, 9, 9, 9),
+          style: CuFrostedStyle.standard,
+          borderRadius: AppRadius.panelShape,
+          padding: const EdgeInsets.all(AppSpacing.related),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: _versionIconSize,
+                height: _versionIconSize,
                 decoration: BoxDecoration(
-                  color: skin.sunken.withAlpha(180),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: skin.border),
+                  color: colors.lowBackgroundOnCard,
+                  borderRadius: AppRadius.itemShape,
+                  border: Border.all(
+                    color: colors.border,
+                    width: AppBorderWidth.hairline,
+                  ),
                 ),
                 child: Icon(
                   Icons.view_in_ar_outlined,
-                  size: 18,
-                  color: skin.textTertiary,
+                  size: AppIconSize.item,
+                  color: colors.itemHint,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.group),
               Flexible(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -554,43 +588,47 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                   children: [
                     Text(
                       '尚未选择游戏版本',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: skin.textPrimary,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: colors.itemPrimary,
                       ),
                     ),
-                    const SizedBox(height: 1),
+                    const SizedBox(height: AppSpacing.inline),
                     Text(
                       '选择已有版本$hintSuffix',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: skin.textTertiary),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.itemHint,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpacing.section),
               CuPressable(
                 onTap: widget.onSelectVersionTap,
-                backgroundColor: skin.accent,
-                hoverColor: skin.hoverOn(skin.accent),
-                pressedColor: skin.pressedOn(skin.accent),
-                borderRadius: BorderRadius.circular(9),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                backgroundColor: colors.interactive,
+                hoverColor: colors.solidHoverOn(colors.interactive),
+                pressedColor: colors.solidPressedOn(colors.interactive),
+                borderRadius: AppRadius.itemShape,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.section,
+                ),
                 child: SizedBox(
-                  height: 38,
+                  height: AppControlHeight.standard,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    spacing: 5,
+                    spacing: AppSpacing.tight,
                     children: [
-                      Icon(Icons.add_rounded, size: 17, color: skin.onAccent),
+                      Icon(
+                        Icons.add_rounded,
+                        size: AppIconSize.inline,
+                        color: colors.itemOnInteractive,
+                      ),
                       Text(
                         '选择版本',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: skin.onAccent,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: colors.itemOnInteractive,
                         ),
                       ),
                     ],
@@ -607,7 +645,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   Widget _wrapRecentContextMenu({required Widget child}) {
     return ContextMenuField(
       positionDelegate: _menuPositionDelegate,
-      style: const ContextMenuStyle(iconSize: 32),
+      style: const ContextMenuStyle(iconSize: AppIconSize.large),
       menuBuilder: widget.recentVersionMenuBuilder,
       child: child,
     );
@@ -717,7 +755,7 @@ class _HomeDockLayoutDelegate extends MultiChildLayoutDelegate {
 
 /// 位置策略：菜单显示在鼠标上方（上方放不下才翻到下方）
 class _AboveMousePositionDelegate extends ContextMenuPositionDelegate {
-  const _AboveMousePositionDelegate({this.gap = 4});
+  const _AboveMousePositionDelegate({this.gap = AppSpacing.tight});
 
   final double gap;
 
