@@ -36,6 +36,7 @@ import '../page_framwork/sub_navigation_state.dart';
 import '../dialog/resource_importer.dart';
 import '../vars.dart';
 import 'navigation_rail.dart';
+import 'navigation_bar.dart';
 
 /// 账户抽屉里的四个页签
 enum _AccountTab { profile, friends, cloud, notices }
@@ -105,12 +106,18 @@ class AppShellState extends State<AppShell> {
           route: '/community_resources',
         ),
         if (kDebugMode)
-          RailItem(label: '神秘小工具', icon: Icons.auto_fix_high, route: '/tools'),
+          RailItem(
+            label: '神秘小工具',
+            icon: Icons.auto_fix_high,
+            route: '/tools',
+            debugOnly: true,
+          ),
         if (kDebugMode)
           RailItem(
             label: '种子配色',
             icon: Icons.palette_outlined,
             route: '/seed_lab',
+            debugOnly: true,
           ),
         // 设计层预览页：新模组下载页 + 组件目录（用户在这两页上做微调）
         if (kDebugMode)
@@ -118,18 +125,21 @@ class AppShellState extends State<AppShell> {
             label: '模组下载（新）',
             icon: Icons.extension_outlined,
             route: '/template_mod_download',
+            debugOnly: true,
           ),
         if (kDebugMode)
           RailItem(
             label: '模组浏览（新）',
             icon: Icons.grid_view_outlined,
             route: '/template_mod_view',
+            debugOnly: true,
           ),
         if (kDebugMode)
           RailItem(
             label: '组件设计',
             icon: Icons.widgets_outlined,
             route: '/component_design',
+            debugOnly: true,
           ),
       ],
     ),
@@ -138,7 +148,12 @@ class AppShellState extends State<AppShell> {
   static final _items = [
     RailItem(label: '设置', icon: Icons.settings, route: '/setting'),
     if (kDebugMode)
-      RailItem(label: '测试页面', icon: Icons.terminal_outlined, route: '/test'),
+      RailItem(
+        label: '测试页面',
+        icon: Icons.terminal_outlined,
+        route: '/test',
+        debugOnly: true,
+      ),
   ];
 
   /// 根路由段名：就是主导航项的名字，不另存一份
@@ -586,6 +601,9 @@ class AppShellState extends State<AppShell> {
     final colors = AppColors.of(context);
     // 内容区与外壳的分界圆角：只有左上角，描边跟着它走
     const contentRadius = AppRadius.panel;
+    final isPortrait = AppBreakpoints.isPortraitLayout(
+      MediaQuery.sizeOf(context),
+    );
 
     final rail = NavigationRail(
       navigatorKey: _navigatorKey,
@@ -608,16 +626,60 @@ class AppShellState extends State<AppShell> {
                 enabled ? const HomeDriftingGrid() : const SizedBox.shrink(),
           ),
           Padding(
-            padding: EdgeInsets.only(
-              top: safe.top,
-              right: safe.right,
-              bottom: safe.bottom,
-            ),
+            // 竖屏没有左侧栏，内容区顶部贴着顶栏、底部贴着底栏，安全区由那两块让开
+            padding: isPortrait
+                ? EdgeInsets.only(right: safe.right)
+                : EdgeInsets.only(
+                    top: safe.top,
+                    right: safe.right,
+                    bottom: safe.bottom,
+                  ),
             child: _buildNavigator(),
           ),
         ],
       ),
     );
+
+    if (isPortrait) {
+      return ColoredBox(
+        color: colors.cardBackground,
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.only(
+                left: safe.left,
+                right: safe.right,
+                top: safe.top,
+              ),
+              child: _buildTopbar(),
+            ),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(contentRadius),
+                    ),
+                    child: page,
+                  ),
+                  // 内容容器描边：只压左边 + 上边，跟着内容区圆角
+                  const IgnorePointer(
+                    child: ShellContentEdge(cornerRadius: contentRadius),
+                  ),
+                ],
+              ),
+            ),
+            ShellBottomNav(
+              sections: _sections,
+              itemsAtBottom: _items,
+              currentRootRoute: _currentRootRoute,
+              onNavigate: _onRootNavigate,
+            ),
+          ],
+        ),
+      );
+    }
 
     final body = Row(
       children: [

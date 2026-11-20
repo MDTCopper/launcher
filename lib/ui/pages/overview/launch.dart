@@ -213,11 +213,18 @@ class _LaunchPageState extends State<LaunchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isPortrait = AppBreakpoints.isPortraitLayout(
+      MediaQuery.sizeOf(context),
+    );
+
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.section),
+      padding: EdgeInsets.all(
+        isPortrait ? AppSpacing.group : AppSpacing.section,
+      ),
       child: ValueListenableBuilder<Mindustry?>(
         valueListenable: config.versionOptions.selectedVersionNotifier,
         builder: (context, selectedVersion, _) {
+          if (isPortrait) return _buildPortraitLayout(selectedVersion);
           return Stack(
             children: [
               Positioned(
@@ -274,6 +281,94 @@ class _LaunchPageState extends State<LaunchPage> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// 竖屏：标题行 + 铺满宽度的两列看板 + 底部通栏紧凑启动舱
+  Widget _buildPortraitLayout(Mindustry? selectedVersion) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '画布看板',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelMedium?.copyWith(color: colors.itemHint),
+              ),
+            ),
+            _buildCompactToolbar(),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.related),
+        Expanded(
+          child: CuSingleChildScrollView(
+            clipBehavior: Clip.none,
+            showScrollbar: false,
+            fadeMask: false,
+            child: HomeBoard(
+              enabledCards: _enabledBoardCards,
+              selectedVersion: selectedVersion,
+              recentVersions: _recentVersions(),
+              onSelectVersion: _selectVersion,
+              onOpenVersionSelect: _openVersionSelect,
+              fixedColumns: 2,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.group),
+        AppearItem(
+          slot: 0,
+          offset: const Offset(0, 0.16),
+          exitOffset: const Offset(0, 0.20),
+          scale: 0.98,
+          child: HomeLaunchDock(
+            style: _dockStyle,
+            compact: true,
+            selectedVersion: selectedVersion,
+            hasAnyVersion: _hasAnyVersion,
+            recentVersionMenuBuilder: (_) => _buildRecentVersionMenu(),
+            onSelectVersionTap: _openVersionSelect,
+            onVersionSettingTap: _openVersionSetting,
+            onLaunchTap: _launchSelectedVersion,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 竖屏轻量工具栏：折进标题行右侧，不再绝对定位盖住看板
+  Widget _buildCompactToolbar() {
+    return CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.itemShape,
+      blur: AppBlur.subtle,
+      padding: const EdgeInsets.all(AppSpacing.tight),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Builder(
+            builder: (buttonContext) => _buildToolChip(
+              icon: Icons.dashboard_customize_outlined,
+              label: '看板',
+              onTap: () => _showBoardMenu(buttonContext),
+            ),
+          ),
+          _buildToolbarDivider(),
+          Builder(
+            builder: (buttonContext) => _buildToolChip(
+              icon: Icons.wallpaper_outlined,
+              label: '背景',
+              onTap: () => _showBackgroundMenu(buttonContext),
+            ),
+          ),
+        ],
       ),
     );
   }

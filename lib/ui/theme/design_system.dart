@@ -8,6 +8,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../util/io/os.dart';
+
 /// 间距刻度：`inline` 只用于行内微调，其余都是 4 的倍数
 abstract final class AppSpacing {
   /// 2 图标与文字的间隙、徽标内衬
@@ -101,6 +103,20 @@ abstract final class AppControlHeight {
 
   /// 48 列表项与触控目标的下限
   static const double item = 48;
+}
+
+/// 窗口断点：决定外壳走桌面式左栏还是竖屏底部导航
+abstract final class AppBreakpoints {
+  /// 600 桌面窗口收窄到紧凑外壳的宽度阈值；默认窗口 880 不触发
+  static const double desktopCompactWidth = 600;
+
+  /// 当前窗口是否走竖屏 / 紧凑外壳
+  ///
+  /// 桌面端看宽度，移动端看宽高比：手机上竖屏触发、横屏自动回到左栏布局
+  static bool isPortraitLayout(Size size) {
+    if (isMobile) return size.width < size.height;
+    return size.width < desktopCompactWidth;
+  }
 }
 
 /// 磨砂玻璃高斯模糊半径刻度

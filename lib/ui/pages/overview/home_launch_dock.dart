@@ -85,6 +85,8 @@ class _DockPose {
 /// - 版本 tile 始终处于磨砂外壳内，三套布局的图标、字号、副标题与设置按钮完全一致
 /// - 启动按钮脱离到左右双锚点右下角时，高度 / 位置 / 轻弧线连续插值，外壳同步平滑收窄
 /// - 浮岛拥有更宽裕的展示宽度，版本名变化时 tile 宽度通过 AnimatedSize 平滑适配
+///
+/// [compact] 打开时走竖屏紧凑启动舱：上方一行版本信息，下方通栏启动键
 class HomeLaunchDock extends StatefulWidget {
   const HomeLaunchDock({
     super.key,
@@ -95,6 +97,7 @@ class HomeLaunchDock extends StatefulWidget {
     required this.onSelectVersionTap,
     required this.onVersionSettingTap,
     required this.onLaunchTap,
+    this.compact = false,
   });
 
   final HomeDockStyle style;
@@ -105,6 +108,9 @@ class HomeLaunchDock extends StatefulWidget {
   final VoidCallback onSelectVersionTap;
   final VoidCallback onVersionSettingTap;
   final VoidCallback onLaunchTap;
+
+  /// 竖屏紧凑舱：不受 [style] 影响
+  final bool compact;
 
   @override
   State<HomeLaunchDock> createState() => _HomeLaunchDockState();
@@ -194,6 +200,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   Widget build(BuildContext context) {
     final version = widget.selectedVersion;
 
+    if (widget.compact) return _buildCompactDock(version);
+
     if (version == null) {
       final emptyAlignment = switch (widget.style) {
         HomeDockStyle.island => Alignment.bottomCenter,
@@ -265,6 +273,100 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
             },
           );
         },
+      ),
+    );
+  }
+
+  /// 竖屏紧凑舱：版本行 + 通栏启动键，不随 [HomeDockStyle] 变
+  Widget _buildCompactDock(Mindustry? version) {
+    if (version == null) return _buildEmptyDock();
+
+    return CuFrostedPanel(
+      style: CuFrostedStyle.standard,
+      borderRadius: AppRadius.panelShape,
+      padding: const EdgeInsets.all(AppSpacing.related),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          Row(
+            children: [
+              _buildFilledVersionIcon(version: version),
+              const SizedBox(width: AppSpacing.group),
+              Expanded(child: _buildCompactVersionTile(version)),
+              const SizedBox(width: AppSpacing.related),
+              _buildSettingButton(),
+            ],
+          ),
+          _buildLaunchButton(
+            height: AppControlHeight.item,
+            horizontalPadding: AppSpacing.section,
+            stretch: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 紧凑舱的版本名与徽标：点按换版本，长按或右键快切最近版本
+  Widget _buildCompactVersionTile(Mindustry version) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return _wrapRecentContextMenu(
+      child: CuPressable(
+        onTap: widget.onSelectVersionTap,
+        borderRadius: AppRadius.itemShape,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.tight,
+          vertical: AppSpacing.inline,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    version.tag,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: colors.itemPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.tight),
+                Icon(
+                  _switchHintIcon,
+                  size: AppIconSize.inline,
+                  color: colors.itemHint,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.inline),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.related,
+              children: [
+                _buildVersionBadge(_versionBadgeText(version)),
+                Flexible(
+                  child: Text(
+                    _versionStorageLabel(version),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.itemHint,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -504,6 +606,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   Widget _buildLaunchButton({
     required double height,
     required double horizontalPadding,
+    bool stretch = false,
   }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
@@ -527,8 +630,12 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
         child: SizedBox(
           height: height,
+          width: stretch ? double.infinity : null,
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: stretch ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: stretch
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
             spacing: AppSpacing.related,
             children: [
               Icon(

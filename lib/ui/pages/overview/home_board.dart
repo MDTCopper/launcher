@@ -146,6 +146,7 @@ class HomeBoard extends StatelessWidget {
     required this.recentVersions,
     required this.onSelectVersion,
     required this.onOpenVersionSelect,
+    this.fixedColumns,
   });
 
   final List<HomeBoardCardId> enabledCards;
@@ -153,6 +154,9 @@ class HomeBoard extends StatelessWidget {
   final List<Mindustry> recentVersions;
   final ValueChanged<Mindustry> onSelectVersion;
   final VoidCallback onOpenVersionSelect;
+
+  /// 固定列数并铺满可用宽度：竖屏紧凑布局用；为空时按可用宽度自动分列
+  final int? fixedColumns;
 
   static const double _cardHeight = 104.0;
   static const double _gap = AppSpacing.group;
@@ -172,6 +176,10 @@ class HomeBoard extends StatelessWidget {
     );
     return availablePerCol < _singleWidth ? availablePerCol : _singleWidth;
   }
+
+  /// 固定列数时铺满可用宽度：不再把单卡压到 [_singleWidth]，窄屏也左右撑满
+  double _filledWidthFor(double maxWidth, int columns) =>
+      math.max(0.0, (maxWidth - _gap * (columns - 1)) / columns);
 
   HomeBoardCardSpan _spanOf(HomeBoardCardId id) => switch (id) {
     HomeBoardCardId.quickSwitch => HomeBoardCardSpan.wide,
@@ -247,9 +255,11 @@ class HomeBoard extends StatelessWidget {
         final maxWidth = constraints.maxWidth;
         if (maxWidth <= 0) return const SizedBox.shrink();
 
-        final columns = _columnCountFor(maxWidth);
+        final columns = fixedColumns ?? _columnCountFor(maxWidth);
         final rows = _packRows(enabledCards, columns);
-        final unitWidth = _unitWidthFor(maxWidth, columns);
+        final unitWidth = fixedColumns == null
+            ? _unitWidthFor(maxWidth, columns)
+            : _filledWidthFor(maxWidth, columns);
 
         final slotIndexMap = <HomeBoardCardId, int>{
           for (var i = 0; i < enabledCards.length; i++) enabledCards[i]: i + 1,

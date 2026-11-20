@@ -565,7 +565,7 @@ Future<void> _initWindows() async {
 
   const windowOptions = WindowOptions(
     size: Size(880, 495),
-    minimumSize: Size(760, 450),
+    minimumSize: Size(360, 450),
     center: true,
     titleBarStyle: TitleBarStyle.hidden,
   );

@@ -17,11 +17,15 @@ class RailItem {
   final String route;
   final VoidCallback? onTap;
 
+  /// 只在开发构建存在的页：竖屏底部导航不占格子，留在桌面式左栏里
+  final bool debugOnly;
+
   const RailItem({
     required this.label,
     required this.icon,
     required this.route,
     this.onTap,
+    this.debugOnly = false,
   });
 }
 
