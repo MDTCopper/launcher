@@ -1,17 +1,17 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
+import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
-import 'package:copper_launcher/ui/pages/cloud/cloud_overview_page.dart';
-import 'package:copper_launcher/ui/pages/friends/friends_page.dart';
-import 'package:copper_launcher/ui/pages/notifications/notifications_page.dart';
+import 'package:copper_launcher/ui/pages/account/cloud_overview_page.dart';
+import 'package:copper_launcher/ui/pages/account/notifications_page.dart';
 import 'package:copper_launcher/ui/pages/online/online_page.dart';
 import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
 import 'package:copper_launcher/ui/shell/parts/shell_breadcrumb.dart';
