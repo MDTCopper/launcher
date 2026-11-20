@@ -14,25 +14,14 @@ import 'package:flutter/material.dart';
 
 /// 主页底部启动区布局样式（默认底部悬浮岛）
 enum HomeDockStyle {
-  island('island', '底部悬浮岛', '居中整合 · 默认', Icons.dock_rounded),
-  cornerPod(
-    'corner_pod',
-    '右下启动舱',
-    '角落收纳 · 留白最大',
-    Icons.picture_in_picture_alt_rounded,
-  ),
-  splitAnchors(
-    'split_anchors',
-    '左右双锚点',
-    '左版本卡 · 右独立启动',
-    Icons.splitscreen_rounded,
-  );
+  island('island', '底部悬浮岛', Icons.dock_rounded),
+  cornerPod('corner_pod', '右下启动舱', Icons.picture_in_picture_alt_rounded),
+  splitAnchors('split_anchors', '左右双锚点', Icons.splitscreen_rounded);
 
-  const HomeDockStyle(this.storageKey, this.label, this.description, this.icon);
+  const HomeDockStyle(this.storageKey, this.label, this.icon);
 
   final String storageKey;
   final String label;
-  final String description;
   final IconData icon;
 
   static HomeDockStyle fromStorageKey(Object? raw) {
@@ -95,7 +84,7 @@ class _DockPose {
 /// 三套布局共享同一套磨砂外壳、版本 tile 与启动按钮实例，由单一姿态动画连续驱动：
 /// - 版本 tile 始终处于磨砂外壳内，三套布局的图标、字号、副标题与设置按钮完全一致
 /// - 启动按钮脱离到左右双锚点右下角时，高度 / 位置 / 轻弧线连续插值，外壳同步平滑收窄
-/// - 浮岛拥有更宽裕的展示宽度（设上限防过宽），版本名变化时 tile 宽度通过 AnimatedSize 平滑适配
+/// - 浮岛拥有更宽裕的展示宽度，版本名变化时 tile 宽度通过 AnimatedSize 平滑适配
 class HomeLaunchDock extends StatefulWidget {
   const HomeLaunchDock({
     super.key,
@@ -132,8 +121,9 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   static const _dockedButtonGap = AppSpacing.related;
   static const _splitMinGap = AppSpacing.group;
 
-  /// 浮岛总宽上限，避免超宽屏下拉得过散
+  /// 浮岛与空态最大宽，避免超宽屏下拉散
   static const _islandMaxWidth = 560.0;
+  static const _emptyDockMaxWidth = 460.0;
 
   /// 版本 tile 宽度范围：浮岛舒展、其余布局紧凑自适应
   static const _islandMinTileWidth = 288.0;
@@ -141,13 +131,13 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   static const _compactMinTileWidth = 148.0;
   static const _compactMaxTileWidth = 252.0;
 
-  /// 启动按钮合体态 ↔ 独立态尺寸（随 splitT 连续插值，杜绝高度瞬变）
+  /// 启动按钮合体态与独立态尺寸：随 splitT 连续插值避免高度瞬变
   static const _dockedLaunchHeight = AppControlHeight.standard;
   static const _splitLaunchHeight = AppControlHeight.item;
   static const _dockedLaunchPaddingH = AppSpacing.section;
   static const _splitLaunchPaddingH = AppSpacing.block;
 
-  static const _versionIconSize = 40.0;
+  static const _versionIconSize = AppControlHeight.standard;
   static const _settingButtonSize = AppControlHeight.standard;
   static const _settingIcon = Icons.settings_outlined;
   static const _switchHintIcon = Icons.unfold_more_rounded;
@@ -171,6 +161,18 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   _DockPose get _currentPose =>
       _DockPose.lerp(_fromPose, _toPose, _poseCurve.value);
 
+  String _versionBadgeText(Mindustry version) {
+    if (version.steam) return 'Steam ${version.release}';
+    if (version.isBe) return 'BE ${version.release}';
+    return version.release.isEmpty ? '未知版本' : version.release;
+  }
+
+  String _versionStorageLabel(Mindustry version) {
+    if (version.launcher == LauncherType.copper) return 'Copper';
+    if (version.isolation) return '隔离目录';
+    return '官方核心';
+  }
+
   @override
   void didUpdateWidget(covariant HomeLaunchDock oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -190,17 +192,19 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     final version = widget.selectedVersion;
 
     if (version == null) {
+      final emptyAlignment = switch (widget.style) {
+        HomeDockStyle.island => Alignment.bottomCenter,
+        HomeDockStyle.cornerPod => Alignment.bottomRight,
+        HomeDockStyle.splitAnchors => Alignment.bottomLeft,
+      };
       return AnimatedAlign(
-        alignment: widget.style == HomeDockStyle.cornerPod
-            ? Alignment.bottomRight
-            : Alignment.bottomCenter,
+        alignment: emptyAlignment,
         duration: _poseDuration,
         curve: Curves.easeInOutCubic,
-        child: _buildEmptyDock(context, colors),
+        child: _buildEmptyDock(),
       );
     }
 
@@ -221,73 +225,79 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
             pose.splitT,
           )!;
 
-          return CustomMultiChildLayout(
-            delegate: _HomeDockLayoutDelegate(
-              pose: pose,
-              shellPadding: _shellPadding,
-              dockedButtonGap: _dockedButtonGap,
-              splitMinGap: _splitMinGap,
-              islandMaxWidth: _islandMaxWidth,
-              dockedLaunchHeight: _dockedLaunchHeight,
-            ),
-            children: [
-              LayoutId(
-                id: _DockPart.shellBackground,
-                child: const CuFrostedPanel(
-                  style: CuFrostedStyle.standard,
-                  borderRadius: AppRadius.panelShape,
-                  child: SizedBox.expand(),
-                ),
-              ),
-              LayoutId(
-                id: _DockPart.versionCluster,
-                child: _buildVersionCluster(
-                  context,
-                  colors: colors,
-                  version: version,
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              return CustomMultiChildLayout(
+                delegate: _HomeDockLayoutDelegate(
                   pose: pose,
+                  shellPadding: _shellPadding,
+                  dockedButtonGap: _dockedButtonGap,
+                  splitMinGap: _splitMinGap,
+                  islandMaxWidth: _islandMaxWidth,
+                  dockedLaunchHeight: _dockedLaunchHeight,
                 ),
-              ),
-              LayoutId(
-                id: _DockPart.launchButton,
-                child: _buildLaunchButton(
-                  context,
-                  colors: colors,
-                  height: launchHeight,
-                  horizontalPadding: launchPaddingH,
-                ),
-              ),
-            ],
+                children: [
+                  LayoutId(
+                    id: _DockPart.shellBackground,
+                    child: const CuFrostedPanel(
+                      style: CuFrostedStyle.standard,
+                      borderRadius: AppRadius.panelShape,
+                      child: SizedBox.expand(),
+                    ),
+                  ),
+                  LayoutId(
+                    id: _DockPart.versionCluster,
+                    child: _buildVersionCluster(
+                      version: version,
+                      pose: pose,
+                      stageWidth: constraints.maxWidth,
+                    ),
+                  ),
+                  LayoutId(
+                    id: _DockPart.launchButton,
+                    child: _buildLaunchButton(
+                      height: launchHeight,
+                      horizontalPadding: launchPaddingH,
+                    ),
+                  ),
+                ],
+              );
+            },
           );
         },
       ),
     );
   }
 
-  Widget _buildVersionCluster(
-    BuildContext context, {
-    required AppColors colors,
+  Widget _buildVersionCluster({
     required Mindustry version,
     required _DockPose pose,
+    required double stageWidth,
   }) {
-    final tileMinWidth = lerpDouble(
+    final colors = AppColors.of(context);
+    final rawMinWidth = lerpDouble(
       _compactMinTileWidth,
       _islandMinTileWidth,
       pose.islandT,
     )!;
-    final tileMaxWidth = lerpDouble(
+    final rawMaxWidth = lerpDouble(
       _compactMaxTileWidth,
       _islandMaxTileWidth,
       pose.islandT,
     )!;
+    // 窄屏时按实际可用宽缩减 minWidth，防止刚性宽度挤爆 Row
+    final safeTileBudget = math.max(
+      0.0,
+      stageWidth - _settingButtonSize - 180.0,
+    );
+    final tileMinWidth = math.min(rawMinWidth, safeTileBudget);
+    final tileMaxWidth = math.max(tileMinWidth, rawMaxWidth);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
           child: _buildVersionTile(
-            context,
-            colors: colors,
             version: version,
             minWidth: tileMinWidth,
             maxWidth: tileMaxWidth,
@@ -299,19 +309,18 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
           margin: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
           color: colors.border,
         ),
-        _buildSettingButton(colors),
+        _buildSettingButton(),
       ],
     );
   }
 
   /// 三套布局完全统一的版本 tile：不改文案与字号，版本切换时平滑适配宽度
-  Widget _buildVersionTile(
-    BuildContext context, {
-    required AppColors colors,
+  Widget _buildVersionTile({
     required Mindustry version,
     required double minWidth,
     required double maxWidth,
   }) {
+    final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final badgeLabel = _versionBadgeText(version);
     final storageLabel = _versionStorageLabel(version);
@@ -358,7 +367,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                   key: ValueKey(version.id),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _buildFilledVersionIcon(colors, version: version),
+                    _buildFilledVersionIcon(version: version),
                     const SizedBox(width: AppSpacing.group),
                     Flexible(
                       child: Column(
@@ -391,7 +400,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                             mainAxisSize: MainAxisSize.min,
                             spacing: AppSpacing.related,
                             children: [
-                              _buildVersionBadge(textTheme, colors, badgeLabel),
+                              _buildVersionBadge(badgeLabel),
                               Flexible(
                                 child: Text(
                                   storageLabel,
@@ -419,10 +428,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }
 
   /// 圆角铺满的版本图标
-  Widget _buildFilledVersionIcon(
-    AppColors colors, {
-    required Mindustry version,
-  }) {
+  Widget _buildFilledVersionIcon({required Mindustry version}) {
+    final colors = AppColors.of(context);
     return Container(
       width: _versionIconSize,
       height: _versionIconSize,
@@ -444,14 +451,12 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
     );
   }
 
-  Widget _buildVersionBadge(
-    TextTheme textTheme,
-    AppColors colors,
-    String text,
-  ) {
+  Widget _buildVersionBadge(String text) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.tight + AppSpacing.inline,
+        horizontal: AppSpacing.related,
         vertical: AppSpacing.inline,
       ),
       decoration: BoxDecoration(
@@ -469,7 +474,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }
 
   /// 三套布局完全统一的设置按钮
-  Widget _buildSettingButton(AppColors colors) {
+  Widget _buildSettingButton() {
+    final colors = AppColors.of(context);
     return HintLayer(
       hint: '版本设置',
       child: CuPressable(
@@ -495,12 +501,11 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
     );
   }
 
-  Widget _buildLaunchButton(
-    BuildContext context, {
-    required AppColors colors,
+  Widget _buildLaunchButton({
     required double height,
     required double horizontalPadding,
   }) {
+    final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -545,7 +550,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }
 
   /// 未选择版本空态
-  Widget _buildEmptyDock(BuildContext context, AppColors colors) {
+  Widget _buildEmptyDock() {
+    final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final hintSuffix = !widget.hasAnyVersion
         ? ''
@@ -554,7 +560,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         : '，或长按快捷切换';
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 460),
+      constraints: const BoxConstraints(maxWidth: _emptyDockMaxWidth),
       child: _wrapRecentContextMenu(
         child: CuFrostedPanel(
           style: CuFrostedStyle.standard,
@@ -588,6 +594,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                   children: [
                     Text(
                       '尚未选择游戏版本',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: textTheme.titleMedium?.copyWith(
                         color: colors.itemPrimary,
                       ),
@@ -650,18 +658,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       child: child,
     );
   }
-
-  String _versionBadgeText(Mindustry version) {
-    if (version.steam) return 'Steam ${version.release}';
-    if (version.isBe) return 'BE ${version.release}';
-    return version.release.isEmpty ? '未知版本' : version.release;
-  }
-
-  String _versionStorageLabel(Mindustry version) {
-    if (version.launcher == LauncherType.copper) return 'Copper';
-    if (version.isolation) return '隔离目录';
-    return '官方核心';
-  }
 }
 
 /// 同一帧内联排外壳、版本组与启动按钮：
@@ -684,6 +680,8 @@ class _HomeDockLayoutDelegate extends MultiChildLayoutDelegate {
   final double islandMaxWidth;
   final double dockedLaunchHeight;
 
+  static const _arcLiftHeight = 6.0;
+
   @override
   void performLayout(Size size) {
     final btnSize = layoutChild(
@@ -695,7 +693,10 @@ class _HomeDockLayoutDelegate extends MultiChildLayoutDelegate {
     final reservedSlotWidth =
         (btnSize.width + dockedButtonGap) * (1.0 - pose.splitT);
     final maxShellWidth = lerpDouble(
-      size.width - (pose.splitT > 0 ? btnSize.width + splitMinGap : 0.0),
+      math.max(
+        0.0,
+        size.width - (pose.splitT > 0 ? btnSize.width + splitMinGap : 0.0),
+      ),
       math.min(size.width, islandMaxWidth),
       pose.islandT,
     )!;
@@ -734,7 +735,7 @@ class _HomeDockLayoutDelegate extends MultiChildLayoutDelegate {
     final dockedBtnY = shellY + (shellHeight - btnSize.height) / 2.0;
     final splitBtnX = size.width - btnSize.width;
     final splitBtnY = size.height - btnSize.height;
-    final arcLift = -6.0 * math.sin(pose.splitT * math.pi);
+    final arcLift = -_arcLiftHeight * math.sin(pose.splitT * math.pi);
 
     final btnX = lerpDouble(dockedBtnX, splitBtnX, pose.splitT)!;
     final btnY = lerpDouble(dockedBtnY, splitBtnY, pose.splitT)! + arcLift;

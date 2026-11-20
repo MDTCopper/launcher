@@ -28,8 +28,8 @@ class VersionIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolvedWidth = width ?? height;
-    final path = version.resolvedIconPath;
-    final file = path == null ? null : File(path);
+    final iconPath = version.resolvedIconPath;
+    final file = iconPath == null ? null : File(iconPath);
 
     Widget icon;
     if (file != null && file.existsSync()) {
@@ -51,11 +51,20 @@ class VersionIcon extends StatelessWidget {
     );
   }
 
-  Widget _brandIcon(double resolvedWidth) => Image.asset(
-    version.launcher == LauncherType.copper ? Images.copper : Images.mindustry,
-    scale: fallbackScale,
-    height: height,
-    width: width ?? resolvedWidth,
-    fit: fit,
-  );
+  Widget _brandIcon(double resolvedWidth) {
+    final icon = Image.asset(
+      version.launcher == LauncherType.copper
+          ? Images.copper
+          : Images.mindustry,
+      height: height * fallbackScale,
+      width: resolvedWidth * fallbackScale,
+      fit: fit,
+    );
+    if (fallbackScale == 1.0) return icon;
+    return SizedBox(
+      height: height,
+      width: resolvedWidth,
+      child: Center(child: icon),
+    );
+  }
 }

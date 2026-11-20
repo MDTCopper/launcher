@@ -220,12 +220,6 @@ class PageEntranceScope extends InheritedWidget {
     return Interval(begin, end, curve: curve);
   }
 
-  /// 兼容旧名：等价于 [enterIntervalForSlot]
-  static Interval intervalForSlot(
-    int slot, {
-    Curve curve = Curves.easeOutCubic,
-  }) => enterIntervalForSlot(slot, curve: curve);
-
   /// 按当前转场语义给出页内元素的默认入场位移方向
   Offset defaultSlideOffset({double magnitude = 0.028}) {
     return switch (transitionKind) {

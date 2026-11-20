@@ -42,7 +42,7 @@ class CuFrostedPanel extends StatelessWidget {
     final effectiveBlur =
         blur ??
         switch (style) {
-          CuFrostedStyle.standard => AppBlur.dock,
+          CuFrostedStyle.standard => AppBlur.overlay,
           CuFrostedStyle.subtle => AppBlur.panel,
         };
     final fillColor = switch (style) {
@@ -76,18 +76,50 @@ class CuFrostedPanel extends StatelessWidget {
     panel = ClipRRect(borderRadius: effectiveRadius, child: panel);
 
     if (!shadow) return panel;
-    return DecoratedBox(
-      decoration: BoxDecoration(
+    // 用 CustomPaint 绘制 outer-only 阴影，避免透明磨砂玻璃下方透出实心投影底灰
+    return CustomPaint(
+      painter: _FrostedOuterShadowPainter(
+        color: colors.shadow,
         borderRadius: effectiveRadius,
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow,
-            blurRadius: AppBlur.panel,
-            offset: const Offset(0, AppSpacing.tight),
-          ),
-        ],
       ),
       child: panel,
     );
   }
+}
+
+class _FrostedOuterShadowPainter extends CustomPainter {
+  const _FrostedOuterShadowPainter({
+    required this.color,
+    required this.borderRadius,
+  });
+
+  final Color color;
+  final BorderRadius borderRadius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || color.a == 0) return;
+    final rect = Offset.zero & size;
+    final rrect = borderRadius.toRRect(rect);
+    final shifted = borderRadius.toRRect(rect.shift(const Offset(0, 4)));
+    final shadowPaint = Paint()
+      ..color = color
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+
+    // 裁掉控件自身区域，只保留外侧投影，避免半透明磨砂底下泛黑
+    canvas.save();
+    canvas.clipPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(rect.inflate(32)),
+        Path()..addRRect(rrect),
+      ),
+    );
+    canvas.drawRRect(shifted, shadowPaint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _FrostedOuterShadowPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.borderRadius != borderRadius;
 }

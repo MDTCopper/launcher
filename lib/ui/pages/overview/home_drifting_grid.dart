@@ -22,6 +22,15 @@ class HomeDriftingGrid extends StatefulWidget {
   /// 全局开关状态：AppShell 监听它决定是否挂载漂移网格，主页「背景」菜单负责切换
   static final ValueNotifier<bool> enabledNotifier = ValueNotifier<bool>(true);
 
+  /// 转场脉冲触发器：每次页面切换累加计数，驱动网格短暂加速推进一次
+  static final ValueNotifier<int> _boostTrigger = ValueNotifier<int>(0);
+
+  /// 通知漂移网格随路由切换短暂加速一次（网格关闭时不产生开销）
+  static void triggerRouteBoost() {
+    if (!enabledNotifier.value) return;
+    _boostTrigger.value++;
+  }
+
   static void syncFromConfig() {
     enabledNotifier.value =
         config.setting.getCustomSetting(settingKey, true) == true;
@@ -57,13 +66,22 @@ class _HomeDriftingGridState extends State<HomeDriftingGrid>
   Timer? _ticker;
   Timer? _resizeResumeTimer;
   Duration _interval = const Duration(milliseconds: 33);
+  bool _isResizing = false;
+
+  /// 路由切换瞬时加速脉冲：额外推进的网格相位 + 平滑衰减进度（走同一套节流重绘周期）
+  final Stopwatch _boostClock = Stopwatch();
+  double _accumulatedBoost = 0.0;
+  double _lastAppliedBoost = 0.0;
 
   static const _resizeResumeDelay = Duration(milliseconds: 500);
+  static const _boostDurationMs = 460;
+  static const _boostPhaseDelta = 0.65;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    HomeDriftingGrid._boostTrigger.addListener(_onBoostTriggered);
   }
 
   @override
@@ -75,10 +93,12 @@ class _HomeDriftingGridState extends State<HomeDriftingGrid>
   @override
   void didChangeMetrics() {
     // 窗口拖拽缩放时暂停重绘，避免每帧整页重画
+    _isResizing = true;
     _stopTicking();
     _resizeResumeTimer?.cancel();
     if (!widget.animate) return;
     _resizeResumeTimer = Timer(_resizeResumeDelay, () {
+      _isResizing = false;
       if (!mounted || !widget.animate) return;
       _syncTickerState();
     });
@@ -89,6 +109,7 @@ class _HomeDriftingGridState extends State<HomeDriftingGrid>
     super.didUpdateWidget(oldWidget);
     if (!widget.animate) {
       _resizeResumeTimer?.cancel();
+      _isResizing = false;
       _stopTicking();
       _phase.value = widget.staticPhase;
       return;
@@ -96,6 +117,21 @@ class _HomeDriftingGridState extends State<HomeDriftingGrid>
     if (!oldWidget.animate || oldWidget.cycleDuration != widget.cycleDuration) {
       _syncTickerState();
     }
+  }
+
+  void _onBoostTriggered() {
+    if (!mounted ||
+        _isResizing ||
+        !widget.animate ||
+        !TickerMode.valuesOf(context).enabled) {
+      return;
+    }
+    _accumulatedBoost = (_accumulatedBoost + _lastAppliedBoost) % 1.0;
+    _lastAppliedBoost = 0.0;
+    _boostClock
+      ..reset()
+      ..start();
+    _advance();
   }
 
   void _syncTickerState() {
@@ -130,6 +166,7 @@ class _HomeDriftingGridState extends State<HomeDriftingGrid>
   void dispose() {
     _resizeResumeTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    HomeDriftingGrid._boostTrigger.removeListener(_onBoostTriggered);
     _stopTicking();
     _phase.dispose();
     super.dispose();
@@ -145,14 +182,45 @@ class _HomeDriftingGridState extends State<HomeDriftingGrid>
     _ticker?.cancel();
     _ticker = null;
     _clock.stop();
+    if (_boostClock.isRunning) {
+      _accumulatedBoost = (_accumulatedBoost + _lastAppliedBoost) % 1.0;
+      _lastAppliedBoost = 0.0;
+      _boostClock
+        ..stop()
+        ..reset();
+    }
   }
 
   void _advance() {
     if (!mounted) return;
+    if (_boostClock.isRunning) {
+      final t = (_boostClock.elapsedMilliseconds / _boostDurationMs).clamp(
+        0.0,
+        1.0,
+      );
+      final eased = Curves.easeOutCubic.transform(t);
+      _lastAppliedBoost = eased * _boostPhaseDelta;
+      if (t >= 1.0) {
+        _accumulatedBoost = (_accumulatedBoost + _lastAppliedBoost) % 1.0;
+        _lastAppliedBoost = 0.0;
+        _boostClock
+          ..stop()
+          ..reset();
+      }
+    }
+    _updatePhase();
+  }
+
+  void _updatePhase() {
     final cycle = widget.cycleDuration.inMicroseconds;
     if (cycle <= 0) return;
-    final offset = (_clock.elapsedMicroseconds % cycle) / cycle;
-    _phase.value = (widget.staticPhase + offset) % 1.0;
+    final baseOffset = (_clock.elapsedMicroseconds % cycle) / cycle;
+    _phase.value =
+        (widget.staticPhase +
+            baseOffset +
+            _accumulatedBoost +
+            _lastAppliedBoost) %
+        1.0;
   }
 
   @override

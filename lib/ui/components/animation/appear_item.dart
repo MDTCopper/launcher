@@ -64,11 +64,13 @@ class _AppearItemState extends State<AppearItem>
   bool _boundToRoute = false;
 
   // 路由主轴：前进入场 & 返回弹出退场
+  CurvedAnimation? _primaryCurved;
   Animation<double>? _primaryOpacity;
   Animation<Offset>? _primaryPosition;
   Animation<double>? _primaryScale;
 
   // 路由次轴：被覆盖退场 & 返回回露
+  CurvedAnimation? _secondaryCurved;
   Animation<double>? _secondaryOpacity;
   Animation<Offset>? _secondaryPosition;
   Animation<double>? _secondaryScale;
@@ -99,6 +101,7 @@ class _AppearItemState extends State<AppearItem>
       curve: PageEntranceScope.enterIntervalForSlot(slot),
       reverseCurve: PageEntranceScope.popExitIntervalForSlot(slot),
     );
+    _primaryCurved = primaryCurved;
 
     final enterOffset = widget.offset != Offset.zero
         ? widget.offset
@@ -123,6 +126,7 @@ class _AppearItemState extends State<AppearItem>
       curve: PageEntranceScope.coverExitIntervalForSlot(slot),
       reverseCurve: PageEntranceScope.revealIntervalForSlot(slot),
     );
+    _secondaryCurved = secondaryCurved;
 
     final coverExitOffset =
         widget.exitOffset ??
@@ -178,6 +182,8 @@ class _AppearItemState extends State<AppearItem>
 
   @override
   void dispose() {
+    _primaryCurved?.dispose();
+    _secondaryCurved?.dispose();
     _timer?.cancel();
     _controller?.dispose();
     super.dispose();

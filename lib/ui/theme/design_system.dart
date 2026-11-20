@@ -111,6 +111,6 @@ abstract final class AppBlur {
   /// 16 卡片级磨砂（看板卡）
   static const double panel = 16;
 
-  /// 20 浮层级磨砂（底部启动区）
-  static const double dock = 20;
+  /// 20 浮层级磨砂（底部启动区 / 浮层）
+  static const double overlay = 20;
 }

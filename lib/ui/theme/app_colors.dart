@@ -141,7 +141,8 @@ class AppColors extends ThemeExtension<AppColors> {
       _frostedSubtleBackground ?? cardBackground.withAlpha(isDark ? 158 : 189);
   Color get frostedBorder => _frostedBorder ?? border;
   Color get gridLine =>
-      _gridLine ?? (isDark ? itemPrimary : itemSecondary).withAlpha(18);
+      _gridLine ??
+      (isDark ? itemPrimary : itemSecondary).withAlpha(isDark ? 18 : 15);
 
   /// 种子色板：只给一个主题色，整套 token 由 HCT 解出来
   ///
@@ -377,9 +378,12 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 其他
     indicator: Palette.copper500,
-    indicatorBackground: Palette.copper300,
+    indicatorBackground: Palette.copper900,
+    onAccentTint: Palette.copper100,
+    selectedBackground: Palette.copperDarkHoverOverlay,
     barrier: Palette.barrier,
     shadow: Palette.shadow,
+    isDark: true,
   );
 
   //titanium Blue 钛蓝
@@ -482,9 +486,12 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 其他
     indicator: Palette.titanium500,
-    indicatorBackground: Palette.titanium300,
+    indicatorBackground: Palette.titanium900,
+    onAccentTint: Palette.titanium100,
+    selectedBackground: Palette.titaniumDarkHoverOverlay,
     barrier: Palette.barrier,
     shadow: Palette.shadow,
+    isDark: true,
   );
 
   //thorium Pink 钍粉
@@ -587,9 +594,12 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 其他
     indicator: Palette.thorium500,
-    indicatorBackground: Palette.thorium300,
+    indicatorBackground: Palette.thorium900,
+    onAccentTint: Palette.thorium100,
+    selectedBackground: Palette.thoriumDarkHoverOverlay,
     barrier: Palette.barrier,
     shadow: Palette.shadow,
+    isDark: true,
   );
 
   //plastanium Green 塑钢绿
@@ -692,9 +702,12 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 其他
     indicator: Palette.plastanium500,
-    indicatorBackground: Palette.plastanium300,
+    indicatorBackground: Palette.plastanium900,
+    onAccentTint: Palette.plastanium100,
+    selectedBackground: Palette.plastaniumDarkHoverOverlay,
     barrier: Palette.barrier,
     shadow: Palette.shadow,
+    isDark: true,
   );
 
   @override
@@ -738,6 +751,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? shadow,
     Color? lowBackgroundOnCard,
     Color? highBackgroundOnCard,
+    bool? isDark,
   }) {
     return AppColors(
       pageBackground: pageBackground ?? this.pageBackground,
@@ -781,7 +795,7 @@ class AppColors extends ThemeExtension<AppColors> {
       shadow: shadow ?? this.shadow,
       lowBackgroundOnCard: lowBackgroundOnCard ?? this.lowBackgroundOnCard,
       highBackgroundOnCard: highBackgroundOnCard ?? this.highBackgroundOnCard,
-      isDark: isDark,
+      isDark: isDark ?? this.isDark,
     );
   }
 

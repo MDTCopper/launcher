@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
@@ -585,7 +585,7 @@ class AppShellState extends State<AppShell> {
     final safe = MediaQuery.viewPaddingOf(context);
     final colors = AppColors.of(context);
     // 内容区与外壳的分界圆角：只有左上角，描边跟着它走
-    const contentRadius = 12.0;
+    const contentRadius = AppRadius.panel;
 
     final rail = NavigationRail(
       navigatorKey: _navigatorKey,
@@ -660,9 +660,9 @@ class AppShellState extends State<AppShell> {
 
   // ── 页面过渡 ──
 
-  /// 统一路由转场（前进 440ms / 返回 380ms）：
-  /// - 前进：旧页 0.00~0.36 按层退清（退场期间屏蔽点击），新页 0.28~0.62 舞台浮现并接力页内槽位（0.32~0.96）
-  /// - 返回：顶层 1.00~0.60（前 40%）按层顺滑退清，底层旧页 0.66~0.00 优雅落回
+  /// 统一路由转场：前进 440ms / 返回 380ms
+  /// - 前进：旧页 0.00~0.36 按层退清，退场期间屏蔽点击；新页 0.28~0.62 舞台浮现并接力页内槽位
+  /// - 返回：顶层 1.00~0.60 按层退清，底层旧页 0.66~0.00 优雅落回
   Route<dynamic> _buildRoute(RouteSettings setting) {
     final page = routeMap[setting.name] ?? _NotFoundPage();
     final trailController = PageTopBarController();
@@ -687,77 +687,151 @@ class AppShellState extends State<AppShell> {
           ),
         ),
       ),
-      transitionsBuilder: (_, animation, secondaryAnimation, child) {
-        final isDrill = transitionKind == CuTransitionKind.pushDrill;
-
-        // 1. 当前路由入场 & 弹出退场（前进 0.28~0.62 浮现；返回 1.00~0.60 顺滑退清）
-        final enterOpacity = CurvedAnimation(
-          parent: animation,
-          curve: const Interval(0.28, 0.62, curve: Curves.easeOutCubic),
-          reverseCurve: const Interval(0.60, 0.94, curve: Curves.easeOutCubic),
-        );
-        final enterMotion = CurvedAnimation(
-          parent: animation,
-          curve: const Interval(0.28, 0.72, curve: Curves.easeOutCubic),
-          reverseCurve: const Interval(0.60, 1.0, curve: Curves.easeOutCubic),
-        );
-        final enterSlide = Tween<Offset>(
-          begin: isDrill ? const Offset(0.032, 0.0) : const Offset(0.0, 0.022),
-          end: Offset.zero,
-        ).animate(enterMotion);
-        final enterScale = Tween<double>(
-          begin: 0.99,
-          end: 1.0,
-        ).animate(enterMotion);
-
-        // 2. 当前路由作为旧页被覆盖退场 & 返回回露（覆盖 0.00~0.36 退清；回露 0.66~0.00 缓落）
-        final coverOpacityProgress = CurvedAnimation(
-          parent: secondaryAnimation,
-          curve: const Interval(0.06, 0.36, curve: Curves.easeInCubic),
-          reverseCurve: const Interval(0.16, 0.64, curve: Curves.easeInCubic),
-        );
-        final coverMotionProgress = CurvedAnimation(
-          parent: secondaryAnimation,
-          curve: const Interval(0.0, 0.36, curve: Curves.easeInCubic),
-          reverseCurve: const Interval(0.0, 0.66, curve: Curves.easeInCubic),
-        );
-        final exitOpacity = Tween<double>(
-          begin: 1.0,
-          end: 0.0,
-        ).animate(coverOpacityProgress);
-        final exitScale = Tween<double>(
-          begin: 1.0,
-          end: 0.982,
-        ).animate(coverMotionProgress);
-        final exitSlide = Tween<Offset>(
-          begin: Offset.zero,
-          end: isDrill ? const Offset(-0.026, 0.0) : const Offset(0.0, -0.016),
-        ).animate(coverMotionProgress);
-
-        return AnimatedBuilder(
-          animation: secondaryAnimation,
-          builder: (_, inner) => IgnorePointer(
-            ignoring: secondaryAnimation.value > 0.01,
-            child: inner,
+      transitionsBuilder: (_, animation, secondaryAnimation, child) =>
+          _CuRouteTransitionLayer(
+            animation: animation,
+            secondaryAnimation: secondaryAnimation,
+            isDrill: transitionKind == CuTransitionKind.pushDrill,
+            child: child,
           ),
-          child: FadeTransition(
-            opacity: exitOpacity,
-            child: SlideTransition(
-              position: exitSlide,
-              child: ScaleTransition(
-                scale: exitScale,
-                child: FadeTransition(
-                  opacity: enterOpacity,
-                  child: SlideTransition(
-                    position: enterSlide,
-                    child: ScaleTransition(scale: enterScale, child: child),
-                  ),
-                ),
+    );
+  }
+}
+
+/// 持有路由 CurvedAnimation 并在销毁时释放，防止 rebuild 在路由动画对象上泄漏 listener
+class _CuRouteTransitionLayer extends StatefulWidget {
+  const _CuRouteTransitionLayer({
+    required this.animation,
+    required this.secondaryAnimation,
+    required this.isDrill,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+  final bool isDrill;
+  final Widget child;
+
+  @override
+  State<_CuRouteTransitionLayer> createState() =>
+      _CuRouteTransitionLayerState();
+}
+
+class _CuRouteTransitionLayerState extends State<_CuRouteTransitionLayer> {
+  late CurvedAnimation _enterOpacityCurve;
+  late CurvedAnimation _enterMotionCurve;
+  late CurvedAnimation _coverOpacityCurve;
+  late CurvedAnimation _coverMotionCurve;
+
+  late Animation<double> _exitOpacity;
+  late Animation<double> _exitScale;
+  late Animation<Offset> _enterSlide;
+  late Animation<double> _enterScale;
+  late Animation<Offset> _exitSlide;
+
+  @override
+  void initState() {
+    super.initState();
+    _initCurves();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CuRouteTransitionLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation ||
+        oldWidget.secondaryAnimation != widget.secondaryAnimation ||
+        oldWidget.isDrill != widget.isDrill) {
+      _disposeCurves();
+      _initCurves();
+    }
+  }
+
+  void _initCurves() {
+    _enterOpacityCurve = CurvedAnimation(
+      parent: widget.animation,
+      curve: const Interval(0.28, 0.62, curve: Curves.easeOutCubic),
+      reverseCurve: const Interval(0.60, 0.94, curve: Curves.easeOutCubic),
+    );
+    _enterMotionCurve = CurvedAnimation(
+      parent: widget.animation,
+      curve: const Interval(0.28, 0.72, curve: Curves.easeOutCubic),
+      reverseCurve: const Interval(0.60, 1.0, curve: Curves.easeOutCubic),
+    );
+    _coverOpacityCurve = CurvedAnimation(
+      parent: widget.secondaryAnimation,
+      curve: const Interval(0.06, 0.36, curve: Curves.easeInCubic),
+      reverseCurve: const Interval(0.16, 0.64, curve: Curves.easeInCubic),
+    );
+    _coverMotionCurve = CurvedAnimation(
+      parent: widget.secondaryAnimation,
+      curve: const Interval(0.0, 0.36, curve: Curves.easeInCubic),
+      reverseCurve: const Interval(0.0, 0.66, curve: Curves.easeInCubic),
+    );
+
+    _enterSlide = Tween<Offset>(
+      begin: widget.isDrill
+          ? const Offset(0.032, 0.0)
+          : const Offset(0.0, 0.022),
+      end: Offset.zero,
+    ).animate(_enterMotionCurve);
+    _enterScale = Tween<double>(
+      begin: 0.99,
+      end: 1.0,
+    ).animate(_enterMotionCurve);
+
+    _exitOpacity = Tween<double>(
+      begin: 1.0,
+      end: 0.0,
+    ).animate(_coverOpacityCurve);
+    _exitScale = Tween<double>(
+      begin: 1.0,
+      end: 0.982,
+    ).animate(_coverMotionCurve);
+    _exitSlide = Tween<Offset>(
+      begin: Offset.zero,
+      end: widget.isDrill
+          ? const Offset(-0.026, 0.0)
+          : const Offset(0.0, -0.016),
+    ).animate(_coverMotionCurve);
+  }
+
+  void _disposeCurves() {
+    _enterOpacityCurve.dispose();
+    _enterMotionCurve.dispose();
+    _coverOpacityCurve.dispose();
+    _coverMotionCurve.dispose();
+  }
+
+  @override
+  void dispose() {
+    _disposeCurves();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: widget.secondaryAnimation,
+      builder: (_, inner) => IgnorePointer(
+        ignoring: widget.secondaryAnimation.value > 0.01,
+        child: inner,
+      ),
+      child: FadeTransition(
+        opacity: _exitOpacity,
+        child: SlideTransition(
+          position: _exitSlide,
+          child: ScaleTransition(
+            scale: _exitScale,
+            child: FadeTransition(
+              opacity: _enterOpacityCurve,
+              child: SlideTransition(
+                position: _enterSlide,
+                child: ScaleTransition(scale: _enterScale, child: widget.child),
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -784,6 +858,9 @@ class _RouteWatcher extends RouteObserver {
       stack.add(route);
       _listenTrail(route);
       _logStack();
+      if (previousRoute != null) {
+        HomeDriftingGrid.triggerRouteBoost();
+      }
     }
     onChanged();
   }
@@ -793,6 +870,7 @@ class _RouteWatcher extends RouteObserver {
     if (route is PageRoute<dynamic>) {
       _drop(route);
       _logStack();
+      HomeDriftingGrid.triggerRouteBoost();
     }
     onChanged();
   }
@@ -804,6 +882,7 @@ class _RouteWatcher extends RouteObserver {
       stack.add(newRoute);
       _listenTrail(newRoute);
       _logStack();
+      HomeDriftingGrid.triggerRouteBoost();
     }
     onChanged();
   }

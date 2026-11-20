@@ -248,7 +248,7 @@ class _LaunchPageState extends State<LaunchPage> {
                   slot: 1,
                   offset: const Offset(0, -0.10),
                   exitOffset: const Offset(0, -0.14),
-                  child: _buildCornerToolbar(context),
+                  child: _buildCornerToolbar(),
                 ),
               ),
               Positioned(
@@ -278,8 +278,7 @@ class _LaunchPageState extends State<LaunchPage> {
     );
   }
 
-  Widget _buildCornerToolbar(BuildContext context) {
-    final colors = AppColors.of(context);
+  Widget _buildCornerToolbar() {
     return CuFrostedPanel(
       style: CuFrostedStyle.subtle,
       borderRadius: AppRadius.itemShape,
@@ -290,25 +289,22 @@ class _LaunchPageState extends State<LaunchPage> {
         children: [
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              context,
               icon: Icons.dashboard_customize_outlined,
               label: '看板',
               onTap: () => _showBoardMenu(buttonContext),
             ),
           ),
-          _buildToolbarDivider(colors),
+          _buildToolbarDivider(),
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              context,
               icon: Icons.view_carousel_outlined,
               label: '布局',
               onTap: () => _showDockStyleMenu(buttonContext),
             ),
           ),
-          _buildToolbarDivider(colors),
+          _buildToolbarDivider(),
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              context,
               icon: Icons.wallpaper_outlined,
               label: '背景',
               onTap: () => _showBackgroundMenu(buttonContext),
@@ -319,7 +315,8 @@ class _LaunchPageState extends State<LaunchPage> {
     );
   }
 
-  Widget _buildToolbarDivider(AppColors colors) {
+  Widget _buildToolbarDivider() {
+    final colors = AppColors.of(context);
     return Container(
       width: AppBorderWidth.hairline,
       height: AppSpacing.group,
@@ -328,8 +325,7 @@ class _LaunchPageState extends State<LaunchPage> {
     );
   }
 
-  Widget _buildToolChip(
-    BuildContext context, {
+  Widget _buildToolChip({
     required IconData icon,
     required String label,
     required VoidCallback onTap,

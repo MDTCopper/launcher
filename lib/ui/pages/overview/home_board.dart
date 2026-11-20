@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/animation/appear_item.dart';
@@ -153,8 +155,88 @@ class HomeBoard extends StatelessWidget {
   final VoidCallback onOpenVersionSelect;
 
   static const double _cardHeight = 104.0;
-  static const double _gap = AppSpacing.related + AppSpacing.inline;
+  static const double _gap = AppSpacing.group;
   static const double _singleWidth = 180.0;
+
+  /// 按可用宽度决定栅格列数：默认窗口最多 2~3 列，宽屏可到 3 列并保持克制留白
+  int _columnCountFor(double maxWidth) {
+    if (maxWidth >= _singleWidth * 3 + _gap * 2) return 3;
+    if (maxWidth >= _singleWidth * 2 + _gap) return 2;
+    return 1;
+  }
+
+  double _unitWidthFor(double maxWidth, int columns) {
+    final availablePerCol = math.max(
+      0.0,
+      (maxWidth - _gap * (columns - 1)) / columns,
+    );
+    return availablePerCol < _singleWidth ? availablePerCol : _singleWidth;
+  }
+
+  HomeBoardCardSpan _spanOf(HomeBoardCardId id) => switch (id) {
+    HomeBoardCardId.quickSwitch => HomeBoardCardSpan.wide,
+    _ => HomeBoardCardSpan.single,
+  };
+
+  double _widthFor(HomeBoardCardId id, double unitWidth, int columns) {
+    final span = _spanOf(id) == HomeBoardCardSpan.wide && columns >= 2 ? 2 : 1;
+    return math.max(0.0, unitWidth * span + _gap * (span - 1));
+  }
+
+  /// 按列宽顺序装箱，保证宽卡独占 2 格不破坏竖向列线
+  List<List<HomeBoardCardId>> _packRows(
+    List<HomeBoardCardId> items,
+    int columns,
+  ) {
+    final rows = <List<HomeBoardCardId>>[];
+    var currentRow = <HomeBoardCardId>[];
+    var used = 0;
+
+    for (final item in items) {
+      final span = _spanOf(item) == HomeBoardCardSpan.wide && columns >= 2
+          ? 2
+          : 1;
+      if (used + span > columns && currentRow.isNotEmpty) {
+        rows.add(currentRow);
+        currentRow = <HomeBoardCardId>[];
+        used = 0;
+      }
+      currentRow.add(item);
+      used += span;
+    }
+    if (currentRow.isNotEmpty) rows.add(currentRow);
+    return rows;
+  }
+
+  Mindustry? _latestPlayedVersion(List<Mindustry> versions) {
+    Mindustry? latest;
+    for (final version in versions) {
+      final time = version.lastLaunchTime;
+      if (time == null) continue;
+      if (latest == null || time.isAfter(latest.lastLaunchTime!)) {
+        latest = version;
+      }
+    }
+    return latest;
+  }
+
+  (String, String) _formatPlayDuration(Duration duration) {
+    if (duration.inMinutes < 60) {
+      return ('${duration.inMinutes}', '分钟');
+    }
+    final hours = duration.inMinutes / 60.0;
+    return (hours.toStringAsFixed(1), '小时');
+  }
+
+  String _formatRelativeTime(DateTime time) {
+    final now = DateTime.now();
+    final diff = now.difference(time);
+    if (diff.inMinutes < 1) return '刚刚';
+    if (diff.inHours < 1) return '${diff.inMinutes} 分钟前';
+    if (diff.inDays < 1) return '${diff.inHours} 小时前';
+    if (diff.inDays < 7) return '${diff.inDays} 天前';
+    return '${time.month}/${time.day}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +245,8 @@ class HomeBoard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
+        if (maxWidth <= 0) return const SizedBox.shrink();
+
         final columns = _columnCountFor(maxWidth);
         final rows = _packRows(enabledCards, columns);
         final unitWidth = _unitWidthFor(maxWidth, columns);
@@ -202,53 +286,6 @@ class HomeBoard extends StatelessWidget {
     );
   }
 
-  /// 按可用宽度决定栅格列数：默认窗口最多 2~3 列，宽屏可到 3 列并保持克制留白
-  int _columnCountFor(double maxWidth) {
-    if (maxWidth >= _singleWidth * 3 + _gap * 2) return 3;
-    if (maxWidth >= _singleWidth * 2 + _gap) return 2;
-    return 1;
-  }
-
-  double _unitWidthFor(double maxWidth, int columns) {
-    final availablePerCol = (maxWidth - _gap * (columns - 1)) / columns;
-    return availablePerCol < _singleWidth ? availablePerCol : _singleWidth;
-  }
-
-  HomeBoardCardSpan _spanOf(HomeBoardCardId id) => switch (id) {
-    HomeBoardCardId.quickSwitch => HomeBoardCardSpan.wide,
-    _ => HomeBoardCardSpan.single,
-  };
-
-  double _widthFor(HomeBoardCardId id, double unitWidth, int columns) {
-    final span = _spanOf(id) == HomeBoardCardSpan.wide && columns >= 2 ? 2 : 1;
-    return unitWidth * span + _gap * (span - 1);
-  }
-
-  /// 按列宽顺序装箱，保证宽卡独占 2 格不破坏竖向列线
-  List<List<HomeBoardCardId>> _packRows(
-    List<HomeBoardCardId> items,
-    int columns,
-  ) {
-    final rows = <List<HomeBoardCardId>>[];
-    var currentRow = <HomeBoardCardId>[];
-    var used = 0;
-
-    for (final item in items) {
-      final span = _spanOf(item) == HomeBoardCardSpan.wide && columns >= 2
-          ? 2
-          : 1;
-      if (used + span > columns && currentRow.isNotEmpty) {
-        rows.add(currentRow);
-        currentRow = <HomeBoardCardId>[];
-        used = 0;
-      }
-      currentRow.add(item);
-      used += span;
-    }
-    if (currentRow.isNotEmpty) rows.add(currentRow);
-    return rows;
-  }
-
   Widget _buildCard(BuildContext context, HomeBoardCardId id) {
     return switch (id) {
       HomeBoardCardId.recentPlay => _buildRecentPlayCard(context),
@@ -286,12 +323,16 @@ class HomeBoard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(
-            valueText,
-            style: textTheme.headlineLarge?.copyWith(
-              color: colors.itemPrimary,
-              height: 1.0,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Flexible(
+            child: Text(
+              valueText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.headlineLarge?.copyWith(
+                color: colors.itemPrimary,
+                height: 1.0,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.tight),
@@ -376,9 +417,13 @@ class HomeBoard extends StatelessWidget {
             color: colors.accentText,
           ),
           const SizedBox(width: AppSpacing.related),
-          Text(
-            '选择或下载一个游戏版本',
-            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+          Expanded(
+            child: Text(
+              '选择或下载一个游戏版本',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+            ),
           ),
         ],
       ),
@@ -496,35 +541,5 @@ class HomeBoard extends StatelessWidget {
         style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
       ),
     );
-  }
-
-  Mindustry? _latestPlayedVersion(List<Mindustry> versions) {
-    Mindustry? latest;
-    for (final version in versions) {
-      final time = version.lastLaunchTime;
-      if (time == null) continue;
-      if (latest == null || time.isAfter(latest.lastLaunchTime!)) {
-        latest = version;
-      }
-    }
-    return latest;
-  }
-
-  (String, String) _formatPlayDuration(Duration duration) {
-    if (duration.inMinutes < 60) {
-      return ('${duration.inMinutes}', '分钟');
-    }
-    final hours = duration.inMinutes / 60.0;
-    return (hours.toStringAsFixed(1), '小时');
-  }
-
-  String _formatRelativeTime(DateTime time) {
-    final now = DateTime.now();
-    final diff = now.difference(time);
-    if (diff.inMinutes < 1) return '刚刚';
-    if (diff.inHours < 1) return '${diff.inMinutes} 分钟前';
-    if (diff.inDays < 1) return '${diff.inHours} 小时前';
-    if (diff.inDays < 7) return '${diff.inDays} 天前';
-    return '${time.month}/${time.day}';
   }
 }

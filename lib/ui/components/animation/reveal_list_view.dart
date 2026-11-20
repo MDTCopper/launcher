@@ -122,10 +122,11 @@ class _RevealListViewState extends State<RevealListView> {
           .round();
 
   Widget _wrapItem(int index, Widget item, {required bool animate}) {
+    // 已进入页面后滚动构建的条目同样挂接 slot，确保退场/回露时整页列表一致，不会只退顶部前几条
     return Padding(
       padding: EdgeInsets.only(bottom: widget.itemSpacing),
       child: AppearItem(
-        slot: animate ? index : null,
+        slot: index,
         followRouteDirection: true,
         delayMs: animate ? _delayFor(index) : 0,
         animate: animate,
