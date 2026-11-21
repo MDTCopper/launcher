@@ -718,13 +718,9 @@ class PersonalizationOptions {
   @JsonKey(defaultValue: ['recent_play', 'online_status'])
   List<String> homeBoardCards;
 
-  ///顶栏双击是否切换窗口尺寸（仅桌面端）
+  ///顶栏三击是否切换窗口尺寸（仅桌面端）
   @JsonKey(defaultValue: true)
-  bool topBarDoubleClickResize;
-
-  ///横竖屏切换时是否播放窗口尺寸过渡动画（仅桌面端）
-  @JsonKey(defaultValue: true)
-  bool windowSizeTransitionAnimation;
+  bool topBarTripleTapResize;
 
   PersonalizationOptions({
     this.windowCloseAction = WindowCloseAction.exit,
@@ -744,13 +740,17 @@ class PersonalizationOptions {
     this.homeDriftingGrid = true,
     this.homeDockStyle = 'island',
     this.homeBoardCards = const ['recent_play', 'online_status'],
-    this.topBarDoubleClickResize = true,
-    this.windowSizeTransitionAnimation = true,
+    this.topBarTripleTapResize = true,
   });
 
   factory PersonalizationOptions.fromJson(Map<String, dynamic> json) {
     // 认不出的枚举值回退默认；老配置里的 `tray` 按「最小化到托盘」处理
     final normalized = Map<String, dynamic>.of(json);
+    // 旧字段 topBarDoubleClickResize（双击）改名成三击：老配置没有新字段时沿用旧值
+    final legacyResize = json['topBarDoubleClickResize'];
+    if (json['topBarTripleTapResize'] == null && legacyResize is bool) {
+      normalized['topBarTripleTapResize'] = legacyResize;
+    }
     normalized['launcherPostLaunchBehavior'] = _decodePostLaunchBehavior(
       json['launcherPostLaunchBehavior'],
     ).name;

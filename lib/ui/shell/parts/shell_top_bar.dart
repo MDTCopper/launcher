@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:copper_launcher/core/app_config.dart';
@@ -29,7 +30,7 @@ class ShellTopBar extends StatelessWidget {
     required this.avatarUrl,
     required this.unread,
     required this.onAccountTap,
-    this.onDoubleTap,
+    this.onTripleTap,
     this.isPortrait = false,
     this.canPop = false,
     this.onBack,
@@ -47,8 +48,8 @@ class ShellTopBar extends StatelessWidget {
   final int unread;
   final VoidCallback onAccountTap;
 
-  /// 双击顶栏空白拖拽区的回调；null 表示不响应双击
-  final VoidCallback? onDoubleTap;
+  /// 三击顶栏空白拖拽区的回调（切标准窗口尺寸）；null 表示不响应三击
+  final VoidCallback? onTripleTap;
 
   /// 竖屏外壳：顶栏改成分段布局，不显示面包屑
   final bool isPortrait;
@@ -99,15 +100,11 @@ class ShellTopBar extends StatelessWidget {
             ),
 
             // 面包屑只占内容宽度，右侧空白留给拖窗；整段都能起手拖窗口
-            // 双击挂这一层：面包屑的滚动视图会吃掉命中，只挂在底层背景上时
-            // 双击压在面包屑上没反应
+            // 三击挂在整段上：空白区与面包屑都在这一层里，落在面包屑上的点击
+            // 由面包屑自己的识别器拿走，不会被算进三击
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onPanStart: isDesktop
-                    ? (_) => windowManager.startDragging()
-                    : null,
-                onDoubleTap: onDoubleTap,
+              child: _TopBarGestureLayer(
+                onTripleTap: onTripleTap,
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: ShellBreadcrumbBar(
@@ -132,15 +129,9 @@ class ShellTopBar extends StatelessWidget {
         final compact = constraints.maxWidth < _accountCompactWidth;
         return Stack(
           children: [
-            // 拖窗与双击挂整条空白带；页名在下一层且不吃命中
+            // 拖窗与三击挂整条空白带；页名在下一层且不吃命中
             Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onPanStart: isDesktop
-                    ? (_) => windowManager.startDragging()
-                    : null,
-                onDoubleTap: onDoubleTap,
-              ),
+              child: _TopBarGestureLayer(onTripleTap: onTripleTap),
             ),
             Positioned.fill(
               child: CustomMultiChildLayout(
@@ -269,6 +260,77 @@ class ShellTopBar extends StatelessWidget {
         ],
         if (!compact) const SizedBox(width: AppSpacing.related),
       ],
+    );
+  }
+}
+
+/// 顶栏空白区的三击层：可拖窗，连点三下切标准窗口尺寸
+///
+/// Flutter 没有 `onTripleTap`，这里用 [GestureDetector.onTap] 自己数：相邻两击
+/// 超过 450ms 就从零重数。移动超过 pan slop 被拖窗接管时会收到 `onTapCancel`，
+/// 计数跟着清掉，所以拖窗不会误触发三击。
+///
+/// 计数只吃空白区：落在面包屑 / 按钮上的点击由控件自己的手势识别器赢得竞技场，
+/// 本层收不到 —— 面包屑的单击跳转与横向滚动照旧，也不会被误算成三击
+class _TopBarGestureLayer extends StatefulWidget {
+  const _TopBarGestureLayer({required this.onTripleTap, this.child});
+
+  final VoidCallback? onTripleTap;
+  final Widget? child;
+
+  @override
+  State<_TopBarGestureLayer> createState() => _TopBarGestureLayerState();
+}
+
+class _TopBarGestureLayerState extends State<_TopBarGestureLayer> {
+  /// 相邻两击的最大间隔
+  ///
+  /// 桌面连点一般在 200~300ms 内完成，取 450ms 留点余量；超过就从零重数，
+  /// 这样「点一下、停、再点两下」不会被拼成三击
+  static const Duration _tapWindow = Duration(milliseconds: 450);
+
+  int _tapCount = 0;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onTap() {
+    final onTripleTap = widget.onTripleTap;
+    if (onTripleTap == null) return;
+    _resetTimer?.cancel();
+    _tapCount++;
+    if (_tapCount >= 3) {
+      _resetCount();
+      onTripleTap();
+      return;
+    }
+    _resetTimer = Timer(_tapWindow, _resetCount);
+  }
+
+  /// 计数归零：超时、被拖窗接管、刚触发过都走这里
+  void _resetCount() {
+    _resetTimer?.cancel();
+    _resetTimer = null;
+    _tapCount = 0;
+  }
+
+  void _startDragging(DragStartDetails details) {
+    _resetCount();
+    windowManager.startDragging();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: _onTap,
+      onTapCancel: _resetCount,
+      onPanStart: isDesktop ? _startDragging : null,
+      child: widget.child,
     );
   }
 }

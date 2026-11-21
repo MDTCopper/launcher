@@ -227,9 +227,7 @@ PersonalizationOptions _$PersonalizationOptionsFromJson(
           ?.map((e) => e as String)
           .toList() ??
       ['recent_play', 'online_status'],
-  topBarDoubleClickResize: json['topBarDoubleClickResize'] as bool? ?? true,
-  windowSizeTransitionAnimation:
-      json['windowSizeTransitionAnimation'] as bool? ?? true,
+  topBarTripleTapResize: json['topBarTripleTapResize'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$PersonalizationOptionsToJson(
@@ -255,8 +253,7 @@ Map<String, dynamic> _$PersonalizationOptionsToJson(
   'homeDriftingGrid': instance.homeDriftingGrid,
   'homeDockStyle': instance.homeDockStyle,
   'homeBoardCards': instance.homeBoardCards,
-  'topBarDoubleClickResize': instance.topBarDoubleClickResize,
-  'windowSizeTransitionAnimation': instance.windowSizeTransitionAnimation,
+  'topBarTripleTapResize': instance.topBarTripleTapResize,
 };
 
 const _$WindowCloseActionEnumMap = {
