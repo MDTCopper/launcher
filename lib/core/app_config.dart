@@ -295,6 +295,11 @@ class Setting {
   @JsonKey(defaultValue: {})
   final Map<String, dynamic> customSetting; //存一些不太用得着的置变量，如某些提示的开关记忆
 
+  /// 主页的稳态设置曾以 [customSetting] 键存放，读配置时迁进 [personalizationOptions]
+  static const _legacyHomeGridKey = 'home_grid_enabled';
+  static const _legacyHomeDockStyleKey = 'home_dock_style';
+  static const _legacyHomeBoardCardsKey = 'home_board_cards';
+
   ///已保存的游戏内用户列表（JSON 键沿用 `accounts`，避免老配置丢数据）
   @JsonKey(name: 'accounts')
   late final List<GameUser> gameUsers;
@@ -358,7 +363,30 @@ class Setting {
       token = TokenEncryptor.decryptIfNeeded(token);
       json['githubToken'] = token;
     }
-    return _$SettingFromJson(json);
+    final setting = _$SettingFromJson(json);
+    setting._migrateHomeSettings();
+    return setting;
+  }
+
+  /// 主页三件稳态设置从 [customSetting] 迁进 [personalizationOptions]
+  ///
+  /// 迁完即删旧键，所以只在老配置上生效一次；旧值类型对不上时保留字段的当前值
+  /// （JSON 里没有新字段时就是默认值），不抛异常
+  void _migrateHomeSettings() {
+    final options = personalizationOptions;
+
+    final gridEnabled = customSetting.remove(_legacyHomeGridKey);
+    if (gridEnabled is bool) options.homeDriftingGrid = gridEnabled;
+
+    final dockStyle = customSetting.remove(_legacyHomeDockStyleKey);
+    if (dockStyle is String && dockStyle.isNotEmpty) {
+      options.homeDockStyle = dockStyle;
+    }
+
+    final boardCards = customSetting.remove(_legacyHomeBoardCardsKey);
+    if (boardCards is List && boardCards.every((item) => item is String)) {
+      options.homeBoardCards = List<String>.from(boardCards);
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -675,6 +703,25 @@ class PersonalizationOptions {
   @JsonKey(defaultValue: true)
   bool fullscreen;
 
+  ///主页背景的动态漂移网格是否显示
+  @JsonKey(defaultValue: true)
+  bool homeDriftingGrid;
+
+  ///主页底部启动区的布局样式；存 [HomeDockStyle] 的 storageKey 字符串
+  ///
+  /// 枚举定义在 UI 层（`home_launch_dock.dart`），core 不能依赖 UI，所以这里只存字符串，
+  /// 由调用点用 `HomeDockStyle.fromStorageKey` / `.storageKey` 转换
+  @JsonKey(defaultValue: 'island')
+  String homeDockStyle;
+
+  ///主页看板启用的卡片；存 [HomeBoardCardId] 的 storageKey 字符串，理由同 [homeDockStyle]
+  @JsonKey(defaultValue: ['recent_play', 'online_status'])
+  List<String> homeBoardCards;
+
+  ///顶栏双击是否切换窗口尺寸（仅桌面端）
+  @JsonKey(defaultValue: true)
+  bool topBarDoubleClickResize;
+
   PersonalizationOptions({
     this.windowCloseAction = WindowCloseAction.exit,
     this.gameRunningCloseAction = GameRunningCloseAction.closeKeepService,
@@ -690,6 +737,10 @@ class PersonalizationOptions {
     this.quickLaunchCloudSync = true,
     this.displayModeKey = '',
     this.fullscreen = true,
+    this.homeDriftingGrid = true,
+    this.homeDockStyle = 'island',
+    this.homeBoardCards = const ['recent_play', 'online_status'],
+    this.topBarDoubleClickResize = true,
   });
 
   factory PersonalizationOptions.fromJson(Map<String, dynamic> json) {

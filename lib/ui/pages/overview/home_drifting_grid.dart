@@ -17,8 +17,6 @@ class HomeDriftingGrid extends StatefulWidget {
     this.staticPhase = 0.25,
   });
 
-  static const String settingKey = 'home_grid_enabled';
-
   /// 全局开关状态：AppShell 监听它决定是否挂载漂移网格，主页「背景」菜单负责切换
   static final ValueNotifier<bool> enabledNotifier = ValueNotifier<bool>(true);
 
@@ -33,13 +31,13 @@ class HomeDriftingGrid extends StatefulWidget {
 
   static void syncFromConfig() {
     enabledNotifier.value =
-        config.setting.getCustomSetting(settingKey, true) == true;
+        config.setting.personalizationOptions.homeDriftingGrid;
   }
 
   static void setEnabled(bool value) {
     if (enabledNotifier.value == value) return;
     enabledNotifier.value = value;
-    config.setting.customSetting[settingKey] = value;
+    config.setting.personalizationOptions.homeDriftingGrid = value;
     config.save();
   }
 

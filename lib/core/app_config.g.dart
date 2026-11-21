@@ -220,6 +220,14 @@ PersonalizationOptions _$PersonalizationOptionsFromJson(
   quickLaunchCloudSync: json['quickLaunchCloudSync'] as bool? ?? true,
   displayModeKey: json['displayModeKey'] as String? ?? '',
   fullscreen: json['fullscreen'] as bool? ?? true,
+  homeDriftingGrid: json['homeDriftingGrid'] as bool? ?? true,
+  homeDockStyle: json['homeDockStyle'] as String? ?? 'island',
+  homeBoardCards:
+      (json['homeBoardCards'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      ['recent_play', 'online_status'],
+  topBarDoubleClickResize: json['topBarDoubleClickResize'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$PersonalizationOptionsToJson(
@@ -242,6 +250,10 @@ Map<String, dynamic> _$PersonalizationOptionsToJson(
   'quickLaunchCloudSync': instance.quickLaunchCloudSync,
   'displayModeKey': instance.displayModeKey,
   'fullscreen': instance.fullscreen,
+  'homeDriftingGrid': instance.homeDriftingGrid,
+  'homeDockStyle': instance.homeDockStyle,
+  'homeBoardCards': instance.homeBoardCards,
+  'topBarDoubleClickResize': instance.topBarDoubleClickResize,
 };
 
 const _$WindowCloseActionEnumMap = {

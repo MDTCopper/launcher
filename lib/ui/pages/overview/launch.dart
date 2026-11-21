@@ -23,9 +23,6 @@ class LaunchPage extends StatefulWidget {
 }
 
 class _LaunchPageState extends State<LaunchPage> {
-  static const _dockStyleSettingKey = 'home_dock_style';
-  static const _boardCardsSettingKey = 'home_board_cards';
-
   /// 为右上角悬浮工具栏预留的右侧空白，防止看板卡片与之重合
   static const _boardRightReserve = 200.0;
 
@@ -46,26 +43,16 @@ class _LaunchPageState extends State<LaunchPage> {
   void initState() {
     super.initState();
     _dockStyle = HomeDockStyle.fromStorageKey(
-      config.setting.getCustomSetting(
-        _dockStyleSettingKey,
-        HomeDockStyle.island.storageKey,
-      ),
+      config.setting.personalizationOptions.homeDockStyle,
     );
     _enabledBoardCards = _readBoardCards();
     HomeDriftingGrid.syncFromConfig();
   }
 
   List<HomeBoardCardId> _readBoardCards() {
-    final raw = config.setting.getCustomSetting(
-      _boardCardsSettingKey,
-      HomeBoardCardId.defaultEnabled.map((item) => item.storageKey).toList(),
-    );
-    if (raw is! List) return List.of(HomeBoardCardId.defaultEnabled);
-
     final parsed = <HomeBoardCardId>[];
-    for (final item in raw) {
-      if (item is! String) continue;
-      final id = HomeBoardCardId.fromStorageKey(item);
+    for (final key in config.setting.personalizationOptions.homeBoardCards) {
+      final id = HomeBoardCardId.fromStorageKey(key);
       if (id != null && !parsed.contains(id)) parsed.add(id);
     }
     return parsed;
@@ -74,7 +61,7 @@ class _LaunchPageState extends State<LaunchPage> {
   void _setDockStyle(HomeDockStyle next) {
     if (_dockStyle == next) return;
     setState(() => _dockStyle = next);
-    config.setting.customSetting[_dockStyleSettingKey] = next.storageKey;
+    config.setting.personalizationOptions.homeDockStyle = next.storageKey;
     config.save();
   }
 
@@ -88,7 +75,7 @@ class _LaunchPageState extends State<LaunchPage> {
       next.sort((a, b) => a.index.compareTo(b.index));
     }
     setState(() => _enabledBoardCards = next);
-    config.setting.customSetting[_boardCardsSettingKey] = next
+    config.setting.personalizationOptions.homeBoardCards = next
         .map((item) => item.storageKey)
         .toList();
     config.save();
