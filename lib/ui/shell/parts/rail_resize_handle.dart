@@ -7,18 +7,15 @@ import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-/// 侧栏宽度的三档与吸附阈值
+/// 侧栏宽度的两档与吸附阈值
 ///
-/// 折叠档 = 只剩图标（与侧栏的 `collapseWidth` 默认值一致），
-/// 展开档 = 常规 140 / 宽展开 280；松手时 < [foldThreshold] 吸附折叠、
-/// < [expandThreshold] 吸附 [normal]、否则吸附 [wide]
+/// 折叠档 = 只剩图标（与侧栏的 `collapseWidth` 默认值一致），展开档 = 常规 140；
+/// 松手时 < [foldThreshold] 吸附折叠，其余一律吸附展开
 abstract final class RailWidths {
   static const double folded = 56;
   static const double normal = 140;
-  static const double wide = 280;
 
   static const double foldThreshold = 90;
-  static const double expandThreshold = 180;
 }
 
 /// 交互状态机
@@ -72,7 +69,7 @@ const String _foldHint = '松开后将折叠侧边栏';
 ///   [SystemMouseCursors.resizeColumn]，侧栏右边界垂直居中浮出 1×40 的薄条
 /// - 在 `armed` 下按住即拖；或按住 [armDelay] 不动也进 `dragging`：
 ///   薄条 180ms 长到 3×120、颜色转 [AppColors.interactive]，宽度跟随鼠标
-/// - 拖到 [RailWidths.foldThreshold] 以下盖一层提示遮罩，松手吸附 56 / 140 / 280
+/// - 拖到 [RailWidths.foldThreshold] 以下盖一层提示遮罩，松手吸附 56（折叠）或 140（展开）
 ///
 /// 薄条、提示、遮罩都画在**浮层**（[OverlayPortal]）里而不是侧栏自己的盒子：
 /// 薄条要骑在侧栏与内容区的接缝上、提示要落在侧栏右侧的内容区，
@@ -87,9 +84,6 @@ class RailResizeHandle extends StatefulWidget {
 
   /// 展开档宽度
   final double normalWidth;
-
-  /// 宽展开档宽度
-  final double wideWidth;
 
   /// 悬停多久进 `armed`（光标变化 + 薄条浮出）
   final Duration armDelay;
@@ -111,7 +105,6 @@ class RailResizeHandle extends StatefulWidget {
     required this.width,
     this.foldedWidth = RailWidths.folded,
     this.normalWidth = RailWidths.normal,
-    this.wideWidth = RailWidths.wide,
     this.armDelay = const Duration(milliseconds: 300),
     this.topInset = 0,
     required this.onWidthPreview,
@@ -239,9 +232,10 @@ class _RailResizeHandleState extends State<RailResizeHandle> {
   }
 
   void _updateDrag(Offset position) {
+    // 上界就是展开档：拖过 140 之后继续往右也不再加宽
     final width = (_dragStartWidth + (position.dx - _dragStartX)).clamp(
       widget.foldedWidth,
-      widget.wideWidth,
+      widget.normalWidth,
     );
     if (width == _previewWidth) return;
     _previewWidth = width;
@@ -264,8 +258,7 @@ class _RailResizeHandleState extends State<RailResizeHandle> {
 
   double _settleWidth(double width) {
     if (width < RailWidths.foldThreshold) return widget.foldedWidth;
-    if (width < RailWidths.expandThreshold) return widget.normalWidth;
-    return widget.wideWidth;
+    return widget.normalWidth;
   }
 
   // ── 构建 ──

@@ -84,7 +84,7 @@ class NavigationRailState extends State<NavigationRail> {
   /// 拖动中的实时宽度；null 表示不在拖
   double? _dragWidth;
 
-  /// 展开档宽度：140 / 280，本轮不持久化（重启回 [RailWidths.normal]）
+  /// 展开档宽度：只有 140 一档，本轮不持久化（重启回 [RailWidths.normal]）
   double _expandedWidth = RailWidths.normal;
 
   /// 当前实际宽度
@@ -101,7 +101,7 @@ class NavigationRailState extends State<NavigationRail> {
     setState(() => _dragWidth = width);
   }
 
-  /// 松手：吸附到三档之一，折叠与否写回配置
+  /// 松手：吸附到折叠 / 展开两档之一，折叠与否写回配置
   void _onSettled(double width) {
     final collapsed = width <= widget.collapseWidth;
     setState(() {
@@ -358,7 +358,6 @@ class NavigationRailState extends State<NavigationRail> {
                 width: _width,
                 foldedWidth: widget.collapseWidth,
                 normalWidth: widget.width,
-                wideWidth: RailWidths.wide,
                 topInset: _windowDragAreaHeight,
                 onWidthPreview: _onWidthPreview,
                 onSettled: _onSettled,
