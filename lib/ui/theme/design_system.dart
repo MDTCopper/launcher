@@ -110,6 +110,21 @@ abstract final class AppBreakpoints {
   /// 600 桌面窗口收窄到紧凑外壳的宽度阈值；默认窗口 880 不触发
   static const double desktopCompactWidth = 600;
 
+  /// 标准横屏窗口尺寸（桌面默认）
+  static const Size standardLandscapeSize = Size(880, 495);
+
+  /// 标准竖屏窗口尺寸
+  static const Size standardPortraitSize = Size(360, 800);
+
+  /// 横屏有效区间的下限：760 × 450
+  static const double landscapeMinWidth = 760;
+  static const double landscapeMinHeight = 450;
+
+  /// 竖屏有效区间：宽 360~460、高 ≥ 720
+  static const double portraitMinWidth = 360;
+  static const double portraitMaxWidth = 460;
+  static const double portraitMinHeight = 720;
+
   /// 当前窗口是否走竖屏 / 紧凑外壳
   ///
   /// 桌面端看宽度，移动端看宽高比：手机上竖屏触发、横屏自动回到左栏布局
@@ -117,6 +132,20 @@ abstract final class AppBreakpoints {
     if (isMobile) return size.width < size.height;
     return size.width < desktopCompactWidth;
   }
+
+  /// 窗口是否在横屏有效区间：宽 ≥ 760 且高 ≥ 450
+  static bool isInLandscapeRange(Size size) =>
+      size.width >= landscapeMinWidth && size.height >= landscapeMinHeight;
+
+  /// 窗口是否在竖屏有效区间：宽 360~460 且高 ≥ 720
+  static bool isInPortraitRange(Size size) =>
+      size.width >= portraitMinWidth &&
+      size.width <= portraitMaxWidth &&
+      size.height >= portraitMinHeight;
+
+  /// 窗口是否落在两个有效区间之一；都不是就是需要吸附的异常尺寸
+  static bool isInAnyLayoutRange(Size size) =>
+      isInLandscapeRange(size) || isInPortraitRange(size);
 }
 
 /// 磨砂玻璃高斯模糊半径刻度

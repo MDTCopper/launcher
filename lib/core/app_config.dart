@@ -722,6 +722,10 @@ class PersonalizationOptions {
   @JsonKey(defaultValue: true)
   bool topBarDoubleClickResize;
 
+  ///横竖屏切换时是否播放窗口尺寸过渡动画（仅桌面端）
+  @JsonKey(defaultValue: true)
+  bool windowSizeTransitionAnimation;
+
   PersonalizationOptions({
     this.windowCloseAction = WindowCloseAction.exit,
     this.gameRunningCloseAction = GameRunningCloseAction.closeKeepService,
@@ -741,6 +745,7 @@ class PersonalizationOptions {
     this.homeDockStyle = 'island',
     this.homeBoardCards = const ['recent_play', 'online_status'],
     this.topBarDoubleClickResize = true,
+    this.windowSizeTransitionAnimation = true,
   });
 
   factory PersonalizationOptions.fromJson(Map<String, dynamic> json) {

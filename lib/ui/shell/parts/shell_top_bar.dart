@@ -23,6 +23,7 @@ class ShellTopBar extends StatelessWidget {
     required this.avatarUrl,
     required this.unread,
     required this.onAccountTap,
+    this.onDoubleTap,
   });
 
   /// 面包屑（越靠右越当前）
@@ -32,6 +33,9 @@ class ShellTopBar extends StatelessWidget {
   final String? avatarUrl;
   final int unread;
   final VoidCallback onAccountTap;
+
+  /// 双击顶栏空白拖拽区的回调；null 表示不响应双击
+  final VoidCallback? onDoubleTap;
 
   @override
   Widget build(BuildContext context) {
@@ -63,12 +67,15 @@ class ShellTopBar extends StatelessWidget {
               ),
 
               // 面包屑只占内容宽度，右侧空白留给拖窗；整段都能起手拖窗口
+              // 双击挂这一层：面包屑的滚动视图会吃掉命中，只挂在底层背景上时
+              // 双击压在面包屑上没反应
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.translucent,
                   onPanStart: isDesktop
                       ? (_) => windowManager.startDragging()
                       : null,
+                  onDoubleTap: onDoubleTap,
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: ShellBreadcrumbBar(

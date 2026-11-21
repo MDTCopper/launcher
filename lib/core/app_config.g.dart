@@ -228,6 +228,8 @@ PersonalizationOptions _$PersonalizationOptionsFromJson(
           .toList() ??
       ['recent_play', 'online_status'],
   topBarDoubleClickResize: json['topBarDoubleClickResize'] as bool? ?? true,
+  windowSizeTransitionAnimation:
+      json['windowSizeTransitionAnimation'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$PersonalizationOptionsToJson(
@@ -254,6 +256,7 @@ Map<String, dynamic> _$PersonalizationOptionsToJson(
   'homeDockStyle': instance.homeDockStyle,
   'homeBoardCards': instance.homeBoardCards,
   'topBarDoubleClickResize': instance.topBarDoubleClickResize,
+  'windowSizeTransitionAnimation': instance.windowSizeTransitionAnimation,
 };
 
 const _$WindowCloseActionEnumMap = {

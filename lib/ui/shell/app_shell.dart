@@ -17,6 +17,7 @@ import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
 import 'package:copper_launcher/ui/shell/parts/shell_breadcrumb.dart';
 import 'package:copper_launcher/ui/shell/parts/shell_content_edge.dart';
 import 'package:copper_launcher/ui/shell/parts/shell_top_bar.dart';
+import 'package:copper_launcher/ui/shell/window_size_controller.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
@@ -56,6 +57,9 @@ class AppShellState extends State<AppShell> {
 
   /// 抽屉里当前选中的页签
   _AccountTab _accountTab = _AccountTab.profile;
+
+  /// 窗口尺寸吸附与异常区遮罩；移动端没有可拖的窗口
+  WindowSizeController? _windowSize;
 
   /// 顶栏面包屑的横向滚动：长了可以滚动查看整条路由栈
 
@@ -312,6 +316,7 @@ class AppShellState extends State<AppShell> {
           accountName: account.loggedIn ? (account.username ?? '已登录') : '未登录',
           avatarUrl: account.avatarUrl,
           unread: MdtbbsNotificationService.instance.unreadCount,
+          onDoubleTap: _windowSize?.toggleLayout,
           onAccountTap: () {
             _scaffoldKey.currentState?.openDrawer();
             // 头像在 /me 里，还没读过资料就先补一次
@@ -543,6 +548,7 @@ class AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     HomeDriftingGrid.syncFromConfig();
+    if (isDesktop) _windowSize = WindowSizeController();
     AppNavigation.handler = (route) {
       _scaffoldKey.currentState?.closeDrawer();
       _onRootNavigate(route);
@@ -555,6 +561,8 @@ class AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    _windowSize?.dispose();
+    _windowSize = null;
     super.dispose();
   }
 
@@ -578,8 +586,10 @@ class AppShellState extends State<AppShell> {
       ),
       body: ValueListenableBuilder<bool>(
         valueListenable: LauncherTray.instance.isWindowHidden,
-        builder: (context, isHidden, _) =>
-            TickerMode(enabled: !isHidden, child: _buildShellBody()),
+        builder: (context, isHidden, _) => TickerMode(
+          enabled: !isHidden,
+          child: _buildWindowSizeLayers(_buildShellBody()),
+        ),
       ),
     );
 
@@ -591,6 +601,28 @@ class AppShellState extends State<AppShell> {
       canPop: false,
       onPopInvokedWithResult: _handleSystemBack,
       child: shell,
+    );
+  }
+
+  /// 窗口尺寸的两层：下层内容 + 异常尺寸遮罩
+  ///
+  /// 遮罩铺满后下层内容离场，窗口尺寸动画期间不参与绘制；走 Offstage 而不是
+  /// 条件删除，页面的 State 与滚动位置都留着
+  Widget _buildWindowSizeLayers(Widget child) {
+    final controller = _windowSize;
+    if (controller == null) return child;
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => Stack(
+        fit: StackFit.expand,
+        children: [
+          Offstage(offstage: controller.contentOffstage, child: child),
+          WindowSizeMask(
+            visible: controller.maskVisible,
+            message: controller.maskMessage,
+          ),
+        ],
+      ),
     );
   }
 

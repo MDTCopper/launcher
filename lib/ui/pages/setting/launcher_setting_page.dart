@@ -167,7 +167,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
               config.save();
             },
           ),
-          // 顶栏双击属于桌面窗口行为，移动端不显示
+          // 窗口尺寸相关属于桌面窗口行为，移动端不显示
           if (!Platform.isAndroid) ...[
             const SizedBox(),
             SwitchSettingBar(
@@ -185,6 +185,27 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
               alignment: Alignment.centerLeft,
               child: Text(
                 '双击顶栏在标准横屏 880×495 与标准竖屏 360×800 之间切换',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.of(context).itemHint,
+                ),
+              ),
+            ),
+            const SizedBox(),
+            SwitchSettingBar(
+              title: '横竖屏转入动画',
+              wide: 200,
+              value: personalizationOptions.windowSizeTransitionAnimation,
+              onChanged: (value) {
+                setState(() {
+                  personalizationOptions.windowSizeTransitionAnimation = value;
+                });
+                config.save();
+              },
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '开启后切换横竖屏会播放 400ms 窗口尺寸过渡；关闭则直接跳变',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: AppColors.of(context).itemHint,
                 ),
