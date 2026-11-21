@@ -628,7 +628,7 @@ class AppShellState extends State<AppShell> {
     // 让开的那几条由各自那块的底色继续铺满，别在外围围出一圈生硬的边
     final safe = MediaQuery.viewPaddingOf(context);
     final colors = AppColors.of(context);
-    // 内容区圆角：竖屏四角都裁，横屏只圆左上角；描边始终只有上 / 左两条
+    // 内容区圆角：竖屏四角都裁，横屏只圆左上角；竖屏描边只取上 / 下两条横线
     const contentRadius = AppRadius.panel;
     const contentShape = AppRadius.panelShape;
     final isPortrait = AppBreakpoints.isPortraitLayout(
@@ -690,7 +690,7 @@ class AppShellState extends State<AppShell> {
                   fit: StackFit.expand,
                   children: [
                     page,
-                    // 竖屏四角真实裁剪；描边只压上 / 左两边，沿四角圆角走
+                    // 竖屏四角真实裁剪；描边只压上 / 下两条横线，两端收在圆角切点
                     const IgnorePointer(
                       child: ShellContentEdge.shape(borderRadius: contentShape),
                     ),
