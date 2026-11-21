@@ -564,6 +564,41 @@ class AppShellState extends State<AppShell> {
     return child;
   }
 
+  /// 内容区本体：流光背景 + 漂移网格 + 页面导航器
+  ///
+  /// 背景铺满整块内容区，只有导航器让开 [bottomInset]；
+  /// 竖屏时这一段就是底部浮岛的避让高度
+  Widget _buildPage({
+    required bool isPortrait,
+    required EdgeInsets safe,
+    required double bottomInset,
+  }) {
+    return ColorfulBackground(
+      colorful: config.setting.personalizationOptions.colorfulBackground,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ValueListenableBuilder<bool>(
+            valueListenable: HomeDriftingGrid.enabledNotifier,
+            builder: (_, enabled, _) =>
+                enabled ? const HomeDriftingGrid() : const SizedBox.shrink(),
+          ),
+          Padding(
+            // 竖屏没有左侧栏，顶部贴着顶栏，底部让开浮岛
+            padding: isPortrait
+                ? EdgeInsets.only(right: safe.right, bottom: bottomInset)
+                : EdgeInsets.only(
+                    top: safe.top,
+                    right: safe.right,
+                    bottom: safe.bottom,
+                  ),
+            child: _buildNavigator(),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 抽屉里的内容想「跳到某页并收起抽屉」时走 [AppNavigation]（避免和页面互相 import）
   @override
   void initState() {
@@ -628,7 +663,7 @@ class AppShellState extends State<AppShell> {
     // 让开的那几条由各自那块的底色继续铺满，别在外围围出一圈生硬的边
     final safe = MediaQuery.viewPaddingOf(context);
     final colors = AppColors.of(context);
-    // 内容区圆角：竖屏四角都裁，横屏只圆左上角；竖屏描边只取上 / 下两条横线
+    // 内容区圆角：竖屏四角都裁，横屏只圆左上角；竖屏描边上边带两个圆角弧、下边直线
     const contentRadius = AppRadius.panel;
     const contentShape = AppRadius.panelShape;
     final isPortrait = AppBreakpoints.isPortraitLayout(
@@ -645,29 +680,12 @@ class AppShellState extends State<AppShell> {
       onNavigate: _onRootNavigate,
     );
 
-    final page = ColorfulBackground(
-      colorful: config.setting.personalizationOptions.colorfulBackground,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ValueListenableBuilder<bool>(
-            valueListenable: HomeDriftingGrid.enabledNotifier,
-            builder: (_, enabled, _) =>
-                enabled ? const HomeDriftingGrid() : const SizedBox.shrink(),
-          ),
-          Padding(
-            // 竖屏没有左侧栏，内容区顶部贴着顶栏、底部贴着底栏，安全区由那两块让开
-            padding: isPortrait
-                ? EdgeInsets.only(right: safe.right)
-                : EdgeInsets.only(
-                    top: safe.top,
-                    right: safe.right,
-                    bottom: safe.bottom,
-                  ),
-            child: _buildNavigator(),
-          ),
-        ],
-      ),
+    // 竖屏内容铺到窗口底部，导航浮岛压在内容之上
+    // 导航器底部让出浮岛高度，页面末项与底部操作不会被浮岛盖住
+    final page = _buildPage(
+      isPortrait: isPortrait,
+      safe: safe,
+      bottomInset: isPortrait ? ShellBottomNav.reservedHeight(context) : 0,
     );
 
     if (isPortrait) {
@@ -684,25 +702,38 @@ class AppShellState extends State<AppShell> {
               child: _buildTopbar(),
             ),
             Expanded(
-              child: ClipRRect(
-                borderRadius: contentShape,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    page,
-                    // 竖屏四角真实裁剪；描边只压上 / 下两条横线，两端收在圆角切点
-                    const IgnorePointer(
-                      child: ShellContentEdge.shape(borderRadius: contentShape),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: contentShape,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        page,
+                        // 竖屏四角真实裁剪；描边上边沿两个圆角弧走，下边一条直线，左右不画
+                        const IgnorePointer(
+                          child: ShellContentEdge.shape(
+                            borderRadius: contentShape,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  // 浮岛不参与布局，压在内容之上，随收纳状态自己变形
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ShellBottomNav(
+                      sections: _sections,
+                      itemsAtBottom: _items,
+                      currentRootRoute: _currentRootRoute,
+                      onNavigate: _onRootNavigate,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            ShellBottomNav(
-              sections: _sections,
-              itemsAtBottom: _items,
-              currentRootRoute: _currentRootRoute,
-              onNavigate: _onRootNavigate,
             ),
           ],
         ),
