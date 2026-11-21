@@ -628,8 +628,9 @@ class AppShellState extends State<AppShell> {
     // 让开的那几条由各自那块的底色继续铺满，别在外围围出一圈生硬的边
     final safe = MediaQuery.viewPaddingOf(context);
     final colors = AppColors.of(context);
-    // 内容区与外壳的分界圆角：只有左上角，描边跟着它走
+    // 内容区圆角：竖屏四角都裁，横屏只圆左上角；描边始终只有上 / 左两条
     const contentRadius = AppRadius.panel;
+    const contentShape = AppRadius.panelShape;
     final isPortrait = AppBreakpoints.isPortraitLayout(
       MediaQuery.sizeOf(context),
     );
@@ -683,20 +684,18 @@ class AppShellState extends State<AppShell> {
               child: _buildTopbar(),
             ),
             Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(contentRadius),
+              child: ClipRRect(
+                borderRadius: contentShape,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    page,
+                    // 竖屏四角真实裁剪；描边只压上 / 左两边，沿四角圆角走
+                    const IgnorePointer(
+                      child: ShellContentEdge(borderRadius: contentShape),
                     ),
-                    child: page,
-                  ),
-                  // 内容容器描边：只压左边 + 上边，跟着内容区圆角
-                  const IgnorePointer(
-                    child: ShellContentEdge(cornerRadius: contentRadius),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             ShellBottomNav(
@@ -736,7 +735,11 @@ class AppShellState extends State<AppShell> {
                     ),
                     // 内容容器描边：只压左边 + 上边，跟着左上圆角
                     const IgnorePointer(
-                      child: ShellContentEdge(cornerRadius: contentRadius),
+                      child: ShellContentEdge(
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(contentRadius),
+                        ),
+                      ),
                     ),
                   ],
                 ),

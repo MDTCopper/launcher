@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/shell/parts/account_chip.dart';
 import 'package:copper_launcher/ui/shell/parts/task_drawer_opener.dart';
 import 'package:copper_launcher/ui/shell/parts/window_close_button.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/animation/switcher_builder.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/material.dart';
 
@@ -39,6 +42,13 @@ class ShellTopBar extends StatelessWidget {
 
   /// 竖屏窄于这一档时账户入口只留头像与角标，给居中的页名让出空间
   static const double _accountCompactWidth = 400;
+  static const double _leadingIconSlotSize =
+      AppIconSize.item + 2 * AppSpacing.tight;
+  static const _portraitSwitchDuration = Duration(milliseconds: 180);
+  static final _leadingTransition = SwitcherBuilders.slideOver(
+    offset: const Offset(-0.22, 0),
+    fix: true,
+  );
 
   /// 面包屑（越靠右越当前）
   final List<ShellBreadcrumb> crumbs;
@@ -55,6 +65,8 @@ class ShellTopBar extends StatelessWidget {
   final bool isPortrait;
 
   /// 内层导航还能返回：竖屏左侧把 copper 标记换成返回键
+  ///
+  /// 图形与热区用同一个判据 `canPop && onBack != null`，两者不会各显各的
   final bool canPop;
 
   final VoidCallback? onBack;
@@ -166,13 +178,45 @@ class ShellTopBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.related,
         children: [
-          canPop ? _buildBackButton(context) : _buildLogo(),
+          _buildLeadingIcon(context),
           AccountChip(
             name: accountName,
             avatarUrl: avatarUrl,
             unread: unread,
             onTap: onAccountTap,
             compact: compact,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLeadingIcon(BuildContext context) {
+    final colors = AppColors.of(context);
+    final canGoBack = canPop && onBack != null;
+    return SizedBox.square(
+      dimension: _leadingIconSlotSize,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 仅图形参与退场；返回不可用时立即移除焦点、热区与提示浮层
+          if (canGoBack) _buildBackButton(),
+          IgnorePointer(
+            child: ExcludeSemantics(
+              child: ClipRect(
+                child: AnimatedSwitcher(
+                  duration: _portraitSwitchDuration,
+                  transitionBuilder: _leadingTransition,
+                  child: canGoBack
+                      ? Icon(
+                          Icons.arrow_back,
+                          size: AppIconSize.item,
+                          color: colors.itemSecondary,
+                        )
+                      : _buildLogo(),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -200,17 +244,19 @@ class ShellTopBar extends StatelessWidget {
   }
 
   /// 竖屏返回键：图标与行为跟左栏顶部那个返回键一致
-  Widget _buildBackButton(BuildContext context) {
-    final colors = AppColors.of(context);
-
-    return ReboundButton(
-      backgroundColor: Colors.transparent,
-      borderRadius: AppRadius.controlShape,
-      onTap: onBack,
-      child: Icon(
-        Icons.arrow_back,
-        size: AppIconSize.item,
-        color: colors.itemSecondary,
+  Widget _buildBackButton() {
+    return HintLayer(
+      key: const ValueKey('portraitBackButton'),
+      hint: '返回',
+      preferPosition: HintPosition.bottom,
+      child: Semantics(
+        label: '返回',
+        button: true,
+        child: CuPressable(
+          borderRadius: AppRadius.controlShape,
+          onTap: onBack,
+          child: const SizedBox.expand(),
+        ),
       ),
     );
   }
@@ -220,13 +266,41 @@ class ShellTopBar extends StatelessWidget {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    return Text(
-      pageTitle,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-      style: textTheme.titleMedium?.copyWith(color: colors.itemPrimary),
+    return AnimatedSwitcher(
+      duration: _portraitSwitchDuration,
+      switchInCurve: Curves.easeInOut,
+      switchOutCurve: Curves.easeInOut,
+      transitionBuilder: _buildTitleTransition,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final child in previousChildren)
+            ExcludeSemantics(key: child.key, child: child),
+          if (currentChild != null)
+            ExcludeSemantics(
+              key: currentChild.key,
+              excluding: false,
+              child: currentChild,
+            ),
+        ],
+      ),
+      child: Text(
+        pageTitle,
+        key: ValueKey(pageTitle),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: textTheme.titleMedium?.copyWith(color: colors.itemPrimary),
+      ),
     );
+  }
+
+  // 标题只淡入淡出，不做位移；淡出未完成时再次换页也不会闪回旧内容
+  static Widget _buildTitleTransition(
+    Widget child,
+    Animation<double> animation,
+  ) {
+    return FadeTransition(opacity: animation, child: child);
   }
 
   /// 右侧入口：任务列表 + 桌面端窗控（最小化 / 关闭）
