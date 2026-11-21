@@ -98,7 +98,11 @@ class ShellBottomNav extends StatefulWidget {
   static const _ballPopDuration = Duration(milliseconds: 380);
   static const double _ballPopAmount = 0.16;
 
-  /// 竖屏时页面内容底部要预留的高度，含底部安全区与浮岛上方的一点空隙
+  /// 竖屏时页面内容底部要预留的高度
+  ///
+  /// 浮岛悬浮在内容之上，上下都要留白：上方 [AppSpacing.related] 8，下方同样
+  /// 8 + 底部安全区，所以总让底 = 58（岛高）+ 8（上）+ 8（下）+ 底部安全区。
+  /// 旧贯穿底栏贴着窗口底，只需岛高 + 安全区；改成浮岛后上下各多让 8，共多让 16
   static double reservedHeight(BuildContext context) {
     final safe = MediaQuery.viewPaddingOf(context);
     return _islandHeight + _bottomGap + safe.bottom + AppSpacing.related;

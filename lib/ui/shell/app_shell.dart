@@ -584,9 +584,9 @@ class AppShellState extends State<AppShell> {
                 enabled ? const HomeDriftingGrid() : const SizedBox.shrink(),
           ),
           Padding(
-            // 竖屏没有左侧栏，顶部贴着顶栏，底部让开浮岛
+            // 竖屏左右安全区已由外层整块内容让开，这里只让底部浮岛；横屏照旧
             padding: isPortrait
-                ? EdgeInsets.only(right: safe.right, bottom: bottomInset)
+                ? EdgeInsets.only(bottom: bottomInset)
                 : EdgeInsets.only(
                     top: safe.top,
                     right: safe.right,
@@ -663,7 +663,7 @@ class AppShellState extends State<AppShell> {
     // 让开的那几条由各自那块的底色继续铺满，别在外围围出一圈生硬的边
     final safe = MediaQuery.viewPaddingOf(context);
     final colors = AppColors.of(context);
-    // 内容区圆角：竖屏四角都裁，横屏只圆左上角；竖屏描边上边带两个圆角弧、下边直线
+    // 内容区圆角：竖屏四角都裁，横屏只圆左上角；竖屏描边只留上边（带两个圆角弧）
     const contentRadius = AppRadius.panel;
     const contentShape = AppRadius.panelShape;
     final isPortrait = AppBreakpoints.isPortraitLayout(
@@ -702,37 +702,42 @@ class AppShellState extends State<AppShell> {
               child: _buildTopbar(),
             ),
             Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: contentShape,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        page,
-                        // 竖屏四角真实裁剪；描边上边沿两个圆角弧走，下边一条直线，左右不画
-                        const IgnorePointer(
-                          child: ShellContentEdge.shape(
-                            borderRadius: contentShape,
+              // 内容卡片与浮岛一起让开侧向安全区，四角与描边不会压进挖孔 / 折痕；
+              // 整块一起让，浮岛仍与内容同宽居中，不另外单独挪
+              child: Padding(
+                padding: EdgeInsets.only(left: safe.left, right: safe.right),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: contentShape,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          page,
+                          // 竖屏四角真实裁剪；描边只沿上边与两个圆角弧走，左右与下边不画
+                          const IgnorePointer(
+                            child: ShellContentEdge.shape(
+                              borderRadius: contentShape,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  // 浮岛不参与布局，压在内容之上，随收纳状态自己变形
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: ShellBottomNav(
-                      sections: _sections,
-                      itemsAtBottom: _items,
-                      currentRootRoute: _currentRootRoute,
-                      onNavigate: _onRootNavigate,
+                    // 浮岛不参与布局，压在内容之上，随收纳状态自己变形
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: ShellBottomNav(
+                        sections: _sections,
+                        itemsAtBottom: _items,
+                        currentRootRoute: _currentRootRoute,
+                        onNavigate: _onRootNavigate,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
