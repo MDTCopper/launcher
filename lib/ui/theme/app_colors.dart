@@ -64,6 +64,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color success;
   final Color warning;
 
+  /// 压在 [error] 上的内容色：错误底上的角标字、图标
+  final Color? _onError;
+
   final Color indicator;
   final Color indicatorBackground;
 
@@ -107,6 +110,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.scrollbarTrack,
     required this.scrollbarTrackHover,
     required this.error,
+    Color? onError,
     required this.success,
     required this.warning,
     required this.indicator,
@@ -122,7 +126,8 @@ class AppColors extends ThemeExtension<AppColors> {
        _frostedBackground = frostedBackground,
        _frostedSubtleBackground = frostedSubtleBackground,
        _frostedBorder = frostedBorder,
-       _gridLine = gridLine;
+       _gridLine = gridLine,
+       _onError = onError;
 
   final Color? _accentText;
   final Color? _onAccentTint;
@@ -143,6 +148,9 @@ class AppColors extends ThemeExtension<AppColors> {
   Color get gridLine =>
       _gridLine ??
       (isDark ? itemPrimary : itemSecondary).withAlpha(isDark ? 18 : 15);
+
+  /// 错误底上的内容色；静态亮色板的错误色偏亮，白字不够对比度，改取近黑
+  Color get onError => _onError ?? Colors.white;
 
   /// 种子色板：只给一个主题色，整套 token 由 HCT 解出来
   ///
@@ -214,6 +222,7 @@ class AppColors extends ThemeExtension<AppColors> {
       scrollbarTrackHover: Color(tones.border),
 
       error: Color(tones.danger),
+      onError: Color(tones.onDanger),
       success: Color(tones.success),
       warning: Color(tones.warning),
 
@@ -321,6 +330,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 语义
     error: Palette.error,
+    onError: Palette.neutral950,
     success: Palette.success,
     warning: Palette.warning,
 
@@ -373,6 +383,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 语义
     error: Palette.errorDark,
+    onError: Palette.white,
     success: Palette.success,
     warning: Palette.warning,
 
@@ -429,6 +440,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 语义
     error: Palette.error,
+    onError: Palette.neutral950,
     success: Palette.success,
     warning: Palette.warning,
 
@@ -481,6 +493,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 语义
     error: Palette.errorDark,
+    onError: Palette.white,
     success: Palette.success,
     warning: Palette.warning,
 
@@ -537,6 +550,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 语义
     error: Palette.error,
+    onError: Palette.neutral950,
     success: Palette.success,
     warning: Palette.warning,
 
@@ -589,6 +603,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 语义
     error: Palette.errorDark,
+    onError: Palette.white,
     success: Palette.success,
     warning: Palette.warning,
 
@@ -645,6 +660,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 语义
     error: Palette.error,
+    onError: Palette.neutral950,
     success: Palette.success,
     warning: Palette.warning,
 
@@ -697,6 +713,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
     // 语义
     error: Palette.errorDark,
+    onError: Palette.white,
     success: Palette.success,
     warning: Palette.warning,
 
@@ -743,6 +760,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? scrollbarTrack,
     Color? scrollbarTrackHover,
     Color? error,
+    Color? onError,
     Color? success,
     Color? warning,
     Color? indicator,
@@ -787,6 +805,7 @@ class AppColors extends ThemeExtension<AppColors> {
       scrollbarTrack: scrollbarTrack ?? this.scrollbarTrack,
       scrollbarTrackHover: scrollbarTrackHover ?? this.scrollbarTrackHover,
       error: error ?? this.error,
+      onError: onError ?? this.onError,
       success: success ?? this.success,
       warning: warning ?? this.warning,
       indicator: indicator ?? this.indicator,
@@ -878,6 +897,7 @@ class AppColors extends ThemeExtension<AppColors> {
         t,
       )!,
       error: Color.lerp(error, other.error, t)!,
+      onError: Color.lerp(onError, other.onError, t)!,
       success: Color.lerp(success, other.success, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
       indicator: Color.lerp(indicator, other.indicator, t)!,

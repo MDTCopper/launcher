@@ -288,6 +288,20 @@ class AppShellState extends State<AppShell> {
 
   // ── 构建 ──
 
+  /// 竖屏顶栏的页名：取标记为当前的那段，没有标记就用最后一段
+  String _pageTitleOf(List<ShellBreadcrumb> crumbs) {
+    for (final crumb in crumbs.reversed) {
+      if (crumb.current) return crumb.label;
+    }
+    return crumbs.isEmpty ? '' : crumbs.last.label;
+  }
+
+  /// 竖屏顶栏的返回键：没有左栏，返回入口挪到顶栏左侧
+  void _popRoute() {
+    final navigator = _navigatorKey.currentState;
+    if (navigator != null) unawaited(navigator.maybePop());
+  }
+
   Widget _buildTopbar() {
     final segments = _buildTrailSegments();
     final crumbs = <ShellBreadcrumb>[
@@ -302,6 +316,9 @@ class AppShellState extends State<AppShell> {
           InPageBreadcrumb(:final label) => ShellBreadcrumb(label, boxed: true),
         },
     ];
+    final isPortrait = AppBreakpoints.isPortraitLayout(
+      MediaQuery.sizeOf(context),
+    );
 
     return AnimatedBuilder(
       animation: Listenable.merge([
@@ -317,6 +334,10 @@ class AppShellState extends State<AppShell> {
           avatarUrl: account.avatarUrl,
           unread: MdtbbsNotificationService.instance.unreadCount,
           onDoubleTap: _windowSize?.toggleLayout,
+          isPortrait: isPortrait,
+          canPop: canPop,
+          onBack: _popRoute,
+          pageTitle: _pageTitleOf(crumbs),
           onAccountTap: () {
             _scaffoldKey.currentState?.openDrawer();
             // 头像在 /me 里，还没读过资料就先补一次
