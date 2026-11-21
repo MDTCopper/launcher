@@ -69,6 +69,9 @@ class NavigationRail extends StatefulWidget {
 }
 
 class NavigationRailState extends State<NavigationRail> {
+  /// 顶部 logo / 返回键那一截的高度，同时也是窗口拖拽区
+  static const double _windowDragAreaHeight = 40;
+
   bool get canPop => widget.navigatorKey.currentState?.canPop() ?? false;
 
   bool get collapse => config.setting.personalizationOptions.navigationCollapse;
@@ -119,7 +122,7 @@ class NavigationRailState extends State<NavigationRail> {
           ),
         ),
         Container(
-          height: 40,
+          height: _windowDragAreaHeight,
           padding: EdgeInsets.symmetric(horizontal: 12),
           alignment: .centerLeft,
           child: AnimatedSwitcher(
@@ -356,6 +359,7 @@ class NavigationRailState extends State<NavigationRail> {
                 foldedWidth: widget.collapseWidth,
                 normalWidth: widget.width,
                 wideWidth: RailWidths.wide,
+                topInset: _windowDragAreaHeight,
                 onWidthPreview: _onWidthPreview,
                 onSettled: _onSettled,
               ),

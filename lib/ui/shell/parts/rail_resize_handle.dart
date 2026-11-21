@@ -94,6 +94,12 @@ class RailResizeHandle extends StatefulWidget {
   /// 悬停多久进 `armed`（光标变化 + 薄条浮出）
   final Duration armDelay;
 
+  /// 顶部要让开的窗口拖拽区高度
+  ///
+  /// 侧栏顶部的 logo / 返回键区域同时是窗口拖拽区：热区压上去时按住会先被
+  /// `startDragging` 吃掉，右侧拖宽与拖窗互相打架，所以热区从它下沿才开始
+  final double topInset;
+
   /// 拖动中实时宽度
   final ValueChanged<double> onWidthPreview;
 
@@ -107,6 +113,7 @@ class RailResizeHandle extends StatefulWidget {
     this.normalWidth = RailWidths.normal,
     this.wideWidth = RailWidths.wide,
     this.armDelay = const Duration(milliseconds: 300),
+    this.topInset = 0,
     required this.onWidthPreview,
     required this.onSettled,
   });
@@ -282,6 +289,9 @@ class _RailResizeHandleState extends State<RailResizeHandle> {
         ? railRect.right - _desktopHotZoneWidth / 2
         : railRect.right - _touchHotZoneWidth;
     final hotWidth = isDesktop ? _desktopHotZoneWidth : _touchHotZoneWidth;
+    // 让开顶部拖窗区：那一截按住属于拖窗口，不该起拖宽
+    final hotInset = math.min(widget.topInset, railRect.height);
+    final hotHeight = math.max(0.0, railRect.height - hotInset);
 
     return Stack(
       children: [
@@ -294,8 +304,17 @@ class _RailResizeHandleState extends State<RailResizeHandle> {
               child: SizedBox.expand(),
             ),
           ),
-        // 折叠提示遮罩：盖住侧栏本体
-        Positioned.fromRect(rect: railRect, child: _buildFoldMask()),
+        // 折叠提示：侧栏本体只压一层底色
+        Positioned.fromRect(rect: railRect, child: _buildFoldShade()),
+        // 提示文字落到右侧内容区中央：折叠档侧栏只剩 56 宽，写在里面必被裁
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomSingleChildLayout(
+              delegate: _RailCenterHintLayout(railRect),
+              child: _buildFoldHint(),
+            ),
+          ),
+        ),
         // 薄条：中心压在接缝上，长短 / 粗细 / 颜色都走隐式动画
         Positioned(
           left: railRect.right - 24,
@@ -304,15 +323,17 @@ class _RailResizeHandleState extends State<RailResizeHandle> {
           height: railRect.height,
           child: IgnorePointer(child: Center(child: _buildBar())),
         ),
-        Positioned(
-          left: hotLeft,
-          top: railRect.top,
-          width: hotWidth,
-          height: railRect.height,
-          child: _buildHotZone(),
-        ),
+        if (hotHeight > 0)
+          Positioned(
+            left: hotLeft,
+            top: railRect.top + hotInset,
+            width: hotWidth,
+            height: hotHeight,
+            child: _buildHotZone(),
+          ),
         // 拖动提示：侧栏右侧、垂直居中（放不下时退回侧栏内侧）
-        if (_dragging)
+        // 「即将折叠」时让位给折叠提示：两个提示框并排会互相抢注意力
+        if (_dragging && !_willFold)
           Positioned.fill(
             child: IgnorePointer(
               child: CustomSingleChildLayout(
@@ -372,28 +393,44 @@ class _RailResizeHandleState extends State<RailResizeHandle> {
     );
   }
 
-  Widget _buildFoldMask() {
+  /// 侧栏本体的「即将折叠」底色：只表示状态，不放文字
+  Widget _buildFoldShade() {
     final colors = AppColors.of(context);
-    final theme = Theme.of(context);
 
     return IgnorePointer(
       child: AnimatedOpacity(
         key: const ValueKey('railResizeMask'),
         opacity: _willFold ? 1 : 0,
         duration: _maskFadeDuration,
-        child: Container(
-          color: colors.barrier,
-          alignment: Alignment.center,
-          // 折叠区里侧栏最窄只剩 56：左右只留 4，字号退到 labelSmall，
-          // 让「松开后将折叠侧边栏」稳定折成两行而不是三行
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.tight),
-          child: Text(
-            _foldHint,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: colors.itemOnInteractive,
-              height: 1.3,
-            ),
+        child: ColoredBox(color: colors.barrier),
+      ),
+    );
+  }
+
+  /// 折叠提示条：整块落在右侧内容区中央，宽度按内容区算，不会被侧栏裁切
+  Widget _buildFoldHint() {
+    final colors = AppColors.of(context);
+    final theme = Theme.of(context);
+
+    return AnimatedOpacity(
+      key: const ValueKey('railResizeFoldHint'),
+      opacity: _willFold ? 1 : 0,
+      duration: _maskFadeDuration,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.section,
+          vertical: AppSpacing.group,
+        ),
+        decoration: BoxDecoration(
+          color: colors.cardBackground.withAlpha(230),
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          border: Border.all(color: colors.border),
+        ),
+        child: Text(
+          _foldHint,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: colors.itemPrimary,
           ),
         ),
       ),
@@ -471,5 +508,40 @@ class _RailHintLayout extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_RailHintLayout oldDelegate) =>
+      oldDelegate.railRect != railRect;
+}
+
+/// 内容区居中的提示落点：横向取侧栏右侧到窗口右缘、纵向跟侧栏等高
+///
+/// 折叠档侧栏只有 56 宽，提示写进侧栏必被裁成两三行；
+/// 落在它右侧的整块内容区里，宽度足够、也不会挡住正在看的页面主体
+class _RailCenterHintLayout extends SingleChildLayoutDelegate {
+  const _RailCenterHintLayout(this.railRect);
+
+  final Rect railRect;
+
+  static const double _sidePadding = AppSpacing.block;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final available = constraints.maxWidth - railRect.right - _sidePadding * 2;
+    return BoxConstraints(
+      maxWidth: math.max(available, 0),
+      maxHeight: constraints.maxHeight,
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final areaLeft = railRect.right;
+    final areaWidth = math.max(0.0, size.width - areaLeft);
+    return Offset(
+      areaLeft + (areaWidth - childSize.width) / 2,
+      railRect.top + (railRect.height - childSize.height) / 2,
+    );
+  }
+
+  @override
+  bool shouldRelayout(_RailCenterHintLayout oldDelegate) =>
       oldDelegate.railRect != railRect;
 }
