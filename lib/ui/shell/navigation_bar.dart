@@ -9,7 +9,8 @@ import 'package:copper_launcher/ui/shell/navigation_rail.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/animation/switcher_builder.dart';
-import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/gestures.dart'
+    show DragStartBehavior, PointerCancelEvent;
 import 'package:flutter/material.dart' hide NavigationRail;
 
 /// 竖屏底部导航的四种停靠形态
@@ -148,23 +149,28 @@ class _ShellBottomNavState extends State<ShellBottomNav>
     duration: ShellBottomNav._settleDuration,
   );
 
+  /// 切后台时兜底收掉长按中的球
+  late final AppLifecycleListener _lifecycle;
+
   _NavPhase _phase = _NavPhase.expanded;
 
-  /// 圆球中心的水平位置；展开态为 null，由面板宽度居中
+  /// 圆球中心的水平位置；展开态与收纳静止时为 null，只在跟手拖动 / 长按时有值
   double? _ballCenterX;
+
+  /// 收纳态贴在哪一侧；贴边位置每帧按当前窗口宽度现算，窗口变宽变窄都仍贴边
+  bool? _dockedLeft;
 
   /// 最近一次布局宽度，手势里用它算判定区与夹取范围
   double _stageWidth = 0;
 
-  /// 吸附动画的起止位置与是否播放中
+  /// 吸附动画的起点与是否播放中
   double _settleFrom = 0;
-  double _settleTo = 0;
   bool _settleActive = false;
 
-  /// 长按开始时的圆球中心与拖拽起始点，长按中用总位移算位置，不累加偏差
+  /// 长按开始时的圆球中心；长按中用总位移算位置，不累加偏差
   double _holdStartCenterX = 0;
 
-  /// 收纳态拖动圆球：按下时的圆球位置与指针位置
+  /// 收纳态拖动圆球：起手时的圆球位置与指针位置
   double _dragStartCenterX = 0;
   double _dragStartPointerX = 0;
   bool _draggingBall = false;
@@ -175,6 +181,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onInactive: _handleAppInactive);
     _morph.addStatusListener(_onMorphStatus);
     _settle.addStatusListener(_onSettleStatus);
   }
@@ -183,6 +190,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
   void dispose() {
     _morph.removeStatusListener(_onMorphStatus);
     _settle.removeStatusListener(_onSettleStatus);
+    _lifecycle.dispose();
     _morphCurve.dispose();
     _ballPopCurve.dispose();
     _ballPop.dispose();
@@ -210,6 +218,15 @@ class _ShellBottomNavState extends State<ShellBottomNav>
     return items.isEmpty ? Icons.home_filled : items.first.icon;
   }
 
+  /// 圆球当前页的名字，供无障碍朗读
+  String get _currentLabel {
+    final items = _bottomItems;
+    for (final item in items) {
+      if (item.route == widget.currentRootRoute) return item.label;
+    }
+    return items.isEmpty ? '主页' : items.first.label;
+  }
+
   List<RiseMenuItem> get _menuItems => [
     for (final item in _bottomItems)
       RiseMenuItem(
@@ -234,11 +251,19 @@ class _ShellBottomNavState extends State<ShellBottomNav>
     _stageWidth - ShellBottomNav._sideMargin - ShellBottomNav._ballSize / 2,
   );
 
-  /// 当前应显示的圆球中心：吸附动画中取插值，否则取拖动值
+  /// 收纳态贴边位置：贴左取最小、贴右取最大
+  double get _dockedCenterX =>
+      _dockedLeft == true ? _minBallCenter : _maxBallCenter;
+
+  /// 当前应显示的圆球中心
+  ///
+  /// 吸附动画中取插值，跟手拖动 / 长按取拖动值，收纳静止时按侧别与当前宽度现算
   double get _displayBallCenterX {
-    if (!_settleActive) return _ballCenterX ?? _stageWidth / 2;
-    final progress = Curves.easeOutCubic.transform(_settle.value);
-    return lerpDouble(_settleFrom, _settleTo, progress)!;
+    if (_settleActive) {
+      final progress = Curves.easeOutCubic.transform(_settle.value);
+      return lerpDouble(_settleFrom, _dockedCenterX, progress)!;
+    }
+    return _ballCenterX ?? _dockedCenterX;
   }
 
   bool _isInCenterZone(double centerX) =>
@@ -253,6 +278,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
     setState(() {
       _phase = _NavPhase.expanded;
       _ballCenterX = null;
+      _dockedLeft = null;
     });
   }
 
@@ -260,14 +286,18 @@ class _ShellBottomNavState extends State<ShellBottomNav>
     if (!_settleActive || status != AnimationStatus.completed || !mounted) {
       return;
     }
-    setState(() {
-      _ballCenterX = _settleTo;
-      _settleActive = false;
-    });
+    // 落位结束交给侧别与当前宽度算，窗口在吸附途中变宽变窄也不会停在旧位置
+    setState(() => _settleActive = false);
   }
 
   /// 长按满 500ms：浮岛原地缩成圆球，从窗口中间开始跟手
+  ///
+  /// 收纳态按满 500ms 也算拖拽起手，接着移动就复用同一套跟手逻辑
   void _handleLongPressStart(LongPressStartDetails details) {
+    if (_phase == _NavPhase.docked) {
+      _startBallDrag(details.globalPosition.dx);
+      return;
+    }
     if (_phase != _NavPhase.expanded) return;
     _stopSettle();
     _holdStartCenterX = _stageWidth / 2;
@@ -281,26 +311,62 @@ class _ShellBottomNavState extends State<ShellBottomNav>
   }
 
   void _handleLongPressMove(LongPressMoveUpdateDetails details) {
+    if (_phase == _NavPhase.docked) {
+      if (!_draggingBall) return;
+      _moveBallTo(_dragStartCenterX + details.offsetFromOrigin.dx);
+      return;
+    }
     if (_phase != _NavPhase.holding) return;
     _moveBallTo(_holdStartCenterX + details.offsetFromOrigin.dx);
   }
 
   void _handleLongPressEnd(LongPressEndDetails details) {
+    if (_phase == _NavPhase.docked) {
+      if (!_draggingBall) return;
+      _draggingBall = false;
+      _releaseBall();
+      return;
+    }
     if (_phase != _NavPhase.holding) return;
     _releaseBall();
   }
 
+  /// 长按还没被接受就取消：拖拽尚未开始，清掉标记即可
+  void _handleLongPressCancel() {
+    _draggingBall = false;
+  }
+
+  /// 长按接受后的 PointerCancel 不会再回调 onLongPressEnd，只能在这里恢复
+  ///
+  /// 切后台、通知栏、来电与系统手势都会发这个事件，不接住会让 holding 悬着不动
+  void _handlePointerCancel(PointerCancelEvent event) {
+    if (_phase == _NavPhase.holding) {
+      _restoreIsland();
+      return;
+    }
+    if (_phase == _NavPhase.docked && _draggingBall) {
+      _draggingBall = false;
+      _releaseBall();
+    }
+  }
+
+  /// 应用退到后台时兜底：手势事件可能来不及送达，长按中的球直接长回浮岛
+  void _handleAppInactive() {
+    if (_phase == _NavPhase.holding) _restoreIsland();
+  }
+
   /// 松手：中间区域原地展开回浮岛，两侧吸附贴边进收纳态
   void _releaseBall() {
-    final centerX = _ballCenterX ?? _stageWidth / 2;
+    final centerX = _displayBallCenterX;
     if (_isInCenterZone(centerX)) {
       _restoreIsland();
       return;
     }
-    setState(() => _phase = _NavPhase.docked);
-    _settleToPosition(
-      centerX < _stageWidth / 2 ? _minBallCenter : _maxBallCenter,
-    );
+    setState(() {
+      _phase = _NavPhase.docked;
+      _dockedLeft = centerX < _stageWidth / 2;
+    });
+    _settleToPosition();
   }
 
   /// 圆球长回浮岛，落位后回到展开态并清掉圆球位置
@@ -320,11 +386,18 @@ class _ShellBottomNavState extends State<ShellBottomNav>
     _settleActive = false;
   }
 
-  void _settleToPosition(double target) {
-    _settleFrom = _ballCenterX ?? _stageWidth / 2;
-    _settleTo = target.clamp(_minBallCenter, _maxBallCenter).toDouble();
+  /// 从当前位置吸附到所在侧；目标由侧别现算，宽度变化时自动跟着走
+  void _settleToPosition() {
+    _settleFrom = _displayBallCenterX;
+    _ballCenterX = null;
     _settleActive = true;
     _settle.forward(from: 0);
+  }
+
+  /// 吸附还没落位就被点：先落位，菜单锚点才不会自己还在动
+  void _finishSettle() {
+    _settle.stop();
+    setState(() => _settleActive = false);
   }
 
   void _moveBallTo(double centerX) {
@@ -336,17 +409,29 @@ class _ShellBottomNavState extends State<ShellBottomNav>
   // ── 手势：收纳态点球出菜单、拖球回中间 ──
 
   void _handleTap() {
-    if (_phase != _NavPhase.docked || _settleActive) return;
-    if (_riseMenu.isShowing) return;
+    if (_phase != _NavPhase.docked) return;
+    if (_settleActive) {
+      // 先让球落到边上再开，锚点在同一帧里跳位置会被浮层判成脱节而收起
+      _finishSettle();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _riseMenu.open();
+      });
+      return;
+    }
+    // 退场中再次点球也交给 PopupOverlay 的 restart 重新展开
     _riseMenu.open();
+  }
+
+  void _startBallDrag(double pointerX) {
+    _stopSettle();
+    _draggingBall = true;
+    _dragStartCenterX = _displayBallCenterX;
+    _dragStartPointerX = pointerX;
   }
 
   void _handleBallPanStart(DragStartDetails details) {
     if (_phase != _NavPhase.docked) return;
-    _stopSettle();
-    _draggingBall = true;
-    _dragStartCenterX = _ballCenterX ?? _stageWidth / 2;
-    _dragStartPointerX = details.globalPosition.dx;
+    _startBallDrag(details.globalPosition.dx);
   }
 
   void _handleBallPanUpdate(DragUpdateDetails details) {
@@ -372,21 +457,109 @@ class _ShellBottomNavState extends State<ShellBottomNav>
 
   // ── 构建 ──
 
+  @override
+  Widget build(BuildContext context) {
+    // 浮岛格子与形变无关，提到 AnimatedBuilder.child 复用到形变之外
+    final islandCells = _buildIslandCells(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _stageWidth = constraints.maxWidth;
+        final safe = MediaQuery.viewPaddingOf(context);
+        final stageHeight =
+            ShellBottomNav._islandHeight +
+            ShellBottomNav._bottomGap +
+            safe.bottom;
+        final islandWidth = math.max(
+          ShellBottomNav._ballSize,
+          math.min(
+            constraints.maxWidth - ShellBottomNav._sideMargin * 2,
+            ShellBottomNav._islandMaxWidth,
+          ),
+        );
+
+        return SizedBox(
+          width: constraints.maxWidth,
+          height: stageHeight,
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_morph, _settle, _ballPop]),
+            child: islandCells,
+            builder: (context, cells) {
+              final morph = _morphCurve.value;
+              // 位置与透明度收到 0~1；尺寸与圆角保留 easeOutBack 的过冲
+              final progress = morph.clamp(0.0, 1.0);
+              // 弹出曲线会过冲一点，圆球跟着轻微胀一下再落位
+              final ballScale =
+                  1 - ShellBottomNav._ballPopAmount * (1 - _ballPopCurve.value);
+              final scale = lerpDouble(ballScale, 1, progress)!;
+              final centerX = lerpDouble(
+                _displayBallCenterX.clamp(_minBallCenter, _maxBallCenter),
+                constraints.maxWidth / 2,
+                progress,
+              )!;
+              final panelWidth = math.min(
+                lerpDouble(ShellBottomNav._ballSize, islandWidth, morph)!,
+                constraints.maxWidth,
+              );
+              final panelHeight = lerpDouble(
+                ShellBottomNav._ballSize,
+                ShellBottomNav._islandHeight,
+                morph,
+              )!.clamp(0.0, ShellBottomNav._islandHeight);
+
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: centerX - panelWidth / 2,
+                    bottom: ShellBottomNav._bottomGap + safe.bottom,
+                    width: panelWidth,
+                    height: panelHeight,
+                    child: Transform.scale(
+                      scale: scale,
+                      alignment: Alignment.bottomCenter,
+                      child: RiseMenuLayer(
+                        controller: _riseMenu,
+                        items: _menuItems,
+                        onSelected: _handleMenuSelected,
+                        child: _buildGestureLayer(
+                          context,
+                          _buildMorphPanel(context, islandCells: cells!),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
   /// 圆球里的当前页图标，换页时交叉淡入
+  ///
+  /// 球是整块面板的入口，给读屏留一个带页名的按钮节点
   Widget _buildBallIcon(BuildContext context) {
     final colors = AppColors.of(context);
     return Center(
       key: ShellBottomNav.ballKey,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: SwitcherBuilders.fadeSlide(const Offset(0, 0.25)),
-        child: Icon(
-          _currentIcon,
-          key: ValueKey(_currentIcon),
-          size: AppIconSize.normal,
-          color: colors.accentText,
+      child: Semantics(
+        button: true,
+        label: '导航菜单，当前页 $_currentLabel',
+        onTap: _handleTap,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: SwitcherBuilders.fadeSlide(const Offset(0, 0.25)),
+          child: Icon(
+            _currentIcon,
+            key: ValueKey(_currentIcon),
+            size: AppIconSize.normal,
+            color: colors.accentText,
+          ),
         ),
       ),
     );
@@ -458,13 +631,16 @@ class _ShellBottomNavState extends State<ShellBottomNav>
   }
 
   /// 浮岛与圆球共用的磨砂形变面板
-  Widget _buildMorphPanel(BuildContext context) {
-    final morph = _morphCurve.value.clamp(0.0, 1.0);
+  ///
+  /// 格子由外层 [AnimatedBuilder] 的 child 传进来，形变时只换尺寸与透明度
+  Widget _buildMorphPanel(BuildContext context, {required Widget islandCells}) {
+    final morph = _morphCurve.value;
+    final progress = morph.clamp(0.0, 1.0);
     final islandOpacity =
-        ((morph - ShellBottomNav._islandFadeStart) /
+        ((progress - ShellBottomNav._islandFadeStart) /
                 (1 - ShellBottomNav._islandFadeStart))
             .clamp(0.0, 1.0);
-    final ballOpacity = (1 - morph / ShellBottomNav._ballFadeEnd).clamp(
+    final ballOpacity = (1 - progress / ShellBottomNav._ballFadeEnd).clamp(
       0.0,
       1.0,
     );
@@ -482,7 +658,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
         fit: StackFit.expand,
         children: [
           if (islandOpacity > 0.02)
-            Opacity(opacity: islandOpacity, child: _buildIslandCells(context)),
+            Opacity(opacity: islandOpacity, child: islandCells),
           if (ballOpacity > 0.02)
             Opacity(opacity: ballOpacity, child: _buildBallIcon(context)),
         ],
@@ -492,96 +668,27 @@ class _ShellBottomNavState extends State<ShellBottomNav>
 
   /// 手势层：一套识别器常驻，按状态决定响应哪个，避免长按中途换树
   ///
-  /// 拖动从按下点起算（[DragStartBehavior.down]），越过触摸阈值的那段位移
-  /// 也算进圆球位置，球不会在拖动开始时跳一下
+  /// 拖动从识别点起算（[DragStartBehavior.start]），越过触摸阈值的那段位移
+  /// 不作为第一帧位移计入，圆球起手不会跳一下
+  ///
+  /// 外层 [Listener] 接住长按接受后的 PointerCancel：这种取消不会回调
+  /// onLongPressEnd，不接住会让圆球悬在半空
   Widget _buildGestureLayer(BuildContext context, Widget child) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      dragStartBehavior: DragStartBehavior.down,
-      onTap: _handleTap,
-      onLongPressStart: _handleLongPressStart,
-      onLongPressMoveUpdate: _handleLongPressMove,
-      onLongPressEnd: _handleLongPressEnd,
-      onPanStart: _handleBallPanStart,
-      onPanUpdate: _handleBallPanUpdate,
-      onPanEnd: _handleBallPanEnd,
-      child: child,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        _stageWidth = constraints.maxWidth;
-        final safe = MediaQuery.viewPaddingOf(context);
-        final stageHeight =
-            ShellBottomNav._islandHeight +
-            ShellBottomNav._bottomGap +
-            safe.bottom;
-        final islandWidth = math.max(
-          ShellBottomNav._ballSize,
-          math.min(
-            constraints.maxWidth - ShellBottomNav._sideMargin * 2,
-            ShellBottomNav._islandMaxWidth,
-          ),
-        );
-
-        return SizedBox(
-          width: constraints.maxWidth,
-          height: stageHeight,
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_morph, _settle, _ballPop]),
-            builder: (context, _) {
-              final morph = _morphCurve.value.clamp(0.0, 1.0);
-              // 弹出曲线会过冲一点，圆球跟着轻微胀一下再落位
-              final ballScale =
-                  1 - ShellBottomNav._ballPopAmount * (1 - _ballPopCurve.value);
-              final scale = lerpDouble(ballScale, 1, morph)!;
-              final centerX = lerpDouble(
-                _displayBallCenterX.clamp(_minBallCenter, _maxBallCenter),
-                constraints.maxWidth / 2,
-                morph,
-              )!;
-              final panelWidth = lerpDouble(
-                ShellBottomNav._ballSize,
-                islandWidth,
-                morph,
-              )!;
-              final panelHeight = lerpDouble(
-                ShellBottomNav._ballSize,
-                ShellBottomNav._islandHeight,
-                morph,
-              )!;
-
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: centerX - panelWidth / 2,
-                    bottom: ShellBottomNav._bottomGap + safe.bottom,
-                    width: panelWidth,
-                    height: panelHeight,
-                    child: Transform.scale(
-                      scale: scale,
-                      alignment: Alignment.bottomCenter,
-                      child: RiseMenuLayer(
-                        controller: _riseMenu,
-                        items: _menuItems,
-                        onSelected: _handleMenuSelected,
-                        child: _buildGestureLayer(
-                          context,
-                          _buildMorphPanel(context),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        );
-      },
+    return Listener(
+      onPointerCancel: _handlePointerCancel,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        dragStartBehavior: DragStartBehavior.start,
+        onTap: _handleTap,
+        onLongPressStart: _handleLongPressStart,
+        onLongPressMoveUpdate: _handleLongPressMove,
+        onLongPressEnd: _handleLongPressEnd,
+        onLongPressCancel: _handleLongPressCancel,
+        onPanStart: _handleBallPanStart,
+        onPanUpdate: _handleBallPanUpdate,
+        onPanEnd: _handleBallPanEnd,
+        child: child,
+      ),
     );
   }
 }

@@ -99,6 +99,11 @@ class _RiseMenuLayerState extends State<RiseMenuLayer> {
 
   late final PopupOverlayController _overlay = PopupOverlayController();
 
+  /// 是否正在播放退场动画
+  ///
+  /// 退场这 220ms 里球还要能被再次点开，浮层就不能再吞掉锚点上的点击
+  bool _closing = false;
+
   bool get _isShowing => _overlay.isShowing;
 
   @override
@@ -122,9 +127,22 @@ class _RiseMenuLayerState extends State<RiseMenuLayer> {
     super.dispose();
   }
 
-  void _open() => _overlay.open();
+  void _open() {
+    if (_closing) setState(() => _closing = false);
+    _overlay.open();
+  }
 
   Future<void> _dismiss() => _overlay.dismiss();
+
+  void _handleDismissStart() {
+    if (_closing) return;
+    setState(() => _closing = true);
+  }
+
+  void _handleClosed() {
+    if (!_closing) return;
+    setState(() => _closing = false);
+  }
 
   /// 选中后先收回菜单，再切页；收回不等动画结束，页切换与收起同时发生
   void _select(int index) {
@@ -145,8 +163,12 @@ class _RiseMenuLayerState extends State<RiseMenuLayer> {
       positionDelegate: const _AboveAnchorPositionDelegate(gap: _anchorGap),
       animation: _buildRiseAnimation,
       animationDuration: _openDuration,
-      // 菜单外按下即关闭并吞掉这次点击，避免顺手触发下面的页面
-      consumeTapOutside: true,
+      // 菜单外按下即关闭并吞掉这次点击，避免顺手触发下面的页面；
+      // 退场中不吞点击，球才能立刻被重新点开
+      consumeTapOutside: !_closing,
+      dismissOnAnchorTap: !_closing,
+      onDismissStart: _handleDismissStart,
+      onClose: _handleClosed,
       screenPadding: _screenPadding,
       overlayChildBuilder: (context, anchorRect) => _buildPanel(context),
       child: widget.child,
@@ -246,7 +268,7 @@ class _RiseMenuLayerState extends State<RiseMenuLayer> {
       curve: FeatureCurves.reboundIn,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.inline),
-        child: entry,
+        child: Semantics(selected: item.selected, child: entry),
       ),
     );
   }
