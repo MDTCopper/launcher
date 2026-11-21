@@ -41,17 +41,14 @@ class ShellBottomNav extends StatelessWidget {
 
     return Container(
       height: _barHeight + safe.bottom,
+      // 顶边不画线，靠内容区四角圆角与底色分隔；上内衬取线宽，保持格子高度不变
       padding: EdgeInsets.only(
         left: AppSpacing.related,
         right: AppSpacing.related,
+        top: AppBorderWidth.hairline,
         bottom: safe.bottom,
       ),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        border: Border(
-          top: BorderSide(color: colors.border, width: AppBorderWidth.hairline),
-        ),
-      ),
+      color: colors.cardBackground,
       child: Row(
         children: [
           for (final item in _bottomItems)
