@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../theme/app_colors.dart';
+import 'parts/rail_resize_handle.dart';
 
 /// 导航栏中的一个条目
 class RailItem {
@@ -59,8 +60,8 @@ class NavigationRail extends StatefulWidget {
     required this.sections,
     this.itemsAtBottom = const [],
 
-    this.width = 140,
-    this.collapseWidth = 56,
+    this.width = RailWidths.normal,
+    this.collapseWidth = RailWidths.folded,
   });
 
   @override
@@ -75,6 +76,36 @@ class NavigationRailState extends State<NavigationRail> {
   set collapse(bool value) {
     config.setting.personalizationOptions.navigationCollapse = value;
     config.save();
+  }
+
+  /// 拖动中的实时宽度；null 表示不在拖
+  double? _dragWidth;
+
+  /// 展开档宽度：140 / 280，本轮不持久化（重启回 [RailWidths.normal]）
+  double _expandedWidth = RailWidths.normal;
+
+  /// 当前实际宽度
+  double get _width =>
+      _dragWidth ?? (collapse ? widget.collapseWidth : _expandedWidth);
+
+  /// 内容按折叠排版还是展开排版：拖动中跟着阈值走，松手结果提前可见
+  bool get _contentCollapse =>
+      _dragWidth != null ? _dragWidth! < RailWidths.foldThreshold : collapse;
+
+  /// 拖动中：宽度即时跟手，先关掉宽度动画
+  void _onWidthPreview(double width) {
+    if (_dragWidth == width) return;
+    setState(() => _dragWidth = width);
+  }
+
+  /// 松手：吸附到三档之一，折叠与否写回配置
+  void _onSettled(double width) {
+    final collapsed = width <= widget.collapseWidth;
+    setState(() {
+      _dragWidth = null;
+      if (!collapsed) _expandedWidth = width;
+    });
+    if (collapsed != collapse) collapse = collapsed;
   }
 
   // ── Logo , 拖拽区 , 返回按钮 ──
@@ -123,7 +154,7 @@ class NavigationRailState extends State<NavigationRail> {
         AnimatedSize(
           duration: animationDuration,
           curve: Curves.ease,
-          child: SizedBox(width: collapse ? 4 : 0),
+          child: SizedBox(width: _contentCollapse ? 4 : 0),
         ),
         AnimatedSwitcher(
           duration: animationDuration,
@@ -134,7 +165,7 @@ class NavigationRailState extends State<NavigationRail> {
           child: AnimatedOpacity(
             duration: animationDuration,
             curve: Curves.ease,
-            opacity: collapse ? 0.0 : 1.0,
+            opacity: _contentCollapse ? 0.0 : 1.0,
             child: Padding(
               padding: EdgeInsetsGeometry.only(left: 8),
               child: Text(
@@ -158,7 +189,7 @@ class NavigationRailState extends State<NavigationRail> {
 
     return ReboundButton(
       key: ValueKey('backButton'),
-      pressedScale: collapse ? 0.8 : 0.9,
+      pressedScale: _contentCollapse ? 0.8 : 0.9,
       borderRadius: BorderRadius.circular(4),
       backgroundColor: Colors.transparent,
       onTap: () {
@@ -173,7 +204,7 @@ class NavigationRailState extends State<NavigationRail> {
             child: AnimatedOpacity(
               duration: animationDuration,
               curve: Curves.ease,
-              opacity: collapse ? 0.0 : 1.0,
+              opacity: _contentCollapse ? 0.0 : 1.0,
               child: Padding(
                 padding: EdgeInsetsGeometry.only(left: 8),
                 child: Text(
@@ -238,12 +269,12 @@ class NavigationRailState extends State<NavigationRail> {
 
     List<Widget> buildSection(RailSection section) {
       return [
-        _SectionHeader(section: section, collapse: collapse),
+        _SectionHeader(section: section, collapse: _contentCollapse),
         ...section.items.map<Widget>(
           (item) => NavigationTile(
             icon: Icon(item.icon, size: 20),
             content: item.label,
-            collapse: collapse,
+            collapse: _contentCollapse,
             selected: currentRoute == item.route,
             hintPosition: .right,
             onTap: () {
@@ -283,7 +314,7 @@ class NavigationRailState extends State<NavigationRail> {
             NavigationTile(
               icon: Icon(item.icon, size: 20),
               content: item.label,
-              collapse: collapse,
+              collapse: _contentCollapse,
               selected: currentRoute == item.route,
               hintPosition: .right,
               onTap: () {
@@ -301,15 +332,34 @@ class NavigationRailState extends State<NavigationRail> {
     final colors = AppColors.of(context);
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
+      // 拖动中宽度跟手（动画会拖泥带水），松手吸附时才走宽度动画
+      duration: _dragWidth == null
+          ? const Duration(milliseconds: 300)
+          : Duration.zero,
       curve: Curves.ease,
-      width: collapse ? widget.collapseWidth : widget.width,
+      width: _width,
       child: ColoredBox(
         color: colors.cardBackground,
-        child: Column(
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            _buildTop(),
-            Expanded(child: _buildMenuView()),
+            Column(
+              children: [
+                _buildTop(),
+                Expanded(child: _buildMenuView()),
+              ],
+            ),
+            // 右边界拖拽调宽（薄条 / 提示 / 遮罩画在浮层里）
+            Positioned.fill(
+              child: RailResizeHandle(
+                width: _width,
+                foldedWidth: widget.collapseWidth,
+                normalWidth: widget.width,
+                wideWidth: RailWidths.wide,
+                onWidthPreview: _onWidthPreview,
+                onSettled: _onSettled,
+              ),
+            ),
           ],
         ),
       ),
