@@ -692,7 +692,7 @@ class AppShellState extends State<AppShell> {
                     page,
                     // 竖屏四角真实裁剪；描边只压上 / 左两边，沿四角圆角走
                     const IgnorePointer(
-                      child: ShellContentEdge(borderRadius: contentShape),
+                      child: ShellContentEdge.shape(borderRadius: contentShape),
                     ),
                   ],
                 ),
@@ -735,11 +735,7 @@ class AppShellState extends State<AppShell> {
                     ),
                     // 内容容器描边：只压左边 + 上边，跟着左上圆角
                     const IgnorePointer(
-                      child: ShellContentEdge(
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(contentRadius),
-                        ),
-                      ),
+                      child: ShellContentEdge(cornerRadius: contentRadius),
                     ),
                   ],
                 ),
