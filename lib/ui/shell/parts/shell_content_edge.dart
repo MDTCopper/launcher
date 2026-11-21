@@ -5,7 +5,8 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 /// 内容容器描边：1px 线，沿圆角走
 ///
 /// 默认构造只圆左上角，横屏用，画左边 + 上边两条；竖屏四角都圆时用
-/// [ShellContentEdge.shape] 传整份圆角，只画上边 + 下边两条横线，左右竖边不画
+/// [ShellContentEdge.shape] 传整份圆角，上边带左上 / 右上两段圆角弧，下边一条
+/// 直横线，左右竖边不画
 class ShellContentEdge extends StatelessWidget {
   const ShellContentEdge({super.key, required this.cornerRadius})
     : _shape = null;
@@ -24,7 +25,7 @@ class ShellContentEdge extends StatelessWidget {
   BorderRadius get borderRadius =>
       _shape ?? BorderRadius.only(topLeft: Radius.circular(cornerRadius));
 
-  /// 竖屏四角圆角：描边只取上 / 下两条横线
+  /// 竖屏四角圆角：描边取上（带左上 / 右上圆角弧）/ 下两条路径
   bool get _horizontalOnly => _shape != null;
 
   @override
@@ -82,9 +83,10 @@ class ShellContentEdge extends StatelessWidget {
     return path;
   }
 
-  /// 描边路径（[ShellContentEdge.shape]）：只画上 / 下两条横线
+  /// 描边路径（[ShellContentEdge.shape]）：上边带左上 / 右上圆角弧 + 下边一条直横线
   ///
-  /// 两端收在左右圆角切点内侧，不沿左右竖边走，也不越过圆角
+  /// 上边从左侧切点沿左上圆角绕上来，横过上边，再沿右上圆角绕到右侧切点收住；
+  /// 左右两条竖边不画。下边仍是直横线，两端收在左右圆角切点内侧，不沿弧走
   @visibleForTesting
   static Path buildHorizontalPath(Size size, BorderRadius borderRadius) {
     final topLeft = borderRadius.topLeft;
@@ -94,8 +96,18 @@ class ShellContentEdge extends StatelessWidget {
 
     // 0.5 内缩让 1px 线落在像素上，不糊成两像素
     return Path()
-      ..moveTo(topLeft.x + 0.5, 0.5)
+      ..moveTo(0.5, topLeft.y + 0.5)
+      ..arcToPoint(
+        Offset(topLeft.x + 0.5, 0.5),
+        radius: topLeft,
+        clockwise: true,
+      )
       ..lineTo(size.width - topRight.x - 0.5, 0.5)
+      ..arcToPoint(
+        Offset(size.width - 0.5, topRight.y + 0.5),
+        radius: topRight,
+        clockwise: true,
+      )
       ..moveTo(bottomLeft.x + 0.5, size.height - 0.5)
       ..lineTo(size.width - bottomRight.x - 0.5, size.height - 0.5);
   }
