@@ -114,16 +114,22 @@ abstract final class AppBreakpoints {
   static const Size standardLandscapeSize = Size(880, 495);
 
   /// 标准竖屏窗口尺寸
-  static const Size standardPortraitSize = Size(360, 800);
+  ///
+  /// 取 360×720（1:2）：比 9:20 的 360×800 矮一截，常见笔记本（768 / 720 逻辑高）
+  /// 也放得下，不用把窗口顶到屏幕外
+  static const Size standardPortraitSize = Size(360, 720);
 
   /// 横屏有效区间的下限：760 × 450
   static const double landscapeMinWidth = 760;
   static const double landscapeMinHeight = 450;
 
-  /// 竖屏有效区间：宽 360~460、高 ≥ 720
+  /// 竖屏有效区间：宽 360~460、高 ≥ 700
+  ///
+  /// 下限比标准高度 720 低 20：窗口按物理像素落、再折回逻辑值时会有零点几的误差，
+  /// 标准高度正好压在下限上的话，吸附完可能被判回异常区，来回弹
   static const double portraitMinWidth = 360;
   static const double portraitMaxWidth = 460;
-  static const double portraitMinHeight = 720;
+  static const double portraitMinHeight = 700;
 
   /// 当前窗口是否走竖屏 / 紧凑外壳
   ///
@@ -137,7 +143,7 @@ abstract final class AppBreakpoints {
   static bool isInLandscapeRange(Size size) =>
       size.width >= landscapeMinWidth && size.height >= landscapeMinHeight;
 
-  /// 窗口是否在竖屏有效区间：宽 360~460 且高 ≥ 720
+  /// 窗口是否在竖屏有效区间：宽 360~460 且高 ≥ 700
   static bool isInPortraitRange(Size size) =>
       size.width >= portraitMinWidth &&
       size.width <= portraitMaxWidth &&

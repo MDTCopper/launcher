@@ -184,7 +184,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '双击顶栏在标准横屏 880×495 与标准竖屏 360×800 之间切换',
+                '双击顶栏在标准横屏 880×495 与标准竖屏 360×720 之间切换',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: AppColors.of(context).itemHint,
                 ),

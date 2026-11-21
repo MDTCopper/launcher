@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/app_config.dart';
@@ -65,15 +64,41 @@ class WindowSizeController extends ChangeNotifier
   /// 吸附动画时长
   ///
   /// window_manager 的 setSize(animate: true) 在 Windows 上被原生层丢掉 animate
-  /// 字段，只能自己逐帧插值再调用 setSize
+  /// 字段，只能自己插值再调 setBounds。时长只决定「走多少步、每步多远」，
+  /// 真正的开销在窗口变更次数上，见 [_snapSteps]
   static const Duration snapDuration = Duration(milliseconds: 400);
 
-  /// 异常区尺寸稳定多久算松手
+  /// 吸附动画的步数：400ms 走 12 步，约 33ms 一步
   ///
-  /// 窗口管理器没有拖拽结束事件，只能按「尺寸不再变」近似：用户按住拖柄时每帧都在
-  /// 改尺寸，350ms 不动基本就是松手了；再短会把「拖到边界停一下接着拖」误判成松手，
-  /// 再长则松手后要明显等一截
-  static const Duration releaseDelay = Duration(milliseconds: 350);
+  /// 曾经按 vsync 每帧调一次 setBounds，400ms 内改窗口 ~24 次；Windows 每次都要
+  /// DWM 重排 + 引擎重建 rendering surface，真机明显卡顿。降到 12 步既保住缓动观感，
+  /// 又把窗口变更次数压掉一半以上
+  static const int _snapSteps = 12;
+
+  /// 拿不到「松开边框」事件时的兜底延迟
+  ///
+  /// Windows / macOS 的原生层会在 `WM_EXITSIZEMOVE` 发 `onWindowResized`，那是
+  /// 真正的松手信号；靠「尺寸静默多久」猜松手会在用户按住不动时提前把窗口吸走
+  /// （真机实测：拖到禁区停住就自己跳走了）。所以只有拿不到该事件的平台才用这个
+  /// 长延迟兜底，防止永远卡在异常区
+  static const Duration _releaseFallbackDelay = Duration(milliseconds: 2500);
+
+  /// 本平台是否真的会送 `onWindowResized`（`WM_EXITSIZEMOVE`）
+  bool get _hasResizeReleaseEvent =>
+      _debugHasResizeReleaseEvent ??
+      (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  /// 覆盖「本平台是否送松手事件」（测试用）
+  ///
+  /// `flutter test` 默认平台是 android，走不到真实分支；探针要分别验证
+  /// 「有事件时只认事件」与「没事件时长兜底」两条路径
+  bool? _debugHasResizeReleaseEvent;
+
+  @visibleForTesting
+  set debugHasResizeReleaseEvent(bool? value) {
+    _debugHasResizeReleaseEvent = value;
+  }
 
   /// 逻辑尺寸对比容差
   ///
@@ -134,7 +159,13 @@ class WindowSizeController extends ChangeNotifier
 
   Timer? _releaseTimer;
   Timer? _maskTimer;
-  Ticker? _snapTicker;
+
+  /// 吸附动画的定时器：固定步长推进，不跟 vsync（见 [WindowSizeController._snapSteps]）
+  Timer? _snapTimer;
+
+  /// 吸附动画已经走到第几步
+  int _snapStep = 0;
+
   Size _snapFrom = Size.zero;
   Size _snapTo = Size.zero;
   Offset _snapFromPos = Offset.zero;
@@ -172,7 +203,7 @@ class WindowSizeController extends ChangeNotifier
 
   /// 顶栏双击：在标准横屏与标准竖屏之间切换
   ///
-  /// 标准横屏 880×495 走横屏布局、标准竖屏 360×800 走竖屏布局，按当前布局模式
+  /// 标准横屏 880×495 走横屏布局、标准竖屏 360×720 走竖屏布局，按当前布局模式
   /// 判定就同时覆盖了「已在标准尺寸」与「已在别的尺寸」两种情况
   void toggleLayout() {
     if (!isDesktop) return;
@@ -225,7 +256,7 @@ class WindowSizeController extends ChangeNotifier
     _releaseTimer = null;
     _maskTimer?.cancel();
     _maskTimer = null;
-    _stopTicker();
+    _stopSnapTicking();
     _setOverflowShield(false);
     windowManager.removeListener(this);
     WidgetsBinding.instance.removeObserver(this);
@@ -277,7 +308,7 @@ class WindowSizeController extends ChangeNotifier
   void onWindowMaximize() {
     _releaseTimer?.cancel();
     _releaseTimer = null;
-    _stopTicker();
+    _stopSnapTicking();
     _returnToNormal();
     final size = _readWindowSize();
     if (size != null) _currentSize = size;
@@ -287,7 +318,7 @@ class WindowSizeController extends ChangeNotifier
   /// 解除最大化：外框与尺寸都变了，重新量
   @override
   void onWindowUnmaximize() {
-    _stopTicker();
+    _stopSnapTicking();
     _returnToNormal();
     final size = _readWindowSize();
     if (size != null) _currentSize = size;
@@ -299,7 +330,7 @@ class WindowSizeController extends ChangeNotifier
   @override
   void onWindowResize() {
     if (_phase != _WindowSizePhase.snapping) return;
-    _stopTicker();
+    _stopSnapTicking();
     _phase = _contentOffstage
         ? _WindowSizePhase.masked
         : _WindowSizePhase.warning;
@@ -313,7 +344,7 @@ class WindowSizeController extends ChangeNotifier
   void onWindowMinimize() {
     _releaseTimer?.cancel();
     _releaseTimer = null;
-    _stopTicker();
+    _stopSnapTicking();
   }
 
   @override
@@ -415,9 +446,15 @@ class WindowSizeController extends ChangeNotifier
     _startSnap(pending, waitMask: false);
   }
 
+  /// 尺寸变化后重新起兜底计时
+  ///
+  /// 有 `onWindowResized` 的平台**不装定时器**：松手只认那个事件，用户按住不动
+  /// 多久都不会被吸走；没有该事件的平台（Linux）才用长延迟兜底，避免永远卡住
   void _restartReleaseTimer() {
     _releaseTimer?.cancel();
-    _releaseTimer = Timer(releaseDelay, _onRelease);
+    _releaseTimer = null;
+    if (_hasResizeReleaseEvent) return;
+    _releaseTimer = Timer(_releaseFallbackDelay, _onRelease);
   }
 
   /// 松手：从横屏方向拖小去竖屏，从竖屏方向拖大去横屏
@@ -473,14 +510,34 @@ class WindowSizeController extends ChangeNotifier
       ),
     );
     _phase = _WindowSizePhase.snapping;
-    _stopTicker();
-    _snapTicker = Ticker(_onSnapTick, debugLabel: 'windowSizeSnap')..start();
+    _startSnapTicking();
     notifyListeners();
   }
 
-  void _onSnapTick(Duration elapsed) {
-    final progress = (elapsed.inMicroseconds / snapDuration.inMicroseconds)
-        .clamp(0.0, 1.0);
+  /// 按固定步长推进吸附
+  ///
+  /// 不用 Ticker：它跟着 vsync 走，120Hz 屏上步数会翻倍、每次都调 setBounds，
+  /// 正是卡顿的来源；固定 33ms 一步在什么刷新率下都是 12 次窗口变更
+  void _startSnapTicking() {
+    _stopSnapTicking();
+    _snapStep = 0;
+    final stepMs = math.max(
+      1,
+      (snapDuration.inMilliseconds / _snapSteps).round(),
+    );
+    _snapTimer = Timer.periodic(
+      Duration(milliseconds: stepMs),
+      (_) => _onSnapStep(),
+    );
+  }
+
+  void _onSnapStep() {
+    if (_disposed) {
+      _stopSnapTicking();
+      return;
+    }
+    _snapStep++;
+    final progress = (_snapStep / _snapSteps).clamp(0.0, 1.0);
     final eased = Curves.easeInOutCubic.transform(progress);
     final size = Size(
       _snapFrom.width + (_snapTo.width - _snapFrom.width) * eased,
@@ -495,7 +552,7 @@ class WindowSizeController extends ChangeNotifier
       return;
     }
     _currentSize = _snapTo;
-    _stopTicker();
+    _stopSnapTicking();
     _returnToNormal();
   }
 
@@ -506,7 +563,7 @@ class WindowSizeController extends ChangeNotifier
     _maskTimer?.cancel();
     _maskTimer = null;
     _pendingSnapTarget = null;
-    _stopTicker();
+    _stopSnapTicking();
     _phase = _WindowSizePhase.normal;
     _setMask(false);
     _setContentOffstage(false);
@@ -665,10 +722,10 @@ class WindowSizeController extends ChangeNotifier
     await _applyBounds(_lastBounds.topLeft, viewSize);
   }
 
-  void _stopTicker() {
-    _snapTicker?.stop();
-    _snapTicker?.dispose();
-    _snapTicker = null;
+  void _stopSnapTicking() {
+    _snapTimer?.cancel();
+    _snapTimer = null;
+    _snapStep = 0;
   }
 
   void _setMask(bool visible) {
