@@ -25,6 +25,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/desktop_scroll_view.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
@@ -981,8 +982,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
             ),
           ],
           Expanded(
-            child: SingleChildScrollView(
+            child: CuSingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              // 顶栏矮，滚动条会压在胶囊上；放不下时由两端渐隐提示可横向滚动
+              showScrollbar: false,
               child: Row(
                 spacing: AppSpacing.tight,
                 children: [
