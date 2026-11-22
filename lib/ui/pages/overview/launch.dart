@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/pages/overview/home_board.dart';
 import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
 import 'package:copper_launcher/ui/pages/overview/home_launch_dock.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -240,6 +241,7 @@ class _LaunchPageState extends State<LaunchPage> {
                 top: 0,
                 child: AppearItem(
                   slot: 1,
+                  onceKey: 'home-corner-toolbar',
                   offset: const Offset(0, -0.10),
                   exitOffset: const Offset(0, -0.14),
                   child: _buildCornerToolbar(),
@@ -251,6 +253,7 @@ class _LaunchPageState extends State<LaunchPage> {
                 bottom: 0,
                 child: AppearItem(
                   slot: 0,
+                  onceKey: 'home-launch-dock',
                   offset: const Offset(0, 0.16),
                   exitOffset: const Offset(0, 0.20),
                   scale: 0.98,
@@ -310,20 +313,23 @@ class _LaunchPageState extends State<LaunchPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.group),
-        AppearItem(
-          slot: 0,
-          offset: const Offset(0, 0.16),
-          exitOffset: const Offset(0, 0.20),
-          scale: 0.98,
-          child: HomeLaunchDock(
-            style: _dockStyle,
-            compact: true,
-            selectedVersion: selectedVersion,
-            hasAnyVersion: _hasAnyVersion,
-            recentVersionMenuBuilder: (_) => _buildRecentVersionMenu(),
-            onSelectVersionTap: _openVersionSelect,
-            onVersionSettingTap: _openVersionSetting,
-            onLaunchTap: _launchSelectedVersion,
+        ShellBottomNavAvoidance(
+          child: AppearItem(
+            slot: 0,
+            onceKey: 'home-launch-dock',
+            offset: const Offset(0, 0.16),
+            exitOffset: const Offset(0, 0.20),
+            scale: 0.98,
+            child: HomeLaunchDock(
+              style: _dockStyle,
+              compact: true,
+              selectedVersion: selectedVersion,
+              hasAnyVersion: _hasAnyVersion,
+              recentVersionMenuBuilder: (_) => _buildRecentVersionMenu(),
+              onSelectVersionTap: _openVersionSelect,
+              onVersionSettingTap: _openVersionSetting,
+              onLaunchTap: _launchSelectedVersion,
+            ),
           ),
         ),
       ],

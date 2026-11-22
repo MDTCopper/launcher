@@ -50,6 +50,7 @@ import 'package:copper_launcher/ui/dialog/resource_importer.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
@@ -319,6 +320,7 @@ class _VersionSettingState extends State<VersionSettingPage>
           _enterCard(0, _buildIdentityCard(isPortrait)),
           const SizedBox(height: AppSpacing.group),
           _buildSectionArea(isPortrait),
+          const ShellBottomNavSpacer(),
         ],
       ),
     );
@@ -608,6 +610,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   Widget _enterCard(int order, Widget child) {
     return AppearItem(
       key: const ValueKey('version-setting-identity-card'),
+      onceKey: 'version-setting-identity-card',
       delayMs: _enterBaseDelayMs + order * _cardStepDelayMs,
       duration: _cardEnterDuration,
       offset: _cardEnterOffset,
@@ -2987,6 +2990,7 @@ class _SectionCard extends StatelessWidget {
     if (!animate) return card;
     return AppearItem(
       key: ValueKey('version-setting-card-$order-$title'),
+      onceKey: 'version-setting-card-$order-$title',
       delayMs:
           _VersionSettingState._enterBaseDelayMs +
           order * _VersionSettingState._cardStepDelayMs,

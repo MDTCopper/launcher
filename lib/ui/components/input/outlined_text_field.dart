@@ -34,6 +34,8 @@ class OutlinedInputDecoration extends InputDecoration {
     //super.error,
     //super.errorText,
     super.errorStyle,
+    super.hintText,
+    super.hintStyle,
     super.isDense,
     super.contentPadding,
     super.prefixIcon,

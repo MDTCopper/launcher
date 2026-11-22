@@ -34,6 +34,10 @@ class AppearItem extends StatefulWidget {
   /// 当走路由槽位模式且未显式给 [offset] 时，是否跟随路由方向给轻微位移
   final bool followRouteDirection;
 
+  /// 页面存储去重键：提供后同一路由内只播放一次独立入场动画，
+  /// 切换窄 / 标准 / 宽布局重建子树时直接硬切显示、不再重播
+  final Object? onceKey;
+
   const AppearItem({
     super.key,
     required this.child,
@@ -46,6 +50,7 @@ class AppearItem extends StatefulWidget {
     this.animate = true,
     this.slot,
     this.followRouteDirection = false,
+    this.onceKey,
   });
 
   @override
@@ -165,18 +170,27 @@ class _AppearItemState extends State<AppearItem>
     _position = Tween(begin: widget.offset, end: Offset.zero).animate(curved);
     _scale = Tween(begin: widget.scale, end: 1.0).animate(curved);
 
-    if (widget.animate && widget.delayMs > 0) {
+    final onceKey = widget.onceKey;
+    final bucket = onceKey != null ? PageStorage.maybeOf(context) : null;
+    final alreadyPlayed =
+        bucket?.readState(context, identifier: onceKey) == true;
+
+    if (!widget.animate || alreadyPlayed) {
+      controller.value = 1.0;
+      return;
+    }
+    bucket?.writeState(context, true, identifier: onceKey);
+
+    if (widget.delayMs > 0) {
       _timer = Timer(Duration(milliseconds: widget.delayMs), () {
         if (mounted) controller.forward();
       });
-    } else if (widget.animate) {
+    } else {
       // 延迟到首帧布局完成后才播放：立即 forward 会在布局期间触发动画 paint，
       // 导致 shrinkWrap 列表中未布局的 item RepaintBoundary 崩溃（hasSize 断言）
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) controller.forward();
       });
-    } else {
-      controller.value = 1.0;
     }
   }
 

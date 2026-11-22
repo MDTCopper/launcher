@@ -552,6 +552,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
         child: SizedBox(
           width: widget.width,
           child: Stack(
+            alignment: Alignment.centerLeft,
             children: [
               // 装饰层
               Positioned.fill(

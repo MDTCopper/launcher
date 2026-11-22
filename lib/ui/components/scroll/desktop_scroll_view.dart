@@ -197,6 +197,7 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
   }
 
   void _stateUpdate() {
+    if (!mounted) return;
     setState(() {
       if (isDisabled) {
         _fadeController.reverse();
@@ -211,6 +212,7 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
 
   //只要滚动就会更新UI
   void _onScroll() {
+    if (!mounted) return;
     final position = _position;
     if (position != null) {
       // 越界检测：offset 超过当前最大偏移时自动回弹
@@ -768,10 +770,317 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
   void dispose() {
     // 手势中途卸载：静态 owner 还指着已销毁的 State，下一个实例就抢不到处理权
     if (_panZoomOwner == this) _panZoomOwner = null;
+    _controller.removeListener(_onScroll);
+    statesController.removeListener(_stateUpdate);
     _autoHideTimer?.cancel();
     _innerScrollTimer?.cancel();
     _fadeController.dispose();
     _inertiaController.dispose();
     super.dispose();
+  }
+}
+
+/// 独立自绘桌面滚动条：与 [DesktopScrollViewContainer] 共用同一套视觉主题、
+/// 悬停加宽、鼠标拖拽、滚轮转发与自动隐藏逻辑
+///
+/// 适合把滚动条独立贴到整页最右缘（如宽布局有侧边栏、或列表外层带内边距时），
+/// 搭配 `CuListView(controller: ..., showScrollbar: false)` 使用，不重复绘制双滚动条
+class CuDesktopScrollbar extends StatefulWidget {
+  const CuDesktopScrollbar({
+    super.key,
+    required this.controller,
+    this.scrollDirection = Axis.vertical,
+    this.alignment,
+    this.sensitivity = 1.5,
+  });
+
+  final ScrollController controller;
+  final Axis scrollDirection;
+  final AlignmentGeometry? alignment;
+  final double sensitivity;
+
+  @override
+  State<CuDesktopScrollbar> createState() => _CuDesktopScrollbarState();
+}
+
+class _CuDesktopScrollbarState extends State<CuDesktopScrollbar>
+    with SingleTickerProviderStateMixin, StatefulMixin {
+  static const _kMinThumbHeight = 20.0;
+  static const _kFadeDuration = Duration(milliseconds: 300);
+  static const _kAutoHideDelay = Duration(seconds: 1);
+
+  late final AnimationController _fadeController = AnimationController(
+    vsync: this,
+    duration: _kFadeDuration,
+  );
+  Timer? _autoHideTimer;
+  double _dragStartOffset = 0;
+
+  bool get _isVertical => widget.scrollDirection == Axis.vertical;
+
+  ScrollPosition? get _position {
+    final positions = widget.controller.positions;
+    return positions.length == 1 ? positions.single : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    statesController.addListener(_onStateChanged);
+    widget.controller.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant CuDesktopScrollbar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onScroll);
+      widget.controller.addListener(_onScroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoHideTimer?.cancel();
+    statesController.removeListener(_onStateChanged);
+    widget.controller.removeListener(_onScroll);
+    _fadeController.dispose();
+    super.dispose();
+  }
+
+  void _onStateChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (isDragged || isHovered) {
+        if (!_fadeController.isForwardOrCompleted) _fadeController.forward();
+      }
+      _resetHideTimer();
+    });
+  }
+
+  void _onScroll() {
+    if (!mounted) return;
+    if (!_fadeController.isForwardOrCompleted) _fadeController.forward();
+    _resetHideTimer();
+    setState(() {});
+  }
+
+  void _resetHideTimer() {
+    _autoHideTimer?.cancel();
+    _autoHideTimer = Timer(_kAutoHideDelay, () {
+      if (!isHovered && !isDragged && mounted) {
+        _fadeController.reverse();
+      }
+    });
+  }
+
+  void _handleDragStart(
+    DragStartDetails details,
+    double thumbOffset,
+    double thumbMain,
+    double mainSize,
+  ) {
+    final position = _position;
+    if (position == null || position.maxScrollExtent <= 0) return;
+    statesController.update(WidgetState.dragged, true);
+    final local = _isVertical
+        ? details.localPosition.dy
+        : details.localPosition.dx;
+    if (local >= thumbOffset && local <= thumbOffset + thumbMain) {
+      _dragStartOffset = local - thumbOffset;
+      return;
+    }
+    final maxThumb = mainSize - thumbMain;
+    if (maxThumb <= 0) return;
+    final ratio = ((local - thumbMain / 2) / maxThumb).clamp(0.0, 1.0);
+    widget.controller.jumpTo(ratio * position.maxScrollExtent);
+    _dragStartOffset = thumbMain / 2;
+  }
+
+  void _handleDragUpdate(
+    DragUpdateDetails details,
+    double thumbMain,
+    double mainSize,
+  ) {
+    final position = _position;
+    if (position == null || position.maxScrollExtent <= 0) return;
+    final maxThumb = mainSize - thumbMain;
+    if (maxThumb <= 0) return;
+    final local = _isVertical
+        ? details.localPosition.dy
+        : details.localPosition.dx;
+    final ratio = ((local - _dragStartOffset) / maxThumb).clamp(0.0, 1.0);
+    widget.controller.jumpTo(ratio * position.maxScrollExtent);
+  }
+
+  void _handleDragEnd() {
+    statesController.update(WidgetState.dragged, false);
+  }
+
+  void _handleWheel(PointerScrollEvent event) {
+    final position = _position;
+    if (position == null || position.maxScrollExtent <= 0) return;
+    final delta = _isVertical ? event.scrollDelta.dy : event.scrollDelta.dx;
+    final next = (position.pixels + delta * widget.sensitivity * 2).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+    widget.controller.jumpTo(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) {
+      return const SizedBox.shrink();
+    }
+    final position = _position;
+    if (position == null) return const SizedBox.shrink();
+
+    final states = statesController.value;
+    final theme = Theme.of(context).scrollbarTheme;
+    final thumbColor =
+        theme.thumbColor?.resolve(states) ?? Colors.grey.shade600;
+    final thickness = theme.thickness?.resolve(states) ?? 8;
+    final radius = BorderRadius.all(theme.radius ?? const Radius.circular(8));
+    final trackColor =
+        theme.trackColor?.resolve(states) ?? Colors.grey.shade600.withAlpha(85);
+    final trackBorderColor = theme.trackBorderColor?.resolve(states);
+    final alignment =
+        widget.alignment ??
+        (_isVertical ? Alignment.centerRight : Alignment.bottomCenter);
+
+    return Align(
+      alignment: alignment,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final currentPosition = _position;
+          if (currentPosition == null) return const SizedBox.shrink();
+          final maxScroll = currentPosition.maxScrollExtent;
+          if (maxScroll <= 0) return const SizedBox.shrink();
+
+          final mainSize = _isVertical
+              ? constraints.maxHeight
+              : constraints.maxWidth;
+          final contentSize = maxScroll + mainSize;
+          final thumbMain = max(
+            (mainSize / contentSize) * mainSize,
+            _kMinThumbHeight,
+          );
+          final maxThumbOffset = mainSize - thumbMain;
+          final thumbOffset =
+              (currentPosition.pixels / maxScroll).clamp(0.0, 1.0) *
+              maxThumbOffset;
+
+          final dragArea = RawGestureDetector(
+            behavior: HitTestBehavior.translucent,
+            gestures: {
+              if (_isVertical)
+                VerticalDragGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      VerticalDragGestureRecognizer
+                    >(
+                      () =>
+                          VerticalDragGestureRecognizer()
+                            ..supportedDevices = {PointerDeviceKind.mouse},
+                      (instance) {
+                        instance
+                          ..onStart = (details) {
+                            _handleDragStart(
+                              details,
+                              thumbOffset,
+                              thumbMain,
+                              mainSize,
+                            );
+                          }
+                          ..onUpdate = (details) {
+                            _handleDragUpdate(details, thumbMain, mainSize);
+                          }
+                          ..onEnd = (_) {
+                            _handleDragEnd();
+                          }
+                          ..onCancel = _handleDragEnd;
+                      },
+                    )
+              else
+                HorizontalDragGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      HorizontalDragGestureRecognizer
+                    >(
+                      () =>
+                          HorizontalDragGestureRecognizer()
+                            ..supportedDevices = {PointerDeviceKind.mouse},
+                      (instance) {
+                        instance
+                          ..onStart = (details) {
+                            _handleDragStart(
+                              details,
+                              thumbOffset,
+                              thumbMain,
+                              mainSize,
+                            );
+                          }
+                          ..onUpdate = (details) {
+                            _handleDragUpdate(details, thumbMain, mainSize);
+                          }
+                          ..onEnd = (_) {
+                            _handleDragEnd();
+                          }
+                          ..onCancel = _handleDragEnd;
+                      },
+                    ),
+            },
+            child: FadeTransition(
+              opacity: _fadeController,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.fastOutSlowIn,
+                width: _isVertical ? thickness : mainSize,
+                height: _isVertical ? mainSize : thickness,
+                decoration: BoxDecoration(
+                  color: trackColor,
+                  borderRadius: radius,
+                  border: trackBorderColor == null
+                      ? null
+                      : Border.all(color: trackBorderColor),
+                ),
+                child: Align(
+                  alignment: _isVertical
+                      ? Alignment.topCenter
+                      : Alignment.centerLeft,
+                  child: Padding(
+                    padding: _isVertical
+                        ? EdgeInsets.only(top: thumbOffset)
+                        : EdgeInsets.only(left: thumbOffset),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.fastOutSlowIn,
+                      decoration: BoxDecoration(
+                        color: thumbColor,
+                        borderRadius: radius,
+                      ),
+                      child: SizedBox(
+                        width: _isVertical ? thickness : thumbMain,
+                        height: _isVertical ? thumbMain : thickness,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          return MouseRegion(
+            onEnter: (_) => statesController.update(WidgetState.hovered, true),
+            onExit: (_) => statesController.update(WidgetState.hovered, false),
+            child: Listener(
+              onPointerSignal: (event) {
+                if (event is PointerScrollEvent) _handleWheel(event);
+              },
+              child: dragArea,
+            ),
+          );
+        },
+      ),
+    );
   }
 }

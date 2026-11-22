@@ -15,14 +15,24 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_tab_bar.dart';
+import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
+import 'package:copper_launcher/ui/components/scroll/desktop_scroll_view.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
+import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
+import 'package:copper_launcher/ui/page_framwork/sub_navigation_state.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
@@ -35,12 +45,26 @@ import 'package:copper_launcher/util/io/os.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
+import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
-import 'package:flutter/material.dart';
 
 ////version_select
 const versionSelectPageRouteKey = '/version_select';
+
+/// 列表排序方式
+enum VersionSortMode {
+  recentAdded('最近添加'),
+  recentPlayed('最近游玩'),
+  name('版本名称');
+
+  const VersionSortMode(this.label);
+
+  final String label;
+}
+
+/// 版本区展示视图
+enum VersionViewMode { cards, list }
 
 /// 一条版本的纯值快照：路径已在主线程解析成可读形态，isolate 只处理字符串
 class _VersionSeed {
@@ -55,12 +79,25 @@ class _VersionSeed {
   final int addMillis;
 }
 
-/// 读完的行：id 用于回主线程关联版本记录，路径标签直接给行显示
+/// 读完的行：id 用于回主线程关联版本记录，路径标签直接给视图显示
 class _VersionEntry {
   const _VersionEntry({required this.id, required this.jarLabel});
 
   final String id;
   final String jarLabel;
+}
+
+/// 目录读取结果缓存：保留 TTL 与版本签名，版本变动时自动失效
+class _FoldReadCache {
+  const _FoldReadCache({
+    required this.entries,
+    required this.cachedAt,
+    required this.signature,
+  });
+
+  final List<_VersionEntry> entries;
+  final DateTime cachedAt;
+  final String signature;
 }
 
 /// 读取一个目录的离线部分：按添加时间倒序 + 每行 jar 路径标签
@@ -88,31 +125,31 @@ List<_VersionSeed> _snapshotVersions(Iterable<Mindustry> versions) {
   ];
 }
 
+/// 版本选择页：接入 [MainPageLayout] 三态布局（窄屏顶条 / 标准窄右栏 / 宽屏完整右栏）
 class VersionSelectPage extends StatefulWidget {
   const VersionSelectPage({super.key});
+
   @override
   State<StatefulWidget> createState() => _VersionSelectPageState();
 }
 
-//选择版本页面
 class _VersionSelectPageState extends State<VersionSelectPage>
-    with SingleTickerProviderStateMixin {
-  /// 版本行入场：240ms，首行延迟 40ms、逐行再错开 32ms
-  static const Duration _rowEnterDuration = Duration(milliseconds: 240);
-  static const int _rowEnterBaseDelayMs = 40;
-  static const int _rowEnterStepDelayMs = 32;
-
-  /// 旧内容退场：切目录 / 切分类 / 切收藏 260ms；骨架让位要快，100ms
-  static const Duration _contentExitDuration = Duration(milliseconds: 260);
-  static const Duration _skeletonExitDuration = Duration(milliseconds: 100);
-
-  /// 读取的最短停留：离线整理只有几毫秒，骨架 / 旧内容至少留一帧以上的时间再换，
-  /// 否则读完就切会看起来闪一下
+    with SubNavigationCollapseListener {
+  static const Duration _itemEnterDuration = Duration(milliseconds: 260);
+  static const int _itemEnterBaseDelayMs = 24;
+  static const int _itemEnterStepDelayMs = 42;
   static const Duration _minimumReadDuration = Duration(milliseconds: 160);
-
-  final List<VersionFold> _versionFolds = config.versionOptions.versionFolds;
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static const double _cardHeight = 128;
 
   static int _index = 0;
+
+  /// 目录读取缓存：按目录路径存 60 秒，切回已读目录时秒出不闪骨架
+  static final Map<String, _FoldReadCache> _foldCache = {};
+
+  final List<VersionFold> _versionFolds = config.versionOptions.versionFolds;
+  final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   /// 分类：0 全部 / 1 原版 / 2 Copper / 3 测试
   int _category = 0;
@@ -120,50 +157,32 @@ class _VersionSelectPageState extends State<VersionSelectPage>
   /// 只看收藏
   bool _likeOnly = false;
 
-  /// 当前目录读到的行；null 表示还在读，列表里是骨架
+  /// 排序与视图模式
+  VersionSortMode _sortMode = VersionSortMode.recentAdded;
+  VersionViewMode _viewMode = VersionViewMode.cards;
+  String _searchQuery = '';
+
+  /// 当前目录已读到的行；null 表示加载中（显示骨架屏）
   List<_VersionEntry>? _read;
 
-  /// 正在读取、但还没换上来的目标目录：这段时间显示的仍是旧目录的列表
-  int? _pendingFoldIndex;
-
-  /// 读取代数：切目录时让上一次读的结果作废
+  /// 异步读取代数：快速切目录时丢弃过期的读取回包
   int _readGeneration = 0;
-
-  /// 一次性读取的定时器：读完即弃，页面销毁时取消
   Timer? _readTimer;
 
-  /// 当前内容的代号：换内容时 +1，让整块内容重新入场
+  /// 内容切换代号：仅在目录切换、筛选变化或读取完成时自增，窗口换布局不变（硬切不重播）
   int _contentEpoch = 0;
-
-  /// 旧内容的退场层：换内容前把旧内容拍一张静态快照，播完即清空
-  late final AnimationController _exitFade;
-  late final Animation<double> _exitOpacity;
-  Widget? _exitingContent;
-
-  /// 当前目录是页内分项：作为顶栏在「版本选择」段之后追加的方框
-  void _reportFold() {
-    if (!mounted) return;
-    final folds = _versionFolds;
-    if (folds.isEmpty) {
-      PageTopBar.of(context).setSections(const []);
-      return;
-    }
-    final index = _index.clamp(0, folds.length - 1);
-    PageTopBar.of(context).setSections([folds[index].tag]);
-  }
 
   @override
   void initState() {
     super.initState();
+    if (_versionFolds.isEmpty) {
+      defaultVersionFold();
+    }
     if (_versionFolds.isNotEmpty && _index >= _versionFolds.length) {
       _index = _versionFolds.length - 1;
     }
-    _exitFade = AnimationController(
-      vsync: this,
-      duration: _contentExitDuration,
-    )..addStatusListener(_onExitStatus);
-    _exitOpacity = ReverseAnimation(_exitFade);
-    _readFold(_index);
+    _searchController.addListener(_onSearchChanged);
+    _loadFold(_index, initial: true);
   }
 
   @override
@@ -176,61 +195,125 @@ class _VersionSelectPageState extends State<VersionSelectPage>
   void dispose() {
     _readTimer?.cancel();
     _readTimer = null;
-    _exitingContent = null;
-    _exitFade
-      ..removeStatusListener(_onExitStatus)
+    _searchController
+      ..removeListener(_onSearchChanged)
       ..dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  /// 退场播完就把快照摘掉，旧内容不再留在树上
-  void _onExitStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed || _exitingContent == null) return;
-    if (!mounted) return;
-    setState(() => _exitingContent = null);
+  String _foldCacheKey(VersionFold fold) => '${fold.path}::${fold.tag}';
+
+  String _foldSignature(VersionFold fold) => [
+    for (final version in fold.versions)
+      '${version.id}:${version.jarPath}:${version.addTime.millisecondsSinceEpoch}',
+  ].join('|');
+
+  void _invalidateCache([VersionFold? fold]) {
+    if (fold == null) {
+      _foldCache.clear();
+      return;
+    }
+    _foldCache.remove(_foldCacheKey(fold));
   }
 
-  /// 换内容前把当前内容拍成静态快照：退场层淡出它，新内容自己按行错峰入场
-  ///
-  /// 快照不带入场动画、骨架也不呼吸，所以退场期间没有别的动画在跑；
-  /// 两套时钟各用各的，不互相乘算
-  void _beginExit({Duration? duration}) {
-    final isPortrait = AppBreakpoints.isPortraitLayout(
-      MediaQuery.sizeOf(context),
-    );
-    _exitingContent = _buildContent(isPortrait: isPortrait, animate: false);
-    _contentEpoch++;
-    _exitFade.duration = duration ?? _contentExitDuration;
-    // 不在 build 期间启动控制器：等这一帧画完再播
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _exitFade.forward(from: 0);
+  /// 当前目录写入顶栏面包屑页内分项
+  void _reportFold() {
+    if (!mounted) return;
+    if (_versionFolds.isEmpty) {
+      PageTopBar.of(context).setSections(const []);
+      return;
+    }
+    final safeIndex = _index.clamp(0, _versionFolds.length - 1);
+    PageTopBar.of(context).setSections([_versionFolds[safeIndex].tag]);
+  }
+
+  void _onSearchChanged() {
+    final next = _searchController.text.trim();
+    if (next == _searchQuery) return;
+    setState(() {
+      _searchQuery = next;
+      _contentEpoch++;
     });
   }
 
-  /// 读取一个目录：主线程拍纯值快照，排序与路径标签在 isolate 里算，回来再换内容
-  Future<void> _readFold(int foldIndex) async {
+  /// 直接切到目标目录：命中有效缓存秒出；否则立刻显示骨架并后台读取
+  Future<void> _loadFold(
+    int foldIndex, {
+    bool initial = false,
+    bool forceRefresh = false,
+  }) async {
+    if (_versionFolds.isEmpty) return;
+    final safeIndex = foldIndex.clamp(0, _versionFolds.length - 1);
+    final fold = _versionFolds[safeIndex];
+    final cacheKey = _foldCacheKey(fold);
+    final signature = _foldSignature(fold);
+    final cached = forceRefresh ? null : _foldCache[cacheKey];
+    final cacheValid =
+        cached != null &&
+        cached.signature == signature &&
+        DateTime.now().difference(cached.cachedAt) < _cacheTtl;
+
     final generation = ++_readGeneration;
     _readTimer?.cancel();
     _readTimer = null;
-    final seeds = _snapshotVersions(_versionFolds[foldIndex].versions);
+
+    if (cacheValid) {
+      if (initial) {
+        _index = safeIndex;
+        _read = cached.entries;
+        return;
+      }
+      setState(() {
+        _index = safeIndex;
+        _read = cached.entries;
+        _contentEpoch++;
+      });
+      _reportFold();
+      return;
+    }
+
+    if (initial) {
+      _index = safeIndex;
+      _read = null;
+    } else {
+      setState(() {
+        _index = safeIndex;
+        _read = null;
+        _contentEpoch++;
+      });
+      _reportFold();
+    }
+
+    final seeds = _snapshotVersions(fold.versions);
     final stopwatch = Stopwatch()..start();
     final entries = await _readEntriesOffThread(seeds);
     if (!mounted || generation != _readGeneration) return;
+
+    void applyResult() {
+      if (!mounted || generation != _readGeneration) return;
+      _foldCache[cacheKey] = _FoldReadCache(
+        entries: entries,
+        cachedAt: DateTime.now(),
+        signature: signature,
+      );
+      setState(() {
+        _read = entries;
+        _contentEpoch++;
+      });
+    }
 
     final remaining = _minimumReadDuration - stopwatch.elapsed;
     if (remaining > Duration.zero) {
       _readTimer = Timer(remaining, () {
         _readTimer = null;
-        if (!mounted || generation != _readGeneration) return;
-        _applyRead(foldIndex, entries);
+        applyResult();
       });
       return;
     }
-    _applyRead(foldIndex, entries);
+    applyResult();
   }
 
-  /// 离屏整理：isolate 只拿纯值，失败时退回主线程算一遍，不让页面停在骨架
   Future<List<_VersionEntry>> _readEntriesOffThread(
     List<_VersionSeed> seeds,
   ) async {
@@ -246,42 +329,14 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     }
   }
 
-  /// 读完换内容：旧内容（骨架或上一个目录的行）原地淡出，新内容按行错峰入场
-  void _applyRead(int foldIndex, List<_VersionEntry> entries) {
-    if (!mounted) return;
-    final wasSkeleton = _read == null;
-    setState(() {
-      _beginExit(
-        duration: wasSkeleton ? _skeletonExitDuration : _contentExitDuration,
-      );
-      _index = foldIndex.clamp(0, _versionFolds.length - 1);
-      _pendingFoldIndex = null;
-      _read = entries;
-    });
-    _reportFold();
-  }
-
-  /// 目录整体换掉（新建 / 删除当前目录 / 扫描后跳目录）：内容作废，回到骨架等新目录
-  ///
-  /// 必须在改 [_index] 之前调用，快照拍的才是旧目录的内容
-  void _resetRead() {
-    _beginExit(duration: _skeletonExitDuration);
-    _read = null;
-    _pendingFoldIndex = null;
-  }
-
-  /// 换目录：旧列表留在原处，读完再一次性换（避免闪一屏骨架）
   void _switchFold(int index) {
-    if (index < 0 || index >= _versionFolds.length) return;
-    if (index == _index || index == _pendingFoldIndex) return;
-    setState(() => _pendingFoldIndex = index);
-    _readFold(index);
+    if (index < 0 || index >= _versionFolds.length || index == _index) return;
+    _loadFold(index);
   }
 
   void _delete(Mindustry version) {
-    final index = _versionFolds[_index].versions.indexWhere(
-      (v) => v == version,
-    );
+    final fold = _versionFolds[_index];
+    final index = fold.versions.indexWhere((v) => v == version);
     if (index == -1) {
       debugPrint('没有找到配置信息');
       return;
@@ -293,22 +348,19 @@ class _VersionSelectPageState extends State<VersionSelectPage>
       title: '确定删除 [$tag]？',
       content: '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除',
       action: () async {
-        // 统一删除逻辑（含共享 jar 检查：同一 jarPath 被其它版本引用时不删本体）
         final deleted = await config.versionOptions.deleteVersion(version);
         if (!deleted) {
           debugPrint('删除失败：无法删除游戏文件 $tag');
           return;
         }
-        // 页面先退也要把删除结果落盘，所以只守重建这一步
-        if (mounted) setState(() {});
+        _invalidateCache(fold);
         await config.save();
-        _updateView();
+        _updateView(forceRefresh: true);
       },
     );
   }
 
-  /// 重命名目录（fold 项）的 tag，路径不变
-  void _renameFold(int index) async {
+  Future<void> _renameFold(int index) async {
     if (index < 0 || index >= _versionFolds.length) return;
     final fold = _versionFolds[index];
     final tag = await showAnimatedDialog<String>(
@@ -318,8 +370,8 @@ class _VersionSelectPageState extends State<VersionSelectPage>
         label: '目录名称',
         defaultText: fold.tag,
         validate: (tag) {
-          final e = WindowsFileNameValidator.tagValidate(tag);
-          if (e != null) return e;
+          final error = WindowsFileNameValidator.tagValidate(tag);
+          if (error != null) return error;
           if (_versionFolds.any((other) => other != fold && other.tag == tag)) {
             return '名称已存在';
           }
@@ -328,12 +380,12 @@ class _VersionSelectPageState extends State<VersionSelectPage>
       ),
     );
     if (tag == null || tag == fold.tag || !mounted) return;
+    _invalidateCache(fold);
     setState(() => fold.tag = tag);
     await config.save();
-    _updateView();
+    _reportFold();
   }
 
-  /// 删除游戏目录（fold 项），移除其中的版本记录
   void _deleteFold(int index) {
     if (index < 0 || index >= _versionFolds.length) return;
     final fold = _versionFolds[index];
@@ -343,30 +395,28 @@ class _VersionSelectPageState extends State<VersionSelectPage>
       title: '确定要删除目录 [${fold.tag}] ？',
       content: '将移除该目录下的所有版本记录',
       action: () async {
-        setState(() {
-          // 删的是当前目录：读到的内容不再对应当前目录，回到骨架
-          if (index == _index) _resetRead();
-          _versionFolds.removeAt(index);
-          // 修正当前选中 fold 下标，避免越界
-          if (_index >= _versionFolds.length) {
-            _index = _versionFolds.isEmpty ? 0 : _versionFolds.length - 1;
-          }
-        });
+        _invalidateCache(fold);
+        _versionFolds.removeAt(index);
+        if (_versionFolds.isEmpty) {
+          defaultVersionFold();
+        }
+        final nextIndex = _index >= _versionFolds.length
+            ? _versionFolds.length - 1
+            : _index;
         await config.save();
-        _updateView();
+        await _loadFold(nextIndex, forceRefresh: true);
       },
     );
   }
 
-  void _select(Mindustry version) async {
+  Future<void> _select(Mindustry version) async {
     config.versionOptions.selectedVersion = version;
     addLog(.info, '切换版本 [${version.tag}]：${version.release}', tag: 'Version');
     Navigator.pop(context);
     await config.save();
   }
 
-  //收藏
-  void _collect(Mindustry version) async {
+  Future<void> _collect(Mindustry version) async {
     final index = _versionFolds[_index].versions.indexWhere(
       (v) => v == version,
     );
@@ -374,50 +424,48 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     _versionFolds[_index].versions[index].like =
         !_versionFolds[_index].versions[index].like;
     await config.save();
-    // 收藏只影响行内星标与计数，读到的行不变，不必重读
     if (mounted) setState(() {});
   }
 
-  /// 数据变更后的刷新：调用点已通过 setState 更新数据，这里兜底重建并重读当前目录
-  ///
-  /// 不用 pushReplacementNamed 整页替换——整页替换会打断上级页面（launch）
-  /// 的 await 路由语义（await 绑定旧 route，替换后提前完成导致列表刷新失联），
-  /// 且使局部状态（滚动 / 折叠）重置；本页数据源是 config 引用，setState 足够
-  void _updateView() {
+  void _updateView({bool forceRefresh = false}) {
     if (!mounted) return;
-    setState(() {});
+    if (forceRefresh) _invalidateCache(_versionFolds[_index]);
     _reportFold();
-    _readFold(_index);
+    _loadFold(_index, forceRefresh: forceRefresh);
   }
 
-  void _popToSettingOf(Mindustry version) {
-    final index = _versionFolds[_index].versions.indexWhere(
-      (v) => v == version,
-    );
-    if (index == -1) return;
-    Navigator.pushNamed(
+  Future<void> _popToSettingOf(Mindustry version) async {
+    await Navigator.pushNamed(
       context,
       '/version_setting',
       arguments: {'version': version},
     );
+    if (!mounted) return;
+    // 版本设置可能修改了名称、图标、加载器或隔离态，返回后刷新当前目录缓存
+    _updateView(forceRefresh: true);
   }
 
-  /// 添加目录 / 分类：
-  /// - 桌面端：选一个游戏目录，命名后加入版本折叠，目录下已有版本自动扫描进去
-  /// - 移动端：新建分类——权限受限无法自由选目录，改为在应用目录下创建同名文件夹
-  Future<void> _addNewFold() async {
-    final path = await PathSelector.selectDirectory();
-    if (path == null || !mounted) return;
+  Future<void> _createVariant(Mindustry version) async {
+    final created = await createVersionVariant(
+      source: version,
+      context: context,
+    );
+    if (created == null || !mounted) return;
+    _updateView(forceRefresh: true);
+  }
 
-    // 检查是否为存在的文件夹
-    if (!await Directory(path).exists()) {
+  Future<void> _addNewFold() async {
+    final folderPath = await PathSelector.selectDirectory();
+    if (folderPath == null || !mounted) return;
+
+    if (!await Directory(folderPath).exists()) {
       if (mounted) {
         addNotice(icon: Icons.close, title: '添加失败', content: '所选路径不是存在的文件夹');
       }
       return;
     }
 
-    final defaultTag = path.split(Platform.pathSeparator).last;
+    final defaultTag = folderPath.split(Platform.pathSeparator).last;
     if (!mounted) return;
     final tag = await showAnimatedDialog<String>(
       context: context,
@@ -426,8 +474,8 @@ class _VersionSelectPageState extends State<VersionSelectPage>
         label: '目录名称',
         defaultText: defaultTag,
         validate: (tag) {
-          final e = WindowsFileNameValidator.tagValidate(tag);
-          if (e != null) return e;
+          final error = WindowsFileNameValidator.tagValidate(tag);
+          if (error != null) return error;
           if (_versionFolds.any((fold) => fold.tag == tag)) return '名称已存在';
           return null;
         },
@@ -435,37 +483,28 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     );
     if (tag == null || !mounted) return;
 
-    // 扫描目录内可能的游戏版本，作为新目录的初始版本
-    final scanned = await _scanGameVersions(path);
+    final scanned = await _scanGameVersions(folderPath);
     if (!mounted) return;
-    addLog(.info, '已添加目录：$path', tag: 'Version');
+    addLog(.info, '已添加目录：$folderPath', tag: 'Version');
     if (scanned.isNotEmpty) {
-      addLog(.info, '扫描目录 [$path]：${scanned.length} 个游戏版本', tag: 'Version');
+      addLog(.info, '扫描目录 [$folderPath]：${scanned.length} 个游戏版本', tag: 'Version');
     }
     addNotice(
       icon: Icons.search,
       title: '成功添加目录',
       content: scanned.isNotEmpty ? '在目录中找到${scanned.length} 个游戏版本' : null,
     );
-    setState(() {
-      _resetRead();
-      _versionFolds.add(
-        VersionFold(
-          tag: tag,
-          path: AppPaths.toStoredPath(path),
-          versions: scanned,
-        ),
-      );
-      _index = _versionFolds.length - 1;
-    });
+    _versionFolds.add(
+      VersionFold(
+        tag: tag,
+        path: AppPaths.toStoredPath(folderPath),
+        versions: scanned,
+      ),
+    );
     await config.save();
-    _updateView();
+    await _loadFold(_versionFolds.length - 1, forceRefresh: true);
   }
 
-  /// 新建分类（移动端）：在 [AppPaths.versionsFolds] 下创建与 tag 同名的文件夹
-  ///
-  /// 手机权限受限，无法自由选择管理目录，只能在应用自己的目录下建文件夹，
-  /// 因此「添加目录」在移动端表现为「新建分类」，路径固定在应用目录内
   Future<void> _addNewCategory() async {
     final tag = await showAnimatedDialog<String>(
       context: context,
@@ -474,8 +513,8 @@ class _VersionSelectPageState extends State<VersionSelectPage>
         label: '分类名称',
         defaultText: '新的分类',
         validate: (tag) {
-          final e = WindowsFileNameValidator.tagValidate(tag);
-          if (e != null) return e;
+          final error = WindowsFileNameValidator.tagValidate(tag);
+          if (error != null) return error;
           if (_versionFolds.any((fold) => fold.tag == tag)) return '名称已存在';
           return null;
         },
@@ -486,10 +525,10 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     final folderPath = p.join(AppPaths.versionsFolds, tag);
     try {
       await Directory(folderPath).create(recursive: true);
-    } catch (e) {
+    } catch (error) {
       addLog(
         .error,
-        '创建分类文件夹失败：$folderPath，${removeNewlines('$e')}',
+        '创建分类文件夹失败：$folderPath，${removeNewlines('$error')}',
         tag: 'Version',
       );
       if (mounted) {
@@ -499,28 +538,23 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     }
 
     addLog(.info, '已新建分类 [$tag]：路径 $folderPath', tag: 'Version');
-    setState(() {
-      _resetRead();
-      _versionFolds.add(
-        VersionFold(
-          tag: tag,
-          path: AppPaths.toStoredPath(folderPath),
-          versions: [],
-        ),
-      );
-      _index = _versionFolds.length - 1;
-    });
+    _versionFolds.add(
+      VersionFold(
+        tag: tag,
+        path: AppPaths.toStoredPath(folderPath),
+        versions: [],
+      ),
+    );
     await config.save();
-    _updateView();
+    await _loadFold(_versionFolds.length - 1, forceRefresh: true);
   }
 
-  /// 扫描目录内可能的游戏版本：直接 .jar 文件与子目录内的 .jar
   Future<List<Mindustry>> _scanGameVersions(String folderPath) async {
     final result = <Mindustry>[];
-    final root = Directory(folderPath);
-    if (!await root.exists()) return result;
+    final rootDir = Directory(folderPath);
+    if (!await rootDir.exists()) return result;
 
-    await for (final entity in root.list()) {
+    await for (final entity in rootDir.list()) {
       if (entity is File && entity.path.toLowerCase().endsWith('.jar')) {
         final version = await _recognizeJar(folderPath, entity.path);
         if (version != null) result.add(version);
@@ -539,7 +573,6 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     return result;
   }
 
-  /// 用 [FileReader] 识别 jar：是 mindustry 则构造版本
   Future<Mindustry?> _recognizeJar(String folderPath, String jarPath) async {
     final reader = await FileReader.fromPath(jarPath);
     final meta = reader.mindustry;
@@ -552,7 +585,6 @@ class _VersionSelectPageState extends State<VersionSelectPage>
         ? 'v${meta.version} Build ${meta.build}'
         : 'Build ${meta.build}';
 
-    // 隔离与否取设置页的「游戏默认隔离设置」，不再写死
     final isolation = config.setting.launchOptions.isIsolatedByDefault(
       isBe: isBe,
       launcher: LauncherType.mindustry,
@@ -562,19 +594,16 @@ class _VersionSelectPageState extends State<VersionSelectPage>
       id: const Uuid().v4(),
       launcher: LauncherType.mindustry,
       tag: _uniqueTag(tag),
-      // 扫来的是用户自己的本体：数据根外的路径原样记（绝对），根内则记相对
       jarPath: AppPaths.toStoredPath(jarPath),
       path: AppPaths.toStoredPath(folderPath),
       isBe: isBe,
       release: isBe ? meta.build : 'v${meta.build}',
       addTime: DateTime.now(),
       isolation: isolation,
-      // 扫来的是用户自己的本体：启动器不复制，删版本时也不碰文件
       bodyIsUserFile: true,
     );
   }
 
-  /// 保证 tag 不与已有目录 / 版本重名
   String _uniqueTag(String tag) {
     final used =
         _versionFolds
@@ -590,23 +619,20 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     return candidate;
   }
 
-  /// 导入本地游戏：选一个 Mindustry jar，识别后作为版本加入当前目录（桌面端）
   Future<void> _importLocalGame() async {
-    if (!isDesktop) return;
+    if (!isDesktop || _versionFolds.isEmpty) return;
 
     addLog(.info, '导入外部游戏文件', tag: 'Version');
-
-    final path = await PathSelector.selectFile(
+    final filePath = await PathSelector.selectFile(
       acceptedTypeGroups: const [
         XTypeGroup(label: 'Mindustry', extensions: ['jar', 'zip']),
       ],
     );
-    if (path == null || !mounted) return;
+    if (filePath == null || !mounted) return;
 
-    final reader = await FileReader.fromPath(path);
+    final reader = await FileReader.fromPath(filePath);
     if (!mounted) return;
 
-    //具体流程见 importLocalGame（与启动器拖入共用同一套）
     final version = await importLocalGame(
       reader: reader,
       targetFold: _versionFolds[_index],
@@ -614,14 +640,9 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     );
     if (version == null || !mounted) return;
 
-    _updateView();
+    _updateView(forceRefresh: true);
   }
 
-  /// 扫描 Steam 版：找出 Steam 库里装着的 Mindustry（本体 `modifier=steam`），
-  /// 加进「Steam」专用分类
-  ///
-  /// 已有同一份本体的记录会被**归一成 Steam 形态**（补上数据目录绑定与 Steam 标记），
-  /// 不再多建一条；Steam 装了但库里没有的，提示用户改用「添加新目录」手选
   Future<void> _scanSteamVersions() async {
     if (!isDesktop) return;
 
@@ -647,15 +668,14 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     }
     if (!mounted) return;
 
-    setState(() {
-      final index = _versionFolds.indexWhere(
-        (fold) => fold.tag == SteamVersion.foldTag,
-      );
-      // 跳到别的分类：读到的行不一定是那个目录的，回到骨架重读
-      if (index != -1 && index != _index) _resetRead();
-      if (index != -1) _index = index;
-    });
-    _updateView();
+    final steamIndex = _versionFolds.indexWhere(
+      (fold) => fold.tag == SteamVersion.foldTag,
+    );
+    _invalidateCache();
+    await _loadFold(
+      steamIndex == -1 ? _index : steamIndex,
+      forceRefresh: true,
+    );
     addNotice(
       icon: Icons.sports_esports,
       title: '找到 ${installs.length} 个 Steam 版',
@@ -666,25 +686,49 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     );
   }
 
-  /// 当前分类 + 只看收藏过滤后的行，按读取时排好的顺序
-  ///
-  /// 行数据只存 id / 路径标签，版本记录每次按 id 关联回来，所以收藏与选中态
-  /// 永远是配置里的那一份，不会读到旧值
   List<(Mindustry, _VersionEntry)> _visibleEntries() {
     final entries = _read;
     if (entries == null || _versionFolds.isEmpty) return const [];
     final byId = {
       for (final version in _versionFolds[_index].versions) version.id: version,
     };
+    final query = _searchQuery.toLowerCase();
     final result = <(Mindustry, _VersionEntry)>[];
     for (final entry in entries) {
       final version = byId[entry.id];
       if (version == null) continue;
       if (_likeOnly && !version.like) continue;
       if (!_matchesCategory(version, _category)) continue;
+      if (query.isNotEmpty && !_matchesQuery(version, entry, query)) continue;
       result.add((version, entry));
     }
+
+    switch (_sortMode) {
+      case VersionSortMode.recentAdded:
+        break;
+      case VersionSortMode.recentPlayed:
+        result.sort((a, b) {
+          final aTime = a.$1.lastLaunchTime;
+          final bTime = b.$1.lastLaunchTime;
+          if (aTime == null && bTime == null) {
+            return b.$1.addTime.compareTo(a.$1.addTime);
+          }
+          if (aTime == null) return 1;
+          if (bTime == null) return -1;
+          return bTime.compareTo(aTime);
+        });
+      case VersionSortMode.name:
+        result.sort(
+          (a, b) => a.$1.tag.toLowerCase().compareTo(b.$1.tag.toLowerCase()),
+        );
+    }
     return result;
+  }
+
+  bool _matchesQuery(Mindustry version, _VersionEntry entry, String query) {
+    return version.tag.toLowerCase().contains(query) ||
+        version.displayRelease.toLowerCase().contains(query) ||
+        entry.jarLabel.toLowerCase().contains(query);
   }
 
   bool _matchesCategory(Mindustry version, int category) {
@@ -697,91 +741,314 @@ class _VersionSelectPageState extends State<VersionSelectPage>
   }
 
   int _countCategory(int category) {
+    if (_versionFolds.isEmpty) return 0;
     return _versionFolds[_index].versions
         .where((version) => _matchesCategory(version, category))
         .length;
   }
 
-  /// 分类切换：旧内容退场 + 新内容入场
   void _setCategory(int category) {
     if (category == _category) return;
     setState(() {
-      _beginExit();
       _category = category;
+      _contentEpoch++;
     });
   }
 
-  /// 只看收藏：与切分类同一套换内容动画
   void _toggleLikeOnly() {
     setState(() {
-      _beginExit();
       _likeOnly = !_likeOnly;
+      _contentEpoch++;
     });
+  }
+
+  void _setSortMode(VersionSortMode mode) {
+    if (mode == _sortMode) return;
+    setState(() {
+      _sortMode = mode;
+      _contentEpoch++;
+    });
+  }
+
+  void _setViewMode(VersionViewMode mode) {
+    if (mode == _viewMode) return;
+    setState(() {
+      _viewMode = mode;
+      _contentEpoch++;
+    });
+  }
+
+  void _clearFilters() {
+    _searchController.clear();
+    setState(() {
+      _category = 0;
+      _likeOnly = false;
+      _searchQuery = '';
+      _contentEpoch++;
+    });
+  }
+
+  String _formatPlayTime(Duration? playTime) {
+    if (playTime == null) return '未游玩';
+    final minutes = playTime.inMinutes;
+    if (minutes < 1) return '<1 分钟';
+    if (minutes < 60) return '$minutes 分钟';
+    return '${(minutes / 60).toStringAsFixed(1)} 小时';
+  }
+
+  String _formatLastLaunch(DateTime? time) {
+    if (time == null) return '未启动过';
+    final diff = DateTime.now().difference(time);
+    if (diff.inMinutes < 1) return '刚刚';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} 分钟前';
+    if (diff.inHours < 24) return '${diff.inHours} 小时前';
+    return '${diff.inDays} 天前';
+  }
+
+  String _isolationLabel(Mindustry version) {
+    if (version.steam || version.hasExternalDataDir) return '外置数据';
+    return version.isolation ? '隔离存档' : '共享数据';
+  }
+
+  /// 右键菜单与行尾 `···` 共用的菜单项列表
+  List<ContextMenuEntry> _versionContextEntries(Mindustry version) {
+    return [
+      ContextMenuAction(
+        icon: Icons.settings_outlined,
+        label: '版本设置',
+        onSelected: () => _popToSettingOf(version),
+      ),
+      ContextMenuAction(
+        icon: Icons.copy_all,
+        label: '新建变体',
+        onSelected: () => _createVariant(version),
+      ),
+      const ContextMenuDivider(),
+      ContextMenuAction(
+        icon: Icons.delete_outline,
+        label: '删除版本',
+        danger: true,
+        onSelected: () => _delete(version),
+      ),
+    ];
+  }
+
+  List<CuMenuItem> _versionMenuItems(Mindustry version) {
+    return [
+      CuMenuItem(
+        icon: Icons.settings_outlined,
+        label: '版本设置',
+        onSelected: () => _popToSettingOf(version),
+      ),
+      CuMenuItem(
+        icon: Icons.copy_all,
+        label: '新建变体',
+        onSelected: () => _createVariant(version),
+      ),
+      CuMenuItem(
+        icon: Icons.delete_outline,
+        label: '删除版本',
+        danger: true,
+        onSelected: () => _delete(version),
+      ),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final isPortrait = AppBreakpoints.isPortraitLayout(
-      MediaQuery.sizeOf(context),
-    );
-    final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
-
-    // 竖屏底部浮岛的避让由外壳的导航器内衬负责（AppShell 已按
-    // ShellBottomNav.reservedHeight 让出高度），页面只补自己的页内衬
     return MainPageLayout(
-      page: CuListView(
-        padding: EdgeInsets.fromLTRB(
-          pagePadding,
-          pagePadding,
-          pagePadding,
-          AppSpacing.section,
+      usePageSwitcher: false,
+      railSide: MainRailSide.left,
+      narrowTopBar: _buildCompactFoldStrip(isPortrait: true),
+      standardNavigationRail: _buildDirectoryRail(width: 156, wide: false),
+      wideNavigationRail: _buildDirectoryRail(width: 204, wide: true),
+      rightEdgeOverlay: CuDesktopScrollbar(controller: _scrollController),
+      pageBuilder: (context, tier) => _buildMainScrollPane(tier),
+    );
+  }
+
+  /// 右侧目录栏：复用 [PageNavigationRail] + [NavigationTile]
+  ///
+  /// 标准屏走较窄宽度（152，可折叠到 56），宽屏展开到 212 展示目录计数与快捷入口
+  Widget _buildDirectoryRail({required double width, required bool wide}) {
+    final railCollapsed = !wide && collapse;
+    return PageNavigationRail(
+      collapse: railCollapsed,
+      width: width,
+      items: [
+        for (var i = 0; i < _versionFolds.length; i++)
+          NavigationTile(
+            icon: Icon(
+              i == _index ? Icons.folder_rounded : Icons.folder_outlined,
+              size: AppIconSize.item,
+            ),
+            content: _versionFolds[i].tag,
+            lable: '${_versionFolds[i].versions.length} 个版本',
+            hint: '${_versionFolds[i].tag}（${_versionFolds[i].versions.length}）',
+            selected: i == _index,
+            collapse: railCollapsed,
+            onTap: () => _switchFold(i),
+          ),
+      ],
+      itemsAtBottom: [
+        NavigationTile(
+          icon: const Icon(
+            Icons.create_new_folder_outlined,
+            size: AppIconSize.item,
+          ),
+          content: isDesktop ? '添加新目录' : '新建分类',
+          collapse: railCollapsed,
+          onTap: isDesktop ? _addNewFold : _addNewCategory,
         ),
+        if (isDesktop) ...[
+          NavigationTile(
+            icon: const Icon(
+              Icons.file_upload_outlined,
+              size: AppIconSize.item,
+            ),
+            content: '导入本地游戏',
+            collapse: railCollapsed,
+            onTap: _importLocalGame,
+          ),
+          NavigationTile(
+            icon: const Icon(Icons.sports_esports, size: AppIconSize.item),
+            content: '扫描 Steam 版',
+            collapse: railCollapsed,
+            onTap: _scanSteamVersions,
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 窄屏顶部目录切换条：用统一 [CuChip] 风格横向排开，不额外堆重型卡片
+  Widget _buildCompactFoldStrip({required bool isPortrait}) {
+    final colors = AppColors.of(context);
+    final fold = _versionFolds[_index];
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.group,
+        AppSpacing.related,
+        AppSpacing.group,
+        AppSpacing.related,
+      ),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: colors.border,
+            width: AppBorderWidth.hairline,
+          ),
+        ),
+      ),
+      child: Row(
+        spacing: AppSpacing.related,
         children: [
-          _buildFoldPanel(isPortrait),
-          const SizedBox(height: AppSpacing.group),
-          _buildCategoryTabs(isPortrait),
-          const SizedBox(height: AppSpacing.related),
-          _buildVersionPanel(isPortrait),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: AppSpacing.tight,
+                children: [
+                  for (var i = 0; i < _versionFolds.length; i++)
+                    CuChip(
+                      label: _versionFolds[i].tag,
+                      icon: i == _index
+                          ? Icons.folder_rounded
+                          : Icons.folder_outlined,
+                      selected: i == _index,
+                      onTap: () => _switchFold(i),
+                    ),
+                  CuChip(
+                    label: isDesktop ? '新目录' : '新分类',
+                    icon: Icons.add_rounded,
+                    onTap: isDesktop ? _addNewFold : _addNewCategory,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _buildFoldMenu(fold),
         ],
       ),
     );
   }
 
-  /// 目录卡：目录身份（左）+ 数量 / 导入 / 目录操作（右）+ 目录切换胶囊
-  ///
-  /// 一张卡同时装「当前目录是谁」与「换成哪个」：竖屏窗口矮，分开摆会白占一行
-  Widget _buildFoldPanel(bool isPortrait) {
+  /// 主滚动区：内部关闭自带滚动条，由外层 [CuDesktopScrollbar] 贴在整页最右缘绘制
+  Widget _buildMainScrollPane(MainLayoutTier tier) {
+    final isPortrait = tier == MainLayoutTier.narrow;
+    final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final contentWidth = (constraints.maxWidth - pagePadding * 2).clamp(
+          200.0,
+          double.infinity,
+        );
+
+        return CuListView(
+          controller: _scrollController,
+          showScrollbar: false,
+          padding: EdgeInsets.fromLTRB(
+            pagePadding,
+            pagePadding,
+            pagePadding,
+            AppSpacing.section,
+          ),
+          children: [
+            _buildDirectoryCard(tier),
+            const SizedBox(height: AppSpacing.group),
+            _buildFilterToolbar(tier, availableWidth: contentWidth),
+            const SizedBox(height: AppSpacing.group),
+            _buildVersionStage(tier: tier, availableWidth: contentWidth),
+            const ShellBottomNavSpacer(),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 当前目录介绍卡：沿用上一版磨砂身份卡样式，切目录时带轻滑动过渡
+  Widget _buildDirectoryCard(MainLayoutTier tier) {
     final fold = _versionFolds[_index];
+    final isPortrait = tier == MainLayoutTier.narrow;
     final liked = fold.versions.where((version) => version.like).length;
 
     return CuFrostedPanel(
       style: CuFrostedStyle.subtle,
       borderRadius: AppRadius.panelShape,
       padding: const EdgeInsets.all(AppSpacing.group),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.group,
-        children: [
-          Row(
-            spacing: AppSpacing.group,
-            children: [
-              _buildFoldIcon(),
-              Expanded(
-                child: _buildFoldIdentity(fold, isPortrait, liked),
-              ),
-              if (!isPortrait) _buildFoldCounts(fold, liked),
-              if (!isPortrait && isDesktop)
-                CuButton(
-                  kind: CuButtonKind.plain,
-                  icon: Icons.file_upload_outlined,
-                  label: '导入',
-                  onTap: _importLocalGame,
-                ),
-              _buildFoldMenu(),
-            ],
-          ),
-          _buildFoldChips(isPortrait),
-        ],
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        reverseDuration: const Duration(milliseconds: 120),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          final offset = animation.status == AnimationStatus.reverse
+              ? Offset.zero
+              : const Offset(0.025, 0);
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: offset,
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        child: Row(
+          key: ValueKey('fold-card-$_index-${fold.tag}'),
+          spacing: AppSpacing.group,
+          children: [
+            _buildFoldIcon(),
+            Expanded(child: _buildFoldIdentity(fold, isPortrait, liked)),
+            if (!isPortrait) _buildFoldCounts(fold, liked),
+            if (!isPortrait) _buildRefreshButton(),
+            _buildFoldMenu(fold),
+          ],
+        ),
       ),
     );
   }
@@ -846,7 +1113,6 @@ class _VersionSelectPageState extends State<VersionSelectPage>
             fontFamilyFallback: const ['Courier New', 'monospace'],
           ),
         ),
-        // 竖屏没有独立的数量列，并进路径下一行
         if (isPortrait)
           Text(
             '${fold.versions.length} 个版本 · $liked 个收藏',
@@ -880,10 +1146,36 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     );
   }
 
-  Widget _buildFoldMenu() {
+  /// 与 [CuMenuButton] 同尺寸、同圆角、同按压风格的刷新按钮
+  Widget _buildRefreshButton() {
+    final colors = AppColors.of(context);
+    return HintLayer(
+      hint: '刷新目录',
+      child: CuPressable(
+        onTap: () => _updateView(forceRefresh: true),
+        borderRadius: AppRadius.controlShape,
+        child: SizedBox(
+          width: AppControlHeight.iconButton,
+          height: AppControlHeight.iconButton,
+          child: Icon(
+            Icons.refresh_rounded,
+            size: AppIconSize.inline,
+            color: colors.itemSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFoldMenu(VersionFold fold) {
     return CuMenuButton(
       hint: '目录操作',
       items: [
+        CuMenuItem(
+          icon: Icons.refresh_rounded,
+          label: '刷新目录',
+          onSelected: () => _updateView(forceRefresh: true),
+        ),
         CuMenuItem(
           icon: Icons.drive_file_rename_outline,
           label: '重命名目录',
@@ -917,129 +1209,154 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     );
   }
 
-  /// 目录切换带：点一下就地换目录，比藏进菜单更容易被发现
-  ///
-  /// 竖屏不显示每个目录的版本数：窄窗里那一串计数会把导航挤到第二行
-  Widget _buildFoldChips(bool isPortrait) {
-    return Wrap(
-      spacing: AppSpacing.related,
-      runSpacing: AppSpacing.tight,
-      children: [
-        for (var i = 0; i < _versionFolds.length; i++)
-          _buildFoldChip(i, showCount: !isPortrait),
-        _buildAddFoldChip(),
-      ],
-    );
-  }
-
-  Widget _buildFoldChip(int index, {required bool showCount}) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final fold = _versionFolds[index];
-    final selected = index == _index;
-    final pending = index == _pendingFoldIndex;
-
-    return CuPressable(
-      selected: selected,
-      selectedColor: colors.selectedBackground,
-      onTap: () => _switchFold(index),
-      borderRadius: AppRadius.controlShape,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.related,
-        vertical: AppSpacing.tight + AppSpacing.inline,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tight,
-        children: [
-          Icon(
-            selected ? Icons.folder_rounded : Icons.folder_outlined,
-            size: AppIconSize.inline,
-            color: selected ? colors.interactive : colors.itemSecondary,
-          ),
-          Text(
-            fold.tag,
-            maxLines: 1,
-            style: textTheme.labelMedium?.copyWith(
-              color: selected ? colors.itemPrimary : colors.itemSecondary,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            ),
-          ),
-          if (pending)
-            SizedBox(
-              width: AppIconSize.inline - AppSpacing.tight,
-              height: AppIconSize.inline - AppSpacing.tight,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.5,
-                color: colors.accentText,
-              ),
-            )
-          else if (showCount)
-            Text(
-              '${fold.versions.length}',
-              maxLines: 1,
-              style: textTheme.labelSmall?.copyWith(
-                color: selected ? colors.accentText : colors.itemHint,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAddFoldChip() {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return CuPressable(
-      onTap: isDesktop ? _addNewFold : _addNewCategory,
-      borderRadius: AppRadius.controlShape,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.related,
-        vertical: AppSpacing.tight + AppSpacing.inline,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tight,
-        children: [
-          Icon(
-            Icons.add_rounded,
-            size: AppIconSize.inline,
-            color: colors.itemSecondary,
-          ),
-          Text(
-            isDesktop ? '新目录' : '新分类',
-            style: textTheme.labelMedium?.copyWith(color: colors.itemSecondary),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 分类标签：下划线式，横线跟着选中项滑（[CuTabBar] 自带 180ms 过渡）
-  ///
-  /// 「只看收藏」挂在标签栏右端：它和分类一样是筛选，同一行不用再多一行标题；
-  /// 竖屏宽度不够带计数，标签只留名字
-  Widget _buildCategoryTabs(bool isPortrait) {
+  /// 分类页签 + 严格同高的项目原生搜索 / 排序 / 视图切换控制栏
+  Widget _buildFilterToolbar(
+    MainLayoutTier tier, {
+    required double availableWidth,
+  }) {
+    final isPortrait = tier == MainLayoutTier.narrow;
+    // 主内容区不足 520（标准窗带左侧目录栏时常见 430~500）改用紧凑标签，避免 CuTabBar 溢出
+    final compactTabs = isPortrait || availableWidth < 520;
+    final stackControls = isPortrait || availableWidth < 460;
     final names = const ['全部', '原版', 'Copper', '测试'];
-    return CuTabBar(
-      tabs: [
-        for (var i = 0; i < names.length; i++)
-          isPortrait ? names[i] : '${names[i]} (${_countCategory(i)})',
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.related,
+      children: [
+        CuTabBar(
+          tabs: [
+            for (var i = 0; i < names.length; i++)
+              compactTabs ? names[i] : '${names[i]} (${_countCategory(i)})',
+          ],
+          value: _category,
+          onTap: _setCategory,
+          trailing: _buildLikeToggle(compactTabs),
+        ),
+        if (stackControls)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              _buildSearchField(),
+              Row(
+                spacing: AppSpacing.related,
+                children: [
+                  Expanded(child: _buildSortSelector(expanded: true)),
+                  _buildViewSwitch(),
+                ],
+              ),
+            ],
+          )
+        else
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(child: _buildSearchField()),
+              _buildSortSelector(expanded: false),
+              _buildViewSwitch(),
+            ],
+          ),
       ],
-      value: _category,
-      onTap: _setCategory,
-      trailing: _buildLikeToggle(isPortrait),
     );
   }
 
-  /// 只看收藏：横屏带计数，竖屏只剩星标（宽度让给四个分类）
+  /// 搜索框 / 排序 / 视图切换三者统一高度，横屏下严格齐平
+  static const double _toolbarControlHeight = 44;
+
+  /// 使用项目原生 [OutlinedTextField]：自带铜风格边框过渡与自定义文本右键菜单
+  Widget _buildSearchField() {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return SizedBox(
+      height: _toolbarControlHeight,
+      child: OutlinedTextField(
+        controller: _searchController,
+        decoration: OutlinedInputDecoration(
+          hintText: '搜索版本名称、发行号或路径…',
+          hintStyle: textTheme.bodyMedium?.copyWith(color: colors.itemHint),
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.group,
+            vertical: 11.5,
+          ),
+          suffixIcon: _searchQuery.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.group),
+                  child: Icon(
+                    Icons.search_rounded,
+                    size: AppIconSize.inline,
+                    color: colors.itemHint,
+                  ),
+                )
+              : Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.tight),
+                  child: CuPressable(
+                    onTap: () => _searchController.clear(),
+                    borderRadius: AppRadius.controlShape,
+                    child: SizedBox(
+                      width: AppControlHeight.iconButton,
+                      height: AppControlHeight.iconButton,
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: AppIconSize.inline,
+                        color: colors.itemSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+          suffixIconConstraints: const BoxConstraints(
+            minWidth: 0,
+            minHeight: 0,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 使用项目原生 [CuSelect]（基于 [DropdownLayer]）
+  Widget _buildSortSelector({required bool expanded}) {
+    return SizedBox(
+      height: _toolbarControlHeight,
+      child: CuSelect<VersionSortMode>(
+        value: _sortMode,
+        expanded: expanded,
+        width: expanded ? double.infinity : 122,
+        onChanged: _setSortMode,
+        options: [
+          for (final mode in VersionSortMode.values)
+            CuSelectOption(
+              value: mode,
+              label: mode.label,
+              icon: Icons.sort_rounded,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildViewSwitch() {
+    return SizedBox(
+      width: 148,
+      height: _toolbarControlHeight,
+      child: CuSegment(
+        options: const ['卡片', '列表'],
+        icons: const [Icons.grid_view_rounded, Icons.view_agenda_outlined],
+        value: _viewMode == VersionViewMode.cards ? 0 : 1,
+        onChanged: (index) => _setViewMode(
+          index == 0 ? VersionViewMode.cards : VersionViewMode.list,
+        ),
+      ),
+    );
+  }
+
   Widget _buildLikeToggle(bool isPortrait) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final liked = _versionFolds[_index].versions
-        .where((version) => version.like)
-        .length;
+    final liked = _versionFolds.isEmpty
+        ? 0
+        : _versionFolds[_index].versions.where((v) => v.like).length;
 
     final toggle = CuPressable(
       selected: _likeOnly,
@@ -1074,169 +1391,600 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     return HintLayer(hint: '只看收藏（$liked 个）', child: toggle);
   }
 
-  /// 版本卡：分类在标签栏上，卡里只有内容
-  ///
-  /// 骨架 / 空态 / 行列表共用同一块卡片；换内容时旧的那份留在退场层上淡出，
-  /// 新的那份按行错峰进场
-  Widget _buildVersionPanel(bool isPortrait) {
-    final exiting = _exitingContent;
+  /// 版本内容区：目录切换 / 骨架到内容的平滑过渡，换窗口布局时不改 Key（硬切不重播）
+  Widget _buildVersionStage({
+    required MainLayoutTier tier,
+    required double availableWidth,
+  }) {
+    final isLoading = _read == null;
+    final stageKey = ValueKey(
+      'version-stage-$_index-$_contentEpoch-${isLoading ? 'loading' : 'ready'}',
+    );
 
-    return CuFrostedPanel(
-      style: CuFrostedStyle.subtle,
-      borderRadius: AppRadius.panelShape,
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
-        child: Stack(
+    return AnimatedSwitcher(
+      duration: Duration(milliseconds: isLoading ? 160 : 240),
+      reverseDuration: const Duration(milliseconds: 140),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        final entering = animation.status != AnimationStatus.reverse;
+        final slide = Tween<Offset>(
+          begin: entering ? const Offset(0.03, 0) : Offset.zero,
+          end: Offset.zero,
+        ).animate(animation);
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(position: slide, child: child),
+        );
+      },
+      layoutBuilder: (currentChild, previousChildren) {
+        return Stack(
           alignment: Alignment.topCenter,
           children: [
-            KeyedSubtree(
-              key: ValueKey(_contentEpoch),
-              child: _buildContent(isPortrait: isPortrait),
-            ),
-            if (exiting != null)
-              IgnorePointer(
-                child: FadeTransition(opacity: _exitOpacity, child: exiting),
-              ),
+            ...previousChildren,
+            ?currentChild,
           ],
-        ),
+        );
+      },
+      child: KeyedSubtree(
+        key: stageKey,
+        child: _buildVersionContent(tier: tier, availableWidth: availableWidth),
       ),
     );
   }
 
-  /// [animate] 为 false 时是给退场层拍的静态快照：不带入场动画、骨架也不呼吸
-  Widget _buildContent({required bool isPortrait, bool animate = true}) {
-    if (_read == null) return _buildSkeleton(isPortrait, animate: animate);
+  Widget _buildVersionContent({
+    required MainLayoutTier tier,
+    required double availableWidth,
+  }) {
+    final isPortrait = tier == MainLayoutTier.narrow;
+    if (_read == null) {
+      return _buildSkeleton(
+        isPortrait: isPortrait,
+        availableWidth: availableWidth,
+      );
+    }
 
     final rows = _visibleEntries();
     if (rows.isEmpty) return _buildEmptyState(isPortrait);
 
+    if (_viewMode == VersionViewMode.list) {
+      return _buildListView(rows: rows, isPortrait: isPortrait);
+    }
+    return _buildCardGrid(
+      rows: rows,
+      isPortrait: isPortrait,
+      availableWidth: availableWidth,
+    );
+  }
+
+  Widget _buildCardGrid({
+    required List<(Mindustry, _VersionEntry)> rows,
+    required bool isPortrait,
+    required double availableWidth,
+  }) {
+    final columns = isPortrait
+        ? 1
+        : availableWidth >= 780
+        ? 3
+        : availableWidth >= 480
+        ? 2
+        : 1;
+
+    final groups = <List<(int, Mindustry, _VersionEntry)>>[];
+    for (var i = 0; i < rows.length; i += columns) {
+      groups.add([
+        for (var j = i; j < i + columns && j < rows.length; j++)
+          (j, rows[j].$1, rows[j].$2),
+      ]);
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.related,
       children: [
-        for (var i = 0; i < rows.length; i++)
-          _buildRow(
-            index: i,
-            last: i == rows.length - 1,
-            isPortrait: isPortrait,
-            row: rows[i],
-            animate: animate,
+        for (final group in groups)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.related,
+            children: [
+              for (final item in group)
+                Expanded(
+                  child: _buildVersionCard(
+                    index: item.$1,
+                    version: item.$2,
+                    entry: item.$3,
+                  ),
+                ),
+              for (var empty = group.length; empty < columns; empty++)
+                const Expanded(child: SizedBox.shrink()),
+            ],
           ),
       ],
     );
   }
 
-  Widget _buildRow({
+  /// 版本卡片：外层包 [ContextMenuField]，支持右键 / 长按与 `···` 相同的快捷菜单
+  Widget _buildVersionCard({
+    required int index,
+    required Mindustry version,
+    required _VersionEntry entry,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final isCurrent = config.versionOptions.selectedVersion == version;
+    final source = versionSourceOf(version);
+    final timeInfo = version.playTime != null
+        ? '${_formatPlayTime(version.playTime)} · ${_formatLastLaunch(version.lastLaunchTime)}'
+        : '尚未启动过';
+
+    final card = ContextMenuField(
+      menuBuilder: (_) => _versionContextEntries(version),
+      child: SizedBox(
+        height: _cardHeight,
+        child: CuFrostedPanel(
+          style: CuFrostedStyle.subtle,
+          borderRadius: AppRadius.panelShape,
+          shadow: true,
+          child: Container(
+            decoration: BoxDecoration(
+              color: isCurrent
+                  ? colors.selectedBackground.withAlpha(colors.isDark ? 92 : 98)
+                  : null,
+              borderRadius: AppRadius.panelShape,
+              border: isCurrent
+                  ? Border.all(
+                      color: colors.interactive.withAlpha(
+                        colors.isDark ? 160 : 180,
+                      ),
+                      width: AppBorderWidth.hairline,
+                    )
+                  : null,
+            ),
+            child: CuPressable(
+              selected: isCurrent,
+              selectedColor: Colors.transparent,
+              onTap: () => _select(version),
+              borderRadius: AppRadius.panelShape,
+              padding: const EdgeInsets.all(AppSpacing.group),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    spacing: AppSpacing.related,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: colors.lowBackgroundOnCard,
+                          borderRadius: AppRadius.itemShape,
+                          border: Border.all(color: colors.border),
+                        ),
+                        child: VersionIcon(
+                          version: version,
+                          height: 36,
+                          fallbackScale: 0.82,
+                          fit: BoxFit.contain,
+                          borderRadius: AppRadius.itemShape,
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: AppSpacing.inline,
+                          children: [
+                            Text(
+                              version.tag,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleSmall?.copyWith(
+                                color: colors.itemPrimary,
+                                fontWeight: isCurrent
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                            Row(
+                              spacing: AppSpacing.tight,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    version.displayRelease,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colors.itemSecondary,
+                                    ),
+                                  ),
+                                ),
+                                CuBadge(label: source.label, tone: source.tone),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CuPressable(
+                            onTap: () => _collect(version),
+                            borderRadius: AppRadius.controlShape,
+                            child: SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: Icon(
+                                version.like
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                size: 18,
+                                color: version.like
+                                    ? colors.interactive
+                                    : colors.itemHint,
+                              ),
+                            ),
+                          ),
+                          CuMenuButton(
+                            size: 28,
+                            items: _versionMenuItems(version),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Row(
+                    spacing: AppSpacing.tight,
+                    children: [
+                      if (isCurrent)
+                        const CuBadge(label: '当前', tone: CuBadgeTone.accent),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.tight + AppSpacing.inline,
+                          vertical: AppSpacing.inline,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.lowBackgroundOnCard,
+                          borderRadius: AppRadius.controlShape,
+                        ),
+                        child: Text(
+                          _isolationLabel(version),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.itemSecondary,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          timeInfo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.itemHint,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    spacing: AppSpacing.tight,
+                    children: [
+                      Icon(
+                        Icons.insert_drive_file_outlined,
+                        size: 12,
+                        color: colors.itemHint,
+                      ),
+                      Expanded(
+                        child: Text(
+                          entry.jarLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.itemHint,
+                            fontFamily: 'Consolas',
+                            fontFamilyFallback: const [
+                              'Courier New',
+                              'monospace',
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return AppearItem(
+      key: ValueKey('version-card-$_index-$_contentEpoch-${version.id}'),
+      onceKey: 'version-card-$_index-$_contentEpoch-${version.id}',
+      duration: _itemEnterDuration,
+      delayMs: _itemEnterBaseDelayMs + index * _itemEnterStepDelayMs,
+      offset: const Offset(0, 0.14),
+      curve: Curves.easeOutCubic,
+      child: card,
+    );
+  }
+
+  /// 紧凑列表模式：复用 [VersionRow] 并补上 [ContextMenuField] 右键 / 长按菜单
+  Widget _buildListView({
+    required List<(Mindustry, _VersionEntry)> rows,
+    required bool isPortrait,
+  }) {
+    return CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < rows.length; i++)
+            _buildListRow(
+              index: i,
+              last: i == rows.length - 1,
+              isPortrait: isPortrait,
+              row: rows[i],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildListRow({
     required int index,
     required bool last,
     required bool isPortrait,
     required (Mindustry, _VersionEntry) row,
-    required bool animate,
   }) {
     final (version, entry) = row;
     final isCurrent = config.versionOptions.selectedVersion == version;
-    final rowWidget = VersionRow(
-      version: version,
-      current: isCurrent,
-      selected: isCurrent,
-      showPath: !isPortrait,
-      pathLabel: entry.jarLabel,
-      showDivider: !last,
-      onTap: () => _select(version),
-      onToggleLike: () => _collect(version),
-      menuItems: _buildRowMenu(version),
+    final rowWidget = ContextMenuField(
+      menuBuilder: (_) => _versionContextEntries(version),
+      child: VersionRow(
+        version: version,
+        current: isCurrent,
+        selected: isCurrent,
+        showPath: !isPortrait,
+        pathLabel: entry.jarLabel,
+        showDivider: !last,
+        onTap: () => _select(version),
+        onToggleLike: () => _collect(version),
+        menuItems: _versionMenuItems(version),
+      ),
     );
-    if (!animate) return rowWidget;
 
     return AppearItem(
-      duration: _rowEnterDuration,
-      delayMs: _rowEnterBaseDelayMs + index * _rowEnterStepDelayMs,
-      // 行从下方 12% 处升起：比横向位移更容易看出「一行一行进来」
-      offset: const Offset(0, 0.12),
-      // 行的淡入用 easeOutCubic：默认的 reboundIn 会冲过 1 再回落，透明度上读起来是抖的
+      key: ValueKey('version-row-$_index-$_contentEpoch-${version.id}'),
+      onceKey: 'version-row-$_index-$_contentEpoch-${version.id}',
+      duration: _itemEnterDuration,
+      delayMs: _itemEnterBaseDelayMs + index * _itemEnterStepDelayMs,
+      offset: const Offset(0, 0.14),
       curve: Curves.easeOutCubic,
       child: rowWidget,
     );
   }
 
-  /// 行尾「⋯」：版本设置 / 新建变体 / 删除版本
-  List<CuMenuItem> _buildRowMenu(Mindustry version) {
-    return [
-      CuMenuItem(
-        icon: Icons.settings_outlined,
-        label: '版本设置',
-        onSelected: () => _popToSettingOf(version),
-      ),
-      CuMenuItem(
-        icon: Icons.copy_all,
-        label: '新建变体',
-        onSelected: () async {
-          final created = await createVersionVariant(
-            source: version,
-            context: context,
-          );
-          if (created == null || !mounted) return;
-          _updateView();
-        },
-      ),
-      CuMenuItem(
-        icon: Icons.delete_outline,
-        label: '删除版本',
-        danger: true,
-        onSelected: () => _delete(version),
-      ),
-    ];
-  }
+  Widget _buildSkeleton({
+    required bool isPortrait,
+    required double availableWidth,
+  }) {
+    final count = _versionFolds.isEmpty
+        ? 3
+        : _versionFolds[_index].versions.length.clamp(1, 6);
 
-  /// 骨架行数与真实条数一致（clamp 1~6），读完前后面板高度不变
-  Widget _buildSkeleton(bool isPortrait, {required bool animate}) {
-    final count = _versionFolds[_index].versions.length.clamp(1, 6);
-    if (animate) {
-      return VersionSkeletonList(count: count, showPath: !isPortrait);
+    if (_viewMode == VersionViewMode.list) {
+      return CuFrostedPanel(
+        style: CuFrostedStyle.subtle,
+        borderRadius: AppRadius.panelShape,
+        child: VersionSkeletonList(count: count, showPath: !isPortrait),
+      );
     }
 
-    // 快照不需要呼吸：固定相位，退场这段时间里不再驱动任何动画
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < count; i++)
-          VersionRowSkeleton(
-            pulse: 0.5,
-            showPath: !isPortrait,
-            showDivider: i < count - 1,
-          ),
-      ],
+    final columns = isPortrait
+        ? 1
+        : availableWidth >= 780
+        ? 3
+        : availableWidth >= 480
+        ? 2
+        : 1;
+    return _VersionCardSkeletonGrid(
+      count: count,
+      columns: columns,
+      cardHeight: _cardHeight,
     );
   }
 
   Widget _buildEmptyState(bool isPortrait) {
-    return SizedBox(
-      height: isPortrait ? 180 : 200,
-      child: CuEmptyState(
-        icon: Icons.inbox_outlined,
-        title: _likeOnly ? '还没有收藏的版本' : '这个分类下还没有版本',
-        message: _likeOnly
-            ? '点版本行右侧的星标就能把常用版本收进来'
-            : '导入本地游戏，或添加一个已有游戏目录',
-        action: Row(
-          mainAxisSize: MainAxisSize.min,
+    final hasFilters = _likeOnly || _category != 0 || _searchQuery.isNotEmpty;
+    final title = _searchQuery.isNotEmpty
+        ? '没有匹配「$_searchQuery」的版本'
+        : _likeOnly
+        ? '还没有收藏的版本'
+        : '这个分类下还没有版本';
+    final message = _searchQuery.isNotEmpty
+        ? '换个关键词试试，或清空筛选条件'
+        : _likeOnly
+        ? '点版本卡片右上角的星标即可收进收藏'
+        : '导入本地游戏，或添加一个已有游戏目录';
+
+    return CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      child: SizedBox(
+        height: isPortrait ? 190 : 210,
+        child: CuEmptyState(
+          icon: _searchQuery.isNotEmpty
+              ? Icons.search_off_rounded
+              : Icons.inbox_outlined,
+          title: title,
+          message: message,
+          action: Wrap(
+            spacing: AppSpacing.related,
+            runSpacing: AppSpacing.tight,
+            alignment: WrapAlignment.center,
+            children: [
+              if (hasFilters)
+                CuButton(
+                  label: '清空筛选',
+                  icon: Icons.filter_alt_off_outlined,
+                  onTap: _clearFilters,
+                ),
+              if (!hasFilters && isDesktop)
+                CuButton(
+                  label: '导入本地游戏',
+                  icon: Icons.file_upload_outlined,
+                  onTap: _importLocalGame,
+                ),
+              if (!hasFilters)
+                CuButton(
+                  kind: CuButtonKind.plain,
+                  label: isDesktop ? '添加新目录' : '新建分类',
+                  icon: Icons.create_new_folder_outlined,
+                  onTap: isDesktop ? _addNewFold : _addNewCategory,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 卡片网格骨架屏：随单条呼吸动画控制器脉冲，读完后随组件卸载自动释放 ticker
+class _VersionCardSkeletonGrid extends StatefulWidget {
+  const _VersionCardSkeletonGrid({
+    required this.count,
+    required this.columns,
+    required this.cardHeight,
+  });
+
+  final int count;
+  final int columns;
+  final double cardHeight;
+
+  @override
+  State<_VersionCardSkeletonGrid> createState() =>
+      _VersionCardSkeletonGridState();
+}
+
+class _VersionCardSkeletonGridState extends State<_VersionCardSkeletonGrid>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final t = Curves.easeInOut.transform(_pulse.value);
+        final blockColor = colors.highBackgroundOnCard.withValues(
+          alpha: 0.42 + 0.42 * t,
+        );
+        final rows = <Widget>[];
+        for (var i = 0; i < widget.count; i += widget.columns) {
+          rows.add(
+            Row(
+              spacing: AppSpacing.related,
+              children: [
+                for (
+                  var j = i;
+                  j < i + widget.columns && j < widget.count;
+                  j++
+                )
+                  Expanded(child: _buildSkeletonCard(blockColor)),
+                for (
+                  var empty = (widget.count - i).clamp(0, widget.columns);
+                  empty < widget.columns;
+                  empty++
+                )
+                  const Expanded(child: SizedBox.shrink()),
+              ],
+            ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.related,
+          children: rows,
+        );
+      },
+    );
+  }
+
+  Widget _buildSkeletonCard(Color blockColor) {
+    return SizedBox(
+      height: widget.cardHeight,
+      child: CuFrostedPanel(
+        style: CuFrostedStyle.subtle,
+        borderRadius: AppRadius.panelShape,
+        padding: const EdgeInsets.all(AppSpacing.group),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            if (isDesktop)
-              CuButton(
-                label: '导入本地游戏',
-                icon: Icons.file_upload_outlined,
-                onTap: _importLocalGame,
-              ),
-            CuButton(
-              kind: CuButtonKind.plain,
-              label: isDesktop ? '添加新目录' : '新建分类',
-              icon: Icons.create_new_folder_outlined,
-              onTap: isDesktop ? _addNewFold : _addNewCategory,
+            Row(
+              spacing: AppSpacing.related,
+              children: [
+                _bar(blockColor, width: 36, height: 36, radius: AppRadius.item),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.tight,
+                    children: [
+                      FractionallySizedBox(
+                        widthFactor: 0.65,
+                        child: _bar(blockColor, height: 12),
+                      ),
+                      FractionallySizedBox(
+                        widthFactor: 0.42,
+                        child: _bar(blockColor, height: 10),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            FractionallySizedBox(
+              widthFactor: 0.52,
+              child: _bar(blockColor, height: 12),
+            ),
+            FractionallySizedBox(
+              widthFactor: 0.78,
+              child: _bar(blockColor, height: 10),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _bar(
+    Color color, {
+    double? width,
+    required double height,
+    double radius = AppRadius.control,
+  }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
       ),
     );
   }

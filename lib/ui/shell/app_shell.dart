@@ -38,6 +38,7 @@ import '../dialog/resource_importer.dart';
 import '../vars.dart';
 import 'navigation_rail.dart';
 import 'navigation_bar.dart';
+import 'bottom_nav_insets.dart';
 
 /// 账户抽屉里的四个页签
 enum _AccountTab { profile, friends, cloud, notices }
@@ -60,6 +61,10 @@ class AppShellState extends State<AppShell> {
 
   /// 顶栏三击的标准尺寸切换；移动端没有可拖的窗口
   WindowSizeController? _windowSize;
+
+  /// 窄屏底部导航的全局占位控制器：各页面按需订阅避让高度与圆球停靠侧
+  final ShellBottomNavController _bottomNavController =
+      ShellBottomNavController();
 
   /// 顶栏面包屑的横向滚动：长了可以滚动查看整条路由栈
 
@@ -619,6 +624,7 @@ class AppShellState extends State<AppShell> {
   void dispose() {
     _windowSize?.dispose();
     _windowSize = null;
+    _bottomNavController.dispose();
     super.dispose();
   }
 
@@ -680,12 +686,20 @@ class AppShellState extends State<AppShell> {
       onNavigate: _onRootNavigate,
     );
 
-    // 竖屏内容铺到窗口底部，导航浮岛压在内容之上
-    // 导航器底部让出浮岛高度，页面末项与底部操作不会被浮岛盖住
-    final page = _buildPage(
-      isPortrait: isPortrait,
-      safe: safe,
-      bottomInset: isPortrait ? ShellBottomNav.reservedHeight(context) : 0,
+    // 竖屏内容铺到窗口底部，导航浮岛压在内容之上；
+    // 导航器不再全局硬垫底，具体页面按需通过 ShellBottomNavSpacer / ShellBottomNavAvoidance 避让
+    if (!isPortrait && _bottomNavController.value.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _bottomNavController.clear();
+      });
+    }
+    final page = ShellBottomNavScope(
+      controller: _bottomNavController,
+      child: _buildPage(
+        isPortrait: isPortrait,
+        safe: safe,
+        bottomInset: 0,
+      ),
     );
 
     if (isPortrait) {
@@ -734,6 +748,7 @@ class AppShellState extends State<AppShell> {
                         itemsAtBottom: _items,
                         currentRootRoute: _currentRootRoute,
                         onNavigate: _onRootNavigate,
+                        insetsController: _bottomNavController,
                       ),
                     ),
                   ],
