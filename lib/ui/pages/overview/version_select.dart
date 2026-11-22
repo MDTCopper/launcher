@@ -31,7 +31,6 @@ import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
-import 'package:copper_launcher/ui/page_framwork/sub_navigation_state.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -133,14 +132,14 @@ class VersionSelectPage extends StatefulWidget {
   State<StatefulWidget> createState() => _VersionSelectPageState();
 }
 
-class _VersionSelectPageState extends State<VersionSelectPage>
-    with SubNavigationCollapseListener {
+class _VersionSelectPageState extends State<VersionSelectPage> {
   static const Duration _itemEnterDuration = Duration(milliseconds: 260);
   static const int _itemEnterBaseDelayMs = 24;
   static const int _itemEnterStepDelayMs = 42;
   static const Duration _minimumReadDuration = Duration(milliseconds: 160);
   static const Duration _cacheTtl = Duration(seconds: 60);
   static const double _cardHeight = 128;
+  static const double _wideRailWidth = 204;
 
   static int _index = 0;
 
@@ -859,79 +858,105 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     return MainPageLayout(
       usePageSwitcher: false,
       railSide: MainRailSide.left,
-      narrowTopBar: _buildCompactFoldStrip(isPortrait: true),
-      standardNavigationRail: _buildDirectoryRail(width: 156, wide: false),
-      wideNavigationRail: _buildDirectoryRail(width: 204, wide: true),
+      narrowTopBar: _buildDirectoryTopBar(compact: true),
+      standardTopBar: _buildDirectoryTopBar(compact: false),
+      wideNavigationRail: _buildWideDirectoryRail(),
       rightEdgeOverlay: CuDesktopScrollbar(controller: _scrollController),
       pageBuilder: (context, tier) => _buildMainScrollPane(tier),
     );
   }
 
-  /// 右侧目录栏：复用 [PageNavigationRail] + [NavigationTile]
-  ///
-  /// 标准屏走较窄宽度（152，可折叠到 56），宽屏展开到 212 展示目录计数与快捷入口
-  Widget _buildDirectoryRail({required double width, required bool wide}) {
-    final railCollapsed = !wide && collapse;
-    return PageNavigationRail(
-      collapse: railCollapsed,
-      width: width,
-      items: [
-        for (var i = 0; i < _versionFolds.length; i++)
-          NavigationTile(
-            icon: Icon(
-              i == _index ? Icons.folder_rounded : Icons.folder_outlined,
-              size: AppIconSize.item,
-            ),
-            content: _versionFolds[i].tag,
-            lable: '${_versionFolds[i].versions.length} 个版本',
-            hint: '${_versionFolds[i].tag}（${_versionFolds[i].versions.length}）',
-            selected: i == _index,
-            collapse: railCollapsed,
-            onTap: () => _switchFold(i),
-          ),
-      ],
-      itemsAtBottom: [
-        NavigationTile(
-          icon: const Icon(
-            Icons.create_new_folder_outlined,
-            size: AppIconSize.item,
-          ),
-          content: isDesktop ? '添加新目录' : '新建分类',
-          collapse: railCollapsed,
-          onTap: isDesktop ? _addNewFold : _addNewCategory,
-        ),
-        if (isDesktop) ...[
-          NavigationTile(
-            icon: const Icon(
-              Icons.file_upload_outlined,
-              size: AppIconSize.item,
-            ),
-            content: '导入本地游戏',
-            collapse: railCollapsed,
-            onTap: _importLocalGame,
-          ),
-          NavigationTile(
-            icon: const Icon(Icons.sports_esports, size: AppIconSize.item),
-            content: '扫描 Steam 版',
-            collapse: railCollapsed,
-            onTap: _scanSteamVersions,
-          ),
-        ],
-      ],
+  /// 轻量卡面：与目录身份卡同一套卡面底 / 圆角 / 1px 描边，不做背景模糊
+  BoxDecoration _cardSurfaceDecoration({bool shadow = false}) {
+    final colors = AppColors.of(context);
+    return BoxDecoration(
+      color: colors.cardBackground,
+      borderRadius: AppRadius.panelShape,
+      border: Border.all(color: colors.border, width: AppBorderWidth.hairline),
+      boxShadow: shadow
+          ? [
+              BoxShadow(
+                color: colors.shadow,
+                blurRadius: 12,
+                offset: const Offset(0, 2),
+              ),
+            ]
+          : null,
     );
   }
 
-  /// 窄屏顶部目录切换条：用统一 [CuChip] 风格横向排开，不额外堆重型卡片
-  Widget _buildCompactFoldStrip({required bool isPortrait}) {
+  /// 宽屏目录侧栏：整套侧栏包在一张卡里，内外衬与圆角取页面同一套令牌
+  Widget _buildWideDirectoryRail() {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.related),
+      child: Container(
+        decoration: _cardSurfaceDecoration(shadow: true),
+        clipBehavior: Clip.antiAlias,
+        child: PageNavigationRail(
+          collapse: false,
+          width: _wideRailWidth - AppSpacing.related * 2,
+          items: _buildDirectoryTiles(),
+          itemsAtBottom: _buildDirectoryBottomTiles(),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildDirectoryTiles() {
+    return [
+      for (var i = 0; i < _versionFolds.length; i++)
+        NavigationTile(
+          icon: Icon(
+            i == _index ? Icons.folder_rounded : Icons.folder_outlined,
+            size: AppIconSize.item,
+          ),
+          content: _versionFolds[i].tag,
+          lable: '${_versionFolds[i].versions.length} 个版本',
+          hint: '${_versionFolds[i].tag}（${_versionFolds[i].versions.length}）',
+          selected: i == _index,
+          onTap: () => _switchFold(i),
+        ),
+    ];
+  }
+
+  List<Widget> _buildDirectoryBottomTiles() {
+    return [
+      NavigationTile(
+        icon: const Icon(
+          Icons.create_new_folder_outlined,
+          size: AppIconSize.item,
+        ),
+        content: isDesktop ? '添加新目录' : '新建分类',
+        onTap: isDesktop ? _addNewFold : _addNewCategory,
+      ),
+      if (isDesktop) ...[
+        NavigationTile(
+          icon: const Icon(Icons.file_upload_outlined, size: AppIconSize.item),
+          content: '导入本地游戏',
+          onTap: _importLocalGame,
+        ),
+        NavigationTile(
+          icon: const Icon(Icons.sports_esports, size: AppIconSize.item),
+          content: '扫描 Steam 版',
+          onTap: _scanSteamVersions,
+        ),
+      ],
+    ];
+  }
+
+  /// 顶部目录切换条：窄屏与标准屏共用，目录名直接铺成一排，一次点击即可切换
+  Widget _buildDirectoryTopBar({required bool compact}) {
     final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final fold = _versionFolds[_index];
+    final horizontalPadding = compact ? AppSpacing.group : AppSpacing.section;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.group,
-        AppSpacing.related,
-        AppSpacing.group,
-        AppSpacing.related,
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        compact ? AppSpacing.related : AppSpacing.tight,
+        horizontalPadding,
+        compact ? AppSpacing.related : AppSpacing.tight,
       ),
       decoration: BoxDecoration(
         border: Border(
@@ -944,6 +969,17 @@ class _VersionSelectPageState extends State<VersionSelectPage>
       child: Row(
         spacing: AppSpacing.related,
         children: [
+          if (!compact) ...[
+            Icon(
+              Icons.folder_copy_outlined,
+              size: AppIconSize.inline,
+              color: colors.itemHint,
+            ),
+            Text(
+              '目录',
+              style: textTheme.labelMedium?.copyWith(color: colors.itemHint),
+            ),
+          ],
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -1019,25 +1055,16 @@ class _VersionSelectPageState extends State<VersionSelectPage>
       borderRadius: AppRadius.panelShape,
       padding: const EdgeInsets.all(AppSpacing.group),
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
+        duration: const Duration(milliseconds: 180),
         reverseDuration: const Duration(milliseconds: 120),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, animation) {
-          final offset = animation.status == AnimationStatus.reverse
-              ? Offset.zero
-              : const Offset(0.025, 0);
-          return FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: offset,
-                end: Offset.zero,
-              ).animate(animation),
-              child: child,
-            ),
-          );
-        },
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
+        layoutBuilder: (currentChild, previousChildren) => Stack(
+          alignment: Alignment.centerLeft,
+          children: [...previousChildren, ?currentChild],
+        ),
         child: Row(
           key: ValueKey('fold-card-$_index-${fold.tag}'),
           spacing: AppSpacing.group,
@@ -1262,7 +1289,7 @@ class _VersionSelectPageState extends State<VersionSelectPage>
   }
 
   /// 搜索框 / 排序 / 视图切换三者统一高度，横屏下严格齐平
-  static const double _toolbarControlHeight = 44;
+  static const double _toolbarControlHeight = AppControlHeight.item;
 
   /// 使用项目原生 [OutlinedTextField]：自带铜风格边框过渡与自定义文本右键菜单
   Widget _buildSearchField() {
@@ -1402,26 +1429,23 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     );
 
     return AnimatedSwitcher(
-      duration: Duration(milliseconds: isLoading ? 160 : 240),
-      reverseDuration: const Duration(milliseconds: 140),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) {
-        final entering = animation.status != AnimationStatus.reverse;
-        final slide = Tween<Offset>(
-          begin: entering ? const Offset(0.03, 0) : Offset.zero,
-          end: Offset.zero,
-        ).animate(animation);
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(position: slide, child: child),
-        );
-      },
+      // 入场交给卡片自己的错峰动画，整层不再叠一道淡入；旧内容只做原地淡出
+      duration: const Duration(milliseconds: 1),
+      reverseDuration: const Duration(milliseconds: 120),
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) =>
+          FadeTransition(opacity: animation, child: child),
       layoutBuilder: (currentChild, previousChildren) {
         return Stack(
           alignment: Alignment.topCenter,
           children: [
-            ...previousChildren,
+            for (final child in previousChildren)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(child: child),
+              ),
             ?currentChild,
           ],
         );
@@ -1522,24 +1546,31 @@ class _VersionSelectPageState extends State<VersionSelectPage>
       menuBuilder: (_) => _versionContextEntries(version),
       child: SizedBox(
         height: _cardHeight,
-        child: CuFrostedPanel(
-          style: CuFrostedStyle.subtle,
-          borderRadius: AppRadius.panelShape,
-          shadow: true,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: colors.cardBackground,
+            borderRadius: AppRadius.panelShape,
+            border: Border.all(
+              color: isCurrent
+                  ? colors.interactive.withAlpha(colors.isDark ? 160 : 180)
+                  : colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: colors.shadow,
+                blurRadius: 12,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: Container(
             decoration: BoxDecoration(
               color: isCurrent
                   ? colors.selectedBackground.withAlpha(colors.isDark ? 92 : 98)
                   : null,
               borderRadius: AppRadius.panelShape,
-              border: isCurrent
-                  ? Border.all(
-                      color: colors.interactive.withAlpha(
-                        colors.isDark ? 160 : 180,
-                      ),
-                      width: AppBorderWidth.hairline,
-                    )
-                  : null,
             ),
             child: CuPressable(
               selected: isCurrent,
@@ -1717,9 +1748,9 @@ class _VersionSelectPageState extends State<VersionSelectPage>
     required List<(Mindustry, _VersionEntry)> rows,
     required bool isPortrait,
   }) {
-    return CuFrostedPanel(
-      style: CuFrostedStyle.subtle,
-      borderRadius: AppRadius.panelShape,
+    return Container(
+      decoration: _cardSurfaceDecoration(),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1778,9 +1809,9 @@ class _VersionSelectPageState extends State<VersionSelectPage>
         : _versionFolds[_index].versions.length.clamp(1, 6);
 
     if (_viewMode == VersionViewMode.list) {
-      return CuFrostedPanel(
-        style: CuFrostedStyle.subtle,
-        borderRadius: AppRadius.panelShape,
+      return Container(
+        decoration: _cardSurfaceDecoration(),
+        clipBehavior: Clip.antiAlias,
         child: VersionSkeletonList(count: count, showPath: !isPortrait),
       );
     }
@@ -1812,9 +1843,8 @@ class _VersionSelectPageState extends State<VersionSelectPage>
         ? '点版本卡片右上角的星标即可收进收藏'
         : '导入本地游戏，或添加一个已有游戏目录';
 
-    return CuFrostedPanel(
-      style: CuFrostedStyle.subtle,
-      borderRadius: AppRadius.panelShape,
+    return Container(
+      decoration: _cardSurfaceDecoration(),
       child: SizedBox(
         height: isPortrait ? 190 : 210,
         child: CuEmptyState(
@@ -1927,12 +1957,19 @@ class _VersionCardSkeletonGridState extends State<_VersionCardSkeletonGrid>
   }
 
   Widget _buildSkeletonCard(Color blockColor) {
+    final colors = AppColors.of(context);
     return SizedBox(
       height: widget.cardHeight,
-      child: CuFrostedPanel(
-        style: CuFrostedStyle.subtle,
-        borderRadius: AppRadius.panelShape,
+      child: Container(
         padding: const EdgeInsets.all(AppSpacing.group),
+        decoration: BoxDecoration(
+          color: colors.cardBackground,
+          borderRadius: AppRadius.panelShape,
+          border: Border.all(
+            color: colors.border,
+            width: AppBorderWidth.hairline,
+          ),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
