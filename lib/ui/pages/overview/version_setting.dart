@@ -1,81 +1,136 @@
 import 'dart:async';
 
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/desktop_shortcut.dart';
+import 'package:copper_launcher/domain/game_instance.dart';
+import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/local_save_import.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
-import 'package:copper_launcher/domain/version_icon.dart';
-import 'package:copper_launcher/domain/version_variant.dart';
-import 'package:copper_launcher/ui/feature/version_icon.dart';
-import 'package:copper_launcher/ui/vars.dart';
-import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/loader_download_task.dart';
-import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
-import 'package:copper_launcher/core/app_paths.dart';
-import 'package:copper_launcher/util/format/string_cleaner.dart';
-import 'package:copper_launcher/util/io/file_reader.dart';
-import 'package:copper_launcher/util/io/log.dart';
-import 'package:copper_launcher/util/version_filter.dart';
+import 'package:copper_launcher/domain/version_icon.dart';
+import 'package:copper_launcher/domain/version_variant.dart';
+import 'package:copper_launcher/ui/components/animation/appear_item.dart';
+import 'package:copper_launcher/ui/components/button/action_button.dart';
+import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_menu.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/action_slide_layer.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/dialog/resource_importer.dart';
-
-import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
-import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
-import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
-import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
-import 'package:copper_launcher/ui/util/route/route_trail.dart';
-
-import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/components/button/action_button.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/action_slide_layer.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
-import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
+import 'package:copper_launcher/ui/components/setting_bar/checkbox_setting_bar.dart';
+import 'package:copper_launcher/ui/components/setting_bar/input_setting_bar.dart';
 import 'package:copper_launcher/ui/components/setting_bar/option_setting_bar.dart';
 import 'package:copper_launcher/ui/components/setting_bar/setting_bar_row.dart';
+import 'package:copper_launcher/ui/components/setting_bar/slider_setting_bar.dart';
 import 'package:copper_launcher/ui/components/setting_bar/switch_setting_bar.dart';
-
+import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
+import 'package:copper_launcher/ui/components/version/version_row.dart';
+import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
+import 'package:copper_launcher/ui/dialog/resource_importer.dart';
+import 'package:copper_launcher/ui/feature/version_icon.dart';
+import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
+import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/route/route_trail.dart';
+import 'package:copper_launcher/util/format/path_format.dart';
+import 'package:copper_launcher/util/format/string_cleaner.dart';
+import 'package:copper_launcher/util/io/file_reader.dart';
+import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
-import 'package:copper_launcher/util/format/path_format.dart';
-import 'package:copper_launcher/util/math/range.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
+import 'package:copper_launcher/util/version_filter.dart';
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-
 import 'package:line_icons/line_icons.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../util/auto_memory.dart';
 import '../../../util/format/byte_unit.dart';
 import '../../../util/format/ram_rank_list.dart';
 import '../../../util/system_info.dart';
-import '../../components/rebound/rebound_checkbox.dart';
-import '../../page_framwork/sub_navigation_state.dart';
 import '../../components/percent_bar.dart';
-import 'package:copper_launcher/ui/components/setting_bar/checkbox_setting_bar.dart';
-import 'package:copper_launcher/ui/components/setting_bar/input_setting_bar.dart';
-import 'package:copper_launcher/ui/components/setting_bar/slider_setting_bar.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
-import 'package:file_selector/file_selector.dart' show XTypeGroup;
-import 'package:path/path.dart' as p;
+import '../../components/rebound/rebound_checkbox.dart';
 
 late Mindustry _mindustry;
 
 ////version_setting
 const versionSettingPageRouteKey = '/version_setting';
+
+/// 版本目录的打开 / 导出：身份卡与「快捷与诊断」段共用一份实现
+///
+/// 改造前 `_About` 里的 data→fold 回退、以及「导出到所选目录下的同名子目录」
+/// 原样收在这里；两处入口都调它，不各写一套
+mixin _VersionFolderActions<T extends StatefulWidget> on State<T> {
+  /// 打开版本目录：指定目录不在了就退回数据目录，再退回版本目录
+  Future<void> _openFolder(String folderPath) async {
+    if (!(await Directory(folderPath).exists())) {
+      folderPath = _mindustry.dataPath;
+      if (!(await Directory(folderPath).exists())) {
+        folderPath = _mindustry.foldPath;
+      }
+    }
+    PathSelector.openFolder(folderPath);
+  }
+
+  /// 导出资源目录：将某类资源（存档 / 地图 / 模组 / 蓝图）复制到用户选择的位置，
+  /// 目标为所选目录下的同名子目录，避免与目标内已有文件混淆
+  Future<void> _exportFolder(String sourcePath, String folderName) async {
+    final source = Directory(sourcePath);
+    if (!(await source.exists())) {
+      addNotice(
+        icon: Icons.info_outline,
+        title: '暂无$folderName',
+        content: '该版本还没有$folderName目录',
+      );
+      return;
+    }
+    final target = await PathSelector.selectDirectory(confirmButtonText: '导出');
+    if (target == null || !mounted) return;
+    try {
+      final targetFolder = Directory(p.join(target, folderName));
+      if (!(await targetFolder.exists())) {
+        await targetFolder.create(recursive: true);
+      }
+      await for (final entity in source.list()) {
+        if (entity is File) {
+          await entity.copy(p.join(targetFolder.path, p.basename(entity.path)));
+        }
+      }
+      addNotice(
+        icon: Icons.check_circle_outline,
+        title: '导出成功',
+        content: '已导出到 $target',
+      );
+    } catch (e) {
+      addNotice(icon: Icons.close, title: '导出失败', content: '复制$folderName时出错');
+      debugPrint('导出$folderName失败：$e');
+    }
+  }
+}
 
 class VersionSettingPage extends StatefulWidget {
   const VersionSettingPage({super.key});
@@ -84,33 +139,64 @@ class VersionSettingPage extends StatefulWidget {
   State<StatefulWidget> createState() => _VersionSettingState();
 }
 
+/// 版本设置页外壳：版本身份卡（身份 + 分段导航）+ 三段内容
+///
+/// 三段互斥：启动设置 / 模组 / 快捷与诊断。段内内容仍由原来的 [_Setting] /
+/// [_Mods] / [_About] 绘制，本页只负责身份卡、分段切换与换段动画
 class _VersionSettingState extends State<VersionSettingPage>
-    with SubNavigationCollapseListener {
-  static int _index = 0;
-
-  static const _sectionLabels = ['概况', '设置', '模组', '云存档', '资源打包'];
-
-  /// 顶栏：本页后缀是版本 tag，页内分项是当前分项
-  void _reportTopBar() {
-    if (!mounted) return;
-    final bar = PageTopBar.of(context);
-    bar.setSuffix(_mindustry.tag);
-    final index = _index.clamp(0, _sectionLabels.length - 1);
-    bar.setSections([_sectionLabels[index]]);
-  }
-
-  late final List<Widget> pages = [
-    _About(),
-    _Setting(),
-    _Mods(),
-    VersionCloudSavePage(),
-    _Package(),
+    with SingleTickerProviderStateMixin, _VersionFolderActions {
+  /// 三段的名字：分段控件与顶栏的页内分项共用
+  static const List<String> _sectionLabels = ['启动设置', '模组', '快捷与诊断'];
+  static const List<String> _sectionShortLabels = ['启动', '模组', '诊断'];
+  static const List<IconData> _sectionIcons = [
+    Icons.tune_rounded,
+    Icons.extension_outlined,
+    Icons.construction_outlined,
   ];
 
-  void moveTo(int i) {
-    if (!mounted) return;
-    setState(() => _index = i);
-    _reportTopBar();
+  /// 卡片入场：260ms，首张延迟 40ms、逐张再错开 60ms
+  static const Duration _cardEnterDuration = Duration(milliseconds: 260);
+  static const int _enterBaseDelayMs = 40;
+  static const int _cardStepDelayMs = 60;
+
+  /// 卡片从下方 8% 处升起：整张卡的高度比例，位移比横向更容易看出「一张张进来」
+  static const Offset _cardEnterOffset = Offset(0, 0.08);
+
+  /// 旧段退场：120ms（快退，只与新内容重叠前 80ms）
+  ///
+  /// 为什么退得比进得快：两段的结构完全不同，而且卡面是半透明磨砂 ——
+  /// 等长交叉淡入时旧文字会透过新卡面，读起来是重影叠字
+  static const Duration _contentExitDuration = Duration(milliseconds: 120);
+
+  /// 0 启动设置 / 1 模组 / 2 快捷与诊断
+  int _section = 0;
+
+  /// 模组段读到的条数（第二段接入异步读取后由骨架状态补齐）；null 表示还没读到
+  int? _modCount;
+
+  /// 旧内容的退场层：换段前把旧段拍一张静态快照，播完即清空
+  late final AnimationController _exitFade;
+  late final CurvedAnimation _exitCurve;
+  late final Animation<double> _exitOpacity;
+  late final Animation<Offset> _exitSlide;
+  Widget? _exitingContent;
+
+  bool get _isPortrait =>
+      AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context));
+
+  @override
+  void initState() {
+    super.initState();
+    _exitFade = AnimationController(vsync: this, duration: _contentExitDuration)
+      ..addStatusListener(_onExitStatus);
+    // 旧段用 easeOutCubic 淡出：前 40% 就掉到两成多，避免和新内容叠成一团
+    _exitCurve = CurvedAnimation(parent: _exitFade, curve: Curves.easeOutCubic);
+    _exitOpacity = ReverseAnimation(_exitCurve);
+    // 同时往上让 3%（自身高度比例）：旧段「往上退」，与从下方进来的新段分开
+    _exitSlide = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(0, -0.03),
+    ).animate(_exitCurve);
   }
 
   @override
@@ -118,76 +204,433 @@ class _VersionSettingState extends State<VersionSettingPage>
     super.didChangeDependencies();
     final args = ModalRoute.of(context)?.settings.arguments as Map?;
     _mindustry = args?['version'];
-
-    if (args?['index'] is int) {
-      final index = args?['index'];
-      final r = Range(0, pages.length);
-      if (r.contains(index)) {
-        _index = index;
-      } else {
-        debugPrint('页面参数index需要在 ${r.toString()} 内');
-      }
-    }
     _reportTopBar();
   }
 
   @override
+  void dispose() {
+    _exitingContent = null;
+    _exitFade
+      ..removeStatusListener(_onExitStatus)
+      ..dispose();
+    _exitCurve.dispose();
+    super.dispose();
+  }
+
+  /// 退场播完就把快照摘掉，旧段不再留在树上
+  void _onExitStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || _exitingContent == null) return;
+    if (!mounted) return;
+    setState(() => _exitingContent = null);
+  }
+
+  void _reportTopBar() {
+    if (!mounted) return;
+    PageTopBar.of(context).setSuffix(_mindustry.tag);
+    PageTopBar.of(context).setSections([_sectionLabels[_section]]);
+  }
+
+  /// 换段前先拍下旧段：退场层淡出它，新段自己按卡错峰入场
+  ///
+  /// 快照是**静态**的（卡片不带入场动画），退场期间不会再有别的动画在跑
+  void _beginExit() {
+    _exitingContent = _buildSection(_isPortrait, animate: false);
+    // 不在 build 期间启动控制器：等这一帧画完再播
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _exitFade.forward(from: 0);
+    });
+  }
+
+  void _selectSection(int index) {
+    if (index < 0 || index >= _sectionLabels.length || index == _section) {
+      return;
+    }
+    setState(() {
+      _beginExit();
+      _section = index;
+    });
+    _reportTopBar();
+  }
+
+  void _onModsLoaded(int count) {
+    if (!mounted || _modCount == count) return;
+    setState(() => _modCount = count);
+  }
+
+  /// 收藏 / 取消收藏当前版本（身份卡星标）
+  void _toggleLike() {
+    setState(() {
+      _mindustry.like = !_mindustry.like;
+      config.save();
+    });
+  }
+
+  /// 打开这个版本自己的目录：沿用 [_openFolder] 的 data→fold 回退
+  Future<void> _openVersionFolder() => _openFolder(_mindustry.dataPath);
+
+  /// 导出这个版本的存档：接到改造前 `_About._exportFolder` 的同一套复制逻辑
+  Future<void> _exportVersionFolder() =>
+      _exportFolder(_mindustry.savesPath, 'saves');
+
+  /// 云存档页：带当前版本过去，页面自己读路由参数
+  void _openCloudSave() {
+    Navigator.of(context).pushNamed(
+      versionCloudSavePageRouteKey,
+      arguments: {'version': _mindustry},
+    );
+  }
+
+  /// 「更多」里的资源打包（`kDebugMode` 才有）：恢复的 `_Package` 仍是完整一页，
+  /// 所以放进一个有边界的弹层里展示，不硬塞进三段内容
+  void _openPackageTool() {
+    final size = MediaQuery.sizeOf(context);
+    showAnimatedDialog<void>(
+      context: context,
+      pageBuilder: (dialogContext, _, _) => Center(
+        child: Material(
+          color: Colors.transparent,
+          child: SizedBox(
+            width: min(size.width - 48, 560),
+            height: min(size.height - 96, 360),
+            child: const _Package(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isPortrait = _isPortrait;
+    final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
+
+    // 竖屏底部浮岛的避让由外壳的导航器内衬负责（AppShell 已按
+    // ShellBottomNav.reservedHeight 让出高度），页面只补自己的页内衬
     return MainPageLayout(
-      navigationRail: PageNavigationRail(
-        collapse: collapse,
-        width: 137,
-        items: [
-          NavigationTile(
-            icon: Icon(Icons.view_in_ar),
-            content: '概况',
-            onTap: () => moveTo(0),
-            selected: _index == 0,
-            collapse: collapse,
+      page: CuListView(
+        padding: EdgeInsets.fromLTRB(
+          pagePadding,
+          pagePadding,
+          pagePadding,
+          AppSpacing.section,
+        ),
+        children: [
+          _enterCard(0, _buildIdentityCard(isPortrait)),
+          const SizedBox(height: AppSpacing.group),
+          _buildSectionArea(isPortrait),
+        ],
+      ),
+    );
+  }
+
+  // ── 身份卡 ──
+
+  Widget _buildIdentityCard(bool isPortrait) {
+    final colors = AppColors.of(context);
+
+    return CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      padding: EdgeInsets.all(
+        isPortrait ? AppSpacing.group : AppSpacing.section,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: isPortrait ? AppSpacing.related : AppSpacing.group,
+        children: [
+          Row(
+            spacing: AppSpacing.group,
+            children: [
+              _buildVersionIcon(isPortrait),
+              Expanded(child: _buildIdentityText(isPortrait)),
+              if (isPortrait) _buildLikeButton(isPortrait),
+              if (!isPortrait) ...[
+                _buildFolderButton(isPortrait),
+                _buildExportButton(isPortrait),
+                _buildLikeButton(isPortrait),
+                _buildMoreButton(isPortrait),
+                _buildLaunchButton(),
+              ],
+            ],
           ),
-          NavigationTile(
-            icon: Icon(Icons.settings),
-            content: '设置',
-            onTap: () => moveTo(1),
-            selected: _index == 1,
-            collapse: collapse,
+          if (isPortrait)
+            Row(
+              spacing: AppSpacing.related,
+              children: [
+                Expanded(child: _buildLaunchButton(expanded: true)),
+                _buildFolderButton(isPortrait),
+                _buildExportButton(isPortrait),
+                _buildMoreButton(isPortrait),
+              ],
+            ),
+          Divider(
+            height: AppBorderWidth.hairline,
+            thickness: AppBorderWidth.hairline,
+            color: colors.border,
           ),
-          NavigationTile(
-            icon: Icon(LineIcons.puzzlePiece),
-            content: '模组',
-            onTap: () => moveTo(2),
-            selected: _index == 2,
-            collapse: collapse,
+          _buildSectionSegment(isPortrait),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVersionIcon(bool isPortrait) {
+    final colors = AppColors.of(context);
+    final size = isPortrait ? AppControlHeight.standard : AppIconSize.hero;
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: VersionIcon(
+        version: _mindustry,
+        height: size,
+        fallbackScale: 0.78,
+        borderRadius: AppRadius.itemShape,
+      ),
+    );
+  }
+
+  /// 名字 + 来源徽标 + 「版本号 · 已玩 · 最近启动」一行
+  Widget _buildIdentityText(bool isPortrait) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final source = versionSourceOf(_mindustry);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.inline,
+      children: [
+        Row(
+          spacing: AppSpacing.related,
+          children: [
+            Flexible(
+              child: Text(
+                _mindustry.tag,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleLarge?.copyWith(
+                  color: colors.itemPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            CuBadge(label: source.label, tone: source.tone),
+          ],
+        ),
+        Text(
+          _identityMetaText(isPortrait),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+        ),
+      ],
+    );
+  }
+
+  /// 元信息：版本号 · 已玩 · 最近启动；这些数据版本记录里本来就有
+  String _identityMetaText(bool isPortrait) {
+    final release = _mindustry.displayRelease;
+    final played = _formatPlayTime(_mindustry.playTime);
+    final lastLaunch = _mindustry.lastLaunchTime;
+    if (isPortrait) {
+      return lastLaunch == null
+          ? '$release · 已玩 $played · 还没启动过'
+          : '$release · 已玩 $played · ${_formatLastLaunch(lastLaunch)}启动';
+    }
+    return '$release · 已玩 $played · 最近启动 ${_formatLastLaunch(lastLaunch)}';
+  }
+
+  String _formatPlayTime(Duration? playTime) {
+    if (playTime == null) return '还没玩过';
+    final minutes = playTime.inMinutes;
+    if (minutes < 1) return '不到 1 分钟';
+    if (minutes < 60) return '$minutes 分钟';
+    return '${(minutes / 60).toStringAsFixed(1)} 小时';
+  }
+
+  String _formatLastLaunch(DateTime? time) {
+    if (time == null) return '还没有启动记录';
+    final diff = DateTime.now().difference(time);
+    if (diff.inMinutes < 1) return '刚刚';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} 分钟前';
+    if (diff.inHours < 24) return '${diff.inHours} 小时前';
+    return '${diff.inDays} 天前';
+  }
+
+  Widget _buildLaunchButton({bool expanded = false}) {
+    return CuButton(
+      label: '启动游戏',
+      icon: Icons.play_arrow_rounded,
+      expanded: expanded,
+      onTap: () => GameInstance.launch(_mindustry),
+    );
+  }
+
+  Widget _buildFolderButton(bool isPortrait) {
+    return _buildIconAction(
+      isPortrait: isPortrait,
+      icon: Icons.folder_open_outlined,
+      hint: '在当前目录打开',
+      onTap: _openVersionFolder,
+    );
+  }
+
+  Widget _buildExportButton(bool isPortrait) {
+    return _buildIconAction(
+      isPortrait: isPortrait,
+      icon: Icons.ios_share_rounded,
+      hint: '导出资源目录',
+      onTap: _exportVersionFolder,
+    );
+  }
+
+  Widget _buildLikeButton(bool isPortrait) {
+    final liked = _mindustry.like;
+    return _buildIconAction(
+      isPortrait: isPortrait,
+      icon: liked ? Icons.star_rounded : Icons.star_outline_rounded,
+      hint: liked ? '取消收藏' : '收藏这个版本',
+      selected: liked,
+      onTap: _toggleLike,
+    );
+  }
+
+  /// 「更多」：真正的铜菜单（不再是切段的占位）
+  ///
+  /// 云存档两处都能进（这里 + 诊断段的卡）；资源打包沿用改造前的 `kDebugMode` 门槛
+  Widget _buildMoreButton(bool isPortrait) {
+    return CuMenuButton(
+      key: const ValueKey('version-setting-more'),
+      icon: Icons.more_horiz_rounded,
+      size: AppControlHeight.standard,
+      hint: isPortrait ? null : '版本操作',
+      items: [
+        CuMenuItem(
+          icon: Icons.cloud_outlined,
+          label: '云存档',
+          onSelected: _openCloudSave,
+        ),
+        if (kDebugMode)
+          CuMenuItem(
+            icon: Icons.outbox_outlined,
+            label: '资源打包',
+            onSelected: _openPackageTool,
           ),
-          NavigationTile(
-            icon: Icon(Icons.cloud_outlined),
-            content: '云存档',
-            onTap: () => moveTo(3),
-            selected: _index == 3,
-            collapse: collapse,
-          ),
-          //TODO: 后续再做
-          if (kDebugMode)
-            NavigationTile(
-              icon: Icon(Icons.outbox_outlined),
-              content: '资源打包',
-              onTap: () => moveTo(4),
-              selected: _index == 4,
-              collapse: collapse,
+      ],
+    );
+  }
+
+  /// 次级动作：横屏带 [HintLayer] 悬停提示，竖屏只留图标位（宽度让给启动游戏）
+  Widget _buildIconAction({
+    required bool isPortrait,
+    required IconData icon,
+    required String hint,
+    VoidCallback? onTap,
+    bool selected = false,
+  }) {
+    final button = CuIconButton(
+      icon: icon,
+      selected: selected,
+      size: AppControlHeight.standard,
+      iconSize: AppIconSize.item,
+      onTap: onTap,
+    );
+    if (isPortrait) return button;
+    return HintLayer(hint: hint, child: button);
+  }
+
+  /// 分段：三段互斥，选中格是「上亮下暗」的轻渐变（CuSegment 自带）
+  Widget _buildSectionSegment(bool isPortrait) {
+    final modsLabel = _modCount == null
+        ? _sectionLabels[1]
+        : '${_sectionLabels[1]} $_modCount';
+    final labels = isPortrait
+        ? _sectionShortLabels
+        : [_sectionLabels[0], modsLabel, _sectionLabels[2]];
+
+    return CuSegment(
+      options: labels,
+      value: _section,
+      icons: _sectionIcons,
+      onChanged: _selectSection,
+    );
+  }
+
+  // ── 段内容与换段动画 ──
+
+  /// 段内容外壳：新内容在上、旧段的静态快照压在下面淡出
+  Widget _buildSectionArea(bool isPortrait) {
+    final exiting = _exitingContent;
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          _buildSection(isPortrait, animate: true),
+          if (exiting != null)
+            IgnorePointer(
+              child: SlideTransition(
+                position: _exitSlide,
+                child: FadeTransition(opacity: _exitOpacity, child: exiting),
+              ),
             ),
         ],
       ),
-      page: pages[_index],
+    );
+  }
+
+  /// [animate] 为 false 时是给退场层拍的静态快照：卡片不播入场动画
+  Widget _buildSection(bool isPortrait, {required bool animate}) {
+    final content = switch (_section) {
+      1 => _Mods(animate: animate, onLoaded: _onModsLoaded),
+      2 => _About(animate: animate, onOpenCloudSave: _openCloudSave),
+      _ => _Setting(animate: animate),
+    };
+    return KeyedSubtree(
+      key: ValueKey('version-setting-section-$_section'),
+      child: content,
+    );
+  }
+
+  /// 卡片入场：第 [order] 张（身份卡 0、段内从 1 起）
+  Widget _enterCard(int order, Widget child) {
+    return AppearItem(
+      key: const ValueKey('version-setting-identity-card'),
+      delayMs: _enterBaseDelayMs + order * _cardStepDelayMs,
+      duration: _cardEnterDuration,
+      offset: _cardEnterOffset,
+      curve: Curves.easeOutCubic,
+      child: child,
     );
   }
 }
 
 class _About extends StatefulWidget {
+  const _About({this.animate = true, required this.onOpenCloudSave});
+
+  /// 卡片是否播入场动画（退场快照传 false）
+  final bool animate;
+
+  /// 诊断段的云存档入口：与身份卡「更多」共用同一处跳转
+  final VoidCallback onOpenCloudSave;
+
   @override
   State<StatefulWidget> createState() => _AboutState();
 }
 
-class _AboutState extends State<_About> {
+class _AboutState extends State<_About> with _VersionFolderActions {
   /// 崩溃日志目录（游戏侧 默认数据目录/crashes）
   String get _crashesPath => _mindustry.crashesPath;
 
@@ -332,16 +775,6 @@ class _AboutState extends State<_About> {
     addNotice(icon: Icons.check, title: '已恢复默认图标', content: '版本图标回到品牌图');
   }
 
-  Future<void> _openFolder(String folderPath) async {
-    if (!(await Directory(folderPath).exists())) {
-      folderPath = _mindustry.dataPath;
-      if (!(await Directory(folderPath).exists())) {
-        folderPath = _mindustry.foldPath;
-      }
-    }
-    PathSelector.openFolder(folderPath);
-  }
-
   /// 以当前版本为模板新建变体（流程见 createVersionVariant）
   ///
   /// 当前页只认 [_mindustry]，新版本会出现在版本列表里，所以这里不用刷新
@@ -467,114 +900,87 @@ class _AboutState extends State<_About> {
     }
   }
 
-  /// 导出资源目录：将某类资源（存档 / 地图 / 模组 / 蓝图）复制到用户选择的位置，
-  /// 目标为所选目录下的同名子目录，避免与目标内已有文件混淆
-  Future<void> _exportFolder(String sourcePath, String folderName) async {
-    final source = Directory(sourcePath);
-    if (!(await source.exists())) {
-      addNotice(
-        icon: Icons.info_outline,
-        title: '暂无$folderName',
-        content: '该版本还没有$folderName目录',
-      );
-      return;
-    }
-    final target = await PathSelector.selectDirectory(confirmButtonText: '导出');
-    if (target == null || !mounted) return;
-    try {
-      final targetFolder = Directory(p.join(target, folderName));
-      if (!(await targetFolder.exists())) {
-        await targetFolder.create(recursive: true);
-      }
-      await for (final entity in source.list()) {
-        if (entity is File) {
-          await entity.copy(p.join(targetFolder.path, p.basename(entity.path)));
-        }
-      }
-      addNotice(
-        icon: Icons.check_circle_outline,
-        title: '导出成功',
-        content: '已导出到 $target',
-      );
-    } catch (e) {
-      addNotice(icon: Icons.close, title: '导出失败', content: '复制$folderName时出错');
-      debugPrint('导出$folderName失败：$e');
-    }
-  }
-
+  /// 版本信息（身份卡之外的那一份：重命名、添加时间、加载器、收藏 / 删除）
+  ///
+  /// 外壳交给 [_SectionCard]，这里只出内容
   Widget _buildVersionInfoPanel() {
     final theme = Theme.of(context).textTheme;
     Widget buildInfo(String item, String content) {
       return Row(
         children: [
           Text(item, style: theme.labelLarge),
-          Expanded(child: SizedBox()),
-          Text(content),
+          Expanded(
+            child: Text(
+              content,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+            ),
+          ),
         ],
       );
     }
 
-    return ContentPanelModule(
-      title: '版本信息',
-      child: Column(
-        children: [
-          HintLayer(
-            hint: '点击重命名该版本',
-            child: ReboundListTile(
-              borderRadius: BorderRadius.circular(4),
-              padding: EdgeInsets.all(4),
-              leading: VersionIcon(
-                version: _mindustry,
-                height: 64,
-                fit: BoxFit.fitHeight,
-              ),
-              title: Text(_mindustry.tag),
-              subtitle: Text(_mindustry.release),
-              onTap: _changeVersionTag, //点击修改版本名称
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.related,
+      children: [
+        HintLayer(
+          hint: '点击重命名该版本',
+          child: ReboundListTile(
+            borderRadius: BorderRadius.circular(4),
+            padding: EdgeInsets.all(4),
+            leading: VersionIcon(
+              version: _mindustry,
+              height: 64,
+              fit: BoxFit.fitHeight,
             ),
+            title: Text(_mindustry.tag),
+            subtitle: Text(_mindustry.release),
+            onTap: _changeVersionTag, //点击修改版本名称
           ),
-          const SizedBox(height: 8),
-          buildInfo('添加时间', _mindustry.addTime.toString().split('.').first),
-          buildInfo('模组加载器', _loaderInfoText),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: .spaceBetween,
-            children: [
+        ),
+        buildInfo('添加时间', _mindustry.addTime.toString().split('.').first),
+        buildInfo('模组加载器', _loaderInfoText),
+        // 窄窗（360）放不下一横排按钮：换行排，不给 Row 溢出
+        Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          children: [
+            IconTextButton(
+              icon: _mindustry.like ? Icons.star : Icons.star_outline,
+              content: _mindustry.like ? '已收藏' : '未收藏',
+              onTap: _toggleLike,
+            ),
+            //移动端：给这个版本在桌面建一个直达图标
+            if (!isDesktop)
               IconTextButton(
-                icon: _mindustry.like ? Icons.star : Icons.star_outline,
-                content: _mindustry.like ? '已收藏' : '未收藏',
-                onTap: _toggleLike,
+                icon: Icons.add_to_home_screen,
+                content: '创建桌面快捷方式',
+                onTap: _createDesktopShortcut,
               ),
-              //移动端：给这个版本在桌面建一个直达图标
-              if (!isDesktop)
-                IconTextButton(
-                  icon: Icons.add_to_home_screen,
-                  content: '创建桌面快捷方式',
-                  onTap: _createDesktopShortcut,
-                ),
-              //Windows 桌面端：在桌面建一个直达这个版本的 .lnk
-              if (isDesktop && Platform.isWindows)
-                IconTextButton(
-                  icon: Icons.add_to_home_screen,
-                  content: '创建桌面快捷方式',
-                  onTap: _createWindowsDesktopShortcut,
-                ),
-              //加载器文件不在了：给条路补回来，否则这版只能删了重建
-              if (_isLoaderMissing)
-                IconTextButton(
-                  icon: Icons.build_circle_outlined,
-                  content: '补齐加载器',
-                  onTap: _repairLoader,
-                ),
+            //Windows 桌面端：在桌面建一个直达这个版本的 .lnk
+            if (isDesktop && Platform.isWindows)
               IconTextButton(
-                icon: Icons.delete,
-                content: '删除版本',
-                onTap: _deleteVersion,
+                icon: Icons.add_to_home_screen,
+                content: '创建桌面快捷方式',
+                onTap: _createWindowsDesktopShortcut,
               ),
-            ],
-          ),
-        ],
-      ),
+            //加载器文件不在了：给条路补回来，否则这版只能删了重建
+            if (_isLoaderMissing)
+              IconTextButton(
+                icon: Icons.build_circle_outlined,
+                content: '补齐加载器',
+                onTap: _repairLoader,
+              ),
+            IconTextButton(
+              icon: Icons.delete,
+              content: '删除版本',
+              onTap: _deleteVersion,
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -677,233 +1083,247 @@ class _AboutState extends State<_About> {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
 
-    return ListContentPanel(
-      items: [
-        _buildVersionInfoPanel(),
-
-        ContentPanelModule(
-          title: '版本图标',
-          child: Column(
-            crossAxisAlignment: .start,
-            children: [
-              Text(
-                '启动器内与桌面图标都用这张图；不换时用品牌图',
-                style: theme.textTheme.labelMedium,
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: .start,
-                children: [
-                  IconTextButton(
-                    width: 136,
-                    icon: Icons.image_outlined,
-                    content: '更换图标',
-                    onTap: _changeVersionIcon,
-                  ),
-                  if (_mindustry.iconPath != null)
-                    IconTextButton(
-                      width: 136,
-                      icon: Icons.settings_backup_restore,
-                      content: '默认图标',
-                      onTap: _resetVersionIcon,
-                    ),
-                ],
-              ),
-            ],
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
+      children: [
+        _SectionCard(
+          icon: Icons.info_outline_rounded,
+          title: '版本信息',
+          order: 1,
+          animate: widget.animate,
+          children: [_buildVersionInfoPanel()],
         ),
-
-        ContentPanelModule(
-          title: '快捷方式',
-          child: Column(
-            crossAxisAlignment: .start,
-            children: [
-              Text('快速打开对应文件夹', style: theme.textTheme.labelMedium),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: .start,
-                children: [
-                  IconTextButton(
-                    width: 136,
-                    icon: Icons.save,
-                    content: '存档文件夹',
-                    onTap: () {
-                      _openFolder(_mindustry.savesPath);
-                    },
-                  ),
-                  IconTextButton(
-                    width: 136,
-                    icon: Icons.map_outlined,
-                    content: '地图文件夹',
-                    onTap: () {
-                      _openFolder(_mindustry.mapsPath);
-                    },
-                  ),
-                  IconTextButton(
-                    width: 136,
-                    icon: Icons.paste,
-                    content: '蓝图文件夹',
-                    onTap: () {
-                      _openFolder(_mindustry.schematicsPath);
-                    },
-                  ),
-                  _ModsFolderButton(
-                    mindustry: _mindustry,
-                    width: 136,
-                    icon: LineIcons.puzzlePiece,
-                    label: '模组文件夹',
-                    onPick: (path, _) => _openFolder(path),
-                  ),
-                  IconTextButton(
-                    width: 136,
-                    icon: Icons.file_copy,
-                    content: '导出崩溃日志',
-                    onTap: _exportCrashLogs,
-                  ),
-                  IconTextButton(
-                    width: 136,
-                    icon: Icons.broken_image_outlined,
-                    content: '查看崩溃日志',
-                    onTap: _viewCrashLogs,
-                  ),
-                  // 隔离版本：把本机那份的存档/地图/蓝图/模组一键搬进来（覆盖同名）；
-                  // Steam 版与绑外置目录的版本没有这个入口
-                  if (LocalSaveImport.canImport(_mindustry))
-                    IconTextButton(
-                      width: 136,
-                      icon: Icons.download_for_offline_outlined,
-                      content: '导入本机存档',
-                      onTap: _importLocalSaves,
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        ContentPanelModule(
-          title: '新建变体',
-          child: Column(
-            spacing: 8,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '以当前版本为模板新建一个版本：游戏本体共用（不复制），新版本默认开启存档隔离；'
-                '模组 / 存档 / 地图 / 蓝图 / 游戏设置可以分别勾选继承',
-                style: theme.textTheme.labelMedium,
-              ),
-              Row(
-                spacing: 8,
-                children: [
-                  IconTextButton(
-                    icon: Icons.copy_all,
-                    content: '新建变体',
-                    onTap: _createVariant,
-                  ),
-                  //换启动器（原版 ↔ Copper 加载器）也是建新版本，不是改当前这个
-                  //Android 上同样给这个入口：loader 是桌面 jar，桥那套跑的就是它
-                  _LauncherVariantButton(
-                    mindustry: _mindustry,
-                    onPick: (launcher, loaderPath, pendingLoader) =>
-                        _createVariantWithLauncher(
-                          launcher: launcher,
-                          loaderPath: loaderPath,
-                          pendingLoader: pendingLoader,
-                        ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        ContentPanelModule(
-          title: '导入资源',
-          child: Column(
-            spacing: 8,
-            crossAxisAlignment: .start,
-            children: [
-              Text(
-                _mindustry.supportsResourceImport
-                    ? '支持导入游戏地图、蓝图和模组'
-                    : '该版本不支持导入资源：v126 之前的版本无法指定游戏数据目录，资源游戏目前未适配',
-                style: theme.textTheme.labelMedium,
-              ),
-              if (_mindustry.supportsResourceImport) ...[
-                Row(
-                  spacing: 8,
-                  mainAxisSize: MainAxisSize.max,
-                  children: [
-                    IconTextButton(
-                      icon: Icons.layers_outlined,
-                      content: '导入资源',
-                      onTap: () => _importResources(batch: false),
-                    ),
-                    IconTextButton(
-                      icon: Icons.folder_outlined,
-                      content: '批量导入',
-                      onTap: () => _importResources(batch: true),
-                    ),
-                  ],
+        _SectionCard(
+          icon: Icons.cloud_outlined,
+          title: '云存档',
+          order: 2,
+          animate: widget.animate,
+          description: '把这一版的存档同步到云端；槽位、快照与配额都在云存档页里',
+          children: [
+            Wrap(
+              spacing: AppSpacing.related,
+              runSpacing: AppSpacing.related,
+              children: [
+                IconTextButton(
+                  icon: Icons.cloud_upload_outlined,
+                  content: '打开云存档',
+                  onTap: widget.onOpenCloudSave,
                 ),
-
-                if (isDesktop)
-                  Container(
-                    alignment: .center,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.lowBackgroundOnCard,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'tip:可以将资源或游戏本体拖动至copper快捷导入',
-                      style: theme.textTheme.labelMedium,
-                    ),
+              ],
+            ),
+          ],
+        ),
+        _SectionCard(
+          icon: Icons.image_outlined,
+          title: '版本图标',
+          order: 3,
+          animate: widget.animate,
+          description: '启动器内与桌面图标都用这张图；不换时用品牌图',
+          children: [
+            Wrap(
+              spacing: AppSpacing.related,
+              runSpacing: AppSpacing.related,
+              children: [
+                IconTextButton(
+                  width: 136,
+                  icon: Icons.image_outlined,
+                  content: '更换图标',
+                  onTap: _changeVersionIcon,
+                ),
+                if (_mindustry.iconPath != null)
+                  IconTextButton(
+                    width: 136,
+                    icon: Icons.settings_backup_restore,
+                    content: '默认图标',
+                    onTap: _resetVersionIcon,
                   ),
               ],
-            ],
-          ),
+            ),
+          ],
         ),
-        ContentPanelModule(
-          title: '导出资源',
-          child: Column(
-            spacing: 8,
-            children: [
-              Row(
-                spacing: 8,
-                mainAxisSize: MainAxisSize.max,
+        _SectionCard(
+          icon: Icons.shortcut_rounded,
+          title: '快捷方式',
+          order: 4,
+          animate: widget.animate,
+          trailing: '一键打开',
+          description: '快速打开对应文件夹',
+          children: [
+            Wrap(
+              spacing: AppSpacing.related,
+              runSpacing: AppSpacing.related,
+              children: [
+                IconTextButton(
+                  width: 136,
+                  icon: Icons.save,
+                  content: '存档文件夹',
+                  onTap: () {
+                    _openFolder(_mindustry.savesPath);
+                  },
+                ),
+                IconTextButton(
+                  width: 136,
+                  icon: Icons.map_outlined,
+                  content: '地图文件夹',
+                  onTap: () {
+                    _openFolder(_mindustry.mapsPath);
+                  },
+                ),
+                IconTextButton(
+                  width: 136,
+                  icon: Icons.paste,
+                  content: '蓝图文件夹',
+                  onTap: () {
+                    _openFolder(_mindustry.schematicsPath);
+                  },
+                ),
+                _ModsFolderButton(
+                  mindustry: _mindustry,
+                  width: 136,
+                  icon: LineIcons.puzzlePiece,
+                  label: '模组文件夹',
+                  onPick: (path, _) => _openFolder(path),
+                ),
+                IconTextButton(
+                  width: 136,
+                  icon: Icons.file_copy,
+                  content: '导出崩溃日志',
+                  onTap: _exportCrashLogs,
+                ),
+                IconTextButton(
+                  width: 136,
+                  icon: Icons.broken_image_outlined,
+                  content: '查看崩溃日志',
+                  onTap: _viewCrashLogs,
+                ),
+                // 隔离版本：把本机那份的存档/地图/蓝图/模组一键搬进来（覆盖同名）；
+                // Steam 版与绑外置目录的版本没有这个入口
+                if (LocalSaveImport.canImport(_mindustry))
+                  IconTextButton(
+                    width: 136,
+                    icon: Icons.download_for_offline_outlined,
+                    content: '导入本机存档',
+                    onTap: _importLocalSaves,
+                  ),
+              ],
+            ),
+          ],
+        ),
+        _SectionCard(
+          icon: Icons.copy_all_outlined,
+          title: '新建变体',
+          order: 5,
+          animate: widget.animate,
+          description:
+              '以当前版本为模板新建一个版本：游戏本体共用（不复制），新版本默认开启存档隔离；'
+              '模组 / 存档 / 地图 / 蓝图 / 游戏设置可以分别勾选继承',
+          children: [
+            Wrap(
+              spacing: AppSpacing.related,
+              runSpacing: AppSpacing.related,
+              children: [
+                IconTextButton(
+                  icon: Icons.copy_all,
+                  content: '新建变体',
+                  onTap: _createVariant,
+                ),
+                //换启动器（原版 ↔ Copper 加载器）也是建新版本，不是改当前这个
+                //Android 上同样给这个入口：loader 是桌面 jar，桥那套跑的就是它
+                _LauncherVariantButton(
+                  mindustry: _mindustry,
+                  onPick: (launcher, loaderPath, pendingLoader) =>
+                      _createVariantWithLauncher(
+                        launcher: launcher,
+                        loaderPath: loaderPath,
+                        pendingLoader: pendingLoader,
+                      ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        _SectionCard(
+          icon: Icons.layers_outlined,
+          title: '导入资源',
+          order: 6,
+          animate: widget.animate,
+          description: _mindustry.supportsResourceImport
+              ? '支持导入游戏地图、蓝图和模组'
+              : '该版本不支持导入资源：v126 之前的版本无法指定游戏数据目录，资源游戏目前未适配',
+          children: [
+            if (_mindustry.supportsResourceImport) ...[
+              Wrap(
+                spacing: AppSpacing.related,
+                runSpacing: AppSpacing.related,
                 children: [
                   IconTextButton(
-                    icon: Icons.save,
-                    content: '存档',
-                    onTap: () => _exportFolder(_mindustry.savesPath, 'saves'),
+                    icon: Icons.layers_outlined,
+                    content: '导入资源',
+                    onTap: () => _importResources(batch: false),
                   ),
                   IconTextButton(
-                    icon: Icons.map_outlined,
-                    content: '地图',
-                    onTap: () => _exportFolder(_mindustry.mapsPath, 'maps'),
-                  ),
-                  _ModsFolderButton(
-                    mindustry: _mindustry,
-                    icon: LineIcons.puzzlePiece,
-                    label: '模组',
-                    onPick: (path, name) => _exportFolder(path, name),
-                  ),
-                  IconTextButton(
-                    icon: Icons.paste,
-                    content: '蓝图',
-                    onTap: () =>
-                        _exportFolder(_mindustry.schematicsPath, 'schematics'),
+                    icon: Icons.folder_outlined,
+                    content: '批量导入',
+                    onTap: () => _importResources(batch: true),
                   ),
                 ],
               ),
+              if (isDesktop)
+                Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.related,
+                    vertical: AppSpacing.tight,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.lowBackgroundOnCard,
+                    borderRadius: BorderRadius.circular(AppRadius.control),
+                  ),
+                  child: Text(
+                    'tip:可以将资源或游戏本体拖动至copper快捷导入',
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ),
             ],
-          ),
+          ],
+        ),
+        _SectionCard(
+          icon: Icons.ios_share_rounded,
+          title: '导出资源',
+          order: 7,
+          animate: widget.animate,
+          trailing: '4 类',
+          children: [
+            Wrap(
+              spacing: AppSpacing.related,
+              runSpacing: AppSpacing.related,
+              children: [
+                IconTextButton(
+                  icon: Icons.save,
+                  content: '存档',
+                  onTap: () => _exportFolder(_mindustry.savesPath, 'saves'),
+                ),
+                IconTextButton(
+                  icon: Icons.map_outlined,
+                  content: '地图',
+                  onTap: () => _exportFolder(_mindustry.mapsPath, 'maps'),
+                ),
+                _ModsFolderButton(
+                  mindustry: _mindustry,
+                  icon: LineIcons.puzzlePiece,
+                  label: '模组',
+                  onPick: (path, name) => _exportFolder(path, name),
+                ),
+                IconTextButton(
+                  icon: Icons.paste,
+                  content: '蓝图',
+                  onTap: () =>
+                      _exportFolder(_mindustry.schematicsPath, 'schematics'),
+                ),
+              ],
+            ),
+          ],
         ),
       ],
     );
@@ -911,6 +1331,11 @@ class _AboutState extends State<_About> {
 }
 
 class _Setting extends StatefulWidget {
+  const _Setting({this.animate = true});
+
+  /// 卡片是否播入场动画（退场快照传 false）
+  final bool animate;
+
   @override
   State<StatefulWidget> createState() => _SettingState();
 }
@@ -965,7 +1390,9 @@ class _SettingState extends State<_Setting> {
     totalMemory = Memory(bytes: total);
     await _loadAutoModTotal();
     await _refreshAutoMemoryEstimate();
-    if (mounted) setState(() {});
+    // 页面可能在读内存期间就被换下（换段快照 / 直接关页）：别在 dispose 后再起周期定时器
+    if (!mounted) return;
+    setState(() {});
     _getMemoryTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
       final free = await SysInfo.getFreePhysicalMemory();
       freeMemory = Memory(bytes: free);
@@ -1132,8 +1559,40 @@ class _SettingState extends State<_Setting> {
     );
   }
 
+  /// 单选组：横屏用 [CheckboxSettingBar] 的左标题右选项；竖屏放不下时改上下两段
+  ///
+  /// 360 宽下标题 150 + 三个选项约 250 会溢出，所以窄窗把标题单独一行、选项换行
+  Widget _buildChoiceSettingBar({
+    required String title,
+    required List<Widget> options,
+  }) {
+    if (!_isPortrait) {
+      return CheckboxSettingBar(title: title, options: options);
+    }
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.related,
+      children: [
+        Text(
+          title,
+          style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+        ),
+        Wrap(
+          spacing: AppSpacing.group,
+          runSpacing: AppSpacing.related,
+          children: options,
+        ),
+      ],
+    );
+  }
+
+  bool get _isPortrait =>
+      AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context));
+
   Widget _buildAutoMemorySettingBar() {
-    return CheckboxSettingBar(
+    return _buildChoiceSettingBar(
       title: '内存分配',
       options: [
         ReboundCheckbox(
@@ -1235,10 +1694,11 @@ class _SettingState extends State<_Setting> {
           ],
         ),
         Text('当前占用  $used / $total GB ($occupy%)'),
-        Row(
+        Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
           children: [
             Text('将为游戏分配   $allocation '),
-            Expanded(child: SizedBox()),
             AnimatedOpacity(
               opacity: displayedMemory > freeMemory ? 1 : 0,
               curve: Curves.ease,
@@ -1251,88 +1711,94 @@ class _SettingState extends State<_Setting> {
     );
   }
 
+  Widget _buildGpuSettingBar() {
+    return _buildChoiceSettingBar(
+      title: '使用高性能显卡',
+      options: [
+        ReboundCheckbox(
+          value: useBetterGPU == null,
+          label: '跟随全局',
+          onChange: (_) {
+            setState(() {
+              _mindustry.useBetterGPU = null;
+              config.save();
+            });
+          },
+        ),
+        ReboundCheckbox(
+          value: useBetterGPU == false,
+          label: '关闭',
+          onChange: (_) {
+            setState(() {
+              _mindustry.useBetterGPU = false;
+              config.save();
+            });
+          },
+        ),
+        ReboundCheckbox(
+          value: useBetterGPU == true,
+          label: '开启',
+          onChange: (_) {
+            setState(() {
+              _mindustry.useBetterGPU = true;
+              config.save();
+            });
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ListContentPanel(
-      items: [
-        ContentPanelModule(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
+      children: [
+        _SectionCard(
+          icon: Icons.tune_rounded,
           title: '启动选项',
-          child: Column(
-            spacing: 8,
-            children: [_buildIsolationSettingBar(), _buildJavaSettingBar()],
-          ),
+          order: 1,
+          animate: widget.animate,
+          children: [_buildIsolationSettingBar(), _buildJavaSettingBar()],
         ),
-        ContentPanelModule(
+        _SectionCard(
+          icon: Icons.memory_rounded,
           title: '游戏内存',
-          child: Column(
-            spacing: 8,
-            children: [
-              _buildAutoMemorySettingBar(),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.fastOutSlowIn,
-                alignment: Alignment.topCenter,
-                child: (autoMemory ?? true)
-                    ? SizedBox()
-                    : _buildMemorySettingBar(),
-              ),
-              _buildMemoryInfo(),
-            ],
-          ),
+          order: 2,
+          animate: widget.animate,
+          children: [
+            _buildAutoMemorySettingBar(),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.fastOutSlowIn,
+              alignment: Alignment.topCenter,
+              child: (autoMemory ?? true)
+                  ? SizedBox()
+                  : _buildMemorySettingBar(),
+            ),
+            _buildMemoryInfo(),
+          ],
         ),
-        ContentPanelModule(
+        _SectionCard(
+          icon: Icons.settings_suggest_outlined,
           title: '高级选项',
-          child: Column(
-            spacing: 8,
-            children: [
-              CheckboxSettingBar(
-                title: '使用高性能显卡',
-                options: [
-                  ReboundCheckbox(
-                    value: useBetterGPU == null,
-                    label: '跟随全局',
-                    onChange: (_) {
-                      setState(() {
-                        _mindustry.useBetterGPU = null;
-                        config.save();
-                      });
-                    },
-                  ),
-                  ReboundCheckbox(
-                    value: useBetterGPU == false,
-                    label: '关闭',
-                    onChange: (_) {
-                      setState(() {
-                        _mindustry.useBetterGPU = false;
-                        config.save();
-                      });
-                    },
-                  ),
-                  ReboundCheckbox(
-                    value: useBetterGPU == true,
-                    label: '开启',
-                    onChange: (_) {
-                      setState(() {
-                        _mindustry.useBetterGPU = true;
-                        config.save();
-                      });
-                    },
-                  ),
-                ],
-              ),
+          order: 3,
+          animate: widget.animate,
+          children: [
+            _buildGpuSettingBar(),
+            InputSettingBar(
+              title: 'jvm虚拟机参数',
+              controller: jvmParameterController,
+              onEditingComplete: _saveJvmParameter,
+            ),
+            if (_mindustry.isViaLoader)
               InputSettingBar(
-                title: 'jvm虚拟机参数',
-                controller: jvmParameterController,
-                onEditingComplete: _saveJvmParameter,
+                title: '加载器参数',
+                controller: loaderArgsController,
+                onEditingComplete: _saveLoaderArgs,
               ),
-              if (_mindustry.isViaLoader)
-                InputSettingBar(
-                  title: '加载器参数',
-                  controller: loaderArgsController,
-                  onEditingComplete: _saveLoaderArgs,
-                ),
-            ],
-          ),
+          ],
         ),
       ],
     );
@@ -1481,6 +1947,14 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
 }
 
 class _Mods extends StatefulWidget {
+  const _Mods({this.animate = true, this.onLoaded});
+
+  /// 卡片是否播入场动画（退场快照传 false）
+  final bool animate;
+
+  /// 读完模组后回报条数：身份卡的分段标签用（第二段接骨架时也用它）
+  final ValueChanged<int>? onLoaded;
+
   @override
   State<StatefulWidget> createState() => _ModsState();
 }
@@ -1507,12 +1981,67 @@ class _ModEntry {
   });
 }
 
+/// 读取候选模组（`Isolate.run` 入口）：只吃路径，不碰 `config` / 版本对象
+///
+/// `Isolate.run` 的闭包里不能调实例方法（会捕获 `this`），所以这里是顶层函数；
+/// 读 jar/zip 与解析元数据沿用改造前的 [FileReader]，启用状态取 settings.bin
+/// 的 `mod-<internalName>-enabled`（缺省 true，`.disable` 文件名兜底）
+Future<List<_ModEntry>> _scanMods(
+  List<String> candidatePaths,
+  String settingsPath,
+) async {
+  // settings.bin 里的启用状态；读不出来时按全部缺省处理（默认启用）
+  var settingsStates = <String, bool>{};
+  try {
+    settingsStates = MindustrySettings.fromFile(settingsPath).modStates;
+  } catch (e) {
+    debugPrint('读取模组启用状态失败：$e');
+  }
+
+  final entries = <_ModEntry>[];
+  for (final filePath in candidatePaths) {
+    final fileName = p.basename(filePath);
+    final disabled = fileName.endsWith('.disable');
+    final baseName = disabled
+        ? fileName.substring(0, fileName.length - '.disable'.length)
+        : fileName;
+
+    final reader = await FileReader.fromPath(filePath);
+    final mod = reader.mod;
+    if (mod == null) continue;
+
+    entries.add(
+      _ModEntry(
+        filePath: filePath,
+        mod: mod,
+        enabled: settingsStates[mod.internalName] ?? !disabled,
+        isCoreMod: baseName.startsWith('copper-core'),
+      ),
+    );
+  }
+  return entries;
+}
+
 /// 模组分类
 enum _ModCategory { all, enabled, disabled }
 
-class _ModsState extends State<_Mods> {
+class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
+  /// 骨架让位：读完只留 100ms（比换段快，避免真实行被骨架盖住）
+  static const Duration _skeletonExitDuration = Duration(milliseconds: 100);
+
+  /// 行入场：240ms，首行延迟 40ms、逐行再错开 32ms
+  static const Duration _rowEnterDuration = Duration(milliseconds: 240);
+  static const int _rowEnterBaseDelayMs = 40;
+  static const int _rowEnterStepDelayMs = 32;
+
   List<_ModEntry> _entries = [];
   bool _loading = true;
+
+  /// 骨架行数：列完目录就按 `min(候选数, 6)` 定下来，读完前后不跳
+  int _skeletonCount = 6;
+
+  /// 读取代数：拆树 / 重读时让上一轮结果作废
+  int _readGeneration = 0;
 
   /// 搜索关键字
   String _searchText = '';
@@ -1529,38 +2058,80 @@ class _ModsState extends State<_Mods> {
   /// 搜索框 controller
   final TextEditingController _searchController = TextEditingController();
 
+  /// 骨架退场：读完把静态骨架快照压在真实行下面淡出，播完即摘
+  late final AnimationController _skeletonExit;
+  late final CurvedAnimation _skeletonExitCurve;
+  late final Animation<double> _skeletonOpacity;
+  Widget? _skeletonSnapshot;
+
   @override
   void initState() {
     super.initState();
+    _skeletonExit = AnimationController(
+      vsync: this,
+      duration: _skeletonExitDuration,
+    )..addStatusListener(_onSkeletonExitStatus);
+    _skeletonExitCurve = CurvedAnimation(
+      parent: _skeletonExit,
+      curve: Curves.easeOutCubic,
+    );
+    _skeletonOpacity = ReverseAnimation(_skeletonExitCurve);
     _loadMods();
   }
 
   @override
   void dispose() {
+    _readGeneration++;
+    _skeletonSnapshot = null;
+    _skeletonExit
+      ..removeStatusListener(_onSkeletonExitStatus)
+      ..dispose();
+    _skeletonExitCurve.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// 骨架播完就把快照摘掉，读取中的循环呼吸也随骨架换下而停
+  void _onSkeletonExitStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    if (_skeletonSnapshot == null) return;
+    if (!mounted) return;
+    setState(() => _skeletonSnapshot = null);
   }
 
   /// 模组目录：走加载器时 Copper 原生模组在 `<数据目录>/copper/mods`，
   /// 原版模组仍在 `<数据目录>/mods`（加载器两个目录都扫）
   List<String> get _modsPaths => _mindustry.modsPaths;
 
-  /// 扫描模组目录：jar/zip 为启用态，*.jar.disable / *.zip.disable 为禁用态
+  /// 扫描模组目录：先列候选文件（异步 I/O）定骨架行数，再把读 jar / 解压 /
+  /// 解析元数据整段放到 isolate；失败退回主线程，页面不会停在骨架
   Future<void> _loadMods() async {
-    final entries = <_ModEntry>[];
-    // settings.bin 中的启用状态（键：mod-<internalName>-enabled）
-    Map<String, bool> settingsStates = {};
-    final settingsFile = File(_mindustry.settingPath);
-    if (await settingsFile.exists()) {
-      try {
-        settingsStates = MindustrySettings.fromFile(
-          settingsFile.path,
-        ).modStates;
-      } catch (e) {
-        debugPrint('读取模组启用状态失败：$e');
-      }
-    }
+    final generation = ++_readGeneration;
+    final candidates = await _listModCandidates();
+    if (!mounted || generation != _readGeneration) return;
 
+    // 骨架行数按真实候选数取 min(…, 6)：读完时前几行原地换成真实行
+    setState(() => _skeletonCount = min(candidates.length, 6));
+
+    final entries = await _scanModsOffThread(candidates);
+    if (!mounted || generation != _readGeneration) return;
+
+    setState(() {
+      // 先拍静态骨架快照：真实行进来的同一帧它开始 100ms 让位
+      _skeletonSnapshot = _buildStaticSkeleton();
+      _entries = entries;
+      _loading = false;
+    });
+    widget.onLoaded?.call(entries.length);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _skeletonExit.forward(from: 0);
+    });
+  }
+
+  /// 只列目录拿候选路径（纯异步 I/O，几毫秒）：`config` 与版本对象都不进来
+  Future<List<String>> _listModCandidates() async {
+    final paths = <String>[];
     final seenPaths = <String>{};
     for (final modsPath in _modsPaths) {
       final dir = Directory(modsPath);
@@ -1575,29 +2146,100 @@ class _ModsState extends State<_Mods> {
             : name;
         if (!baseName.endsWith('.jar') && !baseName.endsWith('.zip')) continue;
         if (!seenPaths.add(p.normalize(entity.path).toLowerCase())) continue;
-
-        final reader = await FileReader.fromPath(entity.path);
-        final mod = reader.mod;
-        if (mod == null) continue;
-
-        // 启用状态：settings 键为准（缺省 true），禁用态文件名兜底为 false
-        final enabled = settingsStates[mod.internalName] ?? !disabled;
-        entries.add(
-          _ModEntry(
-            filePath: entity.path,
-            mod: mod,
-            enabled: enabled,
-            isCoreMod: baseName.startsWith('copper-core'),
-          ),
-        );
+        paths.add(entity.path);
       }
     }
-    if (mounted) {
-      setState(() {
-        _entries = entries;
-        _loading = false;
-      });
+    return paths;
+  }
+
+  /// 读 jar / 解压 / 解析放 UI 线程外：只传路径与 settings 路径两个纯值
+  ///
+  /// 实测 12 个 1.5MB 模组在主线程解析约 18~21ms（会掉一帧），isolate 约
+  /// 13~19ms；失败时退回主线程同一份 `_scanMods`，结果一致
+  Future<List<_ModEntry>> _scanModsOffThread(List<String> candidates) async {
+    final settingsPath = _mindustry.settingPath;
+    try {
+      return await Isolate.run(() => _scanMods(candidates, settingsPath));
+    } catch (error) {
+      addLog(
+        .warning,
+        '模组扫描离线读取失败，改在主线程整理：${removeNewlines('$error')}',
+        tag: 'Version',
+      );
+      return await _scanMods(candidates, settingsPath);
     }
+  }
+
+  /// 骨架快照：固定相位、不呼吸，退场那 100ms 里不驱动任何循环动画
+  Widget _buildStaticSkeleton() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < _skeletonCount; i++)
+          _ModRowSkeleton(pulse: 0.5, showDivider: i < _skeletonCount - 1),
+      ],
+    );
+  }
+
+  /// 读取中的骨架：一整个呼吸列表，换下即 dispose 停掉 ticker
+  Widget _buildSkeleton({required bool animate}) {
+    if (animate) return _ModSkeletonList(count: _skeletonCount);
+    return _buildStaticSkeleton();
+  }
+
+  /// 已安装区：读取中显示骨架；读完骨架快照在下面 100ms 淡出，真实行错峰进
+  Widget _buildInstalledPanel(List<_ModEntry> visible) {
+    final current = _loading
+        ? _buildSkeleton(animate: true)
+        : visible.isEmpty
+        ? const Text('没有匹配的模组')
+        : _buildModRows(visible);
+    final skeleton = _skeletonSnapshot;
+    if (skeleton == null) return current;
+
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        current,
+        IgnorePointer(
+          child: FadeTransition(opacity: _skeletonOpacity, child: skeleton),
+        ),
+      ],
+    );
+  }
+
+  /// 真实行列表：按行序错峰入场（首行 40ms、逐行 +32ms），接上骨架退场；
+  /// DragSelectList 保留原来的拖选
+  Widget _buildModRows(List<_ModEntry> visible) {
+    final visibleSelected = <int>{
+      for (var i = 0; i < visible.length; i++)
+        if (_selectedIds.contains(visible[i].mod.internalName)) i,
+    };
+
+    return DragSelectList(
+      itemCount: visible.length,
+      selected: visibleSelected,
+      itemSpacing: AppSpacing.tight,
+      onToggle: (index, selected) {
+        final entry = visible[index];
+        setState(() {
+          if (selected) {
+            _selectedIds.add(entry.mod.internalName);
+          } else {
+            _selectedIds.remove(entry.mod.internalName);
+          }
+        });
+      },
+      itemBuilder: (context, i, _) => AppearItem(
+        key: ValueKey('version-setting-mod-row-${visible[i].mod.internalName}'),
+        delayMs: _rowEnterBaseDelayMs + _rowEnterStepDelayMs * i,
+        duration: _rowEnterDuration,
+        curve: Curves.easeOutCubic,
+        offset: const Offset(0, 0.12),
+        animate: widget.animate,
+        child: _buildModTile(visible[i]),
+      ),
+    );
   }
 
   /// 切换模组启停：写 settings + 重命名文件（禁用 → 追加 .disable；启用 → 还原）
@@ -1692,6 +2334,7 @@ class _ModsState extends State<_Mods> {
               _entries.remove(entry);
               _selectedIds.remove(entry.mod.internalName);
             });
+            widget.onLoaded?.call(_entries.length);
           }
         } catch (e) {
           addNotice(icon: Icons.close, title: '删除失败', content: '无法删除模组文件');
@@ -1752,6 +2395,7 @@ class _ModsState extends State<_Mods> {
             );
             _selectedIds.clear();
           });
+          widget.onLoaded?.call(_entries.length);
         }
       },
     );
@@ -1956,42 +2600,45 @@ class _ModsState extends State<_Mods> {
     );
   }
 
-  /// 顶部操作框：搜索栏 + 分类栏
+  /// 顶部操作区：搜索栏 + 分类栏（外壳交给 [_SectionCard]）
   Widget _buildToolbar() {
-    return ContentPanelModule(
-      title: '模组列表 (${_entries.length})',
-      child: Column(
-        spacing: 8,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          OutlinedTextField(
-            label: '搜索模组',
-            controller: _searchController,
-            onEditingComplete: () =>
-                setState(() => _searchText = _searchController.text),
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final category in _ModCategory.values)
-                ActionButton(
-                  selected: _category == category,
-                  content: Text(_categoryLabel(category)),
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  onTap: () => setState(() => _category = category),
-                ),
-              // Copper 独立筛选（与分类叠加）
+    return Column(
+      spacing: AppSpacing.related,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        OutlinedTextField(
+          label: '搜索模组',
+          controller: _searchController,
+          onEditingComplete: () =>
+              setState(() => _searchText = _searchController.text),
+        ),
+        Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          children: [
+            for (final category in _ModCategory.values)
               ActionButton(
-                selected: _copperOnly,
-                content: const Text('Copper'),
-                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                onTap: () => setState(() => _copperOnly = !_copperOnly),
+                selected: _category == category,
+                content: Text(_categoryLabel(category)),
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppSpacing.related,
+                  vertical: AppSpacing.tight,
+                ),
+                onTap: () => setState(() => _category = category),
               ),
-            ],
-          ),
-        ],
-      ),
+            // Copper 独立筛选（与分类叠加）
+            ActionButton(
+              selected: _copperOnly,
+              content: const Text('Copper'),
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.related,
+                vertical: AppSpacing.tight,
+              ),
+              onTap: () => setState(() => _copperOnly = !_copperOnly),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -2119,77 +2766,285 @@ class _ModsState extends State<_Mods> {
     final visible = _visibleEntries();
     final selectedCount = _selectedIds.length;
 
-    // 可见列表的下标集合（DragSelectList 基于下标）
-    final visibleSelected = <int>{
-      for (var i = 0; i < visible.length; i++)
-        if (_selectedIds.contains(visible[i].mod.internalName)) i,
-    };
-
-    final list = ListContentPanel(
-      items: [
-        _buildToolbar(),
-        ContentPanelModule(
-          title: '已安装 (${visible.length})',
-          child: _loading
-              ? const Text('加载中...')
-              : visible.isEmpty
-              ? const Text('没有匹配的模组')
-              : DragSelectList(
-                  itemCount: visible.length,
-                  selected: visibleSelected,
-                  itemSpacing: 4,
-                  onToggle: (index, selected) {
-                    final entry = visible[index];
-                    setState(() {
-                      if (selected) {
-                        _selectedIds.add(entry.mod.internalName);
-                      } else {
-                        _selectedIds.remove(entry.mod.internalName);
-                      }
-                    });
-                  },
-                  itemBuilder: (context, i, _) => _buildModTile(visible[i]),
-                ),
-        ),
-        AnimatedSize(
-          duration: animationDuration,
-          curve: Curves.easeOutCubic,
-          child: SizedBox(height: selectedCount != 0 ? 68.0 : 0.0),
-        ),
-      ],
-    );
-
-    // 底部操作框：选中 ≥1 时浮出（不随列表滚动）
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
       children: [
-        list,
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: IgnorePointer(
-            ignoring: selectedCount == 0,
-            child: AnimatedOpacity(
-              opacity: selectedCount == 0 ? 0 : 1,
-              duration: animationDuration,
-              curve: Curves.ease,
-              child: AnimatedSlide(
-                offset: selectedCount == 0 ? const Offset(0, 0.5) : Offset.zero,
-                duration: animationDuration,
-                curve: selectedCount == 0
-                    ? Curves.easeOutCubic
-                    : Curves.easeOutBack,
-                child: Center(child: _buildActionBar(selectedCount)),
-              ),
-            ),
+        _SectionCard(
+          icon: Icons.extension_outlined,
+          title: '模组列表 (${_entries.length})',
+          order: 1,
+          animate: widget.animate,
+          trailing: '${_entries.length} 个',
+          children: [_buildToolbar()],
+        ),
+        if (selectedCount != 0)
+          _SectionCard(
+            icon: Icons.checklist_rounded,
+            title: '批量操作',
+            order: 2,
+            animate: widget.animate,
+            children: [_buildActionBar(selectedCount)],
           ),
+        _SectionCard(
+          icon: Icons.widgets_outlined,
+          title: '已安装 (${visible.length})',
+          order: 3,
+          animate: widget.animate,
+          children: [_buildInstalledPanel(visible)],
         ),
       ],
     );
   }
 }
 
+/// 模组行的图标边长与内衬：与 `_buildModTile` 的 48 图标 / 10×6 内衬一致，
+/// 骨架按同一行高排版，读完前后面板不跳
+const double _modIconSize = AppControlHeight.item;
+const EdgeInsets _modRowPadding = EdgeInsets.symmetric(
+  horizontal: 10,
+  vertical: 6,
+);
+const double _modRowHeight = _modIconSize + AppSpacing.group;
+
+/// 骨架行：与 `_buildModTile` 同高同内衬（48 图标 + 上下各 6），
+/// 块位对齐真实行（图标 / 标题条 / 副标题条），块色随 [pulse] 呼吸
+class _ModRowSkeleton extends StatelessWidget {
+  const _ModRowSkeleton({required this.pulse, this.showDivider = true});
+
+  /// 0~1 呼吸相位
+  final double pulse;
+
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final block = colors.highBackgroundOnCard.withValues(
+      alpha: 0.45 + 0.45 * pulse,
+    );
+
+    return SizedBox(
+      height: _modRowHeight,
+      child: Container(
+        padding: _modRowPadding,
+        decoration: showDivider
+            ? BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: colors.border,
+                    width: AppBorderWidth.hairline,
+                  ),
+                ),
+              )
+            : null,
+        child: Row(
+          spacing: AppSpacing.related,
+          children: [
+            _bar(block, width: _modIconSize, height: _modIconSize, radius: 4),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.42,
+                    child: _bar(block, height: 10),
+                  ),
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.26,
+                    child: _bar(block, height: 8),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bar(
+    Color color, {
+    double? width,
+    required double height,
+    double radius = AppRadius.item,
+  }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
+/// 骨架列表：一整个读取阶段的占位，1100ms 呼吸由自己的一条控制器驱动
+///
+/// 循环动画跟着组件走：读完时整个骨架被换下，[AnimationController.dispose]
+/// 在 dispose 里把 ticker 一起收掉，不会留在读完之后的页面上空转出帧
+class _ModSkeletonList extends StatefulWidget {
+  const _ModSkeletonList({required this.count});
+
+  final int count;
+
+  @override
+  State<_ModSkeletonList> createState() => _ModSkeletonListState();
+}
+
+class _ModSkeletonListState extends State<_ModSkeletonList>
+    with SingleTickerProviderStateMixin {
+  static const Duration _pulseDuration = Duration(milliseconds: 1100);
+
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: _pulseDuration,
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final pulse = Curves.easeInOut.transform(_pulse.value);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < widget.count; i++)
+              _ModRowSkeleton(pulse: pulse, showDivider: i < widget.count - 1),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 段内容分组卡：磨砂面板 + 卡内标题行（图标 / 标题 / 右侧说明）
+///
+/// 三段里的每一组内容都套它；[animate] 为 true 时按 [order] 错峰入场，
+/// 退场快照传 false，避免旧段在淡出时还在播放入场
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.icon,
+    required this.title,
+    required this.order,
+    required this.children,
+    this.trailing,
+    this.description,
+    this.animate = true,
+  });
+
+  final IconData icon;
+  final String title;
+
+  /// 同段内的序号：延迟 = 40 + 60 × order
+  final int order;
+  final List<Widget> children;
+  final String? trailing;
+  final String? description;
+  final bool animate;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    final card = CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.section,
+        AppSpacing.group,
+        AppSpacing.section,
+        AppSpacing.group,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          _SectionHeader(icon: icon, title: title, trailing: trailing),
+          if (description != null)
+            Text(
+              description!,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+            ),
+          ...children,
+        ],
+      ),
+    );
+
+    if (!animate) return card;
+    return AppearItem(
+      key: ValueKey('version-setting-card-$order-$title'),
+      delayMs:
+          _VersionSettingState._enterBaseDelayMs +
+          order * _VersionSettingState._cardStepDelayMs,
+      duration: _VersionSettingState._cardEnterDuration,
+      offset: _VersionSettingState._cardEnterOffset,
+      curve: Curves.easeOutCubic,
+      child: card,
+    );
+  }
+}
+
+/// 分组卡标题行：16 图标（强调色）+ titleMedium + 右侧 bodySmall
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.icon,
+    required this.title,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Row(
+      spacing: AppSpacing.related,
+      children: [
+        Icon(icon, size: AppIconSize.inline, color: colors.accentText),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.titleMedium?.copyWith(color: colors.itemPrimary),
+          ),
+        ),
+        if (trailing != null)
+          Text(
+            trailing!,
+            maxLines: 1,
+            style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+          ),
+      ],
+    );
+  }
+}
+
+/// 资源打包（改造前的独立分项，`kDebugMode` 才有）
+///
+/// 功能还没做：按项目「废弃代码只报告不删除」的规矩原样保留，入口收在身份卡
+/// 「更多」菜单里；它仍是完整一页，所以由 `_openPackageTool` 放进弹层展示
 class _Package extends StatefulWidget {
+  const _Package();
+
   @override
   State<StatefulWidget> createState() => _PackageState();
 }
