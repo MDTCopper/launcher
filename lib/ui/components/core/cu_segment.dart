@@ -4,15 +4,19 @@ import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_stable_text.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// 内核分段：单选语义的分段切换
 ///
 /// 外观沿用设计层的「小立体」口径：凹槽底 + 一圈控件描边，选中格是一道上亮下暗的
-/// 轻渐变；交互反馈与 [CuPressable] 一致：悬停 120ms、按下 90ms 的两层叠加色，
-/// 只变色不缩放；点按有水波且被分段圆角裁住
+/// 轻渐变 + 1px 细边 + 轻投影，与凹槽底的亮度差在两种主题下都看得出在动
 ///
-/// 选中格不是瞬切：位置与宽度从旧格补间到新格（200ms / easeOutCubic），
+/// 交互反馈与 [CuPressable] 一致：悬停 120ms、按下 90ms 的两层叠加色，只变色不缩放
+/// 点按的水波被分段圆角裁住；叠层按每一格当下实际坐着的面算，选中格坐在高亮块上、
+/// 方向离开它下面的凹槽底，未选中格显示的就是凹槽底、方向与透明底的 [CuPressable] 一致
+///
+/// 选中格不是瞬切：位置从旧格补间到新格（280ms / easeOutCubic），
 /// 文字颜色与字重挂在同一条补间上，不会先变色后移动
 class CuSegment extends StatefulWidget {
   const CuSegment({
@@ -40,15 +44,27 @@ class CuSegment extends StatefulWidget {
   State<CuSegment> createState() => _CuSegmentState();
 }
 
+/// 高亮块的渐变两端（tone，上亮下暗 = 抬起）
+///
+/// 暗色刻意取到 36 这一档：一是与凹槽底（20）的亮度差过得了「一眼看得出」的线，
+/// 二是让凹槽底的悬停格（白色 10% 叠在它上面）仍明显低于选中格，不会被当成第二种选中
+(double, double) _highlightTones(TemplateSkin skin) =>
+    skin.dark ? (36, 32) : (98, 96);
+
 class _CuSegmentState extends State<CuSegment>
     with SingleTickerProviderStateMixin {
   /// 高亮块移动与文字状态变化共用这一条曲线
-  static const Duration _slideDuration = Duration(milliseconds: 200);
+  static const Duration _slideDuration = Duration(milliseconds: 280);
   static const Curve _slideCurve = Curves.easeOutCubic;
 
   late final AnimationController _slide = AnimationController(
     vsync: this,
     duration: _slideDuration,
+  );
+
+  late final CurvedAnimation _slideCurveValue = CurvedAnimation(
+    parent: _slide,
+    curve: _slideCurve,
   );
 
   /// 高亮块当前所在的下标（小数 = 正在两格之间）
@@ -72,6 +88,7 @@ class _CuSegmentState extends State<CuSegment>
 
   @override
   void dispose() {
+    _slideCurveValue.dispose();
     _slide.dispose();
     super.dispose();
   }
@@ -81,7 +98,7 @@ class _CuSegmentState extends State<CuSegment>
     _position = Tween<double>(
       begin: _position.value,
       end: index.toDouble(),
-    ).animate(CurvedAnimation(parent: _slide, curve: _slideCurve));
+    ).animate(_slideCurveValue);
     _slide.forward(from: 0);
   }
 
@@ -90,6 +107,11 @@ class _CuSegmentState extends State<CuSegment>
     final skin = cuSkinOf(context);
     final colors = AppColors.of(context);
     final options = widget.options;
+    final (highlightTop, highlightBottom) = _highlightTones(skin);
+    // 高亮块中点的面：单格要按「坐在高亮块上」算悬停 / 按下叠层
+    final highlightFace = skin.neutralTone(
+      (highlightTop + highlightBottom) / 2,
+    );
 
     return Container(
       padding: const EdgeInsets.all(TemplateSpace.xs),
@@ -116,7 +138,12 @@ class _CuSegmentState extends State<CuSegment>
                 );
                 return Stack(
                   children: [
-                    _buildHighlight(skin, slotWidth),
+                    _buildHighlight(
+                      skin,
+                      slotWidth,
+                      highlightTop,
+                      highlightBottom,
+                    ),
                     Row(
                       spacing: TemplateSpace.xs,
                       children: [
@@ -131,6 +158,7 @@ class _CuSegmentState extends State<CuSegment>
                                   : widget.icons![i],
                               index: i,
                               slide: _position,
+                              highlightFace: highlightFace,
                               enabled: widget.enabled,
                               onTap: () => widget.onChanged(i),
                             ),
@@ -145,7 +173,12 @@ class _CuSegmentState extends State<CuSegment>
   }
 
   /// 高亮块：[Positioned] 在内容之下，位置与宽度都从同一条补间里取
-  Widget _buildHighlight(TemplateSkin skin, double slotWidth) {
+  Widget _buildHighlight(
+    TemplateSkin skin,
+    double slotWidth,
+    double topTone,
+    double bottomTone,
+  ) {
     return AnimatedBuilder(
       animation: _position,
       builder: (context, child) {
@@ -166,10 +199,21 @@ class _CuSegmentState extends State<CuSegment>
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              skin.neutralTone(skin.dark ? 29 : 98),
-              skin.neutralTone(skin.dark ? 25 : 96),
+              skin.neutralTone(topTone),
+              skin.neutralTone(bottomTone),
             ],
           ),
+          border: Border.all(
+            color: skin.border,
+            width: AppBorderWidth.hairline,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: skin.shadow,
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
         ),
       ),
     );
@@ -184,6 +228,7 @@ class _SegmentSlot extends StatefulWidget {
     required this.label,
     required this.index,
     required this.slide,
+    required this.highlightFace,
     required this.enabled,
     required this.onTap,
     this.icon,
@@ -197,6 +242,9 @@ class _SegmentSlot extends StatefulWidget {
 
   /// 父级的高亮补间：当前所在下标（小数）
   final Animation<double> slide;
+
+  /// 高亮块的面色，单格选中时叠层按它算
+  final Color highlightFace;
   final bool enabled;
   final VoidCallback onTap;
 
@@ -267,6 +315,14 @@ class _SegmentSlotState extends State<_SegmentSlot>
     final enabled = widget.enabled;
     final radius = BorderRadius.circular(TemplateRadius.control);
 
+    // 两个端点的叠层各算一次，单格内按选中进度连续插值
+    // 未选中格显示的就是凹槽底，方向与透明底的 CuPressable 列表行一致
+    final troughHover = skin.hoverOn(Colors.transparent);
+    final troughPressed = skin.pressedOn(Colors.transparent);
+    // 选中格坐在高亮块上，方向取离开它下面的凹槽底
+    final blockHover = skin.hoverOn(widget.highlightFace, on: skin.sunken);
+    final blockPressed = skin.pressedOn(widget.highlightFace, on: skin.sunken);
+
     return MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: enabled ? (_) => _setHovered(true) : null,
@@ -289,16 +345,20 @@ class _SegmentSlotState extends State<_SegmentSlot>
               animation: Listenable.merge([_hover, _press, widget.slide]),
               builder: (context, _) {
                 final amount = _selectedAmount();
-                // 叠层按「这一格当下坐着的面」算：选中格坐在近白高亮上，未选中格坐在凹槽底上
-                final selectedBase = skin.neutralTone(skin.dark ? 27 : 97);
-                final restingBase = amount >= 0.5 ? selectedBase : skin.sunken;
+                // 半格过渡时高亮块只盖住一半，叠层色也按这个比例在这两个端点之间走
+                final hoverColor = Color.lerp(troughHover, blockHover, amount)!;
+                final pressColor = Color.lerp(
+                  troughPressed,
+                  blockPressed,
+                  amount,
+                )!;
                 return Stack(
                   fit: StackFit.passthrough,
                   children: [
                     if (enabled)
                       Positioned.fill(
                         child: _buildOverlay(
-                          skin.hoverOn(restingBase, on: skin.sunken),
+                          hoverColor,
                           _hover.value,
                           radius,
                         ),
@@ -306,7 +366,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
                     if (enabled)
                       Positioned.fill(
                         child: _buildOverlay(
-                          skin.pressedOn(restingBase, on: skin.sunken),
+                          pressColor,
                           _press.value,
                           radius,
                         ),

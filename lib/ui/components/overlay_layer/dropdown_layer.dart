@@ -242,6 +242,12 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   int _activeIndex = -1;
   bool _focusScheduled = false;
 
+  /// 最近一次移动指向是否来自键盘
+  ///
+  /// 鼠标悬停由 CuPressable 自己的补间画，这里不再预烘焙一层底；
+  /// 键盘没有指针可依，才由它铺一层与悬停同档的淡底
+  bool _keyboardNavigating = false;
+
   T? selectValue;
   Set<T> selectValues = {};
 
@@ -314,6 +320,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   void _openMenu() {
     expanded = true;
     _activeIndex = _initialActiveIndex();
+    _keyboardNavigating = false;
     arrowController.forward();
     _hoverChange();
     setState(() {});
@@ -367,6 +374,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
 
   /// 上下键在条目间循环移动
   void _moveActive(int delta) {
+    _keyboardNavigating = true;
     final count = widget.options.length;
     if (count == 0) return;
     final next = _activeIndex < 0
@@ -526,27 +534,38 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     }
 
     final selected = option.value == selectValue;
-    final active = index == _activeIndex;
     final radius = BorderRadius.circular(TemplateRadius.control);
-    // 键盘指向与鼠标悬停统一成同一层淡底；选中项用强调色淡底 + 强调色字
-    final restingColor = active && !selected
-        ? Color.alphaBlend(skin.hoverOn(skin.surface), skin.surface)
-        : skin.surface;
+    // 选中条目的面 = 强调色淡底叠在面板面上，状态叠层按这个实际合成面算
+    final selectedFace = Color.alphaBlend(skin.selected, skin.surface);
+    // 键盘指向才预铺一层淡底，且只铺一次；鼠标悬停交给 CuPressable 自己补间，
+    // 两层叠在一起在暗色会发灰、亮色会发脏，也会让悬停看着像第二种选中
+    final keyboardTint =
+        index == _activeIndex && _keyboardNavigating && !selected
+        ? Color.alphaBlend(skin.hoverOn(Colors.transparent), skin.surface)
+        : null;
     final foreground = selected ? skin.accentText : skin.textPrimary;
 
     return MouseRegion(
-      onEnter: (_) => _setActive(index),
+      onEnter: (_) {
+        _keyboardNavigating = false;
+        _setActive(index);
+      },
       child: CuPressable(
         onTap: () {
           option.onTap?.call();
           _select(option.value);
         },
         borderRadius: radius,
-        backgroundColor: restingColor,
+        // 未选中条目坐在面板面上，不铺自己的底色
+        backgroundColor: keyboardTint ?? Colors.transparent,
         selected: selected,
         selectedColor: skin.selected,
-        hoverColor: skin.hoverOn(restingColor, on: skin.surface),
-        pressedColor: skin.pressedOn(restingColor, on: skin.surface),
+        hoverColor: selected
+            ? skin.hoverOn(selectedFace, on: skin.surface)
+            : skin.hoverOn(Colors.transparent),
+        pressedColor: selected
+            ? skin.pressedOn(selectedFace, on: skin.surface)
+            : skin.pressedOn(Colors.transparent),
         rippleColor: colors.splash,
         padding: const EdgeInsets.symmetric(
           horizontal: TemplateSpace.sm + TemplateSpace.xxs,
