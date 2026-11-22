@@ -1,5 +1,6 @@
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// 下拉选项
@@ -11,10 +12,11 @@ class CuSelectOption<T> {
   final IconData? icon;
 }
 
-/// 内核下拉选择：复用项目既有的 [DropdownLayer]（展开面板、选中态、外点关闭都在它那）
+/// 内核下拉选择：复用项目既有的 [DropdownLayer]（展开面板、选中态、外点关闭、
+/// 上下键 + Enter 都在它那），这里只把 [CuSelectOption] 映射成 [DropdownOption]
 ///
-/// 只做三件事：把 [CuSelectOption] 映射成 [DropdownOption]、套 `AppColors` 配色、
-/// 补禁用态。**不用官方 MenuAnchor**。
+/// 头部与输入框、按钮同一档：高度 [kCuControlHeight]、圆角 `TemplateRadius.control`、
+/// 1px 控件描边，展开时换 2px 强调色描边 + 强调色软底；不用官方 MenuAnchor
 class CuSelect<T> extends StatelessWidget {
   const CuSelect({
     super.key,
@@ -41,7 +43,7 @@ class CuSelect<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
+    final skin = cuSkinOf(context);
 
     Widget select = DropdownLayer<T>(
       initialValue: value,
@@ -53,14 +55,16 @@ class CuSelect<T> extends StatelessWidget {
             label: option.label,
             leading: option.icon == null
                 ? null
-                : Icon(option.icon, size: 16, color: colors.itemSecondary),
+                : Icon(
+                    option.icon,
+                    size: AppIconSize.inline,
+                    color: skin.textSecondary,
+                  ),
           ),
       ],
       onSelect: onChanged,
       width: width ?? (expanded ? double.infinity : 240),
       menuHeight: (options.length * 40.0).clamp(80.0, 280.0),
-      color: colors.cardBackground,
-      hoverColor: colors.highBackgroundOnCard,
     );
 
     if (!enabled) {
