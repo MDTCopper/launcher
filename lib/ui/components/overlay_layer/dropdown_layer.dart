@@ -528,20 +528,26 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
           horizontal: TemplateSpace.md,
           vertical: TemplateSpace.sm - 1,
         ),
-        backgroundColor: skin.surface,
+        // 底色留透明：选中态本来就是叠在面板面上的强调色层，交给 CuPressable 的
+        // 透明底口径算悬停 / 按下，才和单选条目、面板面上的列表行同一套
+        backgroundColor: Colors.transparent,
         onTap: () => _toggleMultiSelect(option.value),
       );
     }
 
     final selected = option.value == selectValue;
     final radius = BorderRadius.circular(TemplateRadius.control);
+    // 条目自己不铺底（透明底 CuPressable）：悬停 / 按下按 Transparent 口径走，
+    // 与同一面板面上的 CuPressable 列表行完全同值
+    final itemHover = skin.hoverOn(Colors.transparent);
+    final itemPressed = skin.pressedOn(Colors.transparent);
     // 选中条目的面 = 强调色淡底叠在面板面上，状态叠层按这个实际合成面算
     final selectedFace = Color.alphaBlend(skin.selected, skin.surface);
     // 键盘指向才预铺一层淡底，且只铺一次；鼠标悬停交给 CuPressable 自己补间，
     // 两层叠在一起在暗色会发灰、亮色会发脏，也会让悬停看着像第二种选中
     final keyboardTint =
         index == _activeIndex && _keyboardNavigating && !selected
-        ? Color.alphaBlend(skin.hoverOn(Colors.transparent), skin.surface)
+        ? Color.alphaBlend(itemHover, skin.surface)
         : null;
     final foreground = selected ? skin.accentText : skin.textPrimary;
 
@@ -562,10 +568,10 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
         selectedColor: skin.selected,
         hoverColor: selected
             ? skin.hoverOn(selectedFace, on: skin.surface)
-            : skin.hoverOn(Colors.transparent),
+            : itemHover,
         pressedColor: selected
             ? skin.pressedOn(selectedFace, on: skin.surface)
-            : skin.pressedOn(Colors.transparent),
+            : itemPressed,
         rippleColor: colors.splash,
         padding: const EdgeInsets.symmetric(
           horizontal: TemplateSpace.sm + TemplateSpace.xxs,

@@ -13,10 +13,10 @@ import 'package:flutter/material.dart';
 /// 轻渐变 + 1px 细边 + 轻投影，与凹槽底的亮度差在两种主题下都看得出在动
 ///
 /// 交互反馈与 [CuPressable] 一致：悬停 120ms、按下 90ms 的两层叠加色，只变色不缩放
-/// 点按的水波被分段圆角裁住；叠层按每一格当下实际坐着的面算，选中格坐在高亮块上、
-/// 方向离开它下面的凹槽底，未选中格显示的就是凹槽底、方向与透明底的 [CuPressable] 一致
+/// 点按的水波被分段圆角裁住；叠层按每一格当下实际坐着的面取方向：未选中格坐凹槽底、
+/// 选中格坐高亮面，与同底色的 [CuPressable] 列表行同值
 ///
-/// 选中格不是瞬切：位置从旧格补间到新格（280ms / easeOutCubic），
+/// 选中格不是瞬切：位置从旧格补间到新格（300ms / easeInOutCubic），
 /// 文字颜色与字重挂在同一条补间上，不会先变色后移动
 class CuSegment extends StatefulWidget {
   const CuSegment({
@@ -46,16 +46,21 @@ class CuSegment extends StatefulWidget {
 
 /// 高亮块的渐变两端（tone，上亮下暗 = 抬起）
 ///
-/// 暗色刻意取到 36 这一档：一是与凹槽底（20）的亮度差过得了「一眼看得出」的线，
-/// 二是让凹槽底的悬停格（白色 10% 叠在它上面）仍明显低于选中格，不会被当成第二种选中
+/// 暗色取 44 / 38：凹槽底是 tone 20、其上的悬停格约到 L* 30，高亮块要到 L* 40 一带
+/// 才明显高出悬停格，不会被读成第二种选中；亮色取 98 / 96，是中性色阶的上限
+/// （tone > 98 会触发 material_color_utilities 的色度 bug，见 `seed_tones.dart`），
+/// 与凹槽底（90）的差靠 1px 细边 + 投影补足
 (double, double) _highlightTones(TemplateSkin skin) =>
-    skin.dark ? (36, 32) : (98, 96);
+    skin.dark ? (44, 38) : (98, 96);
 
 class _CuSegmentState extends State<CuSegment>
     with SingleTickerProviderStateMixin {
   /// 高亮块移动与文字状态变化共用这一条曲线
-  static const Duration _slideDuration = Duration(milliseconds: 280);
-  static const Curve _slideCurve = Curves.easeOutCubic;
+  ///
+  /// 300ms / easeInOutCubic：两端都有位移、中段最快，滑动过程才读得出来；
+  /// 前端集中的曲线会在前几帧就走掉大半距离，看着像直接跳到新格
+  static const Duration _slideDuration = Duration(milliseconds: 300);
+  static const Curve _slideCurve = Curves.easeInOutCubic;
 
   late final AnimationController _slide = AnimationController(
     vsync: this,
@@ -316,9 +321,10 @@ class _SegmentSlotState extends State<_SegmentSlot>
     final radius = BorderRadius.circular(TemplateRadius.control);
 
     // 两个端点的叠层各算一次，单格内按选中进度连续插值
-    // 未选中格显示的就是凹槽底，方向与透明底的 CuPressable 列表行一致
-    final troughHover = skin.hoverOn(Colors.transparent);
-    final troughPressed = skin.pressedOn(Colors.transparent);
+    // 未选中格自己不铺底，显示的就是凹槽底；凹槽底坐在卡面上，方向按「离开卡面」取
+    // （暗色卡面在它下面 ⇒ 提亮；亮色卡面在它上面 ⇒ 压暗），与同底色的 CuPressable 行同值
+    final troughHover = skin.hoverOn(skin.sunken);
+    final troughPressed = skin.pressedOn(skin.sunken);
     // 选中格坐在高亮块上，方向取离开它下面的凹槽底
     final blockHover = skin.hoverOn(widget.highlightFace, on: skin.sunken);
     final blockPressed = skin.pressedOn(widget.highlightFace, on: skin.sunken);
