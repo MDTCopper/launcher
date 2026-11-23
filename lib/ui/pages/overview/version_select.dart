@@ -17,13 +17,13 @@ import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_tab_bar.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
-import 'package:copper_launcher/ui/components/scroll/desktop_scroll_view.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
@@ -32,6 +32,7 @@ import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -137,6 +138,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   static const Duration _itemEnterDuration = Duration(milliseconds: 260);
   static const int _itemEnterBaseDelayMs = 24;
   static const int _itemEnterStepDelayMs = 42;
+
+  /// 页头 / 工具条 / 导航区这类整块组件的入场时长（与错峰基准同一档）
+  static const Duration _sectionEnterDuration = Duration(milliseconds: 300);
+  static const Offset _sectionEnterOffset = Offset(0, 0.06);
   static const Duration _minimumReadDuration = Duration(milliseconds: 160);
   static const Duration _cacheTtl = Duration(seconds: 60);
   static const double _cardHeight = 128;
@@ -172,6 +177,16 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   /// 内容切换代号：仅在目录切换、筛选变化或读取完成时自增，窗口换布局不变（硬切不重播）
   int _contentEpoch = 0;
 
+  /// 进入空态的代数：只在「非空 → 空」那一刻自增。
+  /// 输入过滤连续为空时不自增，空态入场不会逐字符重播
+  int _emptyGeneration = 0;
+  bool _wasEmpty = false;
+
+  /// 首轮页面入场是否已经走完：走完之后新出现的整块组件（如宽屏侧栏）
+  /// 在档位切换时直接硬切，不再补播入场
+  bool _firstEnterDone = false;
+  Timer? _firstEnterTimer;
+
   @override
   void initState() {
     super.initState();
@@ -182,6 +197,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       _index = _versionFolds.length - 1;
     }
     _searchController.addListener(_onSearchChanged);
+    // 首轮入场总时长：末位延迟（24 + 5×42）+ 300 ≈ 534ms，留余量后置位
+    _firstEnterTimer = Timer(const Duration(milliseconds: 620), () {
+      _firstEnterTimer = null;
+      _firstEnterDone = true;
+    });
     _loadFold(_index, initial: true);
   }
 
@@ -195,6 +215,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   void dispose() {
     _readTimer?.cancel();
     _readTimer = null;
+    _firstEnterTimer?.cancel();
+    _firstEnterTimer = null;
     _searchController
       ..removeListener(_onSearchChanged)
       ..dispose();
@@ -231,10 +253,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   void _onSearchChanged() {
     final next = _searchController.text.trim();
     if (next == _searchQuery) return;
-    setState(() {
-      _searchQuery = next;
-      _contentEpoch++;
-    });
+    // 搜索是逐字符即时过滤：只更新结果、不换内容代号 —— 每次输入都重播错峰入场
+    // 会让搜索框和列表不停闪；结果区按「结构变化」（目录 / 分类 / 排序 / 视图）
+    // 才走整段过渡
+    setState(() => _searchQuery = next);
   }
 
   /// 直接切到目标目录：命中有效缓存秒出；否则立刻显示骨架并后台读取
@@ -859,11 +881,46 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     return MainPageLayout(
       usePageSwitcher: false,
       railSide: MainRailSide.left,
-      narrowTopBar: _buildDirectoryTopBar(compact: true),
-      standardTopBar: _buildDirectoryTopBar(compact: false),
-      wideNavigationRail: _buildWideDirectoryRail(),
-      rightEdgeOverlay: CuDesktopScrollbar(controller: _scrollController),
-      pageBuilder: (context, tier) => _buildMainScrollPane(tier),
+      narrowTopBar: _buildDirectoryTopBar(compact: true, entranceId: 'topbar'),
+      standardTopBar: _buildDirectoryTopBar(
+        compact: false,
+        entranceId: 'topbar',
+      ),
+      // 宽屏侧栏由页面自己铺在正文里：MainPageLayout 的侧栏槽位会在侧栏右侧补一条
+      // 1px 全高分割线，用户口径是「侧栏右侧不要分割线」，所以不走槽位
+      pageBuilder: (context, tier) => _buildPageBody(tier),
+    );
+  }
+
+  /// 页面正文：宽屏把目录侧栏和主滚动区拼成一行（侧栏右侧不再有分隔线），
+  /// 窄屏 / 标准档只有主滚动区
+  Widget _buildPageBody(MainLayoutTier tier) {
+    final mainPane = _buildMainScrollPane(tier);
+    if (tier != MainLayoutTier.wide) return mainPane;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildWideDirectoryRail(),
+        Expanded(child: mainPane),
+      ],
+    );
+  }
+
+  /// 页内整块组件的错峰入场：淡入 + 轻微上移，延迟沿 24 / 42 的基准递增。
+  ///
+  /// [onceKey] 记在路由的 PageStorage 里：窄 / 标准 / 宽档位切换重建子树时
+  /// 直接硬切显示（op 恒 1），不会重播入场；首轮入场走完之后才第一次出现的
+  /// 组件（如宽屏侧栏）也直接硬切，不把窗口换档当成一次入场
+  Widget _sectionEnter(String id, int order, Widget child) {
+    return AppearItem(
+      key: ValueKey('version-select-enter-$id'),
+      onceKey: 'version-select-enter-$id',
+      animate: !_firstEnterDone,
+      duration: _sectionEnterDuration,
+      delayMs: _itemEnterBaseDelayMs + order * _itemEnterStepDelayMs,
+      offset: _sectionEnterOffset,
+      curve: Curves.easeOutCubic,
+      child: child,
     );
   }
 
@@ -887,18 +944,71 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }
 
   /// 宽屏目录侧栏：整套侧栏包在一张卡里，内外衬与圆角取页面同一套令牌
+  ///
+  /// 用户口径「侧栏右侧不要分割线」：卡片只保留左 / 上 / 下三边描边，右侧留空，
+  /// 靠卡面与页面底色差自然收边（圆角 / 投影 / 卡面语言照旧，不整块裸奔）；
+  /// 因为不走 MainPageLayout 的侧栏槽位，也不会再有那条 1px 全高分割线。
+  /// 「刷新 / ⋯ 更多」两个按钮从身份卡移到这里，固定在侧栏底部
   Widget _buildWideDirectoryRail() {
-    return Padding(
+    final colors = AppColors.of(context);
+    final fold = _versionFolds.isEmpty ? null : _versionFolds[_index];
+    final rail = Padding(
       padding: const EdgeInsets.all(AppSpacing.related),
       child: Container(
-        decoration: _cardSurfaceDecoration(shadow: true),
+        decoration: BoxDecoration(
+          color: colors.cardBackground,
+          borderRadius: AppRadius.panelShape,
+          border: Border(
+            left: BorderSide(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+            top: BorderSide(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+            bottom: BorderSide(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow,
+              blurRadius: 12,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
         clipBehavior: Clip.antiAlias,
         child: PageNavigationRail(
           collapse: false,
           width: _wideRailWidth - AppSpacing.related * 2,
           items: _buildDirectoryTiles(),
-          itemsAtBottom: _buildDirectoryBottomTiles(),
+          itemsAtBottom: [
+            ..._buildDirectoryBottomTiles(),
+            if (fold != null) _buildRailActions(fold),
+          ],
         ),
+      ),
+    );
+    return _sectionEnter('rail', 0, rail);
+  }
+
+  /// 宽屏侧栏底部的目录操作行：刷新 + 更多。
+  ///
+  /// 热区按 40（[AppControlHeight.standard]）给足；水平内衬取 0，让按钮热区左缘
+  /// 和 rail 条目（NavigationTile 的 CuPressable 内衬 8）对齐，不另外缩进
+  Widget _buildRailActions(VersionFold fold) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.tight),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.tight,
+        children: [
+          _buildRefreshButton(),
+          _buildFoldMenu(fold),
+        ],
       ),
     );
   }
@@ -946,18 +1056,23 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }
 
   /// 顶部目录切换条：窄屏与标准屏共用，目录名直接铺成一排，一次点击即可切换
-  Widget _buildDirectoryTopBar({required bool compact}) {
+  ///
+  /// 标准 / 窄屏没有页内侧栏，身份卡上的「刷新 / ⋯ 更多」移到这里、固定在胶囊行右侧
+  Widget _buildDirectoryTopBar({
+    required bool compact,
+    required String entranceId,
+  }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final fold = _versionFolds[_index];
     final horizontalPadding = compact ? AppSpacing.group : AppSpacing.section;
 
-    return Container(
+    final bar = Container(
       padding: EdgeInsets.fromLTRB(
         horizontalPadding,
-        compact ? AppSpacing.related : AppSpacing.tight,
+        AppSpacing.tight,
         horizontalPadding,
-        compact ? AppSpacing.related : AppSpacing.tight,
+        AppSpacing.tight,
       ),
       decoration: BoxDecoration(
         border: Border(
@@ -990,11 +1105,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
                 spacing: AppSpacing.tight,
                 children: [
                   for (var i = 0; i < _versionFolds.length; i++)
-                    CuChip(
+                    _AnimatedDirectoryChip(
                       label: _versionFolds[i].tag,
-                      icon: i == _index
-                          ? Icons.folder_rounded
-                          : Icons.folder_outlined,
                       selected: i == _index,
                       onTap: () => _switchFold(i),
                     ),
@@ -1007,13 +1119,18 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
               ),
             ),
           ),
+          _buildRefreshButton(),
           _buildFoldMenu(fold),
         ],
       ),
     );
+    return _sectionEnter(entranceId, 0, bar);
   }
 
-  /// 主滚动区：内部关闭自带滚动条，由外层 [CuDesktopScrollbar] 贴在整页最右缘绘制
+  /// 主滚动区：滚动条由 [CuListView] 内建绘制。
+  ///
+  /// 传入 [estimatedMaxScrollExtent]（估计式）：thumb 长度按页面已知的固定高度
+  /// 预算算，不等惰性列表精确量完，列表刚打开时缩略长度不会先长后短地跳
   Widget _buildMainScrollPane(MainLayoutTier tier) {
     final isPortrait = tier == MainLayoutTier.narrow;
     final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
@@ -1024,10 +1141,18 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           200.0,
           double.infinity,
         );
+        final estimatedMax = _estimateMaxScrollExtent(
+          tier: tier,
+          contentWidth: contentWidth,
+          viewportHeight: constraints.maxHeight,
+        );
 
         return CuListView(
+          // 档位切换会重建 / 重挂滚动区，用 PageStorage 找回原滚动位置
+          key: const PageStorageKey<String>('version-select-main-scroll'),
           controller: _scrollController,
-          showScrollbar: false,
+          showScrollbar: true,
+          estimatedMaxScrollExtent: estimatedMax,
           padding: EdgeInsets.fromLTRB(
             pagePadding,
             pagePadding,
@@ -1047,23 +1172,111 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 当前目录介绍卡：沿用上一版磨砂身份卡样式，切目录时带轻滑动过渡
+  /// 卡片 / 骨架网格的列数：窄屏 1 列，横屏按可用宽 2 / 3 列
+  int _gridColumns({required bool isPortrait, required double availableWidth}) {
+    if (isPortrait) return 1;
+    if (availableWidth >= 780) return 3;
+    if (availableWidth >= 480) return 2;
+    return 1;
+  }
+
+  /// 网格内容高：每行一张 128 高卡片 + 行距（估算用，实际由布局决定）
+  double _estimatedGridHeight(int count, {required int columns}) {
+    if (count <= 0) return 0;
+    final rows = (count / columns).ceil();
+    return rows * _cardHeight + (rows - 1) * AppSpacing.related;
+  }
+
+  /// 列表模式单行高（含行内上下内衬的估值，估算用）
+  static const double _listRowHeight = 56;
+
+  /// 估计整页内容总高 → 估计最大滚动偏移，仅用于滚动条 thumb 长度
+  ///
+  /// 这里全部用页面已知的固定高度预算（卡高 / 行高 / 行数 / 工具条高），
+  /// 不读真实布局，所以首帧就能给出稳定值；和真实 maxScrollExtent 的差
+  /// 由探针记录，误差只影响 thumb 长度、不影响滚动能力
+  double _estimateMaxScrollExtent({
+    required MainLayoutTier tier,
+    required double contentWidth,
+    required double viewportHeight,
+  }) {
+    final isPortrait = tier == MainLayoutTier.narrow;
+    final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
+    final columns = _gridColumns(
+      isPortrait: isPortrait,
+      availableWidth: contentWidth,
+    );
+
+    // 目录身份卡：窄屏身份列 3 行、横屏 2 行 + 右侧计数列
+    final cardHeight = isPortrait ? 124.0 : 96.0;
+    // 分类页签 + 搜索 / 排序 / 视图：窄屏两行、横屏一行
+    final toolbarHeight = isPortrait ? 150.0 : 98.0;
+
+    final double stageHeight;
+    final entries = _read == null ? null : _visibleEntries();
+    if (entries == null) {
+      final count = _versionFolds.isEmpty
+          ? 3
+          : _versionFolds[_index].versions.length.clamp(1, 6);
+      stageHeight = _viewMode == VersionViewMode.list
+          ? count * _listRowHeight
+          : _estimatedGridHeight(count, columns: columns);
+    } else if (entries.isEmpty) {
+      stageHeight = isPortrait ? 196 : 210;
+    } else if (_viewMode == VersionViewMode.list) {
+      stageHeight = entries.length * _listRowHeight;
+    } else {
+      stageHeight = _estimatedGridHeight(entries.length, columns: columns);
+    }
+
+    final contentHeight =
+        pagePadding + // 顶部页内衬
+        cardHeight +
+        AppSpacing.group + // 卡到工具条
+        toolbarHeight +
+        AppSpacing.group + // 工具条到内容
+        stageHeight +
+        AppSpacing.section; // 内容到页底
+    // 竖屏底部浮岛占位（ShellBottomNavSpacer 展开态）
+    final bottomReserve = isPortrait ? 96.0 : 0.0;
+    return (contentHeight + bottomReserve - viewportHeight).clamp(
+      0.0,
+      double.infinity,
+    );
+  }
+
+  /// 当前目录介绍卡：沿用上一版磨砂身份卡样式，切目录时带轻滑动过渡。
+  ///
+  /// 「刷新 / ⋯ 更多」已移到导航区（宽屏侧栏底部 / 标准与窄屏顶栏右侧），
+  /// 卡面只留身份信息与计数，不再重复入口
   Widget _buildDirectoryCard(MainLayoutTier tier) {
     final fold = _versionFolds[_index];
     final isPortrait = tier == MainLayoutTier.narrow;
     final liked = fold.versions.where((version) => version.like).length;
 
-    return CuFrostedPanel(
+    final card = CuFrostedPanel(
+      key: const ValueKey('version-select-directory-card'),
       style: CuFrostedStyle.subtle,
       borderRadius: AppRadius.panelShape,
       padding: const EdgeInsets.all(AppSpacing.group),
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
-        reverseDuration: const Duration(milliseconds: 120),
-        switchInCurve: Curves.easeOut,
+        duration: const Duration(milliseconds: 300),
+        reverseDuration: const Duration(milliseconds: 160),
+        switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, animation) =>
-            FadeTransition(opacity: animation, child: child),
+        transitionBuilder: (child, animation) {
+          // 目录切换：新卡内容轻微上移淡入，旧内容反向淡出，不做整卡重播
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.06),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
         layoutBuilder: (currentChild, previousChildren) => Stack(
           alignment: Alignment.centerLeft,
           children: [...previousChildren, ?currentChild],
@@ -1075,12 +1288,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
             _buildFoldIcon(),
             Expanded(child: _buildFoldIdentity(fold, isPortrait, liked)),
             if (!isPortrait) _buildFoldCounts(fold, liked),
-            if (!isPortrait) _buildRefreshButton(),
-            _buildFoldMenu(fold),
           ],
         ),
       ),
     );
+    return _sectionEnter('header', 1, card);
   }
 
   Widget _buildFoldIcon() {
@@ -1176,17 +1388,19 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 与 [CuMenuButton] 同尺寸、同圆角、同按压风格的刷新按钮
+  /// 刷新按钮：视觉 24，热区按 [AppControlHeight.standard]（40）给足；
+  /// 与 `⋯` 更多并排放在导航区，顶栏 / 宽屏侧栏共用
   Widget _buildRefreshButton() {
     final colors = AppColors.of(context);
     return HintLayer(
       hint: '刷新目录',
       child: CuPressable(
+        key: const ValueKey('version-select-refresh'),
         onTap: () => _updateView(forceRefresh: true),
         borderRadius: AppRadius.controlShape,
         child: SizedBox(
-          width: AppControlHeight.iconButton,
-          height: AppControlHeight.iconButton,
+          width: AppControlHeight.standard,
+          height: AppControlHeight.standard,
           child: Icon(
             Icons.refresh_rounded,
             size: AppIconSize.inline,
@@ -1197,15 +1411,14 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
+  /// `⋯` 目录操作菜单（刷新已独立成按钮，这里不再重复该入口）；
+  /// 热区同样按 40 给足，与刷新按钮并排
   Widget _buildFoldMenu(VersionFold fold) {
     return CuMenuButton(
+      key: const ValueKey('version-select-fold-menu'),
+      size: AppControlHeight.standard,
       hint: '目录操作',
       items: [
-        CuMenuItem(
-          icon: Icons.refresh_rounded,
-          label: '刷新目录',
-          onSelected: () => _updateView(forceRefresh: true),
-        ),
         CuMenuItem(
           icon: Icons.drive_file_rename_outline,
           label: '重命名目录',
@@ -1240,6 +1453,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }
 
   /// 分类页签 + 严格同高的项目原生搜索 / 排序 / 视图切换控制栏
+  ///
+  /// 页签行、搜索、排序、视图按 24 / 42 的错峰基准依次入场（仅首次进入），
+  /// 顺序上先页签、再搜索、最后两个右侧控件，避免整条工具条同时动
   Widget _buildFilterToolbar(
     MainLayoutTier tier, {
     required double availableWidth,
@@ -1250,30 +1466,42 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     final stackControls = isPortrait || availableWidth < 460;
     final names = const ['全部', '原版', 'Copper', '测试'];
 
+    final search = _sectionEnter('search', 3, _buildSearchField());
+    final sort = _sectionEnter(
+      'sort',
+      4,
+      _buildSortSelector(expanded: stackControls),
+    );
+    final view = _sectionEnter('view', 5, _buildViewSwitch());
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.related,
       children: [
-        CuTabBar(
-          tabs: [
-            for (var i = 0; i < names.length; i++)
-              compactTabs ? names[i] : '${names[i]} (${_countCategory(i)})',
-          ],
-          value: _category,
-          onTap: _setCategory,
-          trailing: _buildLikeToggle(compactTabs),
+        _sectionEnter(
+          'tabs',
+          2,
+          CuTabBar(
+            tabs: [
+              for (var i = 0; i < names.length; i++)
+                compactTabs ? names[i] : '${names[i]} (${_countCategory(i)})',
+            ],
+            value: _category,
+            onTap: _setCategory,
+            trailing: _sectionEnter('like', 3, _buildLikeToggle(compactTabs)),
+          ),
         ),
         if (stackControls)
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.related,
             children: [
-              _buildSearchField(),
+              search,
               Row(
                 spacing: AppSpacing.related,
                 children: [
-                  Expanded(child: _buildSortSelector(expanded: true)),
-                  _buildViewSwitch(),
+                  Expanded(child: sort),
+                  view,
                 ],
               ),
             ],
@@ -1282,9 +1510,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           Row(
             spacing: AppSpacing.related,
             children: [
-              Expanded(child: _buildSearchField()),
-              _buildSortSelector(expanded: false),
-              _buildViewSwitch(),
+              Expanded(child: search),
+              sort,
+              view,
             ],
           ),
       ],
@@ -1422,17 +1650,26 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }
 
   /// 版本内容区：目录切换 / 骨架到内容的平滑过渡，换窗口布局时不改 Key（硬切不重播）
+  ///
+  /// 空态用「进入空态代数」做 Key：只在非空 → 空的那一刻换一代，空态入场播一次；
+  /// 输入过滤连续为空时 Key 不变，不会逐字符重播
   Widget _buildVersionStage({
     required MainLayoutTier tier,
     required double availableWidth,
   }) {
     final isLoading = _read == null;
+    final rows = isLoading ? null : _visibleEntries();
+    final isEmpty = rows != null && rows.isEmpty;
+    if (isEmpty && !_wasEmpty) _emptyGeneration++;
+    _wasEmpty = isEmpty;
+
     final stageKey = ValueKey(
-      'version-stage-$_index-$_contentEpoch-${isLoading ? 'loading' : 'ready'}',
+      'version-stage-$_index-$_contentEpoch-'
+      '${isLoading ? 'loading' : isEmpty ? 'empty-$_emptyGeneration' : 'ready'}',
     );
 
     return AnimatedSwitcher(
-      // 入场交给卡片自己的错峰动画，整层不再叠一道淡入；旧内容只做原地淡出
+      // 入场交给卡片 / 空态自己的错峰动画，整层不再叠一道淡入；旧内容只做原地淡出
       duration: const Duration(milliseconds: 1),
       reverseDuration: const Duration(milliseconds: 120),
       switchOutCurve: Curves.easeIn,
@@ -1455,7 +1692,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       },
       child: KeyedSubtree(
         key: stageKey,
-        child: _buildVersionContent(tier: tier, availableWidth: availableWidth),
+        child: _buildVersionContent(
+          tier: tier,
+          availableWidth: availableWidth,
+          rows: rows,
+        ),
       ),
     );
   }
@@ -1463,16 +1704,16 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   Widget _buildVersionContent({
     required MainLayoutTier tier,
     required double availableWidth,
+    required List<(Mindustry, _VersionEntry)>? rows,
   }) {
     final isPortrait = tier == MainLayoutTier.narrow;
-    if (_read == null) {
+    if (rows == null) {
       return _buildSkeleton(
         isPortrait: isPortrait,
         availableWidth: availableWidth,
       );
     }
 
-    final rows = _visibleEntries();
     if (rows.isEmpty) return _buildEmptyState(isPortrait);
 
     if (_viewMode == VersionViewMode.list) {
@@ -1490,13 +1731,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     required bool isPortrait,
     required double availableWidth,
   }) {
-    final columns = isPortrait
-        ? 1
-        : availableWidth >= 780
-        ? 3
-        : availableWidth >= 480
-        ? 2
-        : 1;
+    final columns = _gridColumns(
+      isPortrait: isPortrait,
+      availableWidth: availableWidth,
+    );
 
     final groups = <List<(int, Mindustry, _VersionEntry)>>[];
     for (var i = 0; i < rows.length; i += columns) {
@@ -1811,25 +2049,33 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         ? 3
         : _versionFolds[_index].versions.length.clamp(1, 6);
 
+    final Widget skeleton;
     if (_viewMode == VersionViewMode.list) {
-      return Container(
+      skeleton = Container(
         decoration: _cardSurfaceDecoration(),
         clipBehavior: Clip.antiAlias,
         child: VersionSkeletonList(count: count, showPath: !isPortrait),
       );
+    } else {
+      final columns = _gridColumns(
+        isPortrait: isPortrait,
+        availableWidth: availableWidth,
+      );
+      skeleton = _VersionCardSkeletonGrid(
+        count: count,
+        columns: columns,
+        cardHeight: _cardHeight,
+      );
     }
 
-    final columns = isPortrait
-        ? 1
-        : availableWidth >= 780
-        ? 3
-        : availableWidth >= 480
-        ? 2
-        : 1;
-    return _VersionCardSkeletonGrid(
-      count: count,
-      columns: columns,
-      cardHeight: _cardHeight,
+    // 读取骨架：淡入 + 轻微上移（骨架自身的呼吸脉冲照旧），换目录 / 刷新不硬切
+    return AppearItem(
+      key: ValueKey('version-select-skeleton-$_index-$_contentEpoch'),
+      onceKey: 'version-select-skeleton-$_index-$_contentEpoch',
+      duration: const Duration(milliseconds: 200),
+      offset: const Offset(0, 0.03),
+      curve: Curves.easeOutCubic,
+      child: skeleton,
     );
   }
 
@@ -1846,10 +2092,12 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         ? '点版本卡片右上角的星标即可收进收藏'
         : '导入本地游戏，或添加一个已有游戏目录';
 
-    return Container(
+    final empty = Container(
       decoration: _cardSurfaceDecoration(),
       child: SizedBox(
-        height: isPortrait ? 190 : 210,
+        // 窄屏原 190 在 Microsoft YaHei UI 字重下会比内容矮 2px（骨架行溢出），
+        // 补到 196 留出余量；横屏 210 不变
+        height: isPortrait ? 196 : 210,
         child: CuEmptyState(
           icon: _searchQuery.isNotEmpty
               ? Icons.search_off_rounded
@@ -1884,6 +2132,17 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           ),
         ),
       ),
+    );
+
+    // 空态入场：内容淡出（stage 的 120ms 退场）→ 空态淡入 + 上移，不做硬切。
+    // Key 用「进入空态代数」，输入过滤持续为空时不重播
+    return AppearItem(
+      key: ValueKey('version-select-empty-$_index-$_emptyGeneration'),
+      onceKey: 'version-select-empty-$_index-$_emptyGeneration',
+      duration: const Duration(milliseconds: 300),
+      offset: const Offset(0, 0.10),
+      curve: Curves.easeOutCubic,
+      child: empty,
     );
   }
 }
@@ -2026,6 +2285,103 @@ class _VersionCardSkeletonGridState extends State<_VersionCardSkeletonGrid>
         color: color,
         borderRadius: BorderRadius.circular(radius),
       ),
+    );
+  }
+}
+
+/// 顶栏目录胶囊：在 [CuChip] 的「未选中 / 选中」两态之间做补间
+///
+/// 胶囊住在横向滚动容器里，所以补间**只动颜色与图标交叉淡入淡出**，
+/// 不碰尺寸 / 内衬 / 字宽（两态几何本来就一样），切换时滚动范围不会抖；
+/// 时长与曲线对齐分项高亮的 300ms / easeInOutCubic
+class _AnimatedDirectoryChip extends StatelessWidget {
+  const _AnimatedDirectoryChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  /// 与 `CuSegment` 的选中高亮同一套时长 / 曲线
+  static const Duration _duration = Duration(milliseconds: 300);
+  static const Curve _curve = Curves.easeInOutCubic;
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = cuSkinOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: selected ? 1 : 0),
+      duration: _duration,
+      curve: _curve,
+      builder: (context, t, _) {
+        // 中间帧前景色 = 两端选中色的插值；图标在两种形态之间交叉淡入淡出
+        final foreground = Color.lerp(
+          skin.textSecondary,
+          skin.onAccentTint,
+          t,
+        )!;
+        return CuPressable(
+          key: ValueKey('directory-chip-$label'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TemplateRadius.pill),
+          backgroundColor: Color.lerp(Colors.transparent, skin.accentTint, t),
+          padding: const EdgeInsets.symmetric(
+            horizontal: TemplateSpace.sm,
+            vertical: TemplateSpace.xs,
+          ),
+          child: Container(
+            // 几何照抄 [TemplateChip]：外 8/4 内衬 + 内 8/3 内衬 + 1px 描边
+            padding: const EdgeInsets.symmetric(
+              horizontal: TemplateSpace.sm,
+              vertical: 3,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(TemplateRadius.pill),
+              border: Border.all(
+                color: Color.lerp(skin.border, Colors.transparent, t)!,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: TemplateSpace.xs,
+              children: [
+                SizedBox(
+                  width: 13,
+                  height: 13,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Opacity(
+                        opacity: 1 - t,
+                        child: Icon(
+                          Icons.folder_outlined,
+                          size: 13,
+                          color: foreground,
+                        ),
+                      ),
+                      Opacity(
+                        opacity: t,
+                        child: Icon(
+                          Icons.folder_rounded,
+                          size: 13,
+                          color: foreground,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  label,
+                  style: TemplateType.caption.copyWith(color: foreground),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
