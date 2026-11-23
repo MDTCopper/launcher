@@ -14,6 +14,8 @@ enum ActionWeight { primary, secondary, tertiary, danger }
 /// 与 [ActionButton]（有选中态）区分：无选中状态，适合不持久的操作入口
 /// 图标与文本共色（按 [weight] 取），尺寸按内容收缩
 ///
+/// 内容始终居中：父级用固定宽 / stretch 把按钮撑得比内容宽时不贴左
+///
 /// 禁用 = [onTap] 与 [onLongTap] 都不给：前景置灰、实心档丢掉底色、不再浮出
 class IconTextButton extends StatelessWidget {
   final IconData icon;
@@ -30,6 +32,13 @@ class IconTextButton extends StatelessWidget {
   final BorderRadius? borderRadius;
   final ActionWeight weight;
 
+  /// 图标字形的视觉补偿（逻辑像素，默认 0）
+  ///
+  /// 有些图标字形的 ink 本身在 18×18 槽里左右不对称（例如三角、箭头类），
+  /// 内容盒虽然居中、看起来仍偏；给这个参数就在绘制上把图标横向挪一点，
+  /// 不参与布局（按钮尺寸、图标与文字的间距都不变），默认 0 保持原观感
+  final double iconOpticalOffset;
+
   const IconTextButton({
     super.key,
     this.width,
@@ -45,6 +54,7 @@ class IconTextButton extends StatelessWidget {
     this.margin,
     this.borderRadius,
     this.weight = ActionWeight.secondary,
+    this.iconOpticalOffset = 0,
   });
 
   @override
@@ -87,8 +97,16 @@ class IconTextButton extends StatelessWidget {
         data: IconTheme.of(context).copyWith(color: itemColor),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          // 内容始终居中：父级把按钮撑宽时（固定宽 / stretch）不贴左
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 18),
+            if (iconOpticalOffset == 0)
+              Icon(icon, size: 18)
+            else
+              Transform.translate(
+                offset: Offset(iconOpticalOffset, 0),
+                child: Icon(icon, size: 18),
+              ),
             const SizedBox(width: 8),
             Text(
               content,
