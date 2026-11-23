@@ -47,7 +47,7 @@ typedef DropdownTopWidgetBuilder<T> =
 typedef DropdownTextBuilder<T> =
     String? Function(DropdownController<T> controller);
 
-/// 下拉框菜单控制器：供菜单顶部自定义区（[DropdownLayer.topWidget]）使用
+/// 下拉框菜单控制器：供菜单顶部自定义区、自定义头部与组合控件使用
 ///
 /// 场景可按需自建“全选 / 重置”等工具栏；状态变化触发重建时读取到的值始终最新
 class DropdownController<T> {
@@ -73,6 +73,24 @@ class DropdownController<T> {
   /// 当前选中集合
   Set<T> get selectValues => Set.of(_state?.selectValues ?? <T>{});
   List<DropdownOption<T>> get options => _state?.widget.options ?? [];
+
+  /// 菜单是否展开
+  bool get isExpanded => _state?.expanded ?? false;
+
+  /// 键盘当前指向的条目下标；-1 = 没有
+  int get activeIndex => _state?._activeIndex ?? -1;
+
+  /// 打开 / 关闭菜单（自定义头部自己驱动开合时用）
+  void open() => _state?._openMenu();
+
+  void close() => _state?._closeMenu();
+
+  /// 键盘指向移动一档 / 选中当前指向的条目
+  ///
+  /// 自定义头部在输入框里收上下键时用；菜单没展开时移动是空操作
+  void moveActive(int delta) => _state?._moveActive(delta);
+
+  void activateActive() => _state?._activateCurrent();
 }
 
 /// 下拉选择 Field：点击头部在下方展开选项菜单
@@ -118,6 +136,30 @@ class DropdownLayer<T> extends StatefulWidget {
   final Border? border;
   final Border? hoverBorder;
 
+  /// 外部控制器：组合控件（如搜索下拉）自己驱动开合与键盘指向时传入
+  final DropdownController<T>? controller;
+
+  /// 自定义头部：给了就替换内置的「文本 + 箭头」头部
+  ///
+  /// 头部自己决定何时调用 [DropdownController.open] / [DropdownController.close]，
+  /// 菜单宽度仍以头部实际宽度为准
+  final Widget Function(
+    BuildContext context,
+    DropdownController<T> controller,
+  )?
+  headBuilder;
+
+  /// 菜单展开时是否把键盘焦点交给菜单（默认 true）
+  ///
+  /// 组合控件里输入框要保持焦点继续打字，这里传 false，键盘事件由头部自己收
+  final bool takeMenuFocus;
+
+  /// 是否吞掉菜单外的点击（不传给下层页面），默认 false 透传
+  final bool consumeTapOutside;
+
+  /// 菜单没有任何选项时显示的占位（搜索下拉的空结果态）
+  final Widget? emptyWidget;
+
   const DropdownLayer({
     super.key,
     this.initialValue,
@@ -136,6 +178,11 @@ class DropdownLayer<T> extends StatefulWidget {
     this.hoverColor,
     this.border,
     this.hoverBorder,
+    this.controller,
+    this.headBuilder,
+    this.takeMenuFocus = true,
+    this.consumeTapOutside = false,
+    this.emptyWidget,
   });
 
   /// 多选下拉独立构造器
@@ -156,6 +203,12 @@ class DropdownLayer<T> extends StatefulWidget {
     Color? hoverColor,
     Border? border,
     Border? hoverBorder,
+    DropdownController<T>? controller,
+    Widget Function(BuildContext context, DropdownController<T> controller)?
+    headBuilder,
+    bool takeMenuFocus = true,
+    bool consumeTapOutside = false,
+    Widget? emptyWidget,
   }) {
     return DropdownLayer<T>(
       key: key,
@@ -172,6 +225,11 @@ class DropdownLayer<T> extends StatefulWidget {
       hoverColor: hoverColor,
       border: border,
       hoverBorder: hoverBorder,
+      controller: controller,
+      headBuilder: headBuilder,
+      takeMenuFocus: takeMenuFocus,
+      consumeTapOutside: consumeTapOutside,
+      emptyWidget: emptyWidget,
       multiSelection: true,
     );
   }
@@ -229,8 +287,8 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     with TickerProviderStateMixin {
   final PopupOverlayController _popupController = PopupOverlayController();
 
-  /// 供菜单顶部自定义区使用的控制器
-  final DropdownController<T> controller = DropdownController<T>();
+  /// 供菜单顶部自定义区 / 自定义头部 / 组合控件使用的控制器
+  late final DropdownController<T> controller;
 
   /// 菜单的键盘焦点：上下键换条目、Enter 选中；Esc 由 PopupOverlay 收
   final FocusNode _menuFocusNode = FocusNode(debugLabel: 'dropdownMenu');
@@ -256,6 +314,22 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   /// 头部 hover 过渡
   late final AnimationController selectController;
 
+  /// 头部悬停 / 展开的颜色与描边宽度过渡
+  static const Duration _headTransitionDuration = Duration(milliseconds: 140);
+  static const Curve _headTransitionCurve = Curves.easeOut;
+
+  late final AnimationController _headTransition = AnimationController(
+    vsync: this,
+    duration: _headTransitionDuration,
+  );
+
+  Color? _fromHeadFill;
+  Color? _fromHeadBorder;
+  double? _fromHeadBorderWidth;
+  Color? _lastHeadFill;
+  Color? _lastHeadBorder;
+  double? _lastHeadBorderWidth;
+
   /// 箭头旋转
   late final AnimationController arrowController;
   late final Animation<double> turns;
@@ -263,6 +337,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   @override
   void initState() {
     super.initState();
+    controller = widget.controller ?? DropdownController<T>();
     controller._attach(this);
     selectValue = widget.initialValue;
     selectValues = {...?widget.initialValues};
@@ -294,12 +369,21 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     if (oldWidget.initialValues != widget.initialValues) {
       selectValues = {...?widget.initialValues};
     }
+    // 选项被过滤 / 替换后，键盘指向不能落在列表外
+    if (oldWidget.options.length != widget.options.length) {
+      if (widget.options.isEmpty) {
+        _activeIndex = -1;
+      } else if (_activeIndex >= widget.options.length) {
+        _activeIndex = widget.options.length - 1;
+      }
+    }
   }
 
   @override
   void dispose() {
     controller._detach();
     selectController.dispose();
+    _headTransition.dispose();
     arrowController.dispose();
     _menuFocusNode.dispose();
     super.dispose();
@@ -357,7 +441,10 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   }
 
   /// 菜单刚展开时抢一次焦点：之后的上下键 / Enter 才落到菜单上
+  ///
+  /// [DropdownLayer.takeMenuFocus] 为 false 时不动焦点，键盘由头部自己收
   void _ensureMenuFocus() {
+    if (!widget.takeMenuFocus) return;
     if (_focusScheduled || _menuFocusNode.hasFocus) return;
     _focusScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -452,6 +539,16 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     } else {
       selectController.reverse();
     }
+    _restartHeadTransition();
+  }
+
+  /// 头部悬停 / 展开的颜色与描边宽度过渡：从上一帧实际画出的值接着走
+  void _restartHeadTransition() {
+    _fromHeadFill = _lastHeadFill;
+    _fromHeadBorder = _lastHeadBorder;
+    _fromHeadBorderWidth = _lastHeadBorderWidth;
+    if (_fromHeadFill == null && _fromHeadBorder == null) return;
+    _headTransition.forward(from: 0);
   }
 
   // ------------------------------------------------------------------
@@ -499,8 +596,11 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
                   children: [
                     // 菜单顶部自定义区（场景按需提供，如 全选 / 重置 工具栏）
                     ?topWidget,
-                    for (var i = 0; i < widget.options.length; i++)
-                      _buildOption(skin, colors, widget.options[i], i),
+                    if (widget.options.isEmpty)
+                      widget.emptyWidget ?? const SizedBox.shrink()
+                    else
+                      for (var i = 0; i < widget.options.length; i++)
+                        _buildOption(skin, colors, widget.options[i], i),
                   ],
                 ),
               ),
@@ -684,112 +784,9 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
 
   @override
   Widget build(BuildContext context) {
-    final skin = cuSkinOf(context);
-    final colors = AppColors.of(context);
-    final radius = BorderRadius.circular(TemplateRadius.control);
-    final borderColor = expanded
-        ? skin.accent
-        : onHover
-        ? skin.borderStrong
-        : skin.controlBorder;
-    final borderWidth = expanded
-        ? AppBorderWidth.emphasis
-        : AppBorderWidth.hairline;
-
-    final head = MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onExit: (_) {
-        setState(() {
-          onHover = false;
-          _hoverChange();
-        });
-      },
-      onEnter: (_) {
-        setState(() {
-          onHover = true;
-          _hoverChange();
-        });
-      },
-      child: CuPressable(
-        onTap: _toggle,
-        borderRadius: radius,
-        backgroundColor: skin.sunken,
-        selected: expanded,
-        selectedColor: skin.accentTint,
-        hoverColor: skin.hoverOn(skin.sunken),
-        pressedColor: skin.pressedOn(skin.sunken),
-        rippleColor: colors.splash,
-        child: SizedBox(
-          width: widget.width,
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: TemplateSpace.md,
-                  vertical: 9,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: AnimatedSwitcher(
-                        switchInCurve: Curves.easeOut,
-                        switchOutCurve: Curves.easeIn,
-                        duration: const Duration(milliseconds: 200),
-                        layoutBuilder: (oldChild, children) {
-                          return Stack(
-                            alignment: Alignment.centerLeft,
-                            children: [?oldChild, ...children],
-                          );
-                        },
-                        child: Text(
-                          label,
-                          key: ValueKey(label),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TemplateType.item.copyWith(
-                            color: selectValue == null
-                                ? skin.textTertiary
-                                : skin.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    // 头部自定义区：位于下拉图标左侧
-                    if (widget.headExtra case final headExtra?) ...[
-                      const SizedBox(width: TemplateSpace.sm),
-                      headExtra,
-                    ],
-                    RotationTransition(
-                      turns: turns,
-                      child: Icon(
-                        Icons.keyboard_arrow_down,
-                        color: skin.textSecondary,
-                        size: AppIconSize.item,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // 描边画在最上层：宽度在 1 / 2 之间切换也不挤动内容
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: radius,
-                      border: Border.all(
-                        color: borderColor,
-                        width: borderWidth,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final head =
+        widget.headBuilder?.call(context, controller) ??
+        _buildHead(cuSkinOf(context), AppColors.of(context));
 
     return PopupOverlay(
       controller: _popupController,
@@ -810,12 +807,148 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
       },
 
       dismissOnScrollOutside: true,
-
       dismissOnAnchorTap: false,
+      consumeTapOutside: widget.consumeTapOutside,
       overlayChildBuilder: (context, anchorRect) =>
           _buildMenu(context, anchorRect.width),
       child: head,
     );
+  }
+
+  /// 内置头部：文本 + 自定义区 + 箭头；悬停 / 展开的底色与描边走 140ms 过渡
+  Widget _buildHead(TemplateSkin skin, AppColors colors) {
+    final radius = BorderRadius.circular(TemplateRadius.control);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onExit: (_) {
+        setState(() {
+          onHover = false;
+          _hoverChange();
+        });
+      },
+      onEnter: (_) {
+        setState(() {
+          onHover = true;
+          _hoverChange();
+        });
+      },
+      child: AnimatedBuilder(
+        animation: _headTransition,
+        builder: (context, _) {
+          final fill = _headFill(skin);
+          final border = _headBorder(skin);
+          final borderWidth = _headBorderWidth();
+          _lastHeadFill = fill;
+          _lastHeadBorder = border;
+          _lastHeadBorderWidth = borderWidth;
+          return CuPressable(
+            onTap: _toggle,
+            borderRadius: radius,
+            backgroundColor: fill,
+            hoverColor: skin.hoverOn(skin.sunken),
+            pressedColor: skin.pressedOn(skin.sunken),
+            rippleColor: colors.splash,
+            child: SizedBox(
+              width: widget.width,
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TemplateSpace.md,
+                      vertical: 9,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            switchInCurve: Curves.easeOut,
+                            switchOutCurve: Curves.easeIn,
+                            duration: const Duration(milliseconds: 200),
+                            layoutBuilder: (oldChild, children) {
+                              return Stack(
+                                alignment: Alignment.centerLeft,
+                                children: [?oldChild, ...children],
+                              );
+                            },
+                            child: Text(
+                              label,
+                              key: ValueKey(label),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TemplateType.item.copyWith(
+                                color: selectValue == null
+                                    ? skin.textTertiary
+                                    : skin.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        // 头部自定义区：位于下拉图标左侧
+                        if (widget.headExtra case final headExtra?) ...[
+                          const SizedBox(width: TemplateSpace.sm),
+                          headExtra,
+                        ],
+                        RotationTransition(
+                          turns: turns,
+                          child: Icon(
+                            Icons.keyboard_arrow_down,
+                            color: skin.textSecondary,
+                            size: AppIconSize.item,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // 描边画在最上层：宽度在 1 / 2 之间过渡也不挤动内容
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: radius,
+                          border: Border.all(
+                            color: border,
+                            width: borderWidth,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Color _headFill(TemplateSkin skin) {
+    final target = expanded ? skin.accentTint : skin.sunken;
+    if (!_headTransition.isAnimating) return target;
+    final t = _headTransitionCurve.transform(_headTransition.value);
+    return Color.lerp(_fromHeadFill ?? target, target, t) ?? target;
+  }
+
+  Color _headBorder(TemplateSkin skin) {
+    final target = expanded
+        ? skin.accent
+        : onHover
+        ? skin.borderStrong
+        : skin.controlBorder;
+    if (!_headTransition.isAnimating) return target;
+    final t = _headTransitionCurve.transform(_headTransition.value);
+    return Color.lerp(_fromHeadBorder ?? target, target, t) ?? target;
+  }
+
+  double _headBorderWidth() {
+    final target = expanded
+        ? AppBorderWidth.emphasis
+        : AppBorderWidth.hairline;
+    if (!_headTransition.isAnimating) return target;
+    final t = _headTransitionCurve.transform(_headTransition.value);
+    final from = _fromHeadBorderWidth ?? target;
+    return from + (target - from) * t;
   }
 }
 

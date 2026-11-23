@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/text_context_menu.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
@@ -10,7 +13,10 @@ import 'package:flutter/services.dart';
 /// 与 `CuButton` / `CuSelect` 同一套控件令牌：高度 [standardHeight]、圆角 `TemplateRadius.control`、
 /// 常态 1px 控件描边、聚焦 2px 强调色描边、错误态换危险色、禁用态描边与文字一起降透明度
 ///
-/// 悬停只在底色上叠一层 120ms 的淡入淡出，不做颜色插值与缩放
+/// 单行被外层撑高时（例如工具栏把搜索框拉到 44 / 48），正文与 hint 始终在一个行高里垂直居中，
+/// 前后缀控件也按整框高度居中；圆角不参与任何动画
+///
+/// 悬停 / 聚焦 / 错误三种状态各有过渡：悬停是 120ms 的底色叠层，描边色与聚焦底是 140ms 的颜色插值
 class CuTextField extends StatefulWidget {
   const CuTextField({
     super.key,
@@ -21,8 +27,12 @@ class CuTextField extends StatefulWidget {
     this.enabled = true,
     this.obscure = false,
     this.maxLines = 1,
+    this.minLines,
     this.prefix,
     this.suffix,
+    this.onPrefixTap,
+    this.onSuffixTap,
+    this.onTap,
     this.maxLength,
     this.onChanged,
     this.onSubmitted,
@@ -56,9 +66,19 @@ class CuTextField extends StatefulWidget {
 
   final int maxLines;
 
+  /// 多行时的最小行数；给了它高度按行数自适应，不再被单行定高限制
+  final int? minLines;
+
   /// 前缀 / 后缀控件：图标、单位、清除按钮
   final Widget? prefix;
   final Widget? suffix;
+
+  /// 前后缀的点击回调；给了就套一层按压反馈，且点击不会把焦点抢进输入框
+  final VoidCallback? onPrefixTap;
+  final VoidCallback? onSuffixTap;
+
+  /// 输入区域的点击回调（获得焦点外的额外动作由调用方决定）
+  final VoidCallback? onTap;
 
   /// 字数上限：给了就在右下角显示 `n / max`
   final int? maxLength;
@@ -83,7 +103,11 @@ class CuTextField extends StatefulWidget {
 }
 
 class _CuTextFieldState extends State<CuTextField>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  /// 状态色过渡时长：描边色、聚焦底、错误色
+  static const Duration _stateDuration = Duration(milliseconds: 140);
+  static const Curve _stateCurve = Curves.easeOut;
+
   late TextEditingController _controller;
   late FocusNode _focusNode;
   bool _ownsController = false;
@@ -93,6 +117,19 @@ class _CuTextFieldState extends State<CuTextField>
     vsync: this,
     duration: const Duration(milliseconds: 120),
   );
+
+  late final AnimationController _state = AnimationController(
+    vsync: this,
+    duration: _stateDuration,
+  );
+
+  /// 状态过渡的起点与上一帧实际画出的颜色（换主题 / 连续切状态时接着走）
+  Color? _fromBorder;
+  Color? _fromFill;
+  double? _fromBorderWidth;
+  Color? _lastBorder;
+  Color? _lastFill;
+  double? _lastBorderWidth;
 
   bool _hovered = false;
   bool _focused = false;
@@ -121,6 +158,10 @@ class _CuTextFieldState extends State<CuTextField>
       _hover.stop();
       _hover.value = 0;
     }
+    if (oldWidget.error != widget.error ||
+        oldWidget.enabled != widget.enabled) {
+      _restartStateTransition();
+    }
     if (oldWidget.maxLength != widget.maxLength) setState(() {});
   }
 
@@ -128,6 +169,7 @@ class _CuTextFieldState extends State<CuTextField>
   void dispose() {
     _detach();
     _hover.dispose();
+    _state.dispose();
     super.dispose();
   }
 
@@ -149,6 +191,7 @@ class _CuTextFieldState extends State<CuTextField>
 
   void _handleFocusChanged() {
     if (_focused == _focusNode.hasFocus) return;
+    _restartStateTransition();
     setState(() => _focused = _focusNode.hasFocus);
   }
 
@@ -167,113 +210,201 @@ class _CuTextFieldState extends State<CuTextField>
     }
   }
 
+  /// 从上一次画出的颜色开始，把描边色 / 聚焦底 / 描边宽度过渡到新目标
+  void _restartStateTransition() {
+    _fromBorder = _lastBorder;
+    _fromFill = _lastFill;
+    _fromBorderWidth = _lastBorderWidth;
+    if (_fromBorder == null && _fromFill == null) return;
+    _state.forward(from: 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final skin = cuSkinOf(context);
+    final label = widget.label;
+    final hasFootNote = widget.error != null || widget.maxLength != null;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 外层用固定高度撑高（如工具栏把搜索框拉到 48）时按外层高度走；
+        // 有标签 / 脚注时不抢高度，避免内容越界
+        final renderedHeight =
+            !_multiline &&
+                label == null &&
+                !hasFootNote &&
+                constraints.hasTightHeight
+            ? math.max(_fieldHeight, constraints.maxHeight)
+            : _fieldHeight;
+        final fieldHeight = _multiline ? null : renderedHeight;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: TemplateSpace.xs,
+          children: [
+            if (label != null)
+              Text(
+                label,
+                style: TemplateType.caption.copyWith(
+                  color: widget.enabled
+                      ? skin.textTertiary
+                      : skin.textDisabled,
+                ),
+              ),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: _fieldHeight),
+              child: SizedBox(
+                height: fieldHeight,
+                child: MouseRegion(
+                  cursor: widget.enabled
+                      ? SystemMouseCursors.text
+                      : SystemMouseCursors.basic,
+                  onEnter: widget.enabled ? (_) => _setHovered(true) : null,
+                  onExit: widget.enabled ? (_) => _setHovered(false) : null,
+                  child: _buildFieldBox(skin, fieldHeight),
+                ),
+              ),
+            ),
+            if (hasFootNote) _buildFootNote(skin),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 底 / 悬停叠层 / 内容 / 描边四层；只有底与描边两层随状态过渡重建
+  Widget _buildFieldBox(TemplateSkin skin, double? fieldHeight) {
     final radius = BorderRadius.circular(TemplateRadius.control);
 
-    final activeBorder = _focused || widget.error != null;
-    final borderColor = !widget.enabled
-        ? skin.controlBorderDisabled
-        : widget.error != null
-        ? skin.danger
-        : _focused
-        ? skin.accent
-        : skin.controlBorder;
-    final borderWidth = activeBorder
-        ? AppBorderWidth.emphasis
-        : AppBorderWidth.hairline;
-
-    // 聚焦面用强调色的软底；禁用与常态都落在凹槽面上，靠描边与文字区分
-    final fillColor = !widget.enabled
-        ? skin.sunken
-        : _focused
-        ? skin.accentTint
-        : skin.sunken;
-
-    final field = MouseRegion(
-      cursor: widget.enabled
-          ? SystemMouseCursors.text
-          : SystemMouseCursors.basic,
-      onEnter: widget.enabled ? (_) => _setHovered(true) : null,
-      onExit: widget.enabled ? (_) => _setHovered(false) : null,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: _fieldHeight),
-        child: SizedBox(
-          height: _multiline ? null : _fieldHeight,
-          child: Stack(
-            fit: StackFit.passthrough,
-            children: [
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: fillColor,
-                    borderRadius: radius,
-                  ),
-                ),
-              ),
-              if (widget.enabled)
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: _hover,
-                    builder: (context, _) {
-                      final color = skin.hoverOn(skin.sunken);
-                      final alpha = (color.a * _hover.value).clamp(0.0, 1.0);
-                      if (alpha <= 0) return const SizedBox.shrink();
-                      return IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: color.withAlpha((alpha * 255).round()),
-                            borderRadius: radius,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              _buildTextField(skin),
-              // 描边画在最上层：宽度在 1 / 2 之间切换也不挤动文字
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: radius,
-                      border: Border.all(
-                        color: borderColor,
-                        width: borderWidth,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _state,
+            builder: (context, _) {
+              final fill = _animatedFill(skin);
+              _lastFill = fill;
+              return DecoratedBox(
+                decoration: BoxDecoration(color: fill, borderRadius: radius),
+              );
+            },
           ),
         ),
-      ),
-    );
-
-    final label = widget.label;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: TemplateSpace.xs,
-      children: [
-        if (label != null)
-          Text(
-            label,
-            style: TemplateType.caption.copyWith(
-              color: widget.enabled ? skin.textTertiary : skin.textDisabled,
+        if (widget.enabled)
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: _hover,
+              builder: (context, _) {
+                final color = skin.hoverOn(skin.sunken);
+                final alpha = (color.a * _hover.value).clamp(0.0, 1.0);
+                if (alpha <= 0) return const SizedBox.shrink();
+                return IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: color.withAlpha((alpha * 255).round()),
+                      borderRadius: radius,
+                    ),
+                  ),
+                );
+              },
             ),
           ),
-        field,
-        if (widget.error != null || widget.maxLength != null)
-          _buildFootNote(skin),
+        _buildContent(skin, fieldHeight),
+        // 描边画在最上层：宽度在 1 / 2 之间过渡也不挤动文字
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _state,
+              builder: (context, _) {
+                final border = _animatedBorder(skin);
+                final width = _animatedBorderWidth();
+                _lastBorder = border;
+                _lastBorderWidth = width;
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(color: border, width: width),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildTextField(TemplateSkin skin) {
+  Widget _buildContent(TemplateSkin skin, double? fieldHeight) {
+    final prefix = widget.prefix;
+    final suffix = _buildSuffix(skin);
+    return Row(
+      crossAxisAlignment: fieldHeight == null
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.stretch,
+      children: [
+        if (prefix != null)
+          _buildAffixSlot(
+            prefix,
+            onTap: widget.onPrefixTap,
+            alignTop: fieldHeight == null,
+          ),
+        Expanded(
+          child: _buildTextField(
+            skin,
+            fieldHeight: fieldHeight,
+            hasPrefix: prefix != null,
+            hasSuffix: suffix != null,
+          ),
+        ),
+        if (suffix != null)
+          _buildAffixSlot(
+            suffix,
+            onTap: widget.onSuffixTap,
+            alignTop: fieldHeight == null,
+          ),
+      ],
+    );
+  }
+
+  /// 前后缀槽：放在 TextField 外面，点击不经过输入框的手势，不会抢焦点
+  Widget _buildAffixSlot(
+    Widget child, {
+    required VoidCallback? onTap,
+    required bool alignTop,
+  }) {
+    final decorated = onTap == null
+        ? child
+        : CuPressable(
+            onTap: widget.enabled ? onTap : null,
+            enabled: widget.enabled,
+            borderRadius: BorderRadius.circular(TemplateRadius.control),
+            padding: const EdgeInsets.all(TemplateSpace.xs),
+            child: child,
+          );
+    return alignTop
+        ? Padding(
+            padding: const EdgeInsets.only(top: TemplateSpace.sm),
+            child: decorated,
+          )
+        : Center(child: decorated);
+  }
+
+  Widget _buildTextField(
+    TemplateSkin skin, {
+    required double? fieldHeight,
+    required bool hasPrefix,
+    required bool hasSuffix,
+  }) {
     final hasError = widget.error != null;
+    final textStyle = widget.textStyle ?? TemplateType.item;
+    final horizontal = TemplateSpace.md;
+    final vertical = fieldHeight == null
+        ? TemplateSpace.sm
+        : math.max(
+            0.0,
+            (fieldHeight - _lineHeightOf(context, textStyle)) / 2,
+          );
     return TextField(
       controller: _controller,
       focusNode: _focusNode,
@@ -282,14 +413,16 @@ class _CuTextFieldState extends State<CuTextField>
       autofocus: widget.autofocus,
       obscureText: widget.obscure && !_revealed,
       maxLines: widget.maxLines,
+      minLines: widget.minLines,
       maxLength: widget.maxLength,
       keyboardType: widget.keyboardType,
       inputFormatters: widget.inputFormatters,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
+      onTap: widget.onTap,
       cursorColor: skin.accent,
       cursorHeight: 18,
-      style: (widget.textStyle ?? TemplateType.item).copyWith(
+      style: textStyle.copyWith(
         color: widget.enabled ? skin.textPrimary : skin.textDisabled,
       ),
       contextMenuBuilder: widget.contextMenuBuilder ?? copperTextContextMenu,
@@ -311,16 +444,63 @@ class _CuTextFieldState extends State<CuTextField>
         ),
         // 字数由本组件画，关掉 Material 那套计数器
         counterText: '',
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: TemplateSpace.md,
-          vertical: _multiline ? TemplateSpace.sm : 9,
+        contentPadding: EdgeInsets.only(
+          left: hasPrefix ? TemplateSpace.xs : horizontal,
+          right: hasSuffix ? TemplateSpace.xs : horizontal,
+          top: vertical,
+          bottom: vertical,
         ),
-        prefixIcon: widget.prefix,
-        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-        suffixIcon: _buildSuffix(skin),
-        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
       ),
     );
+  }
+
+  /// 文本行高：字号乘样式的行高系数；跟随系统字体缩放
+  double _lineHeightOf(BuildContext context, TextStyle style) {
+    final fontSize = MediaQuery.textScalerOf(context).scale(
+      style.fontSize ?? 14,
+    );
+    return fontSize * (style.height ?? 1.4);
+  }
+
+  Color _targetBorder(TemplateSkin skin) => !widget.enabled
+      ? skin.controlBorderDisabled
+      : widget.error != null
+      ? skin.danger
+      : _focused
+      ? skin.accent
+      : skin.controlBorder;
+
+  Color _targetFill(TemplateSkin skin) => !widget.enabled
+      ? skin.sunken
+      : _focused
+      ? skin.accentTint
+      : skin.sunken;
+
+  double _targetBorderWidth() =>
+      widget.error != null || _focused
+      ? AppBorderWidth.emphasis
+      : AppBorderWidth.hairline;
+
+  Color _animatedBorder(TemplateSkin skin) {
+    final target = _targetBorder(skin);
+    if (!_state.isAnimating) return target;
+    final t = _stateCurve.transform(_state.value);
+    return Color.lerp(_fromBorder ?? target, target, t) ?? target;
+  }
+
+  Color _animatedFill(TemplateSkin skin) {
+    final target = _targetFill(skin);
+    if (!_state.isAnimating) return target;
+    final t = _stateCurve.transform(_state.value);
+    return Color.lerp(_fromFill ?? target, target, t) ?? target;
+  }
+
+  double _animatedBorderWidth() {
+    final target = _targetBorderWidth();
+    if (!_state.isAnimating) return target;
+    final t = _stateCurve.transform(_state.value);
+    final from = _fromBorderWidth ?? target;
+    return from + (target - from) * t;
   }
 
   /// 口令态右侧的显隐按钮；给了后缀就与后缀并排
@@ -331,6 +511,8 @@ class _CuTextFieldState extends State<CuTextField>
       onPressed: widget.enabled
           ? () => setState(() => _revealed = !_revealed)
           : null,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
       icon: Icon(
         _revealed ? Icons.visibility_off : Icons.visibility,
         size: 18,

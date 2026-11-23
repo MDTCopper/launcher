@@ -27,6 +27,7 @@ class CuSelect<T> extends StatelessWidget {
     this.enabled = true,
     this.expanded = false,
     this.width,
+    this.consumeTapOutside = false,
   });
 
   final List<CuSelectOption<T>> options;
@@ -40,6 +41,9 @@ class CuSelect<T> extends StatelessWidget {
 
   /// 自定义宽度；为空时按 [expanded] 决定（撑满或 240）
   final double? width;
+
+  /// 菜单展开时是否吞掉外部点击（不传给下层页面）；默认 false 透传
+  final bool consumeTapOutside;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +69,7 @@ class CuSelect<T> extends StatelessWidget {
       onSelect: onChanged,
       width: width ?? (expanded ? double.infinity : 240),
       menuHeight: (options.length * 40.0).clamp(80.0, 280.0),
+      consumeTapOutside: consumeTapOutside,
     );
 
     if (!enabled) {

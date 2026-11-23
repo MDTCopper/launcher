@@ -2,6 +2,9 @@ import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.
 import 'package:copper_launcher/ui/components/animation/loop/drill_loading.dart';
 import 'package:copper_launcher/ui/components/button/action_button.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_search_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
@@ -39,6 +42,13 @@ class TestState extends State<Test> {
   String _p2pMine = '（还没查询）';
   String _p2pLog = '';
   bool _p2pBusy = false;
+
+  // ── 第 23 区演示状态（CuTextField 多高度 / 图标交互 / CuSearchSelect）──
+  int _inputIconHits = 0;
+  bool _interceptOutside = true;
+  int _pageButtonHits = 0;
+  String? _interceptSelectValue;
+  String? _searchDemoValue;
 
   @override
   void dispose() {
@@ -102,6 +112,7 @@ class TestState extends State<Test> {
           _dotMatrixLoadingSection(),
           _contextMenuSection(),
           _p2pSection(),
+          _inputDropdownSection(),
           const SizedBox(height: 120),
         ],
       ),
@@ -754,6 +765,161 @@ class TestState extends State<Test> {
                     ),
                   ),
                 ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ════════ 23. 输入框多高度 / 图标交互 / 搜索下拉（CuTextField / CuSearchSelect） ════════
+
+  /// 输入框被撑高时正文 / hint / 前后缀都垂直居中；前后缀可点击且不抢焦点；
+  /// 下面是搜索下拉：输入过滤、推荐优先、结果上限、键盘选择
+  Widget _inputDropdownSection() {
+    final colors = AppColors.of(context);
+    Widget icon(IconData data) => Icon(
+      data,
+      size: AppIconSize.inline,
+      color: colors.itemSecondary,
+    );
+    const searchOptions = [
+      CuSearchSelectOption(value: 'stable', label: 'Copper 正式版'),
+      CuSearchSelectOption(value: 'snapshot', label: 'Copper 快照版'),
+      CuSearchSelectOption(value: 'original', label: '原版 1.0'),
+      CuSearchSelectOption(value: 'original11', label: '原版 1.1'),
+      CuSearchSelectOption(value: 'original12', label: '原版 1.2'),
+      CuSearchSelectOption(value: 'mindustry', label: '原版 2.0'),
+      CuSearchSelectOption(value: 'miner', label: '矿工版'),
+      CuSearchSelectOption(value: 'test', label: '测试版'),
+      CuSearchSelectOption(value: 'lab', label: '实验版'),
+      CuSearchSelectOption(value: 'copperLab', label: 'Copper 实验版'),
+      CuSearchSelectOption(value: 'legacy', label: '旧版 0.9'),
+      CuSearchSelectOption(value: 'guide', label: '指南版'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle('23. CuTextField 多高度 / 图标点击 / CuSearchSelect'),
+        _card(
+          title: '38 / 44 / 48 三高度：文字与图标垂直居中',
+          desc:
+              '外层把输入框撑高时，正文、hint、前后缀都按整框居中；'
+              '后缀的放大镜是点击触发搜索的图标（不抢焦点、不改输入）',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              CuTextField(
+                height: 38,
+                hint: '38 高：搜索版本名称',
+                suffix: icon(Icons.search_rounded),
+                onSuffixTap: () => setState(() => _inputIconHits++),
+              ),
+              CuTextField(
+                height: 44,
+                hint: '44 高：搜索版本名称',
+                prefix: icon(Icons.tune_rounded),
+                suffix: icon(Icons.search_rounded),
+                onPrefixTap: () => setState(() => _inputIconHits++),
+                onSuffixTap: () => setState(() => _inputIconHits++),
+              ),
+              SizedBox(
+                height: 48,
+                child: CuTextField(
+                  hint: '48 高（外层撑高）：搜索版本名称',
+                  suffix: icon(Icons.search_rounded),
+                  onSuffixTap: () => setState(() => _inputIconHits++),
+                ),
+              ),
+              Text(
+                '图标点击 $_inputIconHits 次：点击不抢焦点、不触发输入',
+                style: TextStyle(color: colors.itemSecondary, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        _card(
+          title: '多行：maxLines / minLines',
+          desc: 'maxLines > 1 时高度按行数自适应（minLines 2 → 56 高），圆角与内衬不破',
+          child: const CuTextField(
+            hint: '多行备注（最多 4 行）',
+            maxLines: 4,
+            minLines: 2,
+          ),
+        ),
+        _card(
+          title: '外部点击拦截（consumeTapOutside）',
+          desc: '开：点面板外只收菜单、不触发背后按钮；关：照常透传给页面',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              Wrap(
+                spacing: AppSpacing.related,
+                runSpacing: AppSpacing.related,
+                children: [
+                  IconTextButton(
+                    pressedScale: 0.96,
+                    icon: _interceptOutside
+                        ? Icons.check_box_rounded
+                        : Icons.check_box_outline_blank_rounded,
+                    content: _interceptOutside ? '拦截：开' : '拦截：关',
+                    onTap: () =>
+                        setState(() => _interceptOutside = !_interceptOutside),
+                  ),
+                  IconTextButton(
+                    pressedScale: 0.96,
+                    icon: Icons.touch_app_rounded,
+                    content: '页面按钮（$_pageButtonHits）',
+                    onTap: () => setState(() => _pageButtonHits++),
+                  ),
+                ],
+              ),
+              SizedBox(
+                width: 240,
+                child: CuSelect<String>(
+                  consumeTapOutside: _interceptOutside,
+                  options: const [
+                    CuSelectOption(value: 'a', label: '选项甲'),
+                    CuSelectOption(value: 'b', label: '选项乙'),
+                  ],
+                  value: _interceptSelectValue,
+                  onChanged: (value) =>
+                      setState(() => _interceptSelectValue = value),
+                ),
+              ),
+              Text(
+                '先展开下拉，再点「页面按钮」：拦截开时计数不变，拦截关时 +1',
+                style: TextStyle(color: colors.itemSecondary, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        _card(
+          title: 'CuSearchSelect：检索 + 推荐优先 + 结果上限',
+          desc:
+              '备选很多时用它：聚焦即展开，只显示前 6 条，推荐值在检索前后都排最前；'
+              '上下键移动、Enter 选中',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              SizedBox(
+                width: 320,
+                child: CuSearchSelect<String>(
+                  options: searchOptions,
+                  recommended: const ['stable', 'snapshot'],
+                  maxResults: 6,
+                  value: _searchDemoValue,
+                  onChanged: (value) =>
+                      setState(() => _searchDemoValue = value),
+                ),
+              ),
+              Text(
+                '当前选择：${_searchDemoValue ?? '（还没选）'}',
+                style: TextStyle(color: colors.itemSecondary, fontSize: 12),
+              ),
             ],
           ),
         ),
