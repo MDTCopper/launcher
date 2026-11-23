@@ -384,6 +384,8 @@ class TemplateButton extends StatelessWidget {
   final bool enabled;
 
   /// 撑满可用宽度、内容居中（任务卡底部那排等宽按钮用）
+  ///
+  /// 非 expanded 时按钮按内容定宽；但父级给了固定宽 / stretch 时内容同样居中
   final bool expanded;
 
   @override
@@ -441,9 +443,8 @@ class TemplateButton extends StatelessWidget {
         data: IconThemeData(color: foreground, size: 18),
         child: Row(
           mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-          mainAxisAlignment: expanded
-              ? MainAxisAlignment.center
-              : MainAxisAlignment.start,
+          // 内容始终居中：父级用固定宽 / stretch 把按钮撑得比内容宽时不贴左
+          mainAxisAlignment: MainAxisAlignment.center,
           spacing: TemplateSpace.sm,
           children: [
             Icon(icon),
