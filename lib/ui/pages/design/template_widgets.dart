@@ -1076,6 +1076,8 @@ class _SegmentPillState extends State<_SegmentPill> {
 /// 标签页（下划线式）：一级分类切换，比分段控件更轻，适合「版本列表 / 介绍 / Readme」这种并列内容
 ///
 /// 选中横线在两条标签之间滑动（180ms）；标签按最宽字重定宽，选中加粗不会撑开行宽
+///
+/// 点按有被标签自身矩形裁住的水波，悬停 / 按下各一层 120 / 90ms 叠层，与 [CuPressable] 同口径
 class TemplateTabBar extends StatefulWidget {
   const TemplateTabBar({
     super.key,
@@ -1084,6 +1086,7 @@ class TemplateTabBar extends StatefulWidget {
     required this.value,
     required this.onTap,
     this.trailing,
+    this.disabledTabs = const <int>{},
   });
 
   final TemplateSkin skin;
@@ -1093,6 +1096,9 @@ class TemplateTabBar extends StatefulWidget {
 
   /// 右侧附加内容（比如计数、刷新按钮）
   final Widget? trailing;
+
+  /// 禁用的标签下标：禁用项不响应点击，也没有悬停 / 按下 / 水波
+  final Set<int> disabledTabs;
 
   @override
   State<TemplateTabBar> createState() => _TemplateTabBarState();
@@ -1177,7 +1183,9 @@ class _TemplateTabBarState extends State<TemplateTabBar> {
                 labelKey: _labelKeys[i],
                 label: widget.tabs[i],
                 selected: i == widget.value,
-                onTap: () => widget.onTap(i),
+                onTap: widget.disabledTabs.contains(i)
+                    ? null
+                    : () => widget.onTap(i),
               ),
             const Spacer(),
             if (widget.trailing != null)
@@ -1221,57 +1229,156 @@ class _TabItem extends StatefulWidget {
   final GlobalKey labelKey;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// 为空 = 禁用：不响应点击，也没有悬停 / 按下 / 水波
+  final VoidCallback? onTap;
 
   @override
   State<_TabItem> createState() => _TabItemState();
 }
 
-class _TabItemState extends State<_TabItem> {
-  bool _hover = false;
+class _TabItemState extends State<_TabItem> with TickerProviderStateMixin {
+  /// 悬停 / 按下叠层的插值进度：与 CuPressable 同口径（120 / 90ms，只变色不缩放）
+  late final AnimationController _hover = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 120),
+  );
+  late final AnimationController _press = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 90),
+  );
+
+  bool _hovered = false;
+  bool _pressed = false;
+
+  bool get _enabled => widget.onTap != null;
+
+  @override
+  void didUpdateWidget(covariant _TabItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_enabled) return;
+    _hovered = false;
+    _pressed = false;
+    _hover.stop();
+    _press.stop();
+    _hover.value = 0;
+    _press.value = 0;
+  }
+
+  @override
+  void dispose() {
+    _hover.dispose();
+    _press.dispose();
+    super.dispose();
+  }
+
+  void _setHovered(bool value) {
+    if (!_enabled || _hovered == value) return;
+    setState(() => _hovered = value);
+    if (value) {
+      _hover.forward();
+    } else {
+      _hover.reverse();
+    }
+  }
+
+  void _setPressed(bool value) {
+    if (!_enabled || _pressed == value) return;
+    setState(() => _pressed = value);
+    if (value) {
+      _press.forward();
+    } else {
+      _press.reverse();
+    }
+  }
+
+  /// 叠层画在内容之下、底色之上；alpha 只动画自己这一层，底色不会跟着忽明忽暗
+  Widget _overlay(Color color, double t) {
+    final alpha = (color.a * t).clamp(0.0, 1.0);
+    if (alpha <= 0) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: color.withAlpha((alpha * 255).round()),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final skin = widget.skin;
+    final enabled = _enabled;
+    // 选中项本来就没有悬停底（保持原观感）；水波对可用标签一律给
+    final hoverColor = skin.hoverOn(skin.page);
+    final pressColor = skin.pressedOn(skin.page);
+
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TemplateSpace.sm,
-            vertical: TemplateSpace.sm,
-          ),
-          color: _hover && !widget.selected
-              ? skin.hoverOn(skin.page)
-              : Colors.transparent,
-          // IntrinsicWidth：按文字宽度定宽，横线才能贴着文字
-          child: IntrinsicWidth(
-            key: widget.labelKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: TemplateSpace.sm,
-              children: [
-                CuStableText(
-                  widget.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: TemplateType.item.copyWith(
-                    color: widget.selected
-                        ? skin.textPrimary
-                        : skin.textSecondary,
-                    fontWeight: widget.selected
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                  ),
-                ),
-                // 给滑动横线留出位置；横线本体在整条标签栏上画
-                const SizedBox(height: 2),
-              ],
+      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onEnter: enabled ? (_) => _setHovered(true) : null,
+      onExit: enabled ? (_) => _setHovered(false) : null,
+      // 裁到标签自身矩形：水波不会溢到相邻标签，也不会盖住整条栏上的下划线
+      child: ClipRect(
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: widget.onTap,
+            onTapDown: enabled ? (_) => _setPressed(true) : null,
+            onTapUp: enabled ? (_) => _setPressed(false) : null,
+            onTapCancel: enabled ? () => _setPressed(false) : null,
+            hoverColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            focusColor: Colors.transparent,
+            splashColor: enabled ? skin.splash : Colors.transparent,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_hover, _press]),
+              builder: (context, child) {
+                return Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    if (enabled && !widget.selected)
+                      Positioned.fill(
+                        child: _overlay(hoverColor, _hover.value),
+                      ),
+                    if (enabled && !widget.selected)
+                      Positioned.fill(
+                        child: _overlay(pressColor, _press.value),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TemplateSpace.sm,
+                        vertical: TemplateSpace.sm,
+                      ),
+                      // IntrinsicWidth：按文字宽度定宽，横线才能贴着文字
+                      child: IntrinsicWidth(
+                        key: widget.labelKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: TemplateSpace.sm,
+                          children: [
+                            CuStableText(
+                              widget.label,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              style: TemplateType.item.copyWith(
+                                color: widget.selected
+                                    ? skin.textPrimary
+                                    : skin.textSecondary,
+                                fontWeight: widget.selected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                            // 给滑动横线留出位置；横线本体在整条标签栏上画
+                            const SizedBox(height: 2),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),

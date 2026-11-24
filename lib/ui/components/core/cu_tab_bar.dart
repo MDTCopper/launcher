@@ -10,12 +10,16 @@ class CuTabBar extends StatelessWidget {
     required this.value,
     required this.onTap,
     this.trailing,
+    this.disabledTabs = const <int>{},
   });
 
   final List<String> tabs;
   final int value;
   final ValueChanged<int> onTap;
   final Widget? trailing;
+
+  /// 禁用的标签下标：禁用项不响应点击，也没有悬停 / 按下 / 水波
+  final Set<int> disabledTabs;
 
   @override
   Widget build(BuildContext context) => TemplateTabBar(
@@ -24,5 +28,6 @@ class CuTabBar extends StatelessWidget {
     value: value,
     onTap: onTap,
     trailing: trailing,
+    disabledTabs: disabledTabs,
   );
 }

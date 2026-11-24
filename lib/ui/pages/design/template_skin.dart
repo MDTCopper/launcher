@@ -63,6 +63,7 @@ class TemplateSkin {
     required this.noteText,
     required this.hover,
     required this.pressed,
+    required this.splash,
     required this.selected,
     required this.shadow,
   }) : _neutral = neutral;
@@ -107,6 +108,7 @@ class TemplateSkin {
       accentTone: seed.tone,
       accentCardContrast: 2,
       accentModeShift: -5,
+      splash: colors.splash,
     );
   }
 
@@ -157,6 +159,7 @@ class TemplateSkin {
       noteText: Color(noteRamp.solveOn(sand[1], dark ? 5.5 : 5, lighter: dark)),
       hover: dark ? const Color(0x14FFFFFF) : const Color(0x0F000000),
       pressed: dark ? const Color(0x1FFFFFFF) : const Color(0x1A000000),
+      splash: dark ? const Color(0x1FFFFFFF) : const Color(0x1A000000),
       selected: pick(
         accentScale,
         9,
@@ -171,6 +174,7 @@ class TemplateSkin {
   /// [accentTone] 是种子自己的明度，给了实心就照原样渲染（不再压暗），其上文字自动换深色；
   /// [accentCardContrast] 是实心与卡面的最小对比度（默认 3，调小让高亮色保持更亮）；
   /// [accentModeShift] 实心在亮色下加亮几档、暗色下压暗几档（实验用，默认 6）
+  /// [splash] 水波叠层色，默认与 [pressed] 同源；[fromAppColors] 会传入 `AppColors.splash`
   factory TemplateSkin.of({
     required double hue,
     required bool dark,
@@ -179,6 +183,7 @@ class TemplateSkin {
     double? accentTone,
     double accentCardContrast = 3,
     double accentModeShift = 6,
+    Color? splash,
   }) {
     final seedChroma = chroma ?? TemplateHues.chromaOf(hue);
     final tones = TemplateTones.of(
@@ -222,6 +227,7 @@ class TemplateSkin {
       // ── 叠层：手写（业界也如此），方向按主题 ──
       hover: dark ? const Color(0x14FFFFFF) : const Color(0x0F000000),
       pressed: dark ? const Color(0x1FFFFFFF) : const Color(0x1A000000),
+      splash: splash ?? (dark ? const Color(0x1FFFFFFF) : const Color(0x1A000000)),
       // 选中态就是强调色的一层底；用户 2026-11-03「再加入一点点主题色」→ 亮 0.26 / 暗 0.23
       selected: accent.withAlpha(((dark ? 0.23 : 0.26) * 255).round()),
       shadow: dark
@@ -266,6 +272,10 @@ class TemplateSkin {
   final Color noteText;
   final Color hover;
   final Color pressed;
+
+  /// 水波（点击墨层）的叠层色：设计层不直接读 `AppColors`，由 [fromAppColors]
+  /// 从 `AppColors.splash` 映射进来；其余皮肤工厂按与 [pressed] 同源的写法兜底
+  final Color splash;
   final Color selected;
   final Color shadow;
 
