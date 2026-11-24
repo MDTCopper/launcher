@@ -130,6 +130,34 @@ List<_VersionSeed> _snapshotVersions(Iterable<Mindustry> versions) {
 class VersionSelectPage extends StatefulWidget {
   const VersionSelectPage({super.key});
 
+  // ── 测试钩子：缓存 TTL / 路由生命周期 / 命中计数 ──────────────────────
+
+  /// 注入时钟：缓存 TTL 判定全部走这里，探针可以拨快时间
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
+  /// 缓存命中 / 未命中（未命中 = 重新做一次离线扫描）计数
+  @visibleForTesting
+  static int cacheHits = 0;
+  @visibleForTesting
+  static int cacheMisses = 0;
+
+  /// 路由回调次数：页面 dispose 后不再增长 = RouteAware 已解注册
+  @visibleForTesting
+  static int routeEvents = 0;
+
+  /// 清空缓存与统计（测试隔离用）
+  @visibleForTesting
+  static void resetCacheForTesting() {
+    _VersionSelectPageState._foldCache.clear();
+    _VersionSelectPageState._cacheAwayDeadline = null;
+    cacheHits = 0;
+    cacheMisses = 0;
+    routeEvents = 0;
+    clock = DateTime.now;
+    _VersionSelectPageState._index = 0;
+  }
+
   @override
   State<StatefulWidget> createState() => _VersionSelectPageState();
 }
@@ -142,15 +170,25 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   /// 页头 / 工具条 / 导航区这类整块组件的入场时长（与错峰基准同一档）
   static const Duration _sectionEnterDuration = Duration(milliseconds: 300);
   static const Offset _sectionEnterOffset = Offset(0, 0.06);
+
+  /// 导航区小号按钮边长：热区 36（用户要求“变小一点”、热区不小于 36）
+  static const double _navActionSize = 36;
   static const Duration _minimumReadDuration = Duration(milliseconds: 160);
-  static const Duration _cacheTtl = Duration(seconds: 60);
   static const double _cardHeight = 128;
   static const double _wideRailWidth = 204;
 
+  /// 版本列表缓存 TTL：**只有在页面离开路由栈后才开始计时**；
+  /// 页面在栈内（当前或被别的路由压住）时缓存永不过期
+  static const Duration _cacheTtl = Duration(minutes: 5);
+
   static int _index = 0;
 
-  /// 目录读取缓存：按目录路径存 60 秒，切回已读目录时秒出不闪骨架
+  /// 目录读取缓存：按目录路径分开存；命中时直接复用离线扫描结果、不再开 isolate
   static final Map<String, _FoldReadCache> _foldCache = {};
+
+  /// 页面离开路由栈后缓存的失效时刻；页面在栈内（或被压住）时为 null。
+  /// 与 [_foldCache] 同一套语义：所有目录条目共享这条“离开后才计时”的时钟
+  static DateTime? _cacheAwayDeadline;
 
   final List<VersionFold> _versionFolds = config.versionOptions.versionFolds;
   final TextEditingController _searchController = TextEditingController();
@@ -187,6 +225,14 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   bool _firstEnterDone = false;
   Timer? _firstEnterTimer;
 
+  /// 页面是否仍在路由栈内（含被别的页面压住）；离开那一刻开始缓存倒计时
+  bool _inRouteStack = false;
+
+  /// 本页路由动画：dismissed = 已从路由栈移除（pop 完成）→ 开始算缓存 TTL。
+  /// 被别的页面压住时主路由动画不会 dismissed（走的是 secondaryAnimation），
+  /// 所以“仍在栈内就冻结”的语义天然成立；dispose 时解注册，不留悬挂回调
+  Animation<double>? _routeAnimation;
+
   @override
   void initState() {
     super.initState();
@@ -202,6 +248,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       _firstEnterTimer = null;
       _firstEnterDone = true;
     });
+    // 新页面实例 = 重新进栈：离开期间超时的话先清缓存，再决定首屏是否命中
+    _onRouteEnter();
     _loadFold(_index, initial: true);
   }
 
@@ -209,10 +257,25 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reportFold();
+    // 路由感知说明：项目唯一的 RouteObserver 在 shell 的 `_RouteWatcher` 里被
+    // 覆写且没有调用 super，RouteAware 订阅收不到任何事件（也不能改 shell）。
+    // 这里改为监听本页路由动画：dismissed 就代表已从路由栈移除，被压住时不会
+    // dismissed —— 与“在栈内永不过期、离开后才计时”完全等价
+    if (_routeAnimation == null) {
+      final route = ModalRoute.of(context);
+      final animation = route?.animation;
+      if (animation != null) {
+        _routeAnimation = animation..addStatusListener(_onRouteAnimation);
+      }
+    }
   }
 
   @override
   void dispose() {
+    _routeAnimation?.removeStatusListener(_onRouteAnimation);
+    _routeAnimation = null;
+    // 兜底：removeUntil / 整树拆掉等不走 pop 动画的移除路径也要开始计时
+    if (_inRouteStack) _onRouteLeave();
     _readTimer?.cancel();
     _readTimer = null;
     _firstEnterTimer?.cancel();
@@ -222,6 +285,31 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       ..dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// 路由动画状态：dismissed 表示本页已离开路由栈
+  void _onRouteAnimation(AnimationStatus status) {
+    VersionSelectPage.routeEvents++;
+    if (status == AnimationStatus.dismissed) {
+      _onRouteLeave();
+    }
+  }
+
+  /// 路由进栈：离开期间若已超过 TTL，先清缓存；在栈内缓存冻结（deadline=null）
+  void _onRouteEnter() {
+    final deadline = _cacheAwayDeadline;
+    if (deadline != null && !VersionSelectPage.clock().isBefore(deadline)) {
+      _foldCache.clear();
+    }
+    _cacheAwayDeadline = null;
+    _inRouteStack = true;
+  }
+
+  /// 路由离栈：从这一刻起开始 5 分钟倒计时（重复调用只认第一次）
+  void _onRouteLeave() {
+    if (!_inRouteStack) return;
+    _inRouteStack = false;
+    _cacheAwayDeadline = VersionSelectPage.clock().add(_cacheTtl);
   }
 
   String _foldCacheKey(VersionFold fold) => '${fold.path}::${fold.tag}';
@@ -270,11 +358,20 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     final fold = _versionFolds[safeIndex];
     final cacheKey = _foldCacheKey(fold);
     final signature = _foldSignature(fold);
+    final now = VersionSelectPage.clock();
     final cached = forceRefresh ? null : _foldCache[cacheKey];
+    final deadline = _cacheAwayDeadline;
+    // 缓存冻结语义：页面在栈内（含被别的路由压住）时永不过期；
+    // 只有离开路由栈后，才按 _cacheTtl 看是否已过 deadline
     final cacheValid =
         cached != null &&
         cached.signature == signature &&
-        DateTime.now().difference(cached.cachedAt) < _cacheTtl;
+        (_inRouteStack || deadline == null || now.isBefore(deadline));
+    if (cacheValid) {
+      VersionSelectPage.cacheHits++;
+    } else {
+      VersionSelectPage.cacheMisses++;
+    }
 
     final generation = ++_readGeneration;
     _readTimer?.cancel();
@@ -316,7 +413,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       if (!mounted || generation != _readGeneration) return;
       _foldCache[cacheKey] = _FoldReadCache(
         entries: entries,
-        cachedAt: DateTime.now(),
+        cachedAt: VersionSelectPage.clock(),
         signature: signature,
       );
       setState(() {
@@ -948,7 +1045,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   /// 用户口径「侧栏右侧不要分割线」：卡片只保留左 / 上 / 下三边描边，右侧留空，
   /// 靠卡面与页面底色差自然收边（圆角 / 投影 / 卡面语言照旧，不整块裸奔）；
   /// 因为不走 MainPageLayout 的侧栏槽位，也不会再有那条 1px 全高分割线。
-  /// 「刷新 / ⋯ 更多」两个按钮从身份卡移到这里，固定在侧栏底部
+  ///
+  /// 宽布局「更多操作全释放」：目录条目下面直接平铺刷新 / 重命名 / 删除 / 添加 /
+  /// 导入 / 扫描（与原来二级菜单同一批操作），不再有 `⋯` 二级菜单；条目都放进
+  /// PageNavigationRail 自带的滚动区，侧栏高度不够时整体可滚动
   Widget _buildWideDirectoryRail() {
     final colors = AppColors.of(context);
     final fold = _versionFolds.isEmpty ? null : _versionFolds[_index];
@@ -984,10 +1084,17 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         child: PageNavigationRail(
           collapse: false,
           width: _wideRailWidth - AppSpacing.related * 2,
-          items: _buildDirectoryTiles(),
-          itemsAtBottom: [
-            ..._buildDirectoryBottomTiles(),
-            if (fold != null) _buildRailActions(fold),
+          items: [
+            ..._buildDirectoryTiles(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.tight),
+              child: SizedBox(
+                height: AppBorderWidth.hairline,
+                width: double.infinity,
+                child: ColoredBox(color: colors.border),
+              ),
+            ),
+            if (fold != null) ..._buildRailActionTiles(fold),
           ],
         ),
       ),
@@ -995,22 +1102,51 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     return _sectionEnter('rail', 0, rail);
   }
 
-  /// 宽屏侧栏底部的目录操作行：刷新 + 更多。
-  ///
-  /// 热区按 40（[AppControlHeight.standard]）给足；水平内衬取 0，让按钮热区左缘
-  /// 和 rail 条目（NavigationTile 的 CuPressable 内衬 8）对齐，不另外缩进
-  Widget _buildRailActions(VersionFold fold) {
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.tight),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tight,
-        children: [
-          _buildRefreshButton(),
-          _buildFoldMenu(fold),
-        ],
+  /// 宽屏侧栏平铺操作项：与二级菜单同一批操作，列表形式、危险项危险色；
+  /// 刷新也在其中，与其它操作同一套排版
+  List<Widget> _buildRailActionTiles(VersionFold fold) {
+    return [
+      _RailActionTile(
+        key: const ValueKey('rail-action-refresh'),
+        icon: Icons.refresh_rounded,
+        label: '刷新目录',
+        onTap: () => _updateView(forceRefresh: true),
       ),
-    );
+      _RailActionTile(
+        key: const ValueKey('rail-action-rename'),
+        icon: Icons.drive_file_rename_outline,
+        label: '重命名目录',
+        onTap: () => _renameFold(_index),
+      ),
+      if (_index != 0)
+        _RailActionTile(
+          key: const ValueKey('rail-action-delete'),
+          icon: Icons.delete_outline,
+          label: '删除目录',
+          danger: true,
+          onTap: () => _deleteFold(_index),
+        ),
+      _RailActionTile(
+        key: const ValueKey('rail-action-add'),
+        icon: Icons.create_new_folder_outlined,
+        label: isDesktop ? '添加新目录' : '新建分类',
+        onTap: isDesktop ? _addNewFold : _addNewCategory,
+      ),
+      if (isDesktop) ...[
+        _RailActionTile(
+          key: const ValueKey('rail-action-import'),
+          icon: Icons.file_upload_outlined,
+          label: '导入本地游戏',
+          onTap: _importLocalGame,
+        ),
+        _RailActionTile(
+          key: const ValueKey('rail-action-scan'),
+          icon: Icons.sports_esports,
+          label: '扫描 Steam 版',
+          onTap: _scanSteamVersions,
+        ),
+      ],
+    ];
   }
 
   List<Widget> _buildDirectoryTiles() {
@@ -1027,31 +1163,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           selected: i == _index,
           onTap: () => _switchFold(i),
         ),
-    ];
-  }
-
-  List<Widget> _buildDirectoryBottomTiles() {
-    return [
-      NavigationTile(
-        icon: const Icon(
-          Icons.create_new_folder_outlined,
-          size: AppIconSize.item,
-        ),
-        content: isDesktop ? '添加新目录' : '新建分类',
-        onTap: isDesktop ? _addNewFold : _addNewCategory,
-      ),
-      if (isDesktop) ...[
-        NavigationTile(
-          icon: const Icon(Icons.file_upload_outlined, size: AppIconSize.item),
-          content: '导入本地游戏',
-          onTap: _importLocalGame,
-        ),
-        NavigationTile(
-          icon: const Icon(Icons.sports_esports, size: AppIconSize.item),
-          content: '扫描 Steam 版',
-          onTap: _scanSteamVersions,
-        ),
-      ],
     ];
   }
 
@@ -1119,8 +1230,19 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
               ),
             ),
           ),
-          _buildRefreshButton(),
-          _buildFoldMenu(fold),
+          if (compact)
+            // 窄屏只留一个「更多」：刷新并进菜单，给胶囊行腾出宽度
+            _buildFoldMenu(fold, includeRefresh: true)
+          else
+            // 标准档两个按钮整体缩小、间距收紧，减少横向占用
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.tight,
+              children: [
+                _buildRefreshButton(),
+                _buildFoldMenu(fold),
+              ],
+            ),
         ],
       ),
     );
@@ -1388,8 +1510,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 刷新按钮：视觉 24，热区按 [AppControlHeight.standard]（40）给足；
-  /// 与 `⋯` 更多并排放在导航区，顶栏 / 宽屏侧栏共用
+  /// 刷新按钮：图标 16、热区 [_navActionSize]（36）；标准档顶栏右侧用，
+  /// 窄屏的刷新入口并进「更多」菜单里
   Widget _buildRefreshButton() {
     final colors = AppColors.of(context);
     return HintLayer(
@@ -1399,8 +1521,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         onTap: () => _updateView(forceRefresh: true),
         borderRadius: AppRadius.controlShape,
         child: SizedBox(
-          width: AppControlHeight.standard,
-          height: AppControlHeight.standard,
+          width: _navActionSize,
+          height: _navActionSize,
           child: Icon(
             Icons.refresh_rounded,
             size: AppIconSize.inline,
@@ -1411,14 +1533,20 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// `⋯` 目录操作菜单（刷新已独立成按钮，这里不再重复该入口）；
-  /// 热区同样按 40 给足，与刷新按钮并排
-  Widget _buildFoldMenu(VersionFold fold) {
+  /// `⋯` 目录操作菜单；窄屏把刷新也并进来（[includeRefresh]），
+  /// 尺寸与刷新按钮同档（[_navActionSize]）
+  Widget _buildFoldMenu(VersionFold fold, {bool includeRefresh = false}) {
     return CuMenuButton(
       key: const ValueKey('version-select-fold-menu'),
-      size: AppControlHeight.standard,
+      size: _navActionSize,
       hint: '目录操作',
       items: [
+        if (includeRefresh)
+          CuMenuItem(
+            icon: Icons.refresh_rounded,
+            label: '刷新目录',
+            onSelected: () => _updateView(forceRefresh: true),
+          ),
         CuMenuItem(
           icon: Icons.drive_file_rename_outline,
           label: '重命名目录',
@@ -2382,6 +2510,51 @@ class _AnimatedDirectoryChip extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// 宽屏侧栏的平铺操作项：列表行样式（图标 + 文字），危险项用错误色
+///
+/// 排版与 [NavigationTile] 对齐（内衬 8、图标 20、圆角 8），所以和目录条目
+/// 看起来是同一份列表；点击行为直接调用页面原有操作，不再经过二级菜单
+class _RailActionTile extends StatelessWidget {
+  const _RailActionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final color = danger ? colors.error : colors.itemPrimary;
+    return CuPressable(
+      onTap: onTap,
+      padding: const EdgeInsets.all(AppSpacing.related),
+      borderRadius: BorderRadius.circular(AppSpacing.related),
+      child: Row(
+        spacing: AppSpacing.related,
+        children: [
+          Icon(icon, size: AppIconSize.item, color: color),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.labelLarge?.copyWith(color: color),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
