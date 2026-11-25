@@ -36,12 +36,20 @@ class MindustrySettings {
   /// 的键位 / 存档标题（游戏把标题记在 `save-<文件名>-name`）之类全清掉
   final bool readable;
 
+  /// 读失败的原因（给启动任务写诊断日志用）；[readable] 为 true 时为 null
+  final String? readError;
+
   // ─────────────────────────────────────────
   // 构造函数
   // ─────────────────────────────────────────
 
   /// 从 Map 构建
-  MindustrySettings._(this._data, [this._filePath, this.readable = true]);
+  MindustrySettings._(
+    this._data, [
+    this._filePath,
+    this.readable = true,
+    this.readError,
+  ]);
 
   /// 从 settings.bin 文件路径加载
   ///
@@ -55,8 +63,8 @@ class MindustrySettings {
       }
       final bytes = file.readAsBytesSync();
       return MindustrySettings.fromBytes(bytes, path);
-    } catch (_) {
-      return MindustrySettings._({}, path, false);
+    } catch (error) {
+      return MindustrySettings._({}, path, false, '$error');
     }
   }
 
@@ -185,9 +193,7 @@ class MindustrySettings {
   /// 这是所有写回路径的唯一出口，调用方不必各自记得检查
   void _ensureWritable() {
     if (!readable) {
-      throw StateError(
-        'settings.bin 读不出来，拒绝整份写回（那会清掉玩家的键位与存档标题）',
-      );
+      throw StateError('settings.bin 读不出来，拒绝整份写回（那会清掉玩家的键位与存档标题）');
     }
   }
 
@@ -196,11 +202,7 @@ class MindustrySettings {
     _backupBeforeWrite(path);
     _filePath = path;
     final bytes = SettingsBinCodec.encode(_data);
-    final file = File(path);
-    if (!file.existsSync()) {
-      file.createSync(recursive: true);
-    }
-    File(path).writeAsBytesSync(bytes);
+    _writeBytesAtomicallySync(path, bytes);
   }
 
   Future<void> saveAsync() async {
@@ -215,11 +217,46 @@ class MindustrySettings {
     _backupBeforeWrite(path);
     _filePath = path;
     final bytes = SettingsBinCodec.encode(_data);
-    final file = File(path);
-    if (!(await file.exists())) {
-      await file.create(recursive: true);
+    await _writeBytesAtomically(path, bytes);
+  }
+
+  /// 先写同目录临时文件再替换：写到一半被打断（崩溃 / 强杀 / 断电）时
+  /// 盘上仍是上一份完整的 settings.bin，不会留下解不开的半截文件
+  ///
+  /// 临时文件带进程号，两个进程同时写也不会互相踩
+  static void _writeBytesAtomicallySync(String path, Uint8List bytes) {
+    final temporary = File('$path.$pid.tmp');
+    try {
+      temporary.parent.createSync(recursive: true);
+      temporary.writeAsBytesSync(bytes, flush: true);
+      temporary.renameSync(path);
+    } catch (_) {
+      try {
+        if (temporary.existsSync()) temporary.deleteSync();
+      } catch (_) {
+        // 临时文件清不掉不影响本次结果
+      }
+      rethrow;
     }
-    await File(path).writeAsBytes(bytes);
+  }
+
+  static Future<void> _writeBytesAtomically(
+    String path,
+    Uint8List bytes,
+  ) async {
+    final temporary = File('$path.$pid.tmp');
+    try {
+      await temporary.parent.create(recursive: true);
+      await temporary.writeAsBytes(bytes, flush: true);
+      await temporary.rename(path);
+    } catch (_) {
+      try {
+        if (await temporary.exists()) await temporary.delete();
+      } catch (_) {
+        // 临时文件清不掉不影响本次结果
+      }
+      rethrow;
+    }
   }
 
   /// 写回前先留一份底：`<path>.copper-backup`（只留一份，下次写覆盖它）

@@ -34,6 +34,11 @@ class SettingsBinCodec {
   static const int _typeString = 4;
   static const int _typeBinary = 5;
 
+  /// int32 能表示的取值区间；解码把 Java 的负 int32 还原成无符号正数，
+  /// 所以上界取 2^32-1（颜色 `0xRRGGBBAA` 这类值落在里面，必须仍按 int32 写回）
+  static const int _minInt32 = -2147483648;
+  static const int _maxInt32 = 4294967295;
+
   // zlib magic bytes
   static const int _zlibMagic = 0x78;
 
@@ -214,7 +219,8 @@ class _SettingsBinReader {
           i += 3;
 
           if (c0 == 0xED && (c1 & 0xF0) == 0xB0) {
-            final low = ((c1 & 0x0F) << 6) | (c2 & 0x3F);
+            // 低位代理是独立的三字节序列，按 3 字节 UTF-8 还原（含 0xED 里的 0xD）
+            final low = ((c0 & 0x0F) << 12) | ((c1 & 0x3F) << 6) | (c2 & 0x3F);
             final high = codepoint;
             if (low >= 0xDC00 && low <= 0xDFFF) {
               // 合法代理对
@@ -311,7 +317,6 @@ class _SettingsBinWriter {
     _buffer.add(v & 0xFF);
   }
 
-  // ignore: unused_element
   void _writeInt64(int v) {
     _writeInt32((v >> 32) & 0xFFFFFFFF);
     _writeInt32(v & 0xFFFFFFFF);
@@ -394,8 +399,16 @@ class _SettingsBinWriter {
       _writeByte(SettingsBinCodec._typeBool);
       _writeByte(value ? 1 : 0);
     } else if (value is int) {
-      _writeByte(SettingsBinCodec._typeInt);
-      _writeInt32(value);
+      // int32 区间按 int 写（含解码成无符号正数的颜色值）；
+      // 超出的必须按 long 写，否则 64 位值会被截断（如 `lastplayedfork` 的时间戳）
+      if (value < SettingsBinCodec._minInt32 ||
+          value > SettingsBinCodec._maxInt32) {
+        _writeByte(SettingsBinCodec._typeLong);
+        _writeInt64(value);
+      } else {
+        _writeByte(SettingsBinCodec._typeInt);
+        _writeInt32(value);
+      }
     } else if (value is double) {
       _writeByte(SettingsBinCodec._typeFloat);
       _writeFloat32(value);
