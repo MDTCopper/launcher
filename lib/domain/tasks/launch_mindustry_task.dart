@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
@@ -15,6 +14,7 @@ import 'package:copper_launcher/domain/crash/crash_evidence.dart';
 import 'package:copper_launcher/domain/crash/launch_evidence.dart';
 import 'package:copper_launcher/domain/launch_exit.dart';
 import 'package:copper_launcher/domain/launch_record.dart';
+import 'package:copper_launcher/domain/launch_settings_override.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/mindustry_launcher.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_service.dart';
@@ -333,23 +333,6 @@ class LaunchMindustryTask extends Task {
     final supportsSettingsOverride =
         (mindustry.versionNumber ?? mindustry.releaseInt) >= 7;
 
-    final settingPath = mindustry.settingPath;
-    final setting = MindustrySettings.fromFile(settingPath);
-    // 覆写前后对比：没变就不写盘（每局无条件写 12KB + 两份备份，纯浪费）
-    final settingsBeforeWrite = jsonEncode(setting.data);
-
-    // 文件在但解不开时整段覆写都要跳过：空实例写回去会清掉玩家的键位与存档标题
-    // （游戏把标题记在 settings 的 `save-<文件名>-name` 里）
-    final settingsReadable =
-        !File(settingPath).existsSync() || setting.readable;
-    if (!settingsReadable) {
-      addLog(
-        .warning,
-        'settings.bin 读不出来，跳过这次设置覆写 [${mindustry.tag}]',
-        tag: 'Launch',
-      );
-    }
-
     //窗口大小和最大化在jvm的启动参数（fullscreen 写 settings.bin 需版本支持，老版本无相关参数，无法支持）
     WindowSize? winSize;
     bool? maximize;
@@ -366,9 +349,6 @@ class LaunchMindustryTask extends Task {
       case GameWindowSizeSet.custom:
         winSize = launchOption.customWindowSize;
         break;
-    }
-    if (supportsSettingsOverride && settingsReadable) {
-      setting.fullscreen = fullscreen;
     }
 
     Memory? maxMemory;
@@ -493,48 +473,42 @@ class LaunchMindustryTask extends Task {
       return;
     }
 
-    if (supportsSettingsOverride &&
-        settingsReadable &&
-        config.setting.mindustrySettingsOverride) {
-      setting.applyPatch(config.setting.mindustrySettings);
-    }
-
-    //应用当前选中的游戏内用户：覆盖玩家的 name / color-0
-    //（放在通用设置之后，用户信息优先；「账户」页可以把这个覆写关掉）
+    // 设置覆写必须放在启动前云同步**之后**读文件：云恢复会把 settings.bin 整份换掉，
+    // 先读再写会拿旧快照判断「有没有变化」（恢复出来的差异被跳过 = 覆写偶发不生效），
+    // 或者把刚恢复的云端内容用旧快照盖回去
     final user = config.setting.currentGameUser;
     final overrideIdentity =
         config.setting.getCustomSetting('game_user_override', true) == true;
-    if (supportsSettingsOverride &&
-        settingsReadable &&
-        overrideIdentity &&
-        user != null) {
-      setting.name = user.name;
-      // 禁止：UUID 是联机身份，不随用户覆写
-      // setting.uuid = user.uuid;
-      setting.color0 = user.color;
-    }
-
-    // 官方联机（房主/房客都一样）：失焦/切后台暂停会让另一端约 6 秒断线
     final multiplayer = MdtbbsMultiplayerService.instance.state.value;
-    if (supportsSettingsOverride && settingsReadable && multiplayer.inSession) {
-      setting.backgroundPause = false;
+    final overrideRequested =
+        config.setting.mindustrySettingsOverride ||
+        (overrideIdentity && user != null);
+    final overrideResult = await applyLaunchSettingsOverride(
+      settingPath: mindustry.settingPath,
+      supportsOverride: supportsSettingsOverride,
+      overrideEnabled: config.setting.mindustrySettingsOverride,
+      settingsPatch: config.setting.mindustrySettings,
+      fullscreen: fullscreen,
+      identityName: overrideIdentity ? user?.name : null,
+      identityColor: overrideIdentity ? user?.color : null,
+      forceBackgroundPauseOff: multiplayer.inSession,
+    );
+    _reportSettingsOverride(overrideResult, requested: overrideRequested);
+    if (supportsSettingsOverride &&
+        multiplayer.inSession &&
+        overrideResult.readable) {
       addLog(.info, '联机：关闭游戏失焦暂停（backgroundpause=false）', tag: 'Multiplayer');
     }
 
-    if (supportsSettingsOverride &&
-        settingsReadable &&
-        setting.data.isNotEmpty &&
-        jsonEncode(setting.data) != settingsBeforeWrite) {
-      await setting.saveAsync();
-    }
     //启动前的决策（Java / 内存 / 数据目录 / 覆写）是"改了没生效"的第一现场，记一条
     addLog(
       .info,
       '启动决策 [${mindustry.tag}]：Java：$javaPath；内存：$maxMemory；'
       '数据目录：${mindustry.dataPath}；隔离：${mindustry.isolation ? '开' : '关'}；'
-      'settings 覆写：${supportsSettingsOverride && config.setting.mindustrySettingsOverride ? '是' : '否'}；'
+      'settings 覆写：${config.setting.mindustrySettingsOverride ? '开' : '关'}'
+      '（${supportsSettingsOverride ? '支持' : '该版本不支持'}）；'
       '身份覆写：${overrideIdentity && user != null ? '是' : '否'}；'
-      'settings 可读：${settingsReadable ? '是' : '否'}',
+      'settings 结果：${overrideResult.summary}',
       tag: 'Launch',
     );
 
@@ -594,6 +568,30 @@ class LaunchMindustryTask extends Task {
       ),
     );
 
+    // 起进程后两秒再核一次覆写值还在不在：写完到游戏读到之间还有空档，Steam 云
+    // 可能在游戏启动时把旧的 settings.bin 下回来；只读不改，发现被改回就记一条
+    // 用户可见日志（下次再出问题能直接定位是谁盖的）
+    if (overrideResult.wrote) {
+      final settingPath = mindustry.settingPath;
+      unawaited(
+        Future<void>.delayed(const Duration(seconds: 2), () {
+          final lostKeys = settingsOverrideKeysLostAfterStart(
+            overrideResult,
+            settingPath,
+          );
+          if (lostKeys.isEmpty) return;
+          final keys = lostKeys.join(',');
+          addTaskLog(
+            LogEntry(
+              LogType.error,
+              '设置覆写写入后又被改回：$keys（可能被 Steam 云 / 游戏自身写回），本次覆写可能没生效',
+            ),
+          );
+          addLog(.error, '设置覆写写入后被改回 [${mindustry.tag}]：$keys', tag: 'Launch');
+        }),
+      );
+    }
+
     //监听游戏状态
     addLog(.info, '时间线：游戏进程已创建 +${AppRuntime.elapsedMs}ms', tag: 'Timeline');
     launcher.logStream!.listen((log) {
@@ -618,6 +616,105 @@ class LaunchMindustryTask extends Task {
         unawaited(_handleExit(log.trim()));
       }
     });
+  }
+
+  /// 设置覆写结果写进**任务日志**（用户可见）并提示失败
+  ///
+  /// 用户再遇到「覆盖没生效」时，这里能直接回答"这次到底写没写、写进了哪些键、
+  /// 为什么没写"；不可读 / 写失败再发一条通知，不再只有运行日志里一条 warning
+  void _reportSettingsOverride(
+    LaunchSettingsOverrideResult result, {
+    required bool requested,
+  }) {
+    if (!result.supported) {
+      if (requested) {
+        addTaskLog(LogEntry(LogType.info, '设置覆写：该版本不支持（需要 v7 及以上），本次跳过'));
+      }
+      return;
+    }
+    if (!result.readable) {
+      final reason = result.unreadableReason ?? '未知原因';
+      addTaskLog(
+        LogEntry(
+          LogType.warning,
+          '设置覆写未生效：settings.bin 读不出来（$reason），本次没有覆盖游戏设置',
+        ),
+      );
+      addLog(
+        .warning,
+        'settings.bin 读不出来，跳过这次设置覆写 [${mindustry.tag}]：$reason',
+        tag: 'Launch',
+      );
+      if (requested) {
+        NotificationManager.addNotice(
+          icon: Icons.warning_amber_rounded,
+          title: '游戏设置覆盖没生效',
+          content: '${mindustry.tag} 的 settings.bin 读不出来，本次启动没有覆盖设置\r\n$reason',
+        );
+      }
+      return;
+    }
+    if (result.writeError != null) {
+      addTaskLog(
+        LogEntry(
+          LogType.error,
+          '设置覆写失败：${removeNewlines(result.writeError!)}，游戏按原设置启动',
+        ),
+      );
+      addLog(
+        .error,
+        '设置覆写写盘失败 [${mindustry.tag}]：${removeNewlines(result.writeError!)}',
+        tag: 'Launch',
+      );
+      if (requested) {
+        NotificationManager.addNotice(
+          icon: Icons.error_outline,
+          title: '游戏设置覆盖失败',
+          content: '${mindustry.tag} 的 settings.bin 写不进去，本次按原设置启动',
+        );
+      }
+      return;
+    }
+    if (!result.verified) {
+      final failedKeys = result.verifyFailedKeys.isEmpty
+          ? '整份文件'
+          : result.verifyFailedKeys.join(',');
+      addTaskLog(
+        LogEntry(LogType.error, '设置覆写写入后校验不一致：$failedKeys（已重试一次），游戏可能仍用旧设置'),
+      );
+      addLog(
+        .error,
+        '设置覆写写入后校验不一致 [${mindustry.tag}]：$failedKeys（已重试一次）',
+        tag: 'Launch',
+      );
+      if (requested) {
+        NotificationManager.addNotice(
+          icon: Icons.error_outline,
+          title: '游戏设置覆盖可能没生效',
+          content: '${mindustry.tag} 的 settings.bin 写入后校验不一致：$failedKeys',
+        );
+      }
+      return;
+    }
+    if (result.wrote) {
+      addTaskLog(
+        LogEntry(
+          LogType.info,
+          '设置覆写：已写入 ${result.changedKeys.length} 个键'
+          '（${result.changedKeys.join(',')}），${result.writeMillis} ms，校验通过',
+        ),
+      );
+    } else if (requested) {
+      addTaskLog(LogEntry(LogType.info, '设置覆写：与现有 settings.bin 一致，无需写入'));
+    }
+    if (result.fidelityDiffKeys.isNotEmpty) {
+      addLog(
+        .warning,
+        'settings.bin 编解码保真差异（非本次覆写键发生了变化）：'
+        '${result.fidelityDiffKeys.join(',')}',
+        tag: 'Launch',
+      );
+    }
   }
 
   /// 游戏退出：BE 自更新重启的话把新进程接回来，否则按正常结束收尾
