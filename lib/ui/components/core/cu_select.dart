@@ -15,7 +15,7 @@ class CuSelectOption<T> {
 /// 内核下拉选择：复用项目既有的 [DropdownLayer]（展开面板、选中态、外点关闭、
 /// 上下键 + Enter 都在它那），这里只把 [CuSelectOption] 映射成 [DropdownOption]
 ///
-/// 头部与输入框、按钮同一档：高度 [kCuControlHeight]、圆角 `TemplateRadius.control`、
+/// 头部与输入框、按钮同一档：高度 [kCuControlHeight]、圆角 `TemplateRadius.controlOuter`、
 /// 1px 控件描边，展开时换 2px 强调色描边 + 强调色软底；不用官方 MenuAnchor
 class CuSelect<T> extends StatelessWidget {
   const CuSelect({

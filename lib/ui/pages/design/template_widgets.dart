@@ -909,9 +909,7 @@ class _SegmentShell extends StatelessWidget {
       padding: const EdgeInsets.all(TemplateSpace.xs),
       decoration: BoxDecoration(
         color: skin.sunken,
-        borderRadius: BorderRadius.circular(
-          TemplateRadius.control + TemplateSpace.xs,
-        ),
+        borderRadius: BorderRadius.circular(TemplateRadius.controlOuter),
         border: Border.all(
           color: enabled ? skin.controlBorder : skin.controlBorderDisabled,
         ),

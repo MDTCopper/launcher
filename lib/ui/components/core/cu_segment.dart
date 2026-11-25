@@ -16,6 +16,9 @@ import 'package:flutter/material.dart';
 /// 点按的水波被分段圆角裁住；叠层按每一格当下实际坐着的面取方向：未选中格坐凹槽底、
 /// 选中格坐高亮面，与同底色的 [CuPressable] 列表行同值
 ///
+/// 圆角分两档：凹槽用 `TemplateRadius.controlOuter`（与输入框 / 下拉头部的可见外框同值），
+/// 高亮块用 `TemplateRadius.control`（凹槽圆角减一圈内衬，两者同心）；分项行在凹槽里垂直居中
+///
 /// 选中格不是瞬切：位置从旧格补间到新格（300ms / easeInOutCubic），
 /// 文字颜色与字重挂在同一条补间上，不会先变色后移动
 class CuSegment extends StatefulWidget {
@@ -122,9 +125,7 @@ class _CuSegmentState extends State<CuSegment>
       padding: const EdgeInsets.all(TemplateSpace.xs),
       decoration: BoxDecoration(
         color: skin.sunken,
-        borderRadius: BorderRadius.circular(
-          TemplateRadius.control + TemplateSpace.xs,
-        ),
+        borderRadius: BorderRadius.circular(TemplateRadius.controlOuter),
         border: Border.all(
           color: widget.enabled
               ? skin.controlBorder
@@ -142,6 +143,8 @@ class _CuSegmentState extends State<CuSegment>
                       options.length,
                 );
                 return Stack(
+                  // 分项行在凹槽里垂直居中：父级把分段拉到 48 高时文字不会浮在顶上
+                  alignment: Alignment.center,
                   children: [
                     _buildHighlight(
                       skin,

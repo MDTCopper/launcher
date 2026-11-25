@@ -817,7 +817,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
 
   /// 内置头部：文本 + 自定义区 + 箭头；悬停 / 展开的底色与描边走 140ms 过渡
   Widget _buildHead(TemplateSkin skin, AppColors colors) {
-    final radius = BorderRadius.circular(TemplateRadius.control);
+    final radius = BorderRadius.circular(TemplateRadius.controlOuter);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onExit: (_) {

@@ -10,7 +10,7 @@ import 'package:flutter/services.dart';
 
 /// 内核输入框：单行 / 多行、标签、错误态、前后缀、口令显隐
 ///
-/// 与 `CuButton` / `CuSelect` 同一套控件令牌：高度 [standardHeight]、圆角 `TemplateRadius.control`、
+/// 与 `CuButton` / `CuSelect` 同一套控件令牌：高度 [standardHeight]、圆角 `TemplateRadius.controlOuter`、
 /// 常态 1px 控件描边、聚焦 2px 强调色描边、错误态换危险色、禁用态描边与文字一起降透明度
 ///
 /// 单行被外层撑高时（例如工具栏把搜索框拉到 44 / 48），正文与 hint 始终在一个行高里垂直居中，
@@ -274,7 +274,7 @@ class _CuTextFieldState extends State<CuTextField>
 
   /// 底 / 悬停叠层 / 内容 / 描边四层；只有底与描边两层随状态过渡重建
   Widget _buildFieldBox(TemplateSkin skin, double? fieldHeight) {
-    final radius = BorderRadius.circular(TemplateRadius.control);
+    final radius = BorderRadius.circular(TemplateRadius.controlOuter);
 
     return Stack(
       fit: StackFit.passthrough,
@@ -420,6 +420,8 @@ class _CuTextFieldState extends State<CuTextField>
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
       onTap: widget.onTap,
+      // 单行时内容在框里垂直居中：不依赖 InputDecorator 的默认对齐
+      textAlignVertical: TextAlignVertical.center,
       cursorColor: skin.accent,
       cursorHeight: 18,
       style: textStyle.copyWith(
@@ -454,12 +456,19 @@ class _CuTextFieldState extends State<CuTextField>
     );
   }
 
-  /// 文本行高：字号乘样式的行高系数；跟随系统字体缩放
+  /// 文本行高：直接问字体（带字族 / 字重 / 缩放），不靠「字号 × 系数」估
+  ///
+  /// 不同字族的 ascent / descent 不一样，按系数估出来的行高在换字体后会差 1~2px，
+  /// 内衬跟着算错就会「文字偏高 / 偏低」
   double _lineHeightOf(BuildContext context, TextStyle style) {
-    final fontSize = MediaQuery.textScalerOf(context).scale(
-      style.fontSize ?? 14,
-    );
-    return fontSize * (style.height ?? 1.4);
+    final painter = TextPainter(
+      text: TextSpan(text: '中', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final height = painter.preferredLineHeight;
+    painter.dispose();
+    return height;
   }
 
   Color _targetBorder(TemplateSkin skin) => !widget.enabled
