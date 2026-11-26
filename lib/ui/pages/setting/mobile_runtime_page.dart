@@ -12,7 +12,7 @@ import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/setting_bar/option_setting_bar.dart';
 import 'package:copper_launcher/ui/components/setting_bar/setting_bar_row.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
@@ -103,24 +103,31 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   }
 
   void _clear() {
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
+    CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
       title: '清理移动端运行环境？',
-      content:
+      message:
           '会删掉 Java 运行环境、Copper 桥与模组加载器适配层'
           '（当前共 ${formatBytes(_status?.totalBytes ?? 0)}）；'
           'arc 原生库保留，下次启动会自动重新下载',
-      action: () async {
-        await BridgeInstaller.clearRuntime();
-        if (!mounted) return;
-        addNotice(
-          icon: Icons.delete_outline,
-          title: '已清理运行环境',
-          content: '下次启动会重新下载',
-        );
-        await _reload();
-      },
+      actions: [
+        const CuDialogAction(label: '取消'),
+        CuDialogAction(
+          label: '清理',
+          style: CuDialogActionStyle.danger,
+          onTap: () async {
+            await BridgeInstaller.clearRuntime();
+            if (!mounted) return;
+            addNotice(
+              icon: Icons.delete_outline,
+              title: '已清理运行环境',
+              content: '下次启动会重新下载',
+            );
+            await _reload();
+          },
+        ),
+      ],
     );
   }
 

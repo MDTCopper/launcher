@@ -1,7 +1,6 @@
 import 'dart:ui';
 
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -103,6 +102,10 @@ Future<T?> showAnimatedDialog<T extends Object?>({
 
 enum ConfirmationType { warning, notification }
 
+/// 旧确认弹窗入口：薄委托 [CuDialog.show]，保留签名避免一次性改爆调用点
+///
+/// 与旧行为的两点差异：遮罩统一用皮肤 barrier（不再给警告单独染红）；
+/// [action] 在对话框关闭后执行（先关再跑回调，回调里推新弹层不会被连带关掉）
 Future<T?> showConfirmationPopup<T extends Object?>({
   required BuildContext context,
   required ConfirmationType type,
@@ -110,125 +113,28 @@ Future<T?> showConfirmationPopup<T extends Object?>({
   required String content,
   Widget? widgetContent,
   required VoidCallback action,
-}) {
-  final theme = Theme.of(context);
-  final colors = AppColors.of(context);
-  final size = MediaQuery.of(context).size;
-
-  Color barrierColor = colors.barrier;
-  if (type == ConfirmationType.warning) {
-    barrierColor = AppColors.of(context).error.withAlpha(100);
-  }
-  bool warning = type == ConfirmationType.warning;
-
-  return showAnimatedDialog<T>(
-    context: context,
-    barrierColor: barrierColor,
-    pageBuilder: (context, _, _) {
-      Widget child;
-
-      if (widgetContent != null) {
-        child = widgetContent;
-      } else {
-        child = Text(content);
-      }
-
-      return Center(
-        child: Material(
-          elevation: 8,
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            padding: EdgeInsets.all(16),
-            constraints: BoxConstraints(
-              maxHeight: size.height * 0.8,
-              maxWidth: size.width * 0.6,
-            ),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(8),
-              border: Border(
-                top: BorderSide(color: colors.border, width: 1.5),
-                left: BorderSide(color: colors.border, width: 0.75),
-                right: BorderSide(color: colors.border, width: 0.75),
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              spacing: 16,
-              children: [
-                Row(
-                  spacing: 4,
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      size: 32,
-                      color: warning
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.onSurface,
-                    ),
-                    Text(
-                      title ?? '确认',
-                      style: warning
-                          ? theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.error,
-                            )
-                          : theme.textTheme.titleLarge,
-                    ),
-                    Expanded(child: SizedBox()),
-                    ReboundButton(
-                      hoverElevation: 2,
-                      child: Icon(Icons.close),
-                      onTap: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-                Flexible(child: CuSingleChildScrollView(child: child)),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  spacing: 8,
-                  children: [
-                    ReboundButton(
-                      backgroundColor: warning
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.secondaryContainer,
-                      padding: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                      hoverElevation: 4,
-                      child: Text(
-                        '确定',
-                        style: TextStyle(
-                          color: theme.colorScheme.onError,
-                          fontSize: 18,
-                        ),
-                      ),
-                      onTap: () {
-                        action.call();
-                        Navigator.pop(context);
-                      },
-                    ),
-                    ReboundButton(
-                      backgroundColor: theme.colorScheme.secondaryContainer,
-                      padding: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                      hoverElevation: 4,
-                      child: Text(
-                        '取消',
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurface,
-                          fontSize: 18,
-                        ),
-                      ),
-                      onTap: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    },
+}) async {
+  final warning = type == ConfirmationType.warning;
+  await CuDialog.show(
+    context,
+    kind: warning ? CuDialogKind.warning : CuDialogKind.confirm,
+    title: title ?? '确认',
+    message: widgetContent == null ? content : null,
+    content: widgetContent,
+    actions: [
+      const CuDialogAction(label: '取消'),
+      CuDialogAction(
+        label: '确定',
+        style: warning
+            ? CuDialogActionStyle.danger
+            : CuDialogActionStyle.primary,
+        onTap: action,
+      ),
+    ],
+    // 旧入口点遮罩一直可关，薄委托不动这个行为
+    barrierDismissible: true,
   );
+  return null;
 }
 
 Future<T?> showDefaultDialogPopup<T extends Object?>({

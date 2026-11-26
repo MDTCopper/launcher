@@ -6,7 +6,7 @@ import 'package:copper_launcher/data/mindustry/settings/keybind_settings.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
@@ -146,12 +146,19 @@ class _KeybindPanelState extends State<KeybindPanel> {
   }
 
   void _confirmResetAll() {
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
+    CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
       title: '恢复默认键位',
-      content: '把 ${widget.specs.length} 个键位都恢复成游戏默认值？',
-      action: () => _resetAll(),
+      message: '把 ${widget.specs.length} 个键位都恢复成游戏默认值？',
+      actions: [
+        const CuDialogAction(label: '取消'),
+        CuDialogAction(
+          label: '恢复默认',
+          style: CuDialogActionStyle.danger,
+          onTap: _resetAll,
+        ),
+      ],
     );
   }
 

@@ -30,6 +30,7 @@ import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_action_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
 import 'package:copper_launcher/ui/components/version/version_section_header.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
@@ -505,21 +506,32 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       return;
     }
     final tag = version.tag;
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
-      title: '确定删除 [$tag]？',
-      content: '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除',
-      action: () async {
-        final deleted = await config.versionOptions.deleteVersion(version);
-        if (!deleted) {
-          debugPrint('删除失败：无法删除游戏文件 $tag');
-          return;
-        }
-        _invalidateCache(fold);
-        await config.save();
-        _updateView(forceRefresh: true);
-      },
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.warning,
+        title: '确定删除 [$tag]？',
+        message: '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '删除',
+            style: CuDialogActionStyle.danger,
+            onTap: () async {
+              final deleted = await config.versionOptions.deleteVersion(
+                version,
+              );
+              if (!deleted) {
+                debugPrint('删除失败：无法删除游戏文件 $tag');
+                return;
+              }
+              _invalidateCache(fold);
+              await config.save();
+              _updateView(forceRefresh: true);
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -552,23 +564,32 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   void _deleteFold(int index) {
     if (index < 0 || index >= _versionFolds.length) return;
     final fold = _versionFolds[index];
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
-      title: '确定要删除目录 [${fold.tag}] ？',
-      content: '将移除该目录下的所有版本记录',
-      action: () async {
-        _invalidateCache(fold);
-        _versionFolds.removeAt(index);
-        if (_versionFolds.isEmpty) {
-          defaultVersionFold();
-        }
-        final nextIndex = _index >= _versionFolds.length
-            ? _versionFolds.length - 1
-            : _index;
-        await config.save();
-        await _loadFold(nextIndex, forceRefresh: true);
-      },
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.warning,
+        title: '确定要删除目录 [${fold.tag}] ？',
+        message: '将移除该目录下的所有版本记录',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '删除',
+            style: CuDialogActionStyle.danger,
+            onTap: () async {
+              _invalidateCache(fold);
+              _versionFolds.removeAt(index);
+              if (_versionFolds.isEmpty) {
+                defaultVersionFold();
+              }
+              final nextIndex = _index >= _versionFolds.length
+                  ? _versionFolds.length - 1
+                  : _index;
+              await config.save();
+              await _loadFold(nextIndex, forceRefresh: true);
+            },
+          ),
+        ],
+      ),
     );
   }
 

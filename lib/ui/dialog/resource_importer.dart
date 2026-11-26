@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/data/models.dart'
@@ -46,13 +47,16 @@ Future<bool> showResourceImporter(
     final navContext = PageKeyProvider.shellKey.currentContext;
     final content = unrecognizedMessage(files);
     if (navContext != null && navContext.mounted) {
-      showConfirmationPopup(
-        context: navContext,
-        type: ConfirmationType.notification,
-        title: '没有可导入的资源',
-        content: content,
-        //纯告知，点确认就关
-        action: () {},
+      unawaited(
+        CuDialog.show(
+          navContext,
+          kind: CuDialogKind.content,
+          title: '没有可导入的资源',
+          message: content,
+          actions: const [
+            CuDialogAction(label: '知道了', style: CuDialogActionStyle.primary),
+          ],
+        ),
       );
     } else {
       addNotice(icon: Icons.info_outline, title: '没有可导入的资源', content: content);
@@ -180,12 +184,22 @@ Future<bool> _importGameInstead(
 
   final navContext = PageKeyProvider.shellKey.currentContext;
   if (others.isNotEmpty && navContext != null && navContext.mounted) {
-    showConfirmationPopup(
-      context: navContext,
-      type: ConfirmationType.notification,
-      title: '还有 ${others.length} 个资源',
-      content: '要一起导入到刚建的 [${version.tag}] 吗？',
-      action: () => unawaited(showResourceImporter(others, mindustry: version)),
+    unawaited(
+      CuDialog.show(
+        navContext,
+        kind: CuDialogKind.confirm,
+        title: '还有 ${others.length} 个资源',
+        message: '要一起导入到刚建的 [${version.tag}] 吗？',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '一起导入',
+            style: CuDialogActionStyle.primary,
+            onTap: () =>
+                unawaited(showResourceImporter(others, mindustry: version)),
+          ),
+        ],
+      ),
     );
   }
   return true;

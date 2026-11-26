@@ -34,7 +34,7 @@ import 'package:copper_launcher/ui/components/setting_bar/switch_setting_bar.dar
 import 'package:copper_launcher/ui/components/tips/warning_bar.dart';
 import 'package:copper_launcher/ui/dialog/cloud_backup_prompt.dart';
 import 'package:copper_launcher/ui/dialog/cloud_restore_gap_prompt.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/dialog/missing_mods_dialog.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
@@ -285,16 +285,25 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
     final version = _selectedVersion;
     if (version == null) return;
 
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.notification,
-      title: '上传到云端？',
-      content:
-          '把「${version.tag}」的数据目录打包传到云端，会新建一个快照。\n'
-          '只读本机文件，不会改动它们。',
-      action: () => _runUpload(
-        version: version,
-        confirmCurrentSnapshotId: confirmCurrentSnapshotId,
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.confirm,
+        title: '上传到云端？',
+        message:
+            '把「${version.tag}」的数据目录打包传到云端，会新建一个快照。\n'
+            '只读本机文件，不会改动它们。',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '上传',
+            style: CuDialogActionStyle.primary,
+            onTap: () => _runUpload(
+              version: version,
+              confirmCurrentSnapshotId: confirmCurrentSnapshotId,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -435,16 +444,25 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
 
   /// 云端 head 比本机新（多半是另一台设备传过）：让用户决定要不要盖掉
   void _askForceReplace(String? currentSnapshotId) {
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
-      title: '云端已有更新的版本',
-      content:
-          '云端这份不是本机上次传的那份（可能是另一台设备传的）。\n'
-          '继续会用本机这份覆盖云端当前版本；云端旧版本仍留在历史里，可以恢复',
-      action: () => _runUpload(
-        version: _selectedVersion!,
-        confirmCurrentSnapshotId: currentSnapshotId,
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.warning,
+        title: '云端已有更新的版本',
+        message:
+            '云端这份不是本机上次传的那份（可能是另一台设备传的）。\n'
+            '继续会用本机这份覆盖云端当前版本；云端旧版本仍留在历史里，可以恢复',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '覆盖',
+            style: CuDialogActionStyle.danger,
+            onTap: () => _runUpload(
+              version: _selectedVersion!,
+              confirmCurrentSnapshotId: currentSnapshotId,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -473,11 +491,12 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
       return;
     }
 
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
-      title: '用云端这份覆盖本机？',
-      content: snapshot.isManifest
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.warning,
+        title: '用云端这份覆盖本机？',
+        message: snapshot.isManifest
           // 差量快照按清单落地：本机其它文件不碰
           ? '把云端第 ${snapshot.revision ?? '?'} 版**按文件清单覆盖**到本机数据目录：'
                 '只覆盖清单里的文件，其它本机文件不动；'
@@ -490,7 +509,15 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
                 'settings.bin、键位、UI、身份也会按云端整份落地；'
                 '游戏内身份由启动前覆写在启动时恢复。\n\n'
                 '${CloudNotes.gameRunningHint}',
-      action: () => _runRestore(version: version, snapshot: snapshot),
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '覆盖',
+            style: CuDialogActionStyle.danger,
+            onTap: () => _runRestore(version: version, snapshot: snapshot),
+          ),
+        ],
+      ),
     );
   }
 
@@ -845,12 +872,18 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
   }
 
   void _deleteSnapshot(CloudSaveSnapshot snapshot) {
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
-      title: '删除云端第 ${snapshot.revision ?? '?'} 版？',
-      content: '只删云端这一份历史快照，本机存档不动；删了不可恢复',
-      action: () async {
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.warning,
+        title: '删除云端第 ${snapshot.revision ?? '?'} 版？',
+        message: '只删云端这一份历史快照，本机存档不动；删了不可恢复',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '删除',
+            style: CuDialogActionStyle.danger,
+            onTap: () async {
         try {
           final token = await _accounts.ensureAccessToken();
           if (token == null) return;
@@ -867,10 +900,13 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
           addNotice(
             icon: Icons.error_outline,
             title: '删除失败',
-            content: describeMdtbbsError(error),
-          );
-        }
-      },
+              content: describeMdtbbsError(error),
+            );
+          }
+        },
+        ),
+      ],
+      ),
     );
   }
 
@@ -909,14 +945,20 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
     final slot = _slot;
     if (slot == null) return;
 
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
-      title: '删除整个云端存档？',
-      content:
-          '会删掉云端「${slot.name}」这个槽位与它的全部历史快照；'
-          '**本机存档不受影响**',
-      action: () async {
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.warning,
+        title: '删除整个云端存档？',
+        message:
+            '会删掉云端「${slot.name}」这个槽位与它的全部历史快照；'
+            '**本机存档不受影响**',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '删除',
+            style: CuDialogActionStyle.danger,
+            onTap: () async {
         try {
           final token = await _accounts.ensureAccessToken();
           if (token == null) return;
@@ -925,43 +967,55 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
             slotId: slot.id,
           );
           if (!mounted) return;
-          addNotice(icon: Icons.delete_forever, title: '已删除云端存档');
-          await _reload();
-        } catch (error) {
-          if (!mounted) return;
-          addNotice(
-            icon: Icons.error_outline,
-            title: '删除失败',
-            content: describeMdtbbsError(error),
-          );
-        }
-      },
+            addNotice(icon: Icons.delete_forever, title: '已删除云端存档');
+            await _reload();
+          } catch (error) {
+            if (!mounted) return;
+            addNotice(
+              icon: Icons.error_outline,
+              title: '删除失败',
+              content: describeMdtbbsError(error),
+            );
+          }
+        },
+        ),
+      ],
+      ),
     );
   }
 
   void _unbind() {
     final version = _selectedVersion;
     if (version == null) return;
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
-      title: '解绑这个数据目录的云存档？',
-      content:
-          '只删本机绑定；云端槽位 / 快照与本机存档都不动。\n'
-          '解绑后要重新选槽位或上传才能继续同步。',
-      action: () async {
-        try {
-          await CloudSaveService.unbind(version);
-          addNotice(icon: Icons.link_off, title: '已解绑云存档');
-          unawaited(_reload());
-        } catch (error) {
-          addNotice(
-            icon: Icons.error_outline,
-            title: '解绑失败',
-            content: describeMdtbbsError(error),
-          );
-        }
-      },
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.warning,
+        title: '解绑这个数据目录的云存档？',
+        message:
+            '只删本机绑定；云端槽位 / 快照与本机存档都不动。\n'
+            '解绑后要重新选槽位或上传才能继续同步。',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '解绑',
+            style: CuDialogActionStyle.danger,
+            onTap: () async {
+              try {
+                await CloudSaveService.unbind(version);
+                addNotice(icon: Icons.link_off, title: '已解绑云存档');
+                unawaited(_reload());
+              } catch (error) {
+                addNotice(
+                  icon: Icons.error_outline,
+                  title: '解绑失败',
+                  content: describeMdtbbsError(error),
+                );
+              }
+            },
+          ),
+        ],
+      ),
     );
   }
 
