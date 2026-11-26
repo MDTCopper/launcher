@@ -21,6 +21,7 @@ import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/domain/sync_proxy_process.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/startup_background_task.dart';
+import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
 import 'package:copper_launcher/ui/copper_launcher.dart';
 import 'package:copper_launcher/ui/dialog/resource_importer.dart';
 import 'package:copper_launcher/ui/sync_proxy/android_sync_proxy_page.dart';
@@ -92,6 +93,8 @@ class _StartupFailureApp extends StatelessWidget {
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: () => exit(1),
+                  // 悬停 / 按下走项目 token（默认 M3 是 onSurface 中性灰底）
+                  style: cuHoverButtonStyle(context, base: Theme.of(context).scaffoldBackgroundColor),
                   child: const Text('关闭'),
                 ),
               ],

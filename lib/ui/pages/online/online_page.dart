@@ -12,6 +12,7 @@ import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_state.dart';
 import 'package:copper_launcher/ui/components/animation/animated_expansion.dart';
 import 'package:copper_launcher/ui/components/button/action_button.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
@@ -743,6 +744,11 @@ class _OnlinePageState extends State<OnlinePage> {
                 else
                   InkWell(
                     onTap: () => _copy(code, '房间码'),
+                    // 悬停 / 聚焦走项目 token 的半透明叠层（默认 InkWell 是 M3 中性灰底）
+                    hoverColor: cuHoverOverlay(context, base: colors.cardBackground),
+                    focusColor: cuHoverOverlay(context, base: colors.cardBackground),
+                    highlightColor: cuPressedOverlay(context, base: colors.cardBackground),
+                    splashColor: cuSplashOverlay(context),
                     child: Text(
                       code,
                       style:

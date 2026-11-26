@@ -150,6 +150,11 @@ class _ComponentDesignPageState extends State<ComponentDesignPage> {
         child: InkWell(
           borderRadius: BorderRadius.circular(TemplateRadius.control),
           onTap: () => setState(() => _selected = index),
+          // 悬停 / 聚焦走项目 token 的半透明叠层（默认 InkWell 是 M3 中性灰底）
+          hoverColor: skin.hoverOn(selected ? skin.selected : skin.page),
+          focusColor: skin.hoverOn(selected ? skin.selected : skin.page),
+          highlightColor: skin.pressedOn(selected ? skin.selected : skin.page),
+          splashColor: skin.splash,
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: TemplateSpace.sm,
