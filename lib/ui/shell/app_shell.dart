@@ -3,13 +3,9 @@ import 'dart:async';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
-import 'package:copper_launcher/ui/components/core/cu_badges.dart';
-import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
 import 'package:copper_launcher/ui/pages/account/cloud_overview_page.dart';
 import 'package:copper_launcher/ui/pages/account/notifications_page.dart';
@@ -41,6 +37,9 @@ import 'navigation_rail.dart';
 import 'navigation_bar.dart';
 import 'bottom_nav_insets.dart';
 
+/// 账户抽屉里的四个页签
+enum _AccountTab { profile, friends, cloud, notices }
+
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -53,6 +52,9 @@ class AppShellState extends State<AppShell> {
 
   /// 账户抽屉要从顶栏打开，拿 Scaffold 的 state
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// 抽屉里当前选中的页签
+  _AccountTab _accountTab = _AccountTab.profile;
 
   /// 顶栏三击的标准尺寸切换；移动端没有可拖的窗口
   WindowSizeController? _windowSize;
@@ -351,10 +353,9 @@ class AppShellState extends State<AppShell> {
     );
   }
 
-  /// 左侧账户抽屉：顶部是账户摘要，下面四项各自推一个整页路由
+  /// 左侧账户抽屉：顶部四个页签，下面直接内嵌四块页面内容
   Widget _buildAccountDrawer() {
     final colors = AppColors.of(context);
-    final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     // 账户抽屉按窗口比例取宽：窄屏仍铺满，桌面端不固定 360
     final drawerWidth = width < 420
@@ -367,114 +368,67 @@ class AppShellState extends State<AppShell> {
       shadowColor: Colors.black,
       shape: RoundedRectangleBorder(side: BorderSide(color: colors.border)),
       child: SafeArea(
-        child: ValueListenableBuilder<AccountSnapshot>(
-          valueListenable: AccountManager.instance.snapshot,
-          builder: (context, account, _) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.block,
-                    AppSpacing.related,
-                    AppSpacing.block,
-                    AppSpacing.related,
-                  ),
-                  child: Row(
-                    spacing: AppSpacing.related,
-                    children: [
-                      UserAvatar(
-                        url: account.avatarUrl,
-                        size: 36,
-                        fallbackIcon: Icons.account_circle,
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              account.loggedIn
-                                  ? (account.username ?? '已登录')
-                                  : '未登录',
-                              style: theme.textTheme.titleSmall,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              account.loggedIn ? '社区账号' : '登录后可加好友、同步云存档',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colors.itemHint,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (account.loggedIn)
-                        IconTextButton(
-                          pressedScale: 0.96,
-                          icon: Icons.logout,
-                          content: '退出',
-                          onTap: _logoutAccount,
-                        ),
-                    ],
-                  ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.related,
+                AppSpacing.related,
+                AppSpacing.related,
+                AppSpacing.tight,
+              ),
+              child: _buildAccountNav(),
+            ),
+            Divider(height: 1, color: colors.border),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 160),
+                // 默认布局把页面在抽屉里居中：内容不足一屏时会吊在半空，
+                // 这里改成铺满并贴顶
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  fit: StackFit.expand,
+                  alignment: Alignment.topCenter,
+                  children: [...previousChildren, ?currentChild],
                 ),
-                _buildAccountNav(),
-              ],
-            );
-          },
+                child: KeyedSubtree(
+                  key: ValueKey(_accountTab),
+                  child: _buildAccountTabContent(),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// 抽屉顶部的退出登录：二次确认后清掉账号态
-  void _logoutAccount() {
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
-      title: '退出 BBS 账号？',
-      content: '会撤销这个启动器的登录凭证并清掉本地账号信息；云端存档不受影响',
-      action: () => unawaited(AccountManager.instance.logout()),
-    );
-  }
-
-  /// 抽屉的四个整页入口：账户 / 好友 / 云存档 / 通知
-  ///
-  /// 点击后先收起抽屉，再把对应页面推进内层路由栈；页面内容不再内嵌在抽屉里
+  /// 抽屉顶部四个页签：账户 / 好友 / 云存档 / 通知
   Widget _buildAccountNav() {
     return ValueListenableBuilder<List<MdtbbsNoticeItem>>(
       valueListenable: MdtbbsNotificationService.instance.items,
       builder: (context, _, _) {
-        return Column(
-          spacing: AppSpacing.tight,
+        return Row(
           children: [
-            _buildAccountNavEntry(
-              key: const ValueKey('account-drawer-account'),
-              icon: Icons.person_outline,
-              label: '账户',
-              hint: '游戏内身份、好友与账号设置',
-              route: accountPageRouteKey,
+            _buildAccountNavItem(
+              _AccountTab.profile,
+              Icons.person_outline,
+              '账户',
             ),
-            _buildAccountNavEntry(
-              key: const ValueKey('account-drawer-friends'),
-              icon: Icons.people_outline,
-              label: '好友',
-              hint: '在线状态、好友请求与邀请',
-              route: friendsPageRouteKey,
+            _buildAccountNavItem(
+              _AccountTab.friends,
+              Icons.people_outline,
+              '好友',
             ),
-            _buildAccountNavEntry(
-              key: const ValueKey('account-drawer-cloud'),
-              icon: Icons.cloud_outlined,
-              label: '云存档',
-              hint: '账号容量、默认存档与云端槽位',
-              route: cloudOverviewPageRouteKey,
+            _buildAccountNavItem(
+              _AccountTab.cloud,
+              Icons.cloud_outlined,
+              '云存档',
             ),
-            _buildAccountNavEntry(
-              key: const ValueKey('account-drawer-notices'),
-              icon: Icons.notifications_none,
-              label: '通知',
-              hint: '好友请求与联机邀请',
-              route: notificationsPageRouteKey,
+            _buildAccountNavItem(
+              _AccountTab.notices,
+              Icons.notifications_none,
+              '通知',
               badge: MdtbbsNotificationService.instance.unreadCount,
             ),
           ],
@@ -483,74 +437,74 @@ class AppShellState extends State<AppShell> {
     );
   }
 
-  /// 抽屉导航条目：整行可点，带一句说明、未读角标与右箭头
-  Widget _buildAccountNavEntry({
-    required Key key,
-    required IconData icon,
-    required String label,
-    required String hint,
-    required String route,
+  Widget _buildAccountNavItem(
+    _AccountTab tab,
+    IconData icon,
+    String label, {
     int badge = 0,
   }) {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
-    final selected = _currentRoute == route;
-    final iconColor = selected ? colors.interactive : colors.itemSecondary;
-
-    return CuPressable(
-      key: key,
-      onTap: () => _openAccountRoute(route),
-      selected: selected,
-      borderRadius: AppRadius.itemShape,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.related,
-        vertical: AppSpacing.related,
-      ),
-      child: Row(
-        spacing: AppSpacing.related,
-        children: [
-          Icon(icon, size: AppIconSize.item, color: iconColor),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.inline,
-              children: [
-                Text(
+    final selected = _accountTab == tab;
+    return Expanded(
+      child: ReboundButton(
+        backgroundColor: selected
+            ? colors.highBackgroundOnCard
+            : Colors.transparent,
+        onTap: () => setState(() => _accountTab = tab),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 4,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: selected ? colors.interactive : colors.itemHint,
+                  ),
+                  if (badge > 0)
+                    Positioned(
+                      right: -5,
+                      top: -3,
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: colors.error,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              Flexible(
+                child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: selected ? colors.interactive : colors.itemPrimary,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: selected ? colors.interactive : colors.itemSecondary,
                   ),
                 ),
-                Text(
-                  hint,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          if (badge > 0) CuCountBadge(count: badge, max: 99),
-          Icon(
-            Icons.chevron_right_rounded,
-            size: AppIconSize.inline,
-            color: colors.itemHint,
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  /// 收起抽屉并推进目标整页；已经在这一页时只收抽屉，不重复压栈
-  void _openAccountRoute(String route) {
-    _scaffoldKey.currentState?.closeDrawer();
-    if (_currentRoute == route) return;
-    _navigatorKey.currentState?.pushNamed(route);
-  }
+  /// 抽屉里那一块内容：四个页签各自就是一个现成的页面
+  Widget _buildAccountTabContent() => switch (_accountTab) {
+    _AccountTab.profile => const AccountPage(),
+    _AccountTab.friends => const FriendsPage(),
+    _AccountTab.cloud => const CloudOverviewPage(),
+    _AccountTab.notices => const NotificationsPage(),
+  };
 
   Widget _buildNavigator() {
     Widget child = Navigator(
@@ -688,11 +642,7 @@ class AppShellState extends State<AppShell> {
     }
     final page = ShellBottomNavScope(
       controller: _bottomNavController,
-      child: _buildPage(
-        isPortrait: isPortrait,
-        safe: safe,
-        bottomInset: 0,
-      ),
+      child: _buildPage(isPortrait: isPortrait, safe: safe, bottomInset: 0),
     );
 
     if (isPortrait) {
