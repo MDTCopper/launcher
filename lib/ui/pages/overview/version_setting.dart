@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'dart:io';
 import 'dart:isolate';
@@ -7,6 +8,7 @@ import 'dart:math';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/desktop_shortcut.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/local_save_import.dart';
@@ -22,9 +24,9 @@ import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_expand.dart';
+import 'package:copper_launcher/ui/components/core/cu_memory_usage.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
-import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
-import 'package:copper_launcher/ui/components/core/cu_progress.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
@@ -37,8 +39,10 @@ import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
+import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
+import 'package:copper_launcher/ui/components/version/version_section_header.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
@@ -46,6 +50,7 @@ import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
 import 'package:copper_launcher/ui/dialog/resource_importer.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
+import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -139,20 +144,25 @@ class VersionSettingPage extends StatefulWidget {
   @visibleForTesting
   static int sectionSwitches = 0;
 
-  /// 探针钩子：内存滑条观感 0 双轨量尺（默认）/ 1 阶梯刻度 / 2 胶囊读数
+  /// 探针钩子：内存滑条设计 1 数值在右（默认）/ 2 手柄上浮数值
   @visibleForTesting
-  static int memorySliderStyle = 0;
+  static int memorySliderStyle = 1;
 
   /// 探针钩子：模组目录扫描次数（换段退场快照不应增加）
   @visibleForTesting
   static int modScanCount = 0;
 
+  /// 探针钩子：进模组分项时预置的选中模组内部名（测试批量浮窗用）
+  @visibleForTesting
+  static List<String> debugInitialSelectedModIds = const [];
+
   @visibleForTesting
   static void resetTestingHooks() {
     firstEnterFinished = false;
     sectionSwitches = 0;
-    memorySliderStyle = 0;
+    memorySliderStyle = 1;
     modScanCount = 0;
+    debugInitialSelectedModIds = const [];
   }
 
   @override
@@ -191,6 +201,12 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   /// 模组段最后一次读到的条目：换段退场快照直接复用它，不再重扫目录
   List<_ModEntry> _modEntriesSnapshot = const [];
+
+  /// 模组段的活 State：批量浮窗的动作按钮直接调它
+  final GlobalKey<_ModsState> _modsKey = GlobalKey<_ModsState>();
+
+  /// 模组段当前选中的数量：>0 时页面上浮出批量操作条
+  int _modSelectedCount = 0;
 
   /// 段内容代号：换段时自增，卡片错峰入场随之重播；窗口换档不自增（硬切不重播）
   int _sectionEpoch = 0;
@@ -299,6 +315,12 @@ class _VersionSettingState extends State<VersionSettingPage>
     setState(() => _modCount = count);
   }
 
+  /// 模组选中数量变化：页面据此显示 / 收起批量操作浮窗
+  void _onModSelectionChanged(int count) {
+    if (!mounted || _modSelectedCount == count) return;
+    setState(() => _modSelectedCount = count);
+  }
+
   /// 收藏 / 取消收藏当前版本（身份卡星标）
   void _toggleLike() {
     setState(() {
@@ -358,12 +380,123 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 之前非宽屏直接返回 mainPane、宽屏才包 Row，切档会换掉整棵正文
   Widget _buildPageBody(MainLayoutTier tier) {
     final wide = tier == MainLayoutTier.wide;
-    return Row(
+    final body = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (wide) _buildWideSectionRail() else const SizedBox.shrink(),
         Expanded(child: _buildMainScrollPane(tier)),
       ],
+    );
+    if (_section != 1 || _modSelectedCount == 0) return body;
+    // 批量操作浮窗：固定在正文右下角，不随模组列表滚走
+    return Stack(
+      children: [
+        body,
+        Positioned(
+          right: AppSpacing.block,
+          bottom: tier == MainLayoutTier.narrow
+              ? AppSpacing.block + 96
+              : AppSpacing.block,
+          child: _buildModBatchBar(),
+        ),
+      ],
+    );
+  }
+
+  /// 模组批量操作浮窗：启用 / 禁用 / 删除 / 全选 / 取消选择；删除为危险色
+  Widget _buildModBatchBar() {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final state = _modsKey.currentState;
+    Widget action({
+      required String label,
+      required IconData icon,
+      required VoidCallback onTap,
+      bool danger = false,
+      bool quiet = false,
+      Key? key,
+    }) {
+      return CuButton(
+        key: key,
+        kind: quiet ? CuButtonKind.quiet : CuButtonKind.plain,
+        label: label,
+        icon: icon,
+        danger: danger,
+        onTap: onTap,
+      );
+    }
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 460),
+      child: Container(
+        key: const ValueKey('version-setting-mod-batch-bar'),
+        padding: const EdgeInsets.all(AppSpacing.related),
+        decoration: BoxDecoration(
+          color: colors.cardBackground,
+          borderRadius: AppRadius.panelShape,
+          border: Border.all(
+            color: colors.border,
+            width: AppBorderWidth.hairline,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow,
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.tight,
+          children: [
+            Text(
+              '已选 $_modSelectedCount 个模组',
+              style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+            ),
+            Wrap(
+              spacing: AppSpacing.related,
+              runSpacing: AppSpacing.tight,
+              children: [
+                action(
+                  key: const ValueKey('version-setting-mod-batch-enable'),
+                  label: '启用',
+                  icon: Icons.check,
+                  onTap: () => state?._batchToggle(true),
+                ),
+                action(
+                  key: const ValueKey('version-setting-mod-batch-disable'),
+                  label: '禁用',
+                  icon: Icons.block,
+                  onTap: () => state?._batchToggle(false),
+                ),
+                action(
+                  key: const ValueKey('version-setting-mod-batch-delete'),
+                  label: '删除',
+                  icon: Icons.delete_outline,
+                  danger: true,
+                  onTap: () => state?._batchDelete(),
+                ),
+                action(
+                  key: const ValueKey('version-setting-mod-batch-select-all'),
+                  label: '全选',
+                  icon: Icons.select_all,
+                  quiet: true,
+                  onTap: () => state?._toggleSelectAll(),
+                ),
+                action(
+                  key: const ValueKey('version-setting-mod-batch-clear'),
+                  label: '取消选择',
+                  icon: Icons.close,
+                  quiet: true,
+                  onTap: () => state?._clearSelection(),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -385,56 +518,98 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 宽屏页内侧栏：只承载分项选择，没有任何沉底操作
+  /// 宽屏页内侧栏：照版本选择页的宽屏侧栏 —— 一张卡片包住整列
   ///
-  /// 这一页要用的工具都收在各自分项里，侧栏只做导航；卡片保留左 / 上 / 下三边
-  /// 描边，高度随分项选卡走，不撑满整列
+  /// 结构固定为「卡片 + [VersionSectionHeader] 标题行 + [PageNavigationRail]
+  /// 竖排 [NavigationTile] 条目」，卡片高度铺满整列；本页没有侧栏可用工具，
+  /// 所以不复刻版本页的沉底操作与分割线
   Widget _buildWideSectionRail() {
     final colors = AppColors.of(context);
     final rail = Padding(
+      // 左边距 8、上边距 16：卡片顶部与内容区第一张卡同一条线
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.related,
         AppSpacing.section,
         0,
         AppSpacing.related,
       ),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: Container(
-          key: const ValueKey('version-setting-rail-card'),
-          width: _wideRailWidth - AppSpacing.related,
-          padding: const EdgeInsets.all(AppSpacing.related),
-          decoration: BoxDecoration(
-            color: colors.cardBackground,
-            borderRadius: AppRadius.panelShape,
-            border: Border(
-              left: BorderSide(
-                color: colors.border,
-                width: AppBorderWidth.hairline,
-              ),
-              top: BorderSide(
-                color: colors.border,
-                width: AppBorderWidth.hairline,
-              ),
-              bottom: BorderSide(
-                color: colors.border,
-                width: AppBorderWidth.hairline,
+      child: Container(
+        key: const ValueKey('version-setting-rail-card'),
+        // Row 给非 flex 子项松约束：卡片显式定宽，Column 里的 Expanded 才有确定宽度
+        width: _wideRailWidth - AppSpacing.related,
+        decoration: BoxDecoration(
+          color: colors.cardBackground,
+          borderRadius: AppRadius.panelShape,
+          border: Border(
+            left: BorderSide(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+            top: BorderSide(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+            bottom: BorderSide(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow,
+              blurRadius: 12,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VersionSectionHeader(
+              key: const ValueKey('version-setting-rail-header'),
+              title: '设置分段',
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.related,
+                AppSpacing.related,
+                AppSpacing.related,
+                AppSpacing.tight,
               ),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: colors.shadow,
-                blurRadius: 12,
-                offset: const Offset(0, 2),
+            Expanded(
+              child: PageNavigationRail(
+                collapse: false,
+                width: _wideRailWidth - AppSpacing.related,
+                items: _buildRailTiles(),
               ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: _buildSectionSwitcher(compact: true, dense: true),
+            ),
+          ],
         ),
       ),
     );
     return _sectionEnter('rail', 0, rail);
+  }
+
+  /// 侧栏竖排条目：图标 + 分项名；模组分项在右侧补条数提示
+  List<Widget> _buildRailTiles() {
+    final modCount = _modCount;
+    const icons = <IconData>[
+      Icons.tune_rounded,
+      Icons.extension_outlined,
+      Icons.cloud_outlined,
+      Icons.construction_outlined,
+    ];
+    return [
+      for (var i = 0; i < _sectionLabels.length; i++)
+        NavigationTile(
+          key: ValueKey('version-setting-rail-tile-$i'),
+          icon: Icon(icons[i], size: AppIconSize.item),
+          content: _sectionLabels[i],
+          lable: i == 1 && modCount != null ? '$modCount 个模组' : null,
+          selected: i == _section,
+          onTap: () => _selectSection(i),
+        ),
+    ];
   }
 
   /// 主滚动区：全量渲染（所有内容挂在同一个 Column 里，一次布局完）
@@ -444,6 +619,10 @@ class _VersionSettingState extends State<VersionSettingPage>
   Widget _buildMainScrollPane(MainLayoutTier tier) {
     final isPortrait = tier == MainLayoutTier.narrow;
     final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
+    // 宽屏：侧栏与内容卡的间距由内容区左内衬给（12），与版本选择页一致
+    final leftPadding = tier == MainLayoutTier.wide
+        ? AppSpacing.group
+        : pagePadding;
 
     return CuListView(
       // 档位切换会重建 / 重挂滚动区，用 PageStorage 找回原滚动位置
@@ -451,7 +630,7 @@ class _VersionSettingState extends State<VersionSettingPage>
       controller: _scrollController,
       showScrollbar: true,
       padding: EdgeInsets.fromLTRB(
-        pagePadding,
+        leftPadding,
         pagePadding,
         pagePadding,
         AppSpacing.section,
@@ -482,16 +661,13 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 分项选卡：横线分栏 + 下划线滑块；宽屏侧栏用紧凑版（短标签）
-  Widget _buildSectionSwitcher({bool compact = false, bool dense = false}) {
+  /// 分项选卡（标准 / 窄屏）：横线分栏 + 下划线滑块
+  Widget _buildSectionSwitcher({bool compact = false}) {
     final switcher = _UnderlineSectionTabs(
-      key: dense
-          ? const ValueKey('version-setting-rail-switcher')
-          : const ValueKey('version-setting-section-switcher'),
+      key: const ValueKey('version-setting-section-switcher'),
       labels: _sectionTabLabels(compact: compact),
       value: _section,
       onChanged: _selectSection,
-      dense: dense,
     );
     return _sectionEnter('switch', 1, switcher);
   }
@@ -740,12 +916,15 @@ class _VersionSettingState extends State<VersionSettingPage>
   Widget _buildSection({required bool animate}) {
     final content = switch (_section) {
       1 => _Mods(
+        key: animate ? _modsKey : null,
         animate: animate,
         enterEpoch: _sectionEpoch,
         live: animate,
         snapshotEntries: _modEntriesSnapshot,
+        initialSelectedIds: VersionSettingPage.debugInitialSelectedModIds,
         onLoaded: _onModsLoaded,
         onEntries: (entries) => _modEntriesSnapshot = entries,
+        onSelectionChanged: _onModSelectionChanged,
       ),
       2 => _Cloud(
         animate: animate,
@@ -772,7 +951,6 @@ class _UnderlineSectionTabs extends StatelessWidget {
     required this.labels,
     required this.value,
     required this.onChanged,
-    this.dense = false,
   });
 
   /// 指示器滑动时长
@@ -785,21 +963,17 @@ class _UnderlineSectionTabs extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
 
-  /// 紧凑版（宽屏侧栏）：更矮的行高、更小字号
-  final bool dense;
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final baseStyle = (dense ? textTheme.bodySmall : textTheme.bodyMedium)
-        ?.copyWith(color: colors.itemHint);
+    final baseStyle = textTheme.bodyMedium?.copyWith(color: colors.itemHint);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final count = labels.length;
         final tabWidth = constraints.maxWidth / count;
-        final indicatorWidth = tabWidth * (dense ? 0.62 : 0.5);
+        final indicatorWidth = tabWidth * 0.5;
         final indicatorLeft =
             tabWidth * value + (tabWidth - indicatorWidth) / 2;
 
@@ -807,7 +981,7 @@ class _UnderlineSectionTabs extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: dense ? 30 : 38,
+              height: 38,
               child: Stack(
                 children: [
                   Positioned.fill(
@@ -1217,10 +1391,11 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局一律上下
   Widget _buildRow({
     required String title,
-    required String description,
+    String description = '',
     required Widget control,
     double? controlWidth,
     double controlMinWidth = 110,
+    bool stacked = false,
   }) {
     return VersionSettingRow(
       title: title,
@@ -1228,6 +1403,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       control: control,
       controlWidth: controlWidth,
       controlMinWidth: controlMinWidth,
+      stacked: stacked ? true : null,
       narrow: VersionSettingRow.isNarrowLayout(context),
     );
   }
@@ -1251,7 +1427,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   /// 动作行：右侧一个铜按钮，按钮宽度按内容走
   Widget _buildActionRow({
     required String title,
-    required String description,
+    String description = '',
     required String label,
     required IconData icon,
     required VoidCallback onTap,
@@ -1285,7 +1461,6 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ),
       _buildRow(
         title: '添加时间',
-        description: '这个版本被加入启动器的时间',
         control: _buildReadOnlyText(
           _mindustry.addTime.toString().split('.').first,
         ),
@@ -1306,7 +1481,6 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ),
       _buildRow(
         title: '收藏',
-        description: '收藏后可以在版本选择页用星标只看收藏的版本',
         control: CuSwitch(
           value: _mindustry.like,
           onChanged: (_) => _toggleLike(),
@@ -1324,46 +1498,41 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     ];
   }
 
-  /// 快捷方式卡：各数据文件夹、桌面快捷方式与本机存档导入
+  /// 快捷方式卡：数据文件夹合并成一行（行内多个文字按钮），再加快捷方式 / 存档导入
   List<Widget> _buildShortcutRows() {
+    Widget folderButton(String label, IconData icon, String path) {
+      return CuButton(
+        kind: CuButtonKind.plain,
+        label: label,
+        icon: icon,
+        onTap: () => _openFolder(path),
+      );
+    }
+
     final rows = <Widget>[
-      _buildActionRow(
-        title: '存档文件夹',
-        description: '打开这个版本的 saves 目录',
-        label: '打开',
-        icon: Icons.save_outlined,
-        onTap: () => _openFolder(_mindustry.savesPath),
-      ),
-      _buildActionRow(
-        title: '地图文件夹',
-        description: '打开这个版本的 maps 目录',
-        label: '打开',
-        icon: Icons.map_outlined,
-        onTap: () => _openFolder(_mindustry.mapsPath),
-      ),
-      _buildActionRow(
-        title: '蓝图文件夹',
-        description: '打开这个版本的 schematics 目录',
-        label: '打开',
-        icon: Icons.paste,
-        onTap: () => _openFolder(_mindustry.schematicsPath),
-      ),
       _buildRow(
-        title: '模组文件夹',
-        description: _mindustry.modsPaths.length > 1
-            ? '走加载器时有两个模组目录，点开可以选择打开哪一个'
-            : '打开这个版本的 mods 目录',
-        control: _ModsFolderButton(
-          mindustry: _mindustry,
-          icon: LineIcons.puzzlePiece,
-          label: '打开',
-          onPick: (path, _) => _openFolder(path),
+        title: '数据文件夹',
+        description: '存档 / 地图 / 蓝图 / 模组，点按钮直接打开对应目录',
+        controlMinWidth: 350,
+        control: Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          children: [
+            folderButton('存档', Icons.save_outlined, _mindustry.savesPath),
+            folderButton('地图', Icons.map_outlined, _mindustry.mapsPath),
+            folderButton('蓝图', Icons.paste, _mindustry.schematicsPath),
+            _ModsFolderButton(
+              mindustry: _mindustry,
+              icon: LineIcons.puzzlePiece,
+              label: '模组',
+              onPick: (path, _) => _openFolder(path),
+            ),
+          ],
         ),
       ),
       if (!isDesktop)
         _buildActionRow(
           title: '创建桌面快捷方式',
-          description: '在桌面放一个直达这个版本的图标，点一下直接启动游戏',
           label: '创建',
           icon: Icons.add_to_home_screen,
           onTap: _createDesktopShortcut,
@@ -1371,7 +1540,6 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       if (isDesktop && Platform.isWindows)
         _buildActionRow(
           title: '创建桌面快捷方式',
-          description: '在桌面创建一个直达这个版本的 .lnk，图标用版本图标',
           label: '创建',
           icon: Icons.add_to_home_screen,
           onTap: _createWindowsDesktopShortcut,
@@ -1379,7 +1547,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       if (LocalSaveImport.canImport(_mindustry))
         _buildActionRow(
           title: '导入本机存档',
-          description: '把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进这个隔离版本，同名覆盖',
+          description: '把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进隔离版本，同名覆盖',
           label: '导入',
           icon: Icons.download_for_offline_outlined,
           onTap: _importLocalSaves,
@@ -1388,22 +1556,31 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     return rows;
   }
 
-  /// 诊断卡：崩溃日志的查看与导出
+  /// 诊断卡：崩溃日志的查看与导出合并成一行
   List<Widget> _buildCrashLogRows() {
     return [
-      _buildActionRow(
-        title: '查看崩溃日志',
-        description: '崩溃日志在游戏默认数据目录的 crashes 文件夹里',
-        label: '打开',
-        icon: Icons.broken_image_outlined,
-        onTap: _viewCrashLogs,
-      ),
-      _buildActionRow(
-        title: '导出崩溃日志',
-        description: '把 crashes 文件夹复制到所选目录下的 crashes 子目录',
-        label: '导出',
-        icon: Icons.file_copy,
-        onTap: _exportCrashLogs,
+      _buildRow(
+        title: '崩溃日志',
+        description: '日志在游戏默认数据目录的 crashes 文件夹里',
+        controlMinWidth: 230,
+        control: Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          children: [
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: '查看',
+              icon: Icons.broken_image_outlined,
+              onTap: _viewCrashLogs,
+            ),
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: '导出',
+              icon: Icons.file_copy,
+              onTap: _exportCrashLogs,
+            ),
+          ],
+        ),
       ),
     ];
   }
@@ -1420,7 +1597,6 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ),
       _buildActionRow(
         title: '恢复默认',
-        description: '回到品牌默认图标；桌面图标在下次创建时生效',
         label: '默认图标',
         icon: Icons.settings_backup_restore,
         enabled: _mindustry.iconPath != null,
@@ -1455,60 +1631,72 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     ];
   }
 
-  /// 导入资源卡：单文件 / 批量
+  /// 导入资源：单文件 / 批量合并成一行
   List<Widget> _buildImportRows() {
     if (!_mindustry.supportsResourceImport) return const [];
     return [
-      _buildActionRow(
+      _buildRow(
         title: '导入资源',
-        description: '选一个 jar / zip / msav / msch 文件导入到这个版本',
-        label: '选择文件',
-        icon: Icons.layers_outlined,
-        onTap: () => _importResources(batch: false),
-      ),
-      _buildActionRow(
-        title: '批量导入',
-        description: '一次选择多个文件导入，逐个识别类型',
-        label: '批量导入',
-        icon: Icons.folder_outlined,
-        onTap: () => _importResources(batch: true),
+        description: '选单个文件，或一次批量导入；支持 jar / zip / msav / msch',
+        controlMinWidth: 250,
+        control: Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          children: [
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: '选择文件',
+              icon: Icons.layers_outlined,
+              onTap: () => _importResources(batch: false),
+            ),
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: '批量导入',
+              icon: Icons.folder_outlined,
+              onTap: () => _importResources(batch: true),
+            ),
+          ],
+        ),
       ),
     ];
   }
 
-  /// 导出资源卡：存档 / 地图 / 模组 / 蓝图
+  /// 导出资源：存档 / 地图 / 模组 / 蓝图合并成一行
   List<Widget> _buildExportRows() {
+    Widget exportButton(String label, IconData icon, String path, String sub) {
+      return CuButton(
+        kind: CuButtonKind.plain,
+        label: label,
+        icon: icon,
+        onTap: () => _exportFolder(path, sub),
+      );
+    }
+
     return [
-      _buildActionRow(
-        title: '存档',
-        description: '导出到所选目录下的 saves 子目录',
-        label: '导出',
-        icon: Icons.save,
-        onTap: () => _exportFolder(_mindustry.savesPath, 'saves'),
-      ),
-      _buildActionRow(
-        title: '地图',
-        description: '导出到所选目录下的 maps 子目录',
-        label: '导出',
-        icon: Icons.map_outlined,
-        onTap: () => _exportFolder(_mindustry.mapsPath, 'maps'),
-      ),
       _buildRow(
-        title: '模组',
-        description: '走加载器时可以选择导出哪个模组目录',
-        control: _ModsFolderButton(
-          mindustry: _mindustry,
-          icon: LineIcons.puzzlePiece,
-          label: '导出',
-          onPick: (path, name) => _exportFolder(path, name),
+        title: '导出资源',
+        description: '复制到所选目录下的同名子目录，不会和目标里已有文件混淆',
+        controlMinWidth: 350,
+        control: Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          children: [
+            exportButton('存档', Icons.save, _mindustry.savesPath, 'saves'),
+            exportButton('地图', Icons.map_outlined, _mindustry.mapsPath, 'maps'),
+            exportButton(
+              '蓝图',
+              Icons.paste,
+              _mindustry.schematicsPath,
+              'schematics',
+            ),
+            exportButton(
+              '模组',
+              Icons.extension_outlined,
+              _mindustry.modsPaths.first,
+              'mods',
+            ),
+          ],
         ),
-      ),
-      _buildActionRow(
-        title: '蓝图',
-        description: '导出到所选目录下的 schematics 子目录',
-        label: '导出',
-        icon: Icons.paste,
-        onTap: () => _exportFolder(_mindustry.schematicsPath, 'schematics'),
       ),
     ];
   }
@@ -1623,8 +1811,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           enterEpoch: widget.enterEpoch,
           title: '快捷方式',
           subtitle: '一键打开这个版本的各个数据文件夹；隔离版本还能把本机存档搬进来',
-          // 四个数据文件夹一组，桌面快捷方式 / 导入本机存档一组
-          dividerAfter: const {3},
+          // 数据文件夹一行一组，桌面快捷方式 / 导入本机存档一组
+          dividerAfter: const {0},
           children: shortcutRows,
         ),
         VersionSettingCard(
@@ -1636,8 +1824,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           subtitle: importable
               ? '支持导入游戏地图、蓝图和模组；桌面端也可以把文件直接拖进窗口'
               : '该版本不支持导入资源：v126 之前的版本无法指定游戏数据目录，资源游戏目前未适配',
-          // 导入一组、导出一组
-          dividerAfter: importable ? const {1} : const {},
+          // 导入一行、导出一行
+          dividerAfter: importable ? const {0} : const {},
           children: resourceRows,
         ),
         VersionSettingCard(
@@ -1731,6 +1919,10 @@ class _SettingState extends State<_Setting> {
   bool? get useBetterGPU => _mindustry.useBetterGPU;
 
   String? get jvmParameter => _mindustry.jvmParameter;
+
+  /// 安卓桥入口只在 Android 语义下出现；测试可用 debugDefaultTargetPlatformOverride 覆盖
+  bool get _isAndroidBridge =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   static Memory freeMemory = Memory(gb: 12);
   static Memory totalMemory = Memory(gb: 16);
@@ -1833,10 +2025,11 @@ class _SettingState extends State<_Setting> {
   /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局一律上下
   Widget _buildRow({
     required String title,
-    required String description,
+    String description = '',
     required Widget control,
     double? controlWidth,
     double controlMinWidth = 110,
+    bool stacked = false,
   }) {
     return VersionSettingRow(
       title: title,
@@ -1844,6 +2037,7 @@ class _SettingState extends State<_Setting> {
       control: control,
       controlWidth: controlWidth,
       controlMinWidth: controlMinWidth,
+      stacked: stacked ? true : null,
       narrow: VersionSettingRow.isNarrowLayout(context),
     );
   }
@@ -1971,7 +2165,7 @@ class _SettingState extends State<_Setting> {
 
   Timer? saveTimer;
 
-  /// 自定义内存上限：新一代滑条块（观感由 [_MemorySlider] 的三档表达驱动）
+  /// 自定义内存上限：第二代滑条（两套自绘设计，见 [_MemorySlider]）
   Widget _buildMemorySliderBlock() {
     final divisions = _memoryDivisions();
     final memoryRank = memoryRankList.indexWhere(
@@ -1984,13 +2178,10 @@ class _SettingState extends State<_Setting> {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
       child: _MemorySlider(
         style: VersionSettingPage.memorySliderStyle,
-        title: '自定义内存上限',
         value: memoryValue,
         divisions: divisions,
         minLabel: '${memoryRankList.first} GB',
         maxLabel: '${memoryRankList[divisions]} GB',
-        totalGB: totalMemory.inGB,
-        usedGB: (totalMemory - freeMemory).inGB,
         onChanged: (value) {
           setState(() {
             final rank = (value * divisions).round().clamp(0, divisions);
@@ -2015,70 +2206,33 @@ class _SettingState extends State<_Setting> {
     return divisions;
   }
 
-  /// 内存占用信息块：进度条 + 两行说明，跟着内存卡走
-  Widget _buildMemoryInfoBlock() {
+  /// 内存占用与分配：一条轨道（复用组件 [CuMemoryUsage]），不再画第二条「系统已用」轨
+  Widget _buildMemoryUsage() {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final free = _formatRam(freeMemory.inGB);
-    final total = _formatRam(totalMemory.inGB);
-    final used = _formatRam((totalMemory - freeMemory).inGB);
     // 单版本 autoMemory 为 null 时跟全局（默认 true）
     final effectiveAuto = autoMemory ?? true;
     // 分配值：自动时用实时估算，手动时用配置值
     final displayedMemory = effectiveAuto ? _autoMemoryEstimate : memory;
-    final allocation = '${_formatRam(displayedMemory.inGB)} GB';
-    final totalBytes = totalMemory.bytes;
-    final occupy = totalBytes <= 0
-        ? '0.0'
-        : ((1 - freeMemory.bytes / totalBytes) * 100).toStringAsFixed(1);
-    final usedRatio = totalBytes <= 0
-        ? 0.0
-        : (totalBytes - freeMemory.bytes) / totalBytes;
-    final allocatedRatio = totalBytes <= 0
-        ? 0.0
-        : min(displayedMemory.bytes, freeMemory.bytes) / totalBytes;
+    final overLimit = displayedMemory > freeMemory;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.related,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.tight,
         children: [
-          Text(
-            '内存占用与分配',
-            style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+          CuMemoryUsage(
+            key: const ValueKey('version-setting-memory-usage'),
+            totalGB: totalMemory.inGB,
+            usedGB: (totalMemory - freeMemory).inGB,
+            allocatedGB: displayedMemory.inGB,
           ),
-          CuProgress(
-            value: usedRatio.clamp(0.0, 1.0),
-            secondary: allocatedRatio.clamp(0.0, 1.0),
-            height: 10,
-          ),
-          Text(
-            '当前占用 $used / $total GB（$occupy%）',
-            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
-          ),
-          Wrap(
-            spacing: AppSpacing.related,
-            runSpacing: AppSpacing.tight,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                '将为游戏分配 $allocation',
-                style: textTheme.bodySmall?.copyWith(
-                  color: colors.itemSecondary,
-                ),
-              ),
-              AnimatedOpacity(
-                opacity: displayedMemory > freeMemory ? 1 : 0,
-                curve: Curves.ease,
-                duration: const Duration(milliseconds: 200),
-                child: Text(
-                  '（当前可用内存仅 $free GB）',
-                  style: textTheme.bodySmall?.copyWith(color: colors.error),
-                ),
-              ),
-            ],
-          ),
+          if (overLimit)
+            Text(
+              '当前可用内存仅 ${_formatRam(freeMemory.inGB)} GB',
+              style: textTheme.bodySmall?.copyWith(color: colors.error),
+            ),
         ],
       ),
     );
@@ -2108,32 +2262,69 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// JVM 参数：回车写回配置；不回车离开页面也会在 dispose 里补存
+  /// JVM 参数：固定上下布局 + 多行；回车写回，不回车离开页面也会在 dispose 补存
   Widget _buildJvmRow() {
     return _buildRow(
       title: 'JVM 参数',
-      description: '额外传给 Java 虚拟机的启动参数，一般留空',
-      controlWidth: 320,
+      description: '额外传给 Java 虚拟机的启动参数；空着就是默认',
+      stacked: true,
       control: CuTextField(
         key: const ValueKey('version-setting-jvm-parameter'),
         controller: jvmParameterController,
         hint: '-Xmx2G 这类参数',
+        maxLines: 3,
+        minLines: 3,
         onSubmitted: (_) => _persistJvmParameter(),
       ),
     );
   }
 
-  /// 加载器参数：只有走 Copper 加载器的版本才有这一项
+  /// Copper Loader 参数：就是原来的「加载器参数」（数据键 `loaderArgs` 不变）
+  ///
+  /// 只有走 Copper 加载器的版本才有这一项；固定上下布局 + 多行
   Widget _buildLoaderArgsRow() {
     return _buildRow(
-      title: '加载器参数',
-      description: '传给 Copper Loader 的额外参数，一般保持留空',
-      controlWidth: 320,
+      title: 'Copper Loader 参数',
+      description: '传给 Copper Loader 的额外参数；桌面与安卓桥都会透传',
+      stacked: true,
       control: CuTextField(
         key: const ValueKey('version-setting-loader-args'),
         controller: loaderArgsController,
         hint: '额外参数',
+        maxLines: 3,
+        minLines: 3,
         onSubmitted: (_) => _saveLoaderArgs(),
+      ),
+    );
+  }
+
+  /// 打开安卓桥参数二级页（对话框系统由其它线统一维护，这里只做一个编辑页）
+  void _openBridgeParams() {
+    showAnimatedDialog<void>(
+      context: context,
+      pageBuilder: (_, _, _) => Center(
+        child: Material(
+          color: Colors.transparent,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520, maxHeight: 600),
+            child: _BridgeParamsDialog(version: _mindustry),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 安卓桥参数入口：只在 Android 语义下出现，点开是二级页（对话框）
+  Widget _buildAndroidBridgeRow() {
+    return _buildRow(
+      title: '安卓桥参数',
+      description: '仅 Android：桥的渲染后端、logcat 与附加参数',
+      controlMinWidth: 110,
+      control: CuButton(
+        kind: CuButtonKind.plain,
+        label: '打开',
+        icon: Icons.open_in_new_rounded,
+        onTap: _openBridgeParams,
       ),
     );
   }
@@ -2142,8 +2333,17 @@ class _SettingState extends State<_Setting> {
   Widget build(BuildContext context) {
     final performanceRows = <Widget>[
       _buildMemoryModeRow(),
-      if (autoMemory == false) _buildMemorySliderBlock(),
-      _buildMemoryInfoBlock(),
+      // 只在「自定义」时展开滑条区域；收起后完全不占位
+      SizedBox(
+        // 单独一层量高度：展开中是过渡高度，收起后是 0
+        key: const ValueKey('version-setting-memory-expand-size'),
+        child: CuExpand(
+          key: const ValueKey('version-setting-memory-expand'),
+          expanded: autoMemory == false,
+          child: _buildMemorySliderBlock(),
+        ),
+      ),
+      _buildMemoryUsage(),
       _buildGpuRow(),
     ];
     return Column(
@@ -2156,7 +2356,7 @@ class _SettingState extends State<_Setting> {
           enterEpoch: widget.enterEpoch,
           title: '性能',
           subtitle: '启动时申请多少内存、用哪块显卡，是最高频的两个选择',
-          // 内存三行一组、显卡单独一组
+          // 内存一组、显卡单独一组
           dividerAfter: {performanceRows.length - 2},
           children: performanceRows,
         ),
@@ -2166,14 +2366,20 @@ class _SettingState extends State<_Setting> {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '启动选项',
-          subtitle: 'Java 运行时、启动参数与存档隔离；只影响这个版本',
-          // 存档隔离单独一组，运行时参数（Java / JVM / 加载器）一组
-          dividerAfter: const {0},
+          subtitle: '存档隔离与 Java 运行时；只影响这个版本',
+          children: [_buildIsolationRow(), _buildJavaRow()],
+        ),
+        VersionSettingCard(
+          enterKey: 'setting-advanced',
+          order: 3,
+          animate: widget.animate,
+          enterEpoch: widget.enterEpoch,
+          title: '高级选项',
+          subtitle: '参数类输入集中在这里：JVM、Copper Loader 与安卓桥',
           children: [
-            _buildIsolationRow(),
-            _buildJavaRow(),
             _buildJvmRow(),
             if (_mindustry.isViaLoader) _buildLoaderArgsRow(),
+            if (_isAndroidBridge) _buildAndroidBridgeRow(),
           ],
         ),
       ],
@@ -2181,38 +2387,33 @@ class _SettingState extends State<_Setting> {
   }
 }
 
-/// 内存滑条（第一代重做）：把「系统已用 / 为本游戏分配 / 上限」放在同一条量尺上
+/// 内存滑条（第二代）：自绘轨道，明确已填充段 + 圆手柄，拖动按内存档位吸附
 ///
-/// 三档观感共用同一套数据与同一套拖动吸附逻辑，只换轨道表达与数值位置：
-/// - `style 0` 双轨量尺（默认）：上轨系统已用只读、下轨分配可拖，数值在标题行右侧
-/// - `style 1` 阶梯刻度：一整条档位刻度轨，已选档位实心；数值在标题行右侧
-/// - `style 2` 胶囊读数：大号数值在标题行右侧，轨道两端带步进按钮
+/// 两套设计（[VersionSettingPage.memorySliderStyle] 切换）：
+/// - `style 1`（默认）：细轨道 + 已填充段 + 圆手柄，数值放在标题行右侧
+/// - `style 2`：手柄上浮数值气泡，标题行右侧不放数值
+///
+/// 位置按 GB 线性显示；拖动 / 点击横坐标先换成 GB，再吸附到最近的可用档位
 class _MemorySlider extends StatelessWidget {
   const _MemorySlider({
     required this.style,
-    required this.title,
     required this.value,
     required this.divisions,
     required this.minLabel,
     required this.maxLabel,
-    required this.totalGB,
-    required this.usedGB,
     required this.onChanged,
   });
 
   final int style;
-  final String title;
   final double value;
   final int divisions;
   final String minLabel;
   final String maxLabel;
-  final double totalGB;
-  final double usedGB;
   final ValueChanged<double> onChanged;
 
-  static const double _trackHeight = 14;
-  static const double _thumbWidth = 4;
-  static const double _thumbHeight = 28;
+  static const double trackHeight = 8;
+  static const double handleSize = 16;
+  static const double handleBorder = 2;
 
   double get _ratio => value.clamp(0.0, 1.0);
 
@@ -2221,24 +2422,23 @@ class _MemorySlider extends StatelessWidget {
   double get _selectedGB =>
       memoryRankList[_rank.clamp(0, memoryRankList.length - 1)];
 
-  /// 可选区间：档位表首项到物理内存内最后一档
   double get _minGB => memoryRankList.first;
 
   double get _maxGB =>
       memoryRankList[divisions.clamp(0, memoryRankList.length - 1)];
 
-  /// 轨道上的显示比例：按 GB 线性，thumb 位置与数值直观对应
+  /// 轨道上的显示比例：按 GB 线性，手柄位置与数值直观对应
   double get _visualRatio {
     final span = _maxGB - _minGB;
     if (span <= 0) return 0;
     return ((_selectedGB - _minGB) / span).clamp(0.0, 1.0);
   }
 
-  String _rankLabel(double gb) => gb % 1 == 0
-      ? '${gb.toStringAsFixed(0)} GB'
-      : '${gb.toStringAsFixed(1)} GB';
+  String get _valueLabel => _selectedGB % 1 == 0
+      ? '${_selectedGB.toStringAsFixed(0)} GB'
+      : '${_selectedGB.toStringAsFixed(1)} GB';
 
-  /// 把点击 / 拖动的横坐标换成档位进度：线性位置吸附到最近的可用档位
+  /// 点击 / 拖动：横坐标 → GB → 最近的可用档位（吸附）
   void _handleDrag(double dx, double width) {
     if (width <= 0) return;
     final raw = (dx / width).clamp(0.0, 1.0);
@@ -2253,18 +2453,9 @@ class _MemorySlider extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final valueLabel = _rankLabel(_selectedGB);
-    final valueStyle = style == 2
-        ? textTheme.titleSmall?.copyWith(
-            color: colors.interactive,
-            fontWeight: FontWeight.w700,
-          )
-        : textTheme.bodySmall?.copyWith(
-            color: colors.itemPrimary,
-            fontWeight: FontWeight.w600,
-          );
 
     return Column(
+      key: ValueKey('version-setting-slider-design-$style'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.related,
       children: [
@@ -2273,15 +2464,13 @@ class _MemorySlider extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                title,
+                '自定义内存上限',
                 style: textTheme.bodyMedium?.copyWith(
                   color: colors.itemPrimary,
                 ),
               ),
             ),
-            if (style == 2)
-              Text(valueLabel, style: valueStyle)
-            else
+            if (style == 1)
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.related,
@@ -2291,357 +2480,128 @@ class _MemorySlider extends StatelessWidget {
                   color: colors.lowBackgroundOnCard,
                   borderRadius: BorderRadius.circular(AppRadius.control),
                 ),
-                child: Text(valueLabel, style: valueStyle),
+                child: Text(
+                  _valueLabel,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.itemPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
           ],
         ),
-        switch (style) {
-          1 => _buildSteppedTrack(context),
-          2 => _buildCapsuleTrack(context),
-          _ => _buildDualTrack(context),
-        },
-        _buildLegend(context),
-      ],
-    );
-  }
-
-  /// 0 双轨量尺：上轨系统已用只读，下轨为本游戏分配可拖
-  Widget _buildDualTrack(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final usedRatio = totalGB <= 0 ? 0.0 : (usedGB / totalGB).clamp(0.0, 1.0);
-    final trackColor = colors.highBackgroundOnCard;
-    final usedFill = colors.itemSecondary.withValues(alpha: 0.8);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.related,
-      children: [
-        Row(
-          spacing: AppSpacing.related,
-          children: [
-            SizedBox(
-              width: 56,
-              child: Text(
-                '系统已用',
-                maxLines: 1,
-                style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
-              ),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    child: SizedBox(
-                      height: 6,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(child: ColoredBox(color: trackColor)),
-                          Positioned(
-                            left: 0,
-                            top: 0,
-                            bottom: 0,
-                            width: width * usedRatio,
-                            child: ColoredBox(color: usedFill),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            Text(
-              '${usedGB.toStringAsFixed(1)} GB',
-              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
-            ),
-          ],
-        ),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (detail) =>
-                  _handleDrag(detail.localPosition.dx, width),
-              onHorizontalDragUpdate: (detail) =>
-                  _handleDrag(detail.localPosition.dx, width),
-              child: SizedBox(
-                height: _thumbHeight,
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      child: SizedBox(
-                        height: _trackHeight,
-                        width: width,
-                        child: ColoredBox(color: trackColor),
-                      ),
-                    ),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      child: SizedBox(
-                        height: _trackHeight,
-                        width: width * _visualRatio,
-                        child: ColoredBox(color: colors.interactive),
-                      ),
-                    ),
-                    Positioned(
-                      left: (_visualRatio * width - _thumbWidth / 2).clamp(
-                        0.0,
-                        (width - _thumbWidth).clamp(0.0, width),
-                      ),
-                      child: _thumb(colors.interactive),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  /// 1 细分档点：细轨道 + 圆手柄，下面按档位画稀疏刻度点，拖动吸附到档位
-  Widget _buildSteppedTrack(BuildContext context) {
-    final colors = AppColors.of(context);
-    final trackColor = colors.highBackgroundOnCard;
-    final tickCount = (divisions + 1).clamp(2, 13);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (detail) => _handleDrag(detail.localPosition.dx, width),
-          onHorizontalDragUpdate: (detail) =>
-              _handleDrag(detail.localPosition.dx, width),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.tight,
-            children: [
-              SizedBox(
-                height: 24,
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      child: SizedBox(
-                        height: 10,
-                        width: width,
-                        child: ColoredBox(color: trackColor),
-                      ),
-                    ),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      child: SizedBox(
-                        height: 10,
-                        width: width * _visualRatio,
-                        child: ColoredBox(color: colors.interactive),
-                      ),
-                    ),
-                    Positioned(
-                      left: (_visualRatio * width - 9).clamp(
-                        0.0,
-                        (width - 18).clamp(0.0, width),
-                      ),
-                      child: Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: colors.interactive,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: colors.cardBackground,
-                            width: AppBorderWidth.emphasis,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                height: 6,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (var i = 0; i < tickCount; i++)
-                      Container(
-                        width: 2,
-                        height: i == 0 || i == tickCount - 1 ? 6 : 4,
-                        color: colors.border,
-                      ),
-                  ],
-                ),
-              ),
-              Row(
-                children: [
-                  Text(
-                    minLabel,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: colors.itemHint),
-                  ),
-                  const Spacer(),
-                  Text(
-                    maxLabel,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: colors.itemHint),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  /// 2 胶囊读数：两端步进按钮 + 可拖轨道，读数用大号强调字
-  Widget _buildCapsuleTrack(BuildContext context) {
-    final colors = AppColors.of(context);
-    final trackColor = colors.highBackgroundOnCard;
-    final unit = divisions <= 0 ? 1.0 : 1 / divisions;
-
-    return Row(
-      spacing: AppSpacing.related,
-      children: [
-        _StepButton(
-          icon: Icons.remove_rounded,
-          enabled: _ratio > 0,
-          onTap: () => onChanged((_ratio - unit).clamp(0.0, 1.0)),
-        ),
-        Expanded(
+        SizedBox(
+          height: style == 2 ? 44 : 28,
           child: LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
+              final handleLeft = (_visualRatio * width - handleSize / 2).clamp(
+                0.0,
+                (width - handleSize).clamp(0.0, width),
+              );
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (detail) =>
                     _handleDrag(detail.localPosition.dx, width),
                 onHorizontalDragUpdate: (detail) =>
                     _handleDrag(detail.localPosition.dx, width),
-                child: SizedBox(
-                  height: _thumbHeight,
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      ClipRRect(
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    Align(
+                      alignment: style == 2
+                          ? Alignment.bottomCenter
+                          : Alignment.center,
+                      child: ClipRRect(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                         child: SizedBox(
-                          height: 8,
+                          height: trackHeight,
                           width: width,
-                          child: ColoredBox(color: trackColor),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: ColoredBox(
+                                  color: colors.highBackgroundOnCard,
+                                ),
+                              ),
+                              Positioned(
+                                left: 0,
+                                top: 0,
+                                bottom: 0,
+                                width: width * _visualRatio,
+                                child: ColoredBox(color: colors.interactive),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                        child: SizedBox(
-                          height: 8,
-                          width: width * _visualRatio,
-                          child: ColoredBox(color: colors.interactive),
+                    ),
+                    Positioned(
+                      left: handleLeft,
+                      bottom: style == 2 ? 0 : (28 - handleSize) / 2,
+                      child: Container(
+                        width: handleSize,
+                        height: handleSize,
+                        decoration: BoxDecoration(
+                          color: colors.interactive,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: colors.cardBackground,
+                            width: handleBorder,
+                          ),
                         ),
                       ),
+                    ),
+                    if (style == 2)
                       Positioned(
-                        left: (_visualRatio * width - 8).clamp(
+                        left: (handleLeft + handleSize / 2 - 30).clamp(
                           0.0,
-                          (width - 16).clamp(0.0, width),
+                          (width - 60).clamp(0.0, width),
                         ),
+                        top: 0,
                         child: Container(
-                          width: 16,
-                          height: 16,
+                          width: 60,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(vertical: 2),
                           decoration: BoxDecoration(
-                            color: colors.interactive,
-                            shape: BoxShape.circle,
+                            color: colors.lowBackgroundOnCard,
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.control,
+                            ),
                             border: Border.all(
-                              color: colors.cardBackground,
-                              width: AppBorderWidth.emphasis,
+                              color: colors.border,
+                              width: AppBorderWidth.hairline,
+                            ),
+                          ),
+                          child: Text(
+                            _valueLabel,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.itemPrimary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               );
             },
           ),
         ),
-        _StepButton(
-          icon: Icons.add_rounded,
-          enabled: _ratio < 1,
-          onTap: () => onChanged((_ratio + unit).clamp(0.0, 1.0)),
+        Row(
+          children: [
+            Text(
+              minLabel,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+            ),
+            const Spacer(),
+            Text(
+              maxLabel,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+            ),
+          ],
         ),
       ],
-    );
-  }
-
-  /// 底部一行关系说明：已用 / 可分配 / 档位范围
-  Widget _buildLegend(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final style = textTheme.bodySmall?.copyWith(color: colors.itemHint);
-
-    return Row(
-      spacing: AppSpacing.related,
-      children: [
-        Text('物理内存 ${_rankLabel(totalGB)}', style: style),
-        Text('·', style: style),
-        Text('系统已用 ${usedGB.toStringAsFixed(1)} GB', style: style),
-        const Spacer(),
-        Text('$minLabel – $maxLabel', style: style),
-      ],
-    );
-  }
-
-  Widget _thumb(Color accent) {
-    return Container(
-      width: _thumbWidth,
-      height: _thumbHeight,
-      decoration: BoxDecoration(
-        color: accent,
-        borderRadius: BorderRadius.circular(_thumbWidth / 2),
-      ),
-    );
-  }
-}
-
-/// 胶囊读数的步进按钮：一档 ±
-class _StepButton extends StatelessWidget {
-  const _StepButton({
-    required this.icon,
-    required this.onTap,
-    required this.enabled,
-  });
-
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return CuPressable(
-      enabled: enabled,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
-      backgroundColor: colors.lowBackgroundOnCard,
-      child: SizedBox(
-        width: 28,
-        height: 28,
-        child: Icon(
-          icon,
-          size: AppIconSize.inline,
-          color: enabled ? colors.itemSecondary : colors.itemHint,
-        ),
-      ),
     );
   }
 }
@@ -2784,12 +2744,15 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
 
 class _Mods extends StatefulWidget {
   const _Mods({
+    super.key,
     this.animate = true,
     this.enterEpoch = 0,
     this.onLoaded,
     this.live = true,
     this.snapshotEntries = const [],
+    this.initialSelectedIds = const [],
     this.onEntries,
+    this.onSelectionChanged,
   });
 
   /// 卡片是否播入场动画（退场快照传 false）
@@ -2806,6 +2769,12 @@ class _Mods extends StatefulWidget {
 
   /// [live] 为 false 时直接展示的条目（调用方手里的最后一份）
   final List<_ModEntry> snapshotEntries;
+
+  /// 进段时预置的选中模组内部名（探针用）
+  final List<String> initialSelectedIds;
+
+  /// 选中数量变化：页面据此显示 / 收起批量浮窗
+  final ValueChanged<int>? onSelectionChanged;
 
   /// 读完 / 删除后把最新条目交给页面，供之后的退场快照复用
   final ValueChanged<List<_ModEntry>>? onEntries;
@@ -2937,6 +2906,10 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       _loading = false;
       return;
     }
+    _selectedIds.addAll(widget.initialSelectedIds);
+    if (_selectedIds.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _notifySelection());
+    }
     _loadMods();
   }
 
@@ -2950,6 +2923,12 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     _skeletonExitCurve.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// 选中集合变化后通知页面（批量浮窗显隐）
+  void _notifySelection() {
+    if (!mounted) return;
+    widget.onSelectionChanged?.call(_selectedIds.length);
   }
 
   /// 骨架播完就把快照摘掉，读取中的循环呼吸也随骨架换下而停
@@ -3199,6 +3178,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
             });
             widget.onLoaded?.call(_entries.length);
             widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
+            _notifySelection();
           }
         } catch (e) {
           addNotice(icon: Icons.close, title: '删除失败', content: '无法删除模组文件');
@@ -3217,6 +3197,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       _selectedIds.addAll(visible.map((e) => e.mod.internalName));
     }
     setState(() {});
+    _notifySelection();
   }
 
   /// 批量启停选中模组（核心模组会被 [_toggleMod] 自己挡掉）
@@ -3261,6 +3242,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
           });
           widget.onLoaded?.call(_entries.length);
           widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
+          _notifySelection();
         }
       },
     );
@@ -3268,6 +3250,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
 
   void _clearSelection() {
     setState(() => _selectedIds.clear());
+    _notifySelection();
   }
 
   /// 搜索 + 分类过滤后的可见列表
@@ -3426,6 +3409,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
             _selectedIds.add(entry.mod.internalName);
           }
         });
+        _notifySelection();
       },
     );
 
@@ -3468,10 +3452,11 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
   /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局一律上下
   Widget _buildRow({
     required String title,
-    required String description,
+    String description = '',
     required Widget control,
     double? controlWidth,
     double controlMinWidth = 110,
+    bool stacked = false,
   }) {
     return VersionSettingRow(
       title: title,
@@ -3479,6 +3464,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       control: control,
       controlWidth: controlWidth,
       controlMinWidth: controlMinWidth,
+      stacked: stacked ? true : null,
       narrow: VersionSettingRow.isNarrowLayout(context),
     );
   }
@@ -3488,7 +3474,6 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     return [
       _buildRow(
         title: '按状态筛选',
-        description: '只看已启用或已禁用的模组，和单个模组的启停状态同步',
         controlWidth: VersionSettingRow.controlWidthWide,
         control: CuSegment(
           options: const ['全部', '已启用', '已禁用'],
@@ -3500,7 +3485,6 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       ),
       _buildRow(
         title: '只看 Copper 模组',
-        description: '只显示由 Copper 加载器加载的原生模组',
         control: CuSwitch(
           value: _copperOnly,
           onChanged: (value) => setState(() => _copperOnly = value),
@@ -3509,7 +3493,6 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       ),
       _buildRow(
         title: '搜索模组',
-        description: '按模组名称或作者过滤列表',
         controlWidth: VersionSettingRow.controlWidthWide,
         control: CuTextField(
           controller: _searchController,
@@ -3521,69 +3504,9 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     ];
   }
 
-  /// 批量操作条：启用 / 禁用 / 删除 / 全选 / 取消选择
-  Widget _buildActionBar(int selectedCount) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.group,
-        vertical: AppSpacing.related,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          Text(
-            '已选 $selectedCount 个模组',
-            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
-          ),
-          Wrap(
-            spacing: AppSpacing.related,
-            runSpacing: AppSpacing.related,
-            children: [
-              CuButton(
-                kind: CuButtonKind.plain,
-                label: '启用',
-                icon: Icons.check,
-                onTap: () => _batchToggle(true),
-              ),
-              CuButton(
-                kind: CuButtonKind.plain,
-                label: '禁用',
-                icon: Icons.block,
-                onTap: () => _batchToggle(false),
-              ),
-              CuButton(
-                kind: CuButtonKind.plain,
-                label: '删除',
-                icon: Icons.delete_outline,
-                danger: true,
-                onTap: _batchDelete,
-              ),
-              CuButton(
-                kind: CuButtonKind.quiet,
-                label: '全选',
-                icon: Icons.select_all,
-                onTap: _toggleSelectAll,
-              ),
-              CuButton(
-                kind: CuButtonKind.quiet,
-                label: '取消选择',
-                icon: Icons.close,
-                onTap: _clearSelection,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final visible = _visibleEntries();
-    final selectedCount = _selectedIds.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3606,19 +3529,12 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '已安装 (${visible.length})',
-          subtitle: '右键或长按单个模组可以启停 / 删除；核心模组由加载器维护',
+          // 列表行高与设置行不同：一行一个模组（图标 / 名称 / 元数据）
+          subtitle:
+              '一行一个模组，行高比设置行小；点行选中，'
+              '右键或长按单个模组可以启停 / 删除，核心模组由加载器维护',
           children: [_buildInstalledPanel(visible)],
         ),
-        if (selectedCount != 0)
-          VersionSettingCard(
-            enterKey: 'mods-batch',
-            order: 3,
-            animate: widget.animate,
-            enterEpoch: widget.enterEpoch,
-            title: '批量操作',
-            subtitle: '选中的模组一起启用 / 禁用 / 删除；危险动作放在这组最后',
-            children: [_buildActionBar(selectedCount)],
-          ),
       ],
     );
   }
@@ -3752,6 +3668,179 @@ class _ModSkeletonListState extends State<_ModSkeletonList>
           ],
         );
       },
+    );
+  }
+}
+
+/// 安卓桥的启动参数（二级页编辑、按版本存文件）
+///
+/// 落点：`<版本 fold>/bridge/launch-params.json`。桥参数目前只给用户编辑与留档，
+/// 启动器侧真正消费它需要桥线接一下（不在本页文件范围，见回信遗留）
+class _BridgeParams {
+  _BridgeParams({this.gl3 = true, this.logcat = true, this.extraArgs = ''});
+
+  bool gl3;
+  bool logcat;
+  String extraArgs;
+
+  static String filePathFor(Mindustry version) =>
+      p.join(BridgeLauncher.bridgeDirPathFor(version), 'launch-params.json');
+
+  static _BridgeParams loadFor(Mindustry version) {
+    try {
+      final file = File(filePathFor(version));
+      if (!file.existsSync()) return _BridgeParams();
+      final decoded = jsonDecode(file.readAsStringSync());
+      if (decoded is! Map) return _BridgeParams();
+      return _BridgeParams(
+        gl3: decoded['gl3'] is bool ? decoded['gl3'] as bool : true,
+        logcat: decoded['logcat'] is bool ? decoded['logcat'] as bool : true,
+        extraArgs: decoded['extraArgs'] is String
+            ? decoded['extraArgs'] as String
+            : '',
+      );
+    } catch (_) {
+      return _BridgeParams();
+    }
+  }
+
+  Future<void> saveFor(Mindustry version) async {
+    final file = File(filePathFor(version));
+    await file.parent.create(recursive: true);
+    await file.writeAsString(
+      jsonEncode({'gl3': gl3, 'logcat': logcat, 'extraArgs': extraArgs}),
+    );
+  }
+}
+
+/// 安卓桥参数二级页：渲染后端 / logcat / 附加参数
+class _BridgeParamsDialog extends StatefulWidget {
+  const _BridgeParamsDialog({required this.version});
+
+  final Mindustry version;
+
+  @override
+  State<StatefulWidget> createState() => _BridgeParamsDialogState();
+}
+
+class _BridgeParamsDialogState extends State<_BridgeParamsDialog> {
+  late final _BridgeParams _params = _BridgeParams.loadFor(widget.version);
+  late final TextEditingController _extraController = TextEditingController(
+    text: _params.extraArgs,
+  );
+
+  @override
+  void dispose() {
+    _extraController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    _params.extraArgs = _extraController.text.trim();
+    await _params.saveFor(widget.version);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      key: const ValueKey('android-bridge-params-dialog'),
+      padding: const EdgeInsets.all(AppSpacing.block),
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.panelShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow,
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.section,
+        children: [
+          Text(
+            '安卓桥参数',
+            style: textTheme.titleMedium?.copyWith(
+              color: colors.itemPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Text(
+            '只有 Android 启动走桥时生效；参数按版本保存在桥目录里',
+            style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+          ),
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(
+                child: Text(
+                  '渲染后端',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.itemPrimary,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 160,
+                child: CuSegment(
+                  options: const ['GL3', 'GL2'],
+                  value: _params.gl3 ? 0 : 1,
+                  onChanged: (index) =>
+                      setState(() => _params.gl3 = index == 0),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(
+                child: Text(
+                  'logcat 日志',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.itemPrimary,
+                  ),
+                ),
+              ),
+              CuSwitch(
+                value: _params.logcat,
+                onChanged: (value) => setState(() => _params.logcat = value),
+              ),
+            ],
+          ),
+          CuTextField(
+            key: const ValueKey('android-bridge-extra-args'),
+            controller: _extraController,
+            label: '附加参数',
+            hint: '空格分隔的额外桥参数',
+            maxLines: 3,
+            minLines: 3,
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: AppSpacing.related,
+            children: [
+              CuButton(
+                kind: CuButtonKind.quiet,
+                label: '取消',
+                onTap: () => Navigator.of(context).pop(),
+              ),
+              CuButton(label: '保存', icon: Icons.check, onTap: _save),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

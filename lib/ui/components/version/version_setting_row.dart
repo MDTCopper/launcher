@@ -14,7 +14,7 @@ class VersionSettingRow extends StatelessWidget {
   const VersionSettingRow({
     super.key,
     required this.title,
-    required this.description,
+    this.description = '',
     required this.control,
     this.controlWidth,
     this.controlMinWidth = 110,
@@ -52,7 +52,7 @@ class VersionSettingRow extends StatelessWidget {
 
   final String title;
 
-  /// 说明：最多 [maxDescriptionLines] 行；超过就转上下布局
+  /// 说明：最多 [maxDescriptionLines] 行；为空时这一行只显示标题
   final String description;
 
   final Widget control;
@@ -119,19 +119,24 @@ class VersionSettingRow extends StatelessWidget {
         );
 
         final width = constraints.maxWidth;
+        final hasDescription = description.isNotEmpty;
         final inlineDescWidth = width - gap - (controlWidth ?? controlMinWidth);
-        final inlineLines = descriptionLines(
-          text: description,
-          style: descriptionStyle,
-          maxWidth: inlineDescWidth,
-          textScaler: textScaler,
-        );
-        final stackedLines = descriptionLines(
-          text: description,
-          style: descriptionStyle,
-          maxWidth: width,
-          textScaler: textScaler,
-        );
+        final inlineLines = hasDescription
+            ? descriptionLines(
+                text: description,
+                style: descriptionStyle,
+                maxWidth: inlineDescWidth,
+                textScaler: textScaler,
+              )
+            : 0;
+        final stackedLines = hasDescription
+            ? descriptionLines(
+                text: description,
+                style: descriptionStyle,
+                maxWidth: width,
+                textScaler: textScaler,
+              )
+            : 0;
 
         final useStacked =
             narrow ||
@@ -228,12 +233,13 @@ class VersionSettingRow extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: titleStyle,
         ),
-        Text(
-          description,
-          maxLines: maxDescriptionLines,
-          overflow: TextOverflow.ellipsis,
-          style: descriptionStyle,
-        ),
+        if (description.isNotEmpty)
+          Text(
+            description,
+            maxLines: maxDescriptionLines,
+            overflow: TextOverflow.ellipsis,
+            style: descriptionStyle,
+          ),
       ],
     );
   }
