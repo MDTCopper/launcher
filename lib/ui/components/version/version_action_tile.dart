@@ -36,7 +36,8 @@ class VersionActionTile extends StatelessWidget {
     return CuPressable(
       onTap: onTap,
       padding: const EdgeInsets.all(AppSpacing.related),
-      borderRadius: BorderRadius.circular(AppSpacing.related),
+      // 列表行圆角走条目级令牌（与目录条目 / 菜单项同档）
+      borderRadius: BorderRadius.circular(AppRadius.item),
       child: Row(
         spacing: AppSpacing.related,
         children: [

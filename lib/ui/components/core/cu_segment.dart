@@ -30,7 +30,10 @@ class CuSegment extends StatefulWidget {
     required this.onChanged,
     this.icons,
     this.enabled = true,
-  });
+  }) : assert(
+         icons == null || icons.length == options.length,
+         'icons 长度必须与 options 一致',
+       );
 
   /// 选中高亮块；探针按它读补间中的位置与宽度
   static const Key highlightKey = ValueKey('cuSegmentHighlight');
@@ -92,6 +95,10 @@ class _CuSegmentState extends State<CuSegment>
     final indexChanged = oldWidget.value != widget.value;
     final countChanged = oldWidget.options.length != widget.options.length;
     if (!indexChanged && !countChanged) return;
+    if (countChanged && _position.value > _targetIndex) {
+      // 选项变少 / 目标比当前靠前：直接落到合法格，避免高亮块停在已不存在的格上
+      _position = _restAt(_targetIndex);
+    }
     _slideTo(_targetIndex);
   }
 
@@ -152,6 +159,7 @@ class _CuSegmentState extends State<CuSegment>
                       slotWidth,
                       highlightTop,
                       highlightBottom,
+                      options.length,
                     ),
                     Row(
                       spacing: TemplateSpace.xs,
@@ -182,16 +190,21 @@ class _CuSegmentState extends State<CuSegment>
   }
 
   /// 高亮块：[Positioned] 在内容之下，位置与宽度都从同一条补间里取
+  ///
+  /// 位置按当前选项数夹住：选项变少时补间值可能还停在旧格上，不能画到凹槽外
   Widget _buildHighlight(
     TemplateSkin skin,
     double slotWidth,
     double topTone,
     double bottomTone,
+    int optionCount,
   ) {
+    final maxIndex = math.max(0, optionCount - 1).toDouble();
     return AnimatedBuilder(
       animation: _position,
       builder: (context, child) {
-        final left = _position.value * (slotWidth + TemplateSpace.xs);
+        final position = _position.value.clamp(0.0, maxIndex);
+        final left = position * (slotWidth + TemplateSpace.xs);
         return Positioned(
           left: left,
           top: 0,
@@ -275,6 +288,33 @@ class _SegmentSlotState extends State<_SegmentSlot>
   bool _hovered = false;
   bool _pressed = false;
 
+  /// 光学行高乘数（汉字墨迹在行盒里居中，见 [CuOpticalCenter]）
+  double? _opticalFactor;
+
+  @override
+  void initState() {
+    super.initState();
+    CuOpticalCenter.instance.addListener(_handleOpticalChange);
+  }
+
+  void _handleOpticalChange() {
+    if (!mounted) return;
+    final factor = CuOpticalCenter.instance.heightFactor(
+      DefaultTextStyle.of(context).style.merge(TemplateType.item),
+      MediaQuery.textScalerOf(context),
+    );
+    if (factor != _opticalFactor) setState(() => _opticalFactor = factor);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _opticalFactor = CuOpticalCenter.instance.heightFactor(
+      DefaultTextStyle.of(context).style.merge(TemplateType.item),
+      MediaQuery.textScalerOf(context),
+    );
+  }
+
   @override
   void didUpdateWidget(covariant _SegmentSlot oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -289,6 +329,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
 
   @override
   void dispose() {
+    CuOpticalCenter.instance.removeListener(_handleOpticalChange);
     _hover.dispose();
     _press.dispose();
     super.dispose();
@@ -403,31 +444,26 @@ class _SegmentSlotState extends State<_SegmentSlot>
                               ),
                             ),
                           Flexible(
-                            // 汉字字形视觉重心补偿：只把文字向上挪 ≤1px，图标与布局不动
-                            child: CuOpticalText(
+                            child: CuStableText(
+                              widget.label,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
                               style: TemplateType.item.copyWith(
+                                // 光学行高：汉字墨迹落在行盒中心，行盒在分段里居中
+                                height: _opticalFactor,
+                                leadingDistribution: _opticalFactor == null
+                                    ? null
+                                    : TextLeadingDistribution.proportional,
+                                color: _foreground(
+                                  skin,
+                                  amount,
+                                  skin.textSecondary,
+                                ),
                                 fontWeight: !enabled
                                     ? FontWeight.w400
                                     : amount >= 0.5
                                     ? FontWeight.w600
                                     : FontWeight.w400,
-                              ),
-                              child: CuStableText(
-                                widget.label,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                style: TemplateType.item.copyWith(
-                                  color: _foreground(
-                                    skin,
-                                    amount,
-                                    skin.textSecondary,
-                                  ),
-                                  fontWeight: !enabled
-                                      ? FontWeight.w400
-                                      : amount >= 0.5
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
                               ),
                             ),
                           ),

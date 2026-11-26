@@ -2,16 +2,24 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
-/// 汉字字形视觉重心的光学修正
+/// 汉字字形在行盒里「光学垂直居中」的行高修正
 ///
-/// **行盒居中 ≠ 视觉居中**：CJK 字形没有西文那种降部，行盒上下居中之后，
-/// 汉字墨迹整体会比行盒中心低 0.8~1.2px（随字体 / 字重 / 字号变化，msyh 约 1.1、
-/// Noto Sans SC 约 0.6）。用户看到的就是「输入框内容没居中」。
+/// **行盒居中 ≠ 视觉居中**：CJK 字形没有西文那种降部，字体 ascent / descent 也不对称
+/// （msyh 14px：自然行盒 20、baseline 16.03，汉字 ink 4.25..18.00，墨迹重心比行盒
+/// 中心低 1.1px）。只把行盒放到盒中间，汉字看起来就偏低；光标跟随行盒，也就跟着偏。
 ///
 /// 这里不写死像素：拿同一套 [TextStyle] 把一段汉字样本画进 [ui.Picture]（4x 光栅），
-/// 读像素量出汉字 ink 的 top / bottom，取中点相对行盒中心的偏移量，即「文本需要
-/// 上移多少」。每个 (字族, 字号, 字重, 字距, 行高, 缩放) 只量一次：
-/// 首次异步量（首帧用 0，量完通知重建，位移 ≤1px 看不出来），之后同步命中缓存。
+/// 读像素量出汉字 ink 的 top / bottom，再结合 [TextPainter] 的 baseline / 自然行高，
+/// 反解出「让 ink 中点正好落在行盒中心」所需行高：
+///
+///   baseline = 行高 × (ascent / 自然行高)（Flutter 行高按 ascent 比例分内衬）
+///   令 ink 中点 = 行高 / 2，即可解出行高
+///
+/// 反解出的行高再按 [TextStyle.height] 的乘数形式应用给调用方。行盒本身在控件里
+/// 居中 ⇒ 文字、光标、多行留白都自然对称，不再需要位移补偿。
+///
+/// 每个 (字族, 字号, 字重, 字距, 缩放) 只量一次：首次异步量，量完 notify 重建；
+/// 量失败不缓存，下次再试。
 class CuOpticalCenter extends ChangeNotifier {
   CuOpticalCenter._();
 
@@ -23,22 +31,26 @@ class CuOpticalCenter extends ChangeNotifier {
   /// 光栅倍率：4x 让 ink 上下沿的量化误差 ≤0.125px
   static const double _rasterScale = 4;
 
-  final Map<String, double> _shift = <String, double>{};
+  /// 行高相对自然行高的合理区间（防止某个字体算出离谱值把行距压扁 / 拉飞）
+  static const double _minRatio = 0.72;
+  static const double _maxRatio = 1.3;
+
+  final Map<String, double> _heightFactor = <String, double>{};
   final Map<String, Future<void>> _pending = <String, Future<void>>{};
 
-  /// 文本需要向上移动的像素数（0 表示还没量出来 / 量失败）
-  double shiftFor(TextStyle style, TextScaler textScaler) {
+  /// 光学行高乘数（直接给 [TextStyle.height]）；null 表示还没量出来 / 量失败
+  double? heightFactor(TextStyle style, TextScaler textScaler) {
     final key = _keyOf(style, textScaler);
-    final cached = _shift[key];
+    final cached = _heightFactor[key];
     if (cached != null) return cached;
     _pending.putIfAbsent(key, () => _measure(key, style, textScaler));
-    return 0;
+    return null;
   }
 
-  /// 探针 / 预热用：等该样式的修正量量完（测试里需在 runAsync 中 await）
+  /// 探针 / 预热用：等该样式的光学行高量完（测试里需在 runAsync 中 await）
   Future<void> ensureMeasured(TextStyle style, TextScaler textScaler) {
     final key = _keyOf(style, textScaler);
-    if (_shift.containsKey(key)) return Future<void>.value();
+    if (_heightFactor.containsKey(key)) return Future<void>.value();
     return _pending.putIfAbsent(key, () => _measure(key, style, textScaler));
   }
 
@@ -46,135 +58,101 @@ class CuOpticalCenter extends ChangeNotifier {
     final fallback = style.fontFamilyFallback?.join(',') ?? '';
     return '${style.fontFamily}|$fallback|${style.fontSize}|'
         '${style.fontWeight}|${style.fontStyle}|${style.letterSpacing}|'
-        '${style.height}|${textScaler.scale(100).toStringAsFixed(2)}';
+        '${textScaler.scale(100).toStringAsFixed(2)}';
   }
 
-  Future<void> _measure(String key, TextStyle style, TextScaler textScaler) async {
-    var shift = 0.0;
+  Future<void> _measure(
+    String key,
+    TextStyle style,
+    TextScaler textScaler,
+  ) async {
+    double? factor;
+    TextPainter? painter;
+    ui.Picture? picture;
+    ui.Image? image;
     try {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: _sample,
-          style: style.copyWith(color: const Color(0xFF000000)),
-        ),
+      final probeStyle = style.copyWith(
+        height: null,
+        // 主题的 TextTheme 默认 leadingDistribution = even（额外行距上下平分），
+        // 那种分布下 ink 相对行盒中心是常量、改行高也修不动；这里统一按 proportional
+        // 推导，调用方应用光学行高时也一并改成 proportional，口径一致
+        leadingDistribution: TextLeadingDistribution.proportional,
+        color: const Color(0xFF000000),
+      );
+      painter = TextPainter(
+        text: TextSpan(text: _sample, style: probeStyle),
         textDirection: TextDirection.ltr,
         textScaler: textScaler,
       )..layout();
-      final lineCenter = painter.height / 2;
-      final width = (painter.width * _rasterScale).ceil() + 2;
-      final height = (painter.height * _rasterScale).ceil() + 2;
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder)..scale(_rasterScale);
-      painter.paint(canvas, Offset.zero);
-      final picture = recorder.endRecording();
-      final image = await picture.toImage(width, height);
-      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      image.dispose();
-      picture.dispose();
-      painter.dispose();
-      final bytes = data?.buffer.asUint8List();
-      if (bytes != null) {
-        var top = -1;
-        var bottom = -1;
-        for (var y = 0; y < height; y++) {
-          var hasInk = false;
-          for (var x = 0; x < width; x++) {
-            if (bytes[(y * width + x) * 4 + 3] > 8) {
-              hasInk = true;
-              break;
+      final natural = painter.height;
+      final baseline = painter.computeDistanceToActualBaseline(
+        TextBaseline.alphabetic,
+      );
+      if (natural > 0) {
+        final width = (painter.width * _rasterScale).ceil() + 2;
+        final height = (natural * _rasterScale).ceil() + 2;
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder)..scale(_rasterScale);
+        painter.paint(canvas, Offset.zero);
+        picture = recorder.endRecording();
+        image = await picture.toImage(width, height);
+        final data = await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        );
+        final bytes = data?.buffer.asUint8List();
+        if (bytes != null) {
+          var top = -1;
+          var bottom = -1;
+          for (var y = 0; y < height; y++) {
+            var hasInk = false;
+            for (var x = 0; x < width; x++) {
+              if (bytes[(y * width + x) * 4 + 3] > 8) {
+                hasInk = true;
+                break;
+              }
+            }
+            if (hasInk) {
+              if (top < 0) top = y;
+              bottom = y;
             }
           }
-          if (hasInk) {
-            if (top < 0) top = y;
-            bottom = y;
+          if (top >= 0) {
+            final inkTop = top / _rasterScale;
+            final inkBottom = (bottom + 1) / _rasterScale;
+            final inkCenter = (inkTop + inkBottom) / 2;
+            // Flutter 的行高内衬按 ascent 比例分配：baseline = h * ascent / natural
+            final ascentRatio = baseline / natural;
+            final gain = ascentRatio - 0.5;
+            if (gain > 0.05) {
+              final inkToBaseline = baseline - inkCenter;
+              final wanted = inkToBaseline / gain;
+              final inkHeight = inkBottom - inkTop;
+              final minHeight = inkHeight + 0.75;
+              final clamped = wanted.clamp(
+                natural * _minRatio < minHeight
+                    ? minHeight
+                    : natural * _minRatio,
+                natural * _maxRatio,
+              );
+              final fontSize = textScaler.scale(style.fontSize ?? 14);
+              if (fontSize > 0) factor = clamped / fontSize;
+            }
           }
-        }
-        if (top >= 0) {
-          final inkCenter = (top + bottom + 1) / (2 * _rasterScale);
-          shift = inkCenter - lineCenter;
         }
       }
     } catch (_) {
-      shift = 0;
+      factor = null;
+    } finally {
+      image?.dispose();
+      picture?.dispose();
+      painter?.dispose();
     }
-    _shift[key] = shift.clamp(-3.0, 3.0);
+    if (factor == null) {
+      // 量失败不缓存：去掉 pending，下次 build 会重试
+      _pending.remove(key);
+      return;
+    }
+    _heightFactor[key] = factor;
     notifyListeners();
-  }
-}
-
-/// 把文字按汉字光学重心向上补偿：只影响绘制，不改布局、不引发布局跳动
-///
-/// 用法：`CuOpticalText(style: 文字样式, child: Text(...))`
-class CuOpticalText extends StatefulWidget {
-  const CuOpticalText({
-    super.key,
-    required this.style,
-    required this.child,
-  });
-
-  /// 实际绘制文字的样式（颜色可不同，光学量只看字族 / 字号 / 字重）
-  final TextStyle style;
-
-  final Widget child;
-
-  @override
-  State<CuOpticalText> createState() => _CuOpticalTextState();
-}
-
-class _CuOpticalTextState extends State<CuOpticalText> {
-  double _shift = 0;
-
-  /// 实际绘制用的样式：光学校正只看字族 / 字号 / 字重，字族往往来自上层 DefaultTextStyle
-  TextStyle? _resolvedStyle;
-  TextScaler _textScaler = TextScaler.noScaling;
-
-  @override
-  void initState() {
-    super.initState();
-    CuOpticalCenter.instance.addListener(_onOpticalChange);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _resolvedStyle = DefaultTextStyle.of(context).style.merge(widget.style);
-    _textScaler = MediaQuery.textScalerOf(context);
-    _refresh();
-  }
-
-  @override
-  void didUpdateWidget(covariant CuOpticalText oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.style != widget.style) _refresh();
-  }
-
-  void _onOpticalChange() {
-    if (!mounted) return;
-    final shift = CuOpticalCenter.instance.shiftFor(
-      _resolvedStyle ?? widget.style,
-      _textScaler,
-    );
-    if ((shift - _shift).abs() > 0.001) {
-      setState(() => _shift = shift);
-    }
-  }
-
-  void _refresh() {
-    _shift = CuOpticalCenter.instance.shiftFor(
-      _resolvedStyle ?? widget.style,
-      _textScaler,
-    );
-  }
-
-  @override
-  void dispose() {
-    CuOpticalCenter.instance.removeListener(_onOpticalChange);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_shift == 0) return widget.child;
-    return Transform.translate(offset: Offset(0, -_shift), child: widget.child);
   }
 }

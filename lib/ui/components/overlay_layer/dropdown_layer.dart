@@ -359,6 +359,28 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
         reverseCurve: Curves.easeInBack,
       ),
     );
+    CuOpticalCenter.instance.addListener(_handleOpticalChange);
+  }
+
+  /// 头部文字的汉字光学行高（暗色 / 亮色同口径）
+  TextStyle? _opticalLabelStyle(BuildContext context, Color color) {
+    final base = DefaultTextStyle.of(context).style.merge(TemplateType.item);
+    final factor = CuOpticalCenter.instance.heightFactor(
+      base,
+      MediaQuery.textScalerOf(context),
+    );
+    return TemplateType.item.copyWith(
+      height: factor,
+      leadingDistribution: factor == null
+          ? null
+          : TextLeadingDistribution.proportional,
+      color: color,
+    );
+  }
+
+  void _handleOpticalChange() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   @override
@@ -382,6 +404,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
 
   @override
   void dispose() {
+    CuOpticalCenter.instance.removeListener(_handleOpticalChange);
     controller._detach();
     selectController.dispose();
     _headTransition.dispose();
@@ -862,29 +885,27 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
                     child: Row(
                       children: [
                         Expanded(
-                          // 汉字字形视觉重心补偿：只把文字向上挪 ≤1px，不动图标与布局
-                          child: CuOpticalText(
-                            style: TemplateType.item,
-                            child: AnimatedSwitcher(
-                              switchInCurve: Curves.easeOut,
-                              switchOutCurve: Curves.easeIn,
-                              duration: const Duration(milliseconds: 200),
-                              layoutBuilder: (oldChild, children) {
-                                return Stack(
-                                  alignment: Alignment.centerLeft,
-                                  children: [?oldChild, ...children],
-                                );
-                              },
-                              child: Text(
-                                label,
-                                key: ValueKey(label),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TemplateType.item.copyWith(
-                                  color: selectValue == null
-                                      ? skin.textTertiary
-                                      : skin.textPrimary,
-                                ),
+                          child: AnimatedSwitcher(
+                            switchInCurve: Curves.easeOut,
+                            switchOutCurve: Curves.easeIn,
+                            duration: const Duration(milliseconds: 200),
+                            layoutBuilder: (oldChild, children) {
+                              return Stack(
+                                alignment: Alignment.centerLeft,
+                                children: [?oldChild, ...children],
+                              );
+                            },
+                            child: Text(
+                              label,
+                              key: ValueKey(label),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              // 光学行高：汉字墨迹正好落在行盒中心，行盒在头部里居中
+                              style: _opticalLabelStyle(
+                                context,
+                                selectValue == null
+                                    ? skin.textTertiary
+                                    : skin.textPrimary,
                               ),
                             ),
                           ),

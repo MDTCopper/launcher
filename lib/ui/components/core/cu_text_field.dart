@@ -99,6 +99,13 @@ class CuTextField extends StatefulWidget {
   /// `(context, state) => AdaptiveTextSelectionToolbar.editableText(editableTextState: state)`
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
+  /// 行高缓存当前条目数（探针用：确认 `_lineHeightOf` 命中缓存）
+  @visibleForTesting
+  static int get lineHeightCacheEntryCount => _lineHeightCache.length;
+
+  /// 行高缓存：每次 build 都现 layout 一次 TextPainter 太浪费，按样式 + 缩放缓存
+  static final Map<String, double> _lineHeightCache = <String, double>{};
+
   @override
   State<CuTextField> createState() => _CuTextFieldState();
 }
@@ -136,8 +143,8 @@ class _CuTextFieldState extends State<CuTextField>
   bool _focused = false;
   bool _revealed = false;
 
-  /// 汉字字形视觉重心的光学补偿（向上偏移，见 [CuOpticalCenter]）
-  double _opticalShift = 0;
+  /// 光学行高乘数（见 [CuOpticalCenter]）：null = 还没量出来，先用设计行高
+  double? _opticalFactor;
 
   /// 光学量用的实际绘制样式（字族来自主题 bodyLarge，与 TextField 内部合并口径一致）
   TextStyle? _opticalStyle;
@@ -154,6 +161,19 @@ class _CuTextFieldState extends State<CuTextField>
     return base == null ? _textStyle : base.merge(_textStyle);
   }
 
+  /// 实际绘制的文字样式：量出光学行高后按乘数收行高，让汉字墨迹在行盒里居中
+  ///
+  /// 行距分布必须同时切成 proportional：主题默认的 even 会把额外行距上下平分，
+  /// 那样 ink 相对行盒中心是个常量，改行高修不动
+  TextStyle get _renderedTextStyle {
+    final factor = _opticalFactor;
+    if (factor == null) return _textStyle;
+    return _textStyle.copyWith(
+      height: factor,
+      leadingDistribution: TextLeadingDistribution.proportional,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -166,7 +186,7 @@ class _CuTextFieldState extends State<CuTextField>
     super.didChangeDependencies();
     _opticalStyle = _resolveOpticalStyle(context);
     _opticalScaler = MediaQuery.textScalerOf(context);
-    _opticalShift = CuOpticalCenter.instance.shiftFor(
+    _opticalFactor = CuOpticalCenter.instance.heightFactor(
       _opticalStyle!,
       _opticalScaler,
     );
@@ -192,7 +212,7 @@ class _CuTextFieldState extends State<CuTextField>
     if (oldWidget.maxLength != widget.maxLength) setState(() {});
     if (oldWidget.textStyle != widget.textStyle) {
       _opticalStyle = _resolveOpticalStyle(context);
-      _opticalShift = CuOpticalCenter.instance.shiftFor(
+      _opticalFactor = CuOpticalCenter.instance.heightFactor(
         _opticalStyle!,
         _opticalScaler,
       );
@@ -201,12 +221,12 @@ class _CuTextFieldState extends State<CuTextField>
 
   void _handleOpticalChange() {
     if (!mounted) return;
-    final shift = CuOpticalCenter.instance.shiftFor(
+    final factor = CuOpticalCenter.instance.heightFactor(
       _opticalStyle ?? _textStyle,
       _opticalScaler,
     );
-    if ((shift - _opticalShift).abs() > 0.001) {
-      setState(() => _opticalShift = shift);
+    if (factor != _opticalFactor) {
+      setState(() => _opticalFactor = factor);
     }
   }
 
@@ -443,7 +463,7 @@ class _CuTextFieldState extends State<CuTextField>
     required bool hasSuffix,
   }) {
     final hasError = widget.error != null;
-    final textStyle = widget.textStyle ?? TemplateType.item;
+    final textStyle = _renderedTextStyle;
     final horizontal = TemplateSpace.md;
     final vertical = fieldHeight == null
         ? TemplateSpace.sm
@@ -451,10 +471,6 @@ class _CuTextFieldState extends State<CuTextField>
             0.0,
             (fieldHeight - _lineHeightOf(context, textStyle)) / 2,
           );
-    // 行盒居中之后汉字墨迹重心仍比行盒中心低 ~1px：上下内衬各错开光学补偿量的一半，
-    // 让「汉字字形视觉重心」落在盒中心（总内衬不变，框高与前后缀居中都不动）
-    final opticalTop = math.max(0.0, vertical - _opticalShift);
-    final opticalBottom = 2 * vertical - opticalTop;
     return TextField(
       controller: _controller,
       focusNode: _focusNode,
@@ -488,6 +504,8 @@ class _CuTextFieldState extends State<CuTextField>
         focusedErrorBorder: InputBorder.none,
         hintText: widget.hint.isEmpty ? null : widget.hint,
         hintStyle: TemplateType.item.copyWith(
+          height: _renderedTextStyle.height,
+          leadingDistribution: _renderedTextStyle.leadingDistribution,
           color: hasError
               ? skin.dangerText
               : widget.enabled
@@ -499,8 +517,8 @@ class _CuTextFieldState extends State<CuTextField>
         contentPadding: EdgeInsets.only(
           left: hasPrefix ? TemplateSpace.xs : horizontal,
           right: hasSuffix ? TemplateSpace.xs : horizontal,
-          top: opticalTop,
-          bottom: opticalBottom,
+          top: vertical,
+          bottom: vertical,
         ),
       ),
     );
@@ -509,15 +527,25 @@ class _CuTextFieldState extends State<CuTextField>
   /// 文本行高：直接问字体（带字族 / 字重 / 缩放），不靠「字号 × 系数」估
   ///
   /// 不同字族的 ascent / descent 不一样，按系数估出来的行高在换字体后会差 1~2px，
-  /// 内衬跟着算错就会「文字偏高 / 偏低」
+  /// 内衬跟着算错就会「文字偏高 / 偏低」；结果按样式 + 缩放缓存（见 [CuTextField._lineHeightCache]）
   double _lineHeightOf(BuildContext context, TextStyle style) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    final key =
+        '${style.fontFamily}|${style.fontSize}|${style.fontWeight}|'
+        '${style.height}|${style.leadingDistribution}|'
+        '${textScaler.scale(100).toStringAsFixed(2)}';
+    final cache = CuTextField._lineHeightCache;
+    final cached = cache[key];
+    if (cached != null) return cached;
     final painter = TextPainter(
       text: TextSpan(text: '中', style: style),
       textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
+      textScaler: textScaler,
     )..layout();
     final height = painter.preferredLineHeight;
     painter.dispose();
+    if (cache.length > 64) cache.clear();
+    cache[key] = height;
     return height;
   }
 
@@ -563,16 +591,20 @@ class _CuTextFieldState extends State<CuTextField>
   }
 
   /// 口令态右侧的显隐按钮；给了后缀就与后缀并排
+  ///
+  /// 用 [CuPressable] 而不是 Material 的 IconButton：IconButton 在暗色下默认悬停
+  /// 会铺一层 onSurface 灰底（不是项目 hover 语义色），这里走同一套悬停叠层
   Widget? _buildSuffix(TemplateSkin skin) {
     final suffix = widget.suffix;
     if (!widget.obscure) return suffix;
-    final revealButton = IconButton(
-      onPressed: widget.enabled
+    final revealButton = CuPressable(
+      onTap: widget.enabled
           ? () => setState(() => _revealed = !_revealed)
           : null,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-      icon: Icon(
+      enabled: widget.enabled,
+      borderRadius: BorderRadius.circular(TemplateRadius.control),
+      padding: const EdgeInsets.all(TemplateSpace.xs),
+      child: Icon(
         _revealed ? Icons.visibility_off : Icons.visibility,
         size: 18,
         color: widget.enabled ? skin.textTertiary : skin.textDisabled,

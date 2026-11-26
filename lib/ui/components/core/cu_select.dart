@@ -73,7 +73,15 @@ class CuSelect<T> extends StatelessWidget {
     );
 
     if (!enabled) {
-      select = Opacity(opacity: 0.5, child: IgnorePointer(child: select));
+      // IgnorePointer 只挡指针，键盘 / 焦点遍历仍能把下拉打开：真禁用要连焦点一起排掉
+      select = ExcludeFocus(
+        child: IgnorePointer(
+          child: Semantics(
+            enabled: false,
+            child: Opacity(opacity: 0.5, child: select),
+          ),
+        ),
+      );
     }
     return select;
   }

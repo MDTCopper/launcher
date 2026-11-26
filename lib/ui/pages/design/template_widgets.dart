@@ -2062,13 +2062,14 @@ class _TemplateTextFieldState extends State<TemplateTextField> {
             filled: true,
             fillColor: skin.sunken,
             suffixIcon: widget.obscure
-                ? IconButton(
-                    onPressed: () => setState(() => _revealed = !_revealed),
-                    icon: Icon(
-                      _revealed ? Icons.visibility_off : Icons.visibility,
-                      size: 18,
-                      color: skin.textTertiary,
-                    ),
+                ? TemplateIconButton(
+                    skin: skin,
+                    icon: _revealed
+                        ? Icons.visibility_off
+                        : Icons.visibility,
+                    iconSize: 18,
+                    size: 32,
+                    onTap: () => setState(() => _revealed = !_revealed),
                   )
                 : widget.suffix,
             suffixIconConstraints: const BoxConstraints(
