@@ -26,7 +26,9 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:flutter/material.dart';
 
-/// 账户抽屉里的「云存档」：只管**总开关**与容量
+const cloudOverviewPageRouteKey = '/cloud_overview';
+
+/// 账号级云存档总览：只管**总开关**与容量
 ///
 /// 按版本的启用 / 快照 / 调试都在「版本云存档管理」里，不在这儿重复
 class CloudOverviewPage extends StatefulWidget {

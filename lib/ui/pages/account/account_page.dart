@@ -30,6 +30,7 @@ import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
+import 'package:copper_launcher/ui/pages/account/cloud_overview_page.dart';
 import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/pages/account/notifications_page.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
@@ -441,6 +442,8 @@ class _AccountPageState extends State<AccountPage>
 
   void _openNoticesPage() => AppNavigation.push(notificationsPageRouteKey);
 
+  void _openCloudOverview() => AppNavigation.push(cloudOverviewPageRouteKey);
+
   void _openCloudManagement() =>
       AppNavigation.push(versionCloudSavePageRouteKey);
 
@@ -815,7 +818,7 @@ class _AccountPageState extends State<AccountPage>
           34 + rows * kAccountPreviewRowHeight + _footerRowHeight,
         );
       case _AccountSection.cloud:
-        sectionHeight = cardOf(rowHeight * 3 + _footerRowHeight);
+        sectionHeight = cardOf(rowHeight * 4 + _footerRowHeight);
       case _AccountSection.security:
         sectionHeight = cardOf(rowHeight * 5);
     }
@@ -1373,7 +1376,7 @@ class _AccountPageState extends State<AccountPage>
           order: 1,
           animate: animate,
           title: '云存档',
-          subtitle: '开关按账号记；槽位、快照与拉取按版本管理',
+          subtitle: '开关按账号记；总览看容量与云端槽位，管理页按版本操作',
           children: [
             VersionSettingRow(
               title: '启用云存档',
@@ -1404,11 +1407,21 @@ class _AccountPageState extends State<AccountPage>
               ),
             ),
             VersionSettingRow(
+              title: '云端存档总览',
+              description: '账号级容量、默认存档与槽位的拉取 / 绑定 / 删除',
+              control: CuButton(
+                label: '查看',
+                icon: Icons.cloud_outlined,
+                kind: CuButtonKind.plain,
+                onTap: _openCloudOverview,
+              ),
+            ),
+            VersionSettingRow(
               title: '版本云存档管理',
               description: '上传 / 恢复 / 查看某个版本的云端快照历史',
               control: CuButton(
                 label: '打开',
-                icon: Icons.cloud_outlined,
+                icon: Icons.settings_outlined,
                 kind: CuButtonKind.plain,
                 onTap: _openCloudManagement,
               ),
@@ -1417,7 +1430,7 @@ class _AccountPageState extends State<AccountPage>
         ),
         _buildFooterRow(
           stacked: stacked,
-          hint: '账号级的云端存档总览仍在账户抽屉的「云存档」页',
+          hint: '云端操作都在「云端存档总览」与「版本云存档管理」里',
           actions: [
             CuButton(
               label: '刷新容量',

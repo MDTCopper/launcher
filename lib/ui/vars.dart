@@ -1,10 +1,11 @@
 import 'package:copper_launcher/core/app_constant.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
+import 'package:copper_launcher/ui/pages/account/cloud_overview_page.dart';
+import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
 import 'package:copper_launcher/ui/pages/design/seed_lab_page.dart';
 import 'package:copper_launcher/ui/pages/design/template_mod_download_screen.dart';
 import 'package:copper_launcher/ui/pages/design/template_mod_view_screen.dart';
-import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/pages/gallery/component_design_page.dart';
 import 'package:copper_launcher/ui/pages/account/notifications_page.dart';
 import 'package:copper_launcher/ui/pages/overview/version_select.dart';
@@ -42,6 +43,7 @@ const Map<String, Widget> routeMap = {
   onlinePageRouteKey: OnlinePage(),
   friendsPageRouteKey: FriendsPage(),
   notificationsPageRouteKey: NotificationsPage(),
+  cloudOverviewPageRouteKey: CloudOverviewPage(),
 
   //发现 - Mindustry
   '/mindustry_download': MindustryDownloadPage(),
@@ -80,6 +82,7 @@ const Map<String, String> routeLabels = {
   accountPageRouteKey: '账户',
   friendsPageRouteKey: '好友',
   notificationsPageRouteKey: '通知',
+  cloudOverviewPageRouteKey: '云存档',
   versionCloudSavePageRouteKey: '版本云存档',
   '/mod_view/download': '模组下载',
 

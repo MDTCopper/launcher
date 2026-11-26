@@ -5,9 +5,10 @@ import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
 import 'package:copper_launcher/ui/pages/account/cloud_overview_page.dart';
@@ -40,9 +41,6 @@ import 'navigation_rail.dart';
 import 'navigation_bar.dart';
 import 'bottom_nav_insets.dart';
 
-/// 账户抽屉里的四个页签
-enum _AccountTab { profile, friends, cloud, notices }
-
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -55,9 +53,6 @@ class AppShellState extends State<AppShell> {
 
   /// 账户抽屉要从顶栏打开，拿 Scaffold 的 state
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-
-  /// 抽屉里当前选中的页签
-  _AccountTab _accountTab = _AccountTab.profile;
 
   /// 顶栏三击的标准尺寸切换；移动端没有可拖的窗口
   WindowSizeController? _windowSize;
@@ -356,7 +351,7 @@ class AppShellState extends State<AppShell> {
     );
   }
 
-  /// 左侧账户抽屉：顶部是抽屉内的导航，四个页签的内容直接渲染在抽屉里
+  /// 左侧账户抽屉：顶部是账户摘要，下面四项各自推一个整页路由
   Widget _buildAccountDrawer() {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
@@ -424,16 +419,6 @@ class AppShellState extends State<AppShell> {
                   ),
                 ),
                 _buildAccountNav(),
-                Divider(height: 1, color: colors.border),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 160),
-                    child: KeyedSubtree(
-                      key: ValueKey(_accountTab),
-                      child: _buildAccountTabContent(),
-                    ),
-                  ),
-                ),
               ],
             );
           },
@@ -453,111 +438,119 @@ class AppShellState extends State<AppShell> {
     );
   }
 
-  /// 抽屉顶栏的四个入口：账户 / 好友 / 云存档 / 通知
+  /// 抽屉的四个整页入口：账户 / 好友 / 云存档 / 通知
+  ///
+  /// 点击后先收起抽屉，再把对应页面推进内层路由栈；页面内容不再内嵌在抽屉里
   Widget _buildAccountNav() {
     return ValueListenableBuilder<List<MdtbbsNoticeItem>>(
       valueListenable: MdtbbsNotificationService.instance.items,
       builder: (context, _, _) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            children: [
-              _buildAccountNavItem(
-                _AccountTab.profile,
-                Icons.person_outline,
-                '账户',
-              ),
-              _buildAccountNavItem(
-                _AccountTab.friends,
-                Icons.people_outline,
-                '好友',
-              ),
-              _buildAccountNavItem(
-                _AccountTab.cloud,
-                Icons.cloud_outlined,
-                '云存档',
-              ),
-              _buildAccountNavItem(
-                _AccountTab.notices,
-                Icons.notifications_none,
-                '通知',
-                badge: MdtbbsNotificationService.instance.unreadCount,
-              ),
-            ],
-          ),
+        return Column(
+          spacing: AppSpacing.tight,
+          children: [
+            _buildAccountNavEntry(
+              key: const ValueKey('account-drawer-account'),
+              icon: Icons.person_outline,
+              label: '账户',
+              hint: '游戏内身份、好友与账号设置',
+              route: accountPageRouteKey,
+            ),
+            _buildAccountNavEntry(
+              key: const ValueKey('account-drawer-friends'),
+              icon: Icons.people_outline,
+              label: '好友',
+              hint: '在线状态、好友请求与邀请',
+              route: friendsPageRouteKey,
+            ),
+            _buildAccountNavEntry(
+              key: const ValueKey('account-drawer-cloud'),
+              icon: Icons.cloud_outlined,
+              label: '云存档',
+              hint: '账号容量、默认存档与云端槽位',
+              route: cloudOverviewPageRouteKey,
+            ),
+            _buildAccountNavEntry(
+              key: const ValueKey('account-drawer-notices'),
+              icon: Icons.notifications_none,
+              label: '通知',
+              hint: '好友请求与联机邀请',
+              route: notificationsPageRouteKey,
+              badge: MdtbbsNotificationService.instance.unreadCount,
+            ),
+          ],
         );
       },
     );
   }
 
-  Widget _buildAccountNavItem(
-    _AccountTab tab,
-    IconData icon,
-    String label, {
+  /// 抽屉导航条目：整行可点，带一句说明、未读角标与右箭头
+  Widget _buildAccountNavEntry({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required String hint,
+    required String route,
     int badge = 0,
   }) {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
-    final selected = _accountTab == tab;
-    return Expanded(
-      child: ReboundButton(
-        backgroundColor: selected
-            ? colors.highBackgroundOnCard
-            : Colors.transparent,
-        onTap: () => setState(() => _accountTab = tab),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 4,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(
-                    icon,
-                    size: 16,
-                    color: selected ? colors.interactive : colors.itemHint,
-                  ),
-                  if (badge > 0)
-                    Positioned(
-                      right: -5,
-                      top: -3,
-                      child: Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: colors.error,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              Flexible(
-                child: Text(
+    final selected = _currentRoute == route;
+    final iconColor = selected ? colors.interactive : colors.itemSecondary;
+
+    return CuPressable(
+      key: key,
+      onTap: () => _openAccountRoute(route),
+      selected: selected,
+      borderRadius: AppRadius.itemShape,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.related,
+        vertical: AppSpacing.related,
+      ),
+      child: Row(
+        spacing: AppSpacing.related,
+        children: [
+          Icon(icon, size: AppIconSize.item, color: iconColor),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.inline,
+              children: [
+                Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: selected ? colors.interactive : colors.itemSecondary,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: selected ? colors.interactive : colors.itemPrimary,
                   ),
                 ),
-              ),
-            ],
+                Text(
+                  hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.itemHint,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+          if (badge > 0) CuCountBadge(count: badge, max: 99),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: AppIconSize.inline,
+            color: colors.itemHint,
+          ),
+        ],
       ),
     );
   }
 
-  /// 抽屉里那一块内容：四个页签各自就是一个现成的页面
-  Widget _buildAccountTabContent() => switch (_accountTab) {
-    _AccountTab.profile => const AccountPage(),
-    _AccountTab.friends => const FriendsPage(),
-    _AccountTab.cloud => const CloudOverviewPage(),
-    _AccountTab.notices => const NotificationsPage(),
-  };
+  /// 收起抽屉并推进目标整页；已经在这一页时只收抽屉，不重复压栈
+  void _openAccountRoute(String route) {
+    _scaffoldKey.currentState?.closeDrawer();
+    if (_currentRoute == route) return;
+    _navigatorKey.currentState?.pushNamed(route);
+  }
 
   Widget _buildNavigator() {
     Widget child = Navigator(
