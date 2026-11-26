@@ -330,7 +330,12 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   ].join('|');
 
   /// 目录里版本元数据的完整快照（比对「版本设置页回来有没有改东西」用）。
-  /// 比对通过就不碰缓存；有变化才失效重读，避免压栈返回必掉缓存
+  /// 比对通过就不碰缓存；有变化才失效重读，避免压栈返回必掉缓存。
+  ///
+  /// 注意：凡是版本卡片 / 目录列表会渲染出来的字段都要进来 —— 尤其
+  /// [Mindustry.iconPath]（[VersionIcon]）、[Mindustry.playTime] 与
+  /// [Mindustry.lastLaunchTime]（卡片时间行）；漏掉会导致从版本设置页改完
+  /// 返回后列表停在旧值（P2-1）
   String _foldMetaSignature(VersionFold fold) => [
     for (final version in fold.versions)
       [
@@ -345,6 +350,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         version.like,
         version.jarPath,
         version.addTime.millisecondsSinceEpoch,
+        version.iconPath ?? '',
+        version.playTime?.inMilliseconds ?? '',
+        version.lastLaunchTime?.millisecondsSinceEpoch ?? '',
         version.java ?? '',
         version.launcherPath ?? '',
         version.loaderArgs ?? '',
@@ -1039,15 +1047,19 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }
 
   /// 页面正文：宽屏把目录侧栏和主滚动区拼成一行（侧栏右侧不再有分隔线），
-  /// 窄屏 / 标准档只有主滚动区
+  /// 窄屏 / 标准档只有主滚动区。
+  ///
+  /// P2-6：外层结构固定为「两槽 Row」——宽屏第 0 槽是侧栏、其它档用零宽占位，
+  /// 第 1 槽始终是同一个 Expanded(正文)。这样标准 ↔ 宽屏切换时正文所在的
+  /// Element 槽位 / 类型都不变，正文子树（搜索框焦点、滚动、入场状态）不会被
+  /// 重建；之前非宽屏直接返回 mainPane、宽屏才包 Row，切档会换掉整棵正文
   Widget _buildPageBody(MainLayoutTier tier) {
-    final mainPane = _buildMainScrollPane(tier);
-    if (tier != MainLayoutTier.wide) return mainPane;
+    final wide = tier == MainLayoutTier.wide;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildWideDirectoryRail(),
-        Expanded(child: mainPane),
+        if (wide) _buildWideDirectoryRail() else const SizedBox.shrink(),
+        Expanded(child: _buildMainScrollPane(tier)),
       ],
     );
   }
