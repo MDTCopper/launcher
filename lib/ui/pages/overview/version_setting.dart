@@ -38,7 +38,6 @@ import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
-import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_action_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
@@ -387,10 +386,15 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 顶栏分段导航：窄屏用短标签铺满，标准档固定 420 宽靠左
+  /// 顶栏：标准 / 窄屏没有页内侧栏，启动入口放这里
+  ///
+  /// 分段选择已移到简介卡片正下方（它切换的就是下方内容），顶栏只留启动这一件
+  /// 与其它页一致的主行动；左侧是当前段的说明
   Widget _buildSectionTopBar({required bool compact}) {
     final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final bar = Container(
+      key: const ValueKey('version-setting-topbar'),
       padding: EdgeInsets.symmetric(
         horizontal: compact ? AppSpacing.group : AppSpacing.section,
         vertical: AppSpacing.tight,
@@ -404,20 +408,18 @@ class _VersionSettingState extends State<VersionSettingPage>
         ),
       ),
       child: Row(
+        spacing: AppSpacing.related,
         children: [
           Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: compact ? double.infinity : 420,
-                child: CuSegment(
-                  options: compact ? _sectionShortLabels : _sectionLabels,
-                  icons: _sectionIcons,
-                  value: _section,
-                  onChanged: _selectSection,
-                ),
-              ),
+            child: Text(
+              _sectionHints[_section],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
             ),
+          ),
+          _buildLaunchButton(
+            key: const ValueKey('version-setting-topbar-launch'),
           ),
         ],
       ),
@@ -425,10 +427,10 @@ class _VersionSettingState extends State<VersionSettingPage>
     return _sectionEnter('topbar', 0, bar);
   }
 
-  /// 宽屏页内侧栏：整套侧栏包在一张卡里，与版本选择页侧栏同一套语言
+  /// 宽屏页内侧栏：版本操作面板（分段选择统一放在简介卡片下方，侧栏不再承载）
   ///
   /// 卡片只保留左 / 上 / 下三边描边（右侧靠卡面与页面底色差收边，不加全高
-  /// 分割线）；标题行 + 分段条目 + 底部平铺操作，矮窗口里条目区整体可滚动
+  /// 分割线）；标题行 + 底部平铺操作，矮窗口里操作区跟着卡内滚动区走
   Widget _buildWideSectionRail() {
     final colors = AppColors.of(context);
     final rail = Padding(
@@ -473,7 +475,7 @@ class _VersionSettingState extends State<VersionSettingPage>
           children: [
             VersionSectionHeader(
               key: const ValueKey('version-setting-rail-header'),
-              title: '设置分段',
+              title: '版本操作',
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.related,
                 AppSpacing.related,
@@ -485,7 +487,7 @@ class _VersionSettingState extends State<VersionSettingPage>
               child: PageNavigationRail(
                 collapse: false,
                 width: _wideRailWidth - AppSpacing.related,
-                items: _buildSectionTiles(),
+                items: const [],
                 itemsAtBottom: _buildRailActions(),
               ),
             ),
@@ -496,22 +498,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     return _sectionEnter('rail', 0, rail);
   }
 
-  /// 宽屏侧栏的分段条目：图标 + 段名 + 一句说明，选中走导航行自己的补间
-  List<Widget> _buildSectionTiles() {
-    return [
-      for (var i = 0; i < _sectionLabels.length; i++)
-        NavigationTile(
-          icon: Icon(_sectionIcons[i], size: AppIconSize.item),
-          content: _sectionLabels[i],
-          lable: _sectionHints[i],
-          hint: _sectionLabels[i],
-          selected: i == _section,
-          onTap: () => _selectSection(i),
-        ),
-    ];
-  }
-
-  /// 宽屏侧栏底部平铺操作：与身份卡的是同一批动作，不再为刷新 / 更多开二级菜单
+  /// 宽屏侧栏底部平铺操作：启动 / 打开目录 / 云存档，分段导航不在这里
   List<Widget> _buildRailActions() {
     return [
       VersionActionTile(
@@ -570,6 +557,8 @@ class _VersionSettingState extends State<VersionSettingPage>
           children: [
             _sectionEnter('identity', 0, _buildIdentityCard(isPortrait)),
             const SizedBox(height: AppSpacing.group),
+            _buildSectionSwitcher(isPortrait),
+            const SizedBox(height: AppSpacing.group),
             _buildSectionArea(isPortrait),
             const ShellBottomNavSpacer(),
           ],
@@ -578,9 +567,52 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
+  /// 分段选择：放在简介卡片正下方，切换的就是下方内容
+  ///
+  /// 三档布局位置一致（卡片下、内容上）；标签带图标，模组段读到条数后补计数
+  Widget _buildSectionSwitcher(bool compact) {
+    final colors = AppColors.of(context);
+    final switcher = Container(
+      key: const ValueKey('version-setting-section-switcher'),
+      padding: const EdgeInsets.all(AppSpacing.tight),
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.panelShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: CuSegment(
+        options: _sectionSegmentLabels(compact),
+        icons: _sectionIcons,
+        value: _section,
+        onChanged: _selectSection,
+      ),
+    );
+    return _sectionEnter('switch', 1, switcher);
+  }
+
+  /// 分段标签：窄屏用短名字；模组段读到条数后在标签上补计数
+  List<String> _sectionSegmentLabels(bool compact) {
+    final modCount = _modCount;
+    final modLabel = modCount == null
+        ? _sectionLabels[1]
+        : '${_sectionLabels[1]} $modCount';
+    final modShort = modCount == null
+        ? _sectionShortLabels[1]
+        : '${_sectionShortLabels[1]} $modCount';
+    return compact
+        ? [_sectionShortLabels[0], modShort, _sectionShortLabels[2]]
+        : [_sectionLabels[0], modLabel, _sectionLabels[2]];
+  }
+
   /// 身份卡高度预算（横屏一行、竖屏身份行 + 操作行各一行）
   static const double _identityCardHeightInline = 80;
   static const double _identityCardHeightStacked = 116;
+
+  /// 分段选择行高度预算（卡内 4×2 内衬 + 44 高分段 + 2 描边）
+  static const double _sectionSwitcherHeight = 62;
 
   /// 估计整页内容总高 → 估计最大滚动偏移，仅用于滚动条 thumb 长度
   ///
@@ -643,6 +675,8 @@ class _VersionSettingState extends State<VersionSettingPage>
         pagePadding +
         identityHeight +
         AppSpacing.group +
+        _sectionSwitcherHeight +
+        AppSpacing.group +
         sectionHeight +
         AppSpacing.section;
     return (contentHeight + bottomReserve - viewportHeight).clamp(
@@ -673,7 +707,6 @@ class _VersionSettingState extends State<VersionSettingPage>
                 _buildExportButton(stacked),
                 _buildLikeButton(stacked),
                 _buildMoreButton(stacked),
-                _buildLaunchButton(),
               ],
             ],
           ),
@@ -681,7 +714,6 @@ class _VersionSettingState extends State<VersionSettingPage>
             Row(
               spacing: AppSpacing.related,
               children: [
-                Expanded(child: _buildLaunchButton(expanded: true)),
                 _buildFolderButton(stacked),
                 _buildExportButton(stacked),
                 _buildLikeButton(stacked),
@@ -784,8 +816,10 @@ class _VersionSettingState extends State<VersionSettingPage>
     return '${diff.inDays} 天前';
   }
 
-  Widget _buildLaunchButton({bool expanded = false}) {
+  /// 启动入口：标准 / 窄屏顶栏用；宽屏在侧栏底部（[VersionActionTile]）
+  Widget _buildLaunchButton({bool expanded = false, Key? key}) {
     return CuButton(
+      key: key,
       label: '启动游戏',
       icon: Icons.play_arrow_rounded,
       expanded: expanded,
@@ -845,7 +879,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 次级动作：横屏带 [HintLayer] 悬停提示，竖屏只留图标位（宽度让给启动游戏）
+  /// 次级动作：横屏带 [HintLayer] 悬停提示，竖屏只留图标位
   Widget _buildIconAction({
     required bool isPortrait,
     required IconData icon,
@@ -1679,6 +1713,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '导出资源',
+          trailing: '4 类',
           subtitle: '把资源复制到所选目录下的同名子目录，避免和目标里已有的文件混淆',
           children: _buildExportRows(),
         ),
