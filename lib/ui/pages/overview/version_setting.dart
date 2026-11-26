@@ -147,11 +147,16 @@ class VersionSettingPage extends StatefulWidget {
   @visibleForTesting
   static int memorySliderStyle = 0;
 
+  /// 探针钩子：模组目录扫描次数（换段退场快照不应增加）
+  @visibleForTesting
+  static int modScanCount = 0;
+
   @visibleForTesting
   static void resetTestingHooks() {
     firstEnterFinished = false;
     sectionSwitches = 0;
     memorySliderStyle = 0;
+    modScanCount = 0;
   }
 
   @override
@@ -197,6 +202,9 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   /// 模组段读到的条数；null 表示还没读到
   int? _modCount;
+
+  /// 模组段最后一次读到的条目：换段退场快照直接复用它，不再重扫目录
+  List<_ModEntry> _modEntriesSnapshot = const [];
 
   /// 段内容代号：换段时自增，卡片错峰入场随之重播；窗口换档不自增（硬切不重播）
   int _sectionEpoch = 0;
@@ -358,15 +366,19 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 页面正文：宽屏把分段侧栏和主滚动区拼成一行，窄屏 / 标准只有主滚动区
+  /// 页面正文：两槽 Row，第 0 槽宽屏放分段侧栏、其它档放零宽占位；第 1 槽
+  /// 永远是同一个主滚动区
+  ///
+  /// 槽位的数量 / 类型都不随档位变化，标准 ↔ 宽屏切换时正文的 Element 不重建，
+  /// 正在聚焦的输入框（JVM / 加载器参数、模组搜索）与滚动位置都能保住；
+  /// 之前非宽屏直接返回 mainPane、宽屏才包 Row，切档会换掉整棵正文
   Widget _buildPageBody(MainLayoutTier tier) {
-    final mainPane = _buildMainScrollPane(tier);
-    if (tier != MainLayoutTier.wide) return mainPane;
+    final wide = tier == MainLayoutTier.wide;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildWideSectionRail(),
-        Expanded(child: mainPane),
+        if (wide) _buildWideSectionRail() else const SizedBox.shrink(),
+        Expanded(child: _buildMainScrollPane(tier)),
       ],
     );
   }
@@ -928,19 +940,25 @@ class _VersionSettingState extends State<VersionSettingPage>
   }
 
   /// [animate] 为 false 时是给退场层拍的静态快照：卡片不播入场动画
+  ///
+  /// 模组段的快照传 [ _Mods.live] = false + 当前已读条目：退场只为淡出，不再
+  /// 重扫目录 / 起 isolate，旧内容也保持离开时的样子
   Widget _buildSection({required bool animate}) {
     final content = switch (_section) {
       1 => _Mods(
         animate: animate,
         enterEpoch: _sectionEpoch,
+        live: animate,
+        snapshotEntries: _modEntriesSnapshot,
         onLoaded: _onModsLoaded,
+        onEntries: (entries) => _modEntriesSnapshot = entries,
       ),
       2 => _About(
         animate: animate,
         enterEpoch: _sectionEpoch,
         onOpenCloudSave: _openCloudSave,
       ),
-      _ => _Setting(animate: animate, enterEpoch: _sectionEpoch),
+      _ => _Setting(animate: animate, enterEpoch: _sectionEpoch, live: animate),
     };
     return KeyedSubtree(
       key: ValueKey('version-setting-section-$_section'),
@@ -1721,13 +1739,16 @@ class _AboutState extends State<_About> with _VersionFolderActions {
 }
 
 class _Setting extends StatefulWidget {
-  const _Setting({this.animate = true, this.enterEpoch = 0});
+  const _Setting({this.animate = true, this.enterEpoch = 0, this.live = true});
 
   /// 卡片是否播入场动画（退场快照传 false）
   final bool animate;
 
   /// 换段代号：卡片错峰入场按它重播
   final int enterEpoch;
+
+  /// 是否是真正在用的那一段：退场快照传 false，不读内存、不在 dispose 补存参数
+  final bool live;
 
   @override
   State<StatefulWidget> createState() => _SettingState();
@@ -1824,12 +1845,14 @@ class _SettingState extends State<_Setting> {
     return (ram).toStringAsFixed(1);
   }
 
-  /// jvm 参数输入完成后写回配置
-  void _saveJvmParameter() {
-    setState(() {
-      _mindustry.jvmParameter = jvmParameterController.text;
-      config.save();
-    });
+  /// JVM 参数写回配置：与加载器参数同款「内容没变就不写」
+  ///
+  /// 回车与离开页面（dispose）共用这一份；dispose 里不能再 setState
+  void _persistJvmParameter() {
+    final text = jvmParameterController.text;
+    if ((_mindustry.jvmParameter ?? '') == text) return;
+    _mindustry.jvmParameter = text;
+    config.save();
   }
 
   /// 加载器参数输入完成后写回配置：空串存 null，免得配置里留个空字段
@@ -1842,17 +1865,22 @@ class _SettingState extends State<_Setting> {
   @override
   void initState() {
     super.initState();
-    _getRam();
+    // 退场快照不读内存：只为淡出，不该再起定时器 / 异步读
+    if (widget.live) _getRam();
   }
 
   @override
   void dispose() {
     _getMemoryTimer?.cancel();
-    jvmParameterController.dispose();
-    // 填了没回车就离开页面：把加载器参数补存一次
-    if (loaderArgsController.text.trim() != (_mindustry.loaderArgs ?? '')) {
-      _saveLoaderArgs();
+    // 填了没回车就离开页面：JVM / 加载器参数都按「与配置不同才补存」处理；
+    // 退场快照不留存（它的输入框是旧快照，回写会覆盖用户刚输入的值）
+    if (widget.live) {
+      _persistJvmParameter();
+      if (loaderArgsController.text.trim() != (_mindustry.loaderArgs ?? '')) {
+        _saveLoaderArgs();
+      }
     }
+    jvmParameterController.dispose();
     loaderArgsController.dispose();
     super.dispose();
   }
@@ -2134,16 +2162,17 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// JVM 参数：输入完成后写回配置
+  /// JVM 参数：回车写回配置；不回车离开页面也会在 dispose 里补存
   Widget _buildJvmRow() {
     return _buildRow(
       title: 'JVM 参数',
       description: '额外传给 Java 虚拟机的启动参数，一般留空',
       controlWidth: 320,
       control: CuTextField(
+        key: const ValueKey('version-setting-jvm-parameter'),
         controller: jvmParameterController,
         hint: '-Xmx2G 这类参数',
-        onSubmitted: (_) => _saveJvmParameter(),
+        onSubmitted: (_) => _persistJvmParameter(),
       ),
     );
   }
@@ -2155,6 +2184,7 @@ class _SettingState extends State<_Setting> {
       description: '传给 Copper Loader 的额外参数，一般保持留空',
       controlWidth: 320,
       control: CuTextField(
+        key: const ValueKey('version-setting-loader-args'),
         controller: loaderArgsController,
         hint: '额外参数',
         onSubmitted: (_) => _saveLoaderArgs(),
@@ -2802,7 +2832,14 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
 }
 
 class _Mods extends StatefulWidget {
-  const _Mods({this.animate = true, this.enterEpoch = 0, this.onLoaded});
+  const _Mods({
+    this.animate = true,
+    this.enterEpoch = 0,
+    this.onLoaded,
+    this.live = true,
+    this.snapshotEntries = const [],
+    this.onEntries,
+  });
 
   /// 卡片是否播入场动画（退场快照传 false）
   final bool animate;
@@ -2812,6 +2849,15 @@ class _Mods extends StatefulWidget {
 
   /// 读完模组后回报条数：身份卡的分段标签用
   final ValueChanged<int>? onLoaded;
+
+  /// 是否真的去扫模组目录：退场快照传 false，只做静态展示
+  final bool live;
+
+  /// [live] 为 false 时直接展示的条目（调用方手里的最后一份）
+  final List<_ModEntry> snapshotEntries;
+
+  /// 读完 / 删除后把最新条目交给页面，供之后的退场快照复用
+  final ValueChanged<List<_ModEntry>>? onEntries;
 
   @override
   State<StatefulWidget> createState() => _ModsState();
@@ -2934,6 +2980,12 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       curve: Curves.easeOutCubic,
     );
     _skeletonOpacity = ReverseAnimation(_skeletonExitCurve);
+    if (!widget.live) {
+      // 退场快照：不重扫目录 / 不起 isolate，直接用调用方手里的最后一份条目
+      _entries = List<_ModEntry>.of(widget.snapshotEntries);
+      _loading = false;
+      return;
+    }
     _loadMods();
   }
 
@@ -2964,6 +3016,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
   /// 扫描模组目录：先列候选文件（异步 I/O）定骨架行数，再把读 jar / 解压 /
   /// 解析元数据整段放到 isolate；失败退回主线程，页面不会停在骨架
   Future<void> _loadMods() async {
+    VersionSettingPage.modScanCount++;
     final generation = ++_readGeneration;
     final candidates = await _listModCandidates();
     if (!mounted || generation != _readGeneration) return;
@@ -2981,6 +3034,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       _loading = false;
     });
     widget.onLoaded?.call(entries.length);
+    widget.onEntries?.call(List<_ModEntry>.unmodifiable(entries));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _skeletonExit.forward(from: 0);
@@ -3193,6 +3247,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
               _selectedIds.remove(entry.mod.internalName);
             });
             widget.onLoaded?.call(_entries.length);
+            widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
           }
         } catch (e) {
           addNotice(icon: Icons.close, title: '删除失败', content: '无法删除模组文件');
@@ -3254,6 +3309,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
             _selectedIds.clear();
           });
           widget.onLoaded?.call(_entries.length);
+          widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
         }
       },
     );
