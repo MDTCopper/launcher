@@ -175,6 +175,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
   /// 导航区小号按钮边长：热区 36（用户要求“变小一点”、热区不小于 36）
   static const double _navActionSize = 36;
+
+  /// 宽屏侧栏标题行里的刷新按钮：只缩按钮热区、不缩图标
+  static const double _railHeaderActionSize = 28;
   static const Duration _minimumReadDuration = Duration(milliseconds: 160);
   static const double _cardHeight = 128;
   static const double _wideRailWidth = 204;
@@ -230,6 +233,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   /// 页面是否仍在路由栈内（含被别的页面压住）；离开那一刻开始缓存倒计时
   bool _inRouteStack = false;
 
+  /// 本页路由对象：`isActive` 直接代表“还在路由栈里”（含被压住），
+  /// 作为 `_inRouteStack` 之外的兜底判定；State 重建也不会误判过期
+  PageRoute<dynamic>? _pageRoute;
+
   /// 本页路由动画：dismissed = 已从路由栈移除（pop 完成）→ 开始算缓存 TTL。
   /// 被别的页面压住时主路由动画不会 dismissed（走的是 secondaryAnimation），
   /// 所以“仍在栈内就冻结”的语义天然成立；dispose 时解注册，不留悬挂回调
@@ -265,6 +272,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     // dismissed —— 与“在栈内永不过期、离开后才计时”完全等价
     if (_routeAnimation == null) {
       final route = ModalRoute.of(context);
+      if (route is PageRoute<dynamic>) _pageRoute = route;
       final animation = route?.animation;
       if (animation != null) {
         _routeAnimation = animation..addStatusListener(_onRouteAnimation);
@@ -321,6 +329,29 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       '${version.id}:${version.jarPath}:${version.addTime.millisecondsSinceEpoch}',
   ].join('|');
 
+  /// 目录里版本元数据的完整快照（比对「版本设置页回来有没有改东西」用）。
+  /// 比对通过就不碰缓存；有变化才失效重读，避免压栈返回必掉缓存
+  String _foldMetaSignature(VersionFold fold) => [
+    for (final version in fold.versions)
+      [
+        version.id,
+        version.tag,
+        version.release,
+        version.launcher.name,
+        version.isBe,
+        version.steam,
+        version.bodyIsUserFile,
+        version.isolation,
+        version.like,
+        version.jarPath,
+        version.addTime.millisecondsSinceEpoch,
+        version.java ?? '',
+        version.launcherPath ?? '',
+        version.loaderArgs ?? '',
+        version.versionNumber ?? '',
+      ].join(':'),
+  ].join('|');
+
   void _invalidateCache([VersionFold? fold]) {
     if (fold == null) {
       _foldCache.clear();
@@ -363,12 +394,15 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     final now = VersionSelectPage.clock();
     final cached = forceRefresh ? null : _foldCache[cacheKey];
     final deadline = _cacheAwayDeadline;
-    // 缓存冻结语义：页面在栈内（含被别的路由压住）时永不过期；
-    // 只有离开路由栈后，才按 _cacheTtl 看是否已过 deadline
+    // 缓存冻结语义：页面还在路由栈里（当前页 / 被别的路由压住 / State 重建后
+    // 仍挂在原路由上）时永不过期；只有真正离栈后，才按 _cacheTtl 看 deadline。
+    // 这里同时看 `_inRouteStack`（生命周期维护）和 `_pageRoute.isActive`
+    // （路由真实栈内状态）双保险，避免压栈期间被误判成过期
+    final inStack = _inRouteStack || (_pageRoute?.isActive ?? false);
     final cacheValid =
         cached != null &&
         cached.signature == signature &&
-        (_inRouteStack || deadline == null || now.isBefore(deadline));
+        (inStack || deadline == null || now.isBefore(deadline));
     if (cacheValid) {
       VersionSelectPage.cacheHits++;
     } else {
@@ -556,14 +590,27 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }
 
   Future<void> _popToSettingOf(Mindustry version) async {
+    // 返回后是否要重读：只在版本设置真的改了数据时才失效缓存。
+    // 之前是无条件 `forceRefresh: true`，导致「被版本设置页压住 → 返回」一定
+    // 重新扫描 isolate，看起来像缓存被压栈压丢了；实际缓存本身没丢。
+    final foldBefore = _index < _versionFolds.length
+        ? _versionFolds[_index]
+        : null;
+    final metaBefore = foldBefore == null ? null : _foldMetaSignature(foldBefore);
     await Navigator.pushNamed(
       context,
       '/version_setting',
       arguments: {'version': version},
     );
     if (!mounted) return;
-    // 版本设置可能修改了名称、图标、加载器或隔离态，返回后刷新当前目录缓存
-    _updateView(forceRefresh: true);
+    final foldAfter = _index < _versionFolds.length
+        ? _versionFolds[_index]
+        : null;
+    final metaAfter = foldAfter == null ? null : _foldMetaSignature(foldAfter);
+    if (metaBefore != metaAfter) {
+      // 名称 / 加载器 / 隔离态 / 收藏等真的变了：失效当前目录缓存再读
+      _updateView(forceRefresh: true);
+    }
   }
 
   Future<void> _createVariant(Mindustry version) async {
@@ -1053,14 +1100,14 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   /// - 目录条目在中间滚动区；添加 / 导入 / 扫描沉到侧栏底部固定，矮窗口也能滚；
   /// - 重命名 / 删除不属于侧栏操作区，移进内容区的目录身份卡；
   /// - 与内容区的间距收紧：去掉右侧外边距，间隙只由主滚动区左内衬
-  ///   [AppSpacing.group] 提供；顶部外边距取 [AppSpacing.section]，让侧栏卡
-  ///   与内容卡顶部齐平
+  ///   [AppSpacing.group] 提供；第五批把上边距从 [AppSpacing.section] 收到
+  ///   [AppSpacing.related]，与左 / 下外边距成一套
   Widget _buildWideDirectoryRail() {
     final colors = AppColors.of(context);
     final rail = Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.related,
-        AppSpacing.section,
+        AppSpacing.related,
         0,
         AppSpacing.related,
       ),
@@ -1101,8 +1148,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
             VersionSectionHeader(
               key: const ValueKey('version-select-rail-header'),
               title: isDesktop ? '目录列表' : '分类列表',
-              // 刷新按钮从侧栏底部移到标题行，右对齐
-              trailing: [_buildRefreshButton()],
+              // 刷新按钮从侧栏底部移到标题行，右对齐；按钮本身比顶栏那档小一号
+              trailing: [
+                _buildRefreshButton(size: _railHeaderActionSize),
+              ],
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.related,
                 AppSpacing.related,
@@ -1127,9 +1176,17 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }
 
   /// 宽屏侧栏底部操作：添加 / 导入 / 扫描沉底；刷新在标题行，
-  /// 重命名 / 删除移进目录身份卡
+  /// 重命名 / 删除移进目录身份卡。操作组上方补一条 1px 分割线，
+  /// 与卡片内其它分割线同口径（[AppColors.border] + [AppBorderWidth.hairline]）
   List<Widget> _buildRailActionTiles() {
+    final colors = AppColors.of(context);
     return [
+      SizedBox(
+        key: const ValueKey('version-select-rail-actions-divider'),
+        height: AppBorderWidth.hairline,
+        width: double.infinity,
+        child: ColoredBox(color: colors.border),
+      ),
       VersionActionTile(
         key: const ValueKey('rail-action-add'),
         icon: Icons.create_new_folder_outlined,
@@ -1250,26 +1307,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           ),
         ),
       ),
-      // 窄屏（移动端口径）在胶囊行上方多一条「分类列表」标题行；桌面窄窗
-      // 同样按移动端短文案处理，标准档仍保持原位「目录」前缀，不影响其布局
-      child: compact
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                VersionSectionHeader(
-                  key: const ValueKey('version-select-compact-header'),
-                  title: '分类列表',
-                  icon: Icons.folder_copy_outlined,
-                  padding: const EdgeInsets.only(bottom: AppSpacing.inline),
-                  titleStyle: textTheme.labelMedium?.copyWith(
-                    color: colors.itemHint,
-                  ),
-                ),
-                row,
-              ],
-            )
-          : row,
+      // 第五批：窄屏去掉上一轮加的「分类列表」标题行，胶囊行直接贴顶；
+      // 标准档保持原位「目录」前缀，不受影响
+      child: row,
     );
     return _sectionEnter(entranceId, 0, bar);
   }
@@ -1592,9 +1632,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 刷新按钮：图标 16、热区 [_navActionSize]（36）；标准档顶栏右侧用，
+  /// 刷新按钮：图标 16、热区默认 [_navActionSize]（标准档顶栏 36）；
+  /// 宽屏侧栏标题行传 [_railHeaderActionSize]（28）缩按钮不缩图标；
   /// 窄屏的刷新入口并进「更多」菜单里
-  Widget _buildRefreshButton() {
+  Widget _buildRefreshButton({double size = _navActionSize}) {
     final colors = AppColors.of(context);
     return HintLayer(
       hint: '刷新目录',
@@ -1603,8 +1644,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         onTap: () => _updateView(forceRefresh: true),
         borderRadius: AppRadius.controlShape,
         child: SizedBox(
-          width: _navActionSize,
-          height: _navActionSize,
+          width: size,
+          height: size,
           child: Icon(
             Icons.refresh_rounded,
             size: AppIconSize.inline,
