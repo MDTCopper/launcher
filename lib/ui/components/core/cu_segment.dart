@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:copper_launcher/ui/components/core/cu_optical_center.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_stable_text.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
@@ -402,21 +403,31 @@ class _SegmentSlotState extends State<_SegmentSlot>
                               ),
                             ),
                           Flexible(
-                            child: CuStableText(
-                              widget.label,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
+                            // 汉字字形视觉重心补偿：只把文字向上挪 ≤1px，图标与布局不动
+                            child: CuOpticalText(
                               style: TemplateType.item.copyWith(
-                                color: _foreground(
-                                  skin,
-                                  amount,
-                                  skin.textSecondary,
-                                ),
                                 fontWeight: !enabled
                                     ? FontWeight.w400
                                     : amount >= 0.5
                                     ? FontWeight.w600
                                     : FontWeight.w400,
+                              ),
+                              child: CuStableText(
+                                widget.label,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                style: TemplateType.item.copyWith(
+                                  color: _foreground(
+                                    skin,
+                                    amount,
+                                    skin.textSecondary,
+                                  ),
+                                  fontWeight: !enabled
+                                      ? FontWeight.w400
+                                      : amount >= 0.5
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
                               ),
                             ),
                           ),

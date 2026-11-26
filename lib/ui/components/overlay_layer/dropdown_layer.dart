@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_optical_center.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
@@ -861,25 +862,29 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
                     child: Row(
                       children: [
                         Expanded(
-                          child: AnimatedSwitcher(
-                            switchInCurve: Curves.easeOut,
-                            switchOutCurve: Curves.easeIn,
-                            duration: const Duration(milliseconds: 200),
-                            layoutBuilder: (oldChild, children) {
-                              return Stack(
-                                alignment: Alignment.centerLeft,
-                                children: [?oldChild, ...children],
-                              );
-                            },
-                            child: Text(
-                              label,
-                              key: ValueKey(label),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TemplateType.item.copyWith(
-                                color: selectValue == null
-                                    ? skin.textTertiary
-                                    : skin.textPrimary,
+                          // 汉字字形视觉重心补偿：只把文字向上挪 ≤1px，不动图标与布局
+                          child: CuOpticalText(
+                            style: TemplateType.item,
+                            child: AnimatedSwitcher(
+                              switchInCurve: Curves.easeOut,
+                              switchOutCurve: Curves.easeIn,
+                              duration: const Duration(milliseconds: 200),
+                              layoutBuilder: (oldChild, children) {
+                                return Stack(
+                                  alignment: Alignment.centerLeft,
+                                  children: [?oldChild, ...children],
+                                );
+                              },
+                              child: Text(
+                                label,
+                                key: ValueKey(label),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TemplateType.item.copyWith(
+                                  color: selectValue == null
+                                      ? skin.textTertiary
+                                      : skin.textPrimary,
+                                ),
                               ),
                             ),
                           ),

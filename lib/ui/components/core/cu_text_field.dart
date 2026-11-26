@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:copper_launcher/ui/components/core/cu_optical_center.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/text_context_menu.dart';
@@ -135,14 +136,40 @@ class _CuTextFieldState extends State<CuTextField>
   bool _focused = false;
   bool _revealed = false;
 
+  /// 汉字字形视觉重心的光学补偿（向上偏移，见 [CuOpticalCenter]）
+  double _opticalShift = 0;
+
+  /// 光学量用的实际绘制样式（字族来自主题 bodyLarge，与 TextField 内部合并口径一致）
+  TextStyle? _opticalStyle;
+  TextScaler _opticalScaler = TextScaler.noScaling;
+
   bool get _multiline => widget.maxLines > 1;
 
   double get _fieldHeight => widget.height ?? CuTextField.standardHeight;
+
+  TextStyle get _textStyle => widget.textStyle ?? TemplateType.item;
+
+  TextStyle _resolveOpticalStyle(BuildContext context) {
+    final base = Theme.of(context).textTheme.bodyLarge;
+    return base == null ? _textStyle : base.merge(_textStyle);
+  }
 
   @override
   void initState() {
     super.initState();
     _attach(widget);
+    CuOpticalCenter.instance.addListener(_handleOpticalChange);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _opticalStyle = _resolveOpticalStyle(context);
+    _opticalScaler = MediaQuery.textScalerOf(context);
+    _opticalShift = CuOpticalCenter.instance.shiftFor(
+      _opticalStyle!,
+      _opticalScaler,
+    );
   }
 
   @override
@@ -163,10 +190,29 @@ class _CuTextFieldState extends State<CuTextField>
       _restartStateTransition();
     }
     if (oldWidget.maxLength != widget.maxLength) setState(() {});
+    if (oldWidget.textStyle != widget.textStyle) {
+      _opticalStyle = _resolveOpticalStyle(context);
+      _opticalShift = CuOpticalCenter.instance.shiftFor(
+        _opticalStyle!,
+        _opticalScaler,
+      );
+    }
+  }
+
+  void _handleOpticalChange() {
+    if (!mounted) return;
+    final shift = CuOpticalCenter.instance.shiftFor(
+      _opticalStyle ?? _textStyle,
+      _opticalScaler,
+    );
+    if ((shift - _opticalShift).abs() > 0.001) {
+      setState(() => _opticalShift = shift);
+    }
   }
 
   @override
   void dispose() {
+    CuOpticalCenter.instance.removeListener(_handleOpticalChange);
     _detach();
     _hover.dispose();
     _state.dispose();
@@ -405,6 +451,10 @@ class _CuTextFieldState extends State<CuTextField>
             0.0,
             (fieldHeight - _lineHeightOf(context, textStyle)) / 2,
           );
+    // 行盒居中之后汉字墨迹重心仍比行盒中心低 ~1px：上下内衬各错开光学补偿量的一半，
+    // 让「汉字字形视觉重心」落在盒中心（总内衬不变，框高与前后缀居中都不动）
+    final opticalTop = math.max(0.0, vertical - _opticalShift);
+    final opticalBottom = 2 * vertical - opticalTop;
     return TextField(
       controller: _controller,
       focusNode: _focusNode,
@@ -449,8 +499,8 @@ class _CuTextFieldState extends State<CuTextField>
         contentPadding: EdgeInsets.only(
           left: hasPrefix ? TemplateSpace.xs : horizontal,
           right: hasSuffix ? TemplateSpace.xs : horizontal,
-          top: vertical,
-          bottom: vertical,
+          top: opticalTop,
+          bottom: opticalBottom,
         ),
       ),
     );
