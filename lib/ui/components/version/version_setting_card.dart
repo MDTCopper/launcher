@@ -6,10 +6,11 @@ import 'package:flutter/material.dart';
 
 /// 版本设置页的分组卡：沿用设计层 `TemplateSection` 的口径
 ///
-/// 标题在卡外、卡面底 + 圆角 + 1px 描边 + 轻投影；卡内多条设置之间画一条
-/// 1px 分隔线，线上下各留 [dividerPadding]，让分割线在视觉上占一段高度
+/// 标题在卡外、卡面底 + 圆角 + 1px 描边 + 轻投影。卡内**默认不画分割线**：
+/// 同类信息靠行距与分组表达，只有确实要区分语义时才由调用方通过
+/// [dividerAfter] 指定在哪个子项之后补一条 1px 线（线上下各留 [dividerPadding]）
 ///
-/// 卡与卡之间留 [cardSpacing]（模板口径的 24），比旧版 12 拉大一档
+/// 卡与卡之间留 [cardSpacing]（模板口径的 24）
 ///
 /// 页面分区入场：基准 [enterBaseDelayMs]，按 [order] 逐卡 +[enterStepDelayMs]；
 /// [enterEpoch] 由页面在换段时自增，换段重播、窗口换档不重播
@@ -24,6 +25,7 @@ class VersionSettingCard extends StatelessWidget {
     this.order = 0,
     this.animate = true,
     this.enterEpoch = 0,
+    this.dividerAfter = const <int>{},
   });
 
   /// 分区入场基准延迟（与版本选择页同一套 24 / 42）
@@ -38,10 +40,10 @@ class VersionSettingCard extends StatelessWidget {
   /// 卡片之间的间距（模板口径的组间距离）
   static const double cardSpacing = AppSpacing.block;
 
-  /// 行间分隔线上下各留的内衬
+  /// 分割线上下各留的内衬
   static const double dividerPadding = AppSpacing.tight;
 
-  /// 行间分隔线占用高度：1px 线 + 上下各 [dividerPadding]
+  /// 分割线占用高度：1px 线 + 上下各 [dividerPadding]
   static const double dividerOccupiedHeight =
       AppBorderWidth.hairline + dividerPadding * 2;
 
@@ -61,11 +63,18 @@ class VersionSettingCard extends StatelessWidget {
 
   final int enterEpoch;
 
-  /// 在每条设置之间插入带内衬的分隔线（不是 CuContentPanel 自带的 1px 线）
+  /// 在**这些子项下标之后**补一条分割线（语义分组；默认一条都不画）
+  ///
+  /// 例如 `dividerAfter: {1}` 表示第 0、1 项同组，第 1 项与第 2 项之间有线
+  final Set<int> dividerAfter;
+
+  /// 按 [dividerAfter] 决定是否插入带内衬的分隔线
   List<Widget> _withDividers() {
     final decorated = <Widget>[];
     for (var i = 0; i < children.length; i++) {
-      if (i > 0) decorated.add(const _CardDivider());
+      if (i > 0 && dividerAfter.contains(i - 1)) {
+        decorated.add(const _CardDivider());
+      }
       decorated.add(children[i]);
     }
     return decorated;
@@ -100,7 +109,7 @@ class VersionSettingCard extends StatelessWidget {
   }
 }
 
-/// 卡内行间分隔线：1px 线 + 上下内衬，整体占 [VersionSettingCard.dividerOccupiedHeight]
+/// 卡内语义分割线：1px 线 + 上下内衬，整体占 [VersionSettingCard.dividerOccupiedHeight]
 class _CardDivider extends StatelessWidget {
   const _CardDivider();
 

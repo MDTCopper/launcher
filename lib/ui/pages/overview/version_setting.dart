@@ -8,7 +8,6 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/desktop_shortcut.dart';
-import 'package:copper_launcher/domain/game_instance.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/local_save_import.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
@@ -39,9 +38,7 @@ import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
-import 'package:copper_launcher/ui/components/version/version_action_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
-import 'package:copper_launcher/ui/components/version/version_section_header.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
@@ -49,7 +46,6 @@ import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
 import 'package:copper_launcher/ui/dialog/resource_importer.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
-import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -163,27 +159,17 @@ class VersionSettingPage extends StatefulWidget {
   State<StatefulWidget> createState() => _VersionSettingState();
 }
 
-/// 版本设置页外壳：三态骨架 + 版本身份卡 + 三段内容
+/// 版本设置页外壳：三态骨架 + 版本身份卡 + 四个分项内容
 ///
-/// - 分段选择在简介卡片正下方，窄 / 标准 / 宽三档同一位置
-/// - 启动入口：标准 / 窄屏在页顶栏，宽屏在页内侧栏底部
-/// - 三段互斥：启动设置 / 模组 / 快捷与诊断；段内内容仍由原来的 [_Setting] /
-///   [_Mods] / [_About] 绘制，本页只负责骨架、换段动画与估计式滚动条
+/// - 分项选择是「横线分栏 + 下划线滑块」：宽屏在页内侧栏，标准 / 窄屏在身份卡下方
+/// - 页面不放启动入口：启动操作不归这一页，宽屏侧栏也只保留分项选择
+/// - 四个分项互斥：启动设置 / 模组 / 云存档 / 快捷与诊断；分项内容由 [_Setting] /
+///   [_Mods] / [_Cloud] / [_About] 绘制，本页只负责骨架、换项动画与全量渲染滚动
 class _VersionSettingState extends State<VersionSettingPage>
     with SingleTickerProviderStateMixin, _VersionFolderActions {
-  /// 三段的名字：分段控件、顶栏与宽屏侧栏共用
-  static const List<String> _sectionLabels = ['启动设置', '模组', '快捷与诊断'];
-  static const List<String> _sectionShortLabels = ['启动', '模组', '诊断'];
-  static const List<IconData> _sectionIcons = [
-    Icons.tune_rounded,
-    Icons.extension_outlined,
-    Icons.construction_outlined,
-  ];
-  static const List<String> _sectionHints = [
-    '启动参数、内存与高级选项',
-    '模组筛选与启停',
-    '快捷方式、变体与导入导出',
-  ];
+  /// 四个分项的名字：分项选卡与宽屏侧栏共用
+  static const List<String> _sectionLabels = ['启动设置', '模组', '云存档', '快捷与诊断'];
+  static const List<String> _sectionShortLabels = ['启动', '模组', '云存档', '诊断'];
 
   /// 页面分区错峰入场：基准 24ms、逐块 +42ms（与版本选择页同一套）
   static const int _enterBaseDelayMs = VersionSettingCard.enterBaseDelayMs;
@@ -197,7 +183,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 宽屏页内侧栏宽（与版本选择页侧栏同宽）
   static const double _wideRailWidth = 204;
 
-  /// 0 启动设置 / 1 模组 / 2 快捷与诊断
+  /// 0 启动设置 / 1 模组 / 2 云存档 / 3 快捷与诊断
   int _section = 0;
 
   /// 模组段读到的条数；null 表示还没读到
@@ -360,8 +346,6 @@ class _VersionSettingState extends State<VersionSettingPage>
     return MainPageLayout(
       usePageSwitcher: false,
       railSide: MainRailSide.left,
-      narrowTopBar: _buildSectionTopBar(compact: true),
-      standardTopBar: _buildSectionTopBar(compact: false),
       pageBuilder: (context, tier) => _buildPageBody(tier),
     );
   }
@@ -401,51 +385,10 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 顶栏：标准 / 窄屏没有页内侧栏，启动入口放这里
+  /// 宽屏页内侧栏：只承载分项选择，没有任何沉底操作
   ///
-  /// 分段选择已移到简介卡片正下方（它切换的就是下方内容），顶栏只留启动这一件
-  /// 与其它页一致的主行动；左侧是当前段的说明
-  Widget _buildSectionTopBar({required bool compact}) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final bar = Container(
-      key: const ValueKey('version-setting-topbar'),
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? AppSpacing.group : AppSpacing.section,
-        vertical: AppSpacing.tight,
-      ),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: colors.border,
-            width: AppBorderWidth.hairline,
-          ),
-        ),
-      ),
-      child: Row(
-        spacing: AppSpacing.related,
-        children: [
-          Expanded(
-            child: Text(
-              _sectionHints[_section],
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
-            ),
-          ),
-          _buildLaunchButton(
-            key: const ValueKey('version-setting-topbar-launch'),
-          ),
-        ],
-      ),
-    );
-    return _sectionEnter('topbar', 0, bar);
-  }
-
-  /// 宽屏页内侧栏：版本操作面板（分段选择统一放在简介卡片下方，侧栏不再承载）
-  ///
-  /// 卡片只保留左 / 上 / 下三边描边（右侧靠卡面与页面底色差收边，不加全高
-  /// 分割线）；标题行 + 底部平铺操作，矮窗口里操作区跟着卡内滚动区走
+  /// 这一页要用的工具都收在各自分项里，侧栏只做导航；卡片保留左 / 上 / 下三边
+  /// 描边，高度随分项选卡走，不撑满整列
   Widget _buildWideSectionRail() {
     final colors = AppColors.of(context);
     final rail = Padding(
@@ -455,249 +398,116 @@ class _VersionSettingState extends State<VersionSettingPage>
         0,
         AppSpacing.related,
       ),
-      child: Container(
-        key: const ValueKey('version-setting-rail-card'),
-        // Row 里的非 flex 子项按无界宽排，这里显式定宽给侧栏条目 / 标题行
-        width: _wideRailWidth - AppSpacing.related,
-        decoration: BoxDecoration(
-          color: colors.cardBackground,
-          borderRadius: AppRadius.panelShape,
-          border: Border(
-            left: BorderSide(
-              color: colors.border,
-              width: AppBorderWidth.hairline,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Container(
+          key: const ValueKey('version-setting-rail-card'),
+          width: _wideRailWidth - AppSpacing.related,
+          padding: const EdgeInsets.all(AppSpacing.related),
+          decoration: BoxDecoration(
+            color: colors.cardBackground,
+            borderRadius: AppRadius.panelShape,
+            border: Border(
+              left: BorderSide(
+                color: colors.border,
+                width: AppBorderWidth.hairline,
+              ),
+              top: BorderSide(
+                color: colors.border,
+                width: AppBorderWidth.hairline,
+              ),
+              bottom: BorderSide(
+                color: colors.border,
+                width: AppBorderWidth.hairline,
+              ),
             ),
-            top: BorderSide(
-              color: colors.border,
-              width: AppBorderWidth.hairline,
-            ),
-            bottom: BorderSide(
-              color: colors.border,
-              width: AppBorderWidth.hairline,
-            ),
+            boxShadow: [
+              BoxShadow(
+                color: colors.shadow,
+                blurRadius: 12,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: colors.shadow,
-              blurRadius: 12,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            VersionSectionHeader(
-              key: const ValueKey('version-setting-rail-header'),
-              title: '版本操作',
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.related,
-                AppSpacing.related,
-                AppSpacing.related,
-                AppSpacing.tight,
-              ),
-            ),
-            Expanded(
-              child: PageNavigationRail(
-                collapse: false,
-                width: _wideRailWidth - AppSpacing.related,
-                items: const [],
-                itemsAtBottom: _buildRailActions(),
-              ),
-            ),
-          ],
+          clipBehavior: Clip.antiAlias,
+          child: _buildSectionSwitcher(compact: true, dense: true),
         ),
       ),
     );
     return _sectionEnter('rail', 0, rail);
   }
 
-  /// 宽屏侧栏底部平铺操作：启动 / 打开目录 / 云存档，分段导航不在这里
-  List<Widget> _buildRailActions() {
-    return [
-      VersionActionTile(
-        key: const ValueKey('version-setting-rail-launch'),
-        icon: Icons.play_arrow_rounded,
-        label: '启动游戏',
-        onTap: () => GameInstance.launch(_mindustry),
-      ),
-      VersionActionTile(
-        key: const ValueKey('version-setting-rail-folder'),
-        icon: Icons.folder_open_outlined,
-        label: '打开版本目录',
-        onTap: _openVersionFolder,
-      ),
-      VersionActionTile(
-        key: const ValueKey('version-setting-rail-cloud'),
-        icon: Icons.cloud_outlined,
-        label: '云存档',
-        onTap: _openCloudSave,
-      ),
-    ];
-  }
-
-  /// 主滚动区：滚动条由 [CuListView] 内建绘制
+  /// 主滚动区：全量渲染（所有内容挂在同一个 Column 里，一次布局完）
   ///
-  /// 传 [estimatedMaxScrollExtent]（估计式）：thumb 长度按页面已知的固定高度预算
-  /// 算，不等惰性列表精确量完，列表刚打开时缩略长度不会先长后短地跳
+  /// 滚动条直接读实际 maxScrollExtent，不做估计预算；之前按分段 / 行数逐块
+  /// 估算，误差会把 thumb 长度拉偏，现在首帧就是实际值
   Widget _buildMainScrollPane(MainLayoutTier tier) {
     final isPortrait = tier == MainLayoutTier.narrow;
     final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final contentWidth = (constraints.maxWidth - pagePadding * 2).clamp(
-          200.0,
-          double.infinity,
-        );
-        final estimatedMax = _estimateMaxScrollExtent(
-          tier: tier,
-          contentWidth: contentWidth,
-          viewportHeight: constraints.maxHeight,
-        );
-
-        return CuListView(
-          // 档位切换会重建 / 重挂滚动区，用 PageStorage 找回原滚动位置
-          key: const PageStorageKey<String>('version-setting-main-scroll'),
-          controller: _scrollController,
-          showScrollbar: true,
-          estimatedMaxScrollExtent: estimatedMax,
-          padding: EdgeInsets.fromLTRB(
-            pagePadding,
-            pagePadding,
-            pagePadding,
-            AppSpacing.section,
-          ),
+    return CuListView(
+      // 档位切换会重建 / 重挂滚动区，用 PageStorage 找回原滚动位置
+      key: const PageStorageKey<String>('version-setting-main-scroll'),
+      controller: _scrollController,
+      showScrollbar: true,
+      padding: EdgeInsets.fromLTRB(
+        pagePadding,
+        pagePadding,
+        pagePadding,
+        AppSpacing.section,
+      ),
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _sectionEnter('identity', 0, _buildIdentityCard(isPortrait)),
-            // 身份卡与分段控件之间 16，分段控件与内容卡之间 24（卡与卡同距）
-            const SizedBox(height: AppSpacing.section),
-            _buildSectionSwitcher(isPortrait),
-            const SizedBox(height: AppSpacing.block),
+            // 分项选卡的槽位三档固定：宽屏由页内侧栏承载，正文里只留 24 间距；
+            // 其它档在身份卡下方展示横线分栏。槽位数量不变，切档不重建正文
+            if (tier == MainLayoutTier.wide)
+              const SizedBox(height: AppSpacing.block)
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: AppSpacing.section),
+                  _buildSectionSwitcher(compact: isPortrait),
+                  const SizedBox(height: AppSpacing.block),
+                ],
+              ),
             _buildSectionArea(),
             const ShellBottomNavSpacer(),
           ],
-        );
-      },
+        ),
+      ],
     );
   }
 
-  /// 分段选择：放在简介卡片正下方，切换的就是下方内容
-  ///
-  /// 三档布局位置一致（卡片下、内容上）；标签带图标，模组段读到条数后补计数
-  Widget _buildSectionSwitcher(bool compact) {
-    final colors = AppColors.of(context);
-    final switcher = Container(
-      key: const ValueKey('version-setting-section-switcher'),
-      padding: const EdgeInsets.all(AppSpacing.tight),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: AppRadius.panelShape,
-        border: Border.all(
-          color: colors.border,
-          width: AppBorderWidth.hairline,
-        ),
-      ),
-      child: CuSegment(
-        options: _sectionSegmentLabels(compact),
-        icons: _sectionIcons,
-        value: _section,
-        onChanged: _selectSection,
-      ),
+  /// 分项选卡：横线分栏 + 下划线滑块；宽屏侧栏用紧凑版（短标签）
+  Widget _buildSectionSwitcher({bool compact = false, bool dense = false}) {
+    final switcher = _UnderlineSectionTabs(
+      key: dense
+          ? const ValueKey('version-setting-rail-switcher')
+          : const ValueKey('version-setting-section-switcher'),
+      labels: _sectionTabLabels(compact: compact),
+      value: _section,
+      onChanged: _selectSection,
+      dense: dense,
     );
     return _sectionEnter('switch', 1, switcher);
   }
 
-  /// 分段标签：窄屏用短名字；模组段读到条数后在标签上补计数
-  List<String> _sectionSegmentLabels(bool compact) {
+  /// 分项标签：窄屏 / 侧栏用短名字；模组分项读到条数后在标签上补计数
+  List<String> _sectionTabLabels({required bool compact}) {
     final modCount = _modCount;
-    final modLabel = modCount == null
-        ? _sectionLabels[1]
-        : '${_sectionLabels[1]} $modCount';
-    final modShort = modCount == null
-        ? _sectionShortLabels[1]
-        : '${_sectionShortLabels[1]} $modCount';
-    return compact
-        ? [_sectionShortLabels[0], modShort, _sectionShortLabels[2]]
-        : [_sectionLabels[0], modLabel, _sectionLabels[2]];
-  }
-
-  /// 身份卡高度预算（横屏一行、竖屏身份行 + 操作行各一行）
-  static const double _identityCardHeightInline = 80;
-  static const double _identityCardHeightStacked = 116;
-
-  /// 分段选择行高度预算（卡内 4×2 内衬 + 44 高分段 + 2 描边）
-  static const double _sectionSwitcherHeight = 62;
-
-  /// 估计整页内容总高 → 估计最大滚动偏移，仅用于滚动条 thumb 长度
-  ///
-  /// 全部用页面已知的固定高度预算（行高常量 / 卡内衬 / 标题行 / 行数），
-  /// 不读真实布局，所以首帧就能给出稳定值；误差只影响 thumb 长度、不影响滚动能力
-  double _estimateMaxScrollExtent({
-    required MainLayoutTier tier,
-    required double contentWidth,
-    required double viewportHeight,
-  }) {
-    final isPortrait = tier == MainLayoutTier.narrow;
-    final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
-    // 行是否上下布局看实际可用宽：窄屏里宽控件行占多数，取两档均值做预算
-    final rowHeight = isPortrait
-        ? (VersionSettingRow.stackedHeight + VersionSettingRow.height) / 2
-        : VersionSettingRow.height;
-
-    // 一张分组卡：卡底外距 + 卡外标题行 + 卡内上下衬 + 行高 × 行数 + 分隔线占位
-    double panel(int rows, {double extra = 0}) =>
-        VersionSettingCard.cardSpacing +
-        20 +
-        AppSpacing.related +
-        AppSpacing.group * 2 +
-        rows * rowHeight +
-        (rows - 1).clamp(0, 999) * VersionSettingCard.dividerOccupiedHeight +
-        extra;
-
-    final double sectionHeight;
-    switch (_section) {
-      case 1:
-        final modRows = (_modCount ?? 0).clamp(0, 6);
-        sectionHeight =
-            panel(3) + // 模组列表：状态筛选 / Copper / 搜索
-            panel(modRows == 0 ? 1 : modRows) + // 已安装（空态按一行估）
-            panel(1); // 批量操作
-      case 2:
-        sectionHeight =
-            panel(6) + // 快捷方式
-            panel(6) + // 资源导入导出
-            panel(1) + // 云存档
-            panel(2) + // 版本图标
-            panel(2) + // 新建变体
-            panel(2) + // 诊断
-            panel(5); // 版本信息
-      default:
-        sectionHeight =
-            panel(2) + // 性能：内存分配 / 显卡
-            (_mindustry.autoMemory == false ? 110 : 0) + // 自定义内存滑条块
-            110 + // 内存占用信息块
-            panel(_mindustry.isViaLoader ? 4 : 3); // 启动选项：隔离 / Java / JVM / 加载器
-    }
-
-    final identityHeight = isPortrait
-        ? _identityCardHeightStacked
-        : _identityCardHeightInline;
-    // 竖屏底部浮岛占位（ShellBottomNavSpacer 展开态）
-    final bottomReserve = isPortrait ? 96.0 : 0.0;
-    final contentHeight =
-        pagePadding +
-        identityHeight +
-        AppSpacing.section +
-        _sectionSwitcherHeight +
-        AppSpacing.block +
-        sectionHeight +
-        AppSpacing.section;
-    return (contentHeight + bottomReserve - viewportHeight).clamp(
-      0.0,
-      double.infinity,
-    );
+    final modLabel = compact
+        ? (modCount == null
+              ? _sectionShortLabels[1]
+              : '${_sectionShortLabels[1]} $modCount')
+        : (modCount == null
+              ? _sectionLabels[1]
+              : '${_sectionLabels[1]} $modCount');
+    final labels = compact ? _sectionShortLabels : _sectionLabels;
+    return [labels[0], modLabel, labels[2], labels[3]];
   }
 
   // ── 身份卡 ──
@@ -721,7 +531,7 @@ class _VersionSettingState extends State<VersionSettingPage>
                 _buildFolderButton(stacked),
                 _buildExportButton(stacked),
                 _buildLikeButton(stacked),
-                _buildMoreButton(stacked),
+                if (kDebugMode) _buildMoreButton(stacked),
               ],
             ],
           ),
@@ -732,7 +542,7 @@ class _VersionSettingState extends State<VersionSettingPage>
                 _buildFolderButton(stacked),
                 _buildExportButton(stacked),
                 _buildLikeButton(stacked),
-                _buildMoreButton(stacked),
+                if (kDebugMode) _buildMoreButton(stacked),
               ],
             ),
         ],
@@ -831,17 +641,6 @@ class _VersionSettingState extends State<VersionSettingPage>
     return '${diff.inDays} 天前';
   }
 
-  /// 启动入口：标准 / 窄屏顶栏用；宽屏在侧栏底部（[VersionActionTile]）
-  Widget _buildLaunchButton({bool expanded = false, Key? key}) {
-    return CuButton(
-      key: key,
-      label: '启动游戏',
-      icon: Icons.play_arrow_rounded,
-      expanded: expanded,
-      onTap: () => GameInstance.launch(_mindustry),
-    );
-  }
-
   Widget _buildFolderButton(bool isPortrait) {
     return _buildIconAction(
       isPortrait: isPortrait,
@@ -871,7 +670,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 「更多」：铜菜单；云存档与资源打包（`kDebugMode`）两个入口
+  /// 「更多」：铜菜单；资源打包只在调试期保留（打包功能本轮暂不做）
   Widget _buildMoreButton(bool isPortrait) {
     return CuMenuButton(
       key: const ValueKey('version-setting-more'),
@@ -879,15 +678,10 @@ class _VersionSettingState extends State<VersionSettingPage>
       size: AppControlHeight.standard,
       hint: isPortrait ? null : '版本操作',
       items: [
-        CuMenuItem(
-          icon: Icons.cloud_outlined,
-          label: '云存档',
-          onSelected: _openCloudSave,
-        ),
         if (kDebugMode)
           CuMenuItem(
             icon: Icons.outbox_outlined,
-            label: '资源打包',
+            label: '资源打包（调试期）',
             onSelected: _openPackageTool,
           ),
       ],
@@ -953,11 +747,12 @@ class _VersionSettingState extends State<VersionSettingPage>
         onLoaded: _onModsLoaded,
         onEntries: (entries) => _modEntriesSnapshot = entries,
       ),
-      2 => _About(
+      2 => _Cloud(
         animate: animate,
         enterEpoch: _sectionEpoch,
         onOpenCloudSave: _openCloudSave,
       ),
+      3 => _About(animate: animate, enterEpoch: _sectionEpoch),
       _ => _Setting(animate: animate, enterEpoch: _sectionEpoch, live: animate),
     };
     return KeyedSubtree(
@@ -967,8 +762,130 @@ class _VersionSettingState extends State<VersionSettingPage>
   }
 }
 
-class _About extends StatefulWidget {
-  const _About({
+/// 分项选卡：横线分栏 + 下划线滑块
+///
+/// 三档同一套视觉：整行等宽分项标题，底部一条 1px 分栏线，选中项下方一段
+/// [indicatorHeight] 的下划线，换项时指示器从旧位置滑到新位置（[indicatorDuration]）
+class _UnderlineSectionTabs extends StatelessWidget {
+  const _UnderlineSectionTabs({
+    super.key,
+    required this.labels,
+    required this.value,
+    required this.onChanged,
+    this.dense = false,
+  });
+
+  /// 指示器滑动时长
+  static const Duration indicatorDuration = Duration(milliseconds: 220);
+
+  /// 下划线高度
+  static const double indicatorHeight = 2;
+
+  final List<String> labels;
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  /// 紧凑版（宽屏侧栏）：更矮的行高、更小字号
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final baseStyle = (dense ? textTheme.bodySmall : textTheme.bodyMedium)
+        ?.copyWith(color: colors.itemHint);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final count = labels.length;
+        final tabWidth = constraints.maxWidth / count;
+        final indicatorWidth = tabWidth * (dense ? 0.62 : 0.5);
+        final indicatorLeft =
+            tabWidth * value + (tabWidth - indicatorWidth) / 2;
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: dense ? 30 : 38,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < count; i++)
+                          Expanded(
+                            child: Semantics(
+                              button: true,
+                              selected: i == value,
+                              child: GestureDetector(
+                                key: ValueKey('version-setting-section-tab-$i'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => onChanged(i),
+                                child: MouseRegion(
+                                  cursor: SystemMouseCursors.click,
+                                  child: Center(
+                                    child: AnimatedDefaultTextStyle(
+                                      duration: indicatorDuration,
+                                      curve: Curves.easeOutCubic,
+                                      style: (baseStyle ?? const TextStyle())
+                                          .copyWith(
+                                            color: i == value
+                                                ? colors.itemPrimary
+                                                : colors.itemHint,
+                                            fontWeight: i == value
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
+                                          ),
+                                      child: Text(
+                                        labels[i],
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  AnimatedPositioned(
+                    duration: indicatorDuration,
+                    curve: Curves.easeOutCubic,
+                    left: indicatorLeft,
+                    width: indicatorWidth,
+                    bottom: 0,
+                    height: indicatorHeight,
+                    child: Container(
+                      key: const ValueKey('version-setting-section-indicator'),
+                      decoration: BoxDecoration(
+                        color: colors.interactive,
+                        borderRadius: BorderRadius.circular(
+                          indicatorHeight / 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // 横线分栏的底线：只 1px，选中态由滑块表达
+            SizedBox(
+              height: AppBorderWidth.hairline,
+              child: ColoredBox(color: colors.border),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 云存档分项：把原来散在宽屏侧栏 / 身份卡「更多」里的入口收成一个分项
+class _Cloud extends StatelessWidget {
+  const _Cloud({
     this.animate = true,
     this.enterEpoch = 0,
     required this.onOpenCloudSave,
@@ -977,11 +894,51 @@ class _About extends StatefulWidget {
   /// 卡片是否播入场动画（退场快照传 false）
   final bool animate;
 
-  /// 换段代号：卡片错峰入场按它重播，窗口换档不重播
+  /// 换项代号：卡片错峰入场按它重播，窗口换档不重播
   final int enterEpoch;
 
-  /// 诊断段的云存档入口：与身份卡「更多」共用同一处跳转
+  /// 进云存档页
   final VoidCallback onOpenCloudSave;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        VersionSettingCard(
+          enterKey: 'cloud-main',
+          order: 1,
+          animate: animate,
+          enterEpoch: enterEpoch,
+          title: '云存档',
+          subtitle: '把这一版的存档同步到云端；槽位、快照与配额都在云存档页里',
+          children: [
+            VersionSettingRow(
+              title: '同步与槽位',
+              description: '这一版存档的上传、历史恢复与配额都在云存档页里',
+              narrow: VersionSettingRow.isNarrowLayout(context),
+              control: CuButton(
+                kind: CuButtonKind.plain,
+                label: '打开云存档',
+                icon: Icons.cloud_upload_outlined,
+                onTap: onOpenCloudSave,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _About extends StatefulWidget {
+  const _About({this.animate = true, this.enterEpoch = 0});
+
+  /// 卡片是否播入场动画（退场快照传 false）
+  final bool animate;
+
+  /// 换项代号：卡片错峰入场按它重播，窗口换档不重播
+  final int enterEpoch;
 
   @override
   State<StatefulWidget> createState() => _AboutState();
@@ -1257,7 +1214,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     }
   }
 
-  /// 设置行：标题 + 一句说明 + 右侧控件；窄屏宽控件折行
+  /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局一律上下
   Widget _buildRow({
     required String title,
     required String description,
@@ -1271,6 +1228,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       control: control,
       controlWidth: controlWidth,
       controlMinWidth: controlMinWidth,
+      narrow: VersionSettingRow.isNarrowLayout(context),
     );
   }
 
@@ -1446,19 +1404,6 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         label: '导出',
         icon: Icons.file_copy,
         onTap: _exportCrashLogs,
-      ),
-    ];
-  }
-
-  /// 云存档卡：进云存档页做槽位 / 快照 / 配额这些细项
-  List<Widget> _buildCloudRows() {
-    return [
-      _buildActionRow(
-        title: '同步与槽位',
-        description: '这一版存档的上传、历史恢复与配额都在云存档页里',
-        label: '打开云存档',
-        icon: Icons.cloud_upload_outlined,
-        onTap: widget.onOpenCloudSave,
       ),
     ];
   }
@@ -1665,6 +1610,9 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   @override
   Widget build(BuildContext context) {
     final importable = _mindustry.supportsResourceImport;
+    final shortcutRows = _buildShortcutRows();
+    final resourceRows = [..._buildImportRows(), ..._buildExportRows()];
+    final infoRows = _buildVersionInfoRows();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1675,7 +1623,9 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           enterEpoch: widget.enterEpoch,
           title: '快捷方式',
           subtitle: '一键打开这个版本的各个数据文件夹；隔离版本还能把本机存档搬进来',
-          children: _buildShortcutRows(),
+          // 四个数据文件夹一组，桌面快捷方式 / 导入本机存档一组
+          dividerAfter: const {3},
+          children: shortcutRows,
         ),
         VersionSettingCard(
           enterKey: 'about-resources',
@@ -1686,20 +1636,13 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           subtitle: importable
               ? '支持导入游戏地图、蓝图和模组；桌面端也可以把文件直接拖进窗口'
               : '该版本不支持导入资源：v126 之前的版本无法指定游戏数据目录，资源游戏目前未适配',
-          children: [..._buildImportRows(), ..._buildExportRows()],
-        ),
-        VersionSettingCard(
-          enterKey: 'about-cloud',
-          order: 3,
-          animate: widget.animate,
-          enterEpoch: widget.enterEpoch,
-          title: '云存档',
-          subtitle: '把这一版的存档同步到云端；槽位、快照与配额都在云存档页里',
-          children: _buildCloudRows(),
+          // 导入一组、导出一组
+          dividerAfter: importable ? const {1} : const {},
+          children: resourceRows,
         ),
         VersionSettingCard(
           enterKey: 'about-icon',
-          order: 4,
+          order: 3,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '版本图标',
@@ -1708,7 +1651,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         ),
         VersionSettingCard(
           enterKey: 'about-variant',
-          order: 5,
+          order: 4,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '新建变体',
@@ -1717,7 +1660,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         ),
         VersionSettingCard(
           enterKey: 'about-diagnostics',
-          order: 6,
+          order: 5,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '诊断',
@@ -1726,12 +1669,14 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         ),
         VersionSettingCard(
           enterKey: 'about-info',
-          order: 7,
+          order: 6,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '版本信息',
           subtitle: '名称、加载器与收藏状态；删除版本作为危险动作放在最后',
-          children: _buildVersionInfoRows(),
+          // 四条信息一组，删除单独一组
+          dividerAfter: const {3},
+          children: infoRows,
         ),
       ],
     );
@@ -1885,7 +1830,7 @@ class _SettingState extends State<_Setting> {
     super.dispose();
   }
 
-  /// 设置行：标题 + 一句说明 + 右侧控件；窄屏宽控件折行
+  /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局一律上下
   Widget _buildRow({
     required String title,
     required String description,
@@ -1899,6 +1844,7 @@ class _SettingState extends State<_Setting> {
       control: control,
       controlWidth: controlWidth,
       controlMinWidth: controlMinWidth,
+      narrow: VersionSettingRow.isNarrowLayout(context),
     );
   }
 
@@ -2194,6 +2140,12 @@ class _SettingState extends State<_Setting> {
 
   @override
   Widget build(BuildContext context) {
+    final performanceRows = <Widget>[
+      _buildMemoryModeRow(),
+      if (autoMemory == false) _buildMemorySliderBlock(),
+      _buildMemoryInfoBlock(),
+      _buildGpuRow(),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2204,12 +2156,9 @@ class _SettingState extends State<_Setting> {
           enterEpoch: widget.enterEpoch,
           title: '性能',
           subtitle: '启动时申请多少内存、用哪块显卡，是最高频的两个选择',
-          children: [
-            _buildMemoryModeRow(),
-            if (autoMemory == false) _buildMemorySliderBlock(),
-            _buildMemoryInfoBlock(),
-            _buildGpuRow(),
-          ],
+          // 内存三行一组、显卡单独一组
+          dividerAfter: {performanceRows.length - 2},
+          children: performanceRows,
         ),
         VersionSettingCard(
           enterKey: 'setting-startup',
@@ -2218,6 +2167,8 @@ class _SettingState extends State<_Setting> {
           enterEpoch: widget.enterEpoch,
           title: '启动选项',
           subtitle: 'Java 运行时、启动参数与存档隔离；只影响这个版本',
+          // 存档隔离单独一组，运行时参数（Java / JVM / 加载器）一组
+          dividerAfter: const {0},
           children: [
             _buildIsolationRow(),
             _buildJavaRow(),
@@ -3514,7 +3465,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     );
   }
 
-  /// 设置行：标题 + 一句说明 + 右侧控件；窄屏宽控件折行
+  /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局一律上下
   Widget _buildRow({
     required String title,
     required String description,
@@ -3528,6 +3479,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       control: control,
       controlWidth: controlWidth,
       controlMinWidth: controlMinWidth,
+      narrow: VersionSettingRow.isNarrowLayout(context),
     );
   }
 
@@ -3644,6 +3596,8 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
           title: '模组列表 (${_entries.length})',
           trailing: '${visible.length} 条匹配',
           subtitle: '筛选只影响列表显示，不改模组本身的启停状态',
+          // 状态筛选 + Copper 开关一组，搜索一组
+          dividerAfter: const {1},
           children: _buildFilterRows(),
         ),
         VersionSettingCard(
