@@ -3,6 +3,8 @@ import 'package:copper_launcher/domain/preview/blueprint_preview_service.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
+import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 
@@ -185,6 +187,8 @@ class BlueprintRenderTask extends Task {
             if (canCancel)
               IconButton(
                 onPressed: cancel,
+                // 悬停 / 按下走项目 token（默认 M3 是 onSurface 中性灰底）
+                style: cuHoverButtonStyle(context, base: AppColors.of(context).cardBackground),
                 icon: const Icon(Icons.close, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
