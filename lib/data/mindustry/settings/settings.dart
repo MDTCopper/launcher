@@ -2,7 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:copper_launcher/util/io/mindustry_save_file/settings_bin_codec.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:json_annotation/json_annotation.dart';
+import 'package:path/path.dart' as p;
 
 import '../../models.dart';
 
@@ -220,43 +222,176 @@ class MindustrySettings {
     await _writeBytesAtomically(path, bytes);
   }
 
+  /// 同进程并发写同一路径时，用来区分临时文件的自增序号
+  static int _temporarySequence = 0;
+
+  /// 旧临时文件超过这个时间才清：别的进程可能正往自己的临时文件里写
+  static const Duration _staleTemporaryFileAge = Duration(minutes: 5);
+
+  /// 改名替换失败时最多重试几次（Windows 上目标被读句柄 / 杀软短暂占着会「拒绝访问」）
+  static const int _replaceAttempts = 3;
+
+  /// 重试退避：第 n 次等 n × 10ms，合计最多 ~30ms
+  static const Duration _replaceRetryDelay = Duration(milliseconds: 10);
+
+  /// 下一次写盘用的临时文件与「挪开旧文件」用的备份文件（同一序号，成对出现）
+  static ({File temporary, File backup}) _temporaryFilesFor(String path) {
+    final sequence = ++_temporarySequence;
+    return (
+      temporary: File('$path.$pid.$sequence.tmp'),
+      backup: File('$path.$pid.$sequence.old'),
+    );
+  }
+
+  /// 清掉同目录里按我们命名规则留下的**旧**临时 / 备份文件
+  ///
+  /// 规则：`<文件名>.<pid>[.<序号>].(tmp|old)`；只清超过 [_staleTemporaryFileAge] 的
+  /// （崩溃留下的都在这个时间之外），避免删掉另一个进程正在写的那份
+  static void _cleanupStaleTemporaryFiles(String path) {
+    try {
+      final directory = File(path).parent;
+      if (!directory.existsSync()) return;
+      final pattern = RegExp(
+        '^${RegExp.escape(p.basename(path))}\\.\\d+(\\.\\d+)*\\.(tmp|old)\$',
+      );
+      final now = DateTime.now();
+      for (final entity in directory.listSync()) {
+        if (entity is! File) continue;
+        if (!pattern.hasMatch(p.basename(entity.path))) continue;
+        try {
+          if (now.difference(entity.lastModifiedSync()) <
+              _staleTemporaryFileAge) {
+            continue;
+          }
+          entity.deleteSync();
+        } catch (_) {
+          // 单个删不掉不影响这次写盘
+        }
+      }
+    } catch (_) {
+      // 扫目录失败不拦写盘
+    }
+  }
+
+  static void _deleteQuietly(File file) {
+    try {
+      if (file.existsSync()) file.deleteSync();
+    } catch (_) {
+      // 临时文件清不掉不影响本次结果
+    }
+  }
+
+  /// 改名替换目标文件；成功返回 true
+  ///
+  /// Windows 上目标偶尔被读句柄 / 杀软短暂占着，`rename` 会报「拒绝访问」；
+  /// 先试直接替换，不行就「挪开旧的再换」，仍失败就退避重试；
+  /// 全部失败返回 false，由调用方退回直接覆盖（老行为，至少把值写进去）
+  static bool _replaceByRenameSync(File temporary, File backup, String path) {
+    for (var attempt = 0; attempt < _replaceAttempts; attempt++) {
+      if (attempt > 0) sleep(_replaceRetryDelay * attempt);
+      try {
+        temporary.renameSync(path);
+        return true;
+      } on FileSystemException {
+        // 接着试「挪开旧的再换」
+      }
+      final target = File(path);
+      final hadOldFile = target.existsSync();
+      try {
+        if (hadOldFile) target.renameSync(backup.path);
+        temporary.renameSync(path);
+        if (hadOldFile) _deleteQuietly(backup);
+        return true;
+      } on FileSystemException {
+        if (hadOldFile && backup.existsSync() && !target.existsSync()) {
+          try {
+            backup.renameSync(path);
+          } on FileSystemException {
+            // 还原不了就把旧文件留在备份名下，下次清理时还能看到
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  static Future<bool> _replaceByRename(
+    File temporary,
+    File backup,
+    String path,
+  ) async {
+    for (var attempt = 0; attempt < _replaceAttempts; attempt++) {
+      // 退避用 sleep 而不是 Future.delayed：写盘发生在按键 / 启动这类
+      // 交互路径上，测试里的假时钟不会替我们推定时器；最多也就几十毫秒
+      if (attempt > 0) sleep(_replaceRetryDelay * attempt);
+      try {
+        await temporary.rename(path);
+        return true;
+      } on FileSystemException {
+        // 接着试「挪开旧的再换」
+      }
+      final target = File(path);
+      final hadOldFile = await target.exists();
+      try {
+        if (hadOldFile) await target.rename(backup.path);
+        await temporary.rename(path);
+        if (hadOldFile) _deleteQuietly(backup);
+        return true;
+      } on FileSystemException {
+        if (hadOldFile && await backup.exists() && !await target.exists()) {
+          try {
+            await backup.rename(path);
+          } on FileSystemException {
+            // 还原不了就把旧文件留在备份名下，下次清理时还能看到
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   /// 先写同目录临时文件再替换：写到一半被打断（崩溃 / 强杀 / 断电）时
   /// 盘上仍是上一份完整的 settings.bin，不会留下解不开的半截文件
   ///
-  /// 临时文件带进程号，两个进程同时写也不会互相踩
+  /// 临时文件带进程号与序号，两个进程、或同进程两个写者同时写也不会互相踩；
+  /// 连改名替换都被占用挡着时退回直接覆盖，保证设置还能写进去
   static void _writeBytesAtomicallySync(String path, Uint8List bytes) {
-    final temporary = File('$path.$pid.tmp');
+    _cleanupStaleTemporaryFiles(path);
+    final files = _temporaryFilesFor(path);
+    var replaced = false;
     try {
-      temporary.parent.createSync(recursive: true);
-      temporary.writeAsBytesSync(bytes, flush: true);
-      temporary.renameSync(path);
-    } catch (_) {
-      try {
-        if (temporary.existsSync()) temporary.deleteSync();
-      } catch (_) {
-        // 临时文件清不掉不影响本次结果
-      }
-      rethrow;
+      files.temporary.parent.createSync(recursive: true);
+      files.temporary.writeAsBytesSync(bytes, flush: true);
+      replaced = _replaceByRenameSync(files.temporary, files.backup, path);
+    } finally {
+      _deleteQuietly(files.temporary);
     }
+    if (replaced) return;
+    debugPrint('settings.bin 改名替换被占用挡着，退回直接覆盖：$path');
+    File(path).writeAsBytesSync(bytes, flush: true);
   }
 
   static Future<void> _writeBytesAtomically(
     String path,
     Uint8List bytes,
   ) async {
-    final temporary = File('$path.$pid.tmp');
+    _cleanupStaleTemporaryFiles(path);
+    final files = _temporaryFilesFor(path);
+    var replaced = false;
     try {
-      await temporary.parent.create(recursive: true);
-      await temporary.writeAsBytes(bytes, flush: true);
-      await temporary.rename(path);
-    } catch (_) {
+      await files.temporary.parent.create(recursive: true);
+      await files.temporary.writeAsBytes(bytes, flush: true);
+      replaced = await _replaceByRename(files.temporary, files.backup, path);
+    } finally {
       try {
-        if (await temporary.exists()) await temporary.delete();
+        if (await files.temporary.exists()) await files.temporary.delete();
       } catch (_) {
         // 临时文件清不掉不影响本次结果
       }
-      rethrow;
     }
+    if (replaced) return;
+    debugPrint('settings.bin 改名替换被占用挡着，退回直接覆盖：$path');
+    await File(path).writeAsBytes(bytes, flush: true);
   }
 
   /// 写回前先留一份底：`<path>.copper-backup`（只留一份，下次写覆盖它）

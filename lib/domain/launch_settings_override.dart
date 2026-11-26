@@ -117,6 +117,60 @@ class LaunchSettingsOverrideResult {
   }
 }
 
+/// 启动任务侧该把这次覆写结果当成哪种情况
+///
+/// 单独抽出来是为了钉住一个容易复发的分支错误：「盘上已一致、无需写入」的返回
+/// `wrote=false, verified=false`，只是「还没写」，**不是校验失败**；
+/// 只有真的写过（`wrote=true`）且校验没过才算失败
+enum LaunchSettingsOverrideIssue {
+  /// 正常：没写（已一致）或写了且校验通过
+  none,
+
+  /// 版本不支持 settings 覆写
+  unsupported,
+
+  /// settings.bin 读不出来，本次未写
+  unreadable,
+
+  /// 写盘失败
+  writeFailed,
+
+  /// 写了但写后校验不一致（重试后仍不一致）
+  verifyMismatch,
+}
+
+/// 按覆写结果判定任务侧分支；`requested` = 玩家是否开了覆写 / 身份覆写
+LaunchSettingsOverrideIssue launchSettingsOverrideIssue(
+  LaunchSettingsOverrideResult result, {
+  required bool requested,
+}) {
+  if (!result.supported) {
+    return requested
+        ? LaunchSettingsOverrideIssue.unsupported
+        : LaunchSettingsOverrideIssue.none;
+  }
+  if (!result.readable) return LaunchSettingsOverrideIssue.unreadable;
+  if (result.writeError != null) return LaunchSettingsOverrideIssue.writeFailed;
+  if (result.wrote && !result.verified) {
+    return LaunchSettingsOverrideIssue.verifyMismatch;
+  }
+  return LaunchSettingsOverrideIssue.none;
+}
+
+/// 读失败原因的可展示版本：通知 / 任务日志里不出现绝对路径与 Windows 用户名，
+/// 原始异常文本只进运行日志
+String settingsReadFailureHint(String? reason) {
+  final text = reason ?? '';
+  if (text.isEmpty) return '未知原因';
+  if (text.contains('FormatException')) return '内容格式不认识';
+  if (text.contains('FileSystemException') ||
+      text.contains('PathNotFoundException') ||
+      text.contains('OS Error')) {
+    return '文件读不了（可能被其它程序占用）';
+  }
+  return '读取失败';
+}
+
 /// 启动前把覆盖项落到 `settings.bin`
 ///
 /// 调用时机要求：**启动前云同步（[CloudAutoSync.beforeLaunch]）之后**——云恢复会把

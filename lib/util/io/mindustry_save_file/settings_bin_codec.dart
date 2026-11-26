@@ -252,7 +252,20 @@ class _SettingsBinReader {
       throw FormatException('SettingsBin: file too short (no header)');
     }
 
-    final entryCount = _readInt32();
+    final entryCountRaw = _readInt32();
+    // 解码按无符号还原字节；游戏侧 DataInputStream.readInt 是有符号的，
+    // 这里还原成有符号后再做 <=0 校验（0xFFFFFFFF 在游戏眼里是 -1）
+    final entryCount = entryCountRaw >= 0x80000000
+        ? entryCountRaw - 0x100000000
+        : entryCountRaw;
+    // 与游戏侧 arc `Settings.loadValues` 对齐：条目数 <= 0 一律当损坏
+    // （它原文是「0 values are not allowed」，注释写明损坏常见表现就是一串 0），
+    // 这样 4 字节全零这类文件会走 readable=false、后续链路整段跳过写入
+    if (entryCount <= 0) {
+      throw FormatException(
+        'SettingsBin: invalid entry count $entryCount (file is likely corrupt)',
+      );
+    }
 
     for (int i = 0; i < entryCount; i++) {
       // 读取 key（Java modified UTF-8）
@@ -290,6 +303,15 @@ class _SettingsBinReader {
       }
 
       map[key] = value;
+    }
+
+    // 与游戏侧对齐：条目读完还有剩余字节 = 文件损坏（trailing data）。
+    // 游戏那边同样会拒读并回退 settings_backup.bin，我们也不能当可读继续写回
+    if (_pos != _data.length) {
+      throw FormatException(
+        'SettingsBin: ${_data.length - _pos} trailing bytes after '
+        '$entryCount entries',
+      );
     }
 
     return map;

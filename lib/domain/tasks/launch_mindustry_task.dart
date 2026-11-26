@@ -622,98 +622,104 @@ class LaunchMindustryTask extends Task {
   ///
   /// 用户再遇到「覆盖没生效」时，这里能直接回答"这次到底写没写、写进了哪些键、
   /// 为什么没写"；不可读 / 写失败再发一条通知，不再只有运行日志里一条 warning
+  ///
+  /// 分支判断用 [launchSettingsOverrideIssue]：`wrote=false`（盘上已一致）只是
+  /// 「无需写入」，不能当校验失败报错；通知里不放异常原文（可能带路径 / 用户名）
   void _reportSettingsOverride(
     LaunchSettingsOverrideResult result, {
     required bool requested,
   }) {
-    if (!result.supported) {
-      if (requested) {
+    switch (launchSettingsOverrideIssue(result, requested: requested)) {
+      case LaunchSettingsOverrideIssue.none:
+        if (result.wrote) {
+          addTaskLog(
+            LogEntry(
+              LogType.info,
+              '设置覆写：已写入 ${result.changedKeys.length} 个键'
+              '（${result.changedKeys.join(',')}），${result.writeMillis} ms，校验通过',
+            ),
+          );
+        } else if (requested) {
+          addTaskLog(LogEntry(LogType.info, '设置覆写：与现有 settings.bin 一致，无需写入'));
+        }
+        if (result.fidelityDiffKeys.isNotEmpty) {
+          addLog(
+            .warning,
+            'settings.bin 编解码保真差异（非本次覆写键发生了变化）：'
+            '${result.fidelityDiffKeys.join(',')}',
+            tag: 'Launch',
+          );
+        }
+        return;
+      case LaunchSettingsOverrideIssue.unsupported:
         addTaskLog(LogEntry(LogType.info, '设置覆写：该版本不支持（需要 v7 及以上），本次跳过'));
-      }
-      return;
-    }
-    if (!result.readable) {
-      final reason = result.unreadableReason ?? '未知原因';
-      addTaskLog(
-        LogEntry(
-          LogType.warning,
-          '设置覆写未生效：settings.bin 读不出来（$reason），本次没有覆盖游戏设置',
-        ),
-      );
-      addLog(
-        .warning,
-        'settings.bin 读不出来，跳过这次设置覆写 [${mindustry.tag}]：$reason',
-        tag: 'Launch',
-      );
-      if (requested) {
-        NotificationManager.addNotice(
-          icon: Icons.warning_amber_rounded,
-          title: '游戏设置覆盖没生效',
-          content: '${mindustry.tag} 的 settings.bin 读不出来，本次启动没有覆盖设置\r\n$reason',
+        return;
+      case LaunchSettingsOverrideIssue.unreadable:
+        final hint = settingsReadFailureHint(result.unreadableReason);
+        addTaskLog(
+          LogEntry(
+            LogType.warning,
+            '设置覆写未生效：settings.bin 读不出来（$hint），本次没有覆盖游戏设置；详情见运行日志',
+          ),
         );
-      }
-      return;
-    }
-    if (result.writeError != null) {
-      addTaskLog(
-        LogEntry(
-          LogType.error,
-          '设置覆写失败：${removeNewlines(result.writeError!)}，游戏按原设置启动',
-        ),
-      );
-      addLog(
-        .error,
-        '设置覆写写盘失败 [${mindustry.tag}]：${removeNewlines(result.writeError!)}',
-        tag: 'Launch',
-      );
-      if (requested) {
-        NotificationManager.addNotice(
-          icon: Icons.error_outline,
-          title: '游戏设置覆盖失败',
-          content: '${mindustry.tag} 的 settings.bin 写不进去，本次按原设置启动',
+        addLog(
+          .warning,
+          'settings.bin 读不出来，跳过这次设置覆写 [${mindustry.tag}]：'
+          '${result.unreadableReason ?? '未知原因'}',
+          tag: 'Launch',
         );
-      }
-      return;
-    }
-    if (!result.verified) {
-      final failedKeys = result.verifyFailedKeys.isEmpty
-          ? '整份文件'
-          : result.verifyFailedKeys.join(',');
-      addTaskLog(
-        LogEntry(LogType.error, '设置覆写写入后校验不一致：$failedKeys（已重试一次），游戏可能仍用旧设置'),
-      );
-      addLog(
-        .error,
-        '设置覆写写入后校验不一致 [${mindustry.tag}]：$failedKeys（已重试一次）',
-        tag: 'Launch',
-      );
-      if (requested) {
-        NotificationManager.addNotice(
-          icon: Icons.error_outline,
-          title: '游戏设置覆盖可能没生效',
-          content: '${mindustry.tag} 的 settings.bin 写入后校验不一致：$failedKeys',
+        if (requested) {
+          NotificationManager.addNotice(
+            icon: Icons.warning_amber_rounded,
+            title: '游戏设置覆盖没生效',
+            content: '${mindustry.tag} 的 settings.bin 读不出来（$hint），本次启动没有覆盖设置',
+          );
+        }
+        return;
+      case LaunchSettingsOverrideIssue.writeFailed:
+        addTaskLog(
+          LogEntry(LogType.error, '设置覆写失败：settings.bin 写不进去，游戏按原设置启动；详情见运行日志'),
         );
-      }
-      return;
-    }
-    if (result.wrote) {
-      addTaskLog(
-        LogEntry(
-          LogType.info,
-          '设置覆写：已写入 ${result.changedKeys.length} 个键'
-          '（${result.changedKeys.join(',')}），${result.writeMillis} ms，校验通过',
-        ),
-      );
-    } else if (requested) {
-      addTaskLog(LogEntry(LogType.info, '设置覆写：与现有 settings.bin 一致，无需写入'));
-    }
-    if (result.fidelityDiffKeys.isNotEmpty) {
-      addLog(
-        .warning,
-        'settings.bin 编解码保真差异（非本次覆写键发生了变化）：'
-        '${result.fidelityDiffKeys.join(',')}',
-        tag: 'Launch',
-      );
+        addLog(
+          .error,
+          '设置覆写写盘失败 [${mindustry.tag}]：'
+          '${removeNewlines(result.writeError ?? '未知原因')}',
+          tag: 'Launch',
+        );
+        if (requested) {
+          NotificationManager.addNotice(
+            icon: Icons.error_outline,
+            title: '游戏设置覆盖失败',
+            content: '${mindustry.tag} 的 settings.bin 写不进去，本次按原设置启动',
+          );
+        }
+        return;
+      case LaunchSettingsOverrideIssue.verifyMismatch:
+        final failedKeys = result.verifyFailedKeys.isEmpty
+            ? '整份文件'
+            : result.verifyFailedKeys.join(',');
+        final retried = result.writeAttempts > 1;
+        addTaskLog(
+          LogEntry(
+            LogType.error,
+            '设置覆写写入后校验不一致：$failedKeys'
+            '${retried ? '（已重试一次）' : ''}，游戏可能仍用旧设置',
+          ),
+        );
+        addLog(
+          .error,
+          '设置覆写写入后校验不一致 [${mindustry.tag}]：$failedKeys'
+          '${retried ? '（已重试一次）' : ''}',
+          tag: 'Launch',
+        );
+        if (requested) {
+          NotificationManager.addNotice(
+            icon: Icons.error_outline,
+            title: '游戏设置覆盖可能没生效',
+            content: '${mindustry.tag} 的 settings.bin 写入后校验不一致：$failedKeys',
+          );
+        }
+        return;
     }
   }
 
