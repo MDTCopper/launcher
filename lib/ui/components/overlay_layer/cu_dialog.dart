@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/popup_overlay.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,12 +33,18 @@ class CuDialogAction {
     required this.label,
     this.style = CuDialogActionStyle.secondary,
     this.icon,
+    this.hint,
     this.onTap,
   });
 
   final String label;
   final CuDialogActionStyle style;
   final IconData? icon;
+
+  /// 危险动作悬停确认气泡里的后果说明（只对 [CuDialogActionStyle.danger] 生效）
+  ///
+  /// 空时用通用的「确认后立即执行」
+  final String? hint;
 
   /// 点击后执行；对话框已经先一步关闭，回调里可以安全地再开新弹层
   final VoidCallback? onTap;
@@ -45,11 +56,15 @@ class CuDialogAction {
 /// [defaultMaxWidth]，窄屏按屏幕内衬收满；颜色 / 圆角 / 描边 / 阴影全部走
 /// [TemplateSkin] 令牌
 ///
-/// 出入场：淡入 + 轻微放大（0.96→1），入场 [enterDuration] / easeOutCubic，
-/// 出场更快（[exitDuration] / easeIn）；遮罩随路由动画淡入
+/// 出入场：从下方划入（起始下移 [defaultEnterOffsetY] + 透明），入场
+/// [enterDuration] / easeOutCubic，出场反向向下淡出 [exitDuration] / easeIn；
+/// 遮罩随路由动画淡入
 ///
-/// 键盘：Esc 关闭（可配）、Enter 激活当前焦点按钮（初始焦点在主动作，危险种类
-/// 落在取消）、Tab 在对话框内循环
+/// 键盘：Esc 关闭（可配）、Tab 在对话框内循环、焦点初始落在主动作（危险种类
+/// 落在取消）；**不接受 Enter 快捷提交**（Enter 不触发动作，空格仍可激活焦点按钮）
+///
+/// 危险动作悬停 [hoverConfirmDelay] 后浮出气泡：一句后果说明 + 「确认xx」按钮，
+/// 点气泡里的按钮才执行；移开 / 点空白只收起气泡，不执行
 class CuDialog extends StatefulWidget {
   const CuDialog({
     super.key,
@@ -71,15 +86,22 @@ class CuDialog extends StatefulWidget {
   static const double defaultMaxWidth = 420;
 
   /// 入场 / 出场时长
-  static const Duration enterDuration = Duration(milliseconds: 200);
-  static const Duration exitDuration = Duration(milliseconds: 120);
+  static const Duration enterDuration = Duration(milliseconds: 240);
+  static const Duration exitDuration = Duration(milliseconds: 140);
 
   /// 入场 / 出场曲线
   static const Curve enterCurve = Curves.easeOutCubic;
   static const Curve exitCurve = Curves.easeIn;
 
-  /// 缩放入场幅度：从 0.96 放大到 1
-  static const double enterScaleFrom = 0.96;
+  /// 入场从下方划入的起始位移：候选 16 / 24 / 32，默认取中间值
+  static const double defaultEnterOffsetY = 24;
+
+  /// 入场位移候选（样张对比用，定稿后只留选中的那档）
+  static const List<double> enterOffsetCandidates = [16, 24, 32];
+
+  /// 危险动作悬停确认气泡：出现延迟与移出后的收起宽限
+  static const Duration hoverConfirmDelay = Duration(milliseconds: 320);
+  static const Duration hoverConfirmHideGrace = Duration(milliseconds: 180);
 
   /// 探针 / 样张用的结构 key
   static const Key cardKey = ValueKey('cuDialogCard');
@@ -127,7 +149,8 @@ class CuDialog extends StatefulWidget {
 
   /// 弹出对话框，返回 true = 点了主 / 危险动作
   ///
-  /// [barrierDismissible] 为空时按种类取默认：危险种类不响应点遮罩
+  /// [barrierDismissible] 为空时按种类取默认：危险种类不响应点遮罩；
+  /// [enterOffsetY] 是入场起始下移像素，默认 [defaultEnterOffsetY]
   static Future<bool> show(
     BuildContext context, {
     required CuDialogKind kind,
@@ -143,12 +166,17 @@ class CuDialog extends StatefulWidget {
     bool showCloseButton = true,
     double maxWidth = defaultMaxWidth,
     double? contentMaxHeight,
+    double enterOffsetY = defaultEnterOffsetY,
     bool useRootNavigator = true,
     RouteSettings? routeSettings,
   }) async {
     assert(
       kind != CuDialogKind.customBackground || background != null,
       'customBackground 种类要传 background',
+    );
+    assert(
+      actions == null || actions.isNotEmpty,
+      'actions 为空时没有可键盘操作的动作；要单按钮就传一个',
     );
     final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
     final dismissible = barrierDismissible ?? kind != CuDialogKind.warning;
@@ -160,6 +188,7 @@ class CuDialog extends StatefulWidget {
           ? MaterialLocalizations.of(context).modalBarrierDismissLabel
           : null,
       traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+      enterOffsetY: enterOffsetY,
       page: (routeContext) => CuDialog(
         kind: kind,
         title: title,
@@ -187,7 +216,8 @@ class _CuDialogState extends State<CuDialog> {
   /// 按「次要 → 主要」排好的动作；键盘顺序与之一致
   late final List<CuDialogAction> _actions;
 
-  /// 每个动作一个焦点节点：Enter / Space 自己激活，Tab 只在这几个按钮间走
+  /// 每个动作一个焦点节点：空格自己激活，Enter 被吞掉（不做快捷提交），
+  /// Tab 只在这几个按钮间走
   late final List<FocusNode> _actionNodes;
 
   bool _closing = false;
@@ -396,12 +426,15 @@ class _CuDialogState extends State<CuDialog> {
           ),
         ),
         if (widget.showCloseButton)
-          CuIconButton(
-            icon: Icons.close_rounded,
-            size: 28,
-            iconSize: 16,
-            hint: '关闭',
-            onTap: _dismiss,
+          // X 不占键盘 Tab 位：键盘关闭走 Esc / 取消，避免"焦点停在看不见的 X 上"
+          ExcludeFocus(
+            child: CuIconButton(
+              icon: Icons.close_rounded,
+              size: 28,
+              iconSize: 16,
+              hint: '关闭',
+              onTap: _dismiss,
+            ),
           ),
       ],
     );
@@ -500,16 +533,19 @@ class _DialogActionButtonState extends State<_DialogActionButton> {
         ? skin.onDanger
         : skin.onAccent;
 
-    return Focus(
+    final button = Focus(
       focusNode: widget.focusNode,
       descendantsAreFocusable: false,
       onFocusChange: (focused) => setState(() => _focused = focused),
       onKeyEvent: (node, event) {
         if (event is! KeyDownEvent) return KeyEventResult.ignored;
         final key = event.logicalKey;
+        // 危险操作不接受 Enter 快捷提交：吞掉，不让它落到别处的默认动作上
         if (key == LogicalKeyboardKey.enter ||
-            key == LogicalKeyboardKey.numpadEnter ||
-            key == LogicalKeyboardKey.space) {
+            key == LogicalKeyboardKey.numpadEnter) {
+          return KeyEventResult.handled;
+        }
+        if (key == LogicalKeyboardKey.space) {
           widget.onActivate();
           return KeyEventResult.handled;
         }
@@ -542,13 +578,22 @@ class _DialogActionButtonState extends State<_DialogActionButton> {
         ],
       ),
     );
+
+    // 危险动作：悬停出带「确认xx」按钮的气泡；普通动作不出
+    if (!danger) return button;
+    return _HoverConfirmBubble(
+      action: action,
+      onConfirmed: widget.onActivate,
+      child: button,
+    );
   }
 }
 
-/// 对话框路由：遮罩淡入、卡片淡入 + 0.96→1 放大，出场更快
+/// 对话框路由：遮罩淡入、卡片从下方划入（下移 → 归位 + 淡入），出场反向向下淡出
 class _CuDialogRoute extends PopupRoute<bool> {
   _CuDialogRoute({
     required this.page,
+    required this.enterOffsetY,
     required Color barrierColor,
     required bool barrierDismissible,
     required String? barrierLabel,
@@ -559,12 +604,16 @@ class _CuDialogRoute extends PopupRoute<bool> {
        _barrierLabel = barrierLabel;
 
   final WidgetBuilder page;
+  final double enterOffsetY;
   final Color _barrierColor;
   final bool _barrierDismissible;
   final String? _barrierLabel;
 
   /// 曲线挂在路由上，dispose 时一起释放
   CurvedAnimation? _transition;
+
+  /// 入场位移补间，和曲线一起懒建
+  Animation<Offset>? _enterOffset;
 
   @override
   Duration get transitionDuration => CuDialog.enterDuration;
@@ -618,13 +667,17 @@ class _CuDialogRoute extends PopupRoute<bool> {
       curve: CuDialog.enterCurve,
       reverseCurve: CuDialog.exitCurve,
     );
+    final enterOffset = _enterOffset ??= Tween<Offset>(
+      begin: Offset(0, enterOffsetY),
+      end: Offset.zero,
+    ).animate(curved);
     return FadeTransition(
       opacity: curved,
-      child: ScaleTransition(
-        scale: Tween<double>(
-          begin: CuDialog.enterScaleFrom,
-          end: 1,
-        ).animate(curved),
+      child: AnimatedBuilder(
+        animation: enterOffset,
+        // 只做绘制位移：位置补间每帧只重建这一层 Transform，不改布局
+        builder: (context, child) =>
+            Transform.translate(offset: enterOffset.value, child: child),
         child: child,
       ),
     );
@@ -635,4 +688,226 @@ class _CuDialogRoute extends PopupRoute<bool> {
     _transition?.dispose();
     super.dispose();
   }
+}
+
+/// 危险动作的悬停二次确认气泡
+///
+/// 悬停 [CuDialog.hoverConfirmDelay] 后浮出：一句后果说明 + 「确认xx」按钮；
+/// 点气泡里的按钮才执行动作，移开鼠标 / 点空白只收起气泡、不执行
+///
+/// 视觉口径照 `HintLayer`（卡面 + 1px 边 + labelMedium），交互自己管：
+/// HintLayer 的 hover 提示移出即消失，承载不了可点内容
+class _HoverConfirmBubble extends StatefulWidget {
+  const _HoverConfirmBubble({
+    required this.action,
+    required this.onConfirmed,
+    required this.child,
+  });
+
+  final CuDialogAction action;
+  final VoidCallback onConfirmed;
+  final Widget child;
+
+  @override
+  State<_HoverConfirmBubble> createState() => _HoverConfirmBubbleState();
+}
+
+class _HoverConfirmBubbleState extends State<_HoverConfirmBubble> {
+  static const Duration _animationDuration = Duration(milliseconds: 140);
+
+  final PopupOverlayController _controller = PopupOverlayController();
+  Timer? _showTimer;
+  Timer? _hideTimer;
+  bool _open = false;
+
+  @override
+  void dispose() {
+    _showTimer?.cancel();
+    _hideTimer?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleShow() {
+    _cancelHide();
+    if (_open || _showTimer != null) return;
+    _showTimer = Timer(CuDialog.hoverConfirmDelay, () {
+      _showTimer = null;
+      if (!mounted) return;
+      _open = true;
+      _controller.open();
+    });
+  }
+
+  void _scheduleHide() {
+    _showTimer?.cancel();
+    _showTimer = null;
+    if (!_open || _hideTimer != null) return;
+    _hideTimer = Timer(CuDialog.hoverConfirmHideGrace, () {
+      _hideTimer = null;
+      _dismiss();
+    });
+  }
+
+  void _cancelHide() {
+    _hideTimer?.cancel();
+    _hideTimer = null;
+  }
+
+  void _dismiss() {
+    _showTimer?.cancel();
+    _showTimer = null;
+    _cancelHide();
+    if (!_open) return;
+    _open = false;
+    _controller.dismiss();
+  }
+
+  void _confirm() {
+    _dismiss();
+    widget.onConfirmed();
+  }
+
+  String get _confirmLabel {
+    final label = widget.action.label;
+    if (label.startsWith('确认')) return label;
+    if (label == '确定') return '确认执行';
+    return '确认$label';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => _scheduleShow(),
+      onExit: (_) => _scheduleHide(),
+      child: PopupOverlay(
+        controller: _controller,
+        animation: _buildAnimation,
+        positionDelegate: const _HoverConfirmPositionDelegate(gap: 8),
+        animationDuration: _animationDuration,
+        // 点空白收起气泡但不执行；通过按钮自身点击仍走原动作
+        dismissOnTapOutside: true,
+        dismissOnEsc: false,
+        onClose: () {
+          if (!mounted) return;
+          _open = false;
+        },
+        overlayChildBuilder: (context, anchorRect) => _buildBubble(context),
+        child: widget.child,
+      ),
+    );
+  }
+
+  Widget _buildAnimation(
+    BuildContext context,
+    Animation<double> animation,
+    Widget child,
+    PopupOverlayPlacement? placement,
+  ) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        final curve = animation.status == AnimationStatus.reverse
+            ? Curves.easeIn
+            : Curves.easeOutCubic;
+        final t = curve.transform(animation.value.clamp(0.0, 1.0));
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, 6 * (1 - t)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+
+  Widget _buildBubble(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return MouseRegion(
+      // 鼠标从按钮移进气泡时取消收起，气泡才点得到
+      onEnter: (_) => _cancelHide(),
+      onExit: (_) => _scheduleHide(),
+      child: Container(
+        width: 232,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.group,
+          vertical: AppSpacing.related,
+        ),
+        decoration: BoxDecoration(
+          color: colors.cardBackground,
+          borderRadius: BorderRadius.circular(AppRadius.item),
+          border: Border.all(color: colors.border),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.related,
+          children: [
+            Text(
+              widget.action.hint ?? '确认后立即执行',
+              style: textTheme.labelMedium?.copyWith(
+                color: colors.itemSecondary,
+                height: 1.5,
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: CuButton(
+                label: _confirmLabel,
+                icon: Icons.check_rounded,
+                kind: CuButtonKind.solid,
+                danger: true,
+                onTap: _confirm,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 悬停气泡定位：优先放按钮上方（不遮挡按钮），上方不够再翻到下方
+class _HoverConfirmPositionDelegate extends PopupOverlayPositionDelegate {
+  const _HoverConfirmPositionDelegate({required this.gap});
+
+  final double gap;
+
+  @override
+  Offset getPosition({
+    required Rect anchorRect,
+    required Offset? position,
+    required Size overlaySize,
+    required Size childSize,
+    required EdgeInsets padding,
+  }) {
+    var top = anchorRect.top - childSize.height - gap;
+    if (top < padding.top) top = anchorRect.bottom + gap;
+    var left = anchorRect.center.dx - childSize.width / 2;
+    left = left
+        .clamp(
+          padding.left,
+          math.max(
+            padding.left,
+            overlaySize.width - padding.right - childSize.width,
+          ),
+        )
+        .toDouble();
+    top = top
+        .clamp(
+          padding.top,
+          math.max(
+            padding.top,
+            overlaySize.height - padding.bottom - childSize.height,
+          ),
+        )
+        .toDouble();
+    return Offset(left, top);
+  }
+
+  @override
+  bool shouldReposition(PopupOverlayPositionDelegate oldDelegate) =>
+      oldDelegate is! _HoverConfirmPositionDelegate || oldDelegate.gap != gap;
 }
