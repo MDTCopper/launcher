@@ -7,7 +7,9 @@ import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/net/p2p_probe.dart';
@@ -49,6 +51,9 @@ class TestState extends State<Test> {
   int _pageButtonHits = 0;
   String? _interceptSelectValue;
   String? _searchDemoValue;
+
+  // ── 第 24 区演示状态（CuPageRail 页内侧边栏）──
+  int _railIndex = 0;
 
   @override
   void dispose() {
@@ -113,6 +118,7 @@ class TestState extends State<Test> {
           _contextMenuSection(),
           _p2pSection(),
           _inputDropdownSection(),
+          _pageRailSection(),
           const SizedBox(height: 120),
         ],
       ),
@@ -921,6 +927,110 @@ class TestState extends State<Test> {
                 style: TextStyle(color: colors.itemSecondary, fontSize: 12),
               ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ════════ 24. 页内侧边栏（CuPageRail，页内导航规范手段 1） ════════
+
+  /// 页内导航规范（2026-11-27 用户定）手段 1 的落地组件：
+  /// - 宽屏自动展开（图标 + 文字）
+  /// - 标准自动折叠成 56px 图标栏，悬停出 tooltip，**拖动右缘**展开 / 收起并记住宽度
+  /// - 窄屏不渲染零尺寸，由「内容区内嵌切换」接管（试点页尚未接，见遗留）
+  /// 选中 / 悬停 / 按压 / 水波都走 NavigationTile（CuPressable）那套 token。
+  Widget _pageRailSection() {
+    final colors = AppColors.of(context);
+    final items = [
+      CuPageRailItem(
+        icon: const Icon(Icons.rocket_launch_outlined),
+        label: '启动项',
+        selected: _railIndex == 0,
+        onTap: () => setState(() => _railIndex = 0),
+      ),
+      CuPageRailItem(
+        icon: const Icon(Icons.gamepad_outlined),
+        label: '游戏内设置',
+        selected: _railIndex == 1,
+        onTap: () => setState(() => _railIndex = 1),
+      ),
+      CuPageRailItem(
+        icon: const Icon(Icons.download),
+        label: '下载设置',
+        selected: _railIndex == 2,
+        onTap: () => setState(() => _railIndex = 2),
+      ),
+      CuPageRailItem(
+        icon: const Icon(Icons.info_outline),
+        label: '关于',
+        selected: _railIndex == 3,
+        onTap: () => setState(() => _railIndex = 3),
+      ),
+    ];
+    final selected = items[_railIndex].label;
+    Widget body(String hint) => Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.related),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('当前子页：$selected', style: const TextStyle(fontSize: 14)),
+            const SizedBox(height: 8),
+            Text(hint, style: TextStyle(color: colors.itemSecondary, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle('24. CuPageRail（页内侧边栏：宽展开 / 标准 56 折叠 / 窄屏隐藏）'),
+        _card(
+          title: '标准档：56px 折叠，悬停出 tooltip，拖动右缘展开',
+          desc: '只显示图标；鼠标悬停看名称；拖右缘实时变宽，松手吸附到折叠 / 展开两档并记住宽度',
+          child: SizedBox(
+            height: 240,
+            child: Row(
+              children: [
+                CuPageRail(
+                  tier: MainLayoutTier.standard,
+                  persistenceKey: 'demo-page-rail-standard',
+                  items: items,
+                ),
+                VerticalDivider(width: 1, color: colors.border),
+                body('折叠态不挤压正文；把右缘往右拖过一半就会吸附到展开态，再拖回来可收起。'),
+              ],
+            ),
+          ),
+        ),
+        _card(
+          title: '宽屏档：自动展开（图标 + 文字）',
+          desc: '宽屏工作台自动展开，保持「左导航右内容」；同一 persistenceKey 的宽度会被沿用',
+          child: SizedBox(
+            height: 240,
+            child: Row(
+              children: [
+                CuPageRail(
+                  tier: MainLayoutTier.wide,
+                  persistenceKey: 'demo-page-rail-wide',
+                  items: items,
+                ),
+                VerticalDivider(width: 1, color: colors.border),
+                body('宽屏下侧栏常驻展开；窄屏（竖屏）时组件返回零尺寸，由内容区内嵌切换接管。'),
+              ],
+            ),
+          ),
+        ),
+        _card(
+          title: '三档口径 / 适合接入的页面',
+          desc: '设置页、社区资源页都是「左导航右内容」的多子页结构，最符合手段 1；'
+              '它们目前还挂在旧的 PageNavigationRail + 壳层顶栏收起开关上，'
+              '接入需和壳层顶栏一起改（另一条线），本轮先以演示页验证组件。',
+          child: Text(
+            '宽屏：展开；标准：56 折叠 + 拖动右缘；窄屏：隐藏（零尺寸）\n'
+            '键盘：Tab 遍历条目，Enter / Space 激活；选中态沿用 NavigationTile 语言',
+            style: TextStyle(color: colors.itemSecondary, fontSize: 12),
           ),
         ),
       ],
