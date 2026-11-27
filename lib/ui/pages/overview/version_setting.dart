@@ -26,9 +26,9 @@ import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_memory_usage.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
-import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
@@ -38,23 +38,25 @@ import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
+import 'package:copper_launcher/ui/components/version/version_section_header.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
 import 'package:copper_launcher/ui/dialog/resource_importer.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
+import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
-import 'package:copper_launcher/util/format/path_format.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/file_reader.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -141,10 +143,6 @@ class VersionSettingPage extends StatefulWidget {
   @visibleForTesting
   static int sectionSwitches = 0;
 
-  /// 探针钩子：内存滑条设计 1 数值在右（默认）/ 2 手柄上浮数值
-  @visibleForTesting
-  static int memorySliderStyle = 1;
-
   /// 探针钩子：模组目录扫描次数（换段退场快照不应增加）
   @visibleForTesting
   static int modScanCount = 0;
@@ -157,7 +155,6 @@ class VersionSettingPage extends StatefulWidget {
   static void resetTestingHooks() {
     firstEnterFinished = false;
     sectionSwitches = 0;
-    memorySliderStyle = 1;
     modScanCount = 0;
     debugInitialSelectedModIds = const [];
   }
@@ -186,6 +183,9 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   /// 旧段退场 120ms：只做淡出 + 轻上移，新段自己按卡错峰入场
   static const Duration _contentExitDuration = Duration(milliseconds: 120);
+
+  /// 宽屏页内侧栏宽（与版本选择页侧栏同宽）
+  static const double _wideRailWidth = 204;
 
   /// 0 启动设置 / 1 模组 / 2 云存档 / 3 快捷与诊断
   int _section = 0;
@@ -366,10 +366,20 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 页面正文：分项切换已内嵌进内容区（页内导航规范 · 手段 2），
-  /// 三档共用同一个主滚动区，不再有宽屏侧栏槽位 / 顶部通栏分项条
+  /// 页面正文：两槽 Row，第 0 槽宽屏放分项侧栏、其它档放零宽占位；第 1 槽
+  /// 永远是同一个主滚动区
+  ///
+  /// 槽位的数量 / 类型都不随档位变化，标准 ↔ 宽屏切换时正文的 Element 不重建，
+  /// 正在聚焦的输入框（JVM / 加载器参数、模组搜索）与滚动位置都能保住
   Widget _buildPageBody(MainLayoutTier tier) {
-    final body = _buildMainScrollPane(tier);
+    final wide = tier == MainLayoutTier.wide;
+    final body = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (wide) _buildWideSectionRail() else const SizedBox.shrink(),
+        Expanded(child: _buildMainScrollPane(tier)),
+      ],
+    );
     if (_section != 1 || _modSelectedCount == 0) return body;
     // 批量操作浮窗：固定在正文右下角，不随模组列表滚走
     return Stack(
@@ -501,6 +511,100 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
+  /// 宽屏页内侧栏：照版本选择页的宽屏侧栏 —— 一张卡片包住整列
+  ///
+  /// 结构固定为「卡片 + [VersionSectionHeader] 标题行 + [PageNavigationRail]
+  /// 竖排 [NavigationTile] 条目」，卡片高度铺满整列；本页没有侧栏可用工具，
+  /// 所以不复刻版本页的沉底操作与分割线
+  Widget _buildWideSectionRail() {
+    final colors = AppColors.of(context);
+    final rail = Padding(
+      // 左边距 8、上边距 16：卡片顶部与内容区第一张卡同一条线
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.related,
+        AppSpacing.section,
+        0,
+        AppSpacing.related,
+      ),
+      child: Container(
+        key: const ValueKey('version-setting-rail-card'),
+        // Row 给非 flex 子项松约束：卡片显式定宽，Column 里的 Expanded 才有确定宽度
+        width: _wideRailWidth - AppSpacing.related,
+        decoration: BoxDecoration(
+          color: colors.cardBackground,
+          borderRadius: AppRadius.panelShape,
+          border: Border(
+            left: BorderSide(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+            top: BorderSide(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+            bottom: BorderSide(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow,
+              blurRadius: 12,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VersionSectionHeader(
+              key: const ValueKey('version-setting-rail-header'),
+              title: '设置分段',
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.related,
+                AppSpacing.related,
+                AppSpacing.related,
+                AppSpacing.tight,
+              ),
+            ),
+            Expanded(
+              child: PageNavigationRail(
+                collapse: false,
+                width: _wideRailWidth - AppSpacing.related,
+                items: _buildRailTiles(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return _sectionEnter('rail', 0, rail);
+  }
+
+  /// 侧栏竖排条目：图标 + 分项名；模组分项在右侧补条数提示
+  List<Widget> _buildRailTiles() {
+    final modCount = _modCount;
+    const icons = <IconData>[
+      Icons.tune_rounded,
+      Icons.extension_outlined,
+      Icons.cloud_outlined,
+      Icons.construction_outlined,
+    ];
+    return [
+      for (var i = 0; i < _sectionLabels.length; i++)
+        NavigationTile(
+          key: ValueKey('version-setting-rail-tile-$i'),
+          icon: Icon(icons[i], size: AppIconSize.item),
+          content: _sectionLabels[i],
+          lable: i == 1 && modCount != null ? '$modCount 个模组' : null,
+          selected: i == _section,
+          onTap: () => _selectSection(i),
+        ),
+    ];
+  }
+
   /// 主滚动区：全量渲染（所有内容挂在同一个 Column 里，一次布局完）
   ///
   /// 滚动条直接读实际 maxScrollExtent，不做估计预算；之前按分段 / 行数逐块
@@ -508,6 +612,10 @@ class _VersionSettingState extends State<VersionSettingPage>
   Widget _buildMainScrollPane(MainLayoutTier tier) {
     final isPortrait = tier == MainLayoutTier.narrow;
     final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
+    // 宽屏：侧栏与内容卡的间距由内容区左内衬给（12），与版本选择页一致
+    final leftPadding = tier == MainLayoutTier.wide
+        ? AppSpacing.group
+        : pagePadding;
 
     return CuListView(
       // 档位切换不重建子树：同一个 key + 同一棵结构，滚动位置与输入框焦点都能保住
@@ -515,7 +623,7 @@ class _VersionSettingState extends State<VersionSettingPage>
       controller: _scrollController,
       showScrollbar: true,
       padding: EdgeInsets.fromLTRB(
-        pagePadding,
+        leftPadding,
         pagePadding,
         pagePadding,
         AppSpacing.section,
@@ -525,11 +633,20 @@ class _VersionSettingState extends State<VersionSettingPage>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _sectionEnter('identity', 0, _buildIdentityCard(isPortrait)),
-            const SizedBox(height: AppSpacing.section),
-            // 分项切换是内容区自身的一部分：沿用页面内边距、随内容流排布，
-            // 三档同一位置同一形态（宽 / 标准 / 窄都在这）
-            _buildSectionSwitcher(compact: isPortrait),
-            const SizedBox(height: AppSpacing.block),
+            // 分项切换的槽位三档固定：宽屏由页内侧栏承载，正文里只留 24 间距；
+            // 标准 / 窄屏在身份卡下方用内容区内嵌 CuSegment（不拉顶栏条）。
+            // 槽位数量不变，切档时 AppearItem 走 onceKey 硬切、不重播
+            if (tier == MainLayoutTier.wide)
+              const SizedBox(height: AppSpacing.block)
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: AppSpacing.section),
+                  _buildSectionSwitcher(compact: isPortrait),
+                  const SizedBox(height: AppSpacing.block),
+                ],
+              ),
             _buildSectionArea(),
             const ShellBottomNavSpacer(),
           ],
@@ -1164,6 +1281,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     double? controlWidth,
     double controlMinWidth = 110,
     bool stacked = false,
+    String? controlKind,
+    bool? stretchControl,
   }) {
     return VersionSettingRow(
       title: title,
@@ -1173,6 +1292,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       controlMinWidth: controlMinWidth,
       stacked: stacked ? true : null,
       narrow: VersionSettingRow.isNarrowLayout(context),
+      controlKind: controlKind,
+      stretchControl: stretchControl,
     );
   }
 
@@ -1777,6 +1898,13 @@ class _SettingState extends State<_Setting> {
   @override
   void dispose() {
     _getMemoryTimer?.cancel();
+    // 内存滑条拖动后的 1s 防抖保存：离开页面时清掉定时器并立刻补一次落盘，
+    // 否则切页/关窗前的最后一次拖动会丢（也会给测试留下 pending timer）
+    if (saveTimer != null) {
+      saveTimer!.cancel();
+      saveTimer = null;
+      if (widget.live) unawaited(config.save());
+    }
     // 填了没回车就离开页面：JVM / 加载器参数都按「与配置不同才补存」处理；
     // 退场快照不留存（它的输入框是旧快照，回写会覆盖用户刚输入的值）
     if (widget.live) {
@@ -1798,6 +1926,8 @@ class _SettingState extends State<_Setting> {
     double? controlWidth,
     double controlMinWidth = 110,
     bool stacked = false,
+    String? controlKind,
+    bool? stretchControl,
   }) {
     return VersionSettingRow(
       title: title,
@@ -1807,6 +1937,8 @@ class _SettingState extends State<_Setting> {
       controlMinWidth: controlMinWidth,
       stacked: stacked ? true : null,
       narrow: VersionSettingRow.isNarrowLayout(context),
+      controlKind: controlKind,
+      stretchControl: stretchControl,
     );
   }
 
@@ -1874,16 +2006,10 @@ class _SettingState extends State<_Setting> {
         if (a.version == null || b.version == null) return 0;
         return (b.version ?? 0) - (a.version ?? 0);
       });
-    final options = <CuSelectOption<String?>>[
-      const CuSelectOption<String?>(value: null, label: '跟随系统'),
+    final choices = <_JavaChoice>[
+      const _JavaChoice.followSystem(),
       for (final java in sorted)
-        if (java.isValid)
-          CuSelectOption<String?>(
-            value: java.path,
-            label: java.version == null
-                ? '未知版本（${formatPathForWrap(java.resolvedPath)}）'
-                : 'Java ${java.version}（${formatPathForWrap(java.resolvedPath)}）',
-          ),
+        if (java.isValid) _JavaChoice.of(java),
     ];
 
     return _buildRow(
@@ -1891,18 +2017,20 @@ class _SettingState extends State<_Setting> {
       description: _mindustry.steam
           ? SteamVersion.loaderNeedsFullJdk
           : '选这个版本启动游戏用的 Java 运行时；默认跟随系统已安装的 Java',
-      controlWidth: 240,
-      control: CuSelect<String?>(
+      controlWidth: 300,
+      // 自定义组合控件：显式声明类别与「可拉伸」，窄屏仍按可拉伸控件上下布局
+      controlKind: 'select',
+      stretchControl: true,
+      control: _JavaSelectField(
+        key: const ValueKey('version-setting-java-select'),
+        choices: choices,
         value: javaSelect,
-        width: double.infinity,
-        hint: '跟随系统',
         onChanged: (value) {
           setState(() {
             _mindustry.java = value;
             config.save();
           });
         },
-        options: options,
       ),
     );
   }
@@ -1945,7 +2073,6 @@ class _SettingState extends State<_Setting> {
       key: const ValueKey('version-setting-memory-slider'),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
       child: _MemorySlider(
-        style: VersionSettingPage.memorySliderStyle,
         value: memoryValue,
         divisions: divisions,
         minLabel: '${memoryRankList.first} GB',
@@ -2162,9 +2289,12 @@ class _SettingState extends State<_Setting> {
 /// - `style 2`：手柄上浮数值气泡，标题行右侧不放数值
 ///
 /// 位置按 GB 线性显示；拖动 / 点击横坐标先换成 GB，再吸附到最近的可用档位
+/// 自定义内存上限：简单轨道 + 已填充段 + 圆手柄 + 数值
+///
+/// 回归收敛版：只保留一条轨道、一段填充、一个手柄和右侧数值；
+/// 不做第二轨 / 不做气泡 / 不做刻度点。按 GB 线性映射并吸附 [memoryRankList] 档位。
 class _MemorySlider extends StatelessWidget {
   const _MemorySlider({
-    required this.style,
     required this.value,
     required this.divisions,
     required this.minLabel,
@@ -2172,16 +2302,14 @@ class _MemorySlider extends StatelessWidget {
     required this.onChanged,
   });
 
-  final int style;
   final double value;
   final int divisions;
   final String minLabel;
   final String maxLabel;
   final ValueChanged<double> onChanged;
 
-  static const double trackHeight = 8;
+  static const double trackHeight = 6;
   static const double handleSize = 16;
-  static const double handleBorder = 2;
 
   double get _ratio => value.clamp(0.0, 1.0);
 
@@ -2223,7 +2351,7 @@ class _MemorySlider extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Column(
-      key: ValueKey('version-setting-slider-design-$style'),
+      key: const ValueKey('version-setting-memory-slider-design'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.related,
       children: [
@@ -2238,28 +2366,18 @@ class _MemorySlider extends StatelessWidget {
                 ),
               ),
             ),
-            if (style == 1)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.related,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.lowBackgroundOnCard,
-                  borderRadius: BorderRadius.circular(AppRadius.control),
-                ),
-                child: Text(
-                  _valueLabel,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colors.itemPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+            Text(
+              _valueLabel,
+              key: const ValueKey('version-setting-memory-slider-value'),
+              style: textTheme.bodySmall?.copyWith(
+                color: colors.itemPrimary,
+                fontWeight: FontWeight.w600,
               ),
+            ),
           ],
         ),
         SizedBox(
-          height: style == 2 ? 44 : 28,
+          height: 28,
           child: LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
@@ -2276,38 +2394,44 @@ class _MemorySlider extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.centerLeft,
                   children: [
-                    Align(
-                      alignment: style == 2
-                          ? Alignment.bottomCenter
-                          : Alignment.center,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                        child: SizedBox(
-                          height: trackHeight,
-                          width: width,
-                          child: Stack(
-                            children: [
-                              Positioned.fill(
-                                child: ColoredBox(
-                                  color: colors.highBackgroundOnCard,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      child: SizedBox(
+                        key: const ValueKey(
+                          'version-setting-memory-slider-track',
+                        ),
+                        height: trackHeight,
+                        width: width,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: ColoredBox(
+                                color: colors.highBackgroundOnCard,
+                              ),
+                            ),
+                            Positioned(
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              width: width * _visualRatio,
+                              child: ColoredBox(
+                                key: const ValueKey(
+                                  'version-setting-memory-slider-fill',
                                 ),
+                                color: colors.interactive,
                               ),
-                              Positioned(
-                                left: 0,
-                                top: 0,
-                                bottom: 0,
-                                width: width * _visualRatio,
-                                child: ColoredBox(color: colors.interactive),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                     Positioned(
                       left: handleLeft,
-                      bottom: style == 2 ? 0 : (28 - handleSize) / 2,
+                      top: (28 - handleSize) / 2,
                       child: Container(
+                        key: const ValueKey(
+                          'version-setting-memory-slider-handle',
+                        ),
                         width: handleSize,
                         height: handleSize,
                         decoration: BoxDecoration(
@@ -2315,41 +2439,11 @@ class _MemorySlider extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: colors.cardBackground,
-                            width: handleBorder,
+                            width: 2,
                           ),
                         ),
                       ),
                     ),
-                    if (style == 2)
-                      Positioned(
-                        left: (handleLeft + handleSize / 2 - 30).clamp(
-                          0.0,
-                          (width - 60).clamp(0.0, width),
-                        ),
-                        top: 0,
-                        child: Container(
-                          width: 60,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          decoration: BoxDecoration(
-                            color: colors.lowBackgroundOnCard,
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.control,
-                            ),
-                            border: Border.all(
-                              color: colors.border,
-                              width: AppBorderWidth.hairline,
-                            ),
-                          ),
-                          child: Text(
-                            _valueLabel,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: colors.itemPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               );
@@ -2374,11 +2468,486 @@ class _MemorySlider extends StatelessWidget {
   }
 }
 
-/// 模组文件夹按钮：走加载器的版本有两个模组目录（Copper 原生 / 原版），
-/// **点击**弹菜单选一个；只有一个目录时直接执行 [onPick]
+/// Java 下拉的一个选项：跟随系统 / 具体一份 Java
+class _JavaChoice {
+  const _JavaChoice({
+    required this.path,
+    required this.title,
+    required this.type,
+    required this.fullPath,
+  });
+
+  /// 记录形态路径（与 `_mindustry.java` 同形态）；空串 = 跟随系统
+  final String path;
+
+  /// 第一行：`Java 21.0.2` / `跟随系统` / `未知版本`
+  final String title;
+
+  /// 类型标签：JDK / JRE / 跟随系统；判断不了为 null
+  final String? type;
+
+  /// 完整可执行文件路径（悬停 / 下拉条目第二行展示）
+  final String fullPath;
+
+  bool get isFollowSystem => path.isEmpty;
+
+  const _JavaChoice.followSystem()
+    : path = '',
+      title = '跟随系统',
+      type = null,
+      fullPath = '';
+
+  factory _JavaChoice.of(JavaInfo java) {
+    final full = java.resolvedPath;
+    return _JavaChoice(
+      path: java.path,
+      title: _javaVersionText(full, java.version),
+      type: _javaTypeLabel(full),
+      fullPath: full,
+    );
+  }
+}
+
+/// 移动端：只显示第一行（版本号 + 类型），不显示路径行、悬停也不出现
+bool get _javaShowPathRow {
+  if (kIsWeb) return false;
+  return defaultTargetPlatform != TargetPlatform.android &&
+      defaultTargetPlatform != TargetPlatform.iOS;
+}
+
+String _javaVersionText(String resolvedPath, int? major) {
+  // 路径里常带完整版本（temurin-21.0.2+13 / jdk-21.0.2 / jre1.8.0_402）；
+  // 拿不到就回落到主版本号。补丁号 `_402` 也保留，避免 8u 系列丢信息
+  final match = RegExp(r'(\d+\.\d+(?:\.\d+)?(?:_\d+)?)').firstMatch(resolvedPath);
+  if (match != null) return 'Java ${match.group(1)}';
+  if (major != null) return 'Java $major';
+  return '未知版本';
+}
+
+/// 类型判断：只按路径能确定的信息判断，判断不了返回 null（只显示版本号）
+String? _javaTypeLabel(String resolvedPath) {
+  final lower = resolvedPath.toLowerCase().replaceAll(r'\', '/');
+  final segments = lower.split('/');
+  final hasJre = segments.any(
+    (s) => s == 'jre' || s.startsWith('jre-') || RegExp(r'^jre\d').hasMatch(s),
+  );
+  final hasJdk =
+      lower.contains('jdk') ||
+      segments.any((s) => s.startsWith('jdk')) ||
+      lower.contains('temurin') ||
+      lower.contains('adoptium') ||
+      lower.contains('zulu') ||
+      lower.contains('corretto') ||
+      lower.contains('liberica') ||
+      lower.contains('graalvm');
+  if (hasJre && !hasJdk) return 'JRE';
+  if (hasJdk) return 'JDK';
+  return null;
+}
+
+/// 头尾省略：保留开头与结尾（文件名 / 盘符都在），中间用单个省略号
+String _middleEllipsis(
+  String text,
+  TextStyle style,
+  double maxWidth,
+  TextScaler textScaler,
+) {
+  if (text.isEmpty) return text;
+  double widthOf(String value) {
+    final painter = TextPainter(
+      text: TextSpan(text: value, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  if (maxWidth <= 0 || widthOf(text) <= maxWidth) return text;
+  const ellipsis = '…';
+
+  // 尾部优先保住文件名；放得下就连上一级目录（bin\\java.exe）一起保留
+  final separators = <int>[
+    for (var i = 0; i < text.length; i++)
+      if (text[i] == r'\' || text[i] == '/') i,
+  ];
+  final basenameIndex = separators.isEmpty ? -1 : separators.last;
+  var tail = basenameIndex >= 0 ? text.substring(basenameIndex + 1) : text;
+  if (separators.length >= 2) {
+    final withParent = text.substring(separators[separators.length - 2] + 1);
+    if (widthOf('$ellipsis$withParent') <= maxWidth * 0.65) {
+      tail = withParent;
+    }
+  }
+  if (tail.isEmpty) tail = text.substring(text.length - 1);
+
+  var best = '$ellipsis$tail';
+  var lo = 1;
+  var hi = text.length - tail.length - 1;
+  while (lo <= hi) {
+    final head = (lo + hi) ~/ 2;
+    final candidate = '${text.substring(0, head)}$ellipsis$tail';
+    if (widthOf(candidate) <= maxWidth) {
+      best = candidate;
+      lo = head + 1;
+    } else {
+      hi = head - 1;
+    }
+  }
+  return best;
+}
+
+/// 单行头尾省略文本（宽度由 LayoutBuilder 量）
+class _MiddleEllipsisText extends StatelessWidget {
+  const _MiddleEllipsisText(this.text, {super.key, this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final effectiveStyle = style ?? DefaultTextStyle.of(context).style;
+        final content = _middleEllipsis(
+          text,
+          effectiveStyle,
+          constraints.maxWidth,
+          MediaQuery.textScalerOf(context),
+        );
+        return Text(
+          content,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+          style: effectiveStyle,
+        );
+      },
+    );
+  }
+}
+
+/// 类型标签（JDK / JRE）：小胶囊，不抢第一行版本号
+class _JavaTypeChip extends StatelessWidget {
+  const _JavaTypeChip(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        label,
+        style: textTheme.labelSmall?.copyWith(color: colors.itemSecondary),
+      ),
+    );
+  }
+}
+
+/// 游戏 Java 下拉：头部两行（版本号 + 类型 / 路径），移动端只第一行
 ///
-/// 用铜菜单（[ContextMenu.showBelow]）而不是自己拼弹窗：位置策略、点外部关闭、
-/// Esc 关闭都由它负责
+/// 菜单用 [PopupOverlay] 自绘（锚在头部下方、随滚动自动关闭），条目也是两行：
+/// 第一行版本号 + 类型标签，第二行路径（桌面）+ 悬停完整路径
+class _JavaSelectField extends StatefulWidget {
+  const _JavaSelectField({
+    super.key,
+    required this.choices,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final List<_JavaChoice> choices;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  State<_JavaSelectField> createState() => _JavaSelectFieldState();
+}
+
+class _JavaSelectFieldState extends State<_JavaSelectField> {
+  bool _open = false;
+
+  _JavaChoice get _selected => widget.choices.firstWhere(
+    (choice) => choice.path == (widget.value ?? ''),
+    orElse: () => widget.choices.first,
+  );
+
+  void _toggle() {
+    if (_open) {
+      setState(() => _open = false);
+      return;
+    }
+    setState(() => _open = true);
+  }
+
+  void _pick(_JavaChoice choice) {
+    setState(() => _open = false);
+    widget.onChanged(choice.isFollowSystem ? null : choice.path);
+  }
+
+  Widget _buildMenu(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Material(
+      type: MaterialType.transparency,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 320),
+        child: Container(
+          key: const ValueKey('version-setting-java-menu'),
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: colors.cardBackground,
+            borderRadius: AppRadius.panelShape,
+            border: Border.all(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: colors.shadow,
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(AppSpacing.tight),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 2,
+              children: [
+                for (var i = 0; i < widget.choices.length; i++) _buildOption(i),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOption(int index) {
+    final colors = AppColors.of(context);
+    final choice = widget.choices[index];
+    final selected = choice.path == _selected.path;
+    return CuPressable(
+      key: ValueKey('version-setting-java-option-$index'),
+      backgroundColor: selected
+          ? colors.interactive.withAlpha(28)
+          : Colors.transparent,
+      hoverColor: colors.highBackgroundOnCard,
+      borderRadius: BorderRadius.circular(AppRadius.control),
+      onTap: () => _pick(choice),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.related,
+        vertical: AppSpacing.tight,
+      ),
+      child: _JavaOptionItem(
+        choice: choice,
+        showPath: _javaShowPathRow,
+        selected: selected,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.tight,
+      children: [
+        _JavaSelectHead(
+          choice: _selected,
+          expanded: _open,
+          showPath: _javaShowPathRow,
+          onTap: _toggle,
+        ),
+        if (_open)
+          AnimatedSize(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _buildMenu(context),
+          ),
+      ],
+    );
+  }
+}
+
+class _JavaSelectHead extends StatefulWidget {
+  const _JavaSelectHead({
+    required this.choice,
+    required this.expanded,
+    required this.showPath,
+    required this.onTap,
+  });
+
+  final _JavaChoice choice;
+  final bool expanded;
+  final bool showPath;
+  final VoidCallback onTap;
+
+  @override
+  State<_JavaSelectHead> createState() => _JavaSelectHeadState();
+}
+
+class _JavaSelectHeadState extends State<_JavaSelectHead> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final showPath = widget.showPath && widget.choice.fullPath.isNotEmpty;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          key: const ValueKey('version-setting-java-head'),
+          duration: const Duration(milliseconds: 140),
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.group,
+            vertical: showPath ? 6 : 7,
+          ),
+          decoration: BoxDecoration(
+            color: widget.expanded
+                ? colors.lowBackgroundOnCard
+                : _hover
+                ? colors.highBackgroundOnCard
+                : colors.lowBackgroundOnCard,
+            borderRadius: BorderRadius.circular(AppRadius.control),
+            border: Border.all(
+              color: widget.expanded ? colors.interactive : colors.border,
+              width: widget.expanded ? 1.4 : AppBorderWidth.hairline,
+            ),
+          ),
+          child: Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Row(
+                      spacing: AppSpacing.tight,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            widget.choice.title,
+                            key: const ValueKey('version-setting-java-title'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: colors.itemPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (widget.choice.type != null)
+                          _JavaTypeChip(
+                            widget.choice.type!,
+                            key: const ValueKey('version-setting-java-type'),
+                          ),
+                      ],
+                    ),
+                    if (showPath)
+                      HintLayer(
+                        hint: widget.choice.fullPath,
+                        child: _MiddleEllipsisText(
+                          widget.choice.fullPath,
+                          key: const ValueKey('version-setting-java-path'),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.itemHint,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: AppIconSize.inline,
+                color: colors.itemHint,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 下拉菜单条目：两行（版本号 + 类型 / 路径），路径只在桌面显示
+class _JavaOptionItem extends StatelessWidget {
+  const _JavaOptionItem({
+    required this.choice,
+    required this.showPath,
+    this.selected = false,
+  });
+
+  final _JavaChoice choice;
+  final bool showPath;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final showPath = this.showPath && choice.fullPath.isNotEmpty;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 1,
+      children: [
+        Row(
+          spacing: AppSpacing.tight,
+          children: [
+            Flexible(
+              child: Text(
+                choice.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: selected ? colors.interactive : colors.itemPrimary,
+                  fontWeight: selected ? FontWeight.w600 : null,
+                ),
+              ),
+            ),
+            if (choice.type != null) _JavaTypeChip(choice.type!),
+          ],
+        ),
+        if (showPath)
+          HintLayer(
+            hint: choice.fullPath,
+            child: _MiddleEllipsisText(
+              choice.fullPath,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+            ),
+          )
+        else
+          const SizedBox.shrink(),
+      ],
+    );
+  }
+}
+
 class _ModsFolderButton extends StatefulWidget {
   const _ModsFolderButton({
     required this.mindustry,
@@ -3225,6 +3794,8 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     double? controlWidth,
     double controlMinWidth = 110,
     bool stacked = false,
+    String? controlKind,
+    bool? stretchControl,
   }) {
     return VersionSettingRow(
       title: title,
@@ -3234,6 +3805,8 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       controlMinWidth: controlMinWidth,
       stacked: stacked ? true : null,
       narrow: VersionSettingRow.isNarrowLayout(context),
+      controlKind: controlKind,
+      stretchControl: stretchControl,
     );
   }
 

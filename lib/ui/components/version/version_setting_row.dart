@@ -1,11 +1,18 @@
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_switch.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// 版本设置页的统一设置行：标题 + 最多两行说明 + 一个控件
 ///
-/// 布局规则（先看这一行的实际可用宽度，再看说明要几行）：
-/// - 窄布局（[narrow]）：一律上下布局，标题说明在上、控件占满下方
+/// 布局规则（先看这一行的控件类型，再看实际可用宽度与说明行数）：
+/// - 窄布局（[narrow]）**只对「能自然拉伸的控件」强制上下布局**：输入框、分段、
+///   下拉头、滑条这类控件整行宽才自然；按钮 / 开关 / 只读值不适合拉伸，
+///   窄屏仍保持左右布局（标题说明在左、控件在右、垂直居中），控件不整行宽
 /// - 单行布局：可用宽 ≥ [inlineMinWidthFor]；说明在左侧最多 [maxDescriptionLines] 行
 /// - 说明在单行宽度下会超过 [maxDescriptionLines] 行：转上下布局，给说明整行宽度
 /// - 上下布局文本上限：标题 1 行 + 说明 2 行 = [maxStackedTextLines] 行；
@@ -20,6 +27,8 @@ class VersionSettingRow extends StatelessWidget {
     this.controlMinWidth = 110,
     this.stacked,
     this.narrow = false,
+    this.controlKind,
+    this.stretchControl,
   });
 
   /// 说明最多显示的行数（单行 / 上下布局都一样，不靠省略号截断）
@@ -36,6 +45,9 @@ class VersionSettingRow extends StatelessWidget {
 
   /// 单行布局时标题 + 说明至少保留的宽度
   static const double titleMinWidth = 200;
+
+  /// 窄屏下「不可拉伸控件」单行布局的最小行宽（标题 + 间距 + 按钮/开关）
+  static const double narrowInlineMinWidth = 240;
 
   /// 三格分段这类宽控件的默认占宽
   static const double controlWidthWide = 300;
@@ -67,8 +79,15 @@ class VersionSettingRow extends StatelessWidget {
   /// 为空（默认）时按这一行的实际可用宽度与说明行数自动判断
   final bool? stacked;
 
-  /// 窄布局（窗口窄 / 竖屏）：一律上下布局
+  /// 窄布局（窗口窄 / 竖屏）：可拉伸控件强制上下布局，按钮 / 开关保持左右
   final bool narrow;
+
+  /// 控件类别覆盖：自定义组合控件无法从类型推断时由调用方声明
+  /// （`button` / `switch` / `textfield` / `segment` / `select` / `group` / `readonly`）
+  final String? controlKind;
+
+  /// 是否「可自然拉伸」覆盖：与 [controlKind] 配套，决定窄屏是否强制上下
+  final bool? stretchControl;
 
   /// 当前是不是窄布局（与三档骨架同一判定：竖屏或桌面宽度 < 600）
   static bool isNarrowLayout(BuildContext context) =>
@@ -138,19 +157,27 @@ class VersionSettingRow extends StatelessWidget {
               )
             : 0;
 
+        final kind = _controlKindOf(control);
+        final stretchControl = _isStretchControl(kind);
+        // 窄屏只强制「可拉伸控件」上下布局；按钮 / 开关等保持左右布局，
+        // 由说明行数（≤2 行）决定是单行还是转上下
         final useStacked =
-            narrow ||
+            (narrow && stretchControl) ||
             (stacked ?? false) ||
-            width <
-                inlineMinWidthFor(
-                  controlWidth: controlWidth,
-                  controlMinWidth: controlMinWidth,
-                ) ||
+            (!narrow &&
+                width <
+                    inlineMinWidthFor(
+                      controlWidth: controlWidth,
+                      controlMinWidth: controlMinWidth,
+                    )) ||
+            (narrow && !stretchControl && width < narrowInlineMinWidth) ||
             inlineLines > maxDescriptionLines;
 
         debugInfos.add(
           VersionSettingRowDebugInfo(
             title: title,
+            controlKind: kind,
+            stretchControl: stretchControl,
             layout: useStacked ? 'stacked' : 'inline',
             inlineLines: inlineLines,
             stackedLines: stackedLines,
@@ -165,17 +192,34 @@ class VersionSettingRow extends StatelessWidget {
         if (useStacked) {
           return _buildStacked(context, titleStyle, descriptionStyle);
         }
-        return _buildInline(context, titleStyle, descriptionStyle);
+        return _buildInline(context, titleStyle, descriptionStyle, width);
       },
     );
   }
 
   /// 单行：标题说明在左、控件在右并垂直居中；最小高度 [height]
+  ///
+  /// 窄屏下不可拉伸控件（按钮 / 开关 / 只读值）限宽并右对齐，控件按自身尺寸
+  /// 摆放、不拉满整行；可拉伸控件本来就走上下布局，不会走到这里
   Widget _buildInline(
     BuildContext context,
     TextStyle? titleStyle,
     TextStyle? descriptionStyle,
+    double width,
   ) {
+    final kind = _controlKindOf(control);
+    final stretchControl = _isStretchControl(kind);
+    final Widget controlBox;
+    if (controlWidth != null) {
+      controlBox = SizedBox(width: controlWidth, child: control);
+    } else if (narrow && !stretchControl) {
+      controlBox = ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: width * 0.55),
+        child: Align(alignment: Alignment.centerRight, child: control),
+      );
+    } else {
+      controlBox = control;
+    }
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: height),
       child: Padding(
@@ -187,10 +231,7 @@ class VersionSettingRow extends StatelessWidget {
               child: _buildTitleBlock(context, titleStyle, descriptionStyle),
             ),
             const SizedBox(width: gap),
-            if (controlWidth != null)
-              SizedBox(width: controlWidth, child: control)
-            else
-              control,
+            controlBox,
           ],
         ),
       ),
@@ -211,11 +252,29 @@ class VersionSettingRow extends StatelessWidget {
         spacing: stackedGap,
         children: [
           _buildTitleBlock(context, titleStyle, descriptionStyle),
-          SizedBox(width: double.infinity, child: control),
+          if (_isStretchControl(_controlKindOf(control)))
+            SizedBox(width: double.infinity, child: control)
+          else
+            Align(alignment: Alignment.centerLeft, child: control),
         ],
       ),
     );
   }
+
+  /// 控件类别：探针按类别统计窄屏布局，也用来判定「是否可自然拉伸」
+  static String _controlKindOf(Widget control) {
+    if (control is CuTextField) return 'textfield';
+    if (control is CuSegment) return 'segment';
+    if (control is CuSelect) return 'select';
+    if (control is CuSwitch) return 'switch';
+    if (control is CuButton) return 'button';
+    if (control is Wrap) return 'group';
+    return 'readonly';
+  }
+
+  /// 能自然拉伸的控件：输入框 / 分段 / 下拉头（滑条直接挂在卡片里，不在行内）
+  static bool _isStretchControl(String kind) =>
+      kind == 'textfield' || kind == 'segment' || kind == 'select';
 
   Widget _buildTitleBlock(
     BuildContext context,
@@ -250,6 +309,8 @@ class VersionSettingRow extends StatelessWidget {
 class VersionSettingRowDebugInfo {
   const VersionSettingRowDebugInfo({
     required this.title,
+    required this.controlKind,
+    required this.stretchControl,
     required this.layout,
     required this.inlineLines,
     required this.stackedLines,
@@ -259,6 +320,13 @@ class VersionSettingRowDebugInfo {
   });
 
   final String title;
+
+  /// 控件类别：`button` / `switch` / `textfield` / `segment` / `select` /
+  /// `group`（多按钮组）/ `readonly`
+  final String controlKind;
+
+  /// 控件是否能自然拉伸（决定窄屏是否强制上下布局）
+  final bool stretchControl;
 
   /// `inline` / `stacked`
   final String layout;
