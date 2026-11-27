@@ -1060,7 +1060,14 @@ class TestState extends State<Test> {
           desc:
               '虚线 = 盒中心；实线 = 4x 光栅量出的字形 ink 上下沿。'
               '两条实线关于虚线对称才是视觉居中；裸 Material TextField 的默认内衬会把文字顶偏',
-          child: const InputAlignCompare(),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.section,
+            children: [
+              InputKernelHeightGuard(),
+              InputAlignCompare(),
+            ],
+          ),
         ),
       ],
     );

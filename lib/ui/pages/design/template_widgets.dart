@@ -1,4 +1,5 @@
 import 'package:copper_launcher/ui/components/core/cu_stable_text.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:flutter/material.dart';
@@ -1983,7 +1984,11 @@ class TemplateSliderRow extends StatelessWidget {
 ///
 /// 覆盖度审计 P1-11：原先只有「标题 + 单行输入」的 [TemplateInputRow]，
 /// 设置页里的参数框、备注、端口、路径都需要这些形态
-class TemplateTextField extends StatefulWidget {
+///
+/// 2026-11-27：改成**薄委托 `CuTextField`**（与 `OutlinedTextField` 同一做法）——
+/// 设计层与内核共用同一套光学居中 / 描边 / 焦点过渡 / 前后缀槽，
+/// 只把自己的 [TemplateSkin] 传进去，避免设计稿与正式页面长出两套内衬
+class TemplateTextField extends StatelessWidget {
   const TemplateTextField({
     super.key,
     required this.skin,
@@ -1996,6 +2001,8 @@ class TemplateTextField extends StatefulWidget {
     this.maxLength,
     this.suffix,
     this.onSubmitted,
+    this.textStyle,
+    this.height,
   });
 
   final TemplateSkin skin;
@@ -2017,105 +2024,27 @@ class TemplateTextField extends StatefulWidget {
   final Widget? suffix;
   final ValueChanged<String>? onSubmitted;
 
+  /// 覆盖文字样式（设计稿里偶尔要演示别的字号）
+  final TextStyle? textStyle;
+
+  /// 覆盖控件高度；默认与内核同档 38，外层撑高时按外层走
+  final double? height;
+
   @override
-  State<TemplateTextField> createState() => _TemplateTextFieldState();
-}
-
-class _TemplateTextFieldState extends State<TemplateTextField> {
-  bool _revealed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final skin = widget.skin;
-    final hasError = widget.error != null;
-    final borderColor = !widget.enabled
-        ? skin.controlBorderDisabled
-        : hasError
-        ? skin.danger
-        : skin.controlBorder;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: TemplateSpace.xs,
-      children: [
-        TextField(
-          controller: widget.controller,
-          enabled: widget.enabled,
-          maxLines: widget.maxLines,
-          obscureText: widget.obscure && !_revealed,
-          maxLength: widget.maxLength,
-          onSubmitted: widget.onSubmitted,
-          style: TemplateType.item.copyWith(
-            color: widget.enabled ? skin.textPrimary : skin.textDisabled,
-          ),
-          cursorColor: skin.accent,
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: widget.hint,
-            hintStyle: TemplateType.item.copyWith(color: skin.textTertiary),
-            // 字数自己画在下面，关掉 Material 那套计数器
-            counterText: '',
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: TemplateSpace.md,
-              vertical: TemplateSpace.md,
-            ),
-            filled: true,
-            fillColor: skin.sunken,
-            suffixIcon: widget.obscure
-                ? TemplateIconButton(
-                    skin: skin,
-                    icon: _revealed
-                        ? Icons.visibility_off
-                        : Icons.visibility,
-                    iconSize: 18,
-                    size: 32,
-                    onTap: () => setState(() => _revealed = !_revealed),
-                  )
-                : widget.suffix,
-            suffixIconConstraints: const BoxConstraints(
-              minWidth: 0,
-              minHeight: 0,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(TemplateRadius.control),
-              borderSide: BorderSide(color: borderColor),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(TemplateRadius.control),
-              borderSide: BorderSide(
-                color: hasError ? skin.danger : skin.accent,
-                width: 2,
-              ),
-            ),
-            disabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(TemplateRadius.control),
-              borderSide: BorderSide(color: skin.controlBorderDisabled),
-            ),
-          ),
-        ),
-        if (hasError || widget.maxLength != null)
-          Row(
-            children: [
-              Expanded(
-                child: hasError
-                    ? Text(
-                        widget.error!,
-                        style: TemplateType.caption.copyWith(
-                          color: skin.dangerText,
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              if (widget.maxLength != null)
-                Text(
-                  '${widget.controller.text.characters.length} / ${widget.maxLength}',
-                  style: TemplateType.micro.copyWith(color: skin.textTertiary),
-                ),
-            ],
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => CuTextField(
+    controller: controller,
+    hint: hint,
+    enabled: enabled,
+    maxLines: maxLines,
+    obscure: obscure,
+    error: error,
+    maxLength: maxLength,
+    suffix: suffix,
+    onSubmitted: onSubmitted,
+    textStyle: textStyle,
+    height: height,
+    skin: skin,
+  );
 }
 
 /// 输入行：标题 + 输入框（聚焦时描边换强调色）

@@ -45,6 +45,7 @@ class CuTextField extends StatefulWidget {
     this.textStyle,
     this.contextMenuBuilder,
     this.height,
+    this.skin,
   });
 
   /// 标准控件高度，与 `CuButton` 同档
@@ -52,6 +53,12 @@ class CuTextField extends StatefulWidget {
 
   /// 覆盖控件高度；默认 [standardHeight]，外层给了固定高度时按外层撑满
   final double? height;
+
+  /// 设计层可传入自己的皮肤：不传时走当前主题的 Cu 皮肤
+  ///
+  /// 设计层（`TemplateTextField`）与内核共用同一套几何 / 光学居中，
+  /// 只把颜色换成设计稿里的那份皮肤，观感才不会再分成两套
+  final TemplateSkin? skin;
 
   final TextEditingController? controller;
 
@@ -287,7 +294,7 @@ class _CuTextFieldState extends State<CuTextField>
 
   @override
   Widget build(BuildContext context) {
-    final skin = cuSkinOf(context);
+    final skin = widget.skin ?? cuSkinOf(context);
     final label = widget.label;
     final hasFootNote = widget.error != null || widget.maxLength != null;
 

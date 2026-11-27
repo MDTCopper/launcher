@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_api.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
@@ -526,12 +527,10 @@ class _AddFriendDialogState extends State<_AddFriendDialog> {
                   spacing: AppSpacing.related,
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: CuTextField(
                         controller: _controller,
                         autofocus: true,
-                        decoration: const InputDecoration(
-                          hintText: '用户名 / 数字 ID',
-                        ),
+                        hint: '用户名 / 数字 ID',
                         onSubmitted: (_) => unawaited(_search()),
                       ),
                     ),
