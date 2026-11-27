@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -5,6 +6,7 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -758,11 +760,28 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }
 
   Widget _wrapRecentContextMenu({required Widget child}) {
-    return ContextMenuField(
-      positionDelegate: _menuPositionDelegate,
-      style: const ContextMenuStyle(iconSize: AppIconSize.large),
-      menuBuilder: widget.recentVersionMenuBuilder,
-      child: child,
+    return Builder(
+      builder: (context) {
+        // 窄屏长按出底部菜单，桌面宽屏仍用右键 / 长按 ContextMenu
+        if (AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context))) {
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPressStart: (_) => unawaited(
+              CuBottomSheetMenu.showFromContextEntries(
+                context,
+                entries: widget.recentVersionMenuBuilder(context),
+              ),
+            ),
+            child: child,
+          );
+        }
+        return ContextMenuField(
+          positionDelegate: _menuPositionDelegate,
+          style: const ContextMenuStyle(iconSize: AppIconSize.large),
+          menuBuilder: widget.recentVersionMenuBuilder,
+          child: child,
+        );
+      },
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
@@ -5,6 +7,7 @@ import 'package:copper_launcher/ui/components/animation/appear_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/pages/overview/home_board.dart';
@@ -147,56 +150,64 @@ class _LaunchPageState extends State<LaunchPage> {
   }
 
   void _showDockStyleMenu(BuildContext buttonContext) {
-    ContextMenu.showBelow(
-      context: buttonContext,
-      entries: [
-        const ContextMenuHeader('启动区布局'),
-        for (final style in HomeDockStyle.values)
-          ContextMenuAction(
-            icon: style.icon,
-            label: style.label,
-            checked: _dockStyle == style,
-            onSelected: () => _setDockStyle(style),
-          ),
-      ],
-    );
+    _showMenuBelow(buttonContext, [
+      const ContextMenuHeader('启动区布局'),
+      for (final style in HomeDockStyle.values)
+        ContextMenuAction(
+          icon: style.icon,
+          label: style.label,
+          checked: _dockStyle == style,
+          onSelected: () => _setDockStyle(style),
+        ),
+    ]);
   }
 
   void _showBoardMenu(BuildContext buttonContext) {
-    ContextMenu.showBelow(
-      context: buttonContext,
-      entries: [
-        const ContextMenuHeader('主页看板卡片'),
-        for (final card in HomeBoardCardId.values)
-          ContextMenuAction(
-            icon: card.icon,
-            label: card.label,
-            checked: _enabledBoardCards.contains(card),
-            onSelected: () => _toggleBoardCard(card),
-          ),
-      ],
-    );
+    _showMenuBelow(buttonContext, [
+      const ContextMenuHeader('主页看板卡片'),
+      for (final card in HomeBoardCardId.values)
+        ContextMenuAction(
+          icon: card.icon,
+          label: card.label,
+          checked: _enabledBoardCards.contains(card),
+          onSelected: () => _toggleBoardCard(card),
+        ),
+    ]);
   }
 
   void _showBackgroundMenu(BuildContext buttonContext) {
-    ContextMenu.showBelow(
-      context: buttonContext,
-      entries: [
-        const ContextMenuHeader('主页背景'),
-        ContextMenuAction(
-          icon: Icons.grid_4x4_rounded,
-          label: '动态漂移网格',
-          checked: HomeDriftingGrid.enabledNotifier.value,
-          onSelected: _toggleGrid,
+    _showMenuBelow(buttonContext, [
+      const ContextMenuHeader('主页背景'),
+      ContextMenuAction(
+        icon: Icons.grid_4x4_rounded,
+        label: '动态漂移网格',
+        checked: HomeDriftingGrid.enabledNotifier.value,
+        onSelected: _toggleGrid,
+      ),
+      const ContextMenuDivider(),
+      const ContextMenuAction(
+        icon: Icons.image_outlined,
+        label: '自定义图片背景（即将支持）',
+        enabled: false,
+      ),
+    ]);
+  }
+
+  /// 二级菜单：窄屏走底部菜单，桌面宽屏仍走锚点菜单
+  void _showMenuBelow(
+    BuildContext buttonContext,
+    List<ContextMenuEntry> entries,
+  ) {
+    if (AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(buttonContext))) {
+      unawaited(
+        CuBottomSheetMenu.showFromContextEntries(
+          buttonContext,
+          entries: entries,
         ),
-        const ContextMenuDivider(),
-        const ContextMenuAction(
-          icon: Icons.image_outlined,
-          label: '自定义图片背景（即将支持）',
-          enabled: false,
-        ),
-      ],
-    );
+      );
+      return;
+    }
+    ContextMenu.showBelow(context: buttonContext, entries: entries);
   }
 
   @override

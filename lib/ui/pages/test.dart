@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/animation/loop/drill_loading.dart';
 import 'package:copper_launcher/ui/components/button/action_button.dart';
@@ -9,6 +11,7 @@ import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/pages/design/input_align_compare.dart';
@@ -61,6 +64,9 @@ class TestState extends State<Test> {
 
   // ── 第 26 区演示状态（CuInlineConfirm 轻量二次确认）──
   int _inlineConfirmHits = 0;
+
+  // ── 第 27 区演示状态（CuBottomSheetMenu 底部滑出菜单）──
+  String _bottomSheetLast = '（还没选）';
 
   @override
   void dispose() {
@@ -128,6 +134,7 @@ class TestState extends State<Test> {
           _pageRailSection(),
           _inputAlignSection(),
           _inlineConfirmSection(),
+          _bottomSheetSection(),
           const SizedBox(height: 120),
         ],
       ),
@@ -1106,6 +1113,68 @@ class TestState extends State<Test> {
                 label: '普通按钮（直接执行）',
                 kind: CuButtonKind.plain,
                 onTap: () => setState(() => _inlineConfirmHits++),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ════════ 27. 底部滑出菜单（CuBottomSheetMenu） ════════
+
+  /// 窄屏二级菜单的替代形态：从底部滑出，选中即收起
+  Widget _bottomSheetSection() {
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle('27. 底部滑出菜单（CuBottomSheetMenu）'),
+        _card(
+          title: '二级菜单 → 底部菜单',
+          desc:
+              '从底部滑入；点外部 / Esc 收起；选中项自动收起并回调；'
+              '危险项红字；窄屏 / 触摸优先，桌面宽屏的右键菜单仍用 ContextMenu',
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              CuButton(
+                label: '打开底部菜单',
+                icon: Icons.menu_open_rounded,
+                onTap: () => unawaited(
+                  CuBottomSheetMenu.show(
+                    context,
+                    title: '版本操作',
+                    actions: [
+                      CuBottomSheetAction(
+                        label: '启动游戏',
+                        icon: Icons.play_arrow_rounded,
+                        onTap: () => setState(() => _bottomSheetLast = '启动游戏'),
+                      ),
+                      CuBottomSheetAction(
+                        label: '打开数据目录',
+                        icon: Icons.folder_outlined,
+                        dividerAbove: true,
+                        onTap: () =>
+                            setState(() => _bottomSheetLast = '打开数据目录'),
+                      ),
+                      CuBottomSheetAction(
+                        label: '删除这个版本',
+                        icon: Icons.delete_outline,
+                        danger: true,
+                        dividerAbove: true,
+                        onTap: () =>
+                            setState(() => _bottomSheetLast = '删除这个版本'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Text(
+                '上次选择：$_bottomSheetLast',
+                style: TextStyle(color: colors.itemSecondary, fontSize: 12),
               ),
             ],
           ),

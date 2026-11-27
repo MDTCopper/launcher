@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -42,6 +45,24 @@ class CuMenuButton extends StatelessWidget {
 
   void _open(BuildContext context) {
     if (!enabled || items.isEmpty) return;
+    // 窄屏用底部菜单替代锚点菜单，桌面宽屏保持原来的右键 / 锚点菜单
+    if (AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context))) {
+      unawaited(
+        CuBottomSheetMenu.show(
+          context,
+          actions: [
+            for (final item in items)
+              CuBottomSheetAction(
+                label: item.label,
+                icon: item.icon,
+                danger: item.danger,
+                onTap: item.onSelected,
+              ),
+          ],
+        ),
+      );
+      return;
+    }
     ContextMenu.showBelow(
       context: context,
       entries: [
