@@ -1,6 +1,6 @@
-﻿# 由 icon_src/ 的源图重出安卓自适应图标前景层
+# 由 assets/Icons/ 的源图重出安卓自适应图标前景层
 #
-# 规则见 icon_src/README.md：
+# 规则见 assets/Icons/README.md：
 #   1. 传送带铺底 + 物品原图 1:1 盖上；
 #   2. 整张图缩到 108dp 画布的 72dp（系统只显示中间 72dp）并居中；
 #   3. 每个密度各出一张前景 PNG。
@@ -10,7 +10,7 @@
 Add-Type -AssemblyName System.Drawing
 
 $root = Split-Path -Parent $PSScriptRoot
-$src = Join-Path $root 'icon_src'
+$src = Join-Path $root 'assets\Icons'
 $res = Join-Path $root 'android\app\src\main\res'
 
 # 主题 -> (物品源图, 传送带源图, 前景文件名)
