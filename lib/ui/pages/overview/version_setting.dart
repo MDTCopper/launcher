@@ -39,10 +39,8 @@ import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
-import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
-import 'package:copper_launcher/ui/components/version/version_section_header.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
@@ -50,7 +48,6 @@ import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
 import 'package:copper_launcher/ui/dialog/resource_importer.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
-import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -189,9 +186,6 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   /// 旧段退场 120ms：只做淡出 + 轻上移，新段自己按卡错峰入场
   static const Duration _contentExitDuration = Duration(milliseconds: 120);
-
-  /// 宽屏页内侧栏宽（与版本选择页侧栏同宽）
-  static const double _wideRailWidth = 204;
 
   /// 0 启动设置 / 1 模组 / 2 云存档 / 3 快捷与诊断
   int _section = 0;
@@ -372,21 +366,10 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 页面正文：两槽 Row，第 0 槽宽屏放分段侧栏、其它档放零宽占位；第 1 槽
-  /// 永远是同一个主滚动区
-  ///
-  /// 槽位的数量 / 类型都不随档位变化，标准 ↔ 宽屏切换时正文的 Element 不重建，
-  /// 正在聚焦的输入框（JVM / 加载器参数、模组搜索）与滚动位置都能保住；
-  /// 之前非宽屏直接返回 mainPane、宽屏才包 Row，切档会换掉整棵正文
+  /// 页面正文：分项切换已内嵌进内容区（页内导航规范 · 手段 2），
+  /// 三档共用同一个主滚动区，不再有宽屏侧栏槽位 / 顶部通栏分项条
   Widget _buildPageBody(MainLayoutTier tier) {
-    final wide = tier == MainLayoutTier.wide;
-    final body = Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (wide) _buildWideSectionRail() else const SizedBox.shrink(),
-        Expanded(child: _buildMainScrollPane(tier)),
-      ],
-    );
+    final body = _buildMainScrollPane(tier);
     if (_section != 1 || _modSelectedCount == 0) return body;
     // 批量操作浮窗：固定在正文右下角，不随模组列表滚走
     return Stack(
@@ -518,100 +501,6 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 宽屏页内侧栏：照版本选择页的宽屏侧栏 —— 一张卡片包住整列
-  ///
-  /// 结构固定为「卡片 + [VersionSectionHeader] 标题行 + [PageNavigationRail]
-  /// 竖排 [NavigationTile] 条目」，卡片高度铺满整列；本页没有侧栏可用工具，
-  /// 所以不复刻版本页的沉底操作与分割线
-  Widget _buildWideSectionRail() {
-    final colors = AppColors.of(context);
-    final rail = Padding(
-      // 左边距 8、上边距 16：卡片顶部与内容区第一张卡同一条线
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.related,
-        AppSpacing.section,
-        0,
-        AppSpacing.related,
-      ),
-      child: Container(
-        key: const ValueKey('version-setting-rail-card'),
-        // Row 给非 flex 子项松约束：卡片显式定宽，Column 里的 Expanded 才有确定宽度
-        width: _wideRailWidth - AppSpacing.related,
-        decoration: BoxDecoration(
-          color: colors.cardBackground,
-          borderRadius: AppRadius.panelShape,
-          border: Border(
-            left: BorderSide(
-              color: colors.border,
-              width: AppBorderWidth.hairline,
-            ),
-            top: BorderSide(
-              color: colors.border,
-              width: AppBorderWidth.hairline,
-            ),
-            bottom: BorderSide(
-              color: colors.border,
-              width: AppBorderWidth.hairline,
-            ),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: colors.shadow,
-              blurRadius: 12,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            VersionSectionHeader(
-              key: const ValueKey('version-setting-rail-header'),
-              title: '设置分段',
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.related,
-                AppSpacing.related,
-                AppSpacing.related,
-                AppSpacing.tight,
-              ),
-            ),
-            Expanded(
-              child: PageNavigationRail(
-                collapse: false,
-                width: _wideRailWidth - AppSpacing.related,
-                items: _buildRailTiles(),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    return _sectionEnter('rail', 0, rail);
-  }
-
-  /// 侧栏竖排条目：图标 + 分项名；模组分项在右侧补条数提示
-  List<Widget> _buildRailTiles() {
-    final modCount = _modCount;
-    const icons = <IconData>[
-      Icons.tune_rounded,
-      Icons.extension_outlined,
-      Icons.cloud_outlined,
-      Icons.construction_outlined,
-    ];
-    return [
-      for (var i = 0; i < _sectionLabels.length; i++)
-        NavigationTile(
-          key: ValueKey('version-setting-rail-tile-$i'),
-          icon: Icon(icons[i], size: AppIconSize.item),
-          content: _sectionLabels[i],
-          lable: i == 1 && modCount != null ? '$modCount 个模组' : null,
-          selected: i == _section,
-          onTap: () => _selectSection(i),
-        ),
-    ];
-  }
-
   /// 主滚动区：全量渲染（所有内容挂在同一个 Column 里，一次布局完）
   ///
   /// 滚动条直接读实际 maxScrollExtent，不做估计预算；之前按分段 / 行数逐块
@@ -619,18 +508,14 @@ class _VersionSettingState extends State<VersionSettingPage>
   Widget _buildMainScrollPane(MainLayoutTier tier) {
     final isPortrait = tier == MainLayoutTier.narrow;
     final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
-    // 宽屏：侧栏与内容卡的间距由内容区左内衬给（12），与版本选择页一致
-    final leftPadding = tier == MainLayoutTier.wide
-        ? AppSpacing.group
-        : pagePadding;
 
     return CuListView(
-      // 档位切换会重建 / 重挂滚动区，用 PageStorage 找回原滚动位置
+      // 档位切换不重建子树：同一个 key + 同一棵结构，滚动位置与输入框焦点都能保住
       key: const PageStorageKey<String>('version-setting-main-scroll'),
       controller: _scrollController,
       showScrollbar: true,
       padding: EdgeInsets.fromLTRB(
-        leftPadding,
+        pagePadding,
         pagePadding,
         pagePadding,
         AppSpacing.section,
@@ -640,19 +525,11 @@ class _VersionSettingState extends State<VersionSettingPage>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _sectionEnter('identity', 0, _buildIdentityCard(isPortrait)),
-            // 分项选卡的槽位三档固定：宽屏由页内侧栏承载，正文里只留 24 间距；
-            // 其它档在身份卡下方展示横线分栏。槽位数量不变，切档不重建正文
-            if (tier == MainLayoutTier.wide)
-              const SizedBox(height: AppSpacing.block)
-            else
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: AppSpacing.section),
-                  _buildSectionSwitcher(compact: isPortrait),
-                  const SizedBox(height: AppSpacing.block),
-                ],
-              ),
+            const SizedBox(height: AppSpacing.section),
+            // 分项切换是内容区自身的一部分：沿用页面内边距、随内容流排布，
+            // 三档同一位置同一形态（宽 / 标准 / 窄都在这）
+            _buildSectionSwitcher(compact: isPortrait),
+            const SizedBox(height: AppSpacing.block),
             _buildSectionArea(),
             const ShellBottomNavSpacer(),
           ],
@@ -661,13 +538,20 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 分项选卡（标准 / 窄屏）：横线分栏 + 下划线滑块
+  /// 分项切换（页内导航规范 · 手段 2）：内容区内嵌分段
+  ///
+  /// 用 [CuSegment]：2~4 项同对象轻量分段，选中块 300ms 过渡；宽度贴合内容卡，
+  /// 不拉贯穿窗口的通栏分割线。窄屏用短标签（模组分项会带条数）
   Widget _buildSectionSwitcher({bool compact = false}) {
-    final switcher = _UnderlineSectionTabs(
+    final switcher = SizedBox(
+      // 探针量「分项条 rect」用：SizedBox 有实际 RenderBox，rect 即内容卡左右缘
       key: const ValueKey('version-setting-section-switcher'),
-      labels: _sectionTabLabels(compact: compact),
-      value: _section,
-      onChanged: _selectSection,
+      child: CuSegment(
+        key: const ValueKey('version-setting-section-segment'),
+        options: _sectionTabLabels(compact: compact),
+        value: _section,
+        onChanged: _selectSection,
+      ),
     );
     return _sectionEnter('switch', 1, switcher);
   }
@@ -937,122 +821,6 @@ class _VersionSettingState extends State<VersionSettingPage>
     return KeyedSubtree(
       key: ValueKey('version-setting-section-$_section'),
       child: content,
-    );
-  }
-}
-
-/// 分项选卡：横线分栏 + 下划线滑块
-///
-/// 三档同一套视觉：整行等宽分项标题，底部一条 1px 分栏线，选中项下方一段
-/// [indicatorHeight] 的下划线，换项时指示器从旧位置滑到新位置（[indicatorDuration]）
-class _UnderlineSectionTabs extends StatelessWidget {
-  const _UnderlineSectionTabs({
-    super.key,
-    required this.labels,
-    required this.value,
-    required this.onChanged,
-  });
-
-  /// 指示器滑动时长
-  static const Duration indicatorDuration = Duration(milliseconds: 220);
-
-  /// 下划线高度
-  static const double indicatorHeight = 2;
-
-  final List<String> labels;
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final baseStyle = textTheme.bodyMedium?.copyWith(color: colors.itemHint);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final count = labels.length;
-        final tabWidth = constraints.maxWidth / count;
-        final indicatorWidth = tabWidth * 0.5;
-        final indicatorLeft =
-            tabWidth * value + (tabWidth - indicatorWidth) / 2;
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              height: 38,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < count; i++)
-                          Expanded(
-                            child: Semantics(
-                              button: true,
-                              selected: i == value,
-                              child: GestureDetector(
-                                key: ValueKey('version-setting-section-tab-$i'),
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => onChanged(i),
-                                child: MouseRegion(
-                                  cursor: SystemMouseCursors.click,
-                                  child: Center(
-                                    child: AnimatedDefaultTextStyle(
-                                      duration: indicatorDuration,
-                                      curve: Curves.easeOutCubic,
-                                      style: (baseStyle ?? const TextStyle())
-                                          .copyWith(
-                                            color: i == value
-                                                ? colors.itemPrimary
-                                                : colors.itemHint,
-                                            fontWeight: i == value
-                                                ? FontWeight.w600
-                                                : FontWeight.w400,
-                                          ),
-                                      child: Text(
-                                        labels[i],
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  AnimatedPositioned(
-                    duration: indicatorDuration,
-                    curve: Curves.easeOutCubic,
-                    left: indicatorLeft,
-                    width: indicatorWidth,
-                    bottom: 0,
-                    height: indicatorHeight,
-                    child: Container(
-                      key: const ValueKey('version-setting-section-indicator'),
-                      decoration: BoxDecoration(
-                        color: colors.interactive,
-                        borderRadius: BorderRadius.circular(
-                          indicatorHeight / 2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // 横线分栏的底线：只 1px，选中态由滑块表达
-            SizedBox(
-              height: AppBorderWidth.hairline,
-              child: ColoredBox(color: colors.border),
-            ),
-          ],
-        );
-      },
     );
   }
 }
