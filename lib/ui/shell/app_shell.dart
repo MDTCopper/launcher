@@ -30,7 +30,6 @@ import '../theme/app_colors.dart';
 import '../theme/design_system.dart';
 import '../components/overlay_layer/drag_file_field.dart';
 import 'drawer/info_drawer.dart';
-import '../page_framwork/sub_navigation_state.dart';
 import '../dialog/resource_importer.dart';
 import '../vars.dart';
 import 'navigation_rail.dart';
@@ -326,7 +325,6 @@ class AppShellState extends State<AppShell> {
       animation: Listenable.merge([
         AccountManager.instance.snapshot,
         MdtbbsNotificationService.instance.items,
-        subNavigationCollapseNotifier,
       ]),
       builder: (context, _) {
         final account = AccountManager.instance.snapshot.value;

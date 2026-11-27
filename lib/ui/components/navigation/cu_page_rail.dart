@@ -47,6 +47,7 @@ class CuPageRail extends StatefulWidget {
     this.minExpandedWidth = 120,
     this.maxExpandedWidth = 240,
     this.animationDuration = const Duration(milliseconds: 200),
+    this.card = true,
   });
 
   final List<CuPageRailItem> items;
@@ -69,12 +70,22 @@ class CuPageRail extends StatefulWidget {
   /// 展开 / 折叠动画时长；拖动期间不使用动画（实时跟随指针）
   final Duration animationDuration;
 
+  /// 卡装外观（默认开，用户口径「我还是喜欢有一层卡片套着」）：
+  /// 整列包一张卡 —— [AppRadius.panelShape] 圆角 + 1px [AppColors.border] 描边 +
+  /// [AppColors.cardBackground] 卡面 + [AppColors.shadow] 轻投影，
+  /// 与版本选择页宽屏侧栏卡同一套语言；卡宽跟着栏宽变（折叠 56 / 展开 148）。
+  /// 关掉就是贴边的透明列（旧行为，仅调试/特殊布局用）
+  final bool card;
+
   /// 拖动边缘的命中宽度
   static const double resizeHandleWidth = 6;
 
   static const ValueKey<String> resizeHandleKey = ValueKey(
     'cuPageRailResizeHandle',
   );
+
+  /// 卡片外框（探针定位 / 样式断言用；`card: false` 时也在树上）
+  static const ValueKey<String> cardKey = ValueKey('cuPageRailCard');
 
   /// 探针用：清空组件内会话缓存，保证用例之间互不影响
   @visibleForTesting
@@ -223,10 +234,37 @@ class _CuPageRailState extends State<CuPageRail> {
 
     return FocusTraversalGroup(
       child: AnimatedContainer(
+        key: CuPageRail.cardKey,
         duration: duration,
         curve: Curves.easeOutCubic,
         width: width,
+        // 让 Column 有确定高度（Stack 里只有 Positioned.fill 时会塌成 0）
         alignment: Alignment.topCenter,
+        clipBehavior: widget.card ? Clip.antiAlias : Clip.none,
+        decoration: widget.card
+            ? BoxDecoration(
+                color: colors.cardBackground,
+                borderRadius: AppRadius.panelShape,
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.shadow,
+                    blurRadius: 12,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              )
+            : null,
+        // 描边画在内容之上（foreground）：折叠 56px 时不吃内容宽，
+        // 里层的 40px 图标行才放得下，卡边又不和内容抢 1px
+        foregroundDecoration: widget.card
+            ? BoxDecoration(
+                borderRadius: AppRadius.panelShape,
+                border: Border.all(
+                  color: colors.border,
+                  width: AppBorderWidth.hairline,
+                ),
+              )
+            : null,
         child: Stack(
           children: [
             Positioned.fill(
