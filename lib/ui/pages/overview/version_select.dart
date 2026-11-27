@@ -17,7 +17,6 @@ import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
-import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_tab_bar.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
@@ -25,7 +24,6 @@ import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_action_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
@@ -35,7 +33,6 @@ import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -1053,14 +1050,13 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 规范「页内导航 · 手段 3：标题即切换器」：版本选择页换目录是低频、
+    // 目录由用户动态创建、图标区分度低的场景，不设页内贯穿顶栏（避免与
+    // ShellTopBar 双顶栏），目录切换收进目录身份卡标题的下拉；宽屏按需
+    // 保留左侧目录栏
     return MainPageLayout(
       usePageSwitcher: false,
       railSide: MainRailSide.left,
-      narrowTopBar: _buildDirectoryTopBar(compact: true, entranceId: 'topbar'),
-      standardTopBar: _buildDirectoryTopBar(
-        compact: false,
-        entranceId: 'topbar',
-      ),
       // 宽屏侧栏由页面自己铺在正文里：MainPageLayout 的侧栏槽位会在侧栏右侧补一条
       // 1px 全高分割线，用户口径是「侧栏右侧不要分割线」，所以不走槽位
       pageBuilder: (context, tier) => _buildPageBody(tier),
@@ -1185,8 +1181,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
               trailing: [
                 _buildRefreshButton(size: _railHeaderActionSize),
               ],
+              // 追加验收 A：标题左缘对齐目录条目的图标列（条目 icon 左缘），
+              // 不再贴卡片内衬；右侧内衬保持不变，刷新按钮仍右对齐
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.related,
+                AppSpacing.section,
                 AppSpacing.related,
                 AppSpacing.related,
                 AppSpacing.tight,
@@ -1260,97 +1258,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     ];
   }
 
-  /// 顶部目录切换条：窄屏与标准屏共用，目录名直接铺成一排，一次点击即可切换
-  ///
-  /// 标准 / 窄屏没有页内侧栏，身份卡上的「刷新 / ⋯ 更多」移到这里、固定在胶囊行右侧
-  Widget _buildDirectoryTopBar({
-    required bool compact,
-    required String entranceId,
-  }) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final fold = _versionFolds[_index];
-    final horizontalPadding = compact ? AppSpacing.group : AppSpacing.section;
-
-    final row = Row(
-      spacing: AppSpacing.related,
-      children: [
-        if (!compact) ...[
-          Icon(
-            Icons.folder_copy_outlined,
-            size: AppIconSize.inline,
-            color: colors.itemHint,
-          ),
-          Text(
-            '目录',
-            style: textTheme.labelMedium?.copyWith(color: colors.itemHint),
-          ),
-        ],
-        Expanded(
-          child: CuSingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            // 顶栏矮，滚动条会压在胶囊上；放不下时由两端渐隐提示可横向滚动
-            showScrollbar: false,
-            child: Row(
-              spacing: AppSpacing.tight,
-              children: [
-                for (var i = 0; i < _versionFolds.length; i++)
-                  _AnimatedDirectoryChip(
-                    label: _versionFolds[i].tag,
-                    selected: i == _index,
-                    onTap: () => _switchFold(i),
-                  ),
-                CuChip(
-                  label: isDesktop ? '新目录' : '新分类',
-                  icon: Icons.add_rounded,
-                  onTap: isDesktop ? _addNewFold : _addNewCategory,
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (compact)
-          // 窄屏只留一个「更多」：刷新并进菜单，给胶囊行腾出宽度
-          _buildFoldMenu(fold, includeRefresh: true)
-        else
-          // 标准档两个按钮整体缩小、间距收紧，减少横向占用
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.tight,
-            children: [
-              _buildRefreshButton(),
-              _buildFoldMenu(fold),
-            ],
-          ),
-      ],
-    );
-
-    final bar = Container(
-      padding: EdgeInsets.fromLTRB(
-        horizontalPadding,
-        AppSpacing.tight,
-        horizontalPadding,
-        AppSpacing.tight,
-      ),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: colors.border,
-            width: AppBorderWidth.hairline,
-          ),
-        ),
-      ),
-      // 第五批：窄屏去掉上一轮加的「分类列表」标题行，胶囊行直接贴顶；
-      // 标准档保持原位「目录」前缀，不受影响
-      child: row,
-    );
-    return _sectionEnter(entranceId, 0, bar);
-  }
-
-  /// 主滚动区：滚动条由 [CuListView] 内建绘制。
-  ///
-  /// 传入 [estimatedMaxScrollExtent]（估计式）：thumb 长度按页面已知的固定高度
-  /// 预算算，不等惰性列表精确量完，列表刚打开时缩略长度不会先长后短地跳
   Widget _buildMainScrollPane(MainLayoutTier tier) {
     final isPortrait = tier == MainLayoutTier.narrow;
     final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
@@ -1430,8 +1337,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       availableWidth: contentWidth,
     );
 
-    // 目录身份卡：窄屏身份列 3 行、横屏 2 行 + 右侧计数列
-    final cardHeight = isPortrait ? 124.0 : 96.0;
+    // 目录身份卡：竖向「身份行 + 右下操作行」；窄屏身份列 3 行更高
+    final cardHeight = isPortrait ? 132.0 : 113.0;
     // 分类页签 + 搜索 / 排序 / 视图：窄屏两行、横屏一行
     final toolbarHeight = isPortrait ? 150.0 : 98.0;
 
@@ -1468,15 +1375,15 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 当前目录介绍卡：沿用上一版磨砂身份卡样式，切目录时带轻滑动过渡。
+  /// 当前目录介绍卡：磨砂身份卡 + 「标题即切换器」+ 右下操作区。
   ///
-  /// 第四批：重命名 / 删除是对「这个目录」的操作，从侧栏操作区移进卡面右侧
-  /// （删除仅非默认目录出现，危险色 + 二次确认）；刷新与更多仍在导航区
+  /// 规范「页内导航 · 手段 3」：目录切换收进卡标题下拉；低频目录操作
+  /// （刷新 / 重命名 / 删除）收进卡右下操作区，不再占用页内顶栏。
+  /// 切目录时长 / 曲线保持原来的 300ms 淡入上移 + 内容整段过渡
   Widget _buildDirectoryCard(MainLayoutTier tier) {
     final fold = _versionFolds[_index];
     final isPortrait = tier == MainLayoutTier.narrow;
     final liked = fold.versions.where((version) => version.like).length;
-    final isDefaultFold = _index == 0;
 
     final card = CuFrostedPanel(
       key: const ValueKey('version-select-directory-card'),
@@ -1505,43 +1412,30 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           alignment: Alignment.centerLeft,
           children: [...previousChildren, ?currentChild],
         ),
-        child: Row(
+        child: Column(
           key: ValueKey('fold-card-$_index-${fold.tag}'),
-          spacing: AppSpacing.group,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
           children: [
-            _buildFoldIcon(),
-            Expanded(child: _buildFoldIdentity(fold, isPortrait, liked)),
-            if (!isPortrait) _buildFoldCounts(fold, liked),
-            _buildFoldActions(isDefaultFold),
+            Row(
+              spacing: AppSpacing.group,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildFoldIcon(),
+                Expanded(child: _buildFoldIdentity(fold, isPortrait, liked)),
+                if (!isPortrait) _buildFoldCounts(fold, liked),
+              ],
+            ),
+            // 右下操作区：刷新 + 更多（重命名 / 删除目录）
+            Align(
+              alignment: Alignment.centerRight,
+              child: _buildCardActions(),
+            ),
           ],
         ),
       ),
     );
     return _sectionEnter('header', 1, card);
-  }
-
-  /// 目录身份卡上的操作位：重命名 / 删除（默认目录不显示删除）
-  Widget _buildFoldActions(bool isDefaultFold) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.inline,
-      children: [
-        _buildCardAction(
-          key: const ValueKey('version-select-card-rename'),
-          icon: Icons.drive_file_rename_outline,
-          hint: '重命名目录',
-          onTap: () => _renameFold(_index),
-        ),
-        if (!isDefaultFold)
-          _buildCardAction(
-            key: const ValueKey('version-select-card-delete'),
-            icon: Icons.delete_outline,
-            hint: '删除目录',
-            danger: true,
-            onTap: () => _deleteFold(_index),
-          ),
-      ],
-    );
   }
 
   /// 卡面小操作按钮：与顶栏按钮同档热区（[_navActionSize]），危险色可选
@@ -1605,17 +1499,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         Row(
           spacing: AppSpacing.related,
           children: [
-            Flexible(
-              child: Text(
-                fold.tag,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleLarge?.copyWith(
-                  color: colors.itemPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
+            Flexible(child: _buildFoldSwitcher(fold)),
             CuBadge(
               label: isDefault ? '默认' : '自定义',
               tone: isDefault ? CuBadgeTone.accent : CuBadgeTone.neutral,
@@ -1689,20 +1573,115 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// `⋯` 目录操作菜单；窄屏把刷新也并进来（[includeRefresh]），
-  /// 尺寸与刷新按钮同档（[_navActionSize]）
-  Widget _buildFoldMenu(VersionFold fold, {bool includeRefresh = false}) {
+  /// 身份卡标题：标题即切换器（规范手段 3）。点标题在正下方弹 [ContextMenu]，
+  /// 列表项 = 各目录（图标 + 名称 + 版本数），底部保留添加 / 导入 / 扫描入口
+  Widget _buildFoldSwitcher(VersionFold fold) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Builder(
+      builder: (anchorContext) {
+        return HintLayer(
+          hint: '切换目录',
+          child: CuPressable(
+            key: const ValueKey('version-select-fold-switcher'),
+            onTap: () => ContextMenu.showBelow(
+              context: anchorContext,
+              entries: _buildFoldSwitcherEntries(),
+              relocateOnReopen: true,
+            ),
+            borderRadius: AppRadius.controlShape,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.tight,
+              vertical: AppSpacing.inline,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.tight,
+              children: [
+                Flexible(
+                  child: Text(
+                    fold.tag,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleLarge?.copyWith(
+                      color: colors.itemPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: AppIconSize.item,
+                  color: colors.itemSecondary,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// 标题下拉的条目：各目录（图标 + 名称 + 版本数）+ 底部创建 / 导入 / 扫描
+  List<ContextMenuEntry> _buildFoldSwitcherEntries() {
+    final colors = AppColors.of(context);
+    return [
+      for (var i = 0; i < _versionFolds.length; i++)
+        ContextMenuAction(
+          leading: Icon(
+            i == _index ? Icons.folder_rounded : Icons.folder_outlined,
+            size: AppIconSize.item,
+            color: i == _index ? colors.interactive : colors.itemSecondary,
+          ),
+          label: '${_versionFolds[i].tag} · ${_versionFolds[i].versions.length} 个版本',
+          checked: i == _index,
+          onSelected: () => _switchFold(i),
+        ),
+      if (isDesktop) const ContextMenuDivider(),
+      ContextMenuAction(
+        icon: Icons.create_new_folder_outlined,
+        label: isDesktop ? '添加新目录' : '新建分类',
+        onSelected: isDesktop ? _addNewFold : _addNewCategory,
+      ),
+      if (isDesktop) ...[
+        ContextMenuAction(
+          icon: Icons.file_upload_outlined,
+          label: '导入本地游戏',
+          onSelected: _importLocalGame,
+        ),
+        ContextMenuAction(
+          icon: Icons.sports_esports,
+          label: '扫描 Steam 版',
+          onSelected: _scanSteamVersions,
+        ),
+      ],
+    ];
+  }
+
+  /// 身份卡右下操作区：刷新 + 更多（目录级操作）
+  Widget _buildCardActions() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.inline,
+      children: [
+        _buildCardAction(
+          key: const ValueKey('version-select-card-refresh'),
+          icon: Icons.refresh_rounded,
+          hint: '刷新目录',
+          onTap: () => _updateView(forceRefresh: true),
+        ),
+        _buildCardMoreMenu(),
+      ],
+    );
+  }
+
+  /// 身份卡「更多」：重命名 / 删除目录（删除仅非默认目录出现，危险色）
+  Widget _buildCardMoreMenu() {
     return CuMenuButton(
-      key: const ValueKey('version-select-fold-menu'),
+      key: const ValueKey('version-select-card-more'),
       size: _navActionSize,
       hint: '目录操作',
       items: [
-        if (includeRefresh)
-          CuMenuItem(
-            icon: Icons.refresh_rounded,
-            label: '刷新目录',
-            onSelected: () => _updateView(forceRefresh: true),
-          ),
         CuMenuItem(
           icon: Icons.drive_file_rename_outline,
           label: '重命名目录',
@@ -1715,23 +1694,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
             danger: true,
             onSelected: () => _deleteFold(_index),
           ),
-        CuMenuItem(
-          icon: Icons.create_new_folder_outlined,
-          label: isDesktop ? '添加新目录' : '新建分类',
-          onSelected: isDesktop ? _addNewFold : _addNewCategory,
-        ),
-        if (isDesktop) ...[
-          CuMenuItem(
-            icon: Icons.file_upload_outlined,
-            label: '导入本地游戏',
-            onSelected: _importLocalGame,
-          ),
-          CuMenuItem(
-            icon: Icons.sports_esports,
-            label: '扫描 Steam 版',
-            onSelected: _scanSteamVersions,
-          ),
-        ],
       ],
     );
   }
@@ -2573,98 +2535,3 @@ class _VersionCardSkeletonGridState extends State<_VersionCardSkeletonGrid>
   }
 }
 
-/// 顶栏目录胶囊：在 [CuChip] 的「未选中 / 选中」两态之间做补间///
-/// 胶囊住在横向滚动容器里，所以补间**只动颜色与图标交叉淡入淡出**，
-/// 不碰尺寸 / 内衬 / 字宽（两态几何本来就一样），切换时滚动范围不会抖；
-/// 时长与曲线对齐分项高亮的 300ms / easeInOutCubic
-class _AnimatedDirectoryChip extends StatelessWidget {
-  const _AnimatedDirectoryChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  /// 与 `CuSegment` 的选中高亮同一套时长 / 曲线
-  static const Duration _duration = Duration(milliseconds: 300);
-  static const Curve _curve = Curves.easeInOutCubic;
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final skin = cuSkinOf(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: selected ? 1 : 0),
-      duration: _duration,
-      curve: _curve,
-      builder: (context, t, _) {
-        // 中间帧前景色 = 两端选中色的插值；图标在两种形态之间交叉淡入淡出
-        final foreground = Color.lerp(
-          skin.textSecondary,
-          skin.onAccentTint,
-          t,
-        )!;
-        return CuPressable(
-          key: ValueKey('directory-chip-$label'),
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(TemplateRadius.pill),
-          backgroundColor: Color.lerp(Colors.transparent, skin.accentTint, t),
-          padding: const EdgeInsets.symmetric(
-            horizontal: TemplateSpace.sm,
-            vertical: TemplateSpace.xs,
-          ),
-          child: Container(
-            // 几何照抄 [TemplateChip]：外 8/4 内衬 + 内 8/3 内衬 + 1px 描边
-            padding: const EdgeInsets.symmetric(
-              horizontal: TemplateSpace.sm,
-              vertical: 3,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(TemplateRadius.pill),
-              border: Border.all(
-                color: Color.lerp(skin.border, Colors.transparent, t)!,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: TemplateSpace.xs,
-              children: [
-                SizedBox(
-                  width: 13,
-                  height: 13,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Opacity(
-                        opacity: 1 - t,
-                        child: Icon(
-                          Icons.folder_outlined,
-                          size: 13,
-                          color: foreground,
-                        ),
-                      ),
-                      Opacity(
-                        opacity: t,
-                        child: Icon(
-                          Icons.folder_rounded,
-                          size: 13,
-                          color: foreground,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  label,
-                  style: TemplateType.caption.copyWith(color: foreground),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
