@@ -2,12 +2,16 @@ import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.
 import 'package:copper_launcher/ui/components/animation/loop/drill_loading.dart';
 import 'package:copper_launcher/ui/components/button/action_button.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_search_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
+import 'package:copper_launcher/ui/pages/design/input_align_compare.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -54,6 +58,9 @@ class TestState extends State<Test> {
 
   // ── 第 24 区演示状态（CuPageRail 页内侧边栏）──
   int _railIndex = 0;
+
+  // ── 第 26 区演示状态（CuInlineConfirm 轻量二次确认）──
+  int _inlineConfirmHits = 0;
 
   @override
   void dispose() {
@@ -119,6 +126,8 @@ class TestState extends State<Test> {
           _p2pSection(),
           _inputDropdownSection(),
           _pageRailSection(),
+          _inputAlignSection(),
+          _inlineConfirmSection(),
           const SizedBox(height: 120),
         ],
       ),
@@ -1031,6 +1040,67 @@ class TestState extends State<Test> {
             '宽屏：展开；标准：56 折叠 + 拖动右缘；窄屏：隐藏（零尺寸）\n'
             '键盘：Tab 遍历条目，Enter / Space 激活；选中态沿用 NavigationTile 语言',
             style: TextStyle(color: colors.itemSecondary, fontSize: 12),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ════════ 25. 输入框对齐对照（CuTextField / TemplateTextField / 裸 TextField） ════════
+
+  /// 同一段汉字在 38 / 44 / 48 高度下三种输入实现并排：
+  /// 虚线 = 控件盒中心线，实线 = 量出来的字形 ink 上下沿，右侧是上 / 下留白数值
+  Widget _inputAlignSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle('25. 输入框对齐对照（38 / 44 / 48 × 内核 / 设计层 / 裸 TextField）'),
+        _card(
+          title: '同一段文字的「上留白 / 下留白」并排对照',
+          desc:
+              '虚线 = 盒中心；实线 = 4x 光栅量出的字形 ink 上下沿。'
+              '两条实线关于虚线对称才是视觉居中；裸 Material TextField 的默认内衬会把文字顶偏',
+          child: const InputAlignCompare(),
+        ),
+      ],
+    );
+  }
+
+  // ════════ 26. 轻量二次确认（CuInlineConfirm 悬停气泡） ════════
+
+  /// 危险图标按钮悬停出气泡：一句后果说明 + 确认按钮，点确认才执行
+  Widget _inlineConfirmSection() {
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle('26. 轻量二次确认（CuInlineConfirm 悬停气泡）'),
+        _card(
+          title: '悬停 → 气泡 → 确认',
+          desc:
+              '桌面悬停触发按钮 320ms 出气泡；触摸单击触发按钮出气泡；'
+              '点气泡确认才执行，移开鼠标 / 点空白收起；普通按钮不弹气泡',
+          child: Wrap(
+            spacing: 24,
+            runSpacing: 16,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              CuInlineConfirm(
+                hint: '删除后无法恢复',
+                confirmLabel: '确认删除',
+                onConfirm: () => setState(() => _inlineConfirmHits++),
+                child: CuIconButton(icon: Icons.delete_outline, onTap: () {}),
+              ),
+              Text(
+                '确认执行次数：$_inlineConfirmHits',
+                style: TextStyle(color: colors.itemSecondary, fontSize: 12),
+              ),
+              CuButton(
+                label: '普通按钮（直接执行）',
+                kind: CuButtonKind.plain,
+                onTap: () => setState(() => _inlineConfirmHits++),
+              ),
+            ],
           ),
         ),
       ],

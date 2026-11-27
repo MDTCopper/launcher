@@ -6,7 +6,7 @@ import 'package:copper_launcher/data/mindustry/settings/keybind_settings.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
@@ -145,23 +145,6 @@ class _KeybindPanelState extends State<KeybindPanel> {
     await _writeAxis(spec, maxSide: maxSide, ordinal: code.ordinal);
   }
 
-  void _confirmResetAll() {
-    CuDialog.show(
-      context,
-      kind: CuDialogKind.warning,
-      title: '恢复默认键位',
-      message: '把 ${widget.specs.length} 个键位都恢复成游戏默认值？',
-      actions: [
-        const CuDialogAction(label: '取消'),
-        CuDialogAction(
-          label: '恢复默认',
-          style: CuDialogActionStyle.danger,
-          onTap: _resetAll,
-        ),
-      ],
-    );
-  }
-
   // ── 显示值 ──
 
   String _labelOf(int ordinal) =>
@@ -295,18 +278,32 @@ class _KeybindPanelState extends State<KeybindPanel> {
             ],
           ),
         ),
-        ReboundButton(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          backgroundColor: colors.lowBackgroundOnCard,
-          child: Text(
-            '全部恢复默认',
-            style: TextStyle(
-              color: _hasCustom ? colors.itemPrimary : colors.itemHint,
-            ),
-          ),
-          onTap: _hasCustom ? _confirmResetAll : null,
-        ),
+        _buildResetAllButton(colors),
       ],
+    );
+  }
+
+  /// 「全部恢复默认」：有自定义键位时悬停 / 点击出气泡二次确认，没有改动时禁用
+  ///
+  /// 按钮自己的点击只交给 [CuInlineConfirm] 开气泡，不直接恢复
+  Widget _buildResetAllButton(AppColors colors) {
+    final button = ReboundButton(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      backgroundColor: colors.lowBackgroundOnCard,
+      child: Text(
+        '全部恢复默认',
+        style: TextStyle(
+          color: _hasCustom ? colors.itemPrimary : colors.itemHint,
+        ),
+      ),
+      onTap: _hasCustom ? () {} : null,
+    );
+    if (!_hasCustom) return button;
+    return CuInlineConfirm(
+      hint: '把 ${widget.specs.length} 个键位都恢复成游戏默认值，改动会写进 settings.bin',
+      confirmLabel: '确认恢复默认',
+      onConfirm: _resetAll,
+      child: button,
     );
   }
 

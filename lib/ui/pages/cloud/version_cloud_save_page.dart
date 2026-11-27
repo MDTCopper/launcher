@@ -35,6 +35,7 @@ import 'package:copper_launcher/ui/components/tips/warning_bar.dart';
 import 'package:copper_launcher/ui/dialog/cloud_backup_prompt.dart';
 import 'package:copper_launcher/ui/dialog/cloud_restore_gap_prompt.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
 import 'package:copper_launcher/ui/dialog/missing_mods_dialog.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
@@ -871,43 +872,26 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
     }
   }
 
-  void _deleteSnapshot(CloudSaveSnapshot snapshot) {
-    unawaited(
-      CuDialog.show(
-        context,
-        kind: CuDialogKind.warning,
-        title: '删除云端第 ${snapshot.revision ?? '?'} 版？',
-        message: '只删云端这一份历史快照，本机存档不动；删了不可恢复',
-        actions: [
-          const CuDialogAction(label: '取消'),
-          CuDialogAction(
-            label: '删除',
-            style: CuDialogActionStyle.danger,
-            onTap: () async {
-        try {
-          final token = await _accounts.ensureAccessToken();
-          if (token == null) return;
-          await MdtbbsCloudSaveApi.deleteSnapshot(
-            accessToken: token,
-            slotId: _slot!.id,
-            snapshotId: snapshot.id,
-          );
-          if (!mounted) return;
-          addNotice(icon: Icons.delete_outline, title: '已删除云端快照');
-          await _reload();
-        } catch (error) {
-          if (!mounted) return;
-          addNotice(
-            icon: Icons.error_outline,
-            title: '删除失败',
-              content: describeMdtbbsError(error),
-            );
-          }
-        },
-        ),
-      ],
-      ),
-    );
+  Future<void> _deleteSnapshot(CloudSaveSnapshot snapshot) async {
+    try {
+      final token = await _accounts.ensureAccessToken();
+      if (token == null) return;
+      await MdtbbsCloudSaveApi.deleteSnapshot(
+        accessToken: token,
+        slotId: _slot!.id,
+        snapshotId: snapshot.id,
+      );
+      if (!mounted) return;
+      addNotice(icon: Icons.delete_outline, title: '已删除云端快照');
+      await _reload();
+    } catch (error) {
+      if (!mounted) return;
+      addNotice(
+        icon: Icons.error_outline,
+        title: '删除失败',
+        content: describeMdtbbsError(error),
+      );
+    }
   }
 
   /// 固定 / 取消固定一份快照：固定过的不会被「腾空间」删掉
@@ -984,39 +968,20 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
     );
   }
 
-  void _unbind() {
+  Future<void> _unbind() async {
     final version = _selectedVersion;
     if (version == null) return;
-    unawaited(
-      CuDialog.show(
-        context,
-        kind: CuDialogKind.warning,
-        title: '解绑这个数据目录的云存档？',
-        message:
-            '只删本机绑定；云端槽位 / 快照与本机存档都不动。\n'
-            '解绑后要重新选槽位或上传才能继续同步。',
-        actions: [
-          const CuDialogAction(label: '取消'),
-          CuDialogAction(
-            label: '解绑',
-            style: CuDialogActionStyle.danger,
-            onTap: () async {
-              try {
-                await CloudSaveService.unbind(version);
-                addNotice(icon: Icons.link_off, title: '已解绑云存档');
-                unawaited(_reload());
-              } catch (error) {
-                addNotice(
-                  icon: Icons.error_outline,
-                  title: '解绑失败',
-                  content: describeMdtbbsError(error),
-                );
-              }
-            },
-          ),
-        ],
-      ),
-    );
+    try {
+      await CloudSaveService.unbind(version);
+      addNotice(icon: Icons.link_off, title: '已解绑云存档');
+      unawaited(_reload());
+    } catch (error) {
+      addNotice(
+        icon: Icons.error_outline,
+        title: '解绑失败',
+        content: describeMdtbbsError(error),
+      );
+    }
   }
 
   // ── 界面 ──
@@ -1384,12 +1349,26 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
               ),
               // 外置数据目录（Steam）也是独立 profile，同样要能解绑；
               // 默认存档不提供解绑（它是共用那份，解绑没有意义）
+              // 解绑只动本机绑定，是可撤销的轻量操作，用气泡二次确认替代对话框
               if ((slot != null || staleBound) && !isDefaultProfile)
-                IconTextButton(
-                  icon: Icons.link_off,
-                  content: '解绑',
-                  onTap: _busy == null ? _unbind : null,
-                ),
+                if (_busy == null)
+                  CuInlineConfirm(
+                    hint: '只删本机绑定，云端槽位 / 快照与本机存档都不动；之后可重新绑定',
+                    confirmLabel: '确认解绑',
+                    onConfirm: _unbind,
+                    child: IconTextButton(
+                      icon: Icons.link_off,
+                      content: '解绑',
+                      // 点击由气泡组件接管，这里只保留按钮的常态外观
+                      onTap: () {},
+                    ),
+                  )
+                else
+                  IconTextButton(
+                    icon: Icons.link_off,
+                    content: '解绑',
+                    onTap: null,
+                  ),
               if (slot != null)
                 IconTextButton(
                   icon: Icons.delete_forever,
@@ -1757,11 +1736,25 @@ class _SnapshotTile extends StatelessWidget {
             content: '恢复',
             onTap: onRestore,
           ),
-          IconTextButton(
-            icon: Icons.delete_outline,
-            content: '删除',
-            onTap: onDelete,
-          ),
+          // 单份快照删掉影响小，用气泡二次确认替代对话框
+          if (onDelete == null)
+            IconTextButton(
+              icon: Icons.delete_outline,
+              content: '删除',
+              onTap: null,
+            )
+          else
+            CuInlineConfirm(
+              hint: '只删云端这一份历史快照，本机存档与其它快照不动；删了不可恢复',
+              confirmLabel: '确认删除',
+              onConfirm: onDelete!,
+              child: IconTextButton(
+                icon: Icons.delete_outline,
+                content: '删除',
+                // 点击由气泡组件接管，这里只保留按钮的常态外观
+                onTap: () {},
+              ),
+            ),
         ],
       ),
     );
