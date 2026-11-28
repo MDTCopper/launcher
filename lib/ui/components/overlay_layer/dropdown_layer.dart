@@ -26,6 +26,9 @@ class DropdownOption<T> {
   final VoidCallback? onTap;
   final T? selectValue;
 
+  /// 第一行文字后的尾部小部件（如类型标签）；为 null 时不占位（默认不变）
+  final Widget? labelTrailing;
+
   /// 第二行文字（如路径 / 备注）；为 null 时条目仍是单行（默认行为不变）
   final String? subtitle;
 
@@ -39,6 +42,7 @@ class DropdownOption<T> {
     this.onTap,
     this.selectValue,
     this.labelWidget,
+    this.labelTrailing,
     this.subtitle,
     this.hint,
   });
@@ -173,6 +177,9 @@ class DropdownLayer<T> extends StatefulWidget {
   /// 头部悬停时展示的完整文字（走 [HintLayer]）；为 null 时不挂提示
   final String? headHint;
 
+  /// 头部第一行文字后的尾部小部件（如类型标签）；为 null 时默认树不变
+  final Widget? headTrailing;
+
   /// 菜单没有任何选项时显示的占位（搜索下拉的空结果态）
   final Widget? emptyWidget;
 
@@ -200,6 +207,7 @@ class DropdownLayer<T> extends StatefulWidget {
     this.consumeTapOutside = false,
     this.headSubtitle,
     this.headHint,
+    this.headTrailing,
     this.emptyWidget,
   });
 
@@ -652,8 +660,8 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     );
   }
 
-  /// 选项主体：默认单行；带 [DropdownOption.subtitle] / [DropdownOption.hint]
-  /// 时叠第二行、挂 HintLayer（不传时与原来的单行结构完全一致）
+  /// 选项主体：默认单行；带 [DropdownOption.labelTrailing] / [subtitle] / [hint]
+  /// 时叠尾部标签、第二行动态省略与 HintLayer（不传时与原来的单行结构完全一致）
   Widget _buildOptionLabelArea(
     TemplateSkin skin,
     DropdownOption<T> option, {
@@ -671,20 +679,32 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         );
+    final labelTrailing = option.labelTrailing;
     final subtitle = option.subtitle;
     final hint = option.hint;
-    if (subtitle == null && hint == null) return labelText;
-    Widget area = labelText;
+    if (labelTrailing == null && subtitle == null && hint == null) {
+      return labelText;
+    }
+    Widget firstLine = labelText;
+    if (labelTrailing != null) {
+      firstLine = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: labelText),
+          const SizedBox(width: TemplateSpace.xs),
+          labelTrailing,
+        ],
+      );
+    }
+    Widget area = firstLine;
     if (subtitle != null) {
       area = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          labelText,
-          Text(
+          firstLine,
+          _DynamicEllipsisText(
             subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TemplateType.caption.copyWith(color: skin.textTertiary),
           ),
         ],
@@ -921,18 +941,30 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     );
     final subtitle = widget.headSubtitle;
     final hint = widget.headHint;
-    if (subtitle == null && hint == null) return labelSwitcher;
-    Widget area = labelSwitcher;
+    final labelTrailing = widget.headTrailing;
+    if (subtitle == null && hint == null && labelTrailing == null) {
+      return labelSwitcher;
+    }
+    Widget firstLine = labelSwitcher;
+    if (labelTrailing != null) {
+      firstLine = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: labelSwitcher),
+          const SizedBox(width: TemplateSpace.xs),
+          labelTrailing,
+        ],
+      );
+    }
+    Widget area = firstLine;
     if (subtitle != null) {
       area = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          labelSwitcher,
-          Text(
+          firstLine,
+          _DynamicEllipsisText(
             subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TemplateType.caption.copyWith(color: skin.textTertiary),
           ),
         ],
@@ -1117,4 +1149,101 @@ class _DropdownPositionDelegate extends PopupOverlayPositionDelegate {
   @override
   bool shouldReposition(PopupOverlayPositionDelegate oldDelegate) =>
       oldDelegate is! _DropdownPositionDelegate || oldDelegate.gap != gap;
+}
+/// 第二行文字的动态省略：按**真实可用宽度**决定是否省略
+///
+/// - 放得下：原样显示完整文字（一个字符都不少）
+/// - 放不下：头尾省略，保留开头（如盘符）与结尾（如 java.exe）
+///
+/// 只有传入 subtitle / headSubtitle 时才会用到；单行默认路径仍是普通 `Text`
+class _DynamicEllipsisText extends StatelessWidget {
+  const _DynamicEllipsisText(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    // 与 Text 实际渲染一致：先并上 DefaultTextStyle（字体族等），否则 TextPainter
+    // 会用测试默认字体把宽度算大，明明放得下也会提前省略
+    final effectiveStyle = DefaultTextStyle.of(context).style.merge(style);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth;
+        if (!maxWidth.isFinite) {
+          return Text(text, maxLines: 1, softWrap: false, style: effectiveStyle);
+        }
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: effectiveStyle),
+          textDirection: TextDirection.ltr,
+          textScaler: textScaler,
+          maxLines: 1,
+        )..layout();
+        final fits = painter.width <= maxWidth;
+        painter.dispose();
+        return Text(
+          fits
+              ? text
+              : _middleEllipsisText(text, effectiveStyle, textScaler, maxWidth),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+          style: effectiveStyle,
+        );
+      },
+    );
+  }
+}
+
+/// 头尾省略：优先保住结尾（文件名），再用二分找能放下的最长开头
+String _middleEllipsisText(
+  String text,
+  TextStyle style,
+  TextScaler textScaler,
+  double maxWidth,
+) {
+  if (text.isEmpty) return text;
+  double widthOf(String value) {
+    final painter = TextPainter(
+      text: TextSpan(text: value, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  if (widthOf(text) <= maxWidth) return text;
+  const ellipsis = '…';
+  final separators = <int>[
+    for (var i = 0; i < text.length; i++)
+      if (text[i] == r'\' || text[i] == '/') i,
+  ];
+  final basenameIndex = separators.isEmpty ? -1 : separators.last;
+  var tail = basenameIndex >= 0 ? text.substring(basenameIndex + 1) : text;
+  if (separators.length >= 2) {
+    final withParent = text.substring(separators[separators.length - 2] + 1);
+    if (widthOf('$ellipsis$withParent') <= maxWidth * 0.65) {
+      tail = withParent;
+    }
+  }
+  if (tail.isEmpty) tail = text.substring(text.length - 1);
+
+  var best = '$ellipsis$tail';
+  var lo = 1;
+  var hi = text.length - tail.length - 1;
+  while (lo <= hi) {
+    final head = (lo + hi) ~/ 2;
+    final candidate = '${text.substring(0, head)}$ellipsis$tail';
+    if (widthOf(candidate) <= maxWidth) {
+      best = candidate;
+      lo = head + 1;
+    } else {
+      hi = head - 1;
+    }
+  }
+  return best;
 }

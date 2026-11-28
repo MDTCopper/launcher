@@ -9,6 +9,7 @@ class CuSelectOption<T> {
     required this.value,
     required this.label,
     this.icon,
+    this.labelTrailing,
     this.subtitle,
     this.hint,
   });
@@ -16,6 +17,9 @@ class CuSelectOption<T> {
   final T value;
   final String label;
   final IconData? icon;
+
+  /// 第一行文字后的尾部小部件（如类型标签）；为 null 时不占位（默认行为不变）
+  final Widget? labelTrailing;
 
   /// 第二行文字（如路径 / 备注）；为 null 时条目仍是单行（默认行为不变）
   final String? subtitle;
@@ -46,6 +50,7 @@ class CuSelect<T> extends StatelessWidget {
     this.consumeTapOutside = false,
     this.headSubtitle,
     this.headHint,
+    this.headTrailing,
   });
 
   final List<CuSelectOption<T>> options;
@@ -69,6 +74,9 @@ class CuSelect<T> extends StatelessWidget {
   /// 头部悬停时展示的完整文字（走项目 HintLayer 口径）；为 null 时不挂提示
   final String? headHint;
 
+  /// 头部第一行文字后的尾部小部件（如类型标签）；为 null 时默认树不变
+  final Widget? headTrailing;
+
   @override
   Widget build(BuildContext context) {
     final skin = cuSkinOf(context);
@@ -78,11 +86,13 @@ class CuSelect<T> extends StatelessWidget {
       hintText: hint,
       headSubtitle: headSubtitle,
       headHint: headHint,
+      headTrailing: headTrailing,
       options: [
         for (final option in options)
           DropdownOption(
             value: option.value,
             label: option.label,
+            labelTrailing: option.labelTrailing,
             subtitle: option.subtitle,
             hint: option.hint,
             leading: option.icon == null

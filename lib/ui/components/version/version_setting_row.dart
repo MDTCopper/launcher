@@ -24,6 +24,7 @@ class VersionSettingRow extends StatelessWidget {
     this.description = '',
     required this.control,
     this.controlWidth,
+    this.wideControlWidth,
     this.controlMinWidth = 110,
     this.stacked,
     this.narrow = false,
@@ -71,6 +72,13 @@ class VersionSettingRow extends StatelessWidget {
 
   /// 宽控件占宽（分段 / 下拉 / 输入框）；为空时按 [controlMinWidth] 参与阈值
   final double? controlWidth;
+
+  /// 宽屏（窗口宽度 >= [wideWindowBreakpoint]）时替代 [controlWidth] 的占宽；
+  /// 为 null 时完全维持现状（默认行为不变）
+  final double? wideControlWidth;
+
+  /// 宽屏加宽阈值：只有显式传 [wideControlWidth] 的行才受影响
+  static const double wideWindowBreakpoint = 1200;
 
   /// 窄控件（开关 / 按钮 / 只读值）参与阈值计算的最小宽
   final double controlMinWidth;
@@ -138,8 +146,10 @@ class VersionSettingRow extends StatelessWidget {
         );
 
         final width = constraints.maxWidth;
+        final effectiveControlWidth = _effectiveControlWidth(context);
         final hasDescription = description.isNotEmpty;
-        final inlineDescWidth = width - gap - (controlWidth ?? controlMinWidth);
+        final inlineDescWidth =
+            width - gap - (effectiveControlWidth ?? controlMinWidth);
         final inlineLines = hasDescription
             ? descriptionLines(
                 text: description,
@@ -167,7 +177,7 @@ class VersionSettingRow extends StatelessWidget {
             (!narrow &&
                 width <
                     inlineMinWidthFor(
-                      controlWidth: controlWidth,
+                      controlWidth: effectiveControlWidth,
                       controlMinWidth: controlMinWidth,
                     )) ||
             (narrow && !stretchControl && width < narrowInlineMinWidth) ||
@@ -192,9 +202,22 @@ class VersionSettingRow extends StatelessWidget {
         if (useStacked) {
           return _buildStacked(context, titleStyle, descriptionStyle);
         }
-        return _buildInline(context, titleStyle, descriptionStyle, width);
+        return _buildInline(
+          context,
+          titleStyle,
+          descriptionStyle,
+          width,
+          effectiveControlWidth,
+        );
       },
     );
+  }
+
+  /// 宽屏时改用 [wideControlWidth]（未传则仍是 [controlWidth]）
+  double? _effectiveControlWidth(BuildContext context) {
+    if (wideControlWidth == null) return controlWidth;
+    final windowWidth = MediaQuery.sizeOf(context).width;
+    return windowWidth >= wideWindowBreakpoint ? wideControlWidth : controlWidth;
   }
 
   /// 单行：标题说明在左、控件在右并垂直居中；最小高度 [height]
@@ -206,12 +229,13 @@ class VersionSettingRow extends StatelessWidget {
     TextStyle? titleStyle,
     TextStyle? descriptionStyle,
     double width,
+    double? effectiveControlWidth,
   ) {
     final kind = _controlKindOf(control);
     final stretchControl = _isStretchControl(kind);
     final Widget controlBox;
-    if (controlWidth != null) {
-      controlBox = SizedBox(width: controlWidth, child: control);
+    if (effectiveControlWidth != null) {
+      controlBox = SizedBox(width: effectiveControlWidth, child: control);
     } else if (narrow && !stretchControl) {
       controlBox = ConstrainedBox(
         constraints: BoxConstraints(maxWidth: width * 0.55),

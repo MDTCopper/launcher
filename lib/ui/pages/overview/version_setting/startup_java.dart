@@ -79,79 +79,24 @@ String? _javaTypeLabel(String resolvedPath) {
   return null;
 }
 
-/// 头尾省略：保留开头与结尾（文件名 / 盘符都在），中间用单个省略号
-String _middleEllipsis(
-  String text,
-  TextStyle style,
-  double maxWidth,
-  TextScaler textScaler,
-) {
-  if (text.isEmpty) return text;
-  double widthOf(String value) {
-    final painter = TextPainter(
-      text: TextSpan(text: value, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: textScaler,
-      maxLines: 1,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
+/// Java 类型标签：JDK / JRE（项目 CuBadge 口径，尺寸 / 语气按标签规范）
+class _JavaTypeBadge extends StatelessWidget {
+  const _JavaTypeBadge(this.label);
 
-  if (maxWidth <= 0 || widthOf(text) <= maxWidth) return text;
-  const ellipsis = '…';
+  final String label;
 
-  // 尾部优先保住文件名；放得下就连上一级目录（bin\\java.exe）一起保留
-  final separators = <int>[
-    for (var i = 0; i < text.length; i++)
-      if (text[i] == r'\' || text[i] == '/') i,
-  ];
-  final basenameIndex = separators.isEmpty ? -1 : separators.last;
-  var tail = basenameIndex >= 0 ? text.substring(basenameIndex + 1) : text;
-  if (separators.length >= 2) {
-    final withParent = text.substring(separators[separators.length - 2] + 1);
-    if (widthOf('$ellipsis$withParent') <= maxWidth * 0.65) {
-      tail = withParent;
-    }
+  @override
+  Widget build(BuildContext context) {
+    return CuBadge(label: label, tone: CuBadgeTone.neutral);
   }
-  if (tail.isEmpty) tail = text.substring(text.length - 1);
-
-  var best = '$ellipsis$tail';
-  var lo = 1;
-  var hi = text.length - tail.length - 1;
-  while (lo <= hi) {
-    final head = (lo + hi) ~/ 2;
-    final candidate = '${text.substring(0, head)}$ellipsis$tail';
-    if (widthOf(candidate) <= maxWidth) {
-      best = candidate;
-      lo = head + 1;
-    } else {
-      hi = head - 1;
-    }
-  }
-  return best;
 }
 
-/// 路径第二行：固定可用宽度做头尾省略（头部 / 选项共用同一份文字）
+/// 游戏 Java 下拉：直接用 [CuSelect]（项目标准下拉组件）
 ///
-/// [CuSelect] 的第二行是纯文本（没有 LayoutBuilder），这里按控件宽度——桌面 300，
-/// 扣掉头部内衬与箭头 / 选项内衬——取一个保守值，保证盘符开头与 java.exe 结尾保留
-String _javaPathLine(
-  String fullPath,
-  TextStyle style,
-  TextScaler textScaler,
-) {
-  return _middleEllipsis(fullPath, style, 236, textScaler);
-}
-
-/// 游戏 Java 下拉：直接用 [CuSelect]（项目标准下拉组件），不再自绘头部/面板
-///
-/// 两行内容走 CuSelect 的最小扩展：头部 [CuSelect.headSubtitle] /
-/// [CuSelect.headHint]，选项 [CuSelectOption.subtitle] / [CuSelectOption.hint]；
-/// 面板圆角 / 描边 / 阴影 / 行内衬 / 悬停 / 选中态全部是 CuSelect = DropdownLayer
-/// 的标准口径，页面里不再直接使用 DropdownLayer。
-/// 移动端不显示第二行与悬停提示（由这里按平台传 null 控制）。
+/// 第一行 = 版本号 + 类型标签（[CuBadge] 紧跟版本号，长版本号先省略、标签保留）；
+/// 第二行 = 完整路径原样交给 CuSelect，由 `DropdownLayer` 按真实可用宽度动态决定
+/// 是否省略（放得下显示完整路径，放不下才头尾省略并保留盘符 / java.exe）；悬停显示完整路径。
+/// 移动端不显示第二行与悬停提示（只留版本号 + 标签）。
 class _JavaSelectField extends StatelessWidget {
   const _JavaSelectField({
     super.key,
@@ -169,32 +114,26 @@ class _JavaSelectField extends StatelessWidget {
     orElse: () => choices.first,
   );
 
-  /// 第一行：版本号 +（判断得出时）类型
-  String _labelOf(_JavaChoice choice) {
+  /// 类型标签；跟随系统 / 判断不出类型时不贴标签（标题本身就是语义）
+  Widget? _badgeOf(_JavaChoice choice) {
     final type = choice.type;
-    return type == null ? choice.title : '${choice.title} · $type';
+    return type == null ? null : _JavaTypeBadge(type);
   }
 
   @override
   Widget build(BuildContext context) {
     final selected = _selected;
     final showPath = _javaShowPathRow;
-    final pathStyle = DefaultTextStyle.of(
-      context,
-    ).style.merge(const TextStyle(fontSize: 12, height: 16 / 12));
-    final textScaler = MediaQuery.textScalerOf(context);
-    String? pathLine(_JavaChoice choice) {
-      if (!showPath || choice.fullPath.isEmpty) return null;
-      return _javaPathLine(choice.fullPath, pathStyle, textScaler);
-    }
-
     return KeyedSubtree(
       key: const ValueKey('version-setting-java-head'),
       child: CuSelect<String>(
         expanded: true,
         value: selected.path,
         hint: '跟随系统',
-        headSubtitle: pathLine(selected),
+        headTrailing: _badgeOf(selected),
+        headSubtitle: showPath && selected.fullPath.isNotEmpty
+            ? selected.fullPath
+            : null,
         headHint: showPath && selected.fullPath.isNotEmpty
             ? selected.fullPath
             : null,
@@ -202,8 +141,11 @@ class _JavaSelectField extends StatelessWidget {
           for (final choice in choices)
             CuSelectOption<String>(
               value: choice.path,
-              label: _labelOf(choice),
-              subtitle: pathLine(choice),
+              label: choice.title,
+              labelTrailing: _badgeOf(choice),
+              subtitle: showPath && choice.fullPath.isNotEmpty
+                  ? choice.fullPath
+                  : null,
               hint: showPath && choice.fullPath.isNotEmpty
                   ? choice.fullPath
                   : null,

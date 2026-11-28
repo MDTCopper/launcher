@@ -166,6 +166,7 @@ class _SettingState extends State<_Setting> {
     String description = '',
     required Widget control,
     double? controlWidth,
+    double? wideControlWidth,
     double controlMinWidth = 110,
     bool stacked = false,
     String? controlKind,
@@ -176,6 +177,7 @@ class _SettingState extends State<_Setting> {
       description: description,
       control: control,
       controlWidth: controlWidth,
+      wideControlWidth: wideControlWidth,
       controlMinWidth: controlMinWidth,
       stacked: stacked ? true : null,
       narrow: VersionSettingRow.isNarrowLayout(context),
@@ -260,6 +262,9 @@ class _SettingState extends State<_Setting> {
           ? SteamVersion.loaderNeedsFullJdk
           : '选这个版本启动游戏用的 Java 运行时；默认跟随系统已安装的 Java',
       controlWidth: 300,
+      // Java 路径第二行需要更多实际空间：宽屏（>=1200）加宽到 520，
+      // 标准 / 窄屏仍是 300；只有这一行传，其它行不受影响
+      wideControlWidth: 520,
       // 自定义组合控件：显式声明类别与「可拉伸」，窄屏仍按可拉伸控件上下布局
       controlKind: 'select',
       stretchControl: true,
