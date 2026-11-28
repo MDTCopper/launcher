@@ -22,6 +22,7 @@ import 'package:copper_launcher/ui/components/core/cu_tab_bar.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
@@ -2029,7 +2030,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         ? '${_formatPlayTime(version.playTime)} · ${_formatLastLaunch(version.lastLaunchTime)}'
         : '尚未启动过';
 
-    final card = ContextMenuField(
+    final card = CuContextMenuOrSheet(
       menuBuilder: (_) => _versionContextEntries(version),
       child: SizedBox(
         height: _cardHeight,
@@ -2261,7 +2262,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }) {
     final (version, entry) = row;
     final isCurrent = config.versionOptions.selectedVersion == version;
-    final rowWidget = ContextMenuField(
+    final rowWidget = CuContextMenuOrSheet(
       menuBuilder: (_) => _versionContextEntries(version),
       child: VersionRow(
         version: version,

@@ -645,9 +645,6 @@ enum GameRunningCloseAction {
 class PersonalizationOptions {
   @JsonKey(defaultValue: false)
   bool navigationCollapse;
-  @JsonKey(defaultValue: false)
-  bool subNavigationCollapse;
-
   @JsonKey(defaultValue: ThemeMode.system)
   ThemeMode themeMode;
 
@@ -728,7 +725,6 @@ class PersonalizationOptions {
     required this.themeMode,
     required this.themeColor,
     required this.navigationCollapse,
-    required this.subNavigationCollapse,
     required this.launcherPostLaunchBehavior,
     required this.restoreWindowOnGameExit,
     this.colorfulBackground = true,

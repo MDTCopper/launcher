@@ -34,6 +34,7 @@ import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/action_slide_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
@@ -2977,9 +2978,9 @@ class _ModsFolderButtonState extends State<_ModsFolderButton> {
       content: widget.label,
       onTap: modsPaths.length <= 1
           ? () => widget.onPick(modsPaths.first, 'mods')
-          : () => ContextMenu.showBelow(
-              context: context,
-              entries: [
+          : () => _showAdaptiveMenuBelow(
+              context,
+              [
                 ContextMenuAction(
                   icon: Icons.extension_outlined,
                   label: 'Copper',
@@ -3027,9 +3028,9 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
     return IconTextButton(
       icon: Icons.extension_outlined,
       content: '换启动器新建',
-      onTap: () => ContextMenu.showBelow(
-        context: context,
-        entries: [
+      onTap: () => _showAdaptiveMenuBelow(
+        context,
+        [
           ContextMenuAction(
             icon: Icons.rocket_launch_outlined,
             label: '原版',
@@ -4206,4 +4207,18 @@ class _PackageState extends State<_Package> {
       ],
     );
   }
+}
+
+/// 二级选择菜单：窄屏（竖屏 / 紧凑）走底部菜单，桌面宽屏仍用锚点菜单
+void _showAdaptiveMenuBelow(
+  BuildContext context,
+  List<ContextMenuEntry> entries,
+) {
+  if (AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context))) {
+    unawaited(
+      CuBottomSheetMenu.showFromContextEntries(context, entries: entries),
+    );
+    return;
+  }
+  ContextMenu.showBelow(context: context, entries: entries);
 }

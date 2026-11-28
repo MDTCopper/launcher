@@ -1,8 +1,11 @@
-import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_entry.dart';
+import 'dart:async';
+
+import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -59,32 +62,24 @@ abstract final class CuBottomSheetMenu {
   static const Key handleKey = ValueKey('cuBottomSheetHandle');
   static const Key titleKey = ValueKey('cuBottomSheetTitle');
 
+  /// 宽屏下的最大宽度（窄屏直接铺满）
+  static const double _maxWidth = 560;
+
   /// 弹出底部菜单
   static Future<void> show(
     BuildContext context, {
     String? title,
     required List<CuBottomSheetAction> actions,
-    bool barrierDismissible = true,
-    double maxWidth = 560,
-    bool useRootNavigator = true,
-    RouteSettings? routeSettings,
   }) {
     assert(actions.isNotEmpty, '底部菜单至少要有一个操作项');
     final colors = AppColors.of(context);
-    final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
-    return navigator.push<void>(
+    return Navigator.of(context).push<void>(
       _CuBottomSheetRoute(
-        settings: routeSettings,
         barrierColor: colors.barrier,
-        barrierDismissible: barrierDismissible,
-        barrierLabel: barrierDismissible
-            ? MaterialLocalizations.of(context).modalBarrierDismissLabel
-            : null,
-        body: _CuBottomSheetView(
-          title: title,
-          actions: actions,
-          maxWidth: maxWidth,
-        ),
+        barrierLabel: MaterialLocalizations.of(
+          context,
+        ).modalBarrierDismissLabel,
+        body: _CuBottomSheetView(title: title, actions: actions),
       ),
     );
   }
@@ -96,10 +91,6 @@ abstract final class CuBottomSheetMenu {
   static Future<void> showFromContextEntries(
     BuildContext context, {
     required List<ContextMenuEntry> entries,
-    bool barrierDismissible = true,
-    double maxWidth = 560,
-    bool useRootNavigator = true,
-    RouteSettings? routeSettings,
   }) {
     String? title;
     final actions = <CuBottomSheetAction>[];
@@ -125,15 +116,7 @@ abstract final class CuBottomSheetMenu {
         dividerAbove = actions.isNotEmpty;
       }
     }
-    return show(
-      context,
-      title: title,
-      actions: actions,
-      barrierDismissible: barrierDismissible,
-      maxWidth: maxWidth,
-      useRootNavigator: useRootNavigator,
-      routeSettings: routeSettings,
-    );
+    return show(context, title: title, actions: actions);
   }
 }
 
@@ -141,16 +124,12 @@ class _CuBottomSheetRoute extends PopupRoute<void> {
   _CuBottomSheetRoute({
     required this.body,
     required Color barrierColor,
-    required bool barrierDismissible,
     required String? barrierLabel,
-    super.settings,
   }) : _barrierColor = barrierColor,
-       _barrierDismissible = barrierDismissible,
        _barrierLabel = barrierLabel;
 
   final Widget body;
   final Color _barrierColor;
-  final bool _barrierDismissible;
   final String? _barrierLabel;
 
   /// 曲线挂在路由上，dispose 时一起释放
@@ -166,7 +145,7 @@ class _CuBottomSheetRoute extends PopupRoute<void> {
   Color? get barrierColor => _barrierColor;
 
   @override
-  bool get barrierDismissible => _barrierDismissible;
+  bool get barrierDismissible => true;
 
   @override
   String? get barrierLabel => _barrierLabel;
@@ -210,15 +189,10 @@ class _CuBottomSheetRoute extends PopupRoute<void> {
 }
 
 class _CuBottomSheetView extends StatefulWidget {
-  const _CuBottomSheetView({
-    required this.title,
-    required this.actions,
-    required this.maxWidth,
-  });
+  const _CuBottomSheetView({required this.title, required this.actions});
 
   final String? title;
   final List<CuBottomSheetAction> actions;
-  final double maxWidth;
 
   @override
   State<_CuBottomSheetView> createState() => _CuBottomSheetViewState();
@@ -244,7 +218,7 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
       alignment: Alignment.bottomCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: widget.maxWidth,
+          maxWidth: CuBottomSheetMenu._maxWidth,
           maxHeight: size.height * 0.78,
         ),
         child: Focus(
@@ -424,6 +398,58 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 二级菜单适配器：窄屏长按 / 右键出底部菜单，桌面宽屏保持 ContextMenuField
+///
+/// 用来平迁原来直接包 `ContextMenuField` 的二级菜单；选择型下拉控件不受影响
+class CuContextMenuOrSheet extends StatelessWidget {
+  const CuContextMenuOrSheet({
+    super.key,
+    required this.menuBuilder,
+    required this.child,
+    this.positionDelegate,
+    this.style = const ContextMenuStyle(),
+  });
+
+  final List<ContextMenuEntry> Function(BuildContext context) menuBuilder;
+  final Widget child;
+  final ContextMenuPositionDelegate? positionDelegate;
+  final ContextMenuStyle style;
+
+  void _openSheet(BuildContext context) {
+    unawaited(
+      CuBottomSheetMenu.showFromContextEntries(
+        context,
+        entries: menuBuilder(context),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context))) {
+      return ContextMenuField(
+        positionDelegate: positionDelegate,
+        style: style,
+        menuBuilder: menuBuilder,
+        child: child,
+      );
+    }
+    // 窄屏：右键与长按都改成底部菜单
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (event) {
+        if ((event.buttons & kSecondaryButton) == 0) return;
+        _openSheet(context);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPressStart: (_) => _openSheet(context),
+        child: child,
       ),
     );
   }

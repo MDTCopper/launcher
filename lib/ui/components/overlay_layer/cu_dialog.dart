@@ -61,10 +61,7 @@ class CuDialog extends StatefulWidget {
     this.content,
     this.actions,
     this.background,
-    this.backgroundScrim = true,
-    this.maxWidth = defaultMaxWidth,
     this.contentMaxHeight,
-    this.showCloseButton = true,
     this.closeOnEsc = true,
   });
 
@@ -79,11 +76,8 @@ class CuDialog extends StatefulWidget {
   static const Curve enterCurve = Curves.easeOutCubic;
   static const Curve exitCurve = Curves.easeIn;
 
-  /// 入场从下方划入的起始位移：候选 16 / 24 / 32，默认取中间值
+  /// 入场从下方划入的起始位移
   static const double defaultEnterOffsetY = 24;
-
-  /// 入场位移候选（样张对比用，定稿后只留选中的那档）
-  static const List<double> enterOffsetCandidates = [16, 24, 32];
 
   /// 探针 / 样张用的结构 key
   static const Key cardKey = ValueKey('cuDialogCard');
@@ -114,25 +108,15 @@ class CuDialog extends StatefulWidget {
   /// 自定义背景 widget（底层被卡片圆角裁住）；只有 [customBackground] 用
   final Widget? background;
 
-  /// 自定义背景上是否垫一层皮肤面纱
-  ///
-  /// 开着才能保证正文对比度；背景本身已经按深 / 浅色设计过时可以关掉
-  final bool backgroundScrim;
-
-  final double maxWidth;
-
   /// 内容区最大高度；空 = 用卡片剩余高度
   final double? contentMaxHeight;
-
-  final bool showCloseButton;
 
   /// Esc 是否关闭；关闭时按「取消」处理
   final bool closeOnEsc;
 
   /// 弹出对话框，返回 true = 点了主 / 危险动作
   ///
-  /// [barrierDismissible] 为空时按种类取默认：危险种类不响应点遮罩；
-  /// [enterOffsetY] 是入场起始下移像素，默认 [defaultEnterOffsetY]
+  /// [barrierDismissible] 为空时按种类取默认：危险种类不响应点遮罩
   static Future<bool> show(
     BuildContext context, {
     required CuDialogKind kind,
@@ -142,15 +126,9 @@ class CuDialog extends StatefulWidget {
     Widget? content,
     List<CuDialogAction>? actions,
     Widget? background,
-    bool backgroundScrim = true,
     bool? barrierDismissible,
     bool closeOnEsc = true,
-    bool showCloseButton = true,
-    double maxWidth = defaultMaxWidth,
     double? contentMaxHeight,
-    double enterOffsetY = defaultEnterOffsetY,
-    bool useRootNavigator = true,
-    RouteSettings? routeSettings,
   }) async {
     assert(
       kind != CuDialogKind.customBackground || background != null,
@@ -160,17 +138,15 @@ class CuDialog extends StatefulWidget {
       actions == null || actions.isNotEmpty,
       'actions 为空时没有可键盘操作的动作；要单按钮就传一个',
     );
-    final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+    final navigator = Navigator.of(context);
     final dismissible = barrierDismissible ?? kind != CuDialogKind.warning;
     final route = _CuDialogRoute(
-      settings: routeSettings,
       barrierColor: cuSkinOf(context).barrier,
       barrierDismissible: dismissible,
       barrierLabel: dismissible
           ? MaterialLocalizations.of(context).modalBarrierDismissLabel
           : null,
       traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
-      enterOffsetY: enterOffsetY,
       page: (routeContext) => CuDialog(
         kind: kind,
         title: title,
@@ -179,10 +155,7 @@ class CuDialog extends StatefulWidget {
         content: content,
         actions: actions,
         background: background,
-        backgroundScrim: backgroundScrim,
-        maxWidth: maxWidth,
         contentMaxHeight: contentMaxHeight,
-        showCloseButton: showCloseButton,
         closeOnEsc: closeOnEsc,
       ),
     );
@@ -321,7 +294,7 @@ class _CuDialogState extends State<CuDialog> {
     final background = widget.background;
     return ConstrainedBox(
       key: CuDialog.cardKey,
-      constraints: BoxConstraints(maxWidth: widget.maxWidth),
+      constraints: const BoxConstraints(maxWidth: CuDialog.defaultMaxWidth),
       child: SizedBox(
         width: double.infinity,
         child: DecoratedBox(
@@ -348,7 +321,7 @@ class _CuDialogState extends State<CuDialog> {
                       child: background,
                     ),
                   ),
-                if (background != null && widget.backgroundScrim)
+                if (background != null)
                   Positioned.fill(
                     child: ColoredBox(
                       color: skin.surface.withAlpha((0.72 * 255).round()),
@@ -407,17 +380,16 @@ class _CuDialogState extends State<CuDialog> {
             style: TemplateType.section.copyWith(color: titleColor),
           ),
         ),
-        if (widget.showCloseButton)
-          // X 不占键盘 Tab 位：键盘关闭走 Esc / 取消，避免"焦点停在看不见的 X 上"
-          ExcludeFocus(
-            child: CuIconButton(
-              icon: Icons.close_rounded,
-              size: 28,
-              iconSize: 16,
-              hint: '关闭',
-              onTap: _dismiss,
-            ),
+        // X 不占键盘 Tab 位：键盘关闭走 Esc / 取消，避免"焦点停在看不见的 X 上"
+        ExcludeFocus(
+          child: CuIconButton(
+            icon: Icons.close_rounded,
+            size: 28,
+            iconSize: 16,
+            hint: '关闭',
+            onTap: _dismiss,
           ),
+        ),
       ],
     );
   }
@@ -569,18 +541,15 @@ class _DialogActionButtonState extends State<_DialogActionButton> {
 class _CuDialogRoute extends PopupRoute<bool> {
   _CuDialogRoute({
     required this.page,
-    required this.enterOffsetY,
     required Color barrierColor,
     required bool barrierDismissible,
     required String? barrierLabel,
-    super.settings,
     super.traversalEdgeBehavior,
   }) : _barrierColor = barrierColor,
        _barrierDismissible = barrierDismissible,
        _barrierLabel = barrierLabel;
 
   final WidgetBuilder page;
-  final double enterOffsetY;
   final Color _barrierColor;
   final bool _barrierDismissible;
   final String? _barrierLabel;
@@ -644,7 +613,7 @@ class _CuDialogRoute extends PopupRoute<bool> {
       reverseCurve: CuDialog.exitCurve,
     );
     final enterOffset = _enterOffset ??= Tween<Offset>(
-      begin: Offset(0, enterOffsetY),
+      begin: const Offset(0, CuDialog.defaultEnterOffsetY),
       end: Offset.zero,
     ).animate(curved);
     return FadeTransition(

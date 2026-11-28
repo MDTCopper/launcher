@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -760,28 +759,12 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }
 
   Widget _wrapRecentContextMenu({required Widget child}) {
-    return Builder(
-      builder: (context) {
-        // 窄屏长按出底部菜单，桌面宽屏仍用右键 / 长按 ContextMenu
-        if (AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context))) {
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onLongPressStart: (_) => unawaited(
-              CuBottomSheetMenu.showFromContextEntries(
-                context,
-                entries: widget.recentVersionMenuBuilder(context),
-              ),
-            ),
-            child: child,
-          );
-        }
-        return ContextMenuField(
-          positionDelegate: _menuPositionDelegate,
-          style: const ContextMenuStyle(iconSize: AppIconSize.large),
-          menuBuilder: widget.recentVersionMenuBuilder,
-          child: child,
-        );
-      },
+    // 窄屏长按出底部菜单，桌面宽屏仍用右键 / 长按 ContextMenu
+    return CuContextMenuOrSheet(
+      positionDelegate: _menuPositionDelegate,
+      style: const ContextMenuStyle(iconSize: AppIconSize.large),
+      menuBuilder: widget.recentVersionMenuBuilder,
+      child: child,
     );
   }
 }
