@@ -439,11 +439,12 @@ class _CuMemorySliderState extends State<CuMemorySlider>
                 decoration: BoxDecoration(
                   color: colors.interactive,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
-                  // 待机时用卡面描边把竖杠从横线里「分」出来；
-                  // 长按合并时描边渐隐到 0，横线直接贴上竖杠，视觉上连成一体
+                  // 待机时用 1px 卡面描边把竖杠从横线里「分」出来（2px 会把
+                  // 4px 宽的竖杠吃没，实拍会看不见）；长按合并时描边渐隐到 0，
+                  // 横线直接贴上竖杠，视觉上连成一体
                   border: Border.all(
                     color: colors.cardBackground,
-                    width: 2 * (1 - mergeT),
+                    width: 1 * (1 - mergeT),
                   ),
                 ),
               ),
