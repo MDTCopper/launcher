@@ -77,6 +77,9 @@ class CuMemorySlider extends StatefulWidget {
   /// 数值气泡高度
   static const double bubbleHeight = 22;
 
+  /// 气泡与轨道带之间的固定间距（气泡不遮轨道）
+  static const double bubbleGap = 4;
+
   /// 档位点最小间距：小于它就整组隐藏（约 10dp，太密看不清且没信息量）
   static const double stopMinSpacing = 10;
 
@@ -94,6 +97,11 @@ class CuMemorySlider extends StatefulWidget {
 
   static const Key designKey = ValueKey('version-setting-memory-slider-design');
   static const Key trackKey = ValueKey('version-setting-memory-slider-track');
+  static const Key inactiveLineKey = ValueKey(
+    'version-setting-memory-slider-inactive',
+  );
+  static Key stopDotKey(int index) =>
+      ValueKey('version-setting-memory-slider-stop-$index');
   static const Key fillKey = ValueKey('version-setting-memory-slider-fill');
   static const Key handleKey = ValueKey('version-setting-memory-slider-handle');
   static const Key valueKey = ValueKey('version-setting-memory-slider-value');
@@ -294,7 +302,9 @@ class _CuMemorySliderState extends State<CuMemorySlider>
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
                 return SizedBox(
-                  height: CuMemorySlider.bubbleHeight + CuMemorySlider.trackBandHeight,
+                  height: CuMemorySlider.bubbleHeight +
+                      CuMemorySlider.bubbleGap +
+                      CuMemorySlider.trackBandHeight,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -351,13 +361,15 @@ class _CuMemorySliderState extends State<CuMemorySlider>
         final dot = CuMemorySlider.stopDotSize;
         for (var i = 0; i <= widget.divisions; i++) {
           final x = spacing * i;
-          // 竖杠 / 间隙范围内的点不画，避免和 thumb 叠在一起
-          if (x > leftEnd && x < rightStart) continue;
+          // M3 口径：档位点只画在**未激活侧**（右侧）。激活侧被实色横线盖住，
+          // 再叠点会变成「虚线」，不好看；竖杠 / 间隙范围内也不画。
+          if (x < rightStart) continue;
           stops.add(
             Positioned(
               left: (x - dot / 2).clamp(0.0, width - dot),
               top: centerY - dot / 2,
               child: Container(
+                key: CuMemorySlider.stopDotKey(i),
                 width: dot,
                 height: dot,
                 decoration: BoxDecoration(
@@ -401,6 +413,7 @@ class _CuMemorySliderState extends State<CuMemorySlider>
             top: centerY - CuMemorySlider.lineHeight / 2,
             height: CuMemorySlider.lineHeight,
             child: DecoratedBox(
+              key: CuMemorySlider.inactiveLineKey,
               decoration: BoxDecoration(
                 color: colors.highBackgroundOnCard,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
