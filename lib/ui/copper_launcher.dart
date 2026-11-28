@@ -6,7 +6,6 @@ import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_host.dart';
 import 'package:copper_launcher/ui/pages/bridge_install_page.dart';
 import 'package:copper_launcher/ui/shell/app_shell.dart';
-import 'package:copper_launcher/ui/shell/page_prewarm.dart';
 import 'package:copper_launcher/ui/shell/parts/auxiliary_input_bar.dart';
 import 'package:copper_launcher/ui/startup/startup_page.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
@@ -50,9 +49,6 @@ class CopperLauncherState extends State<CopperLauncher>
     // 菜单的默认行为接到设置项上；设置页改了立刻生效，这里不用再监听
     ContextMenuHost.relocateOnReopenOf = () =>
         config.setting.personalizationOptions.menuRelocate;
-    // 首屏之后离屏预热版本选择 / 版本设置：debug 下第一次进这两页要 JIT 编译整页
-    // widget 代码，会整窗卡一下；挪到启动空闲期（页面不 paint，不进路由栈）
-    WidgetsBinding.instance.addPostFrameCallback((_) => PagePrewarm.schedule());
   }
 
   Future<void> _startup() async {
