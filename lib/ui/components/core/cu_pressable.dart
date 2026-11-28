@@ -33,6 +33,7 @@ class CuPressable extends StatefulWidget {
     this.onPressedChanged,
     this.ripple = true,
     this.rippleColor,
+    this.splashFactory,
   });
 
   final Widget child;
@@ -67,6 +68,9 @@ class CuPressable extends StatefulWidget {
 
   /// 水波颜色；默认取主题 splash
   final Color? rippleColor;
+
+  /// 水波工厂；默认用主题（桌面/安卓 M3 可能是 InkSparkle，想更明显可传 InkRipple.splashFactory）
+  final InteractiveInkFeatureFactory? splashFactory;
 
   @override
   State<CuPressable> createState() => _AppPressableState();
@@ -195,6 +199,7 @@ class _AppPressableState extends State<CuPressable>
           hoverColor: Colors.transparent,
           highlightColor: Colors.transparent,
           focusColor: Colors.transparent,
+          splashFactory: widget.splashFactory,
           splashColor: widget.ripple
               ? (widget.rippleColor ?? colors.splash)
               : Colors.transparent,

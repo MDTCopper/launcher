@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
@@ -315,13 +316,20 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
-    // 用 viewPadding：页面里的 SafeArea / Scaffold 可能已经消费掉 padding，
-    // 但系统导航条 / 手势条占的高度始终在 viewPadding 里
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    // 应用内窄屏底部导航（磨砂浮岛 / 收纳圆球）是压在内容上的：有它时整块面板
+    // 抬到浮岛上方，而不是被浮岛盖住；没有它（桌面 / 横屏）再按系统安全区处理
+    final navState = ShellBottomNavInsets.of(context);
+    final navActive = navState.active && navState.bottomReserve > 0;
+    // 面板抬升：导航栏 bottomReserve 已含底部安全区，面板底边直接贴浮岛上方
+    final navLift = navActive ? navState.bottomReserve : 0.0;
+    // 系统安全区：只在没有应用内导航时兜底，避免重复留白
+    final bottomInset = navActive
+        ? 0.0
+        : MediaQuery.viewPaddingOf(context).bottom;
     final radius = BorderRadius.vertical(top: Radius.circular(AppRadius.panel));
     final level = _levels.last;
 
-    return PopScope(
+    final sheet = PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
@@ -331,12 +339,15 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
           _dismiss();
         }
       },
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: CuBottomSheetMenu._maxWidth,
-          maxHeight: size.height * 0.78,
-        ),
-        child: Focus(
+      child: Padding(
+        // 面板整体上移：盖住导航浮岛的那段留出来给浮岛
+        padding: EdgeInsets.only(bottom: navLift),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: CuBottomSheetMenu._maxWidth,
+            maxHeight: size.height * 0.78,
+          ),
+          child: Focus(
             autofocus: true,
             onKeyEvent: (node, event) {
               if (event is KeyDownEvent &&
@@ -406,9 +417,11 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
                 ),
               ),
             ),
+          ),
         ),
       ),
     );
+    return sheet;
   }
 
   /// 子菜单推入 / 返回的横滑：前进从右进，返回从左进
@@ -540,6 +553,10 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
         enabled: action.enabled,
         borderRadius: AppRadius.itemShape,
         hoverColor: colors.highBackgroundOnCard,
+        // 水波：桌面/安卓 M3 默认的 InkSparkle 在深色卡面上几乎看不见，
+        // 这里换成传统 InkRipple 并用强调色提高透明度，和列表点击观感一致
+        splashFactory: InkRipple.splashFactory,
+        rippleColor: colors.interactive.withAlpha(64),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.group,
           vertical: AppSpacing.related,
