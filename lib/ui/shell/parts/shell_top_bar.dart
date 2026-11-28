@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:copper_launcher/core/app_config.dart';
@@ -11,6 +10,7 @@ import 'package:copper_launcher/ui/shell/parts/window_close_button.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/animation/switcher_builder.dart';
 import 'package:copper_launcher/util/io/os.dart';
+import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
@@ -33,7 +33,8 @@ class ShellTopBar extends StatelessWidget {
     required this.avatarUrl,
     required this.unread,
     required this.onAccountTap,
-    this.onTripleTap,
+    this.onWindowMenu,
+    this.onDragStart,
     this.isPortrait = false,
     this.canPop = false,
     this.onBack,
@@ -58,8 +59,11 @@ class ShellTopBar extends StatelessWidget {
   final int unread;
   final VoidCallback onAccountTap;
 
-  /// 三击顶栏空白拖拽区的回调（切标准窗口尺寸）；null 表示不响应三击
-  final VoidCallback? onTripleTap;
+  /// 右键顶栏可拖区弹出窗口菜单（形态切换 / 系统窗口操作）
+  final void Function(Offset globalPosition)? onWindowMenu;
+
+  /// 左键拖动顶栏开始的回调；null 时走 windowManager.startDragging
+  final VoidCallback? onDragStart;
 
   /// 竖屏外壳：顶栏改成分段布局，不显示面包屑
   final bool isPortrait;
@@ -92,13 +96,17 @@ class ShellTopBar extends StatelessWidget {
   // ── 横屏：账户 → 面包屑 → 任务入口 → 窗控 ──
 
   Widget _buildLandscapeBar(BuildContext context, Color barColor) {
+    // 空白带与面包屑区两层都挂右键，用同一个闸去重，一次右键只弹一次
+    final gate = _MenuTriggerGate();
     return Stack(
       alignment: Alignment.center,
       children: [
         if (isDesktop)
           Positioned.fill(
-            child: GestureDetector(
-              onPanStart: (_) => windowManager.startDragging(),
+            child: _TopBarDragArea(
+              gate: gate,
+              onWindowMenu: onWindowMenu,
+              onDragStart: onDragStart,
             ),
           ),
         Row(
@@ -112,11 +120,13 @@ class ShellTopBar extends StatelessWidget {
             ),
 
             // 面包屑只占内容宽度，右侧空白留给拖窗；整段都能起手拖窗口
-            // 三击挂在整段上：空白区与面包屑都在这一层里，落在面包屑上的点击
-            // 由面包屑自己的识别器拿走，不会被算进三击
+            // 右键菜单也挂在这层：空白区与面包屑都算可拖区，落在控件上的右键
+            // 由控件自己的识别器接走
             Expanded(
-              child: _TopBarGestureLayer(
-                onTripleTap: onTripleTap,
+              child: _TopBarDragArea(
+                gate: gate,
+                onWindowMenu: onWindowMenu,
+                onDragStart: onDragStart,
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: ShellBreadcrumbBar(
@@ -141,9 +151,12 @@ class ShellTopBar extends StatelessWidget {
         final compact = constraints.maxWidth < _accountCompactWidth;
         return Stack(
           children: [
-            // 拖窗与三击挂整条空白带；页名在下一层且不吃命中
+            // 拖窗与右键菜单挂整条空白带；页名在下一层且不吃命中
             Positioned.fill(
-              child: _TopBarGestureLayer(onTripleTap: onTripleTap),
+              child: _TopBarDragArea(
+                onWindowMenu: onWindowMenu,
+                onDragStart: onDragStart,
+              ),
             ),
             Positioned.fill(
               child: CustomMultiChildLayout(
@@ -338,77 +351,62 @@ class ShellTopBar extends StatelessWidget {
   }
 }
 
-/// 顶栏空白区的三击层：可拖窗，连点三下切标准窗口尺寸
+/// 顶栏可拖区：左键拖动窗口，右键弹窗口菜单
 ///
-/// Flutter 没有 `onTripleTap`，这里用 [GestureDetector.onTap] 自己数：相邻两击
-/// 超过 450ms 就从零重数。移动超过 pan slop 被拖窗接管时会收到 `onTapCancel`，
-/// 计数跟着清掉，所以拖窗不会误触发三击。
-///
-/// 计数只吃空白区：落在面包屑 / 按钮上的点击由控件自己的手势识别器赢得竞技场，
-/// 本层收不到 —— 面包屑的单击跳转与横向滚动照旧，也不会被误算成三击
-class _TopBarGestureLayer extends StatefulWidget {
-  const _TopBarGestureLayer({required this.onTripleTap, this.child});
+/// 右键在 pointer down 时直接回调（和项目 [ContextMenuField] 的口径一致），
+/// 拖动仍交给左键 pan，两套手势不抢；移动端没有窗口也不影响，回调由外壳决定
+class _TopBarDragArea extends StatelessWidget {
+  const _TopBarDragArea({
+    this.gate,
+    this.onWindowMenu,
+    this.onDragStart,
+    this.child,
+  });
 
-  final VoidCallback? onTripleTap;
+  final _MenuTriggerGate? gate;
+  final void Function(Offset globalPosition)? onWindowMenu;
+  final VoidCallback? onDragStart;
   final Widget? child;
 
-  @override
-  State<_TopBarGestureLayer> createState() => _TopBarGestureLayerState();
-}
-
-class _TopBarGestureLayerState extends State<_TopBarGestureLayer> {
-  /// 相邻两击的最大间隔
-  ///
-  /// 桌面连点一般在 200~300ms 内完成，取 450ms 留点余量；超过就从零重数，
-  /// 这样「点一下、停、再点两下」不会被拼成三击
-  static const Duration _tapWindow = Duration(milliseconds: 450);
-
-  int _tapCount = 0;
-  Timer? _resetTimer;
-
-  @override
-  void dispose() {
-    _resetTimer?.cancel();
-    super.dispose();
-  }
-
-  void _onTap() {
-    final onTripleTap = widget.onTripleTap;
-    if (onTripleTap == null) return;
-    _resetTimer?.cancel();
-    _tapCount++;
-    if (_tapCount >= 3) {
-      _resetCount();
-      onTripleTap();
+  void _startDrag() {
+    final callback = onDragStart;
+    if (callback != null) {
+      callback();
       return;
     }
-    _resetTimer = Timer(_tapWindow, _resetCount);
-  }
-
-  /// 计数归零：超时、被拖窗接管、刚触发过都走这里
-  void _resetCount() {
-    _resetTimer?.cancel();
-    _resetTimer = null;
-    _tapCount = 0;
-  }
-
-  void _startDragging(DragStartDetails details) {
-    _resetCount();
-    windowManager.startDragging();
+    if (isDesktop) windowManager.startDragging();
   }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Listener(
       behavior: HitTestBehavior.translucent,
-      onTap: _onTap,
-      onTapCancel: _resetCount,
-      onPanStart: isDesktop ? _startDragging : null,
-      child: widget.child,
+      onPointerDown: (event) {
+        if ((event.buttons & kSecondaryMouseButton) == 0) return;
+        if (gate != null && !gate!.accept(event)) return;
+        onWindowMenu?.call(event.position);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onPanStart: isDesktop ? (_) => _startDrag() : null,
+        child: child,
+      ),
     );
   }
 }
 
+/// 同一次右键按下只让一层响应：横屏空白带与面包屑层会同时收到事件
+class _MenuTriggerGate {
+  int? _pointer;
+  Duration? _timeStamp;
+
+  bool accept(PointerDownEvent event) {
+    if (_pointer == event.pointer && _timeStamp == event.timeStamp) return false;
+    _pointer = event.pointer;
+    _timeStamp = event.timeStamp;
+    return true;
+  }
+}
 /// 竖屏顶栏的三个槽位
 enum _PortraitBarSlot { leading, title, trailing }
 

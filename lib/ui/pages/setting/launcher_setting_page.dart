@@ -169,27 +169,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           ),
           // 窗口尺寸相关属于桌面窗口行为，移动端不显示
           if (!Platform.isAndroid) ...[
-            const SizedBox(),
-            SwitchSettingBar(
-              title: '顶栏三击切换窗口尺寸',
-              wide: 200,
-              value: personalizationOptions.topBarTripleTapResize,
-              onChanged: (value) {
-                setState(() {
-                  personalizationOptions.topBarTripleTapResize = value;
-                });
-                config.save();
-              },
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '三击顶栏空白处在标准横屏 880×495 与标准竖屏 360×720 之间切换',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppColors.of(context).itemHint,
-                ),
-              ),
-            ),
+
           ],
         ],
       ),

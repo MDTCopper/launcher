@@ -119,6 +119,12 @@ abstract final class AppBreakpoints {
   /// 也放得下，不用把窗口顶到屏幕外
   static const Size standardPortraitSize = Size(360, 720);
 
+  /// 宽屏窗口尺寸：与侧栏 1280 展开阈值一致
+  static const Size standardWideSize = Size(1280, 720);
+
+  /// 宽屏窗口判定阈值：窗口宽度达到它按宽屏窗口算（侧栏同步展开）
+  static const double wideWindowWidth = 1280;
+
   /// 当前窗口是否走竖屏 / 紧凑外壳
   ///
   /// 桌面端看宽度，移动端看宽高比：手机上竖屏触发、横屏自动回到左栏布局

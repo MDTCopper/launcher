@@ -226,7 +226,6 @@ PersonalizationOptions _$PersonalizationOptionsFromJson(
           ?.map((e) => e as String)
           .toList() ??
       ['recent_play', 'online_status'],
-  topBarTripleTapResize: json['topBarTripleTapResize'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$PersonalizationOptionsToJson(
@@ -251,7 +250,6 @@ Map<String, dynamic> _$PersonalizationOptionsToJson(
   'homeDriftingGrid': instance.homeDriftingGrid,
   'homeDockStyle': instance.homeDockStyle,
   'homeBoardCards': instance.homeBoardCards,
-  'topBarTripleTapResize': instance.topBarTripleTapResize,
 };
 
 const _$WindowCloseActionEnumMap = {

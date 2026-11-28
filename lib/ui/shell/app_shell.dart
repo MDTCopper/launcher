@@ -11,6 +11,7 @@ import 'package:copper_launcher/ui/pages/account/cloud_overview_page.dart';
 import 'package:copper_launcher/ui/pages/account/notifications_page.dart';
 import 'package:copper_launcher/ui/pages/online/online_page.dart';
 import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/shell/parts/shell_breadcrumb.dart';
 import 'package:copper_launcher/ui/shell/parts/shell_content_edge.dart';
 import 'package:copper_launcher/ui/shell/parts/shell_top_bar.dart';
@@ -23,6 +24,7 @@ import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:desktop_drop/desktop_drop.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide NavigationRail;
 import 'parts/colorful_background.dart';
@@ -39,8 +41,27 @@ import 'bottom_nav_insets.dart';
 /// 账户抽屉里的四个页签
 enum _AccountTab { profile, friends, cloud, notices }
 
+/// 顶栏右键菜单要执行的窗口动作；测试注入 spy，避免真的关窗口
+class ShellWindowActions {
+  const ShellWindowActions({
+    this.switchForm,
+    this.minimize,
+    this.hideToTray,
+    this.close,
+  });
+
+  /// 切标准窗口形态：窄屏 360×720 / 标准 880×495 / 宽屏 1280×720
+  final Future<void> Function(WindowForm form)? switchForm;
+  final Future<void> Function()? minimize;
+  final Future<void> Function()? hideToTray;
+  final Future<void> Function()? close;
+}
+
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({super.key, this.windowActions});
+
+  /// 可注入的窗口动作，默认走真实 windowManager / LauncherTray
+  final ShellWindowActions? windowActions;
 
   @override
   State<AppShell> createState() => AppShellState();
@@ -55,7 +76,7 @@ class AppShellState extends State<AppShell> {
   /// 抽屉里当前选中的页签
   _AccountTab _accountTab = _AccountTab.profile;
 
-  /// 顶栏三击的标准尺寸切换；移动端没有可拖的窗口
+  /// 顶栏右键菜单的标准形态切换；移动端没有可拖的窗口
   WindowSizeController? _windowSize;
 
   /// 窄屏底部导航的全局占位控制器：各页面按需订阅避让高度与圆球停靠侧
@@ -303,8 +324,93 @@ class AppShellState extends State<AppShell> {
     if (navigator != null) unawaited(navigator.maybePop());
   }
 
-  Widget _buildTopbar() {
-    final segments = _buildTrailSegments();
+  /// 顶栏右键菜单：形态切换 + 最小化 / 收纳托盘 / 关闭
+  void _showTopBarMenu(Offset globalPosition) {
+    if (!isDesktop) return;
+    final form = WindowSizeController.formFor(
+      MediaQuery.sizeOf(context),
+    );
+    ContextMenu.show(
+      context: context,
+      position: globalPosition,
+      entries: [
+        ContextMenuAction(
+          label: '窄屏窗口',
+          icon: Icons.crop_portrait_rounded,
+          checked: form == WindowForm.narrow,
+          onSelected: () => _switchWindowForm(WindowForm.narrow),
+        ),
+        ContextMenuAction(
+          label: '标准窗口',
+          icon: Icons.crop_landscape_rounded,
+          checked: form == WindowForm.standard,
+          onSelected: () => _switchWindowForm(WindowForm.standard),
+        ),
+        ContextMenuAction(
+          label: '宽屏窗口',
+          icon: Icons.aspect_ratio_rounded,
+          checked: form == WindowForm.wide,
+          onSelected: () => _switchWindowForm(WindowForm.wide),
+        ),
+        const ContextMenuDivider(),
+        ContextMenuAction(
+          label: '最小化',
+          icon: Icons.remove,
+          onSelected: _minimizeWindow,
+        ),
+        ContextMenuAction(
+          label: '收纳至托盘',
+          icon: Icons.keyboard_arrow_down_rounded,
+          onSelected: _hideWindowToTray,
+        ),
+        ContextMenuAction(
+          label: '关闭 copper',
+          icon: Icons.close,
+          danger: true,
+          onSelected: _closeWindow,
+        ),
+      ],
+    );
+  }
+
+  void _switchWindowForm(WindowForm form) {
+    final injected = widget.windowActions?.switchForm;
+    if (injected != null) {
+      unawaited(injected(form));
+      return;
+    }
+    final controller = _windowSize;
+    if (controller != null) unawaited(controller.switchTo(form: form));
+  }
+
+  void _minimizeWindow() {
+    final injected = widget.windowActions?.minimize;
+    if (injected != null) {
+      unawaited(injected());
+      return;
+    }
+    unawaited(windowManager.minimize());
+  }
+
+  void _hideWindowToTray() {
+    final injected = widget.windowActions?.hideToTray;
+    if (injected != null) {
+      unawaited(injected());
+      return;
+    }
+    unawaited(LauncherTray.instance.hideToTray());
+  }
+
+  void _closeWindow() {
+    final injected = widget.windowActions?.close;
+    if (injected != null) {
+      unawaited(injected());
+      return;
+    }
+    unawaited(windowManager.close());
+  }
+
+  Widget _buildTopbar() {    final segments = _buildTrailSegments();
     final crumbs = <ShellBreadcrumb>[
       for (final segment in segments)
         switch (segment) {
@@ -333,7 +439,7 @@ class AppShellState extends State<AppShell> {
           accountName: account.loggedIn ? (account.username ?? '已登录') : '未登录',
           avatarUrl: account.avatarUrl,
           unread: MdtbbsNotificationService.instance.unreadCount,
-          onTripleTap: _windowSize?.toggleLayout,
+          onWindowMenu: _showTopBarMenu,
           isPortrait: isPortrait,
           canPop: canPop,
           onBack: _popRoute,

@@ -4,16 +4,27 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../../core/app_config.dart';
 import '../../util/io/log.dart';
 import '../../util/io/os.dart';
 import '../theme/design_system.dart';
 
-/// 标准尺寸切换：顶栏三击在横屏 880×495 与竖屏 360×720 之间跳
+/// 窗口形态：顶栏右键菜单可在窄屏 / 标准 / 宽屏三档标准窗口间切换
+enum WindowForm {
+  /// 360×720，紧凑外壳
+  narrow,
+
+  /// 880×495，桌面默认
+  standard,
+
+  /// 1280×720，侧栏展开
+  wide,
+}
+
+/// 标准窗口形态切换：顶栏右键菜单在 360×720 / 880×495 / 1280×720 之间跳
 ///
 /// 只做「一次到位」的切换，不参与用户拖窗口：拖到任意中间尺寸都不弹遮罩、不吸附、
 /// 不改位置，Windows 的 Aero Snap（贴顶 / 贴边）也就不会被抢。拖拽全程不需要反应，
-/// 所以不再监听 `didChangeMetrics`，三击时直接读一次当前视图尺寸当判据
+/// 所以不再监听 `didChangeMetrics`，切换时直接读一次当前视图尺寸当判据
 class WindowSizeController {
   WindowSizeController() {
     _currentSize = _readWindowSize() ?? AppBreakpoints.standardLandscapeSize;
@@ -32,7 +43,7 @@ class WindowSizeController {
   /// 窗口底边压到任务栏下面去
   static const double _workAreaBottomGap = 80;
 
-  /// 当前布局尺寸，逻辑像素（启动时读一次，之后每次三击前重读）
+  /// 当前布局尺寸，逻辑像素（启动时读一次，之后每次切换前重读）
   Size _currentSize = AppBreakpoints.standardLandscapeSize;
 
   /// 窗口外框比 Flutter 视图多出来的部分，存**物理像素**
@@ -61,22 +72,41 @@ class WindowSizeController {
 
   // ── 对外入口 ──
 
-  /// 顶栏三击：瞬间切到另一个标准尺寸
+  /// 按窗口宽度判定当前形态：<600 窄屏；>=1280 宽屏；其余标准
   ///
-  /// 当前是竖屏布局就切横屏标准尺寸，否则切竖屏标准尺寸；目标尺寸仍要钳在屏幕
-  /// 工作区内（360×720 在小屏上放不下时按工作区收）
-  void toggleLayout() {
-    if (!isDesktop) return;
-    if (!config.setting.personalizationOptions.topBarTripleTapResize) return;
-    if (_busy) return;
-    unawaited(_switchToStandardSize());
+  /// 只作菜单勾选用，以现场窗口宽度为准
+  static WindowForm formFor(Size size) {
+    if (size.width < AppBreakpoints.desktopCompactWidth) {
+      return WindowForm.narrow;
+    }
+    if (size.width >= AppBreakpoints.wideWindowWidth) return WindowForm.wide;
+    return WindowForm.standard;
   }
 
-  /// 三击的实际流程：解除最大化 → 重读尺寸与外框 → 一次到位
+  /// 现场窗口尺寸对应的形态
+  WindowForm get form => formFor(_readWindowSize() ?? _currentSize);
+
+  @visibleForTesting
+  Size get debugCurrentSize => _currentSize;
+
+  @visibleForTesting
+  bool get debugBusy => _busy;
+
+  /// 顶栏右键菜单：切到指定标准形态；目标尺寸仍要钳在屏幕工作区内
+  Future<void> switchTo({required WindowForm form}) async {
+    if (!isDesktop || _busy) return;
+    await _switchToSize(switch (form) {
+      WindowForm.narrow => AppBreakpoints.standardPortraitSize,
+      WindowForm.standard => AppBreakpoints.standardLandscapeSize,
+      WindowForm.wide => AppBreakpoints.standardWideSize,
+    });
+  }
+
+  /// 切换流程：解除最大化 → 重读尺寸与外框 → 一次到位
   ///
   /// 最大化状态下直接 setBounds 并不成立：系统还压着最大化，setBounds 会被忽略，
   /// 所以先 unmaximize
-  Future<void> _switchToStandardSize() async {
+  Future<void> _switchToSize(Size target) async {
     _busy = true;
     try {
       try {
@@ -89,24 +119,19 @@ class WindowSizeController {
         // 问不到就按没最大化处理，至少还能正常切尺寸
       }
       if (_disposed) return;
-      // 解除最大化后视图尺寸变了，重新读一次再算目标
+      // 解除最大化后视图尺寸变了，重新读一次外框
       final size = _readWindowSize();
       if (size != null) _currentSize = size;
       await _measureWindowFrame();
       if (_disposed) return;
-      final target = _clampToWorkArea(_toggleTarget);
-      _currentSize = target;
+      final clamped = _clampToWorkArea(target);
+      _currentSize = clamped;
       // 位置保持左上角不动，越界才由 _applyBounds 拉回
-      await _applyBounds(_lastBounds.topLeft, target);
+      await _applyBounds(_lastBounds.topLeft, clamped);
     } finally {
       _busy = false;
     }
   }
-
-  /// 三击的目标尺寸：竖屏布局去横屏，其余去竖屏
-  Size get _toggleTarget => AppBreakpoints.isPortraitLayout(_currentSize)
-      ? AppBreakpoints.standardLandscapeSize
-      : AppBreakpoints.standardPortraitSize;
 
   void dispose() {
     _disposed = true;

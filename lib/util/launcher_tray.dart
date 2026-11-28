@@ -317,7 +317,7 @@ class LauncherTray extends TrayListener with WindowListener {
       case LauncherPostLaunchBehavior.minimizeToTray:
         if (!_postLaunchToTray) return;
         addLog(.info, '游戏已启动，启动器收进托盘', tag: 'Tray');
-        await _hideToTray();
+        await hideToTray();
     }
   }
 
@@ -331,7 +331,7 @@ class LauncherTray extends TrayListener with WindowListener {
   }
 
   ///收进系统托盘，菜单切到「游戏运行中」状态
-  Future<void> _hideToTray() async {
+  Future<void> hideToTray() async {
     isWindowHidden.value = true;
     await windowManager.hide();
     await windowManager.setSkipTaskbar(true);
@@ -523,7 +523,7 @@ class LauncherTray extends TrayListener with WindowListener {
     final toTray = _isGameRunning() ? _gameRunningCloseToTray : _closeToTray;
     if (toTray) {
       addLog(.info, '关闭窗口：收进托盘（进程保留，继续监听游戏退出）', tag: 'Tray');
-      unawaited(_hideToTray());
+      unawaited(hideToTray());
     } else {
       // 游戏还在跑：先写会话 + 拉起云服务接管，交接完再销毁窗口
       // 看门狗要晚于交接（4s）+ 等上传（4s）完成；正常路径几百毫秒就退了
