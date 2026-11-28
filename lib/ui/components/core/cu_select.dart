@@ -5,11 +5,23 @@ import 'package:flutter/material.dart';
 
 /// 下拉选项
 class CuSelectOption<T> {
-  const CuSelectOption({required this.value, required this.label, this.icon});
+  const CuSelectOption({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.subtitle,
+    this.hint,
+  });
 
   final T value;
   final String label;
   final IconData? icon;
+
+  /// 第二行文字（如路径 / 备注）；为 null 时条目仍是单行（默认行为不变）
+  final String? subtitle;
+
+  /// 悬停时展示的完整文字（走项目 HintLayer 口径）；为 null 时不挂提示
+  final String? hint;
 }
 
 /// 内核下拉选择：复用项目既有的 [DropdownLayer]（展开面板、选中态、外点关闭、
@@ -17,6 +29,10 @@ class CuSelectOption<T> {
 ///
 /// 头部与输入框、按钮同一档：高度 [kCuControlHeight]、圆角 `TemplateRadius.controlOuter`、
 /// 1px 控件描边，展开时换 2px 强调色描边 + 强调色软底；不用官方 MenuAnchor
+///
+/// 需要两行内容（头部第二行 / 选项第二行）时只多传 [headSubtitle]、[headHint]、
+/// [CuSelectOption.subtitle]、[CuSelectOption.hint] 四个可选参数；面板仍是
+/// [DropdownLayer] 的标准面板（圆角 / 描边 / 阴影 / 行内衬 / 悬停选中都不变）
 class CuSelect<T> extends StatelessWidget {
   const CuSelect({
     super.key,
@@ -28,6 +44,8 @@ class CuSelect<T> extends StatelessWidget {
     this.expanded = false,
     this.width,
     this.consumeTapOutside = false,
+    this.headSubtitle,
+    this.headHint,
   });
 
   final List<CuSelectOption<T>> options;
@@ -45,6 +63,12 @@ class CuSelect<T> extends StatelessWidget {
   /// 菜单展开时是否吞掉外部点击（不传给下层页面）；默认 false 透传
   final bool consumeTapOutside;
 
+  /// 头部第二行文字（如选中项的路径）；为 null 时头部保持单行
+  final String? headSubtitle;
+
+  /// 头部悬停时展示的完整文字（走项目 HintLayer 口径）；为 null 时不挂提示
+  final String? headHint;
+
   @override
   Widget build(BuildContext context) {
     final skin = cuSkinOf(context);
@@ -52,11 +76,15 @@ class CuSelect<T> extends StatelessWidget {
     Widget select = DropdownLayer<T>(
       initialValue: value,
       hintText: hint,
+      headSubtitle: headSubtitle,
+      headHint: headHint,
       options: [
         for (final option in options)
           DropdownOption(
             value: option.value,
             label: option.label,
+            subtitle: option.subtitle,
+            hint: option.hint,
             leading: option.icon == null
                 ? null
                 : Icon(
@@ -68,7 +96,16 @@ class CuSelect<T> extends StatelessWidget {
       ],
       onSelect: onChanged,
       width: width ?? (expanded ? double.infinity : 240),
-      menuHeight: (options.length * 40.0).clamp(80.0, 280.0),
+      // 单行条目按 40、两行条目按 58 估算总高；不传 subtitle/hint 的老调用
+      // 仍是 options.length * 40、上限 280，与之前完全一致
+      menuHeight: options
+          .fold<double>(
+            0,
+            (sum, option) =>
+                sum +
+                ((option.subtitle == null && option.hint == null) ? 40.0 : 58.0),
+          )
+          .clamp(80.0, 280.0),
       consumeTapOutside: consumeTapOutside,
     );
 

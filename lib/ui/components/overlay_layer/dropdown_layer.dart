@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 
 import 'popup_overlay.dart';
+import 'hint_layer.dart';
 
 /// 下拉选项
 class DropdownOption<T> {
@@ -25,6 +26,12 @@ class DropdownOption<T> {
   final VoidCallback? onTap;
   final T? selectValue;
 
+  /// 第二行文字（如路径 / 备注）；为 null 时条目仍是单行（默认行为不变）
+  final String? subtitle;
+
+  /// 悬停时展示的完整文字（走 [HintLayer]）；为 null 时不挂提示
+  final String? hint;
+
   const DropdownOption({
     required this.value,
     required this.label,
@@ -32,6 +39,8 @@ class DropdownOption<T> {
     this.onTap,
     this.selectValue,
     this.labelWidget,
+    this.subtitle,
+    this.hint,
   });
 }
 
@@ -158,6 +167,12 @@ class DropdownLayer<T> extends StatefulWidget {
   /// 是否吞掉菜单外的点击（不传给下层页面），默认 false 透传
   final bool consumeTapOutside;
 
+  /// 头部第二行文字（如选中项的路径）；为 null 时头部仍是单行（默认行为不变）
+  final String? headSubtitle;
+
+  /// 头部悬停时展示的完整文字（走 [HintLayer]）；为 null 时不挂提示
+  final String? headHint;
+
   /// 菜单没有任何选项时显示的占位（搜索下拉的空结果态）
   final Widget? emptyWidget;
 
@@ -183,6 +198,8 @@ class DropdownLayer<T> extends StatefulWidget {
     this.headBuilder,
     this.takeMenuFocus = true,
     this.consumeTapOutside = false,
+    this.headSubtitle,
+    this.headHint,
     this.emptyWidget,
   });
 
@@ -635,6 +652,48 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     );
   }
 
+  /// 选项主体：默认单行；带 [DropdownOption.subtitle] / [DropdownOption.hint]
+  /// 时叠第二行、挂 HintLayer（不传时与原来的单行结构完全一致）
+  Widget _buildOptionLabelArea(
+    TemplateSkin skin,
+    DropdownOption<T> option, {
+    required bool selected,
+    required Color foreground,
+  }) {
+    final labelText =
+        option.labelWidget ??
+        Text(
+          option.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TemplateType.item.copyWith(
+            color: foreground,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        );
+    final subtitle = option.subtitle;
+    final hint = option.hint;
+    if (subtitle == null && hint == null) return labelText;
+    Widget area = labelText;
+    if (subtitle != null) {
+      area = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          labelText,
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TemplateType.caption.copyWith(color: skin.textTertiary),
+          ),
+        ],
+      );
+    }
+    if (hint != null) area = HintLayer(hint: hint, child: area);
+    return area;
+  }
+
   Widget _buildOption(
     TemplateSkin skin,
     AppColors colors,
@@ -713,17 +772,12 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
                 child: option.leading!,
               ),
             Expanded(
-              child:
-                  option.labelWidget ??
-                  Text(
-                    option.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TemplateType.item.copyWith(
-                      color: foreground,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    ),
-                  ),
+              child: _buildOptionLabelArea(
+                skin,
+                option,
+                selected: selected,
+                foreground: foreground,
+              ),
             ),
           ],
         ),
@@ -839,6 +893,55 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     );
   }
 
+  /// 头部展示区：默认单行；带 [headSubtitle] / [headHint] 时叠第二行、挂 HintLayer
+  ///
+  /// 老调用不传这两个参数时，返回的就是原来的单行 AnimatedSwitcher（结构不变）
+  Widget _buildHeadLabelArea(BuildContext context, TemplateSkin skin) {
+    final labelSwitcher = AnimatedSwitcher(
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      duration: const Duration(milliseconds: 200),
+      layoutBuilder: (oldChild, children) {
+        return Stack(
+          alignment: Alignment.centerLeft,
+          children: [?oldChild, ...children],
+        );
+      },
+      child: Text(
+        label,
+        key: ValueKey(label),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        // 光学行高：汉字墨迹正好落在行盒中心，行盒在头部里居中
+        style: _opticalLabelStyle(
+          context,
+          selectValue == null ? skin.textTertiary : skin.textPrimary,
+        ),
+      ),
+    );
+    final subtitle = widget.headSubtitle;
+    final hint = widget.headHint;
+    if (subtitle == null && hint == null) return labelSwitcher;
+    Widget area = labelSwitcher;
+    if (subtitle != null) {
+      area = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          labelSwitcher,
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TemplateType.caption.copyWith(color: skin.textTertiary),
+          ),
+        ],
+      );
+    }
+    if (hint != null) area = HintLayer(hint: hint, child: area);
+    return area;
+  }
+
   /// 内置头部：文本 + 自定义区 + 箭头；悬停 / 展开的底色与描边走 140ms 过渡
   Widget _buildHead(TemplateSkin skin, AppColors colors) {
     final radius = BorderRadius.circular(TemplateRadius.controlOuter);
@@ -885,30 +988,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
                     child: Row(
                       children: [
                         Expanded(
-                          child: AnimatedSwitcher(
-                            switchInCurve: Curves.easeOut,
-                            switchOutCurve: Curves.easeIn,
-                            duration: const Duration(milliseconds: 200),
-                            layoutBuilder: (oldChild, children) {
-                              return Stack(
-                                alignment: Alignment.centerLeft,
-                                children: [?oldChild, ...children],
-                              );
-                            },
-                            child: Text(
-                              label,
-                              key: ValueKey(label),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              // 光学行高：汉字墨迹正好落在行盒中心，行盒在头部里居中
-                              style: _opticalLabelStyle(
-                                context,
-                                selectValue == null
-                                    ? skin.textTertiary
-                                    : skin.textPrimary,
-                              ),
-                            ),
-                          ),
+                          child: _buildHeadLabelArea(context, skin),
                         ),
                         // 头部自定义区：位于下拉图标左侧
                         if (widget.headExtra case final headExtra?) ...[

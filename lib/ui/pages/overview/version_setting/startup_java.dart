@@ -133,67 +133,25 @@ String _middleEllipsis(
   return best;
 }
 
-/// 单行头尾省略文本（宽度由 LayoutBuilder 量）
-class _MiddleEllipsisText extends StatelessWidget {
-  const _MiddleEllipsisText(this.text, {super.key, this.style});
-
-  final String text;
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final effectiveStyle = style ?? DefaultTextStyle.of(context).style;
-        final content = _middleEllipsis(
-          text,
-          effectiveStyle,
-          constraints.maxWidth,
-          MediaQuery.textScalerOf(context),
-        );
-        return Text(
-          content,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.clip,
-          style: effectiveStyle,
-        );
-      },
-    );
-  }
-}
-
-/// 类型标签（JDK / JRE）：小胶囊，不抢第一行版本号
-class _JavaTypeChip extends StatelessWidget {
-  const _JavaTypeChip(this.label, {super.key});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: colors.lowBackgroundOnCard,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Text(
-        label,
-        style: textTheme.labelSmall?.copyWith(color: colors.itemSecondary),
-      ),
-    );
-  }
-}
-
-/// 游戏 Java 下拉：头部两行（版本号 + 类型 / 路径），移动端只第一行
+/// 路径第二行：固定可用宽度做头尾省略（头部 / 选项共用同一份文字）
 ///
-/// 展开面板复用项目既有的 [DropdownLayer]（与版本选择页的排序下拉同一套定位逻辑）：
-/// 优先在头部下方展开，下方空间不足自动翻到头部上方、锚点贴住头部顶边，
-/// 宽度对齐头部；点外部 / Esc / 滚动页面收起也由它统一处理，不再自写定位代理。
-/// 打开是浮层，不参与正文布局，不会撑高所在行 / 卡片。
-/// 条目也是两行：第一行版本号 + 类型标签，第二行路径（桌面）+ 悬停完整路径
+/// [CuSelect] 的第二行是纯文本（没有 LayoutBuilder），这里按控件宽度——桌面 300，
+/// 扣掉头部内衬与箭头 / 选项内衬——取一个保守值，保证盘符开头与 java.exe 结尾保留
+String _javaPathLine(
+  String fullPath,
+  TextStyle style,
+  TextScaler textScaler,
+) {
+  return _middleEllipsis(fullPath, style, 236, textScaler);
+}
+
+/// 游戏 Java 下拉：直接用 [CuSelect]（项目标准下拉组件），不再自绘头部/面板
+///
+/// 两行内容走 CuSelect 的最小扩展：头部 [CuSelect.headSubtitle] /
+/// [CuSelect.headHint]，选项 [CuSelectOption.subtitle] / [CuSelectOption.hint]；
+/// 面板圆角 / 描边 / 阴影 / 行内衬 / 悬停 / 选中态全部是 CuSelect = DropdownLayer
+/// 的标准口径，页面里不再直接使用 DropdownLayer。
+/// 移动端不显示第二行与悬停提示（由这里按平台传 null 控制）。
 class _JavaSelectField extends StatelessWidget {
   const _JavaSelectField({
     super.key,
@@ -211,202 +169,48 @@ class _JavaSelectField extends StatelessWidget {
     orElse: () => choices.first,
   );
 
-  @override
-  Widget build(BuildContext context) {
-    final selectedPath = value ?? '';
-    return DropdownLayer<_JavaChoice>(
-      initialValue: _selected,
-      options: [
-        for (var i = 0; i < choices.length; i++)
-          DropdownOption(
-            value: choices[i],
-            label: choices[i].title,
-            labelWidget: KeyedSubtree(
-              key: ValueKey('version-setting-java-option-$i'),
-              child: _JavaOptionItem(
-                choice: choices[i],
-                showPath: _javaShowPathRow,
-                selected: choices[i].path == selectedPath,
-              ),
-            ),
-          ),
-      ],
-      onSelect: (choice) =>
-          onChanged(choice.isFollowSystem ? null : choice.path),
-      // 与原来的自定义菜单同档上限；条目两行，320 内可完整展示
-      menuHeight: 320,
-      headBuilder: (context, controller) => _JavaSelectHead(
-        choice: _selected,
-        expanded: controller.isExpanded,
-        showPath: _javaShowPathRow,
-        onTap: () =>
-            controller.isExpanded ? controller.close() : controller.open(),
-      ),
-    );
+  /// 第一行：版本号 +（判断得出时）类型
+  String _labelOf(_JavaChoice choice) {
+    final type = choice.type;
+    return type == null ? choice.title : '${choice.title} · $type';
   }
-}
-class _JavaSelectHead extends StatefulWidget {
-  const _JavaSelectHead({
-    required this.choice,
-    required this.expanded,
-    required this.showPath,
-    required this.onTap,
-  });
-
-  final _JavaChoice choice;
-  final bool expanded;
-  final bool showPath;
-  final VoidCallback onTap;
-
-  @override
-  State<_JavaSelectHead> createState() => _JavaSelectHeadState();
-}
-
-class _JavaSelectHeadState extends State<_JavaSelectHead> {
-  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final showPath = widget.showPath && widget.choice.fullPath.isNotEmpty;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          key: const ValueKey('version-setting-java-head'),
-          duration: const Duration(milliseconds: 140),
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSpacing.group,
-            vertical: showPath ? 6 : 7,
-          ),
-          decoration: BoxDecoration(
-            color: widget.expanded
-                ? colors.lowBackgroundOnCard
-                : _hover
-                ? colors.highBackgroundOnCard
-                : colors.lowBackgroundOnCard,
-            borderRadius: BorderRadius.circular(AppRadius.control),
-            border: Border.all(
-              color: widget.expanded ? colors.interactive : colors.border,
-              width: AppBorderWidth.hairline,
+    final selected = _selected;
+    final showPath = _javaShowPathRow;
+    final pathStyle = DefaultTextStyle.of(
+      context,
+    ).style.merge(const TextStyle(fontSize: 12, height: 16 / 12));
+    final textScaler = MediaQuery.textScalerOf(context);
+    String? pathLine(_JavaChoice choice) {
+      if (!showPath || choice.fullPath.isEmpty) return null;
+      return _javaPathLine(choice.fullPath, pathStyle, textScaler);
+    }
+
+    return KeyedSubtree(
+      key: const ValueKey('version-setting-java-head'),
+      child: CuSelect<String>(
+        expanded: true,
+        value: selected.path,
+        hint: '跟随系统',
+        headSubtitle: pathLine(selected),
+        headHint: showPath && selected.fullPath.isNotEmpty
+            ? selected.fullPath
+            : null,
+        options: [
+          for (final choice in choices)
+            CuSelectOption<String>(
+              value: choice.path,
+              label: _labelOf(choice),
+              subtitle: pathLine(choice),
+              hint: showPath && choice.fullPath.isNotEmpty
+                  ? choice.fullPath
+                  : null,
             ),
-          ),
-          child: Row(
-            spacing: AppSpacing.related,
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
-                  children: [
-                    Row(
-                      spacing: AppSpacing.tight,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            widget.choice.title,
-                            key: const ValueKey('version-setting-java-title'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: colors.itemPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        if (widget.choice.type != null)
-                          _JavaTypeChip(
-                            widget.choice.type!,
-                            key: const ValueKey('version-setting-java-type'),
-                          ),
-                      ],
-                    ),
-                    if (showPath)
-                      HintLayer(
-                        hint: widget.choice.fullPath,
-                        child: _MiddleEllipsisText(
-                          widget.choice.fullPath,
-                          key: const ValueKey('version-setting-java-path'),
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.itemHint,
-                          ),
-                        ),
-                      )
-                    else
-                      const SizedBox.shrink(),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: AppIconSize.inline,
-                color: colors.itemHint,
-              ),
-            ],
-          ),
-        ),
+        ],
+        onChanged: (path) => onChanged(path.isEmpty ? null : path),
       ),
-    );
-  }
-}
-
-/// 下拉菜单条目：两行（版本号 + 类型 / 路径），路径只在桌面显示
-class _JavaOptionItem extends StatelessWidget {
-  const _JavaOptionItem({
-    required this.choice,
-    required this.showPath,
-    this.selected = false,
-  });
-
-  final _JavaChoice choice;
-  final bool showPath;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final showPath = this.showPath && choice.fullPath.isNotEmpty;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 1,
-      children: [
-        Row(
-          spacing: AppSpacing.tight,
-          children: [
-            Flexible(
-              child: Text(
-                choice.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: selected ? colors.interactive : colors.itemPrimary,
-                  fontWeight: selected ? FontWeight.w600 : null,
-                ),
-              ),
-            ),
-            if (choice.type != null) _JavaTypeChip(choice.type!),
-          ],
-        ),
-        if (showPath)
-          HintLayer(
-            hint: choice.fullPath,
-            child: _MiddleEllipsisText(
-              choice.fullPath,
-              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
-            ),
-          )
-        else
-          const SizedBox.shrink(),
-      ],
     );
   }
 }
