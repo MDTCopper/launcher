@@ -47,7 +47,7 @@ class CuOpticalCenter extends ChangeNotifier {
     return null;
   }
 
-  /// 探针 / 预热用：等该样式的光学行高量完（测试里需在 runAsync 中 await）
+  /// 测试 / 预热用：等该样式的光学行高量完（测试里需在 runAsync 中 await）
   Future<void> ensureMeasured(TextStyle style, TextScaler textScaler) {
     final key = _keyOf(style, textScaler);
     if (_heightFactor.containsKey(key)) return Future<void>.value();

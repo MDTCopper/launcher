@@ -52,7 +52,7 @@ class CuBottomSheetAction {
 
 /// 底部滑出菜单：替代长按 / 右键的二级菜单，下拉框（DropdownLayer / CuSelect）不用它
 ///
-/// 从底部滑入，遮罩淡入；点外部 / Esc / 返回键收起，选中后等收起动画播完再回调；
+/// 从底部滑入，遮罩淡入；点外部 / Esc / 返回键收起，选中后立即执行并回调、不等收起动画结束；
 /// 操作项过多时可滚动，顶部有拖动条外观（拖动关闭暂未支持）
 ///
 /// 底部安全区：面板背景延伸到屏幕底，内容与最后一行整体留在
@@ -72,7 +72,7 @@ abstract final class CuBottomSheetMenu {
   static const Curve enterCurve = Curves.easeOutCubic;
   static const Curve exitCurve = Curves.easeIn;
 
-  /// 探针 / 样张用的结构 key
+  /// 测试 / 样张用的结构 key
   static const Key sheetKey = ValueKey('cuBottomSheet');
   static const Key handleKey = ValueKey('cuBottomSheetHandle');
   static const Key titleKey = ValueKey('cuBottomSheetTitle');
@@ -100,7 +100,7 @@ abstract final class CuBottomSheetMenu {
     );
   }
 
-  /// 用 [ContextMenuEntry] 列表直接弹底部菜单，便于从 [ContextMenu] 平迁
+  /// 用 [ContextMenuEntry] 列表直接弹底部菜单，便于把 [ContextMenu] 的条目搬过来
   ///
   /// 第一个 [ContextMenuHeader] 作为标题；[ContextMenuAction] 映射成操作项；
   /// [ContextMenuDivider] 变成下一项上方的分割线；[ContextMenuSubmenu] 递归映射成
@@ -297,7 +297,7 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
-    // 面板直接贴屏幕底、覆盖应用内窄屏底部导航（用户要求不用让位）；
+    // 面板直接贴屏幕底、覆盖应用内窄屏底部导航；
     // 只在内容底部保留系统安全区，手势条 / 三键导航不压住最后一行
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final radius = BorderRadius.vertical(top: Radius.circular(AppRadius.panel));
@@ -524,7 +524,7 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
         borderRadius: AppRadius.itemShape,
         hoverColor: colors.highBackgroundOnCard,
         // 水波：桌面/安卓 M3 默认的 InkSparkle 在深色卡面上几乎看不见，
-        // 这里换成传统 InkRipple 并用强调色提高透明度，和列表点击观感一致
+        // 用传统 InkRipple 并用强调色提高透明度，和列表点击观感一致
         splashFactory: InkRipple.splashFactory,
         rippleColor: colors.interactive.withAlpha(64),
         padding: const EdgeInsets.symmetric(
@@ -578,9 +578,9 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
   }
 }
 
-/// 二级菜单适配器：窄屏长按 / 右键出底部菜单，桌面宽屏保持 ContextMenuField
+/// 二级菜单适配器：窄屏长按 / 右键出底部菜单，桌面宽屏走 ContextMenuField
 ///
-/// 用来平迁原来直接包 `ContextMenuField` 的二级菜单；选择型下拉控件不受影响
+/// 选择型下拉控件不走这里
 class CuContextMenuOrSheet extends StatelessWidget {
   const CuContextMenuOrSheet({
     super.key,
@@ -614,7 +614,7 @@ class CuContextMenuOrSheet extends StatelessWidget {
         child: child,
       );
     }
-    // 窄屏：右键与长按都改成底部菜单
+    // 窄屏：右键与长按都走底部菜单
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (event) {

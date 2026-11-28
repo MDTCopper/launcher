@@ -30,7 +30,7 @@ class _Mods extends StatefulWidget {
   /// [live] 为 false 时直接展示的条目（调用方手里的最后一份）
   final List<_ModEntry> snapshotEntries;
 
-  /// 进段时预置的选中模组内部名（探针用）
+  /// 进段时预置的选中模组内部名（测试用）
   final List<String> initialSelectedIds;
 
   /// 选中数量变化：页面据此显示 / 收起批量浮窗
@@ -68,7 +68,7 @@ class _ModEntry {
 /// 读取候选模组（`Isolate.run` 入口）：只吃路径，不碰 `config` / 版本对象
 ///
 /// `Isolate.run` 的闭包里不能调实例方法（会捕获 `this`），所以这里是顶层函数；
-/// 读 jar/zip 与解析元数据沿用改造前的 [FileReader]，启用状态取 settings.bin
+/// 读 jar/zip 与解析元数据用 [FileReader]，启用状态取 settings.bin
 /// 的 `mod-<internalName>-enabled`（缺省 true，`.disable` 文件名兜底）
 Future<List<_ModEntry>> _scanMods(
   List<String> candidatePaths,
@@ -311,7 +311,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
   }
 
   /// 真实行列表：按行序错峰入场（首行 40ms、逐行 +32ms），接上骨架退场；
-  /// DragSelectList 保留原来的拖选
+  /// DragSelectList 沿用拖选
   Widget _buildModRows(List<_ModEntry> visible) {
     final visibleSelected = <int>{
       for (var i = 0; i < visible.length; i++)

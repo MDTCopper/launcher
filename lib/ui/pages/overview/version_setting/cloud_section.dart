@@ -2,7 +2,7 @@
 
 /// 云存档卡：同步与槽位入口
 
-/// 云存档分项：把原来散在宽屏侧栏 / 身份卡「更多」里的入口收成一个分项
+/// 云存档分项：宽屏侧栏 / 身份卡「更多」里的入口集中成一个分项
 class _Cloud extends StatelessWidget {
   const _Cloud({
     this.animate = true,

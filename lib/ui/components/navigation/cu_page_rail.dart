@@ -24,7 +24,7 @@ class CuPageRailItem {
   final VoidCallback onTap;
 }
 
-/// 页内侧边栏（「页内导航设计规范」手段 1，2026-11-27 用户定）
+/// 页内侧边栏（「页内导航设计规范」手段 1）
 ///
 /// - **宽屏**（[MainLayoutTier.wide]）：自动展开，图标 + 文字，行高 40
 /// - **标准**（[MainLayoutTier.standard]）：自动折叠成 [collapsedWidth]（56）的窄图标栏，
@@ -70,7 +70,7 @@ class CuPageRail extends StatefulWidget {
   /// 展开 / 折叠动画时长；拖动期间不使用动画（实时跟随指针）
   final Duration animationDuration;
 
-  /// 卡装外观（默认开，用户口径「我还是喜欢有一层卡片套着」）：
+  /// 卡装外观（默认开）：
   /// 整列包一张卡 —— [AppRadius.panelShape] 圆角 + 1px [AppColors.border] 描边 +
   /// [AppColors.cardBackground] 卡面 + [AppColors.shadow] 轻投影，
   /// 与版本选择页宽屏侧栏卡同一套语言；卡宽跟着栏宽变（折叠 56 / 展开 148）。
@@ -84,10 +84,10 @@ class CuPageRail extends StatefulWidget {
     'cuPageRailResizeHandle',
   );
 
-  /// 卡片外框（探针定位 / 样式断言用；`card: false` 时也在树上）
+  /// 卡片外框（测试定位 / 样式断言用；`card: false` 时也在树上）
   static const ValueKey<String> cardKey = ValueKey('cuPageRailCard');
 
-  /// 探针用：清空组件内会话缓存，保证用例之间互不影响
+  /// 测试用：清空组件内会话缓存，保证用例之间互不影响
   @visibleForTesting
   static void debugResetSessionMemory() =>
       _CuPageRailState._sessionMemory.clear();

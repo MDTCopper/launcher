@@ -98,7 +98,7 @@ AppConfig? _restoreFromBackup(
 
 /// 读当前形态的配置文件（debug 是 json、release 是 bin），读不出来给 null
 ///
-/// 文件不存在时就地创建一份默认的，与原来的行为一致
+/// 文件不存在时就地创建一份默认的
 Future<Map<String, dynamic>?> _readConfigFile() async {
   try {
     if (kDebugMode) {
@@ -295,7 +295,7 @@ class Setting {
   @JsonKey(defaultValue: {})
   final Map<String, dynamic> customSetting; //存一些不太用得着的置变量，如某些提示的开关记忆
 
-  /// 主页的稳态设置曾以 [customSetting] 键存放，读配置时迁进 [personalizationOptions]
+  /// 老配置里主页的稳态设置存在 [customSetting] 键，读配置时迁进 [personalizationOptions]
   static const _legacyHomeGridKey = 'home_grid_enabled';
   static const _legacyHomeDockStyleKey = 'home_dock_style';
   static const _legacyHomeBoardCardsKey = 'home_board_cards';

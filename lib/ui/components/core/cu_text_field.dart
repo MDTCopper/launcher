@@ -107,7 +107,7 @@ class CuTextField extends StatefulWidget {
   /// `(context, state) => AdaptiveTextSelectionToolbar.editableText(editableTextState: state)`
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
-  /// 行高缓存当前条目数（探针用：确认 `_lineHeightOf` 命中缓存）
+  /// 行高缓存当前条目数（测试用：确认 `_lineHeightOf` 命中缓存）
   @visibleForTesting
   static int get lineHeightCacheEntryCount => _lineHeightCache.length;
 
@@ -524,7 +524,7 @@ class _CuTextFieldState extends State<CuTextField>
         // Windows / macOS / Linux 的 ThemeData 默认 visualDensity 是 compact，
         // InputDecorator 会把内容整体上提 4px（baseSizeAdjustment.dy = -8，一半落在
         // baseline 上），我们按固定高度 + 对称内衬居中，必须显式关掉这层密度偏移，
-        // 否则桌面端所有输入框都比盒中心高约 4px（2026-11-28 用户截图根因）
+        // 否则桌面端所有输入框都比盒中心高约 4px
         visualDensity: VisualDensity.standard,
         border: InputBorder.none,
         enabledBorder: InputBorder.none,

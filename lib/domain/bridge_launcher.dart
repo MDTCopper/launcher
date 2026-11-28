@@ -136,7 +136,7 @@ class BridgeLauncher {
   /// 而官方版本的 jar 里同样有 `commitHash` —— 一份本体由哪个提交编出来，就查哪个提交。
   ///
   /// v8 及以前那份文件里有 `archash`，得到的是 Anuken/Arc 的提交；v9 起 arc 并进本体仓库，
-  /// 没有 `archash`，ref 改成 `mindustry-<提交或 tag>`（原生库也从本体仓库取）。
+  /// 没有 `archash`，ref 记成 `mindustry-<提交或 tag>`（原生库也从本体仓库取）。
   /// 查到就落盘；都查不到返回 null（调用方按「不带 arc 原生库启动」处理）
   static Future<String?> arcRefOf(
     Mindustry version, {

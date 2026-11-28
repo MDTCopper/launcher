@@ -79,7 +79,7 @@ class CuDialog extends StatefulWidget {
   /// 入场从下方划入的起始位移
   static const double defaultEnterOffsetY = 24;
 
-  /// 探针 / 样张用的结构 key
+  /// 测试 / 样张用的结构 key
   static const Key cardKey = ValueKey('cuDialogCard');
   static const Key titleAreaKey = ValueKey('cuDialogTitleArea');
   static const Key contentAreaKey = ValueKey('cuDialogContentArea');

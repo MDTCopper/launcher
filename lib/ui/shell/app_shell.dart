@@ -489,7 +489,7 @@ class AppShellState extends State<AppShell> {
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 160),
                 // 默认布局把页面在抽屉里居中：内容不足一屏时会吊在半空，
-                // 这里改成铺满并贴顶
+                // 这里铺满并贴顶
                 layoutBuilder: (currentChild, previousChildren) => Stack(
                   fit: StackFit.expand,
                   alignment: Alignment.topCenter,

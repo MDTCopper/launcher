@@ -128,8 +128,7 @@ class _ResourcePageState extends State<ResourcePage> {
 
   @override
   Widget build(BuildContext context) {
-    // 单一控制源：侧栏展开态 / 宽度只由 CuPageRail 自己的持久化决定；
-    // 旧的顶栏收起开关在本页已撤掉（app_shell 只删了那条死监听）
+    // 单一控制源：侧栏展开态 / 宽度只由 CuPageRail 自己的持久化决定
     return LayoutBuilder(
       builder: (context, constraints) {
         final tier = mainLayoutTierOf(

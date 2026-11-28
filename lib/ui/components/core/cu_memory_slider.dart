@@ -3,7 +3,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// 内存上限滑条（M3 竖杠风格，用户 2026-11-28 定）
+/// 内存上限滑条（M3 竖杠风格）
 ///
 /// 结构（左右对称，竖杠居中）：
 /// - 中间一根**竖杠** thumb（宽 [thumbWidth]，待机高 [thumbHeightIdle]，长按时长高到
@@ -52,7 +52,7 @@ class CuMemorySlider extends StatefulWidget {
   final String title;
   final bool enabled;
 
-  // ── 尺寸令牌（用户口径：竖杠比横线高很多；横线两侧有间隔）──
+  // ── 尺寸令牌（竖杠比横线高很多；横线两侧有间隔）──
   /// 竖杠宽度
   static const double thumbWidth = 4;
 

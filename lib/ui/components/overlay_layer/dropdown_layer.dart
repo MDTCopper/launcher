@@ -26,10 +26,10 @@ class DropdownOption<T> {
   final VoidCallback? onTap;
   final T? selectValue;
 
-  /// 第一行文字后的尾部小部件（如类型标签）；为 null 时不占位（默认不变）
+  /// 第一行文字后的尾部小部件（如类型标签）；为 null 时不占位
   final Widget? labelTrailing;
 
-  /// 第二行文字（如路径 / 备注）；为 null 时条目仍是单行（默认行为不变）
+  /// 第二行文字（如路径 / 备注）；为 null 时条目保持单行
   final String? subtitle;
 
   /// 悬停时展示的完整文字（走 [HintLayer]）；为 null 时不挂提示
@@ -171,13 +171,13 @@ class DropdownLayer<T> extends StatefulWidget {
   /// 是否吞掉菜单外的点击（不传给下层页面），默认 false 透传
   final bool consumeTapOutside;
 
-  /// 头部第二行文字（如选中项的路径）；为 null 时头部仍是单行（默认行为不变）
+  /// 头部第二行文字（如选中项的路径）；为 null 时头部保持单行
   final String? headSubtitle;
 
   /// 头部悬停时展示的完整文字（走 [HintLayer]）；为 null 时不挂提示
   final String? headHint;
 
-  /// 头部第一行文字后的尾部小部件（如类型标签）；为 null 时默认树不变
+  /// 头部第一行文字后的尾部小部件（如类型标签）；为 null 时不占位
   final Widget? headTrailing;
 
   /// 菜单没有任何选项时显示的占位（搜索下拉的空结果态）
@@ -661,7 +661,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   }
 
   /// 选项主体：默认单行；带 [DropdownOption.labelTrailing] / [subtitle] / [hint]
-  /// 时叠尾部标签、第二行动态省略与 HintLayer（不传时与原来的单行结构完全一致）
+  /// 时叠尾部标签、第二行动态省略与 HintLayer（不传时仍走单行结构）
   Widget _buildOptionLabelArea(
     TemplateSkin skin,
     DropdownOption<T> option, {
@@ -915,7 +915,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
 
   /// 头部展示区：默认单行；带 [headSubtitle] / [headHint] 时叠第二行、挂 HintLayer
   ///
-  /// 老调用不传这两个参数时，返回的就是原来的单行 AnimatedSwitcher（结构不变）
+  /// 不传这两个参数时返回单行 AnimatedSwitcher
   Widget _buildHeadLabelArea(BuildContext context, TemplateSkin skin) {
     final labelSwitcher = AnimatedSwitcher(
       switchInCurve: Curves.easeOut,

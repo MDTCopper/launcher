@@ -430,7 +430,7 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// Copper Loader 参数：就是原来的「加载器参数」（数据键 `loaderArgs` 不变）
+  /// Copper Loader 参数（数据键 `loaderArgs`）
   ///
   /// 只有走 Copper 加载器的版本才有这一项；固定上下布局 + 多行
   Widget _buildLoaderArgsRow() {
@@ -541,7 +541,7 @@ class _SettingState extends State<_Setting> {
 /// 安卓桥的启动参数（二级页编辑、按版本存文件）
 ///
 /// 落点：`<版本 fold>/bridge/launch-params.json`。桥参数目前只给用户编辑与留档，
-/// 启动器侧真正消费它需要桥线接一下（不在本页文件范围，见回信遗留）
+/// 启动器侧真正消费它需要桥线接一下
 class _BridgeParams {
   _BridgeParams({this.gl3 = true, this.logcat = true, this.extraArgs = ''});
 

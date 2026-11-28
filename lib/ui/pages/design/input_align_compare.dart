@@ -14,7 +14,7 @@ import 'package:flutter/rendering.dart';
 ///
 /// 参与对照的三类：
 /// - `CuTextField`：内核输入框（反解行高 + 字形重心光学居中）
-/// - `TemplateTextField`：设计层输入框（2026-11-27 起薄委托 `CuTextField`）
+/// - `TemplateTextField`：设计层输入框（薄委托 `CuTextField`）
 /// - 裸 `TextField`：Material 默认内衬（没有项目令牌与光学居中）
 ///
 /// 每行右侧给数值：上留白 = ink 上沿到盒顶、下留白 = ink 下沿到盒底；
@@ -36,7 +36,7 @@ class InputAlignCompare extends StatelessWidget {
 
   static const heights = <double>[38, 44, 48];
 
-  /// 是否画参考线（探针量像素时关掉，避免线本身被当成文字墨迹）
+  /// 是否画参考线（测试量像素时关掉，避免线本身被当成文字墨迹）
   final bool showGuides;
 
   @override
@@ -165,7 +165,7 @@ class _AlignRowState extends State<_AlignRow> {
 
   _Measurement? _measurement;
 
-  /// 探针 / 截图用：按「类型 + 高度 + 是否焦点」定位这一格
+  /// 测试 / 截图用：按「类型 + 高度 + 是否焦点」定位这一格
   ValueKey<String> get _fieldKey => ValueKey(
     'input-align-field-${widget.kind.name}-${widget.height.toInt()}'
     '-${widget.focused ? 'focus' : 'normal'}',
@@ -514,9 +514,9 @@ RenderEditable? _findRenderEditable(Element element) {
 
 /// 回归护栏：真实工具栏槽位（`SizedBox(48) + OutlinedTextField → CuTextField`）
 ///
-/// 用户 2026-11-27 截图的症状是「外框 48、内容按 38 贴顶」，上留白 13 / 下留白 21。
+/// 症状是「外框 48、内容按 38 贴顶」，上留白 13 / 下留白 21。
 /// 这里把同一条委托链摆出来并读回数值：外框 / 内核 / 内层输入区都应是 48，
-/// 上下留白差 ≤1；下面一行复刻旧构建的失败态，方便对照
+/// 上下留白差 ≤1；下面一行是失败态对照
 class InputKernelHeightGuard extends StatefulWidget {
   const InputKernelHeightGuard({super.key});
 

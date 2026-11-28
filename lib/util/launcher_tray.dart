@@ -271,7 +271,7 @@ class LauncherTray extends TrayListener with WindowListener {
             label: _confirmStopArmed ? '再次点击确认停止游戏' : '停止当前游戏',
           ),
         MenuItem.separator(),
-        // 云存档在传时给一行进度（只读）—— 托盘里以前什么都看不到
+        // 云存档在传时给一行进度（只读）
         if (_cloudSyncLabel() case final cloudSync?) ...[
           MenuItem(key: 'cloudSync', label: cloudSync, disabled: true),
           MenuItem.separator(),

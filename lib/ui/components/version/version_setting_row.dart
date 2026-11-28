@@ -74,7 +74,7 @@ class VersionSettingRow extends StatelessWidget {
   final double? controlWidth;
 
   /// 宽屏（窗口宽度 >= [wideWindowBreakpoint]）时替代 [controlWidth] 的占宽；
-  /// 为 null 时完全维持现状（默认行为不变）
+  /// 为 null 时不启用宽屏加宽
   final double? wideControlWidth;
 
   /// 宽屏加宽阈值：只有显式传 [wideControlWidth] 的行才受影响
@@ -83,7 +83,7 @@ class VersionSettingRow extends StatelessWidget {
   /// 窄控件（开关 / 按钮 / 只读值）参与阈值计算的最小宽
   final double controlMinWidth;
 
-  /// 兼容旧调用：true 强制上下布局、false 强制单行；
+  /// 强制布局：true 强制上下布局、false 强制单行；
   /// 为空（默认）时按这一行的实际可用宽度与说明行数自动判断
   final bool? stacked;
 
@@ -107,7 +107,7 @@ class VersionSettingRow extends StatelessWidget {
     double controlMinWidth = 110,
   }) => titleMinWidth + gap + (controlWidth ?? controlMinWidth);
 
-  /// 说明在指定宽度下会排几行：与真实 [Text] 同参测量，探针与估算共用
+  /// 说明在指定宽度下会排几行：与真实 [Text] 同参测量，测试与估算共用
   static int descriptionLines({
     required String text,
     required TextStyle? style,
@@ -126,7 +126,7 @@ class VersionSettingRow extends StatelessWidget {
     return lines;
   }
 
-  /// 探针钩子：最近一帧每个设置行的测量结果；测试里先 clear 再 pump
+  /// 测试钩子：最近一帧每个设置行的测量结果；测试里先 clear 再 pump
   @visibleForTesting
   static final List<VersionSettingRowDebugInfo> debugInfos =
       <VersionSettingRowDebugInfo>[];
@@ -285,7 +285,7 @@ class VersionSettingRow extends StatelessWidget {
     );
   }
 
-  /// 控件类别：探针按类别统计窄屏布局，也用来判定「是否可自然拉伸」
+  /// 控件类别：测试按类别统计窄屏布局，也用来判定「是否可自然拉伸」
   static String _controlKindOf(Widget control) {
     if (control is CuTextField) return 'textfield';
     if (control is CuSegment) return 'segment';

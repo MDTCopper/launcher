@@ -65,7 +65,7 @@ class ShellTopBar extends StatelessWidget {
   /// 左键拖动顶栏开始的回调；null 时走 windowManager.startDragging
   final VoidCallback? onDragStart;
 
-  /// 竖屏外壳：顶栏改成分段布局，不显示面包屑
+  /// 竖屏外壳：顶栏分段布局，不显示面包屑
   final bool isPortrait;
 
   /// 内层导航还能返回：竖屏左侧把 copper 标记换成返回键

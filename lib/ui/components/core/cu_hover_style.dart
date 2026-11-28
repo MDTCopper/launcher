@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// Material 按钮 / InkWell 的悬停反馈统一到项目 token
 ///
 /// 裸 `IconButton` / `TextButton` / `InkWell` 默认走 M3 的 overlay（`onSurface` 8%
-/// 中性灰底）——暗色下就是用户说的「悬停灰底」。项目的悬停语义是
+/// 中性灰底），与项目的悬停语义不一致。项目的悬停语义是
 /// `TemplateSkin.hoverOn(base)`：暗色往白推 10%、亮色往黑推 8%，按下再深一档。
 ///
 /// 对摆在任意底色上的按钮，用 `hoverOn(Colors.transparent)` 拿到的**半透明**叠层

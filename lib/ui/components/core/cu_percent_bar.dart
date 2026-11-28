@@ -16,18 +16,17 @@ class CuPercentBarSegment {
   final Color color;
   final String? label;
 
-  /// 探针 / 外部测量用：会给一段等宽的空盒子挂上它，方便读段宽
+  /// 测试 / 外部测量用：会给一段等宽的空盒子挂上它，方便读段宽
   final Key? key;
 }
 
-/// 项目 `PercentBar` 的 copper 化包装（用户 2026-11-28：「使用项目的 PercentBar
-/// 进行 copper 化」「多项数据叠起来，按顺序……就是给这个条加一个圆角」）
+/// 项目 `PercentBar` 的 copper 化包装
 ///
 /// 行为与底座一致：按 [segments] 顺序从左往右叠段，剩余部分用 [trackColor] 铺底；
 /// copper 化只做三件事：
 /// - 整条两端用 [AppRadius.pill] 圆角收口（段与段之间不圆角，切口干净）
 /// - 高度 / 轨道底色 / 段色全部走 token（不裸写颜色）
-/// - 给每段挂可选 [CuPercentBarSegment.key]，方便测量和探针断言
+/// - 给每段挂可选 [CuPercentBarSegment.key]，方便外部测量与测试断言
 class CuPercentBar extends StatelessWidget {
   const CuPercentBar({
     super.key,
@@ -75,7 +74,7 @@ class CuPercentBar extends StatelessWidget {
                     ],
                   ),
                 ),
-                // 每段一段等比空盒子（不绘制），只用于测量 / 探针读宽度
+                // 每段一段等比空盒子（不绘制），只用于外部测量读宽度
                 for (var i = 0; i < segments.length; i++)
                   if (segments[i].key != null)
                     Positioned(

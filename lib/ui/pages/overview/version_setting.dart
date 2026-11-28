@@ -94,8 +94,8 @@ const versionSettingPageRouteKey = '/version_setting';
 
 /// 版本目录的打开 / 导出：身份卡与「快捷与诊断」段共用一份实现
 ///
-/// 改造前 `_About` 里的 data→fold 回退、以及「导出到所选目录下的同名子目录」
-/// 原样收在这里；两处入口都调它，不各写一套
+/// data→fold 回退与「导出到所选目录下的同名子目录」都收在这里；
+/// 两处入口都调它，不各写一套
 mixin _VersionFolderActions<T extends StatefulWidget> on State<T> {
   /// 打开版本目录：指定目录不在了就退回数据目录，再退回版本目录
   Future<void> _openFolder(String folderPath) async {
@@ -147,19 +147,19 @@ mixin _VersionFolderActions<T extends StatefulWidget> on State<T> {
 class VersionSettingPage extends StatefulWidget {
   const VersionSettingPage({super.key});
 
-  /// 探针钩子：首轮分区入场是否已走完；走完之后新建的分区（如宽屏侧栏）直接硬切
+  /// 测试钩子：首轮分区入场是否已走完；走完之后新建的分区（如宽屏侧栏）直接硬切
   @visibleForTesting
   static bool firstEnterFinished = false;
 
-  /// 探针钩子：分段切换次数
+  /// 测试钩子：分段切换次数
   @visibleForTesting
   static int sectionSwitches = 0;
 
-  /// 探针钩子：模组目录扫描次数（换段退场快照不应增加）
+  /// 测试钩子：模组目录扫描次数（换段退场快照不应增加）
   @visibleForTesting
   static int modScanCount = 0;
 
-  /// 探针钩子：进模组分项时预置的选中模组内部名（测试批量浮窗用）
+  /// 测试钩子：进模组分项时预置的选中模组内部名（测试批量浮窗用）
   @visibleForTesting
   static List<String> debugInitialSelectedModIds = const [];
 
@@ -211,7 +211,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 段内容代号：换段时自增，卡片错峰入场随之重播；窗口换档不自增（硬切不重播）
   int _sectionEpoch = 0;
 
-  /// 本页路由动画：监听它把「首轮入场走完」的探针钩子置位（不再用自持 Timer）
+  /// 本页路由动画：监听它把「首轮入场走完」的测试钩子置位
   Animation<double>? _routeAnimation;
 
   final ScrollController _scrollController = ScrollController();
@@ -255,7 +255,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     }
   }
 
-  /// 路由入场完成 = 页内块与整页转场一起收尾；探针钩子按这个时间点置位
+  /// 路由入场完成 = 页内块与整页转场一起收尾；测试钩子按这个时间点置位
   void _onRouteAnimation(AnimationStatus status) {
     if (status == AnimationStatus.completed) {
       VersionSettingPage.firstEnterFinished = true;
@@ -615,8 +615,8 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   /// 主滚动区：全量渲染（所有内容挂在同一个 Column 里，一次布局完）
   ///
-  /// 滚动条直接读实际 maxScrollExtent，不做估计预算；之前按分段 / 行数逐块
-  /// 估算，误差会把 thumb 长度拉偏，现在首帧就是实际值
+  /// 滚动条直接读实际 maxScrollExtent，不做估计预算；按分段 / 行数逐块估算的
+  /// 误差会把 thumb 长度拉偏，首帧取实际值才稳
   Widget _buildMainScrollPane(MainLayoutTier tier) {
     final isPortrait = tier == MainLayoutTier.narrow;
     final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
@@ -669,7 +669,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 不拉贯穿窗口的通栏分割线。窄屏用短标签（模组分项会带条数）
   Widget _buildSectionSwitcher({bool compact = false}) {
     final switcher = SizedBox(
-      // 探针量「分项条 rect」用：SizedBox 有实际 RenderBox，rect 即内容卡左右缘
+      // 测试量「分项条 rect」用：SizedBox 有实际 RenderBox，rect 即内容卡左右缘
       key: const ValueKey('version-setting-section-switcher'),
       child: CuSegment(
         key: const ValueKey('version-setting-section-segment'),
@@ -855,7 +855,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 「更多」：铜菜单；资源打包只在调试期保留（打包功能本轮暂不做）
+  /// 「更多」：铜菜单；资源打包只在调试期保留（打包功能暂不做）
   Widget _buildMoreButton(bool isPortrait) {
     return CuMenuButton(
       key: const ValueKey('version-setting-more'),
@@ -950,7 +950,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   }
 }
 
-/// 资源打包（改造前的独立分项，`kDebugMode` 才有）
+/// 资源打包（独立分项，`kDebugMode` 才有）
 ///
 /// 功能还没做：按项目「废弃代码只报告不删除」的规矩原样保留，入口收在身份卡
 /// 「更多」菜单里；它仍是完整一页，所以由 `_openPackageTool` 放进弹层展示

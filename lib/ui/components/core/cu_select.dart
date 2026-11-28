@@ -18,10 +18,10 @@ class CuSelectOption<T> {
   final String label;
   final IconData? icon;
 
-  /// 第一行文字后的尾部小部件（如类型标签）；为 null 时不占位（默认行为不变）
+  /// 第一行文字后的尾部小部件（如类型标签）；为 null 时不占位
   final Widget? labelTrailing;
 
-  /// 第二行文字（如路径 / 备注）；为 null 时条目仍是单行（默认行为不变）
+  /// 第二行文字（如路径 / 备注）；为 null 时条目保持单行
   final String? subtitle;
 
   /// 悬停时展示的完整文字（走项目 HintLayer 口径）；为 null 时不挂提示
@@ -36,7 +36,7 @@ class CuSelectOption<T> {
 ///
 /// 需要两行内容（头部第二行 / 选项第二行）时只多传 [headSubtitle]、[headHint]、
 /// [CuSelectOption.subtitle]、[CuSelectOption.hint] 四个可选参数；面板仍是
-/// [DropdownLayer] 的标准面板（圆角 / 描边 / 阴影 / 行内衬 / 悬停选中都不变）
+/// [DropdownLayer] 的标准面板
 class CuSelect<T> extends StatelessWidget {
   const CuSelect({
     super.key,
@@ -106,8 +106,8 @@ class CuSelect<T> extends StatelessWidget {
       ],
       onSelect: onChanged,
       width: width ?? (expanded ? double.infinity : 240),
-      // 单行条目按 40、两行条目按 58 估算总高；不传 subtitle/hint 的老调用
-      // 仍是 options.length * 40、上限 280，与之前完全一致
+      // 单行条目按 40、两行条目按 58 估算总高；不传 subtitle/hint 时
+      // 为 options.length * 40、上限 280
       menuHeight: options
           .fold<double>(
             0,
