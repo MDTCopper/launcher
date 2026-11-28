@@ -1,4 +1,4 @@
-﻿/// 版本设置页壳：身份卡 + 分项切换 + 滚动/路由
+/// 版本设置页壳：身份卡 + 分项切换 + 滚动/路由
 library;
 
 import 'dart:async';
@@ -188,12 +188,6 @@ class _VersionSettingState extends State<VersionSettingPage>
   static const List<String> _sectionLabels = ['启动设置', '模组', '云存档', '快捷与诊断'];
   static const List<String> _sectionShortLabels = ['启动', '模组', '云存档', '诊断'];
 
-  /// 页面分区错峰入场：基准 24ms、逐块 +42ms（与版本选择页同一套）
-  static const int _enterBaseDelayMs = VersionSettingCard.enterBaseDelayMs;
-  static const int _enterStepDelayMs = VersionSettingCard.enterStepDelayMs;
-  static const Duration _sectionEnterDuration = Duration(milliseconds: 300);
-  static const Offset _sectionEnterOffset = Offset(0, 0.06);
-
   /// 旧段退场 120ms：只做淡出 + 轻上移，新段自己按卡错峰入场
   static const Duration _contentExitDuration = Duration(milliseconds: 120);
 
@@ -218,9 +212,8 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 段内容代号：换段时自增，卡片错峰入场随之重播；窗口换档不自增（硬切不重播）
   int _sectionEpoch = 0;
 
-  /// 首轮分区入场是否走完（620ms 后置位）
-  bool _firstEnterDone = false;
-  Timer? _firstEnterTimer;
+  /// 本页路由动画：监听它把「首轮入场走完」的探针钩子置位（不再用自持 Timer）
+  Animation<double>? _routeAnimation;
 
   final ScrollController _scrollController = ScrollController();
 
@@ -244,12 +237,6 @@ class _VersionSettingState extends State<VersionSettingPage>
       begin: Offset.zero,
       end: const Offset(0, -0.03),
     ).animate(_exitCurve);
-    // 首轮入场总时长：末卡延迟（24 + 6×42）+ 260 ≈ 536ms，留余量后置位
-    _firstEnterTimer = Timer(const Duration(milliseconds: 620), () {
-      _firstEnterTimer = null;
-      _firstEnterDone = true;
-      VersionSettingPage.firstEnterFinished = true;
-    });
   }
 
   @override
@@ -258,13 +245,29 @@ class _VersionSettingState extends State<VersionSettingPage>
     final args = ModalRoute.of(context)?.settings.arguments as Map?;
     _mindustry = args?['version'];
     _reportTopBar();
+    if (_routeAnimation == null) {
+      final animation = ModalRoute.of(context)?.animation;
+      if (animation != null) {
+        _routeAnimation = animation..addStatusListener(_onRouteAnimation);
+        if (animation.status == AnimationStatus.completed) {
+          VersionSettingPage.firstEnterFinished = true;
+        }
+      }
+    }
+  }
+
+  /// 路由入场完成 = 页内块与整页转场一起收尾；探针钩子按这个时间点置位
+  void _onRouteAnimation(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      VersionSettingPage.firstEnterFinished = true;
+    }
   }
 
   @override
   void dispose() {
     _exitingContent = null;
-    _firstEnterTimer?.cancel();
-    _firstEnterTimer = null;
+    _routeAnimation?.removeStatusListener(_onRouteAnimation);
+    _routeAnimation = null;
     _scrollController.dispose();
     _exitFade
       ..removeStatusListener(_onExitStatus)
@@ -506,20 +509,13 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 页内整块组件的错峰入场：淡入 + 轻微上移，延迟沿 24 / 42 的基准递增
-  ///
-  /// [onceKey] 记在路由的 PageStorage 里：窄 / 标准 / 宽档位切换重建子树时
-  /// 直接硬切显示，不会重播入场；首轮入场走完之后才第一次出现的组件
-  /// （如宽屏侧栏）也直接硬切，不把窗口换档当成一次入场
+  /// 页内整块组件的入场：直接挂路由时间轴（slot 0~4），与整页转场共享同一根时钟；
+  /// 不再自持 Timer / PageStorage 去重：切档重建时路由动画已完成，元素天然 op = 1
   Widget _sectionEnter(String id, int order, Widget child) {
     return AppearItem(
       key: ValueKey('version-setting-enter-$id'),
-      onceKey: 'version-setting-enter-$id',
-      animate: !_firstEnterDone,
-      duration: _sectionEnterDuration,
-      delayMs: _enterBaseDelayMs + order * _enterStepDelayMs,
-      offset: _sectionEnterOffset,
-      curve: Curves.easeOutCubic,
+      slot: order,
+      followRouteDirection: true,
       child: child,
     );
   }
@@ -648,7 +644,7 @@ class _VersionSettingState extends State<VersionSettingPage>
             _sectionEnter('identity', 0, _buildIdentityCard(isPortrait)),
             // 分项切换的槽位三档固定：宽屏由页内侧栏承载，正文里只留 24 间距；
             // 标准 / 窄屏在身份卡下方用内容区内嵌 CuSegment（不拉顶栏条）。
-            // 槽位数量不变，切档时 AppearItem 走 onceKey 硬切、不重播
+            // 槽位数量不变，切档重建时已完成的路由动画让 AppearItem 天然 op = 1、不重播
             if (tier == MainLayoutTier.wide)
               const SizedBox(height: AppSpacing.block)
             else

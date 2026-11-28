@@ -168,10 +168,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   static const int _itemEnterBaseDelayMs = 24;
   static const int _itemEnterStepDelayMs = 42;
 
-  /// 页头 / 工具条 / 导航区这类整块组件的入场时长（与错峰基准同一档）
-  static const Duration _sectionEnterDuration = Duration(milliseconds: 300);
-  static const Offset _sectionEnterOffset = Offset(0, 0.06);
-
   /// 导航区小号按钮边长：热区 36（用户要求“变小一点”、热区不小于 36）
   static const double _navActionSize = 36;
 
@@ -224,11 +220,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   int _emptyGeneration = 0;
   bool _wasEmpty = false;
 
-  /// 首轮页面入场是否已经走完：走完之后新出现的整块组件（如宽屏侧栏）
-  /// 在档位切换时直接硬切，不再补播入场
-  bool _firstEnterDone = false;
-  Timer? _firstEnterTimer;
-
   /// 页面是否仍在路由栈内（含被别的页面压住）；离开那一刻开始缓存倒计时
   bool _inRouteStack = false;
 
@@ -251,11 +242,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       _index = _versionFolds.length - 1;
     }
     _searchController.addListener(_onSearchChanged);
-    // 首轮入场总时长：末位延迟（24 + 5×42）+ 300 ≈ 534ms，留余量后置位
-    _firstEnterTimer = Timer(const Duration(milliseconds: 620), () {
-      _firstEnterTimer = null;
-      _firstEnterDone = true;
-    });
     // 新页面实例 = 重新进栈：离开期间超时的话先清缓存，再决定首屏是否命中
     _onRouteEnter();
     _loadFold(_index, initial: true);
@@ -287,8 +273,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     if (_inRouteStack) _onRouteLeave();
     _readTimer?.cancel();
     _readTimer = null;
-    _firstEnterTimer?.cancel();
-    _firstEnterTimer = null;
     _searchController
       ..removeListener(_onSearchChanged)
       ..dispose();
@@ -1082,19 +1066,51 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 页内整块组件的错峰入场：淡入 + 轻微上移，延迟沿 24 / 42 的基准递增。
+  /// 页内整块组件的入场：挂路由时间轴（slot 0~4），与整页转场共享同一根时钟。
   ///
-  /// [onceKey] 记在路由的 PageStorage 里：窄 / 标准 / 宽档位切换重建子树时
-  /// 直接硬切显示（op 恒 1），不会重播入场；首轮入场走完之后才第一次出现的
-  /// 组件（如宽屏侧栏）也直接硬切，不把窗口换档当成一次入场
+  /// 不再自持 Timer / PageStorage 去重：档位切换重建子树时路由动画已经完成，
+  /// 绑定它的元素天然停在 op = 1，不会重播
   Widget _sectionEnter(String id, int order, Widget child) {
     return AppearItem(
       key: ValueKey('version-select-enter-$id'),
-      onceKey: 'version-select-enter-$id',
-      animate: !_firstEnterDone,
-      duration: _sectionEnterDuration,
-      delayMs: _itemEnterBaseDelayMs + order * _itemEnterStepDelayMs,
-      offset: _sectionEnterOffset,
+      slot: order,
+      followRouteDirection: true,
+      child: child,
+    );
+  }
+
+  /// 路由入场是否仍在进行：入场期列表条目挂路由槽位；路由完成后
+  /// （换目录 / 分类 / 搜索 / 视图这类内容切换）回落到自持错峰过渡
+  bool get _routeEntering {
+    final animation = _routeAnimation;
+    return animation != null && animation.value < 1;
+  }
+
+  /// 版本卡片 / 列表行 / 骨架 / 空态的统一入场包装
+  ///
+  /// - 页面入场期：`AppearItem(slot: index.clamp(0, 4))`，与路由转场同一根时钟
+  /// - 内容切换（换目录 / 分类 / 搜索 / 视图）：自持错峰过渡，不挂路由时钟
+  Widget _itemEntrance({
+    required Key key,
+    required int index,
+    required Offset offset,
+    required Duration duration,
+    required Widget child,
+  }) {
+    if (_routeEntering) {
+      return AppearItem(
+        key: key,
+        slot: index.clamp(0, PageEntranceScope.maxStaggerSlots),
+        followRouteDirection: true,
+        child: child,
+      );
+    }
+    return AppearItem(
+      key: key,
+      onceKey: key,
+      duration: duration,
+      delayMs: _itemEnterBaseDelayMs + index * _itemEnterStepDelayMs,
+      offset: offset,
       curve: Curves.easeOutCubic,
       child: child,
     );
@@ -1701,7 +1717,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
   /// 分类页签 + 严格同高的项目原生搜索 / 排序 / 视图切换控制栏
   ///
-  /// 页签行、搜索、排序、视图按 24 / 42 的错峰基准依次入场（仅首次进入），
+  /// 页签行、搜索、排序、视图按路由槽位 2 / 3 / 4 依次入场（与整页转场同一根时钟），
   /// 顺序上先页签、再搜索、最后两个右侧控件，避免整条工具条同时动
   Widget _buildFilterToolbar(
     MainLayoutTier tier, {
@@ -1719,7 +1735,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       4,
       _buildSortSelector(expanded: stackControls),
     );
-    final view = _sectionEnter('view', 5, _buildViewSwitch());
+    final view = _sectionEnter('view', 4, _buildViewSwitch());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1916,7 +1932,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
 
     return AnimatedSwitcher(
-      // 入场交给卡片 / 空态自己的错峰动画，整层不再叠一道淡入；旧内容只做原地淡出
+      // 内容切换（换目录 / 分类 / 搜索 / 视图）交给卡片 / 空态自己的错峰过渡；
+      // 整层不再叠一道淡入，避免与路由时间轴打架。页面入场由路由槽位负责
       duration: const Duration(milliseconds: 1),
       reverseDuration: const Duration(milliseconds: 120),
       switchOutCurve: Curves.easeIn,
@@ -2220,13 +2237,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       ),
     );
 
-    return AppearItem(
+    return _itemEntrance(
       key: ValueKey('version-card-$_index-$_contentEpoch-${version.id}'),
-      onceKey: 'version-card-$_index-$_contentEpoch-${version.id}',
-      duration: _itemEnterDuration,
-      delayMs: _itemEnterBaseDelayMs + index * _itemEnterStepDelayMs,
+      index: index,
       offset: const Offset(0, 0.14),
-      curve: Curves.easeOutCubic,
+      duration: _itemEnterDuration,
       child: card,
     );
   }
@@ -2277,13 +2292,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       ),
     );
 
-    return AppearItem(
+    return _itemEntrance(
       key: ValueKey('version-row-$_index-$_contentEpoch-${version.id}'),
-      onceKey: 'version-row-$_index-$_contentEpoch-${version.id}',
-      duration: _itemEnterDuration,
-      delayMs: _itemEnterBaseDelayMs + index * _itemEnterStepDelayMs,
+      index: index,
       offset: const Offset(0, 0.14),
-      curve: Curves.easeOutCubic,
+      duration: _itemEnterDuration,
       child: rowWidget,
     );
   }
@@ -2316,12 +2329,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     }
 
     // 读取骨架：淡入 + 轻微上移（骨架自身的呼吸脉冲照旧），换目录 / 刷新不硬切
-    return AppearItem(
+    return _itemEntrance(
       key: ValueKey('version-select-skeleton-$_index-$_contentEpoch'),
-      onceKey: 'version-select-skeleton-$_index-$_contentEpoch',
-      duration: const Duration(milliseconds: 200),
+      index: 0,
       offset: const Offset(0, 0.03),
-      curve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 200),
       child: skeleton,
     );
   }
@@ -2383,12 +2395,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
     // 空态入场：内容淡出（stage 的 120ms 退场）→ 空态淡入 + 上移，不做硬切。
     // Key 用「进入空态代数」，输入过滤持续为空时不重播
-    return AppearItem(
+    return _itemEntrance(
       key: ValueKey('version-select-empty-$_index-$_emptyGeneration'),
-      onceKey: 'version-select-empty-$_index-$_emptyGeneration',
-      duration: const Duration(milliseconds: 300),
+      index: 0,
       offset: const Offset(0, 0.10),
-      curve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 300),
       child: empty,
     );
   }
