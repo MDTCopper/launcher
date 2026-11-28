@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
-import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
@@ -272,7 +271,11 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
       });
       return;
     }
-    _closeWith(action.onTap);
+    // 先 pop 启动退场动画，再**同步**执行动作：动作里 push 新页也排在同帧，
+    // 用户不用等 150ms 收起；顺序必须 pop 在前，否则 onTap 里 push 的新页会被误 pop
+    _closing = true;
+    Navigator.of(context).pop();
+    action.onTap?.call();
   }
 
   void _popLevel() {
@@ -281,28 +284,6 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
       _forward = false;
       _levels.removeLast();
     });
-  }
-
-  /// 选中叶子项：先让路由播完收起动画，再真正 pop 并回调
-  ///
-  /// [ModalRoute.animation] 在 pop 后从 1 反向到 0（150ms，下滑 + 遮罩淡出），
-  /// 到 dismissed 时说明动画已经播完，这时再回调，避免先回调把新页面盖上来
-  void _closeWith(VoidCallback? after) {
-    if (_closing) return;
-    _closing = true;
-    final animation = ModalRoute.of(context)?.animation;
-    Navigator.of(context).pop();
-    if (animation == null) {
-      after?.call();
-      return;
-    }
-    void listener(AnimationStatus status) {
-      if (status != AnimationStatus.dismissed) return;
-      animation.removeStatusListener(listener);
-      after?.call();
-    }
-
-    animation.addStatusListener(listener);
   }
 
   void _dismiss() {
@@ -316,16 +297,9 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
-    // 应用内窄屏底部导航（磨砂浮岛 / 收纳圆球）是压在内容上的：有它时整块面板
-    // 抬到浮岛上方，而不是被浮岛盖住；没有它（桌面 / 横屏）再按系统安全区处理
-    final navState = ShellBottomNavInsets.of(context);
-    final navActive = navState.active && navState.bottomReserve > 0;
-    // 面板抬升：导航栏 bottomReserve 已含底部安全区，面板底边直接贴浮岛上方
-    final navLift = navActive ? navState.bottomReserve : 0.0;
-    // 系统安全区：只在没有应用内导航时兜底，避免重复留白
-    final bottomInset = navActive
-        ? 0.0
-        : MediaQuery.viewPaddingOf(context).bottom;
+    // 面板直接贴屏幕底、覆盖应用内窄屏底部导航（用户要求不用让位）；
+    // 只在内容底部保留系统安全区，手势条 / 三键导航不压住最后一行
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final radius = BorderRadius.vertical(top: Radius.circular(AppRadius.panel));
     final level = _levels.last;
 
@@ -339,15 +313,12 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
           _dismiss();
         }
       },
-      child: Padding(
-        // 面板整体上移：盖住导航浮岛的那段留出来给浮岛
-        padding: EdgeInsets.only(bottom: navLift),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: CuBottomSheetMenu._maxWidth,
-            maxHeight: size.height * 0.78,
-          ),
-          child: Focus(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: CuBottomSheetMenu._maxWidth,
+          maxHeight: size.height * 0.78,
+        ),
+        child: Focus(
             autofocus: true,
             onKeyEvent: (node, event) {
               if (event is KeyDownEvent &&
@@ -419,7 +390,6 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
             ),
           ),
         ),
-      ),
     );
     return sheet;
   }
