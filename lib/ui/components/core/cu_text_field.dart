@@ -6,6 +6,7 @@ import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/text_context_menu.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -196,6 +197,23 @@ class _CuTextFieldState extends State<CuTextField>
     _opticalFactor = CuOpticalCenter.instance.heightFactor(
       _opticalStyle!,
       _opticalScaler,
+    );
+    _logEnvironmentOnce(context);
+  }
+
+  /// 自检用：debug 下在控制台打一行运行环境（用户可据此确认 DPR / 缩放 / 密度）
+  static bool _envLogged = false;
+
+  static void _logEnvironmentOnce(BuildContext context) {
+    if (!kDebugMode || _envLogged) return;
+    _envLogged = true;
+    final media = MediaQuery.of(context);
+    final density = Theme.of(context).visualDensity;
+    debugPrint(
+      '[CuInput] dpr=${media.devicePixelRatio} '
+      'textScaler=${media.textScaler.scale(1.0).toStringAsFixed(2)} '
+      'visualDensity=(${density.horizontal}, ${density.vertical}) '
+      '（内核内衬已显式按 VisualDensity.standard 排，桌面 compact 不再顶偏）',
     );
   }
 
@@ -503,6 +521,11 @@ class _CuTextFieldState extends State<CuTextField>
       contextMenuBuilder: widget.contextMenuBuilder ?? copperTextContextMenu,
       decoration: InputDecoration(
         isDense: true,
+        // Windows / macOS / Linux 的 ThemeData 默认 visualDensity 是 compact，
+        // InputDecorator 会把内容整体上提 4px（baseSizeAdjustment.dy = -8，一半落在
+        // baseline 上），我们按固定高度 + 对称内衬居中，必须显式关掉这层密度偏移，
+        // 否则桌面端所有输入框都比盒中心高约 4px（2026-11-28 用户截图根因）
+        visualDensity: VisualDensity.standard,
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
         focusedBorder: InputBorder.none,

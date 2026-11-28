@@ -637,6 +637,21 @@ class _InputKernelHeightGuardState extends State<InputKernelHeightGuard> {
             line,
             style: theme.textTheme.labelSmall?.copyWith(color: statusColor),
           ),
+        Builder(
+          builder: (context) {
+            final media = MediaQuery.of(context);
+            final density = theme.visualDensity;
+            return Text(
+              '运行环境：dpr ${media.devicePixelRatio.toStringAsFixed(2)} · '
+              'textScaler ${media.textScaler.scale(1.0).toStringAsFixed(2)} · '
+              '主题密度 (${density.horizontal}, ${density.vertical})'
+              '（内核内衬固定按 standard 排，桌面 compact 不会顶偏）',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.itemHint,
+              ),
+            );
+          },
+        ),
         Row(
           spacing: AppSpacing.related,
           children: [
