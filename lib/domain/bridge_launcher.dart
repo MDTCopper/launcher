@@ -40,6 +40,9 @@ class BridgeLauncher {
   ///
   /// [arcDirPath] 给 null 就不带 `--arc-lib`（查不到该版本的 arc 时按「性能下降」照起，
   /// 别把「起不来」变成「点一下没反应」）
+  ///
+  /// [extraBridgeArgs] 是版本「安卓桥参数」里玩家填的额外桥参数，原样追加在桥选项
+  /// 末尾（仍在第一个 `--` 之前）；不要包含 `--`，否则会把位置参数口径拆坏
   static List<String> buildArguments({
     required String gameJar,
     required String dataPath,
@@ -54,6 +57,7 @@ class BridgeLauncher {
     String? loaderMainClass,
     List<String> loaderArgs = const [],
     List<String> gameArgs = const [],
+    List<String> extraBridgeArgs = const [],
   }) {
     final bridgeOptions = <String>[
       '-G',
@@ -73,6 +77,9 @@ class BridgeLauncher {
       // loader 的桌面 jar 在后
       for (final jar in loaderJars) ...['-L', jar],
       if (loaderMainClass != null) ...['--main', loaderMainClass],
+      // 玩家自定义的额外桥参数放最后（同一选项以桥的解析顺序为准，不覆盖 -L 的
+      // classpath 顺序）
+      ...extraBridgeArgs,
     ];
 
     final positional = <String>[];

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
+import 'package:copper_launcher/domain/bridge_launch_params.dart';
 import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/bridge_payload.dart';
 import 'package:copper_launcher/domain/jre_library.dart';
@@ -126,6 +127,9 @@ class MindustryLauncher {
     Memory? maxMemory,
     String? javaExecutable,
     List<String>? extraArgs = const [],
+
+    /// Android 桥参数（版本设置页按版本落盘；桌面路忽略）
+    BridgeLaunchParams? bridgeParams,
   }) async {
     // Android 上没有「桌面 JDK」这回事：Java 是载荷里的 JRE，进程由桥在游戏进程里起
     if (Platform.isAndroid) {
@@ -133,6 +137,7 @@ class MindustryLauncher {
         mindustry,
         maxMemory: maxMemory,
         extraArgs: extraArgs ?? const [],
+        bridgeParams: bridgeParams,
       );
     }
 
@@ -315,10 +320,28 @@ class MindustryLauncher {
     Mindustry mindustry, {
     Memory? maxMemory,
     List<String> extraArgs = const [],
+    BridgeLaunchParams? bridgeParams,
   }) async {
     if (_logController == null || _logController!.isClosed) {
       _logController = StreamController<String>.broadcast();
     }
+
+    // 版本自己的安卓桥参数（渲染后端 / logcat / 额外桥参数）；页面没配过就用默认，
+    // 渲染后端沿用「使用高性能显卡」开关。调用方通常已经读过并传进来（用于任务日志），
+    // 这里再兜底读一次，保证直接调 launcher 的路径也生效
+    final params = bridgeParams ?? BridgeLaunchParams.loadFor(mindustry);
+    final highPerformanceFallback =
+        mindustry.useBetterGPU ??
+        config.setting.launchOptions.javaOptions.useBetterGPU;
+    final renderGl3 = params.resolveGl3(
+      highPerformanceFallback: highPerformanceFallback,
+    );
+    addLogAndPrint(
+      .info,
+      'Android 桥：${params.describeForLaunch(renderGl3: renderGl3)}'
+      '${params.readError == null ? '' : '；读取失败原因：${params.readError}'}',
+      tag: 'Launch',
+    );
 
     if (!BridgeInstaller.isRuntimeReady()) {
       addLogAndPrint(
@@ -423,10 +446,11 @@ class MindustryLauncher {
       loaderJars: loaderJars,
       loaderMainClass: loaderMainClass,
       loaderArgs: _loaderArgsOf(mindustry),
-      // Android 上的「使用高性能显卡」就是向桥要 OpenGL ES 3（关掉退 ES 2）
-      gl3:
-          mindustry.useBetterGPU ??
-          config.setting.launchOptions.javaOptions.useBetterGPU,
+      // 页面「安卓桥参数」优先；没配置过时沿用「使用高性能显卡」
+      // （Android 上就是向桥要 OpenGL ES 3，关掉退 ES 2）
+      gl3: renderGl3,
+      logcat: params.logcat,
+      extraBridgeArgs: params.extraArguments,
     );
 
     try {

@@ -6,6 +6,7 @@ import 'package:copper_launcher/core/app_runtime.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/be_version.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
+import 'package:copper_launcher/domain/bridge_launch_params.dart';
 import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart';
 import 'package:copper_launcher/domain/crash/crash_diagnosis.dart';
@@ -519,6 +520,25 @@ class LaunchMindustryTask extends Task {
     _launchJavaPath = javaPath;
     _launchMemoryMb = maxMemory.mb;
 
+    // Android：版本设置页「安卓桥参数」在启动时消费（渲染后端 / logcat / 附加参数）。
+    // 文件没配置 / 读坏了都用默认值，不拦启动；任务日志写明这次实际用了什么
+    // （读取失败的原文由 launcher 记到运行日志，不往用户可见层塞路径）
+    BridgeLaunchParams? bridgeParams;
+    if (Platform.isAndroid) {
+      bridgeParams = BridgeLaunchParams.loadFor(mindustry);
+      final bridgeGl3 = bridgeParams.resolveGl3(
+        highPerformanceFallback:
+            mindustry.useBetterGPU ??
+            config.setting.launchOptions.javaOptions.useBetterGPU,
+      );
+      addTaskLog(
+        LogEntry(
+          LogType.info,
+          bridgeParams.describeForLaunch(renderGl3: bridgeGl3),
+        ),
+      );
+    }
+
     final isLaunchStarted = await launcher.start(
       mindustry,
       maximize: maximize,
@@ -526,6 +546,7 @@ class LaunchMindustryTask extends Task {
       maxMemory: maxMemory,
       javaExecutable: javaPath,
       extraArgs: args,
+      bridgeParams: bridgeParams,
     );
 
     if (!isLaunchStarted) {
