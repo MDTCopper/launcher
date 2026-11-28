@@ -189,10 +189,12 @@ class _JavaTypeChip extends StatelessWidget {
 
 /// 游戏 Java 下拉：头部两行（版本号 + 类型 / 路径），移动端只第一行
 ///
-/// 菜单是锚在头部下方的 [PopupOverlay] 浮层：不参与正文布局，打开不会撑高
-/// 所在行 / 卡片；点外部、Esc、鼠标滚轮或页面滚动（锚点位移）会自动收起；
+/// 展开面板复用项目既有的 [DropdownLayer]（与版本选择页的排序下拉同一套定位逻辑）：
+/// 优先在头部下方展开，下方空间不足自动翻到头部上方、锚点贴住头部顶边，
+/// 宽度对齐头部；点外部 / Esc / 滚动页面收起也由它统一处理，不再自写定位代理。
+/// 打开是浮层，不参与正文布局，不会撑高所在行 / 卡片。
 /// 条目也是两行：第一行版本号 + 类型标签，第二行路径（桌面）+ 悬停完整路径
-class _JavaSelectField extends StatefulWidget {
+class _JavaSelectField extends StatelessWidget {
   const _JavaSelectField({
     super.key,
     required this.choices,
@@ -204,205 +206,44 @@ class _JavaSelectField extends StatefulWidget {
   final String? value;
   final ValueChanged<String?> onChanged;
 
-  @override
-  State<_JavaSelectField> createState() => _JavaSelectFieldState();
-}
-
-class _JavaSelectFieldState extends State<_JavaSelectField> {
-  @override
-  void dispose() {
-    super.dispose();
-  }
-  final PopupOverlayController _controller = PopupOverlayController();
-  bool _open = false;
-
-  _JavaChoice get _selected => widget.choices.firstWhere(
-    (choice) => choice.path == (widget.value ?? ''),
-    orElse: () => widget.choices.first,
+  _JavaChoice get _selected => choices.firstWhere(
+    (choice) => choice.path == (value ?? ''),
+    orElse: () => choices.first,
   );
-
-  void _toggle() {
-    if (_open) {
-      _close();
-    } else {
-      _openMenu();
-    }
-  }
-
-  void _openMenu() {
-    if (_open) return;
-    setState(() => _open = true);
-    _controller.open();
-  }
-
-  void _close() {
-    if (!_open) return;
-    setState(() => _open = false);
-    _controller.dismiss();
-  }
-
-  void _pick(_JavaChoice choice) {
-    _close();
-    widget.onChanged(choice.isFollowSystem ? null : choice.path);
-  }
-
-  Widget _buildMenu(BuildContext context, double anchorWidth) {
-    final colors = AppColors.of(context);
-    return Material(
-      type: MaterialType.transparency,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 320),
-        child: Container(
-          key: const ValueKey('version-setting-java-menu'),
-          width: anchorWidth,
-          decoration: BoxDecoration(
-            color: colors.cardBackground,
-            borderRadius: AppRadius.panelShape,
-            border: Border.all(
-              color: colors.border,
-              width: AppBorderWidth.hairline,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: colors.shadow,
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.all(AppSpacing.tight),
-          child: CuSingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 2,
-              children: [
-                for (var i = 0; i < widget.choices.length; i++)
-                  _buildOption(i),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOption(int index) {
-    final colors = AppColors.of(context);
-    final choice = widget.choices[index];
-    final selected = choice.path == _selected.path;
-    return CuPressable(
-      key: ValueKey('version-setting-java-option-$index'),
-      backgroundColor: selected
-          ? colors.interactive.withAlpha(28)
-          : Colors.transparent,
-      hoverColor: colors.highBackgroundOnCard,
-      borderRadius: BorderRadius.circular(AppRadius.control),
-      onTap: () => _pick(choice),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.related,
-        vertical: AppSpacing.tight,
-      ),
-      child: _JavaOptionItem(
-        choice: choice,
-        showPath: _javaShowPathRow,
-        selected: selected,
-      ),
-    );
-  }
-
-  Widget _menuAnimation(
-    BuildContext context,
-    Animation<double> animation,
-    Widget child,
-    PopupOverlayPlacement? placement,
-  ) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, child) {
-        final t = Curves.easeOutCubic.transform(animation.value.clamp(0.0, 1.0));
-        return Opacity(
-          opacity: t,
-          child: Transform.scale(
-            scaleY: t,
-            alignment: Alignment.topCenter,
-            child: child,
-          ),
-        );
-      },
-      child: child,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
-    return PopupOverlay(
-      controller: _controller,
-      animation: _menuAnimation,
-      positionDelegate: const _JavaMenuPositionDelegate(gap: 4),
-      animationDuration: const Duration(milliseconds: 160),
-      dismissOnScrollOutside: true,
-      onDismissStart: () {
-        if (mounted && _open) setState(() => _open = false);
-      },
-      onClose: () {
-        if (mounted && _open) setState(() => _open = false);
-      },
-      overlayChildBuilder: (context, anchorRect) =>
-          _buildMenu(context, anchorRect.width),
-      child: _JavaSelectHead(
+    final selectedPath = value ?? '';
+    return DropdownLayer<_JavaChoice>(
+      initialValue: _selected,
+      options: [
+        for (var i = 0; i < choices.length; i++)
+          DropdownOption(
+            value: choices[i],
+            label: choices[i].title,
+            labelWidget: KeyedSubtree(
+              key: ValueKey('version-setting-java-option-$i'),
+              child: _JavaOptionItem(
+                choice: choices[i],
+                showPath: _javaShowPathRow,
+                selected: choices[i].path == selectedPath,
+              ),
+            ),
+          ),
+      ],
+      onSelect: (choice) =>
+          onChanged(choice.isFollowSystem ? null : choice.path),
+      // 与原来的自定义菜单同档上限；条目两行，320 内可完整展示
+      menuHeight: 320,
+      headBuilder: (context, controller) => _JavaSelectHead(
         choice: _selected,
-        expanded: _open,
+        expanded: controller.isExpanded,
         showPath: _javaShowPathRow,
-        onTap: _toggle,
+        onTap: () =>
+            controller.isExpanded ? controller.close() : controller.open(),
       ),
     );
   }
-}
-
-/// Java 菜单定位：优先在头部下方展开，放不下翻到上方；宽度对齐头部
-class _JavaMenuPositionDelegate extends PopupOverlayPositionDelegate {
-  const _JavaMenuPositionDelegate({required this.gap});
-
-  final double gap;
-
-  @override
-  Offset getPosition({
-    required Rect anchorRect,
-    required Offset? position,
-    required Size overlaySize,
-    required Size childSize,
-    required EdgeInsets padding,
-  }) {
-    var top = anchorRect.bottom + gap;
-    if (top + childSize.height > overlaySize.height - padding.bottom) {
-      final above = anchorRect.top - gap - childSize.height;
-      if (above >= padding.top) top = above;
-    }
-    top = top
-        .clamp(
-          padding.top,
-          max(
-            padding.top,
-            overlaySize.height - padding.bottom - childSize.height,
-          ),
-        )
-        .toDouble();
-    final left = anchorRect.left
-        .clamp(
-          padding.left,
-          max(
-            padding.left,
-            overlaySize.width - padding.right - childSize.width,
-          ),
-        )
-        .toDouble();
-    return Offset(left, top);
-  }
-
-  @override
-  bool shouldReposition(PopupOverlayPositionDelegate oldDelegate) =>
-      oldDelegate is! _JavaMenuPositionDelegate || oldDelegate.gap != gap;
 }
 class _JavaSelectHead extends StatefulWidget {
   const _JavaSelectHead({
