@@ -1,4 +1,4 @@
-﻿/// 版本设置页壳：身份卡 + 分项切换 + 滚动/路由
+/// 版本设置页壳：身份卡 + 分项切换 + 滚动/路由
 library;
 
 import 'dart:async';
@@ -29,6 +29,7 @@ import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_memory_usage.dart';
+import 'package:copper_launcher/ui/components/core/cu_memory_slider.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';

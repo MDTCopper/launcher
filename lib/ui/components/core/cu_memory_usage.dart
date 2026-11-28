@@ -1,16 +1,17 @@
+import 'package:copper_launcher/ui/components/core/cu_percent_bar.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// 内存占用与分配：**一条**轨道同时表达「系统占用」与「将为游戏分配」
 ///
-/// 轨道从左到右：
-/// - 中性色段：系统当前已占用（含全局占用），按 `usedGB / totalGB` 取比例
-/// - 强调色段：本游戏分配到的内存，按 `allocatedGB / totalGB` 取比例（画在已占用段之上，
-///   分配超出占用时单独露出来）
-/// - 剩余为未占用
+/// 2026-11-28 用户口径：「使用项目的 PercentBar 进行 copper 化」「就是多项数据叠起来，
+/// 按顺序，比如现在所有占用了多少，接着分配占用跟在所有占用后面……就是给这个条加一个圆角」。
 ///
-/// 只保留这一条，不再有第二条「系统已用」轨；文字用「已占用」而不是「系统已用」
+/// 实现：底座仍是 `components/percent_bar.dart` 的 [PercentBar]，外面套
+/// [CuPercentBar] 做 copper 化（整条两端圆角、轨道/段色/高度走 token）。
+/// 段顺序固定：**已占用在前，本次分配紧跟其后**，剩余为未占用；不再有第二条
+/// 「系统已用」轨，文案用「已占用」而不是「系统已用」。
 class CuMemoryUsage extends StatelessWidget {
   const CuMemoryUsage({
     super.key,
@@ -60,6 +61,12 @@ class CuMemoryUsage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
+    // 多段顺序叠放时，段宽按「总量」缩放；「已占用 + 本次分配」超过物理总量时
+    // （分配超过当前可用内存，页面上另有红字提示）把分母抬到两者之和，
+    // 保证两段按顺序铺完、不溢出；正常情况下分母就是 totalGB
+    final scale = usedGB + allocatedGB > totalGB
+        ? usedGB + allocatedGB
+        : totalGB;
     final secondaryStyle = textTheme.bodySmall?.copyWith(
       color: colors.itemSecondary,
     );
@@ -68,44 +75,26 @@ class CuMemoryUsage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.tight,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: SizedBox(
-                key: trackKey,
-                height: height,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: ColoredBox(color: colors.lowBackgroundOnCard),
-                    ),
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: width * usedRatio,
-                      child: ColoredBox(
-                        key: usedFillKey,
-                        color: colors.itemSecondary.withValues(alpha: 0.55),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: width * allocatedRatio,
-                      child: ColoredBox(
-                        key: allocatedFillKey,
-                        color: colors.interactive,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
+        CuPercentBar(
+          key: trackKey,
+          total: scale,
+          height: height,
+          // 轨道底色：卡面低背景
+          trackColor: colors.lowBackgroundOnCard,
+          segments: [
+            CuPercentBarSegment(
+              value: usedGB,
+              color: colors.itemSecondary.withValues(alpha: 0.55),
+              label: '已占用',
+              key: usedFillKey,
+            ),
+            CuPercentBarSegment(
+              value: allocatedGB,
+              color: colors.interactive,
+              label: '将为游戏分配',
+              key: allocatedFillKey,
+            ),
+          ],
         ),
         Row(
           spacing: AppSpacing.related,

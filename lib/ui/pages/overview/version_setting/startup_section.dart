@@ -1,4 +1,4 @@
-﻿part of '../version_setting.dart';
+part of '../version_setting.dart';
 
 /// 启动设置：性能卡、启动选项与高级选项；含安卓桥参数
 
@@ -303,20 +303,29 @@ class _SettingState extends State<_Setting> {
 
   Timer? saveTimer;
 
-  /// 自定义内存上限：第二代滑条（两套自绘设计，见 [_MemorySlider]）
+  /// 自定义内存上限：M3 竖杠风格滑条（组件 [CuMemorySlider]）
   Widget _buildMemorySliderBlock() {
     final divisions = _memoryDivisions();
     final memoryRank = memoryRankList.indexWhere(
       (element) => element >= memory.inGB,
     );
     final memoryValue = (memoryRank / divisions).clamp(0.0, 1.0);
+    final selectedRank = (memoryValue * divisions).round().clamp(0, divisions);
+    final selectedGB = memoryRankList[selectedRank.clamp(
+      0,
+      memoryRankList.length - 1,
+    )];
+    final valueLabel = selectedGB % 1 == 0
+        ? '${selectedGB.toStringAsFixed(0)} GB'
+        : '${selectedGB.toStringAsFixed(1)} GB';
 
     return Padding(
       key: const ValueKey('version-setting-memory-slider'),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
-      child: _MemorySlider(
+      child: CuMemorySlider(
         value: memoryValue,
         divisions: divisions,
+        valueLabel: valueLabel,
         minLabel: '${memoryRankList.first} GB',
         maxLabel: '${memoryRankList[divisions]} GB',
         onChanged: (value) {
