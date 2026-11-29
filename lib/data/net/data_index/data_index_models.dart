@@ -277,6 +277,7 @@ class DataIndexModVersion {
   const DataIndexModVersion({
     required this.tag,
     required this.kind,
+    required this.modType,
     required this.modVersion,
     required this.minGameVersion,
     required this.gameVersionRanges,
@@ -295,6 +296,10 @@ class DataIndexModVersion {
 
   /// `release`（有 Release 与资产）/ `tag`（只有 tag，下载的是源码归档）
   final String kind;
+
+  /// 这个 tag 自己的模组类型（java/js/json）；旧数据/无法判定时为空。
+  /// 顶层 [DataIndexModReleases.modType] 只表示最新版，混合类型模组要看这里。
+  final String? modType;
 
   /// 这个 tag 里模组元数据的版本号
   final String modVersion;
@@ -348,6 +353,7 @@ class DataIndexModVersion {
     return DataIndexModVersion(
       tag: tag,
       kind: _text(json['kind']),
+      modType: _nullableText(json['modType']),
       modVersion: _text(json['modVersion']),
       minGameVersion: _text(json['minGameVersion']),
       gameVersionRanges: _parseRanges(json['gameVersionRanges']),
@@ -598,7 +604,8 @@ class DataIndexDependencyIndex {
     final rawAliases = decoded['aliases'];
     final aliases = <String, String>{
       if (rawAliases is Map)
-        for (final entry in rawAliases.entries) '${entry.key}': '${entry.value}',
+        for (final entry in rawAliases.entries)
+          '${entry.key}': '${entry.value}',
     };
     final rawMissing = decoded['missing'];
     return DataIndexDependencyIndex(
@@ -655,7 +662,8 @@ List<String> _stringList(Object? raw) {
   if (raw is! List) return const [];
   return [
     for (final item in raw)
-      if (item != null && item.toString().trim().isNotEmpty) item.toString().trim(),
+      if (item != null && item.toString().trim().isNotEmpty)
+        item.toString().trim(),
   ];
 }
 
