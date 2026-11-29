@@ -1,9 +1,7 @@
 import 'package:copper_launcher/ui/components/percent_bar.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
-import 'package:copper_launcher/ui/theme/seed_tones.dart';
 import 'package:flutter/material.dart';
-import 'package:material_color_utilities/hct/hct.dart';
 
 /// 一段占比数据
 class CuPercentBarSegment {
@@ -17,7 +15,7 @@ class CuPercentBarSegment {
   final double value;
 
   /// 指定段色；为 null 时按 [CuPercentBar.baseColor] + 段顺序自动派生
-  /// （明度递减，见 [CuPercentBarTones]）
+  /// （不透明度叠加，见 [CuPercentBarTones]）
   final Color? color;
 
   final String? label;
@@ -26,81 +24,62 @@ class CuPercentBarSegment {
   final Key? key;
 }
 
-/// PercentBar 段色派生（用户 2026-11-29 口径：「PercentBar 颜色分配按照主题色
-/// 明度递减」）
+/// PercentBar 段色派生（用户 2026-11-29 纠正口径：「不是色调暗下去，而是与背景颜色的
+/// **不透明度叠加**效果：暗色是变暗，亮色是变亮」）
 ///
-/// 规则：
-/// - 取基色（主题强调色 `AppColors.interactive`）的 **HCT 色相 / 色度**，只动 tone
-///   （HCT tone = CIE L*，感知明度；不用 HSL，避免同色相不同色系的深浅观感不一致）；
-/// - 第 0 段 = 基色本身（最亮），之后每段 tone 递减 [defaultStep]；
-/// - 暗色主题 tone 下限 42（再暗在深色轨道上看不清），亮色下限 26；
-/// - 若与轨道底色对比度不足 [minContrast]，沿「远离轨道明度」的方向逐档挪 tone，
-///   保证亮 / 暗两套主题都看得清。
+/// 公式：
+/// ```
+/// α_i    = clamp(1 − alphaStep · i, minAlpha, 1)     // 第 0 段不透明 = 基色本身
+/// color_i = Color.alphaBlend(base.withAlpha(α_i), backdrop)
+/// ```
+/// - 第 0 段 α=1 → 就是主题强调色本身；
+/// - 之后每段少 [defaultAlphaStep] 的不透明度，露出更多背景色；
+/// - **暗色主题**背景是深色 → 后面的段越叠越暗；
+/// - **亮色主题**背景是浅色 → 后面的段越叠越亮（和旧 HCT tone 一律变暗的方向相反）；
+/// - backdrop 用条**实际所在的底色**（[CuPercentBar.backdropColor]，未传时取
+///   [CuPercentBar.trackColor]，再未传取卡面 `AppColors.cardBackground`）。
 ///
-/// 2026-11-29 用户反馈「不够明显」→ 把步长从 10 提高到 [defaultStep]（−22 tone）：
-/// 实测相邻段（已占用 / 将为游戏分配）对比度从 ~1.3 提到 ~1.9，一眼能分开，
-/// 同时仍在同一色相族内、亮暗两套都对轨道可辨；18 / 28 两档仅留样张备选。
+/// α 步长取值：0.45。实测（亮色主题、低背景 (233,225,220) 为底）：
+/// - step 0.20 → 相邻段对比度只有 1.20，两段几乎分不开；
+/// - step 0.30 → 1.32，仍低于「可辨」门限 1.5；
+/// - step 0.40 → 1.43；
+/// - **step 0.45 → 1.50 ✓**（暗色主题同时为 2.06，更宽裕）。
+/// 只改 [defaultAlphaStep] 一个常量即可整体调档。
 abstract final class CuPercentBarTones {
-  /// 每段递减的 tone 步长（默认档：用户反馈「不够明显」后由 10 调大到 22）
-  ///
-  /// 只改这一个常量即可切换档位；`tmp/memory_tones_steps/` 里有 18 / 22 / 28
-  /// 三档 × 亮暗共 6 张对比样张。
-  static const double defaultStep = 22;
+  /// 每段不透明度递减步长（第 0 段 α=1，之后每段 −0.45）
+  static const double defaultAlphaStep = 0.45;
 
-  /// 旧步长（保留给需要细分的场景）
-  static const double step = defaultStep;
+  /// 最低不透明度（段很多时也不会完全消失）
+  static const double minAlpha = 0.05;
 
-  /// 暗色主题下最低 tone（深色轨道上还能看清）
-  static const double minToneDark = 42;
-
-  /// 亮色主题下最低 tone（浅色轨道上还能看清）
-  static const double minToneLight = 26;
-
-  /// 与轨道底色的最低对比度（WCAG 1.4.11 非文本元素 3:1 太严，视觉可辨取 1.5）
+  /// 相邻段 / 段与背景的最低对比度（WCAG 非文本 3:1 太严，视觉可辨取 1.5）
   static const double minContrast = 1.5;
 
-  /// 第 [index] 段的派生色
+  /// 第 [index] 段的不透明度（第 0 段 = 1）
+  static double alphaAt(int index, {double alphaStep = defaultAlphaStep}) =>
+      (1.0 - alphaStep * index).clamp(minAlpha, 1.0);
+
+  /// 第 [index] 段：基色按 [alphaAt] 叠到 [backdrop] 上后的实色
   static Color at(
     Color base,
     int index, {
-    required bool dark,
-    Color? trackColor,
-    double step = defaultStep,
+    required Color backdrop,
+    double alphaStep = defaultAlphaStep,
   }) {
-    final baseHct = Hct.fromInt(base.toARGB32());
-    final ramp = ToneRamp(baseHct.hue, baseHct.chroma);
-    final low = dark ? minToneDark : minToneLight;
-    var tone = (baseHct.tone - step * index).clamp(low, 100.0);
-
-    if (trackColor == null) return Color(ramp.at(tone));
-
-    // 对比度兜底：往「远离轨道明度」的方向挪 tone
-    final trackIsLight = toneLuminance(trackColor.toARGB32()) >= 0.5;
-    final away = trackIsLight ? -1.0 : 1.0;
-    var color = Color(ramp.at(tone));
-    var guard = 0;
-    while (toneContrast(color.toARGB32(), trackColor.toARGB32()) <
-            minContrast &&
-        guard < 60) {
-      final next = (tone + away).clamp(0.0, 100.0);
-      if (next == tone) break;
-      tone = next;
-      color = Color(ramp.at(tone));
-      guard++;
-    }
-    return color;
+    final alpha = alphaAt(index, alphaStep: alphaStep);
+    if (alpha >= 1.0) return base;
+    return Color.alphaBlend(base.withValues(alpha: alpha), backdrop);
   }
 
-  /// 一次派生 [count] 段（第 0 段最亮，依次变暗）
+  /// 一次派生 [count] 段（第 0 段 = 基色，之后不透明度依次递减）
   static List<Color> list(
     Color base,
     int count, {
-    required bool dark,
-    Color? trackColor,
-    double step = defaultStep,
+    required Color backdrop,
+    double alphaStep = defaultAlphaStep,
   }) => [
     for (var i = 0; i < count; i++)
-      at(base, i, dark: dark, trackColor: trackColor, step: step),
+      at(base, i, backdrop: backdrop, alphaStep: alphaStep),
   ];
 }
 
@@ -110,8 +89,8 @@ abstract final class CuPercentBarTones {
 /// copper 化做四件事：
 /// - 整条两端用 [AppRadius.pill] 圆角收口（段与段之间不圆角，切口干净）
 /// - 高度 / 轨道底色 / 段色全部走 token（不裸写颜色）
-/// - 段色默认按 [baseColor]（主题强调色）+ 段顺序**明度递减**派生
-///   （步长 [toneStep]，默认 [CuPercentBarTones.defaultStep]）
+/// - 段色默认按 [baseColor]（主题强调色）+ 段顺序做**不透明度叠加**派生
+///   （暗色变暗、亮色变亮，步长 [alphaStep]）
 /// - 给每段挂可选 [CuPercentBarSegment.key]，方便测量和探针断言
 class CuPercentBar extends StatelessWidget {
   const CuPercentBar({
@@ -120,20 +99,26 @@ class CuPercentBar extends StatelessWidget {
     required this.segments,
     this.height = 10,
     this.trackColor,
+    this.backdropColor,
     this.baseColor,
-    this.toneStep = CuPercentBarTones.defaultStep,
+    this.alphaStep = CuPercentBarTones.defaultAlphaStep,
   });
 
   final double total;
   final List<CuPercentBarSegment> segments;
   final double height;
+
+  /// 轨道（未占用部分）底色
   final Color? trackColor;
+
+  /// 段色叠加用的背景色；不传时用 [trackColor]，再未传取卡面
+  final Color? backdropColor;
 
   /// 段色派生基色；不传取当前主题强调色
   final Color? baseColor;
 
-  /// 段色 tone 递减步长（样张 / 特殊场景可覆盖；默认 22）
-  final double toneStep;
+  /// 每段不透明度递减步长（样张 / 特殊场景可覆盖）
+  final double alphaStep;
 
   /// 探针 / 外部测量用的整条 key
   static const Key trackKey = ValueKey('cu-percent-bar-track');
@@ -141,16 +126,15 @@ class CuPercentBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final safeTotal = total <= 0 ? 1.0 : total;
     final effectiveTrack = trackColor ?? colors.lowBackgroundOnCard;
+    final backdrop = backdropColor ?? trackColor ?? colors.cardBackground;
     final base = baseColor ?? colors.interactive;
     final tones = CuPercentBarTones.list(
       base,
       segments.length,
-      dark: dark,
-      trackColor: effectiveTrack,
-      step: toneStep,
+      backdrop: backdrop,
+      alphaStep: alphaStep,
     );
 
     return SizedBox(
