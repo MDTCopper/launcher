@@ -130,6 +130,7 @@ class _CuSegmentState extends State<CuSegment>
     );
 
     return Container(
+      constraints: const BoxConstraints(minHeight: AppControlHeight.standard),
       padding: const EdgeInsets.all(TemplateSpace.xs),
       decoration: BoxDecoration(
         color: skin.sunken,
@@ -424,7 +425,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
                       ),
                     Padding(
                       padding: EdgeInsets.symmetric(
-                        vertical: TemplateSpace.sm,
+                        vertical: 7,
                         horizontal: widget.icon == null
                             ? TemplateSpace.md
                             : TemplateSpace.sm,

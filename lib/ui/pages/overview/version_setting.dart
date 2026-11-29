@@ -25,9 +25,13 @@ import 'package:copper_launcher/ui/components/animation/appear_item.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_checkbox.dart';
+import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_tab_bar.dart';
 import 'package:copper_launcher/ui/components/version/memory_usage.dart';
 import 'package:copper_launcher/ui/components/core/cu_slider.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
@@ -35,7 +39,6 @@ import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/action_slide_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
@@ -44,8 +47,6 @@ import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
-import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
-import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
@@ -62,16 +63,21 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
+import 'package:copper_launcher/util/file_drag_out.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
+import 'package:copper_launcher/util/io/explorer_helper.dart';
 import 'package:copper_launcher/util/io/file_reader.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
+import 'package:copper_launcher/util/share_out.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:copper_launcher/util/version_filter.dart';
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kPrimaryButton;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:line_icons/line_icons.dart';
 import 'package:path/path.dart' as p;
 
@@ -182,13 +188,19 @@ class VersionSettingPage extends StatefulWidget {
 /// - 四个分项互斥：启动设置 / 模组 / 云存档 / 快捷与诊断；分项内容由 [_Setting] /
 ///   [_Mods] / [_Cloud] / [_About] 绘制，本页只负责骨架、换项动画与全量渲染滚动
 class _VersionSettingState extends State<VersionSettingPage>
-    with SingleTickerProviderStateMixin, _VersionFolderActions {
+    with TickerProviderStateMixin, _VersionFolderActions {
   /// 四个分项的名字：分项选卡与宽屏侧栏共用
   static const List<String> _sectionLabels = ['启动设置', '模组', '云存档', '快捷与诊断'];
   static const List<String> _sectionShortLabels = ['启动', '模组', '云存档', '诊断'];
 
   /// 旧段退场时长：覆盖式交叉溶解，与内容区高度过渡同一条时间轴
   static const Duration _contentExitDuration = Duration(milliseconds: 180);
+
+  /// 模组批量浮岛出入场时长（滚动区底部占位同步对齐同一曲线）
+  static const Duration _modBatchDockEnterDuration = Duration(
+    milliseconds: 240,
+  );
+  static const Duration _modBatchDockExitDuration = Duration(milliseconds: 180);
 
   /// 宽屏页内侧栏宽（与版本选择页侧栏同宽）
   static const double _wideRailWidth = 204;
@@ -208,6 +220,9 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 模组段当前选中的数量：>0 时页面上浮出批量操作条
   int _modSelectedCount = 0;
 
+  /// 浮岛退场期间保留上一次非零计数，避免下滑淡出时文字闪烁成 0
+  int _displayModSelectedCount = 0;
+
   /// 段内容代号：换段时自增；首段之后卡片不再随换段重播入场
   int _sectionEpoch = 0;
 
@@ -222,6 +237,11 @@ class _VersionSettingState extends State<VersionSettingPage>
   late final Animation<double> _exitOpacity;
   Widget? _exitingContent;
 
+  /// 模组批量浮岛从底部浮上 / 下滑收起控制器
+  late final AnimationController _modBatchDockController;
+  late final CurvedAnimation _modBatchDockCurve;
+  late final Animation<Offset> _modBatchDockSlide;
+
   @override
   void initState() {
     super.initState();
@@ -230,6 +250,21 @@ class _VersionSettingState extends State<VersionSettingPage>
     // 旧段淡出曲线：新段始终不透明，只由这层 1→0 的覆盖层完成过渡
     _exitCurve = CurvedAnimation(parent: _exitFade, curve: Curves.easeOutCubic);
     _exitOpacity = ReverseAnimation(_exitCurve);
+
+    _modBatchDockController = AnimationController(
+      vsync: this,
+      duration: _modBatchDockEnterDuration,
+      reverseDuration: _modBatchDockExitDuration,
+    )..addStatusListener(_onModBatchDockStatus);
+    _modBatchDockCurve = CurvedAnimation(
+      parent: _modBatchDockController,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeOutCubic,
+    );
+    _modBatchDockSlide = Tween<Offset>(
+      begin: const Offset(0, 1.15),
+      end: Offset.zero,
+    ).animate(_modBatchDockCurve);
   }
 
   @override
@@ -266,6 +301,10 @@ class _VersionSettingState extends State<VersionSettingPage>
       ..removeStatusListener(_onExitStatus)
       ..dispose();
     _exitCurve.dispose();
+    _modBatchDockController
+      ..removeStatusListener(_onModBatchDockStatus)
+      ..dispose();
+    _modBatchDockCurve.dispose();
     super.dispose();
   }
 
@@ -274,6 +313,23 @@ class _VersionSettingState extends State<VersionSettingPage>
     if (status != AnimationStatus.completed || _exitingContent == null) return;
     if (!mounted) return;
     setState(() => _exitingContent = null);
+  }
+
+  /// 批量浮岛完全收起后刷新一次，把离场节点从树上卸掉
+  void _onModBatchDockStatus(AnimationStatus status) {
+    if (status != AnimationStatus.dismissed || !mounted) return;
+    setState(() {});
+  }
+
+  /// 同步模组批量浮岛的显隐动画方向
+  void _syncModBatchDock() {
+    final shouldShow = _section == 1 && _modSelectedCount > 0;
+    if (shouldShow) {
+      _displayModSelectedCount = _modSelectedCount;
+      _modBatchDockController.forward();
+    } else {
+      _modBatchDockController.reverse();
+    }
   }
 
   /// 顶栏面包屑：页名后缀是版本名，页内分项是当前段
@@ -307,6 +363,7 @@ class _VersionSettingState extends State<VersionSettingPage>
       _beginExit();
       _section = index;
       _sectionEpoch++;
+      _syncModBatchDock();
     });
     _reportTopBar();
     // 换段后回到新段顶部：两段内容结构不同，沿用旧滚动位置会停在半截
@@ -321,10 +378,13 @@ class _VersionSettingState extends State<VersionSettingPage>
     setState(() => _modCount = count);
   }
 
-  /// 模组选中数量变化：页面据此显示 / 收起批量操作浮窗
+  /// 模组选中数量变化：页面据此驱动批量浮岛从底部浮上 / 收起
   void _onModSelectionChanged(int count) {
     if (!mounted || _modSelectedCount == count) return;
-    setState(() => _modSelectedCount = count);
+    setState(() {
+      _modSelectedCount = count;
+      _syncModBatchDock();
+    });
   }
 
   /// 收藏 / 取消收藏当前版本（身份卡星标）
@@ -341,14 +401,6 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 导出这个版本的存档：同一套复制逻辑
   Future<void> _exportVersionFolder() =>
       _exportFolder(_mindustry.savesPath, 'saves');
-
-  /// 云存档页：带当前版本过去，页面自己读路由参数
-  void _openCloudSave() {
-    Navigator.of(context).pushNamed(
-      versionCloudSavePageRouteKey,
-      arguments: {'version': _mindustry},
-    );
-  }
 
   /// 资源打包（`kDebugMode` 才有）：它本身是一整页，放进有边界的弹层里展示，
   /// 不硬塞进三段内容
@@ -379,122 +431,289 @@ class _VersionSettingState extends State<VersionSettingPage>
   }
 
   /// 页面正文：两槽 Row，第 0 槽宽屏放分项侧栏、其它档放零宽占位；第 1 槽
-  /// 永远是同一个主滚动区
+  /// 永远是同一个主滚动区，外包常量 Stack 承载模组批量操作浮舱
   ///
-  /// 槽位的数量 / 类型都不随档位变化，标准 ↔ 宽屏切换时正文的 Element 不重建，
+  /// 槽位的数量 / 类型都不随档位与选中态变化，切换时正文的 Element 不重建，
   /// 正在聚焦的输入框（JVM / 加载器参数、模组搜索）与滚动位置都能保住
   Widget _buildPageBody(MainLayoutTier tier) {
     final wide = tier == MainLayoutTier.wide;
-    final body = Row(
+    final showModBatchDock = _section == 1 && _modSelectedCount > 0;
+    final mountModBatchDock =
+        showModBatchDock ||
+        _modBatchDockController.status != AnimationStatus.dismissed;
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (wide) _buildWideSectionRail() else const SizedBox.shrink(),
-        Expanded(child: _buildMainScrollPane(tier)),
-      ],
-    );
-    if (_section != 1 || _modSelectedCount == 0) return body;
-    // 批量操作浮窗：固定在正文右下角，不随模组列表滚走
-    return Stack(
-      children: [
-        body,
-        Positioned(
-          right: AppSpacing.block,
-          bottom: tier == MainLayoutTier.narrow
-              ? AppSpacing.block + 96
-              : AppSpacing.block,
-          child: _buildModBatchBar(),
+        Expanded(
+          child: Stack(
+            children: [
+              _buildMainScrollPane(tier),
+              if (mountModBatchDock)
+                Positioned(
+                  left: tier == MainLayoutTier.narrow
+                      ? AppSpacing.group
+                      : AppSpacing.section,
+                  right: tier == MainLayoutTier.narrow
+                      ? AppSpacing.group
+                      : AppSpacing.section,
+                  bottom: tier == MainLayoutTier.narrow
+                      ? AppSpacing.group
+                      : AppSpacing.block,
+                  child: IgnorePointer(
+                    ignoring: !showModBatchDock,
+                    child: FadeTransition(
+                      opacity: _modBatchDockCurve,
+                      child: SlideTransition(
+                        position: _modBatchDockSlide,
+                        child: ShellBottomNavAvoidance(
+                          child: _buildModBatchBar(
+                            tier,
+                            selectedCount: _displayModSelectedCount,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  /// 模组批量操作浮窗：启用 / 禁用 / 删除 / 全选 / 取消选择；删除为危险色
-  Widget _buildModBatchBar() {
+  /// 模组批量操作磨砂浮舱：桌面居中单行，窄屏自动切为两行紧凑布局
+  Widget _buildModBatchBar(MainLayoutTier tier, {required int selectedCount}) {
+    final modState = _modsKey.currentState;
+    final allSelected = modState?._isAllVisibleSelected() ?? false;
+    final useShare = Platform.isAndroid;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            tier == MainLayoutTier.narrow || constraints.maxWidth < 560;
+        if (compact) {
+          return _buildCompactModBatchBar(
+            modState: modState,
+            selectedCount: selectedCount,
+            allSelected: allSelected,
+            useShare: useShare,
+          );
+        }
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: _buildWideModBatchBar(
+            modState: modState,
+            selectedCount: selectedCount,
+            allSelected: allSelected,
+            useShare: useShare,
+          ),
+        );
+      },
+    );
+  }
+
+  /// 桌面单行磨砂浮舱：计数徽标 | 启用 / 禁用 / 导出(或分享) / 删除 | 全选 / 关闭
+  Widget _buildWideModBatchBar({
+    required _ModsState? modState,
+    required int selectedCount,
+    required bool allSelected,
+    required bool useShare,
+  }) {
+    final colors = AppColors.of(context);
+    final divider = Container(
+      width: AppBorderWidth.hairline,
+      height: 20,
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.inline),
+      color: colors.border,
+    );
+
+    return CuFrostedPanel(
+      style: CuFrostedStyle.standard,
+      borderRadius: AppRadius.panelShape,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.group,
+        vertical: AppSpacing.related,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.tight,
+        children: [
+          CuBadge(label: '已选 $selectedCount 项', tone: CuBadgeTone.accent),
+          divider,
+          CuButton(
+            kind: CuButtonKind.plain,
+            label: '启用',
+            icon: Icons.check_rounded,
+            onTap: () => modState?._batchToggle(true),
+          ),
+          CuButton(
+            kind: CuButtonKind.plain,
+            label: '禁用',
+            icon: Icons.block_rounded,
+            onTap: () => modState?._batchToggle(false),
+          ),
+          CuButton(
+            kind: CuButtonKind.plain,
+            label: useShare ? '分享' : '导出',
+            icon: useShare
+                ? Icons.ios_share_rounded
+                : Icons.drive_file_move_outlined,
+            onTap: () =>
+                useShare ? modState?._batchShare() : modState?._batchExport(),
+          ),
+          CuButton(
+            kind: CuButtonKind.plain,
+            label: '删除',
+            icon: Icons.delete_outline_rounded,
+            danger: true,
+            onTap: () => modState?._batchDelete(),
+          ),
+          divider,
+          CuButton(
+            kind: CuButtonKind.quiet,
+            label: allSelected ? '取消全选' : '全选',
+            icon: Icons.select_all_rounded,
+            onTap: () => modState?._toggleSelectAll(),
+          ),
+          CuIconButton(
+            icon: Icons.close_rounded,
+            size: AppControlHeight.standard,
+            iconSize: AppIconSize.item,
+            onTap: () => modState?._exitSelectionMode(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 窄屏两行磨砂浮舱：上行计数 + 全选 + 关闭，下行四枚等宽操作块
+  Widget _buildCompactModBatchBar({
+    required _ModsState? modState,
+    required int selectedCount,
+    required bool allSelected,
+    required bool useShare,
+  }) {
+    return CuFrostedPanel(
+      style: CuFrostedStyle.standard,
+      borderRadius: AppRadius.panelShape,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.group,
+        vertical: AppSpacing.related,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          Row(
+            spacing: AppSpacing.tight,
+            children: [
+              CuBadge(label: '已选 $selectedCount 项', tone: CuBadgeTone.accent),
+              const Spacer(),
+              CuButton(
+                kind: CuButtonKind.quiet,
+                label: allSelected ? '取消全选' : '全选',
+                icon: Icons.select_all_rounded,
+                onTap: () => modState?._toggleSelectAll(),
+              ),
+              CuIconButton(
+                icon: Icons.close_rounded,
+                size: 32,
+                iconSize: 16,
+                onTap: () => modState?._exitSelectionMode(),
+              ),
+            ],
+          ),
+          Row(
+            spacing: AppSpacing.tight,
+            children: [
+              Expanded(
+                child: _buildCompactDockAction(
+                  label: '启用',
+                  icon: Icons.check_rounded,
+                  onTap: () => modState?._batchToggle(true),
+                ),
+              ),
+              Expanded(
+                child: _buildCompactDockAction(
+                  label: '禁用',
+                  icon: Icons.block_rounded,
+                  onTap: () => modState?._batchToggle(false),
+                ),
+              ),
+              Expanded(
+                child: _buildCompactDockAction(
+                  label: useShare ? '分享' : '导出',
+                  icon: useShare
+                      ? Icons.ios_share_rounded
+                      : Icons.drive_file_move_outlined,
+                  onTap: () => useShare
+                      ? modState?._batchShare()
+                      : modState?._batchExport(),
+                ),
+              ),
+              Expanded(
+                child: _buildCompactDockAction(
+                  label: '删除',
+                  icon: Icons.delete_outline_rounded,
+                  danger: true,
+                  onTap: () => modState?._batchDelete(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 窄屏浮舱里的紧凑操作按钮：保证 360px 竖屏四列并排不溢出
+  Widget _buildCompactDockAction({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+    bool danger = false,
+  }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final state = _modsKey.currentState;
-    Widget action({
-      required String label,
-      required IconData icon,
-      required VoidCallback onTap,
-      bool danger = false,
-      bool quiet = false,
-      Key? key,
-    }) {
-      return CuButton(
-        key: key,
-        kind: quiet ? CuButtonKind.quiet : CuButtonKind.plain,
-        label: label,
-        icon: icon,
-        danger: danger,
-        onTap: onTap,
-      );
-    }
+    final foreground = danger ? colors.error : colors.itemPrimary;
+    final background = danger
+        ? colors.error.withValues(alpha: 0.12)
+        : colors.highBackgroundOnCard;
+    final borderColor = danger
+        ? colors.error.withValues(alpha: 0.35)
+        : colors.border;
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 460),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.related),
-        decoration: BoxDecoration(
-          color: colors.cardBackground,
-          borderRadius: AppRadius.panelShape,
-          border: Border.all(
-            color: colors.border,
-            width: AppBorderWidth.hairline,
+    return CuPressable(
+      onTap: onTap,
+      borderRadius: AppRadius.itemShape,
+      backgroundColor: background,
+      decoration: BoxDecoration(
+        border: Border.all(color: borderColor, width: AppBorderWidth.hairline),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.tight,
+        vertical: AppSpacing.related,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: AppSpacing.inline,
+        children: [
+          Icon(icon, size: 15, color: foreground),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.labelMedium?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: colors.shadow,
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.tight,
-          children: [
-            Text(
-              '已选 $_modSelectedCount 个模组',
-              style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
-            ),
-            Wrap(
-              spacing: AppSpacing.related,
-              runSpacing: AppSpacing.tight,
-              children: [
-                action(
-                  label: '启用',
-                  icon: Icons.check,
-                  onTap: () => state?._batchToggle(true),
-                ),
-                action(
-                  label: '禁用',
-                  icon: Icons.block,
-                  onTap: () => state?._batchToggle(false),
-                ),
-                action(
-                  label: '删除',
-                  icon: Icons.delete_outline,
-                  danger: true,
-                  onTap: () => state?._batchDelete(),
-                ),
-                action(
-                  label: '全选',
-                  icon: Icons.select_all,
-                  quiet: true,
-                  onTap: () => state?._toggleSelectAll(),
-                ),
-                action(
-                  label: '取消选择',
-                  icon: Icons.close,
-                  quiet: true,
-                  onTap: () => state?._clearSelection(),
-                ),
-              ],
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -647,6 +866,15 @@ class _VersionSettingState extends State<VersionSettingPage>
               ),
             _buildSectionArea(),
             const ShellBottomNavSpacer(),
+            // 随模组批量浮岛同一条时间轴伸缩底部占位，避免末行被浮岛遮挡或突变跳动
+            AnimatedBuilder(
+              animation: _modBatchDockCurve,
+              builder: (context, _) {
+                final reserve =
+                    (isPortrait ? 124.0 : 92.0) * _modBatchDockCurve.value;
+                return SizedBox(height: reserve);
+              },
+            ),
           ],
         ),
       ],
@@ -931,9 +1159,10 @@ class _VersionSettingState extends State<VersionSettingPage>
         onSelectionChanged: _onModSelectionChanged,
       ),
       2 => _Cloud(
+        version: _mindustry,
         animate: cardAnimate,
         enterEpoch: _sectionEpoch,
-        onOpenCloudSave: _openCloudSave,
+        live: animate,
       ),
       3 => _About(animate: cardAnimate, enterEpoch: _sectionEpoch),
       _ => _Setting(

@@ -1,6 +1,6 @@
 ﻿part of '../version_setting.dart';
 
-/// 模组：筛选卡、已安装列表、批量浮窗、模组行、骨架、拖选与右键
+/// 模组段：无框紧凑筛选工具栏、多视图集合（列表 / 卡片）、平滑复选列、拖出分享与右键底栏菜单
 
 class _Mods extends StatefulWidget {
   const _Mods({
@@ -33,7 +33,7 @@ class _Mods extends StatefulWidget {
   /// 进段时预置的选中模组内部名（测试用）
   final List<String> initialSelectedIds;
 
-  /// 选中数量变化：页面据此显示 / 收起批量浮窗
+  /// 选中数量变化：页面据此显示 / 收起批量浮舱
   final ValueChanged<int>? onSelectionChanged;
 
   /// 读完 / 删除后把最新条目交给页面，供之后的退场快照复用
@@ -54,14 +54,18 @@ class _ModEntry {
   /// 是否启用（settings `mod-<name>-enabled`，缺省 true）
   bool enabled;
 
-  /// 是不是加载器的核心模组（`copper-core.jar`）：不能禁用、不能删
+  /// 是不是加载器的核心模组（`copper-core.jar`）：不能禁用、不能删、不参与多选
   final bool isCoreMod;
+
+  /// 文件体积（字节）；读取失败时为 0
+  final int fileSizeBytes;
 
   _ModEntry({
     required this.filePath,
     required this.mod,
     required this.enabled,
     this.isCoreMod = false,
+    this.fileSizeBytes = 0,
   });
 }
 
@@ -74,49 +78,130 @@ Future<List<_ModEntry>> _scanMods(
   List<String> candidatePaths,
   String settingsPath,
 ) async {
-  // settings.bin 里的启用状态；读不出来时按全部缺省处理（默认启用）
   var settingsStates = <String, bool>{};
   try {
     settingsStates = MindustrySettings.fromFile(settingsPath).modStates;
-  } catch (e) {
-    debugPrint('读取模组启用状态失败：$e');
+  } catch (error) {
+    debugPrint('读取模组启用状态失败：$error');
   }
 
   final entries = <_ModEntry>[];
   for (final filePath in candidatePaths) {
     final fileName = p.basename(filePath);
-    final disabled = fileName.endsWith('.disable');
-    final baseName = disabled
-        ? fileName.substring(0, fileName.length - '.disable'.length)
-        : fileName;
+    final disabled = isDisabledModFileName(fileName);
+    final baseName = stripDisabledModSuffix(fileName);
 
     final reader = await FileReader.fromPath(filePath);
     final mod = reader.mod;
     if (mod == null) continue;
+
+    var fileSizeBytes = 0;
+    try {
+      fileSizeBytes = await File(filePath).length();
+    } catch (_) {
+      fileSizeBytes = 0;
+    }
 
     entries.add(
       _ModEntry(
         filePath: filePath,
         mod: mod,
         enabled: settingsStates[mod.internalName] ?? !disabled,
-        isCoreMod: baseName.startsWith('copper-core'),
+        isCoreMod: baseName.toLowerCase().startsWith('copper-core'),
+        fileSizeBytes: fileSizeBytes,
       ),
     );
   }
-  return entries;
+  return _sortModEntries(entries);
 }
 
-/// 模组分类
+/// 稳定排序：核心模组置顶，其余按显示名排序；启停状态不改变排列位置
+List<_ModEntry> _sortModEntries(List<_ModEntry> entries) {
+  final sorted = List<_ModEntry>.of(entries);
+  sorted.sort((left, right) {
+    if (left.isCoreMod != right.isCoreMod) return left.isCoreMod ? -1 : 1;
+    final leftName = removeColorTags(left.mod.name).toLowerCase();
+    final rightName = removeColorTags(right.mod.name).toLowerCase();
+    final byName = leftName.compareTo(rightName);
+    if (byName != 0) return byName;
+    return left.mod.internalName.compareTo(right.mod.internalName);
+  });
+  return sorted;
+}
+
+/// 为拖出 / 系统分享准备模组文件路径
+///
+/// 禁用态模组在磁盘上带有 `.disable` / `.disabled` 后缀，直接发给对方会无法识别；
+/// 这里把禁用态文件复制到临时目录并剥掉后缀，启用态文件直接复用原路径（零拷贝）
+@visibleForTesting
+Future<List<String>> prepareModFilesForSharing(
+  List<String> sourcePaths, {
+  Directory? tempRoot,
+}) async {
+  final resultPaths = <String>[];
+  Directory? shareDir;
+  final usedTempNames = <String>{};
+
+  for (final sourcePath in sourcePaths) {
+    final sourceFile = File(sourcePath);
+    if (!await sourceFile.exists()) continue;
+
+    final fileName = p.basename(sourcePath);
+    if (!isDisabledModFileName(fileName)) {
+      resultPaths.add(sourcePath);
+      continue;
+    }
+
+    final cleanName = stripDisabledModSuffix(fileName);
+    shareDir ??= Directory(
+      p.join(
+        (tempRoot ?? Directory.systemTemp).path,
+        'copper_mod_share',
+        '${DateTime.now().microsecondsSinceEpoch}',
+      ),
+    );
+    if (!await shareDir.exists()) {
+      await shareDir.create(recursive: true);
+    }
+
+    final uniqueName = _uniqueFileName(cleanName, usedTempNames);
+    final copiedPath = p.join(shareDir.path, uniqueName);
+    await sourceFile.copy(copiedPath);
+    resultPaths.add(copiedPath);
+  }
+  return resultPaths;
+}
+
+/// 避免同批次导出 / 分享出现同名覆盖
+String _uniqueFileName(String fileName, Set<String> usedNames) {
+  final lower = fileName.toLowerCase();
+  if (usedNames.add(lower)) return fileName;
+
+  final extension = p.extension(fileName);
+  final stem = p.basenameWithoutExtension(fileName);
+  var suffixIndex = 2;
+  while (true) {
+    final candidate = '${stem}_$suffixIndex$extension';
+    if (usedNames.add(candidate.toLowerCase())) return candidate;
+    suffixIndex++;
+  }
+}
+
+/// 模组状态分类
 enum _ModCategory { all, enabled, disabled }
 
-class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
-  /// 骨架让位：读完只留 100ms（比换段快，避免真实行被骨架盖住）
-  static const Duration _skeletonExitDuration = Duration(milliseconds: 100);
+class _ModsState extends State<_Mods> with TickerProviderStateMixin {
+  /// 左侧复选列平滑滑出 / 收起时长（双向均采用 fast-out 曲线，消失不卡顿）
+  static const Duration _selectionSlideInDuration = Duration(milliseconds: 220);
+  static const Duration _selectionSlideOutDuration = Duration(
+    milliseconds: 170,
+  );
 
-  /// 行入场：240ms，首行延迟 40ms、逐行再错开 32ms
-  static const Duration _rowEnterDuration = Duration(milliseconds: 240);
-  static const int _rowEnterBaseDelayMs = 40;
-  static const int _rowEnterStepDelayMs = 32;
+  /// 行入场：220ms，首行延迟 30ms、逐行错开 24ms（封顶前 8 行，避免长列表拖尾）
+  static const Duration _rowEnterDuration = Duration(milliseconds: 220);
+  static const int _rowEnterBaseDelayMs = 30;
+  static const int _rowEnterStepDelayMs = 24;
+  static const int _rowEnterMaxStaggerIndex = 8;
 
   List<_ModEntry> _entries = [];
   bool _loading = true;
@@ -133,41 +218,65 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
   /// 分类过滤
   _ModCategory _category = _ModCategory.all;
 
-  /// Copper 独立筛选（与 [\_category] 叠加）
+  /// 展示视图：列表 / 卡片网格
+  CuCollectionViewMode _viewMode = CuCollectionViewMode.list;
+
+  /// Copper 独立筛选（与 [_category] 叠加）
   bool _copperOnly = false;
+
+  /// 只看异常（版本不兼容或存在冲突）
+  bool _issueOnly = false;
+
+  /// 多选态开关：单击条目、点图标、点工具栏「多选」、Ctrl/Shift+点击均会进入
+  bool _selectionMode = false;
 
   /// 选中模组的内部名集合（多选）
   final Set<String> _selectedIds = {};
 
-  /// 搜索框 controller
-  final TextEditingController _searchController = TextEditingController();
+  /// 上一次点选的模组内部名：供桌面端 Shift+点击 连选使用
+  String? _anchorId;
 
-  /// 骨架退场：读完把静态骨架快照压在真实行下面淡出，播完即摘
-  late final AnimationController _skeletonExit;
-  late final CurvedAnimation _skeletonExitCurve;
-  late final Animation<double> _skeletonOpacity;
-  Widget? _skeletonSnapshot;
+  /// 防止原生拖出重入
+  bool _isDraggingOut = false;
+
+  /// 搜索框 controller 与焦点（用于判断桌面快捷键是否应放行给输入框）
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+
+  /// 多选复选列滑入 / 滑出控制器：curve 与 reverseCurve 同用 easeOutCubic，
+  /// 进入与退场均起手即动、收尾柔和，消除反播 easeOut 前段发卡的感觉
+  late final AnimationController _selectionSlide;
+  late final CurvedAnimation _selectionCurve;
+  late final Animation<double> _normalControlsCurve;
 
   @override
   void initState() {
     super.initState();
-    _skeletonExit = AnimationController(
+    _selectionSlide = AnimationController(
       vsync: this,
-      duration: _skeletonExitDuration,
-    )..addStatusListener(_onSkeletonExitStatus);
-    _skeletonExitCurve = CurvedAnimation(
-      parent: _skeletonExit,
-      curve: Curves.easeOutCubic,
+      duration: _selectionSlideInDuration,
+      reverseDuration: _selectionSlideOutDuration,
     );
-    _skeletonOpacity = ReverseAnimation(_skeletonExitCurve);
+    _selectionCurve = CurvedAnimation(
+      parent: _selectionSlide,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeOutCubic,
+    );
+    _normalControlsCurve = ReverseAnimation(_selectionCurve);
+
     if (!widget.live) {
       // 退场快照：不重扫目录 / 不起 isolate，直接用调用方手里的最后一份条目
-      _entries = List<_ModEntry>.of(widget.snapshotEntries);
+      _entries = _sortModEntries(widget.snapshotEntries);
       _loading = false;
       return;
     }
+
+    HardwareKeyboard.instance.addHandler(_handleKeyEvent);
+
     _selectedIds.addAll(widget.initialSelectedIds);
     if (_selectedIds.isNotEmpty) {
+      _selectionMode = true;
+      _selectionSlide.value = 1;
       WidgetsBinding.instance.addPostFrameCallback((_) => _notifySelection());
     }
     _loadMods();
@@ -176,27 +285,84 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _readGeneration++;
-    _skeletonSnapshot = null;
-    _skeletonExit
-      ..removeStatusListener(_onSkeletonExitStatus)
-      ..dispose();
-    _skeletonExitCurve.dispose();
+    if (widget.live) {
+      HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
+    }
+    _selectionSlide.dispose();
+    _selectionCurve.dispose();
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
-  /// 选中集合变化后通知页面（批量浮窗显隐）
+  /// 桌面端键盘快捷键：Ctrl/Cmd+A 全选、Esc 退出多选、Delete/Backspace 批量删除
+  ///
+  /// 搜索框聚焦、右键菜单打开、或顶层有弹窗路由时一律放行，不抢焦点输入
+  bool _handleKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (!mounted || isMobile || ContextMenu.isShowing) return false;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false;
+
+    final logicalKey = event.logicalKey;
+
+    if (_searchFocusNode.hasFocus) {
+      if (logicalKey == LogicalKeyboardKey.escape) {
+        if (_searchText.isNotEmpty) {
+          _clearSearch();
+        } else {
+          _searchFocusNode.unfocus();
+        }
+        return true;
+      }
+      return false;
+    }
+
+    final modifierPressed =
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+
+    if (modifierPressed && logicalKey == LogicalKeyboardKey.keyA) {
+      if (_visibleEntries().any((entry) => !entry.isCoreMod)) {
+        _selectAllVisible();
+        return true;
+      }
+      return false;
+    }
+
+    if (logicalKey == LogicalKeyboardKey.escape) {
+      if (_selectionMode || _selectedIds.isNotEmpty) {
+        _exitSelectionMode();
+        return true;
+      }
+      return false;
+    }
+
+    if (logicalKey == LogicalKeyboardKey.delete ||
+        logicalKey == LogicalKeyboardKey.backspace) {
+      if (_selectedIds.isNotEmpty) {
+        _batchDelete();
+        return true;
+      }
+      return false;
+    }
+
+    return false;
+  }
+
+  /// 选中集合变化后通知页面（批量浮舱显隐）
   void _notifySelection() {
     if (!mounted) return;
     widget.onSelectionChanged?.call(_selectedIds.length);
   }
 
-  /// 骨架播完就把快照摘掉，读取中的循环呼吸也随骨架换下而停
-  void _onSkeletonExitStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    if (_skeletonSnapshot == null) return;
-    if (!mounted) return;
-    setState(() => _skeletonSnapshot = null);
+  /// 同步多选列动画方向
+  void _syncSelectionSlide() {
+    if (_selectionMode) {
+      _selectionSlide.forward();
+    } else {
+      _selectionSlide.reverse();
+    }
   }
 
   /// 模组目录：走加载器时 Copper 原生模组在 `<数据目录>/copper/mods`，
@@ -211,24 +377,34 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     final candidates = await _listModCandidates();
     if (!mounted || generation != _readGeneration) return;
 
-    // 骨架行数按真实候选数取 min(…, 6)：读完时前几行原地换成真实行
     setState(() => _skeletonCount = min(candidates.length, 6));
 
     final entries = await _scanModsOffThread(candidates);
     if (!mounted || generation != _readGeneration) return;
 
+    final existingIds = {
+      for (final entry in entries)
+        if (!entry.isCoreMod) entry.mod.internalName,
+    };
+    _selectedIds.removeWhere((id) => !existingIds.contains(id));
+
     setState(() {
-      // 先拍静态骨架快照：真实行进来的同一帧它开始 100ms 让位
-      _skeletonSnapshot = _buildStaticSkeleton();
       _entries = entries;
       _loading = false;
+      if (_countIssues() == 0) _issueOnly = false;
     });
     widget.onLoaded?.call(entries.length);
     widget.onEntries?.call(List<_ModEntry>.unmodifiable(entries));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _skeletonExit.forward(from: 0);
+    _notifySelection();
+  }
+
+  /// 手动刷新模组列表
+  Future<void> _refreshMods() async {
+    setState(() {
+      _loading = true;
+      _skeletonCount = max(1, min(_entries.length, 6));
     });
+    await _loadMods();
   }
 
   /// 只列目录拿候选路径（纯异步 I/O，几毫秒）：`config` 与版本对象都不进来
@@ -241,11 +417,8 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
 
       await for (final entity in dir.list()) {
         if (entity is! File) continue;
-        final name = p.basename(entity.path);
-        final disabled = name.endsWith('.disable');
-        final baseName = disabled
-            ? name.substring(0, name.length - '.disable'.length)
-            : name;
+        final fileName = p.basename(entity.path);
+        final baseName = stripDisabledModSuffix(fileName).toLowerCase();
         if (!baseName.endsWith('.jar') && !baseName.endsWith('.zip')) continue;
         if (!seenPaths.add(p.normalize(entity.path).toLowerCase())) continue;
         paths.add(entity.path);
@@ -255,9 +428,6 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
   }
 
   /// 读 jar / 解压 / 解析放 UI 线程外：只传路径与 settings 路径两个纯值
-  ///
-  /// 实测 12 个 1.5MB 模组在主线程解析约 18~21ms（会掉一帧），isolate 约
-  /// 13~19ms；失败时退回主线程同一份 `_scanMods`，结果一致
   Future<List<_ModEntry>> _scanModsOffThread(List<String> candidates) async {
     final settingsPath = _mindustry.settingPath;
     try {
@@ -272,82 +442,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     }
   }
 
-  /// 骨架快照：固定相位、不呼吸，退场那 100ms 里不驱动任何循环动画
-  Widget _buildStaticSkeleton() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < _skeletonCount; i++)
-          _ModRowSkeleton(pulse: 0.5, showDivider: i < _skeletonCount - 1),
-      ],
-    );
-  }
-
-  /// 读取中的骨架：一整个呼吸列表，换下即 dispose 停掉 ticker
-  Widget _buildSkeleton({required bool animate}) {
-    if (animate) return _ModSkeletonList(count: _skeletonCount);
-    return _buildStaticSkeleton();
-  }
-
-  /// 已安装区：读取中显示骨架；读完骨架快照在下面 100ms 淡出，真实行错峰进
-  Widget _buildInstalledPanel(List<_ModEntry> visible) {
-    final current = _loading
-        ? _buildSkeleton(animate: true)
-        : visible.isEmpty
-        ? const Text('没有匹配的模组')
-        : _buildModRows(visible);
-    final skeleton = _skeletonSnapshot;
-    if (skeleton == null) return current;
-
-    return Stack(
-      alignment: Alignment.topCenter,
-      children: [
-        current,
-        IgnorePointer(
-          child: FadeTransition(opacity: _skeletonOpacity, child: skeleton),
-        ),
-      ],
-    );
-  }
-
-  /// 真实行列表：按行序错峰入场（首行 40ms、逐行 +32ms），接上骨架退场；
-  /// DragSelectList 沿用拖选
-  Widget _buildModRows(List<_ModEntry> visible) {
-    final visibleSelected = <int>{
-      for (var i = 0; i < visible.length; i++)
-        if (_selectedIds.contains(visible[i].mod.internalName)) i,
-    };
-
-    return DragSelectList(
-      itemCount: visible.length,
-      selected: visibleSelected,
-      itemSpacing: AppSpacing.tight,
-      onToggle: (index, selected) {
-        final entry = visible[index];
-        setState(() {
-          if (selected) {
-            _selectedIds.add(entry.mod.internalName);
-          } else {
-            _selectedIds.remove(entry.mod.internalName);
-          }
-        });
-      },
-      itemBuilder: (context, i, _) => AppearItem(
-        key: ValueKey('version-setting-mod-row-${visible[i].mod.internalName}'),
-        delayMs: _rowEnterBaseDelayMs + _rowEnterStepDelayMs * i,
-        duration: _rowEnterDuration,
-        curve: Curves.easeOutCubic,
-        offset: const Offset(0, 0.12),
-        animate: widget.animate,
-        child: _buildModTile(visible[i]),
-      ),
-    );
-  }
-
-  /// 切换模组启停：写 settings + 重命名文件（禁用 → 追加 .disable；启用 → 还原）
-  ///
-  /// 双保险：settings 控制游戏内状态；`.disable` 后缀让游戏 load() 直接
-  /// 跳过该文件（官方 load 只扫 jar/zip，不识别 .disable）
+  /// 切换模组启停：写 settings + 重命名文件；原地更新状态，不打乱当前排序
   Future<void> _toggleMod(_ModEntry entry, bool enabled) async {
     if (entry.isCoreMod) {
       addNotice(
@@ -359,15 +454,8 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     }
 
     final file = File(entry.filePath);
-    // 模组可能在两个目录里（copper/mods 与 mods），按它自己所在的目录改名
     final modsDirPath = p.dirname(entry.filePath);
-    final baseName = p.basename(entry.filePath);
-
-    final rawName = baseName.endsWith('.disable')
-        ? baseName.substring(0, baseName.length - '.disable'.length)
-        : baseName;
-
-    // 目标文件名：启用 = 原始名；禁用 = 原始名 + .disable
+    final rawName = stripDisabledModSuffix(p.basename(entry.filePath));
     final targetName = enabled ? rawName : '$rawName.disable';
     final targetPath = p.join(modsDirPath, targetName);
 
@@ -375,37 +463,37 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
       try {
         await file.rename(targetPath);
         entry.filePath = targetPath;
-      } catch (e) {
+      } catch (error) {
         addNotice(icon: Icons.close, title: '切换失败', content: '无法重命名模组文件');
-        debugPrint('重命名模组失败：$e');
+        debugPrint('重命名模组失败：$error');
         return;
       }
     }
 
-    // 写 settings.bin 启用状态并保存
     try {
       final settings = MindustrySettings.fromFile(_mindustry.settingPath);
       settings.setModEnabled(entry.mod.internalName, enabled);
       settings.saveAsync();
-    } catch (e) {
+    } catch (error) {
       addLog(
         .error,
-        '写入模组启用状态失败 [${_mindustry.tag}]：${entry.mod.internalName}，${removeNewlines('$e')}',
+        '写入模组启用状态失败 [${_mindustry.tag}]：${entry.mod.internalName}，${removeNewlines('$error')}',
         tag: 'Version',
       );
-      debugPrint('写入模组启用状态失败：$e');
+      debugPrint('写入模组启用状态失败：$error');
     }
 
-    //启停是"重命名文件 + 写 settings"两件事，出问题时日志能看出做到哪一步
     addLog(
       .info,
       '[${_mindustry.tag}] 模组 ${entry.mod.internalName} 已${enabled ? '启用' : '禁用'}，文件：$targetPath',
       tag: 'Version',
     );
+    if (!mounted) return;
     setState(() => entry.enabled = enabled);
+    widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
   }
 
-  /// 删除模组：确认后删文件 + 移除 settings 记录
+  /// 删除单个模组：确认后删文件 + 移除 settings 记录
   void _deleteMod(_ModEntry entry) {
     if (entry.isCoreMod) {
       addNotice(
@@ -418,7 +506,7 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     showConfirmationPopup(
       context: context,
       type: ConfirmationType.warning,
-      title: '确定要删除模组 [${entry.mod.name}] ？',
+      title: '确定要删除模组 [${removeColorTags(entry.mod.name)}] ？',
       content: '将删除模组文件及其启用状态记录',
       action: () async {
         final file = File(entry.filePath);
@@ -428,78 +516,215 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
             final settings = MindustrySettings.fromFile(_mindustry.settingPath);
             settings.setModEnabled(entry.mod.internalName, null);
             settings.saveAsync();
-          } catch (e) {
-            debugPrint('移除模组启用状态失败：$e');
+          } catch (error) {
+            debugPrint('移除模组启用状态失败：$error');
           }
           if (mounted) {
             setState(() {
               _entries.remove(entry);
               _selectedIds.remove(entry.mod.internalName);
+              if (_countIssues() == 0) _issueOnly = false;
             });
             widget.onLoaded?.call(_entries.length);
             widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
             _notifySelection();
           }
-        } catch (e) {
+        } catch (error) {
           addNotice(icon: Icons.close, title: '删除失败', content: '无法删除模组文件');
-          debugPrint('删除模组失败：$e');
+          debugPrint('删除模组失败：$error');
         }
       },
     );
   }
 
-  /// 全选 / 取消全选当前列表（核心模组不参与选择）
-  void _toggleSelectAll() {
-    final visible = _visibleEntries().where((e) => !e.isCoreMod).toList();
-    if (visible.every((e) => _selectedIds.contains(e.mod.internalName))) {
-      _selectedIds.removeAll(visible.map((e) => e.mod.internalName));
-    } else {
-      _selectedIds.addAll(visible.map((e) => e.mod.internalName));
-    }
-    setState(() {});
+  /// 进入多选模式（不预先勾选任何项）
+  void _enterSelectionMode() {
+    if (_selectionMode) return;
+    setState(() => _selectionMode = true);
+    _syncSelectionSlide();
+  }
+
+  /// 退出多选模式并清空已选项
+  void _exitSelectionMode() {
+    if (!_selectionMode && _selectedIds.isEmpty) return;
+    setState(() {
+      _selectionMode = false;
+      _selectedIds.clear();
+      _anchorId = null;
+    });
+    _syncSelectionSlide();
     _notifySelection();
   }
 
-  /// 批量启停选中模组（核心模组会被 [_toggleMod] 自己挡掉）
-  void _batchToggle(bool enabled) {
-    final targets = _entries
-        .where((e) => _selectedIds.contains(e.mod.internalName))
+  /// 点模组图标：立即进入多选并勾选该项
+  void _enterSelectionWith(_ModEntry entry) {
+    if (entry.isCoreMod) return;
+    setState(() {
+      _selectionMode = true;
+      _selectedIds.add(entry.mod.internalName);
+      _anchorId = entry.mod.internalName;
+    });
+    _syncSelectionSlide();
+    _notifySelection();
+  }
+
+  /// 切换单个模组的选中态（若未在多选模式，顺带进入）
+  void _toggleSelected(_ModEntry entry) {
+    if (entry.isCoreMod) return;
+    final id = entry.mod.internalName;
+    setState(() {
+      _selectionMode = true;
+      if (_selectedIds.contains(id)) {
+        _selectedIds.remove(id);
+      } else {
+        _selectedIds.add(id);
+      }
+      _anchorId = id;
+    });
+    _syncSelectionSlide();
+    _notifySelection();
+  }
+
+  /// Shift+点击 连选：选中从 [_anchorId] 到 [target] 之间的所有非核心模组
+  void _selectRangeTo(_ModEntry target, List<_ModEntry> visible) {
+    if (target.isCoreMod) return;
+    final targetIndex = visible.indexWhere(
+      (item) => item.mod.internalName == target.mod.internalName,
+    );
+    if (targetIndex < 0) return;
+
+    final anchorIndex = _anchorId == null
+        ? targetIndex
+        : visible.indexWhere((item) => item.mod.internalName == _anchorId);
+    final start = anchorIndex < 0 ? targetIndex : min(anchorIndex, targetIndex);
+    final end = anchorIndex < 0 ? targetIndex : max(anchorIndex, targetIndex);
+
+    setState(() {
+      _selectionMode = true;
+      for (var index = start; index <= end; index++) {
+        final item = visible[index];
+        if (!item.isCoreMod) {
+          _selectedIds.add(item.mod.internalName);
+        }
+      }
+      _anchorId ??= target.mod.internalName;
+    });
+    _syncSelectionSlide();
+    _notifySelection();
+  }
+
+  /// 当前可见的非核心模组是否全部已选
+  bool _isAllVisibleSelected() {
+    final selectable = _visibleEntries()
+        .where((entry) => !entry.isCoreMod)
         .toList();
+    if (selectable.isEmpty) return false;
+    return selectable.every(
+      (entry) => _selectedIds.contains(entry.mod.internalName),
+    );
+  }
+
+  /// 全选当前可见的非核心模组（Ctrl+A 使用）
+  void _selectAllVisible() {
+    final selectable = _visibleEntries()
+        .where((entry) => !entry.isCoreMod)
+        .toList();
+    if (selectable.isEmpty) return;
+    setState(() {
+      _selectionMode = true;
+      for (final entry in selectable) {
+        _selectedIds.add(entry.mod.internalName);
+      }
+    });
+    _syncSelectionSlide();
+    _notifySelection();
+  }
+
+  /// 全选 / 取消全选当前列表（核心模组不参与选择）
+  void _toggleSelectAll() {
+    final selectable = _visibleEntries()
+        .where((entry) => !entry.isCoreMod)
+        .toList();
+    if (selectable.isEmpty) return;
+    setState(() {
+      if (selectable.every(
+        (entry) => _selectedIds.contains(entry.mod.internalName),
+      )) {
+        _selectedIds.removeAll(
+          selectable.map((entry) => entry.mod.internalName),
+        );
+      } else {
+        _selectionMode = true;
+        _selectedIds.addAll(selectable.map((entry) => entry.mod.internalName));
+      }
+    });
+    _syncSelectionSlide();
+    _notifySelection();
+  }
+
+  /// 当前已选中的模组条目
+  List<_ModEntry> _selectedEntries() {
+    return _entries
+        .where((entry) => _selectedIds.contains(entry.mod.internalName))
+        .toList();
+  }
+
+  /// 批量启停选中模组（核心模组会被 [_toggleMod] 挡掉）
+  Future<void> _batchToggle(bool enabled) async {
+    final targets = _selectedEntries();
     for (final entry in targets) {
-      _toggleMod(entry, enabled);
+      await _toggleMod(entry, enabled);
     }
-    _clearSelection();
+    _exitSelectionMode();
   }
 
   /// 批量删除选中模组（核心模组不删）
   void _batchDelete() {
     final targets = _entries
-        .where((e) => _selectedIds.contains(e.mod.internalName) && !e.isCoreMod)
+        .where(
+          (entry) =>
+              _selectedIds.contains(entry.mod.internalName) && !entry.isCoreMod,
+        )
         .toList();
+    if (targets.isEmpty) return;
     showConfirmationPopup(
       context: context,
       type: ConfirmationType.warning,
       title: '确定要删除选中的 ${targets.length} 个模组？',
       content: '将删除这些模组文件及其启用状态记录',
       action: () async {
+        final removedIds = <String>{};
         for (final entry in targets) {
           final file = File(entry.filePath);
           try {
             if (await file.exists()) await file.delete();
-            final settings = MindustrySettings.fromFile(_mindustry.settingPath);
-            settings.setModEnabled(entry.mod.internalName, null);
-            settings.saveAsync();
-          } catch (e) {
-            debugPrint('删除模组 $e');
+            removedIds.add(entry.mod.internalName);
+            try {
+              final settings = MindustrySettings.fromFile(
+                _mindustry.settingPath,
+              );
+              settings.setModEnabled(entry.mod.internalName, null);
+              settings.saveAsync();
+            } catch (error) {
+              debugPrint('移除模组启用状态失败：$error');
+            }
+          } catch (error) {
+            debugPrint('删除模组失败：$error');
           }
         }
         if (mounted) {
           setState(() {
             _entries.removeWhere(
-              (e) => _selectedIds.contains(e.mod.internalName),
+              (entry) => removedIds.contains(entry.mod.internalName),
             );
-            _selectedIds.clear();
+            _selectedIds.removeAll(removedIds);
+            if (_selectedIds.isEmpty) {
+              _selectionMode = false;
+              _anchorId = null;
+            }
+            if (_countIssues() == 0) _issueOnly = false;
           });
+          _syncSelectionSlide();
           widget.onLoaded?.call(_entries.length);
           widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
           _notifySelection();
@@ -508,92 +733,177 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     );
   }
 
-  void _clearSelection() {
-    setState(() => _selectedIds.clear());
-    _notifySelection();
+  /// 批量导出已选模组
+  Future<void> _batchExport() async {
+    final targets = _selectedEntries();
+    if (targets.isEmpty) return;
+    await _exportMods(targets);
   }
 
-  /// 搜索 + 分类过滤后的可见列表
-  List<_ModEntry> _visibleEntries() {
-    return _entries.where((entry) {
-      final matchSearch =
-          _searchText.isEmpty ||
-          entry.mod.name.toLowerCase().contains(_searchText.toLowerCase()) ||
-          entry.mod.author.toLowerCase().contains(_searchText.toLowerCase());
-      if (!matchSearch) return false;
-      // Copper 独立筛选（叠加）：按元数据类型判断（`copper.mod.json`），
-      // 不靠模组名里有没有 "copper"
-      if (_copperOnly && !entry.mod.copper) return false;
-      switch (_category) {
-        case _ModCategory.all:
-          return true;
-        case _ModCategory.enabled:
-          return entry.enabled;
-        case _ModCategory.disabled:
-          return !entry.enabled;
-      }
-    }).toList();
+  /// 批量通过系统分享已选模组（Android）
+  Future<void> _batchShare() async {
+    final targets = _selectedEntries();
+    if (targets.isEmpty) return;
+    await _shareMods(targets);
   }
 
-  /// 模组副标题：作者与版本一行，下面附上标签行（插件 / 版本不兼容 / 依赖 / 冲突）
-  Widget _buildModSubtitle(_ModEntry entry) {
-    final authorLine = Text(
-      '作者：${removeColorTags(entry.mod.author)}     版本：${generalizeText(entry.mod.version)}',
+  /// 导出一个或多个模组到指定目录：自动剥离 `.disable` 后缀，保证对方收到可用 jar/zip
+  Future<void> _exportMods(List<_ModEntry> targets) async {
+    if (targets.isEmpty) return;
+    final targetDir = await PathSelector.selectDirectory(
+      confirmButtonText: '导出',
     );
-    final tags = _buildModTags(entry.mod);
-    if (tags.isEmpty) return authorLine;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        authorLine,
-        const SizedBox(height: 2),
-        Wrap(spacing: 8, runSpacing: 2, children: tags),
+    if (targetDir == null || !mounted) return;
+
+    var exportedCount = 0;
+    final usedNames = <String>{};
+    try {
+      for (final entry in targets) {
+        final sourceFile = File(entry.filePath);
+        if (!await sourceFile.exists()) continue;
+        final cleanName = stripDisabledModSuffix(p.basename(entry.filePath));
+        final fileName = _uniqueFileName(cleanName, usedNames);
+        await sourceFile.copy(p.join(targetDir, fileName));
+        exportedCount++;
+      }
+      addNotice(
+        icon: Icons.check_circle_outline,
+        title: '导出成功',
+        content: '已导出 $exportedCount 个模组到 $targetDir',
+      );
+    } catch (error) {
+      addNotice(icon: Icons.close, title: '导出失败', content: '复制模组文件时出错');
+      debugPrint('导出模组失败：$error');
+    }
+  }
+
+  /// 移动端系统分享模组（自动清理 `.disable` 后缀）
+  Future<void> _shareMods(List<_ModEntry> targets) async {
+    if (targets.isEmpty) return;
+    try {
+      final sharePaths = await prepareModFilesForSharing(
+        targets.map((entry) => entry.filePath).toList(),
+      );
+      if (sharePaths.isEmpty) {
+        addNotice(icon: Icons.info_outline, title: '无法分享', content: '模组文件不存在');
+        return;
+      }
+      final title = targets.length == 1
+          ? removeColorTags(targets.first.mod.name)
+          : '分享 ${targets.length} 个模组';
+      await ShareOut.shareFiles(sharePaths, title: title);
+    } catch (error) {
+      addNotice(icon: Icons.close, title: '分享失败', content: '准备模组文件时出错');
+      debugPrint('分享模组失败：$error');
+    }
+  }
+
+  /// Windows 原生拖出模组文件：若拖动的行在已选集合内且多选 > 1，则整批一起拖出
+  Future<void> _startDragOut(_ModEntry entry, Offset globalPosition) async {
+    if (!FileDragOut.isSupported || _isDraggingOut) return;
+    _isDraggingOut = true;
+    try {
+      final isBatchDrag =
+          _selectedIds.contains(entry.mod.internalName) &&
+          _selectedIds.length > 1;
+      final targets = isBatchDrag ? _selectedEntries() : [entry];
+      final dragPaths = await prepareModFilesForSharing(
+        targets.map((item) => item.filePath).toList(),
+      );
+      if (dragPaths.isEmpty) return;
+      await FileDragOut.start(dragPaths, globalPosition: globalPosition);
+    } finally {
+      _isDraggingOut = false;
+    }
+  }
+
+  /// 导入模组：选择 `.jar` / `.zip` 走 [showResourceImporter]
+  Future<void> _importMods() async {
+    final paths = await PathSelector.selectFiles(
+      confirmButtonText: '导入模组',
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Mindustry 模组', extensions: ['jar', 'zip']),
       ],
     );
+    if (paths.isEmpty || !mounted) return;
+    final imported = await showResourceImporter(paths, mindustry: _mindustry);
+    if (imported && mounted) {
+      await _refreshMods();
+    }
   }
 
-  /// 模组标签：隐藏模组（Copper 的插件）、游戏版本不兼容、依赖、冲突；
-  /// 一个都没有时返回空列表（不占位）
-  List<Widget> _buildModTags(Mod mod) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final labelStyle = theme.textTheme.labelSmall;
-    final tags = <Widget>[];
-
-    if (mod.copper) {
-      tags.add(
-        Text('Copper', style: labelStyle?.copyWith(color: colors.interactive)),
-      );
+  /// 打开模组目录：优先打开已存在的模组目录，不存在则建出 `<数据目录>/mods` 或退回数据目录
+  Future<void> _openModsFolder() async {
+    for (final folderPath in _modsPaths) {
+      if (await Directory(folderPath).exists()) {
+        await PathSelector.openFolder(folderPath);
+        return;
+      }
     }
-    if (mod.hidden ?? false) {
-      tags.add(Text('插件', style: labelStyle?.copyWith(color: colors.itemHint)));
+    final defaultModsDir = Directory(_mindustry.modsPath);
+    try {
+      await defaultModsDir.create(recursive: true);
+      await PathSelector.openFolder(defaultModsDir.path);
+    } catch (_) {
+      if (await Directory(_mindustry.dataPath).exists()) {
+        await PathSelector.openFolder(_mindustry.dataPath);
+      } else {
+        await PathSelector.openFolder(_mindustry.foldPath);
+      }
     }
-    if (!_satisfiesGameVersion(mod)) {
-      tags.add(
-        Text('不兼容当前游戏版本', style: labelStyle?.copyWith(color: colors.error)),
-      );
-    }
-    if (mod.dependencies.isNotEmpty) {
-      tags.add(
-        Text(
-          '依赖：${mod.dependencies.join('、')}',
-          style: labelStyle?.copyWith(color: colors.itemHint),
-        ),
-      );
-    }
-    if (mod.conflicts.isNotEmpty) {
-      tags.add(
-        Text(
-          '冲突：${mod.conflicts.join('、')}',
-          style: labelStyle?.copyWith(color: colors.warning),
-        ),
-      );
-    }
-    return tags;
   }
 
-  /// 模组声明的游戏版本要求（Copper 的 `dependencies.mindustry`）是否满足当前版本；
-  /// 没声明要求、或版本号读不出来时都按满足处理（不判断）
+  /// 在文件管理器中定位单个模组文件
+  Future<void> _locateModFile(_ModEntry entry) async {
+    final file = File(entry.filePath);
+    if (!await file.exists()) {
+      addNotice(icon: Icons.info_outline, title: '文件不存在', content: '模组文件已被移动或删除');
+      return;
+    }
+    try {
+      if (Platform.isWindows) {
+        ExplorerHelper.locateFile(entry.filePath);
+      } else {
+        await PathSelector.openFolder(p.dirname(entry.filePath));
+      }
+    } catch (error) {
+      addNotice(icon: Icons.close, title: '定位失败', content: '无法打开模组所在位置');
+      debugPrint('定位模组文件失败：$error');
+    }
+  }
+
+  /// 清空搜索框
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchText = '');
+  }
+
+  /// 清除全部筛选条件
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchText = '';
+      _category = _ModCategory.all;
+      _copperOnly = false;
+      _issueOnly = false;
+    });
+  }
+
+  /// 模组是否存在版本不兼容或冲突
+  bool _hasIssue(_ModEntry entry) {
+    return !_satisfiesGameVersion(entry.mod) || entry.mod.conflicts.isNotEmpty;
+  }
+
+  /// 统计存在异常的模组数
+  int _countIssues() {
+    var count = 0;
+    for (final entry in _entries) {
+      if (_hasIssue(entry)) count++;
+    }
+    return count;
+  }
+
+  /// 模组声明的游戏版本要求（Copper 的 `dependencies.mindustry`）是否满足当前版本
   bool _satisfiesGameVersion(Mod mod) {
     final requirement = mod.gameVersionFilter;
     final gameVersion = _mindustry.gameVersionString;
@@ -601,226 +911,1078 @@ class _ModsState extends State<_Mods> with SingleTickerProviderStateMixin {
     return VersionFilter.parse(requirement).matches(gameVersion);
   }
 
-  /// 构建单个模组 tile（含选中动画 / 禁用态样式 / 右键与滑动菜单）
-  Widget _buildModTile(_ModEntry entry) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final selected = _selectedIds.contains(entry.mod.internalName);
-    final icon = entry.mod.icon;
-    final leading = icon != null
-        ? ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: entry.enabled
-                ? Image.memory(
-                    icon,
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        Icon(Icons.extension_outlined, size: 48),
-                  )
-                // 禁用态：图标变灰
-                : ColorFiltered(
-                    colorFilter: const ColorFilter.matrix(<double>[
-                      0.2126, 0.7152, 0.0722, 0, 0, //
-                      0.2126, 0.7152, 0.0722, 0, 0, //
-                      0.2126, 0.7152, 0.0722, 0, 0, //
-                      0, 0, 0, 1, 0,
-                    ]),
-                    child: Image.memory(
-                      icon,
-                      width: 48,
-                      height: 48,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          Icon(Icons.extension_outlined, size: 48),
-                    ),
-                  ),
-          )
-        : Icon(
-            Icons.extension_outlined,
-            size: 48,
-            color: entry.enabled ? colors.itemPrimary : colors.itemHint,
-          );
-
-    final tile = ReboundListTile(
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      borderRadius: BorderRadius.circular(6),
-      elevation: selected ? 1 : 0,
-      hoverElevation: 2,
-      selected: selected,
-      leading: leading,
-      title: Text(
-        entry.mod.name,
-        // 禁用态：名称划删除线
-        style: entry.enabled
-            ? null
-            : TextStyle(
-                decoration: TextDecoration.lineThrough,
-                color: theme.textTheme.bodyMedium?.color?.withAlpha(150),
-              ),
-      ),
-      subtitle: _buildModSubtitle(entry),
-      onTap: () {
-        setState(() {
-          if (_selectedIds.contains(entry.mod.internalName)) {
-            _selectedIds.remove(entry.mod.internalName);
-          } else {
-            _selectedIds.add(entry.mod.internalName);
-          }
-        });
-        _notifySelection();
-      },
-    );
-
-    // 右键 / 长按 / 左滑菜单：禁用⇄启用 / 删除
-    return ContextMenuActionField(
-      enableSwipe: isMobile || kDebugMode,
-      menuBuilder: (context) => [
-        ContextMenuAction(
-          icon: entry.enabled ? Icons.block : Icons.check,
-          label: entry.enabled ? '禁用' : '启用',
-          onSelected: () => _toggleMod(entry, !entry.enabled),
-        ),
-        ContextMenuAction(
-          icon: Icons.delete_outline,
-          label: '删除',
-          danger: true,
-          onSelected: () => _deleteMod(entry),
-        ),
-      ],
-      actions: [
-        const SizedBox(width: 2),
-        SlideActionButton(
-          icon: Icon(entry.enabled ? Icons.block : Icons.check),
-          label: entry.enabled ? '禁用' : '启用',
-          backgroundColor: Colors.transparent,
-          onTap: () => _toggleMod(entry, !entry.enabled),
-        ),
-        const SizedBox(width: 2),
-        SlideActionButton(
-          icon: Icon(Icons.delete_outline),
-          label: '删除',
-          backgroundColor: Colors.transparent,
-          onTap: () => _deleteMod(entry),
-        ),
-      ],
-      child: tile,
-    );
+  /// 搜索 + 分类 + Copper + 异常过滤后的可见列表
+  List<_ModEntry> _visibleEntries() {
+    final query = _searchText.toLowerCase();
+    return _entries.where((entry) {
+      if (query.isNotEmpty) {
+        final mod = entry.mod;
+        final matchesName = removeColorTags(
+          mod.name,
+        ).toLowerCase().contains(query);
+        final matchesAuthor = removeColorTags(
+          mod.author,
+        ).toLowerCase().contains(query);
+        final matchesDeps = mod.dependencies.any(
+          (dep) => dep.toLowerCase().contains(query),
+        );
+        final matchesConflicts = mod.conflicts.any(
+          (conflict) => conflict.toLowerCase().contains(query),
+        );
+        if (!matchesName &&
+            !matchesAuthor &&
+            !matchesDeps &&
+            !matchesConflicts) {
+          return false;
+        }
+      }
+      if (_copperOnly && !entry.mod.copper) return false;
+      if (_issueOnly && !_hasIssue(entry)) return false;
+      return switch (_category) {
+        _ModCategory.all => true,
+        _ModCategory.enabled => entry.enabled,
+        _ModCategory.disabled => !entry.enabled,
+      };
+    }).toList();
   }
 
-  /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局一律上下
-  Widget _buildRow({
-    required String title,
-    String description = '',
-    required Widget control,
-    double? controlWidth,
-    double controlMinWidth = 110,
-    bool stacked = false,
-    String? controlKind,
-    bool? stretchControl,
-  }) {
-    return VersionSettingRow(
-      title: title,
-      description: description,
-      control: control,
-      controlWidth: controlWidth,
-      controlMinWidth: controlMinWidth,
-      stacked: stacked ? true : null,
-      narrow: VersionSettingRow.isNarrowLayout(context),
-      controlKind: controlKind,
-      stretchControl: stretchControl,
-    );
+  /// 处理模组行 / 卡片主点击：当前统一进入 / 切换多选（后续接入独立详情页）
+  void _onItemTap(_ModEntry entry, List<_ModEntry> visible) {
+    if (entry.isCoreMod) return;
+    if (!isMobile && HardwareKeyboard.instance.isShiftPressed) {
+      _selectRangeTo(entry, visible);
+      return;
+    }
+    _toggleSelected(entry);
   }
 
-  /// 顶部筛选区：状态分段 + Copper 开关 + 搜索框
-  List<Widget> _buildFilterRows() {
-    return [
-      _buildRow(
-        title: '按状态筛选',
-        controlWidth: VersionSettingRow.controlWidthWide,
-        control: CuSegment(
-          options: const ['全部', '已启用', '已禁用'],
-          value: _category.index,
-          onChanged: (index) => setState(() {
-            _category = _ModCategory.values[index];
-          }),
-        ),
-      ),
-      _buildRow(
-        title: '只看 Copper 模组',
-        control: CuSwitch(
-          value: _copperOnly,
-          onChanged: (value) => setState(() => _copperOnly = value),
-        ),
-        controlMinWidth: 52,
-      ),
-      _buildRow(
-        title: '搜索模组',
-        controlWidth: VersionSettingRow.controlWidthWide,
-        control: CuTextField(
-          controller: _searchController,
-          hint: '输入名称或作者',
-          onChanged: (value) => setState(() => _searchText = value.trim()),
-          onSubmitted: (value) => setState(() => _searchText = value.trim()),
-        ),
-      ),
-    ];
+  /// 拼接单行 `·` 分隔的元信息文本
+  String _formatMetaLine(_ModEntry entry) {
+    final parts = <String>[];
+    final author = removeColorTags(entry.mod.author).trim();
+    if (author.isNotEmpty) parts.add(author);
+    final version = generalizeText(entry.mod.version).trim();
+    if (version.isNotEmpty) parts.add(version);
+    if (entry.fileSizeBytes > 0) parts.add(formatBytes(entry.fileSizeBytes));
+    if (entry.mod.dependencies.isNotEmpty) {
+      parts.add('依赖：${entry.mod.dependencies.join('、')}');
+    }
+    return parts.join(' · ');
   }
 
   @override
   Widget build(BuildContext context) {
     final visible = _visibleEntries();
+    final enabledCount = _entries.where((entry) => entry.enabled).length;
+    final disabledCount = _entries.length - enabledCount;
+    final issueCount = _countIssues();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            VersionSettingRow.isNarrowLayout(context) ||
+            constraints.maxWidth < 520;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.group,
+          children: [
+            _buildToolbar(
+              compact: compact,
+              availableWidth: constraints.maxWidth,
+              enabledCount: enabledCount,
+              disabledCount: disabledCount,
+            ),
+            if (!_loading && issueCount > 0) _buildIssueStrip(issueCount),
+            _buildCollectionStage(
+              compact: compact,
+              visible: visible,
+              enabledCount: enabledCount,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 顶部无框筛选工具栏：对齐版本选择页（页签 + Copper 过滤 + 搜索框 + 视图切换 + 操作）
+  Widget _buildToolbar({
+    required bool compact,
+    required double availableWidth,
+    required int enabledCount,
+    required int disabledCount,
+  }) {
+    final tabs = compact
+        ? const ['全部', '启用', '禁用']
+        : ['全部 (${_entries.length})', '已启用 ($enabledCount)', '已禁用 ($disabledCount)'];
+
+    final trailingControls = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.tight,
       children: [
-        VersionSettingCard(
-          enterKey: 'mods-filter',
-          order: 1,
-          animate: widget.animate,
-          enterEpoch: widget.enterEpoch,
-          title: '模组列表 (${_entries.length})',
-          trailing: '${visible.length} 条匹配',
-          subtitle: '筛选只影响列表显示，不改模组本身的启停状态',
-          // 状态筛选 + Copper 开关一组，搜索一组
-          dividerAfter: const {1},
-          children: _buildFilterRows(),
+        CuChip(
+          label: 'Copper',
+          icon: Icons.bolt_rounded,
+          selected: _copperOnly,
+          onTap: () => setState(() => _copperOnly = !_copperOnly),
         ),
-        VersionSettingCard(
-          enterKey: 'mods-installed',
-          order: 2,
-          animate: widget.animate,
-          enterEpoch: widget.enterEpoch,
-          title: '已安装 (${visible.length})',
-          // 列表行高与设置行不同：一行一个模组（图标 / 名称 / 元数据）
-          subtitle:
-              '一行一个模组，行高比设置行小；点行选中，'
-              '右键或长按单个模组可以启停 / 删除，核心模组由加载器维护',
-          children: [_buildInstalledPanel(visible)],
+        if (!compact)
+          HintLayer(
+            hint: '刷新模组列表',
+            child: CuIconButton(
+              icon: Icons.refresh_rounded,
+              size: 32,
+              iconSize: 16,
+              onTap: _loading ? null : _refreshMods,
+            ),
+          ),
+      ],
+    );
+
+    final searchField = CuSearchField(
+      controller: _searchController,
+      focusNode: _searchFocusNode,
+      hintText: compact ? '搜索模组…' : '搜索模组名称、作者、依赖或冲突…',
+      onChanged: (value) => setState(() => _searchText = value.trim()),
+      onSubmitted: (value) => setState(() => _searchText = value.trim()),
+    );
+
+    final viewSwitch = CuViewModeSwitch(
+      mode: _viewMode,
+      onChanged: (mode) {
+        if (mode == _viewMode) return;
+        setState(() => _viewMode = mode);
+      },
+    );
+
+    final stackSearchRow = compact || availableWidth < 740;
+    final actionControls = compact
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.tight,
+            children: [
+              CuIconButton(
+                icon: _selectionMode
+                    ? Icons.close_rounded
+                    : Icons.checklist_rounded,
+                selected: _selectionMode,
+                size: AppControlHeight.standard,
+                iconSize: AppIconSize.item,
+                onTap: _selectionMode
+                    ? _exitSelectionMode
+                    : _enterSelectionMode,
+              ),
+              CuMenuButton(
+                icon: Icons.more_horiz_rounded,
+                size: AppControlHeight.standard,
+                items: [
+                  CuMenuItem(
+                    icon: Icons.add_rounded,
+                    label: '导入模组',
+                    onSelected: _importMods,
+                  ),
+                  CuMenuItem(
+                    icon: Icons.folder_open_outlined,
+                    label: '打开模组目录',
+                    onSelected: _openModsFolder,
+                  ),
+                  CuMenuItem(
+                    icon: Icons.refresh_rounded,
+                    label: '刷新列表',
+                    onSelected: _refreshMods,
+                  ),
+                ],
+              ),
+            ],
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.related,
+            children: [
+              SizedBox(
+                height: AppControlHeight.standard,
+                child: CuButton(
+                  kind: CuButtonKind.plain,
+                  label: _selectionMode ? '退出多选' : '多选',
+                  icon: _selectionMode
+                      ? Icons.close_rounded
+                      : Icons.checklist_rounded,
+                  onTap: _selectionMode
+                      ? _exitSelectionMode
+                      : _enterSelectionMode,
+                ),
+              ),
+              SizedBox(
+                height: AppControlHeight.standard,
+                child: CuButton(
+                  kind: CuButtonKind.plain,
+                  label: '导入模组',
+                  icon: Icons.add_rounded,
+                  onTap: _importMods,
+                ),
+              ),
+              HintLayer(
+                hint: '打开模组目录',
+                child: CuIconButton(
+                  icon: Icons.folder_open_outlined,
+                  size: AppControlHeight.standard,
+                  iconSize: AppIconSize.item,
+                  onTap: _openModsFolder,
+                ),
+              ),
+            ],
+          );
+
+    final toolbar = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.related,
+      children: [
+        CuTabBar(
+          tabs: tabs,
+          value: _category.index,
+          onTap: (index) => setState(() {
+            _category = _ModCategory.values[index];
+          }),
+          trailing: trailingControls,
+        ),
+        if (stackSearchRow)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              searchField,
+              Row(
+                spacing: AppSpacing.related,
+                children: [viewSwitch, const Spacer(), actionControls],
+              ),
+            ],
+          )
+        else
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(child: searchField),
+              viewSwitch,
+              actionControls,
+            ],
+          ),
+      ],
+    );
+
+    return AppearItem(
+      key: ValueKey('mods-toolbar-${widget.enterEpoch}'),
+      slot: 1,
+      animate: widget.animate,
+      followRouteDirection: true,
+      child: toolbar,
+    );
+  }
+
+  /// 异常提示条：仅在存在版本不兼容或冲突模组时自动浮现，可一键切换「只看异常」
+  Widget _buildIssueStrip(int issueCount) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.group,
+        vertical: AppSpacing.related,
+      ),
+      decoration: BoxDecoration(
+        color: colors.warning.withValues(alpha: 0.10),
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.warning.withValues(alpha: 0.35),
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: Row(
+        spacing: AppSpacing.related,
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 18, color: colors.warning),
+          Expanded(
+            child: Text(
+              '发现 $issueCount 个模组存在版本不兼容或冲突',
+              style: textTheme.bodySmall?.copyWith(
+                color: colors.itemPrimary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          CuChip(
+            label: '只看异常',
+            selected: _issueOnly,
+            onTap: () => setState(() => _issueOnly = !_issueOnly),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 多视图集合展示区：复用 [CuCollectionView] 在卡片网格与单卡列表间平滑切换
+  Widget _buildCollectionStage({
+    required bool compact,
+    required List<_ModEntry> visible,
+    required int enabledCount,
+  }) {
+    final stage = CuCollectionView<_ModEntry>(
+      items: visible,
+      mode: _viewMode,
+      loading: _loading,
+      cardMinWidth: 300,
+      maxColumns: 3,
+      header: _buildCollectionHeader(
+        compact: compact,
+        enabledCount: enabledCount,
+      ),
+      empty: _buildEmptyState(hasAnyMods: _entries.isNotEmpty),
+      skeletonBuilder: (context, mode, columns) => mode == CuCollectionViewMode.cards
+          ? _ModCardSkeletonGrid(count: _skeletonCount, columns: columns)
+          : _ModSkeletonList(count: _skeletonCount),
+      rowBuilder: (context, entry, index) => AppearItem(
+        key: ObjectKey(entry),
+        delayMs:
+            _rowEnterBaseDelayMs +
+            _rowEnterStepDelayMs * min(index, _rowEnterMaxStaggerIndex),
+        duration: _rowEnterDuration,
+        curve: Curves.easeOutCubic,
+        offset: const Offset(0, 0.08),
+        animate: widget.animate,
+        child: _buildModRow(entry: entry, visible: visible, compact: compact),
+      ),
+      cardBuilder: (context, entry, index) => AppearItem(
+        key: ObjectKey(entry),
+        delayMs:
+            _rowEnterBaseDelayMs +
+            _rowEnterStepDelayMs * min(index, _rowEnterMaxStaggerIndex),
+        duration: _rowEnterDuration,
+        curve: Curves.easeOutCubic,
+        offset: const Offset(0, 0.08),
+        animate: widget.animate,
+        child: _buildModCard(entry: entry, visible: visible, compact: compact),
+      ),
+    );
+
+    return AppearItem(
+      key: ValueKey('mods-list-${widget.enterEpoch}'),
+      slot: 2,
+      animate: widget.animate,
+      followRouteDirection: true,
+      child: stage,
+    );
+  }
+
+  /// 集合顶栏：数量统计 + 交互提示（列表模式嵌在卡头内，卡片模式平铺在网格上方）
+  Widget _buildCollectionHeader({
+    required bool compact,
+    required int enabledCount,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final inListCard = _viewMode == CuCollectionViewMode.list || _entries.isEmpty;
+    final hintText = _selectionMode
+        ? (FileDragOut.isSupported
+              ? '按住已选项可一起拖出分享 · Esc 退出'
+              : 'Shift+点击可连选 · Esc 退出')
+        : (FileDragOut.isSupported ? '单击多选 · 右键菜单 · 拖动可拖出文件' : '单击多选 · 右键更多操作');
+
+    return Padding(
+      padding: inListCard
+          ? const EdgeInsets.symmetric(
+              horizontal: AppSpacing.section,
+              vertical: AppSpacing.group,
+            )
+          : const EdgeInsets.symmetric(
+              horizontal: AppSpacing.inline,
+              vertical: AppSpacing.inline,
+            ),
+      child: Row(
+        spacing: AppSpacing.related,
+        children: [
+          Text(
+            '已安装模组',
+            style: textTheme.titleSmall?.copyWith(
+              color: colors.itemPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Text(
+            _loading ? '正在读取…' : '$enabledCount / ${_entries.length} 已启用',
+            style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+          ),
+          const Spacer(),
+          if (!compact && !isMobile)
+            Flexible(
+              child: Text(
+                hintText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 空态视图：区分「未安装任何模组」与「筛选无结果」
+  Widget _buildEmptyState({required bool hasAnyMods}) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.section,
+        vertical: AppSpacing.block * 2,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.related,
+        children: [
+          Icon(
+            hasAnyMods
+                ? Icons.filter_list_off_rounded
+                : Icons.extension_outlined,
+            size: 36,
+            color: colors.itemHint,
+          ),
+          Text(
+            hasAnyMods ? '没有匹配的模组' : '还没有安装模组',
+            style: textTheme.titleSmall?.copyWith(color: colors.itemSecondary),
+          ),
+          Text(
+            hasAnyMods ? '调整搜索关键字或筛选条件试试' : '支持导入 .jar 与 .zip 格式的 Mindustry 模组',
+            style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+          ),
+          const SizedBox(height: AppSpacing.inline),
+          if (hasAnyMods)
+            CuButton(
+              kind: CuButtonKind.quiet,
+              label: '清除筛选',
+              icon: Icons.refresh_rounded,
+              onTap: _resetFilters,
+            )
+          else
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: '导入模组',
+              icon: Icons.add_rounded,
+              onTap: _importMods,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 左侧复选框滑入 / 滑出槽位（列表行与卡片共用）
+  Widget _buildSelectionCheckboxSlot(_ModEntry entry, {required bool selected}) {
+    return SizeTransition(
+      axis: Axis.horizontal,
+      axisAlignment: -1.0,
+      sizeFactor: _selectionCurve,
+      child: FadeTransition(
+        opacity: _selectionCurve,
+        child: Padding(
+          padding: const EdgeInsets.only(right: AppSpacing.group),
+          child: CuCheckbox(
+            value: selected,
+            enabled: !entry.isCoreMod,
+            onChanged: entry.isCoreMod ? null : (_) => _toggleSelected(entry),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 右侧开关与菜单滑出槽位（进入多选时与复选列同步平滑收起）
+  Widget _buildTrailingControlsSlot(
+    _ModEntry entry, {
+    required bool compact,
+    bool showMenu = true,
+  }) {
+    return SizeTransition(
+      axis: Axis.horizontal,
+      axisAlignment: 1.0,
+      sizeFactor: _normalControlsCurve,
+      child: FadeTransition(
+        opacity: _normalControlsCurve,
+        child: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.group),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.related,
+            children: [
+              CuSwitch(
+                value: entry.enabled,
+                enabled: !entry.isCoreMod,
+                onChanged: entry.isCoreMod
+                    ? null
+                    : (next) => _toggleMod(entry, next),
+              ),
+              if (showMenu && !compact && !isMobile)
+                CuMenuButton(
+                  icon: Icons.more_horiz_rounded,
+                  size: 32,
+                  items: _buildRowMenuItems(entry),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 给列表行 / 卡片统一套上 Windows 原生拖出与右键 / 窄屏底部菜单（对齐版本选择页）
+  Widget _wrapItemInteractions(_ModEntry entry, Widget child) {
+    var result = child;
+    if (FileDragOut.isSupported) {
+      result = _ModDragOutDetector(
+        onDragStart: (globalPosition) => _startDragOut(entry, globalPosition),
+        child: result,
+      );
+    }
+    return CuContextMenuOrSheet(
+      menuBuilder: (_) => _buildRowContextMenu(entry),
+      child: result,
+    );
+  }
+
+  /// 单个模组列表行
+  Widget _buildModRow({
+    required _ModEntry entry,
+    required List<_ModEntry> visible,
+    required bool compact,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final selected = _selectedIds.contains(entry.mod.internalName);
+    final badges = _buildModBadges(entry);
+    final metaLine = _formatMetaLine(entry);
+
+    final rowContent = Row(
+      children: [
+        _buildSelectionCheckboxSlot(entry, selected: selected),
+        _ModIconAvatar(
+          iconBytes: entry.mod.icon,
+          enabled: entry.enabled,
+          selectable: !entry.isCoreMod,
+          selectionMode: _selectionMode,
+          onTap: entry.isCoreMod
+              ? null
+              : () {
+                  if (_selectionMode) {
+                    _toggleSelected(entry);
+                  } else {
+                    _enterSelectionWith(entry);
+                  }
+                },
+        ),
+        const SizedBox(width: AppSpacing.group),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.inline,
+            children: [
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.tight,
+                runSpacing: AppSpacing.inline,
+                children: [
+                  Text(
+                    removeColorTags(entry.mod.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: entry.enabled
+                          ? colors.itemPrimary
+                          : colors.itemHint,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  ...badges,
+                ],
+              ),
+              if (metaLine.isNotEmpty)
+                Text(
+                  metaLine,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+                ),
+            ],
+          ),
+        ),
+        _buildTrailingControlsSlot(entry, compact: compact),
+      ],
+    );
+
+    final tile = CuPressable(
+      selected: selected,
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? AppSpacing.group : AppSpacing.section,
+        vertical: AppSpacing.group,
+      ),
+      onTap: () => _onItemTap(entry, visible),
+      child: rowContent,
+    );
+
+    return _wrapItemInteractions(entry, tile);
+  }
+
+  /// 单个模组卡片（卡片网格视图）
+  Widget _buildModCard({
+    required _ModEntry entry,
+    required List<_ModEntry> visible,
+    required bool compact,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final selected = _selectedIds.contains(entry.mod.internalName);
+    final badges = _buildModBadges(entry);
+    final description = removeColorTags(entry.mod.description).trim();
+    final authorVersion = [
+      removeColorTags(entry.mod.author).trim(),
+      generalizeText(entry.mod.version).trim(),
+    ].where((text) => text.isNotEmpty).join(' · ');
+    final footerParts = <String>[
+      if (entry.fileSizeBytes > 0) formatBytes(entry.fileSizeBytes),
+      if (entry.mod.dependencies.isNotEmpty)
+        '依赖：${entry.mod.dependencies.join('、')}',
+    ];
+
+    final cardBody = CuPressable(
+      selected: selected,
+      borderRadius: AppRadius.panelShape,
+      padding: const EdgeInsets.all(AppSpacing.group),
+      onTap: () => _onItemTap(entry, visible),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: AppSpacing.related,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 11),
+                child: _buildSelectionCheckboxSlot(entry, selected: selected),
+              ),
+              _ModIconAvatar(
+                iconBytes: entry.mod.icon,
+                enabled: entry.enabled,
+                selectable: !entry.isCoreMod,
+                selectionMode: _selectionMode,
+                onTap: entry.isCoreMod
+                    ? null
+                    : () {
+                        if (_selectionMode) {
+                          _toggleSelected(entry);
+                        } else {
+                          _enterSelectionWith(entry);
+                        }
+                      },
+              ),
+              const SizedBox(width: AppSpacing.related),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.inline,
+                  children: [
+                    Text(
+                      removeColorTags(entry.mod.name),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: entry.enabled
+                            ? colors.itemPrimary
+                            : colors.itemHint,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (authorVersion.isNotEmpty)
+                      Text(
+                        authorVersion,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.itemHint,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              _buildTrailingControlsSlot(
+                entry,
+                compact: compact,
+                showMenu: false,
+              ),
+            ],
+          ),
+          if (badges.isNotEmpty)
+            Wrap(
+              spacing: AppSpacing.inline,
+              runSpacing: AppSpacing.inline,
+              children: badges,
+            ),
+          if (description.isNotEmpty)
+            Text(
+              description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(
+                color: entry.enabled ? colors.itemSecondary : colors.itemHint,
+              ),
+            ),
+          if (footerParts.isNotEmpty)
+            Text(
+              footerParts.join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+            ),
+        ],
+      ),
+    );
+
+    // 卡片外框描边随选中态平滑过渡（颜色端点每帧从 AppColors 取，换主题仍瞬切）
+    final card = TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: selected ? 1 : 0),
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+      builder: (context, progress, child) {
+        final accentBorder = colors.interactive.withAlpha(
+          colors.isDark ? 170 : 190,
+        );
+        final borderColor =
+            Color.lerp(colors.border, accentBorder, progress) ?? colors.border;
+        return Container(
+          decoration: BoxDecoration(
+            color: colors.cardBackground,
+            borderRadius: AppRadius.panelShape,
+            border: Border.all(
+              color: borderColor,
+              width: AppBorderWidth.hairline,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: colors.shadow,
+                blurRadius: 12,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        );
+      },
+      child: cardBody,
+    );
+
+    return _wrapItemInteractions(entry, card);
+  }
+
+  /// 模组语义徽标：核心 / Copper / 插件 / 不兼容 / 冲突
+  List<Widget> _buildModBadges(_ModEntry entry) {
+    final badges = <Widget>[];
+    if (entry.isCoreMod) {
+      badges.add(
+        const CuBadge(
+          label: '核心',
+          icon: Icons.lock_outline_rounded,
+          tone: CuBadgeTone.neutral,
+        ),
+      );
+    }
+    if (entry.mod.copper) {
+      badges.add(const CuBadge(label: 'Copper', tone: CuBadgeTone.accent));
+    }
+    if (entry.mod.hidden ?? false) {
+      badges.add(const CuBadge(label: '插件', tone: CuBadgeTone.note));
+    }
+    if (!_satisfiesGameVersion(entry.mod)) {
+      badges.add(const CuBadge(label: '不兼容', tone: CuBadgeTone.danger));
+    }
+    if (entry.mod.conflicts.isNotEmpty) {
+      badges.add(
+        CuBadge(
+          label: '冲突：${entry.mod.conflicts.join('、')}',
+          tone: CuBadgeTone.warning,
+        ),
+      );
+    }
+    return badges;
+  }
+
+  /// 行尾「···」菜单项（桌面端）
+  List<CuMenuItem> _buildRowMenuItems(_ModEntry entry) {
+    return [
+      if (!entry.isCoreMod)
+        CuMenuItem(
+          icon: entry.enabled ? Icons.block_rounded : Icons.check_rounded,
+          label: entry.enabled ? '禁用模组' : '启用模组',
+          onSelected: () => _toggleMod(entry, !entry.enabled),
+        ),
+      CuMenuItem(
+        icon: Icons.folder_open_outlined,
+        label: '定位文件',
+        onSelected: () => _locateModFile(entry),
+      ),
+      CuMenuItem(
+        icon: Icons.drive_file_move_outlined,
+        label: '导出模组',
+        onSelected: () => _exportMods([entry]),
+      ),
+      if (!entry.isCoreMod)
+        CuMenuItem(
+          icon: Icons.delete_outline_rounded,
+          label: '删除模组',
+          danger: true,
+          onSelected: () => _deleteMod(entry),
+        ),
+    ];
+  }
+
+  /// 右键 / 窄屏底部菜单条目：右键在多选组内时自动切为批量菜单，否则针对当前单个模组
+  List<ContextMenuEntry> _buildRowContextMenu(_ModEntry entry) {
+    final useShare = Platform.isAndroid;
+    final isBatchMenu =
+        _selectedIds.contains(entry.mod.internalName) &&
+        _selectedIds.length > 1;
+    if (isBatchMenu) {
+      return [
+        ContextMenuHeader('已选 ${_selectedIds.length} 个模组'),
+        ContextMenuAction(
+          icon: Icons.check_rounded,
+          label: '启用已选',
+          onSelected: () => _batchToggle(true),
+        ),
+        ContextMenuAction(
+          icon: Icons.block_rounded,
+          label: '禁用已选',
+          onSelected: () => _batchToggle(false),
+        ),
+        ContextMenuAction(
+          icon: useShare
+              ? Icons.ios_share_rounded
+              : Icons.drive_file_move_outlined,
+          label: useShare ? '分享已选' : '导出已选',
+          onSelected: useShare ? _batchShare : _batchExport,
+        ),
+        const ContextMenuDivider(),
+        ContextMenuAction(
+          icon: Icons.delete_outline_rounded,
+          label: '删除已选',
+          danger: true,
+          onSelected: _batchDelete,
+        ),
+        const ContextMenuDivider(),
+        ContextMenuAction(
+          icon: Icons.close_rounded,
+          label: '取消选择',
+          onSelected: _exitSelectionMode,
+        ),
+      ];
+    }
+
+    return [
+      ContextMenuHeader(removeColorTags(entry.mod.name)),
+      if (!entry.isCoreMod)
+        ContextMenuAction(
+          icon: entry.enabled ? Icons.block_rounded : Icons.check_rounded,
+          label: entry.enabled ? '禁用模组' : '启用模组',
+          onSelected: () => _toggleMod(entry, !entry.enabled),
+        ),
+      if (!isMobile)
+        ContextMenuAction(
+          icon: Icons.folder_open_outlined,
+          label: '定位文件',
+          onSelected: () => _locateModFile(entry),
+        ),
+      ContextMenuAction(
+        icon: useShare
+            ? Icons.ios_share_rounded
+            : Icons.drive_file_move_outlined,
+        label: useShare ? '分享模组' : '导出模组',
+        onSelected: () => useShare ? _shareMods([entry]) : _exportMods([entry]),
+      ),
+      if (!entry.isCoreMod) ...[
+        const ContextMenuDivider(),
+        ContextMenuAction(
+          icon: Icons.delete_outline_rounded,
+          label: '删除模组',
+          danger: true,
+          onSelected: () => _deleteMod(entry),
         ),
       ],
+    ];
+  }
+}
+
+/// 40×40 模组图标：内层圆角裁剪 + 前景描边，桌面悬停时高亮边框提示可点击直入多选
+class _ModIconAvatar extends StatefulWidget {
+  const _ModIconAvatar({
+    required this.iconBytes,
+    required this.enabled,
+    required this.selectable,
+    required this.selectionMode,
+    this.onTap,
+  });
+
+  final Uint8List? iconBytes;
+  final bool enabled;
+  final bool selectable;
+  final bool selectionMode;
+  final VoidCallback? onTap;
+
+  @override
+  State<_ModIconAvatar> createState() => _ModIconAvatarState();
+}
+
+class _ModIconAvatarState extends State<_ModIconAvatar> {
+  static const ColorFilter _grayscaleFilter = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0, 0, 0, 1, 0,
+  ]);
+
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final canInteract = widget.selectable && widget.onTap != null;
+    final showHoverAccent = _hovered && canInteract && !widget.selectionMode;
+    final iconBytes = widget.iconBytes;
+
+    Widget graphic;
+    if (iconBytes != null) {
+      final image = Image.memory(
+        iconBytes,
+        width: _modIconSize,
+        height: _modIconSize,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Icon(
+          Icons.extension_outlined,
+          size: 22,
+          color: widget.enabled ? colors.itemSecondary : colors.itemHint,
+        ),
+      );
+      graphic = widget.enabled
+          ? image
+          : ColorFiltered(colorFilter: _grayscaleFilter, child: image);
+    } else {
+      graphic = Icon(
+        Icons.extension_outlined,
+        size: 22,
+        color: widget.enabled ? colors.itemSecondary : colors.itemHint,
+      );
+    }
+
+    final borderWidth = showHoverAccent
+        ? AppBorderWidth.emphasis
+        : AppBorderWidth.hairline;
+    final innerRadius = BorderRadius.circular(AppRadius.item - borderWidth);
+
+    Widget box = Container(
+      width: _modIconSize,
+      height: _modIconSize,
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: showHoverAccent ? colors.interactive : colors.border,
+          width: borderWidth,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.center,
+      child: ClipRRect(borderRadius: innerRadius, child: graphic),
+    );
+
+    if (!canInteract) return box;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: box,
+      ),
     );
   }
 }
 
-/// 模组行的图标边长与内衬：与 `_buildModTile` 的 48 图标 / 10×6 内衬一致，
-/// 骨架按同一行高排版，读完前后面板不跳
-const double _modIconSize = AppControlHeight.item;
-const EdgeInsets _modRowPadding = EdgeInsets.symmetric(
-  horizontal: 10,
-  vertical: 6,
-);
-const double _modRowHeight = _modIconSize + AppSpacing.group;
+/// 桌面鼠标左键拖拽检测：移动超过阈值即触发 Windows 原生文件拖出，不干扰点击与触控滚动
+class _ModDragOutDetector extends StatefulWidget {
+  const _ModDragOutDetector({required this.onDragStart, required this.child});
 
-/// 骨架行：与 `_buildModTile` 同高同内衬（48 图标 + 上下各 6），
-/// 块位对齐真实行（图标 / 标题条 / 副标题条），块色随 [pulse] 呼吸
+  final ValueChanged<Offset> onDragStart;
+  final Widget child;
+
+  @override
+  State<_ModDragOutDetector> createState() => _ModDragOutDetectorState();
+}
+
+class _ModDragOutDetectorState extends State<_ModDragOutDetector> {
+  static const double _dragThreshold = 10;
+
+  Offset? _downPosition;
+  bool _triggered = false;
+
+  void _onPointerDown(PointerDownEvent event) {
+    if (event.kind != PointerDeviceKind.mouse) return;
+    if ((event.buttons & kPrimaryButton) == 0) return;
+    _downPosition = event.position;
+    _triggered = false;
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    final start = _downPosition;
+    if (start == null || _triggered) return;
+    if ((event.buttons & kPrimaryButton) == 0) {
+      _reset();
+      return;
+    }
+    if ((event.position - start).distance >= _dragThreshold) {
+      _triggered = true;
+      widget.onDragStart(event.position);
+    }
+  }
+
+  void _reset() {
+    _downPosition = null;
+    _triggered = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: _onPointerDown,
+      onPointerMove: _onPointerMove,
+      onPointerUp: (_) => _reset(),
+      onPointerCancel: (_) => _reset(),
+      child: widget.child,
+    );
+  }
+}
+
+/// 模组行图标与高度基准：40×40 图标 + 上下各 12 内衬 = 64 行高，骨架与真实行对齐不跳动
+const double _modIconSize = 40;
+const double _modRowHeight = _modIconSize + AppSpacing.group * 2;
+
+/// 骨架行：与 `_buildModRow` 同高同内衬，块色随 [pulse] 呼吸
 class _ModRowSkeleton extends StatelessWidget {
   const _ModRowSkeleton({required this.pulse, this.showDivider = true});
 
   /// 0~1 呼吸相位
   final double pulse;
-
   final bool showDivider;
 
   @override
@@ -833,7 +1995,10 @@ class _ModRowSkeleton extends StatelessWidget {
     return SizedBox(
       height: _modRowHeight,
       child: Container(
-        padding: _modRowPadding,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.section,
+          vertical: AppSpacing.group,
+        ),
         decoration: showDivider
             ? BoxDecoration(
                 border: Border(
@@ -845,35 +2010,41 @@ class _ModRowSkeleton extends StatelessWidget {
               )
             : null,
         child: Row(
-          spacing: AppSpacing.related,
+          spacing: AppSpacing.group,
           children: [
-            _bar(block, width: _modIconSize, height: _modIconSize, radius: 4),
+            _buildBar(
+              block,
+              width: _modIconSize,
+              height: _modIconSize,
+              radius: AppRadius.item,
+            ),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
+                spacing: AppSpacing.tight,
                 children: [
                   FractionallySizedBox(
                     alignment: Alignment.centerLeft,
-                    widthFactor: 0.42,
-                    child: _bar(block, height: 10),
+                    widthFactor: 0.36,
+                    child: _buildBar(block, height: 12),
                   ),
                   FractionallySizedBox(
                     alignment: Alignment.centerLeft,
-                    widthFactor: 0.26,
-                    child: _bar(block, height: 8),
+                    widthFactor: 0.24,
+                    child: _buildBar(block, height: 9),
                   ),
                 ],
               ),
             ),
+            _buildBar(block, width: 40, height: 22, radius: 11),
           ],
         ),
       ),
     );
   }
 
-  Widget _bar(
+  Widget _buildBar(
     Color color, {
     double? width,
     required double height,
@@ -890,10 +2061,7 @@ class _ModRowSkeleton extends StatelessWidget {
   }
 }
 
-/// 骨架列表：一整个读取阶段的占位，1100ms 呼吸由自己的一条控制器驱动
-///
-/// 循环动画跟着组件走：读完时整个骨架被换下，[AnimationController.dispose]
-/// 在 dispose 里把 ticker 一起收掉，不会留在读完之后的页面上空转出帧
+/// 列表骨架：读取阶段的占位，1100ms 呼吸由独立控制器驱动，换下即 dispose 停掉 ticker
 class _ModSkeletonList extends StatefulWidget {
   const _ModSkeletonList({required this.count});
 
@@ -927,8 +2095,151 @@ class _ModSkeletonListState extends State<_ModSkeletonList>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < widget.count; i++)
-              _ModRowSkeleton(pulse: pulse, showDivider: i < widget.count - 1),
+            for (var index = 0; index < widget.count; index++)
+              _ModRowSkeleton(
+                pulse: pulse,
+                showDivider: index < widget.count - 1,
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 卡片模式骨架网格：与 [CuCollectionView] 同列数同间距
+class _ModCardSkeletonGrid extends StatefulWidget {
+  const _ModCardSkeletonGrid({required this.count, required this.columns});
+
+  final int count;
+  final int columns;
+
+  @override
+  State<_ModCardSkeletonGrid> createState() => _ModCardSkeletonGridState();
+}
+
+class _ModCardSkeletonGridState extends State<_ModCardSkeletonGrid>
+    with SingleTickerProviderStateMixin {
+  static const Duration _pulseDuration = Duration(milliseconds: 1100);
+
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: _pulseDuration,
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final rows = <List<int>>[];
+    for (var start = 0; start < widget.count; start += widget.columns) {
+      rows.add([
+        for (
+          var idx = start;
+          idx < start + widget.columns && idx < widget.count;
+          idx++
+        )
+          idx,
+      ]);
+    }
+
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final pulse = Curves.easeInOut.transform(_pulse.value);
+        final block = colors.highBackgroundOnCard.withValues(
+          alpha: 0.45 + 0.45 * pulse,
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            for (final rowIndices in rows)
+              Row(
+                spacing: AppSpacing.related,
+                children: [
+                  for (final _ in rowIndices)
+                    Expanded(
+                      child: Container(
+                        height: 116,
+                        padding: const EdgeInsets.all(AppSpacing.group),
+                        decoration: BoxDecoration(
+                          color: colors.cardBackground,
+                          borderRadius: AppRadius.panelShape,
+                          border: Border.all(
+                            color: colors.border,
+                            width: AppBorderWidth.hairline,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              spacing: AppSpacing.related,
+                              children: [
+                                Container(
+                                  width: _modIconSize,
+                                  height: _modIconSize,
+                                  decoration: BoxDecoration(
+                                    color: block,
+                                    borderRadius: AppRadius.itemShape,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    spacing: AppSpacing.tight,
+                                    children: [
+                                      FractionallySizedBox(
+                                        widthFactor: 0.65,
+                                        child: Container(
+                                          height: 12,
+                                          decoration: BoxDecoration(
+                                            color: block,
+                                            borderRadius: AppRadius.controlShape,
+                                          ),
+                                        ),
+                                      ),
+                                      FractionallySizedBox(
+                                        widthFactor: 0.42,
+                                        child: Container(
+                                          height: 9,
+                                          decoration: BoxDecoration(
+                                            color: block,
+                                            borderRadius: AppRadius.controlShape,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            FractionallySizedBox(
+                              widthFactor: 0.85,
+                              child: Container(
+                                height: 9,
+                                decoration: BoxDecoration(
+                                  color: block,
+                                  borderRadius: AppRadius.controlShape,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  for (var pad = rowIndices.length; pad < widget.columns; pad++)
+                    const Expanded(child: SizedBox.shrink()),
+                ],
+              ),
           ],
         );
       },

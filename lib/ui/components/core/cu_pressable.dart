@@ -98,6 +98,17 @@ class _AppPressableState extends State<CuPressable>
     vsync: this,
     duration: const Duration(milliseconds: 90),
   );
+  late final AnimationController _selected = AnimationController(
+    vsync: this,
+    value: widget.selected && widget.enabled ? 1 : 0,
+    duration: const Duration(milliseconds: 160),
+    reverseDuration: const Duration(milliseconds: 140),
+  );
+  late final CurvedAnimation _selectedCurve = CurvedAnimation(
+    parent: _selected,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeOutCubic,
+  );
 
   bool _hovered = false;
   bool _pressed = false;
@@ -106,6 +117,8 @@ class _AppPressableState extends State<CuPressable>
   void dispose() {
     _hover.dispose();
     _press.dispose();
+    _selected.dispose();
+    _selectedCurve.dispose();
     super.dispose();
   }
 
@@ -117,8 +130,18 @@ class _AppPressableState extends State<CuPressable>
       _pressed = false;
       _hover.stop();
       _press.stop();
+      _selected.stop();
       _hover.value = 0;
       _press.value = 0;
+      _selected.value = 0;
+      return;
+    }
+    if (widget.selected != oldWidget.selected || !oldWidget.enabled) {
+      if (widget.selected) {
+        _selected.forward();
+      } else {
+        _selected.reverse();
+      }
     }
   }
 
@@ -149,13 +172,10 @@ class _AppPressableState extends State<CuPressable>
     final active =
         enabled && (widget.onTap != null || widget.onLongTap != null);
 
-    final base = !enabled
-        ? (widget.backgroundColor ?? Colors.transparent)
-        : widget.selected
-        ? (widget.selectedColor ?? colors.indicatorBackground)
-        : (widget.backgroundColor ?? Colors.transparent);
+    final base = widget.backgroundColor ?? Colors.transparent;
+    final selectedFill = widget.selectedColor ?? colors.indicatorBackground;
 
-    // 悬停 / 按下都画成**叠在底上的半透明层**，只动画各层自己的 alpha：
+    // 悬停 / 按下 / 选中都画成**叠在底上的半透明层**，只动画各层自己的 alpha：
     // - 底色始终不变，不会出现「底色忽明忽暗」
     // - 悬停层 → 按下层是相加关系，按下时只是在悬停结果上再压一档，不会互相顶掉
     // - 颜色端点每帧从 AppColors 重取，换主题仍然瞬切
@@ -170,6 +190,11 @@ class _AppPressableState extends State<CuPressable>
     // 选中态 + selectedColor 为空/完全透明：说明选中底由父级画（例如版本卡外层
     // 的 selectedBackground 色块），这时悬停要按「选中面」推导，不能再盖一块
     // raised 卡面把选中观感顶掉
+    final effectiveBase = !enabled
+        ? base
+        : widget.selected
+        ? selectedFill
+        : base;
     final selectedOnParent =
         widget.selected &&
         (widget.selectedColor == null || widget.selectedColor!.a <= 0);
@@ -183,15 +208,15 @@ class _AppPressableState extends State<CuPressable>
         colors.selectedBackground,
         colors.cardBackground,
       );
-    } else if (base.a < 1 && widget.selected) {
+    } else if (effectiveBase.a < 1 && widget.selected) {
       // 选中底由组件自己的半透明 selectedColor 画：同样先合成成实际选中面
-      stateBase = Color.alphaBlend(base, colors.cardBackground);
+      stateBase = Color.alphaBlend(effectiveBase, colors.cardBackground);
     } else {
-      stateBase = base.a < 1 ? colors.cardBackground : base;
+      stateBase = effectiveBase.a < 1 ? colors.cardBackground : effectiveBase;
     }
     // 普通透明底按卡面语义取 raised；选中面 / 跨面 / 不透明底按所在面推导
     final Color hoverColor = widget.hoverColor ??
-        (base.a < 1 && !widget.selected && widget.hoverBase == null
+        (effectiveBase.a < 1 && !widget.selected && widget.hoverBase == null
             ? colors.highBackgroundOnCard
             : colors.hoverOn(stateBase));
     final Color pressColor =
@@ -246,12 +271,16 @@ class _AppPressableState extends State<CuPressable>
               ? (widget.rippleColor ?? colors.splash)
               : Colors.transparent,
           child: AnimatedBuilder(
-            animation: Listenable.merge([_hover, _press]),
+            animation: Listenable.merge([_hover, _press, _selectedCurve]),
             builder: (context, child) {
               return Stack(
                 fit: StackFit.passthrough,
                 children: [
-                  // 反馈层必须画在内容**下面**
+                  // 反馈层必须画在内容**下面**：选中层在最底，悬停 / 按下依次叠加
+                  if (enabled)
+                    Positioned.fill(
+                      child: overlay(selectedFill, _selectedCurve.value),
+                    ),
                   if (enabled)
                     Positioned.fill(child: overlay(hoverColor, _hover.value)),
                   if (enabled)

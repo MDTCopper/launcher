@@ -929,25 +929,28 @@ class TemplateCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const boxRadius = BorderRadius.all(Radius.circular(4));
     final Color fill;
-    final Color border;
+    final Color? border;
     if (!enabled) {
       fill = value == false ? Colors.transparent : skin.standardDisabledSurface;
-      border = skin.controlBorderDisabled;
+      border = value == true ? null : skin.controlBorderDisabled;
     } else if (value == null) {
       fill = skin.accentTint;
       border = skin.accent;
     } else if (value!) {
       fill = skin.accent;
-      border = Colors.transparent;
+      border = null;
     } else {
       fill = Colors.transparent;
       border = skin.controlBorder;
     }
+    // 外层裁剪圆角必须与描边圆角完全一致，避免外层更大的 ClipRRect 把四个角的描边切薄；
+    // 描边统一取整数 2px，避免 1.5px 在常规 DPI 下四边像素取整不均
     return ReboundContainer(
       onTap: enabled ? (onTap ?? () {}) : null,
       pressedScale: 0.9,
-      borderRadius: BorderRadius.circular(TemplateRadius.control),
+      borderRadius: boxRadius,
       padding: EdgeInsets.zero,
       child: SizedBox(
         width: size,
@@ -955,14 +958,26 @@ class TemplateCheckbox extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: fill,
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: border, width: value == null ? 2 : 1.5),
+            borderRadius: boxRadius,
+            border: border == null ? null : Border.all(color: border, width: 2),
           ),
-          child: value == null
-              ? Icon(Icons.remove, size: size * 0.66, color: skin.onAccentTint)
-              : value!
-              ? Icon(Icons.check, size: size * 0.72, color: skin.onAccent)
-              : null,
+          child: AnimatedScale(
+            scale: value == false ? 0.55 : 1,
+            duration: const Duration(milliseconds: 140),
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: value == false ? 0 : 1,
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOutCubic,
+              child: value == null
+                  ? Icon(
+                      Icons.remove,
+                      size: size * 0.66,
+                      color: skin.onAccentTint,
+                    )
+                  : Icon(Icons.check, size: size * 0.72, color: skin.onAccent),
+            ),
+          ),
         ),
       ),
     );
