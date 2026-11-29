@@ -89,7 +89,9 @@ abstract final class CuBottomSheetMenu {
   }) {
     assert(actions.isNotEmpty, '底部菜单至少要有一个操作项');
     final colors = AppColors.of(context);
-    return Navigator.of(context).push<void>(
+    // 用根 Navigator 的 Overlay：壳层（底部浮岛 / 收纳球、顶栏、页内浮层）画在
+    // 页面内层 Navigator 之上，只有挂在根 Overlay 才能让菜单真正成为应用内最顶层
+    return Navigator.of(context, rootNavigator: true).push<void>(
       _CuBottomSheetRoute(
         barrierColor: colors.barrier,
         barrierLabel: MaterialLocalizations.of(
