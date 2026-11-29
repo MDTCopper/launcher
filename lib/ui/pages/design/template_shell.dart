@@ -630,7 +630,7 @@ class TemplateIconButton extends StatelessWidget {
       pressedScale: 0.94,
       borderRadius: BorderRadius.circular(TemplateRadius.control),
       backgroundColor: selected ? skin.selected : Colors.transparent,
-      hoverColor: enabled ? skin.hoverOn(skin.surface) : Colors.transparent,
+      // 悬停色交给 CuPressable 的卡面默认（highBackgroundOnCard），不逐点手填
       highlightColor: enabled ? skin.pressed : Colors.transparent,
       padding: EdgeInsets.all((size - iconSize) / 2),
       child: iconWidget,

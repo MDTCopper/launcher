@@ -27,6 +27,7 @@ class CuPressable extends StatefulWidget {
     this.backgroundColor,
     this.hoverColor,
     this.pressedColor,
+    this.hoverBase,
     this.selectedColor,
     this.decoration,
     this.clipBehavior = Clip.none,
@@ -52,6 +53,13 @@ class CuPressable extends StatefulWidget {
   final Color? backgroundColor;
   final Color? hoverColor;
   final Color? pressedColor;
+
+  /// 可点面所在底色（跨面逃生口）：页面底 / 浮层 / 凹槽上的透明底可点面传它，
+  /// 悬停 / 按下色就按这个底色推导；不传默认按卡面（`cardBackground`）算
+  ///
+  /// 卡内按钮不要传：默认值已经覆盖，逐点手填 hoverColor 是禁止的
+  final Color? hoverBase;
+
   final Color? selectedColor;
 
   /// 透传给底层的容器装饰（边框 / 描边等）；颜色与圆角仍由本组件接管
@@ -152,8 +160,27 @@ class _AppPressableState extends State<CuPressable>
     // - 悬停层 → 按下层是相加关系，按下时只是在悬停结果上再压一档，不会互相顶掉
     // - 颜色端点每帧从 AppColors 重取，换主题仍然瞬切
     // 默认状态色按「底色 + 叠层」算出来：悬停 / 按下一定与底色不同
-    final hoverColor = widget.hoverColor ?? colors.hoverOn(base);
-    final pressColor = widget.pressedColor ?? colors.pressedOn(base);
+    //
+    // 交互态默认由组件自己按「所在面」决定，调用点只在跨面时传 hoverBase：
+    // - 透明底 + 没传 hoverBase：按卡面语义，悬停取 raised 卡面色 `highBackgroundOnCard`
+    //   （与列表行 / CuSegment 一致），不再走 stateOn() 的「透明 → 黑白中性灰」分支
+    // - 传了 hoverBase（页面底 / 浮层 / 凹槽）：按该底色推导悬停 / 按下叠层
+    // - 不透明底：仍按自身底色推导
+    // - 显式 hoverColor / pressedColor 优先级最高（兼容旧调用点）
+    final Color hoverColor;
+    final Color pressColor;
+    if (widget.hoverColor != null) {
+      hoverColor = widget.hoverColor!;
+    } else if (widget.hoverBase != null) {
+      hoverColor = colors.hoverOn(widget.hoverBase!);
+    } else if (base.a < 1) {
+      hoverColor = colors.highBackgroundOnCard;
+    } else {
+      hoverColor = colors.hoverOn(base);
+    }
+    pressColor =
+        widget.pressedColor ??
+        colors.pressedOn(widget.hoverBase ?? (base.a < 1 ? colors.cardBackground : base));
 
     Widget overlay(Color color, double t) {
       final alpha = (color.a * t).clamp(0.0, 1.0);

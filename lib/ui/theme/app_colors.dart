@@ -238,6 +238,11 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// 状态叠层：与 [TemplateSkin] 同一套算法（亮暗方向 + 位移不足时翻转），
   /// 返回**半透明叠层色**，由调用方叠在底色上（CuPressable 的反馈层就是它）
+  /// 悬停叠层：默认按卡面推导；不透明 [base] 由自身明度决定往黑/白推
+  ///
+  /// 透明底不要直接传进来：`stateOn` 的透明分支只是「不知道底色」时的兜底，
+  /// 会得到中性白/黑一块灰。组件需要按所在面推导时用 `CuPressable.hoverBase`
+  /// （默认卡面 = `cardBackground`），卡内按钮由 [highBackgroundOnCard] 直接给悬停面
   Color hoverOn(Color base, {Color? on}) =>
       stateOn(base, on ?? cardBackground, isDark ? 0.10 : 0.08, flipped: 0.5);
 
@@ -257,6 +262,9 @@ class AppColors extends ThemeExtension<AppColors> {
     double amount, {
     required double flipped,
   }) {
+    // 透明底：不知道它铺在什么面上，只能给中性白/黑兜底——**不再作为卡内可点面
+    // 的默认语义**。卡内透明底由 CuPressable 默认取 highBackgroundOnCard；
+    // 页面底 / 浮层 / 凹槽这类跨面场景，调用方用 hoverBase 指定所在底色再走这里
     if (base.a < 1) {
       return (isDark ? Colors.white : Colors.black).withAlpha(
         (amount * 255).round(),
