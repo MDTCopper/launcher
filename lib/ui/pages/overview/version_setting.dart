@@ -247,9 +247,11 @@ class _VersionSettingState extends State<VersionSettingPage>
     super.initState();
     _exitFade = AnimationController(vsync: this, duration: _contentExitDuration)
       ..addStatusListener(_onExitStatus);
-    // 旧段淡出曲线：新段始终不透明，只由这层 1→0 的覆盖层完成过渡
+    // 对称交叉溶解：同一条曲线同时驱动旧段 1→0 与 新段 0→1
     _exitCurve = CurvedAnimation(parent: _exitFade, curve: Curves.easeOutCubic);
     _exitOpacity = ReverseAnimation(_exitCurve);
+    // 空闲态新段完全可见；切段时 _beginExit 先复位到 0 再播 0→1
+    _exitFade.value = 1;
 
     _modBatchDockController = AnimationController(
       vsync: this,
@@ -1108,11 +1110,11 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   // ── 段内容与换段动画 ──
 
-  /// 段内容外壳：新段立即完整显示，旧段的静态快照作为上层覆盖层淡出
+  /// 段内容外壳：新段淡入、旧段快照淡出，同一条时间轴完成对称交叉溶解
   ///
   /// 旧段用 [Positioned] 摆成不参与尺寸的覆盖层：`AnimatedSize` 始终按新段高度
   /// 过渡，不会出现「先按两段较高者撑住、旧段摘除后再缩一次」的二次跳变；
-  /// 淡出与高度过渡共用 [_contentExitDuration]，两层权重和恒为 1，无空白帧
+  /// 新段 `op = t`、旧段 `op = 1 − t`，任一点两层不透明度之和恒为 1
   Widget _buildSectionArea() {
     final exiting = _exitingContent;
 
@@ -1123,7 +1125,10 @@ class _VersionSettingState extends State<VersionSettingPage>
       child: Stack(
         alignment: Alignment.topCenter,
         children: [
-          _buildSection(animate: true),
+          FadeTransition(
+            opacity: _exitCurve,
+            child: _buildSection(animate: true),
+          ),
           if (exiting != null)
             Positioned(
               left: 0,
@@ -1141,7 +1146,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// [animate] 为 false 时是给退场层拍的静态快照：卡片不播入场动画
   ///
   /// 卡片入场只在页面首帧播一次（[_sectionEpoch] 为 0）；换段属于内容切换，
-  /// 新段直接完整呈现，不重播整段入场
+  /// 新段只走整体淡入，不重播整段卡片入场
   /// 模组段的快照传 [ _Mods.live] = false + 当前已读条目：退场只为淡出，不再
   /// 重扫目录 / 起 isolate，旧内容也保持离开时的样子
   Widget _buildSection({required bool animate}) {
