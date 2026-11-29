@@ -308,7 +308,7 @@ class _SettingState extends State<_Setting> {
 
   Timer? saveTimer;
 
-  /// 自定义内存上限：M3 竖杠风格滑条（组件 [CuMemorySlider]）
+  /// 自定义内存上限：Copper 风格滑条（组件 [CuSlider]）
   Widget _buildMemorySliderBlock() {
     final divisions = _memoryDivisions();
     final memoryRank = memoryRankList.indexWhere(
@@ -327,7 +327,8 @@ class _SettingState extends State<_Setting> {
     return Padding(
       key: const ValueKey('version-setting-memory-slider'),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
-      child: CuMemorySlider(
+      child: CuSlider(
+        title: '自定义内存上限',
         value: memoryValue,
         divisions: divisions,
         valueLabel: valueLabel,
@@ -357,7 +358,7 @@ class _SettingState extends State<_Setting> {
     return divisions;
   }
 
-  /// 内存占用与分配：一条轨道（复用组件 [CuMemoryUsage]），不再画第二条「系统已用」轨
+  /// 内存占用与分配：一条轨道（复用组件 [MemoryUsageBar]，段色按主题色明度递减），不再画第二条「系统已用」轨
   Widget _buildMemoryUsage() {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
@@ -373,7 +374,7 @@ class _SettingState extends State<_Setting> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.tight,
         children: [
-          CuMemoryUsage(
+          MemoryUsageBar(
             key: const ValueKey('version-setting-memory-usage'),
             totalGB: totalMemory.inGB,
             usedGB: (totalMemory - freeMemory).inGB,

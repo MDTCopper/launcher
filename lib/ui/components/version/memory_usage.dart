@@ -3,14 +3,20 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
-/// 内存占用与分配：**一条**轨道同时表达「已占用」与「将为游戏分配」
+/// 内存占用与分配条（**内存领域组件**，不属于 core/`cu_` 通用内核）
 ///
-/// 底座是 `components/percent_bar.dart` 的 [PercentBar]，外面套
-/// [CuPercentBar] 做 copper 化（整条两端圆角、轨道/段色/高度走 token）。
-/// 段顺序固定：**已占用在前，本次分配紧跟其后**，剩余为未占用；
-/// 只有这一条轨，文案用「已占用」。
-class CuMemoryUsage extends StatelessWidget {
-  const CuMemoryUsage({
+/// 命名/位置（2026-11-29 用户定「cu_xxx 是底层通用组件 core，其他组件是从这里
+/// 开始延伸的」）：放到 `components/version/` 并改名 [MemoryUsageBar]——
+/// 它只服务「版本设置 · 启动设置」的内存卡，和 `version/` 下其它版本域组件同层。
+///
+/// 一条轨道同时表达「已占用」与「将为游戏分配」：
+/// - 底座 `components/percent_bar.dart` → [CuPercentBar] copper 化（整条两端圆角、
+///   轨道/高度走 token）；
+/// - 段顺序固定：**已占用在前，本次分配紧跟其后**，剩余为未占用；
+/// - 段色不再各传各的：统一由主题强调色按段顺序**明度递减**派生
+///   （`CuPercentBarTones`，第 0 段最亮），亮 / 暗主题都保证与轨道可辨。
+class MemoryUsageBar extends StatelessWidget {
+  const MemoryUsageBar({
     super.key,
     required this.totalGB,
     required this.usedGB,
@@ -33,11 +39,9 @@ class CuMemoryUsage extends StatelessWidget {
   /// 右侧说明：默认「将为游戏分配 x GB」
   final String? allocatedLabel;
 
-  static const Key trackKey = ValueKey('cu-memory-usage-track');
-  static const Key usedFillKey = ValueKey('cu-memory-usage-used-fill');
-  static const Key allocatedFillKey = ValueKey(
-    'cu-memory-usage-allocated-fill',
-  );
+  static const Key trackKey = ValueKey('memory-usage-track');
+  static const Key usedFillKey = ValueKey('memory-usage-used-fill');
+  static const Key allocatedFillKey = ValueKey('memory-usage-allocated-fill');
 
   /// 已占用比例（0~1）
   double get usedRatio => totalGB <= 0 ? 0 : (usedGB / totalGB).clamp(0.0, 1.0);
@@ -76,18 +80,17 @@ class CuMemoryUsage extends StatelessWidget {
           key: trackKey,
           total: scale,
           height: height,
-          // 轨道底色：卡面低背景
+          // 轨道底色：卡面低背景；段色由主题强调色按顺序明度递减派生
           trackColor: colors.lowBackgroundOnCard,
+          baseColor: colors.interactive,
           segments: [
             CuPercentBarSegment(
               value: usedGB,
-              color: colors.itemSecondary.withValues(alpha: 0.55),
               label: '已占用',
               key: usedFillKey,
             ),
             CuPercentBarSegment(
               value: allocatedGB,
-              color: colors.interactive,
               label: '将为游戏分配',
               key: allocatedFillKey,
             ),
