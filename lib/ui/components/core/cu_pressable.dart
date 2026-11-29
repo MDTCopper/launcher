@@ -167,20 +167,35 @@ class _AppPressableState extends State<CuPressable>
     // - 传了 hoverBase（页面底 / 浮层 / 凹槽）：按该底色推导悬停 / 按下叠层
     // - 不透明底：仍按自身底色推导
     // - 显式 hoverColor / pressedColor 优先级最高（兼容旧调用点）
-    final Color hoverColor;
-    final Color pressColor;
-    if (widget.hoverColor != null) {
-      hoverColor = widget.hoverColor!;
-    } else if (widget.hoverBase != null) {
-      hoverColor = colors.hoverOn(widget.hoverBase!);
-    } else if (base.a < 1) {
-      hoverColor = colors.highBackgroundOnCard;
+    // 选中态 + selectedColor 为空/完全透明：说明选中底由父级画（例如版本卡外层
+    // 的 selectedBackground 色块），这时悬停要按「选中面」推导，不能再盖一块
+    // raised 卡面把选中观感顶掉
+    final selectedOnParent =
+        widget.selected &&
+        (widget.selectedColor == null || widget.selectedColor!.a <= 0);
+    final Color stateBase;
+    if (widget.hoverBase != null) {
+      stateBase = widget.hoverBase!;
+    } else if (selectedOnParent) {
+      // 选中底由父级画：把半透明选中色与卡面合成成实际看到的不透明选中面，
+      // 再按它推导悬停 / 按下，避免半透明 base 又落回中性黑白兜底
+      stateBase = Color.alphaBlend(
+        colors.selectedBackground,
+        colors.cardBackground,
+      );
+    } else if (base.a < 1 && widget.selected) {
+      // 选中底由组件自己的半透明 selectedColor 画：同样先合成成实际选中面
+      stateBase = Color.alphaBlend(base, colors.cardBackground);
     } else {
-      hoverColor = colors.hoverOn(base);
+      stateBase = base.a < 1 ? colors.cardBackground : base;
     }
-    pressColor =
-        widget.pressedColor ??
-        colors.pressedOn(widget.hoverBase ?? (base.a < 1 ? colors.cardBackground : base));
+    // 普通透明底按卡面语义取 raised；选中面 / 跨面 / 不透明底按所在面推导
+    final Color hoverColor = widget.hoverColor ??
+        (base.a < 1 && !widget.selected && widget.hoverBase == null
+            ? colors.highBackgroundOnCard
+            : colors.hoverOn(stateBase));
+    final Color pressColor =
+        widget.pressedColor ?? colors.pressedOn(stateBase);
 
     Widget overlay(Color color, double t) {
       final alpha = (color.a * t).clamp(0.0, 1.0);
