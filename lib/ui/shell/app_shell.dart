@@ -866,14 +866,8 @@ class AppShellState extends State<AppShell> {
         animation: animation,
         secondaryAnimation: secondaryAnimation,
         transitionKind: transitionKind,
-        child: PageTopBarScope(
-          controller: trailController,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {},
-            child: page,
-          ),
-        ),
+        // 空白点击由 CuPageRoute 统一吞掉（含转场期间），这里只挂顶栏回写通道
+        child: PageTopBarScope(controller: trailController, child: page),
       ),
       transitionsBuilder: (_, animation, secondaryAnimation, child) =>
           _CuRouteTransitionLayer(

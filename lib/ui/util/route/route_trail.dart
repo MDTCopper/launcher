@@ -261,4 +261,30 @@ class CuPageRoute extends PageRouteBuilder<dynamic> {
 
   final PageTopBarController trailController;
   final CuTransitionKind transitionKind;
+
+  /// 全屏吞掉页面空白点击
+  ///
+  /// PageRoute 的透明 ModalBarrier 在 dismissible=false 时收到点击会播
+  /// `SystemSoundType.alert`（Windows 上就是系统提示音）；页内空白区若没有
+  /// 可点面接住点击，就会一直下传到这里响一声。统一在本路由最外层包一层
+  /// 不透明命中层，让空白点击被页面自己吃掉；按钮 / 列表 / 滚动等子级手势
+  /// 在竞技场里优先获胜，不影响正常交互
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {},
+      child: super.buildTransitions(
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      ),
+    );
+  }
 }
