@@ -1,4 +1,4 @@
-﻿part of '../version_setting.dart';
+part of '../version_setting.dart';
 
 /// 启动设置 Java 下拉：选项模型、头尾省略路径、类型标签与浮层面板
 
@@ -99,7 +99,6 @@ class _JavaTypeBadge extends StatelessWidget {
 /// 移动端不显示第二行与悬停提示（只留版本号 + 标签）。
 class _JavaSelectField extends StatelessWidget {
   const _JavaSelectField({
-    super.key,
     required this.choices,
     required this.value,
     required this.onChanged,
