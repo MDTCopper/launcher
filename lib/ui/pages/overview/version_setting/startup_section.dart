@@ -269,7 +269,6 @@ class _SettingState extends State<_Setting> {
       controlKind: 'select',
       stretchControl: true,
       control: _JavaSelectField(
-        key: const ValueKey('version-setting-java-select'),
         choices: choices,
         value: javaSelect,
         onChanged: (value) {
@@ -325,7 +324,6 @@ class _SettingState extends State<_Setting> {
         : '${selectedGB.toStringAsFixed(1)} GB';
 
     return Padding(
-      key: const ValueKey('version-setting-memory-slider'),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
       child: CuSlider(
         title: '自定义内存上限',
@@ -375,7 +373,6 @@ class _SettingState extends State<_Setting> {
         spacing: AppSpacing.tight,
         children: [
           MemoryUsageBar(
-            key: const ValueKey('version-setting-memory-usage'),
             totalGB: totalMemory.inGB,
             usedGB: (totalMemory - freeMemory).inGB,
             allocatedGB: displayedMemory.inGB,
@@ -421,7 +418,6 @@ class _SettingState extends State<_Setting> {
       description: '额外传给 Java 虚拟机的启动参数；空着就是默认',
       stacked: true,
       control: CuTextField(
-        key: const ValueKey('version-setting-jvm-parameter'),
         controller: jvmParameterController,
         hint: '-Xmx2G 这类参数',
         maxLines: 3,
@@ -440,7 +436,6 @@ class _SettingState extends State<_Setting> {
       description: '传给 Copper Loader 的额外参数；桌面与安卓桥都会透传',
       stacked: true,
       control: CuTextField(
-        key: const ValueKey('version-setting-loader-args'),
         controller: loaderArgsController,
         hint: '额外参数',
         maxLines: 3,
@@ -488,9 +483,7 @@ class _SettingState extends State<_Setting> {
       // 只在「自定义」时展开滑条区域；收起后完全不占位
       SizedBox(
         // 单独一层量高度：展开中是过渡高度，收起后是 0
-        key: const ValueKey('version-setting-memory-expand-size'),
         child: CuExpand(
-          key: const ValueKey('version-setting-memory-expand'),
           expanded: autoMemory == false,
           child: _buildMemorySliderBlock(),
         ),
@@ -614,7 +607,6 @@ class _BridgeParamsDialogState extends State<_BridgeParamsDialog> {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Container(
-      key: const ValueKey('android-bridge-params-dialog'),
       padding: const EdgeInsets.all(AppSpacing.block),
       decoration: BoxDecoration(
         color: colors.cardBackground,
@@ -687,7 +679,6 @@ class _BridgeParamsDialogState extends State<_BridgeParamsDialog> {
             ],
           ),
           CuTextField(
-            key: const ValueKey('android-bridge-extra-args'),
             controller: _extraController,
             label: '附加参数',
             hint: '空格分隔的额外桥参数',

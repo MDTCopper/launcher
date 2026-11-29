@@ -191,7 +191,6 @@ class NavigationRailState extends State<NavigationRail> {
     final textTheme = Theme.of(context).textTheme;
 
     return ReboundButton(
-      key: ValueKey('backButton'),
       pressedScale: _contentCollapse ? 0.8 : 0.9,
       borderRadius: BorderRadius.circular(4),
       backgroundColor: Colors.transparent,

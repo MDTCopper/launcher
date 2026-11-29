@@ -259,7 +259,6 @@ class ShellTopBar extends StatelessWidget {
   /// 竖屏返回键：图标与行为跟左栏顶部那个返回键一致
   Widget _buildBackButton() {
     return HintLayer(
-      key: const ValueKey('portraitBackButton'),
       hint: '返回',
       preferPosition: HintPosition.bottom,
       child: Semantics(

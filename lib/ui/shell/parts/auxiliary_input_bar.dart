@@ -235,14 +235,13 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
           ),
           child: state.visible
               ? Align(
-                  key: const ValueKey('bar'),
                   alignment: Alignment.bottomCenter,
                   child: Padding(
                     padding: EdgeInsets.only(bottom: state.keyboardInset),
                     child: KeyedSubtree(key: barKey, child: _buildInputBar()),
                   ),
                 )
-              : const SizedBox.shrink(key: ValueKey('bar-hidden')),
+              : const SizedBox.shrink(),
         );
       },
     );

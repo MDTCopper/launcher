@@ -437,7 +437,6 @@ class _VersionSettingState extends State<VersionSettingPage>
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460),
       child: Container(
-        key: const ValueKey('version-setting-mod-batch-bar'),
         padding: const EdgeInsets.all(AppSpacing.related),
         decoration: BoxDecoration(
           color: colors.cardBackground,
@@ -468,33 +467,28 @@ class _VersionSettingState extends State<VersionSettingPage>
               runSpacing: AppSpacing.tight,
               children: [
                 action(
-                  key: const ValueKey('version-setting-mod-batch-enable'),
                   label: '启用',
                   icon: Icons.check,
                   onTap: () => state?._batchToggle(true),
                 ),
                 action(
-                  key: const ValueKey('version-setting-mod-batch-disable'),
                   label: '禁用',
                   icon: Icons.block,
                   onTap: () => state?._batchToggle(false),
                 ),
                 action(
-                  key: const ValueKey('version-setting-mod-batch-delete'),
                   label: '删除',
                   icon: Icons.delete_outline,
                   danger: true,
                   onTap: () => state?._batchDelete(),
                 ),
                 action(
-                  key: const ValueKey('version-setting-mod-batch-select-all'),
                   label: '全选',
                   icon: Icons.select_all,
                   quiet: true,
                   onTap: () => state?._toggleSelectAll(),
                 ),
                 action(
-                  key: const ValueKey('version-setting-mod-batch-clear'),
                   label: '取消选择',
                   icon: Icons.close,
                   quiet: true,
@@ -568,7 +562,6 @@ class _VersionSettingState extends State<VersionSettingPage>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             VersionSectionHeader(
-              key: const ValueKey('version-setting-rail-header'),
               title: '设置分段',
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.related,
@@ -670,9 +663,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   Widget _buildSectionSwitcher({bool compact = false}) {
     final switcher = SizedBox(
       // 测试量「分项条 rect」用：SizedBox 有实际 RenderBox，rect 即内容卡左右缘
-      key: const ValueKey('version-setting-section-switcher'),
       child: CuSegment(
-        key: const ValueKey('version-setting-section-segment'),
         options: _sectionTabLabels(compact: compact),
         value: _section,
         onChanged: _selectSection,
@@ -699,7 +690,6 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   Widget _buildIdentityCard(bool stacked) {
     return CuFrostedPanel(
-      key: const ValueKey('version-setting-identity-card'),
       style: CuFrostedStyle.subtle,
       borderRadius: AppRadius.panelShape,
       padding: EdgeInsets.all(stacked ? AppSpacing.group : AppSpacing.section),
@@ -858,7 +848,6 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 「更多」：铜菜单；资源打包只在调试期保留（打包功能暂不做）
   Widget _buildMoreButton(bool isPortrait) {
     return CuMenuButton(
-      key: const ValueKey('version-setting-more'),
       icon: Icons.more_horiz_rounded,
       size: AppControlHeight.standard,
       hint: isPortrait ? null : '版本操作',
