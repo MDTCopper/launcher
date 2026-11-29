@@ -187,8 +187,8 @@ class _VersionSettingState extends State<VersionSettingPage>
   static const List<String> _sectionLabels = ['启动设置', '模组', '云存档', '快捷与诊断'];
   static const List<String> _sectionShortLabels = ['启动', '模组', '云存档', '诊断'];
 
-  /// 旧段退场 120ms：只做淡出 + 轻上移，新段自己按卡错峰入场
-  static const Duration _contentExitDuration = Duration(milliseconds: 120);
+  /// 旧段退场时长：覆盖式交叉溶解，与内容区高度过渡同一条时间轴
+  static const Duration _contentExitDuration = Duration(milliseconds: 180);
 
   /// 宽屏页内侧栏宽（与版本选择页侧栏同宽）
   static const double _wideRailWidth = 204;
@@ -208,7 +208,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 模组段当前选中的数量：>0 时页面上浮出批量操作条
   int _modSelectedCount = 0;
 
-  /// 段内容代号：换段时自增，卡片错峰入场随之重播；窗口换档不自增（硬切不重播）
+  /// 段内容代号：换段时自增；首段之后卡片不再随换段重播入场
   int _sectionEpoch = 0;
 
   /// 本页路由动画：监听它把「首轮入场走完」的测试钩子置位
@@ -216,11 +216,10 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   final ScrollController _scrollController = ScrollController();
 
-  /// 旧内容的退场层：换段前把旧段拍一张静态快照，播完即清空
+  /// 旧内容的退场层：换段前把旧段拍一张静态快照，淡出播完即清空
   late final AnimationController _exitFade;
   late final CurvedAnimation _exitCurve;
   late final Animation<double> _exitOpacity;
-  late final Animation<Offset> _exitSlide;
   Widget? _exitingContent;
 
   @override
@@ -228,14 +227,9 @@ class _VersionSettingState extends State<VersionSettingPage>
     super.initState();
     _exitFade = AnimationController(vsync: this, duration: _contentExitDuration)
       ..addStatusListener(_onExitStatus);
-    // 旧段用 easeOutCubic 淡出：前 40% 就掉到两成多，避免和新内容叠成一团
+    // 旧段淡出曲线：新段始终不透明，只由这层 1→0 的覆盖层完成过渡
     _exitCurve = CurvedAnimation(parent: _exitFade, curve: Curves.easeOutCubic);
     _exitOpacity = ReverseAnimation(_exitCurve);
-    // 同时往上让 3%（自身高度比例）：旧段「往上退」，与从下方进来的新段分开
-    _exitSlide = Tween<Offset>(
-      begin: Offset.zero,
-      end: const Offset(0, -0.03),
-    ).animate(_exitCurve);
   }
 
   @override
@@ -289,11 +283,14 @@ class _VersionSettingState extends State<VersionSettingPage>
     PageTopBar.of(context).setSections([_sectionLabels[_section]]);
   }
 
-  /// 换段前先拍下旧段：退场层淡出它，新段自己按卡错峰入场
+  /// 换段前先拍下旧段：旧段快照作为覆盖层淡出，新段在下面完整呈现
   ///
   /// 快照是**静态**的（卡片不带入场动画），退场期间不会再有别的动画在跑
   void _beginExit() {
     _exitingContent = _buildSection(animate: false);
+    // 先复位到「旧段完全不透明」再等帧后播放：否则切段首帧会先露出新段、再补旧段
+    _exitFade.stop();
+    _exitFade.value = 0;
     // 不在 build 期间启动控制器：等这一帧画完再播
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -883,12 +880,16 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   // ── 段内容与换段动画 ──
 
-  /// 段内容外壳：新内容在上、旧段的静态快照压在下面淡出
+  /// 段内容外壳：新段立即完整显示，旧段的静态快照作为上层覆盖层淡出
+  ///
+  /// 旧段用 [Positioned] 摆成不参与尺寸的覆盖层：`AnimatedSize` 始终按新段高度
+  /// 过渡，不会出现「先按两段较高者撑住、旧段摘除后再缩一次」的二次跳变；
+  /// 淡出与高度过渡共用 [_contentExitDuration]，两层权重和恒为 1，无空白帧
   Widget _buildSectionArea() {
     final exiting = _exitingContent;
 
     return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
+      duration: _contentExitDuration,
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
       child: Stack(
@@ -896,9 +897,11 @@ class _VersionSettingState extends State<VersionSettingPage>
         children: [
           _buildSection(animate: true),
           if (exiting != null)
-            IgnorePointer(
-              child: SlideTransition(
-                position: _exitSlide,
+            Positioned(
+              left: 0,
+              top: 0,
+              right: 0,
+              child: IgnorePointer(
                 child: FadeTransition(opacity: _exitOpacity, child: exiting),
               ),
             ),
@@ -909,13 +912,16 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   /// [animate] 为 false 时是给退场层拍的静态快照：卡片不播入场动画
   ///
+  /// 卡片入场只在页面首帧播一次（[_sectionEpoch] 为 0）；换段属于内容切换，
+  /// 新段直接完整呈现，不重播整段入场
   /// 模组段的快照传 [ _Mods.live] = false + 当前已读条目：退场只为淡出，不再
   /// 重扫目录 / 起 isolate，旧内容也保持离开时的样子
   Widget _buildSection({required bool animate}) {
+    final cardAnimate = animate && _sectionEpoch == 0;
     final content = switch (_section) {
       1 => _Mods(
         key: animate ? _modsKey : null,
-        animate: animate,
+        animate: cardAnimate,
         enterEpoch: _sectionEpoch,
         live: animate,
         snapshotEntries: _modEntriesSnapshot,
@@ -925,12 +931,16 @@ class _VersionSettingState extends State<VersionSettingPage>
         onSelectionChanged: _onModSelectionChanged,
       ),
       2 => _Cloud(
-        animate: animate,
+        animate: cardAnimate,
         enterEpoch: _sectionEpoch,
         onOpenCloudSave: _openCloudSave,
       ),
-      3 => _About(animate: animate, enterEpoch: _sectionEpoch),
-      _ => _Setting(animate: animate, enterEpoch: _sectionEpoch, live: animate),
+      3 => _About(animate: cardAnimate, enterEpoch: _sectionEpoch),
+      _ => _Setting(
+        animate: cardAnimate,
+        enterEpoch: _sectionEpoch,
+        live: animate,
+      ),
     };
     return KeyedSubtree(
       key: ValueKey('version-setting-section-$_section'),
