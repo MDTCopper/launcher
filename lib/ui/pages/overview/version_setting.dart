@@ -739,10 +739,12 @@ class _VersionSettingState extends State<VersionSettingPage>
   Widget _buildWideSectionRail() {
     final colors = AppColors.of(context);
     final rail = Padding(
-      // 左边距 8、上边距 16：卡片顶部与内容区第一张卡同一条线
+      // 与版本选择页宽屏侧栏同一套外边距：左 / 上 / 下 8，右侧间距交给
+      // 主滚动区的左内衬；上边距必须是 8（不是 16），否则卡片顶比版本
+      // 选择页侧栏低 8px，两页并排看第一条刻度线对不上
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.related,
-        AppSpacing.section,
+        AppSpacing.related,
         0,
         AppSpacing.related,
       ),
@@ -781,8 +783,10 @@ class _VersionSettingState extends State<VersionSettingPage>
           children: [
             VersionSectionHeader(
               title: '设置分段',
+              // 与版本选择页侧栏一致：左内衬取 section，让标题左缘正好对齐
+              // 条目图标列（PageNavigationRail 的 8 + NavigationTile 的 8）
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.related,
+                AppSpacing.section,
                 AppSpacing.related,
                 AppSpacing.related,
                 AppSpacing.tight,
