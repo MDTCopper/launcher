@@ -46,8 +46,8 @@
 
         <!-- 输入法只做叠加、不改窗口尺寸：启动器尺寸不受输入法影响，
              输入交给 Dart 侧的全局辅助输入条（浮在键盘上方）承接 -->
-        <!-- sensorLandscape：暂时禁用竖屏（竖屏布局还没做）；两个横屏方向都认，
-             与游戏 activity 同一口径 -->
+        <!-- sensor：启动器跟随系统自动旋转，横屏 / 竖屏布局均已支持；
+             游戏 activity 仍锁定 sensorLandscape，不受影响 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -56,7 +56,7 @@
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="sensor"
             android:windowSoftInputMode="adjustNothing">
             <!-- Specifies an Android theme to apply to this Activity as soon as
                  the Android process has started. This theme is visible to the user
@@ -210,8 +210,8 @@
                 android:resource="@xml/game_widget_info" />
         </receiver>
 
-        <!-- 静默启动入口：和 MainActivity 同一套行为，但用深色启动主题、不闪白屏；
-             桌面快捷方式指向这里，普通启动不受影响 -->
+        <!-- 静默启动入口：和 MainActivity 同一套行为（方向同样为 sensor，跟随系统旋转），
+             但用深色启动主题、不闪白屏；桌面快捷方式指向这里，普通启动不受影响 -->
         <activity
             android:name=".SilentLaunchActivity"
             android:exported="true"
@@ -220,7 +220,7 @@
             android:theme="@style/SilentLaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="sensor"
             android:windowSoftInputMode="adjustNothing">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
