@@ -1,4 +1,4 @@
-import 'package:copper_launcher/ui/components/animation/appear_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -97,8 +97,10 @@ class VersionSettingCard extends StatelessWidget {
     );
 
     if (!animate) return spaced;
-    return AppearItem(
+    return StageItem(
       key: ValueKey('version-setting-card-$enterKey-$enterEpoch'),
+      slot: order,
+      followRouteDirection: true,
       onceKey: 'version-setting-card-$enterKey-$enterEpoch',
       duration: enterDuration,
       delayMs: enterBaseDelayMs + order * enterStepDelayMs,

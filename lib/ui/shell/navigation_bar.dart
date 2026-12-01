@@ -4,7 +4,6 @@ import 'dart:ui' show lerpDouble;
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/rise_menu_layer.dart';
-import 'package:copper_launcher/ui/feature/feature_curve.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/shell/navigation_rail.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -145,7 +144,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
 
   late final CurvedAnimation _ballPopCurve = CurvedAnimation(
     parent: _ballPop,
-    curve: FeatureCurves.reboundIn,
+    curve: Curves.easeOutBack,
   );
 
   /// 贴边吸附 / 拖拽归位

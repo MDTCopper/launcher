@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/models.dart';
-import 'package:copper_launcher/ui/components/animation/appear_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -279,7 +279,7 @@ class HomeBoard extends StatelessWidget {
                     SizedBox(
                       width: _widthFor(cardId, unitWidth, columns),
                       height: _cardHeight,
-                      child: AppearItem(
+                      child: StageItem(
                         key: ValueKey(cardId),
                         slot: slotIndexMap[cardId] ?? 1,
                         onceKey: 'home-board-${cardId.storageKey}',

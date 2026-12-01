@@ -9,7 +9,9 @@ import 'package:copper_launcher/domain/local_game_importer.dart';
 import 'package:copper_launcher/domain/steam_library.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
 import 'package:copper_launcher/domain/version_variant.dart';
-import 'package:copper_launcher/ui/components/animation/appear_item.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
@@ -46,6 +48,7 @@ import 'package:copper_launcher/util/io/os.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -169,11 +172,7 @@ class VersionSelectPage extends StatefulWidget {
 }
 
 class _VersionSelectPageState extends State<VersionSelectPage> {
-  static const Duration _itemEnterDuration = Duration(milliseconds: 260);
-  static const int _itemEnterBaseDelayMs = 24;
-  static const int _itemEnterStepDelayMs = 42;
-
-  /// 导航区小号按钮边长：热区 36（用户要求“变小一点”、热区不小于 36）
+  /// 导航区小号按钮边长：热区 36
   static const double _navActionSize = 28;
 
   /// 宽屏侧栏标题行里的刷新按钮：只缩按钮热区、不缩图标
@@ -187,8 +186,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   /// 目录切换的 AnimatedSwitcher 会让新旧上部内容同时存在一小段时间，
   /// 共用一个 FocusNode 会重复挂载，所以旧/新目录各用自己的节点
   final Map<int, FocusNode> _directoryCardFocusNodes = {};
-  FocusNode _directoryCardFocusFor(int index) => _directoryCardFocusNodes
-      .putIfAbsent(
+  FocusNode _directoryCardFocusFor(int index) =>
+      _directoryCardFocusNodes.putIfAbsent(
         index,
         () => FocusNode(debugLabel: 'versionSelectDirectoryCard$index'),
       );
@@ -228,8 +227,12 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   int _readGeneration = 0;
   Timer? _readTimer;
 
-  /// 内容切换代号：仅在目录切换、筛选变化或读取完成时自增，窗口换布局不变（硬切不重播）
-  int _contentEpoch = 0;
+  /// 数据域切换代号（目录 / 分类 / 收藏 / 排序 / 读取完成时自增）；切视图或换窗口布局不变
+  int _dataEpoch = 0;
+
+  /// 中层数据分项舞台的入场 / 退场方向：切分类按页签左右方向滑，其余走纵向轻浮
+  Offset _dataSlidePixels = const Offset(0, 26);
+  Offset _dataExitPixels = const Offset(0, -16);
 
   /// 进入空态的代数：只在「非空 → 空」那一刻自增。
   /// 输入过滤连续为空时不自增，空态入场不会逐字符重播
@@ -433,7 +436,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       setState(() {
         _index = safeIndex;
         _read = cached.entries;
-        _contentEpoch++;
+        _dataSlidePixels = const Offset(0, 26);
+        _dataExitPixels = const Offset(0, -16);
+        _dataEpoch++;
       });
       _reportFold();
       return;
@@ -446,7 +451,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       setState(() {
         _index = safeIndex;
         _read = null;
-        _contentEpoch++;
+        _dataSlidePixels = const Offset(0, 26);
+        _dataExitPixels = const Offset(0, -16);
+        _dataEpoch++;
       });
       _reportFold();
     }
@@ -465,7 +472,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       );
       setState(() {
         _read = entries;
-        _contentEpoch++;
+        _dataSlidePixels = const Offset(0, 26);
+        _dataExitPixels = const Offset(0, -16);
+        _dataEpoch++;
       });
     }
 
@@ -951,32 +960,44 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
   void _setCategory(int category) {
     if (category == _category) return;
+    final direction = category > _category ? 1.0 : -1.0;
     setState(() {
       _category = category;
-      _contentEpoch++;
+      _dataSlidePixels = Offset(44 * direction, 0);
+      _dataExitPixels = Offset(-28 * direction, 0);
+      _dataEpoch++;
     });
   }
 
   void _toggleLikeOnly() {
     setState(() {
       _likeOnly = !_likeOnly;
-      _contentEpoch++;
+      _dataSlidePixels = const Offset(0, 26);
+      _dataExitPixels = const Offset(0, -16);
+      _dataEpoch++;
     });
   }
 
   void _setSortMode(VersionSortMode mode) {
     if (mode == _sortMode) return;
+    final orderBefore = [for (final pair in _visibleEntries()) pair.$1.id];
     setState(() {
       _sortMode = mode;
-      _contentEpoch++;
+      final orderAfter = [for (final pair in _visibleEntries()) pair.$1.id];
+      // 只有排序结果真的发生变化时才触发舞台重排动画，避免顺序未变却原地重播入场
+      if (!listEquals(orderBefore, orderAfter)) {
+        _dataSlidePixels = const Offset(0, 26);
+        _dataExitPixels = const Offset(0, -16);
+        _dataEpoch++;
+      }
     });
   }
 
   void _setViewMode(VersionViewMode mode) {
     if (mode == _viewMode) return;
+    // 只触发内层视图分项舞台（卡片 ↔ 列表），不惊动中层分类/数据舞台
     setState(() {
       _viewMode = mode;
-      _contentEpoch++;
     });
   }
 
@@ -986,7 +1007,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       _category = 0;
       _likeOnly = false;
       _searchQuery = '';
-      _contentEpoch++;
+      _dataSlidePixels = const Offset(0, 26);
+      _dataExitPixels = const Offset(0, -16);
+      _dataEpoch++;
     });
   }
 
@@ -1089,51 +1112,18 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 页内整块组件的入场：挂路由时间轴（slot 0~4），与整页转场共享同一根时钟。
+  /// 页内骨架区块的统一入场 / 退场包装：挂接外层路由舞台时间轴（四态全联动）
   ///
-  /// 不再自持 Timer / PageStorage 去重：档位切换重建子树时路由动画已经完成，
-  /// 绑定它的元素天然停在 op = 1，不会重播
-  Widget _sectionEnter(int order, Widget child) {
-    return AppearItem(
+  /// 窗口换档重建子树时路由动画已完成，绑定它的元素天然停在静止态，不会重播
+  Widget _sectionEnter(
+    int order,
+    Widget child, {
+    StageTransitionBuilder? transitionBuilder,
+  }) {
+    return StageItem(
       slot: order,
       followRouteDirection: true,
-      child: child,
-    );
-  }
-
-  /// 路由入场是否仍在进行：入场期列表条目挂路由槽位；路由完成后
-  /// （换目录 / 分类 / 搜索 / 视图这类内容切换）回落到自持错峰过渡
-  bool get _routeEntering {
-    final animation = _routeAnimation;
-    return animation != null && animation.value < 1;
-  }
-
-  /// 版本卡片 / 列表行 / 骨架 / 空态的统一入场包装
-  ///
-  /// - 页面入场期：`AppearItem(slot: index.clamp(0, 4))`，与路由转场同一根时钟
-  /// - 内容切换（换目录 / 分类 / 搜索 / 视图）：自持错峰过渡，不挂路由时钟
-  Widget _itemEntrance({
-    required Key key,
-    required int index,
-    required Offset offset,
-    required Duration duration,
-    required Widget child,
-  }) {
-    if (_routeEntering) {
-      return AppearItem(
-        key: key,
-        slot: index.clamp(0, PageEntranceScope.maxStaggerSlots),
-        followRouteDirection: true,
-        child: child,
-      );
-    }
-    return AppearItem(
-      key: key,
-      onceKey: key,
-      duration: duration,
-      delayMs: _itemEnterBaseDelayMs + index * _itemEnterStepDelayMs,
-      offset: offset,
-      curve: Curves.easeOutCubic,
+      transitionBuilder: transitionBuilder ?? StageTransitions.fadeSlide(),
       child: child,
     );
   }
@@ -1238,7 +1228,14 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         ),
       ),
     );
-    return _sectionEnter(0, rail);
+    return _sectionEnter(
+      0,
+      rail,
+      transitionBuilder: StageTransitions.depthSlide(
+        enterBegin: 0.985,
+        exitEnd: 0.985,
+      ),
+    );
   }
 
   /// 宽屏侧栏底部操作：添加 / 导入 / 扫描沉底；刷新在标题行，
@@ -1526,7 +1523,14 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       padding: EdgeInsets.zero,
       child: content,
     );
-    return _sectionEnter(1, card);
+    return _sectionEnter(
+      1,
+      card,
+      transitionBuilder: StageTransitions.depthSlide(
+        enterBegin: 0.98,
+        exitEnd: 0.985,
+      ),
+    );
   }
 
   /// 卡面小操作按钮：与顶栏按钮同档热区（[_navActionSize]），危险色可选
@@ -1807,10 +1811,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     final names = const ['全部', '原版', 'Copper', '测试'];
 
     final search = _sectionEnter(3, _buildSearchField());
-    final sort = _sectionEnter(
-      4,
-      _buildSortSelector(expanded: stackControls),
-    );
+    final sort = _sectionEnter(3, _buildSortSelector(expanded: stackControls));
     final view = _sectionEnter(4, _buildViewSwitch());
 
     return Column(
@@ -1826,7 +1827,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
             ],
             value: _category,
             onTap: _setCategory,
-            trailing: _sectionEnter(3, _buildLikeToggle(compactTabs)),
+            trailing: _buildLikeToggle(compactTabs),
           ),
         ),
         if (stackControls)
@@ -1944,10 +1945,12 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     return HintLayer(hint: '只看收藏（$liked 个）', child: toggle);
   }
 
-  /// 版本内容区：目录切换 / 骨架到内容的平滑过渡，换窗口布局时不改 Key（硬切不重播）
+  /// 版本内容区（三层舞台嵌套：外层路由 → 中层数据/分类分项 → 内层视图形态分项）
   ///
-  /// 空态用「进入空态代数」做 Key：只在非空 → 空的那一刻换一代，空态入场播一次；
-  /// 输入过滤连续为空时 Key 不变，不会逐字符重播
+  /// - 中层 `SectionStage` 响应目录 / 分类（按 Tab 左右方向滑）/ 收藏 / 排序 / 骨架与空态切换；
+  ///   挂 `parentSlotOffset: 3` 顺延排在路由页头之后
+  /// - 内层 `SectionStage` 独立响应「卡片 ↔ 列表」视图切换（纵向轻浮），不惊动中层分类舞台；
+  ///   快切分类紧接切视图或进出路由时，三层舞台通过 `StageMotion` 实时叠加、处处连续
   Widget _buildVersionStage({
     required MainLayoutTier tier,
     required double availableWidth,
@@ -1958,8 +1961,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     if (isEmpty && !_wasEmpty) _emptyGeneration++;
     _wasEmpty = isEmpty;
 
-    final stageKey = ValueKey(
-      'version-stage-$_index-$_contentEpoch-'
+    final dataStageKey = ValueKey(
+      'version-data-$_index-$_dataEpoch-'
       '${isLoading
           ? 'loading'
           : isEmpty
@@ -1967,36 +1970,34 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           : 'ready'}',
     );
 
-    return AnimatedSwitcher(
-      // 内容切换（换目录 / 分类 / 搜索 / 视图）交给卡片 / 空态自己的错峰过渡；
-      // 整层不再叠一道淡入，避免与路由时间轴打架。页面入场由路由槽位负责
-      duration: const Duration(milliseconds: 1),
-      reverseDuration: const Duration(milliseconds: 120),
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, animation) =>
-          FadeTransition(opacity: animation, child: child),
-      layoutBuilder: (currentChild, previousChildren) {
-        return Stack(
-          alignment: Alignment.topCenter,
-          children: [
-            for (final child in previousChildren)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(child: child),
-              ),
-            ?currentChild,
-          ],
-        );
-      },
+    return SectionStage(
+      duration: const Duration(milliseconds: 400),
+      exitDuration: const Duration(milliseconds: 140),
+      intervals: StageTimeline.section,
+      slidePixels: _dataSlidePixels,
+      exitPixels: _dataExitPixels,
+      parentSlotOffset: 3,
+      animateHeight: false,
       child: KeyedSubtree(
-        key: stageKey,
-        child: _buildVersionContent(
-          tier: tier,
-          availableWidth: availableWidth,
-          rows: rows,
-        ),
+        key: dataStageKey,
+        child: isEmpty
+            ? _buildEmptyState(tier == MainLayoutTier.narrow)
+            : SectionStage(
+                duration: const Duration(milliseconds: 360),
+                exitDuration: const Duration(milliseconds: 130),
+                intervals: StageTimeline.section,
+                slidePixels: const Offset(0, 26),
+                exitPixels: const Offset(0, -14),
+                animateHeight: false,
+                child: KeyedSubtree(
+                  key: ValueKey('version-view-${_viewMode.name}'),
+                  child: _buildVersionContent(
+                    tier: tier,
+                    availableWidth: availableWidth,
+                    rows: rows,
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -2056,7 +2057,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
               for (final item in group)
                 Expanded(
                   child: _buildVersionCard(
-                    index: item.$1,
+                    waveSlot: CuCollectionView.waveSlot(
+                      item.$1,
+                      columns: columns,
+                    ),
                     version: item.$2,
                     entry: item.$3,
                   ),
@@ -2069,9 +2073,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 版本卡片：外层包 [ContextMenuField]，支持右键 / 长按与 `···` 相同的快捷菜单
+  /// 版本卡片：外层包 [CuContextMenuOrSheet]，支持右键 / 长按与 `···` 相同的快捷菜单
   Widget _buildVersionCard({
-    required int index,
+    required int waveSlot,
     required Mindustry version,
     required _VersionEntry entry,
   }) {
@@ -2273,35 +2277,50 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       ),
     );
 
-    return _itemEntrance(
-      key: ValueKey('version-card-$_index-$_contentEpoch-${version.id}'),
-      index: index,
-      offset: const Offset(0, 0.14),
-      duration: _itemEnterDuration,
+    return StageItem(
+      key: ValueKey('version-card-$_index-$_dataEpoch-${version.id}'),
+      slot: waveSlot,
+      duration: const Duration(milliseconds: 400),
+      transitionBuilder: StageTransitions.depthSlide(),
       child: card,
     );
   }
 
-  /// 紧凑列表模式：复用 [VersionRow] 并补上 [ContextMenuField] 右键 / 长按菜单
+  /// 紧凑列表模式：背景卡面挂 slot 0 独立景深浮现，行条目从 slot 1 依次错位入场，
+  /// 两者同级铺在 Stack 中，既保留统一卡面边框与圆角，又不产生嵌套双倍压暗或双倍位移
   Widget _buildListView({
     required List<(Mindustry, _VersionEntry)> rows,
     required bool isPortrait,
   }) {
-    return Container(
-      decoration: _cardSurfaceDecoration(),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < rows.length; i++)
-            _buildListRow(
-              index: i,
-              last: i == rows.length - 1,
-              isPortrait: isPortrait,
-              row: rows[i],
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: StageItem(
+            key: ValueKey('version-list-surface-$_index-$_dataEpoch'),
+            slot: 0,
+            transitionBuilder: StageTransitions.depthSlide(
+              enterBegin: 0.98,
+              exitEnd: 0.985,
             ),
-        ],
-      ),
+            child: DecoratedBox(decoration: _cardSurfaceDecoration()),
+          ),
+        ),
+        ClipRRect(
+          borderRadius: AppRadius.panelShape,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < rows.length; i++)
+                _buildListRow(
+                  index: i,
+                  last: i == rows.length - 1,
+                  isPortrait: isPortrait,
+                  row: rows[i],
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -2328,11 +2347,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       ),
     );
 
-    return _itemEntrance(
-      key: ValueKey('version-row-$_index-$_contentEpoch-${version.id}'),
-      index: index,
-      offset: const Offset(0, 0.14),
-      duration: _itemEnterDuration,
+    return StageItem(
+      key: ValueKey('version-row-$_index-$_dataEpoch-${version.id}'),
+      slot: CuCollectionView.waveSlot(index, columns: 1, baseSlot: 1),
+      transitionBuilder: StageTransitions.fadeSlide(),
       child: rowWidget,
     );
   }
@@ -2364,12 +2382,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       );
     }
 
-    // 读取骨架：淡入 + 轻微上移（骨架自身的呼吸脉冲照旧），换目录 / 刷新不硬切
-    return _itemEntrance(
-      key: ValueKey('version-select-skeleton-$_index-$_contentEpoch'),
-      index: 0,
-      offset: const Offset(0, 0.03),
-      duration: const Duration(milliseconds: 200),
+    // 读取骨架：纯淡入（骨架自身已带呼吸脉冲），换目录 / 刷新通过内层舞台平滑交接
+    return StageItem(
+      key: ValueKey('version-select-skeleton-$_index-$_dataEpoch'),
+      slot: 0,
+      transitionBuilder: StageTransitions.fade(),
       child: skeleton,
     );
   }
@@ -2429,13 +2446,15 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       ),
     );
 
-    // 空态入场：内容淡出（stage 的 120ms 退场）→ 空态淡入 + 上移，不做硬切。
+    // 空态入场：旧内容由 SectionStage 淡出退清，空态带轻微景深浮现；
     // Key 用「进入空态代数」，输入过滤持续为空时不重播
-    return _itemEntrance(
+    return StageItem(
       key: ValueKey('version-select-empty-$_index-$_emptyGeneration'),
-      index: 0,
-      offset: const Offset(0, 0.10),
-      duration: const Duration(milliseconds: 300),
+      slot: 0,
+      transitionBuilder: StageTransitions.depthSlide(
+        enterBegin: 0.97,
+        exitEnd: 0.98,
+      ),
       child: empty,
     );
   }

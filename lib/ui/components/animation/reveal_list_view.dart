@@ -2,7 +2,7 @@ import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:flutter/material.dart';
 
-import 'appear_item.dart';
+import 'stage_item.dart';
 
 /// 入场/浮现列表
 ///
@@ -125,7 +125,7 @@ class _RevealListViewState extends State<RevealListView> {
     // 已进入页面后滚动构建的条目同样挂接 slot，确保退场/回露时整页列表一致，不会只退顶部前几条
     return Padding(
       padding: EdgeInsets.only(bottom: widget.itemSpacing),
-      child: AppearItem(
+      child: StageItem(
         slot: index,
         followRouteDirection: true,
         delayMs: animate ? _delayFor(index) : 0,

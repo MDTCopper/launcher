@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
-import 'package:copper_launcher/ui/components/animation/appear_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
@@ -250,7 +250,7 @@ class _LaunchPageState extends State<LaunchPage> {
               Positioned(
                 right: 0,
                 top: 0,
-                child: AppearItem(
+                child: StageItem(
                   slot: 1,
                   onceKey: 'home-corner-toolbar',
                   offset: const Offset(0, -0.10),
@@ -262,7 +262,7 @@ class _LaunchPageState extends State<LaunchPage> {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: AppearItem(
+                child: StageItem(
                   slot: 0,
                   onceKey: 'home-launch-dock',
                   offset: const Offset(0, 0.16),
@@ -325,7 +325,7 @@ class _LaunchPageState extends State<LaunchPage> {
         ),
         const SizedBox(height: AppSpacing.group),
         ShellBottomNavAvoidance(
-          child: AppearItem(
+          child: StageItem(
             slot: 0,
             onceKey: 'home-launch-dock',
             offset: const Offset(0, 0.16),

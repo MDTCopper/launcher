@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:copper_launcher/ui/components/animation/appear_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
-import 'package:copper_launcher/ui/feature/feature_curve.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -261,11 +260,11 @@ class _RiseMenuLayerState extends State<RiseMenuLayer> {
       ),
     );
 
-    return AppearItem(
+    return StageItem(
       delayMs: index * _entryStagger,
       duration: _entryDuration,
       offset: const Offset(0, 0.22),
-      curve: FeatureCurves.reboundIn,
+      curve: Curves.easeOutCubic,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.inline),
         child: Semantics(selected: item.selected, child: entry),

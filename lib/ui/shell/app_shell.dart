@@ -931,33 +931,33 @@ class _CuRouteTransitionLayerState extends State<_CuRouteTransitionLayer> {
   void _initCurves() {
     _enterOpacityCurve = CurvedAnimation(
       parent: widget.animation,
-      curve: const Interval(0.28, 0.62, curve: Curves.easeOutCubic),
-      reverseCurve: const Interval(0.60, 0.94, curve: Curves.easeOutCubic),
+      curve: const Interval(0.16, 0.48, curve: Curves.easeOutCubic),
+      reverseCurve: const Interval(0.56, 0.92, curve: Curves.easeOutCubic),
     );
     _enterMotionCurve = CurvedAnimation(
       parent: widget.animation,
-      curve: const Interval(0.28, 0.72, curve: Curves.easeOutCubic),
-      reverseCurve: const Interval(0.60, 1.0, curve: Curves.easeOutCubic),
+      curve: const Interval(0.16, 0.62, curve: Curves.easeOutCubic),
+      reverseCurve: const Interval(0.56, 1.0, curve: Curves.easeOutCubic),
     );
     _coverOpacityCurve = CurvedAnimation(
       parent: widget.secondaryAnimation,
-      curve: const Interval(0.06, 0.36, curve: Curves.easeInCubic),
-      reverseCurve: const Interval(0.16, 0.64, curve: Curves.easeInCubic),
+      curve: const Interval(0.10, 0.40, curve: Curves.easeInCubic),
+      reverseCurve: const Interval(0.18, 0.72, curve: Curves.easeInCubic),
     );
     _coverMotionCurve = CurvedAnimation(
       parent: widget.secondaryAnimation,
-      curve: const Interval(0.0, 0.36, curve: Curves.easeInCubic),
-      reverseCurve: const Interval(0.0, 0.66, curve: Curves.easeInCubic),
+      curve: const Interval(0.0, 0.40, curve: Curves.easeInCubic),
+      reverseCurve: const Interval(0.0, 0.76, curve: Curves.easeInCubic),
     );
 
     _enterSlide = Tween<Offset>(
       begin: widget.isDrill
-          ? const Offset(0.032, 0.0)
-          : const Offset(0.0, 0.022),
+          ? const Offset(0.014, 0.0)
+          : const Offset(0.0, 0.012),
       end: Offset.zero,
     ).animate(_enterMotionCurve);
     _enterScale = Tween<double>(
-      begin: 0.99,
+      begin: 0.992,
       end: 1.0,
     ).animate(_enterMotionCurve);
 
@@ -967,13 +967,13 @@ class _CuRouteTransitionLayerState extends State<_CuRouteTransitionLayer> {
     ).animate(_coverOpacityCurve);
     _exitScale = Tween<double>(
       begin: 1.0,
-      end: 0.982,
+      end: 0.986,
     ).animate(_coverMotionCurve);
     _exitSlide = Tween<Offset>(
       begin: Offset.zero,
       end: widget.isDrill
-          ? const Offset(-0.026, 0.0)
-          : const Offset(0.0, -0.016),
+          ? const Offset(-0.012, 0.0)
+          : const Offset(0.0, -0.010),
     ).animate(_coverMotionCurve);
   }
 

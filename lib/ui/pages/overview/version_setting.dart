@@ -21,7 +21,8 @@ import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/loader_download_task.dart';
 import 'package:copper_launcher/domain/version_icon.dart';
 import 'package:copper_launcher/domain/version_variant.dart';
-import 'package:copper_launcher/ui/components/animation/appear_item.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
@@ -193,9 +194,6 @@ class _VersionSettingState extends State<VersionSettingPage>
   static const List<String> _sectionLabels = ['启动设置', '模组', '云存档', '快捷与诊断'];
   static const List<String> _sectionShortLabels = ['启动', '模组', '云存档', '诊断'];
 
-  /// 旧段退场时长：覆盖式交叉溶解，与内容区高度过渡同一条时间轴
-  static const Duration _contentExitDuration = Duration(milliseconds: 180);
-
   /// 模组批量浮岛出入场时长（滚动区底部占位同步对齐同一曲线）
   static const Duration _modBatchDockEnterDuration = Duration(
     milliseconds: 240,
@@ -211,11 +209,8 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 模组段读到的条数；null 表示还没读到
   int? _modCount;
 
-  /// 模组段最后一次读到的条目：换段退场快照直接复用它，不再重扫目录
-  List<_ModEntry> _modEntriesSnapshot = const [];
-
-  /// 模组段的活 State：批量浮窗的动作按钮直接调它
-  final GlobalKey<_ModsState> _modsKey = GlobalKey<_ModsState>();
+  /// 模组段控制句柄：替代 GlobalKey，支持快速连切时旧段与新段短暂共存而不冲突
+  final _ModsController _modsController = _ModsController();
 
   /// 模组段当前选中的数量：>0 时页面上浮出批量操作条
   int _modSelectedCount = 0;
@@ -223,19 +218,13 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 浮岛退场期间保留上一次非零计数，避免下滑淡出时文字闪烁成 0
   int _displayModSelectedCount = 0;
 
-  /// 段内容代号：换段时自增；首段之后卡片不再随换段重播入场
+  /// 段内容代号：换段时自增
   int _sectionEpoch = 0;
 
   /// 本页路由动画：监听它把「首轮入场走完」的测试钩子置位
   Animation<double>? _routeAnimation;
 
   final ScrollController _scrollController = ScrollController();
-
-  /// 旧内容的退场层：换段前把旧段拍一张静态快照，淡出播完即清空
-  late final AnimationController _exitFade;
-  late final CurvedAnimation _exitCurve;
-  late final Animation<double> _exitOpacity;
-  Widget? _exitingContent;
 
   /// 模组批量浮岛从底部浮上 / 下滑收起控制器
   late final AnimationController _modBatchDockController;
@@ -245,14 +234,6 @@ class _VersionSettingState extends State<VersionSettingPage>
   @override
   void initState() {
     super.initState();
-    _exitFade = AnimationController(vsync: this, duration: _contentExitDuration)
-      ..addStatusListener(_onExitStatus);
-    // 对称交叉溶解：同一条曲线同时驱动旧段 1→0 与 新段 0→1
-    _exitCurve = CurvedAnimation(parent: _exitFade, curve: Curves.easeOutCubic);
-    _exitOpacity = ReverseAnimation(_exitCurve);
-    // 空闲态新段完全可见；切段时 _beginExit 先复位到 0 再播 0→1
-    _exitFade.value = 1;
-
     _modBatchDockController = AnimationController(
       vsync: this,
       duration: _modBatchDockEnterDuration,
@@ -295,26 +276,14 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   @override
   void dispose() {
-    _exitingContent = null;
     _routeAnimation?.removeStatusListener(_onRouteAnimation);
     _routeAnimation = null;
     _scrollController.dispose();
-    _exitFade
-      ..removeStatusListener(_onExitStatus)
-      ..dispose();
-    _exitCurve.dispose();
     _modBatchDockController
       ..removeStatusListener(_onModBatchDockStatus)
       ..dispose();
     _modBatchDockCurve.dispose();
     super.dispose();
-  }
-
-  /// 退场播完就把快照摘掉，旧段不再留在树上
-  void _onExitStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed || _exitingContent == null) return;
-    if (!mounted) return;
-    setState(() => _exitingContent = null);
   }
 
   /// 批量浮岛完全收起后刷新一次，把离场节点从树上卸掉
@@ -341,28 +310,12 @@ class _VersionSettingState extends State<VersionSettingPage>
     PageTopBar.of(context).setSections([_sectionLabels[_section]]);
   }
 
-  /// 换段前先拍下旧段：旧段快照作为覆盖层淡出，新段在下面完整呈现
-  ///
-  /// 快照是**静态**的（卡片不带入场动画），退场期间不会再有别的动画在跑
-  void _beginExit() {
-    _exitingContent = _buildSection(animate: false);
-    // 先复位到「旧段完全不透明」再等帧后播放：否则切段首帧会先露出新段、再补旧段
-    _exitFade.stop();
-    _exitFade.value = 0;
-    // 不在 build 期间启动控制器：等这一帧画完再播
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _exitFade.forward(from: 0);
-    });
-  }
-
   void _selectSection(int index) {
     if (index < 0 || index >= _sectionLabels.length || index == _section) {
       return;
     }
     VersionSettingPage.sectionSwitches++;
     setState(() {
-      _beginExit();
       _section = index;
       _sectionEpoch++;
       _syncModBatchDock();
@@ -487,7 +440,7 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   /// 模组批量操作磨砂浮舱：桌面居中单行，窄屏自动切为两行紧凑布局
   Widget _buildModBatchBar(MainLayoutTier tier, {required int selectedCount}) {
-    final modState = _modsKey.currentState;
+    final modState = _modsController._state;
     final allSelected = modState?._isAllVisibleSelected() ?? false;
     final useShare = Platform.isAndroid;
 
@@ -720,10 +673,10 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 页内整块组件的入场：直接挂路由时间轴（slot 0~4），与整页转场共享同一根时钟；
+  /// 页内整块组件的入场：直接挂路由舞台时间轴（slot 0~4），与整页转场共享同一根时钟；
   /// 不再自持 Timer / PageStorage 去重：切档重建时路由动画已完成，元素天然 op = 1
   Widget _sectionEnter(String id, int order, Widget child) {
-    return AppearItem(
+    return StageItem(
       key: ValueKey('version-setting-enter-$id'),
       slot: order,
       followRouteDirection: true,
@@ -1112,72 +1065,35 @@ class _VersionSettingState extends State<VersionSettingPage>
     return HintLayer(hint: hint, child: button);
   }
 
-  // ── 段内容与换段动画 ──
+  // ── 段内容与换段舞台 ──
 
-  /// 段内容外壳：新段淡入、旧段快照淡出，同一条时间轴完成对称交叉溶解
-  ///
-  /// 旧段用 [Positioned] 摆成不参与尺寸的覆盖层：`AnimatedSize` 始终按新段高度
-  /// 过渡，不会出现「先按两段较高者撑住、旧段摘除后再缩一次」的二次跳变；
-  /// 新段 `op = t`、旧段 `op = 1 − t`，任一点两层不透明度之和恒为 1
+  /// 段内容外壳：交给 [SectionStage] 统一驱动页内分项进出、槽位错峰与快切退场队列
   Widget _buildSectionArea() {
-    final exiting = _exitingContent;
-
-    return AnimatedSize(
-      duration: _contentExitDuration,
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: Stack(
-        alignment: Alignment.topCenter,
-        children: [
-          FadeTransition(
-            opacity: _exitCurve,
-            child: _buildSection(animate: true),
-          ),
-          if (exiting != null)
-            Positioned(
-              left: 0,
-              top: 0,
-              right: 0,
-              child: IgnorePointer(
-                child: FadeTransition(opacity: _exitOpacity, child: exiting),
-              ),
-            ),
-        ],
-      ),
-    );
+    return SectionStage(child: _buildSection());
   }
 
-  /// [animate] 为 false 时是给退场层拍的静态快照：卡片不播入场动画
-  ///
-  /// 卡片入场只在页面首帧播一次（[_sectionEpoch] 为 0）；换段属于内容切换，
-  /// 新段只走整体淡入，不重播整段卡片入场
-  /// 模组段的快照传 [ _Mods.live] = false + 当前已读条目：退场只为淡出，不再
-  /// 重扫目录 / 起 isolate，旧内容也保持离开时的样子
-  Widget _buildSection({required bool animate}) {
-    final cardAnimate = animate && _sectionEpoch == 0;
+  /// 当前分项内容：所有卡片统一走 [StageItem]，由外层路由舞台与 [SectionStage] 自动接管
+  Widget _buildSection() {
     final content = switch (_section) {
       1 => _Mods(
-        key: animate ? _modsKey : null,
-        animate: cardAnimate,
+        controller: _modsController,
+        animate: true,
         enterEpoch: _sectionEpoch,
-        live: animate,
-        snapshotEntries: _modEntriesSnapshot,
         initialSelectedIds: VersionSettingPage.debugInitialSelectedModIds,
         onLoaded: _onModsLoaded,
-        onEntries: (entries) => _modEntriesSnapshot = entries,
         onSelectionChanged: _onModSelectionChanged,
       ),
       2 => _Cloud(
         version: _mindustry,
-        animate: cardAnimate,
+        animate: true,
         enterEpoch: _sectionEpoch,
-        live: animate,
+        live: true,
       ),
-      3 => _About(animate: cardAnimate, enterEpoch: _sectionEpoch),
+      3 => _About(animate: true, enterEpoch: _sectionEpoch),
       _ => _Setting(
-        animate: cardAnimate,
+        animate: true,
         enterEpoch: _sectionEpoch,
-        live: animate,
+        live: true,
       ),
     };
     return KeyedSubtree(

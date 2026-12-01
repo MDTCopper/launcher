@@ -179,6 +179,14 @@ class CuCollectionView<T> extends StatelessWidget {
     return raw.clamp(1, maxColumns);
   }
 
+  /// 多视图入场槽位换算：列表按行序递增，卡片网格按左上→右下对角波（row + col）降维
+  static int waveSlot(int index, {required int columns, int baseSlot = 0}) {
+    if (columns <= 1) return baseSlot + index;
+    final row = index ~/ columns;
+    final col = index % columns;
+    return baseSlot + row + col;
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(

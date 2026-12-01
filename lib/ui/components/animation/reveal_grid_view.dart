@@ -1,7 +1,7 @@
 import 'package:copper_launcher/ui/components/scroll/grid_view.dart';
 import 'package:flutter/material.dart';
 
-import 'appear_item.dart';
+import 'stage_item.dart';
 
 /// 入场/浮现网格（AppearGirdView 重构版），动画为**生长式**（scale + fade）
 ///
@@ -113,7 +113,7 @@ class _RevealGridViewState extends State<RevealGridView> {
   Widget _wrapItem(int index, Widget item, {required bool animate}) {
     return Padding(
       padding: EdgeInsets.all(widget.itemSpacing / 2),
-      child: AppearItem(
+      child: StageItem(
         delayMs: animate ? _delayFor(index) : 0,
         animate: animate,
         scale: widget.startScale, // 生长式

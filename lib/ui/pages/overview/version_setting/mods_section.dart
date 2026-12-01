@@ -2,9 +2,20 @@
 
 /// 模组段：无框紧凑筛选工具栏、多视图集合（列表 / 卡片）、平滑复选列、拖出分享与右键底栏菜单
 
+/// 模组段控制句柄：让页面批量浮舱安全调用当前活跃模组段，不依赖 GlobalKey
+class _ModsController {
+  _ModsState? _state;
+
+  void _attach(_ModsState state) => _state = state;
+
+  void _detach(_ModsState state) {
+    if (_state == state) _state = null;
+  }
+}
+
 class _Mods extends StatefulWidget {
   const _Mods({
-    super.key,
+    this.controller,
     this.animate = true,
     this.enterEpoch = 0,
     this.onLoaded,
@@ -15,10 +26,13 @@ class _Mods extends StatefulWidget {
     this.onSelectionChanged,
   });
 
-  /// 卡片是否播入场动画（退场快照传 false）
+  /// 外部控制句柄（供批量操作浮舱调用）
+  final _ModsController? controller;
+
+  /// 卡片是否播入场动画
   final bool animate;
 
-  /// 换段代号：卡片错峰入场按它重播
+  /// 换段代号
   final int enterEpoch;
 
   /// 读完模组后回报条数：身份卡的分段标签用
@@ -197,12 +211,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     milliseconds: 170,
   );
 
-  /// 行入场：220ms，首行延迟 30ms、逐行错开 24ms（封顶前 8 行，避免长列表拖尾）
-  static const Duration _rowEnterDuration = Duration(milliseconds: 220);
-  static const int _rowEnterBaseDelayMs = 30;
-  static const int _rowEnterStepDelayMs = 24;
-  static const int _rowEnterMaxStaggerIndex = 8;
-
   List<_ModEntry> _entries = [];
   bool _loading = true;
 
@@ -271,6 +279,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       return;
     }
 
+    widget.controller?._attach(this);
     HardwareKeyboard.instance.addHandler(_handleKeyEvent);
 
     _selectedIds.addAll(widget.initialSelectedIds);
@@ -286,6 +295,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   void dispose() {
     _readGeneration++;
     if (widget.live) {
+      widget.controller?._detach(this);
       HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     }
     _selectionSlide.dispose();
@@ -1168,9 +1178,9 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       ],
     );
 
-    return AppearItem(
+    return StageItem(
       key: ValueKey('mods-toolbar-${widget.enterEpoch}'),
-      slot: 1,
+      slot: 0,
       animate: widget.animate,
       followRouteDirection: true,
       child: toolbar,
@@ -1182,38 +1192,43 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.group,
-        vertical: AppSpacing.related,
-      ),
-      decoration: BoxDecoration(
-        color: colors.warning.withValues(alpha: 0.10),
-        borderRadius: AppRadius.itemShape,
-        border: Border.all(
-          color: colors.warning.withValues(alpha: 0.35),
-          width: AppBorderWidth.hairline,
+    return StageItem(
+      slot: 1,
+      animate: widget.animate,
+      followRouteDirection: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.group,
+          vertical: AppSpacing.related,
         ),
-      ),
-      child: Row(
-        spacing: AppSpacing.related,
-        children: [
-          Icon(Icons.warning_amber_rounded, size: 18, color: colors.warning),
-          Expanded(
-            child: Text(
-              '发现 $issueCount 个模组存在版本不兼容或冲突',
-              style: textTheme.bodySmall?.copyWith(
-                color: colors.itemPrimary,
-                fontWeight: FontWeight.w500,
+        decoration: BoxDecoration(
+          color: colors.warning.withValues(alpha: 0.10),
+          borderRadius: AppRadius.itemShape,
+          border: Border.all(
+            color: colors.warning.withValues(alpha: 0.35),
+            width: AppBorderWidth.hairline,
+          ),
+        ),
+        child: Row(
+          spacing: AppSpacing.related,
+          children: [
+            Icon(Icons.warning_amber_rounded, size: 18, color: colors.warning),
+            Expanded(
+              child: Text(
+                '发现 $issueCount 个模组存在版本不兼容或冲突',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.itemPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-          ),
-          CuChip(
-            label: '只看异常',
-            selected: _issueOnly,
-            onTap: () => setState(() => _issueOnly = !_issueOnly),
-          ),
-        ],
+            CuChip(
+              label: '只看异常',
+              selected: _issueOnly,
+              onTap: () => setState(() => _issueOnly = !_issueOnly),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1235,36 +1250,23 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         enabledCount: enabledCount,
       ),
       empty: _buildEmptyState(hasAnyMods: _entries.isNotEmpty),
-      skeletonBuilder: (context, mode, columns) => mode == CuCollectionViewMode.cards
+      skeletonBuilder: (context, mode, columns) =>
+          mode == CuCollectionViewMode.cards
           ? _ModCardSkeletonGrid(count: _skeletonCount, columns: columns)
           : _ModSkeletonList(count: _skeletonCount),
-      rowBuilder: (context, entry, index) => AppearItem(
+      rowBuilder: (context, entry, index) => KeyedSubtree(
         key: ObjectKey(entry),
-        delayMs:
-            _rowEnterBaseDelayMs +
-            _rowEnterStepDelayMs * min(index, _rowEnterMaxStaggerIndex),
-        duration: _rowEnterDuration,
-        curve: Curves.easeOutCubic,
-        offset: const Offset(0, 0.08),
-        animate: widget.animate,
         child: _buildModRow(entry: entry, visible: visible, compact: compact),
       ),
-      cardBuilder: (context, entry, index) => AppearItem(
+      cardBuilder: (context, entry, index) => KeyedSubtree(
         key: ObjectKey(entry),
-        delayMs:
-            _rowEnterBaseDelayMs +
-            _rowEnterStepDelayMs * min(index, _rowEnterMaxStaggerIndex),
-        duration: _rowEnterDuration,
-        curve: Curves.easeOutCubic,
-        offset: const Offset(0, 0.08),
-        animate: widget.animate,
         child: _buildModCard(entry: entry, visible: visible, compact: compact),
       ),
     );
 
-    return AppearItem(
+    return StageItem(
       key: ValueKey('mods-list-${widget.enterEpoch}'),
-      slot: 2,
+      slot: 1,
       animate: widget.animate,
       followRouteDirection: true,
       child: stage,

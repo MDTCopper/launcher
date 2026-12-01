@@ -1,4 +1,4 @@
-import 'package:copper_launcher/ui/components/animation/appear_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/loop/drill_loading.dart';
 import 'package:copper_launcher/ui/components/effect/border_progress.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 /// 动效层：**不重复实现**，把项目里已有的动画组件包一层设计层默认值
 ///
-/// - 交错入场 → [AppearItem]（`ui/components/animation/appear_item.dart`）
+/// - 交错入场 → [StageItem]（`ui/components/animation/stage_item.dart`）
 /// - 品牌加载 → [DrillLoading]（铜钻头，`ui/components/animation/loop/drill_loading.dart`）
 /// - 描边进度 → [BorderProgress]（`ui/components/effect/border_progress.dart`）
 /// - 页面转场 → [templatePageRoute]（设计层约定的时长与曲线）
@@ -28,7 +28,7 @@ class TemplateAppear extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppearItem(
+    return StageItem(
       delayMs: (index.clamp(0, 8)) * 40,
       duration: const Duration(milliseconds: 220),
       offset: const Offset(0, 10),

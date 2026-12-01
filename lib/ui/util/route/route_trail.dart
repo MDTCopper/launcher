@@ -1,3 +1,4 @@
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -148,23 +149,24 @@ List<BreadcrumbSegment> buildBreadcrumb(List<RouteTrailEntry> entries) {
 /// 路由转场语义：平级入口切换走纵向轻景深，子页下钻走横向克制视差
 enum CuTransitionKind { rootSwitch, pushDrill }
 
-/// 路由统一入场 / 退场时间轴作用域
+/// 路由统一入场 / 退场时间轴作用域（薄包装 [StageScope.route]）
 ///
-/// 由 [CuPageRoute] 注入页面树；页内元素（如 [AppearItem] / 看板卡 / 启动区）同时绑定
+/// 由 [CuPageRoute] 注入页面树；页内元素（如 [StageItem] / 看板卡 / 启动区）同时绑定
 /// 路由的 [animation]（入场 & 弹出退场）与 [secondaryAnimation]（被覆盖退场 & 返回回露），
 /// 让整页与页内元素共享同一根时钟、绝不脱节也不闪烁
-class PageEntranceScope extends InheritedWidget {
+class PageEntranceScope extends StatelessWidget {
   const PageEntranceScope({
     super.key,
     required this.animation,
     required this.secondaryAnimation,
     required this.transitionKind,
-    required super.child,
+    required this.child,
   });
 
   final Animation<double> animation;
   final Animation<double> secondaryAnimation;
   final CuTransitionKind transitionKind;
+  final Widget child;
 
   /// 页内元素入场的统一参数：与旧页 0.00~0.36 清场、舞台 0.28~0.62 浮现严密接力
   static const double slotStart = 0.32;
@@ -172,53 +174,32 @@ class PageEntranceScope extends InheritedWidget {
   static const double slotSpan = 0.42;
   static const int maxStaggerSlots = 4;
 
-  static PageEntranceScope? maybeOf(BuildContext context) {
-    return context.dependOnInheritedWidgetOfExactType<PageEntranceScope>();
-  }
+  static StageData? maybeOf(BuildContext context) =>
+      StageScope.maybeOf(context);
 
   /// 前进入场（animation: 0 → 1）：第 [slot] 阶在路由时间轴上的区间（最多错开前 5 阶）
   static Interval enterIntervalForSlot(
     int slot, {
     Curve curve = Curves.easeOutCubic,
-  }) {
-    final clamped = slot.clamp(0, maxStaggerSlots);
-    final begin = (slotStart + clamped * slotStep).clamp(0.0, 0.58);
-    final end = (begin + slotSpan).clamp(begin + 0.1, 1.0);
-    return Interval(begin, end, curve: curve);
-  }
+  }) => StageTimeline.route.enter(slot, curve: curve);
 
-  /// 弹出退场（animation: 1 → 0）：前 40% 内按槽位轻阶梯顺滑退清（easeOutCubic 倒放 = 渐加速离场）
+  /// 弹出退场（animation: 1 → 0）：前 40% 内按槽位轻阶梯顺滑退清
   static Interval popExitIntervalForSlot(
     int slot, {
     Curve curve = Curves.easeOutCubic,
-  }) {
-    final clamped = slot.clamp(0, maxStaggerSlots);
-    final end = (1.0 - clamped * 0.03).clamp(0.72, 1.0);
-    final begin = (end - 0.28).clamp(0.56, end - 0.1);
-    return Interval(begin, end, curve: curve);
-  }
+  }) => StageTimeline.route.popExit(slot, curve: curve);
 
-  /// 被新页覆盖退场（secondaryAnimation: 0 → 1）：前 36% 内按槽位退清，给新页让出画布
+  /// 被新页覆盖退场（secondaryAnimation: 0 → 1）：前 36% 内按槽位退清
   static Interval coverExitIntervalForSlot(
     int slot, {
     Curve curve = Curves.easeInCubic,
-  }) {
-    final clamped = slot.clamp(0, maxStaggerSlots);
-    final begin = (clamped * 0.03).clamp(0.0, 0.12);
-    final end = (begin + 0.24).clamp(begin + 0.1, 0.36);
-    return Interval(begin, end, curve: curve);
-  }
+  }) => StageTimeline.route.coverExit(slot, curve: curve);
 
-  /// 下层页返回回露（secondaryAnimation: 1 → 0）：等顶层退清后（0.66 → 0.0）按槽位柔和落回
+  /// 下层页返回回露（secondaryAnimation: 1 → 0）：等顶层退清后按槽位柔和落回
   static Interval revealIntervalForSlot(
     int slot, {
     Curve curve = Curves.easeInCubic,
-  }) {
-    final clamped = slot.clamp(0, maxStaggerSlots);
-    final end = (0.66 - clamped * 0.055).clamp(0.42, 0.66);
-    final begin = (end - 0.42).clamp(0.0, end - 0.1);
-    return Interval(begin, end, curve: curve);
-  }
+  }) => StageTimeline.route.reveal(slot, curve: curve);
 
   /// 按当前转场语义给出页内元素的默认入场位移方向
   Offset defaultSlideOffset({double magnitude = 0.028}) {
@@ -228,7 +209,7 @@ class PageEntranceScope extends InheritedWidget {
     };
   }
 
-  /// 按当前转场语义给出页内元素被覆盖退场时的默认位移方向（与入场方向相反，形成推进感）
+  /// 按当前转场语义给出页内元素被覆盖退场时的默认位移方向
   Offset defaultCoverExitOffset({double magnitude = 0.024}) {
     return switch (transitionKind) {
       CuTransitionKind.rootSwitch => Offset(0, -magnitude),
@@ -237,10 +218,14 @@ class PageEntranceScope extends InheritedWidget {
   }
 
   @override
-  bool updateShouldNotify(covariant PageEntranceScope oldWidget) =>
-      oldWidget.animation != animation ||
-      oldWidget.secondaryAnimation != secondaryAnimation ||
-      oldWidget.transitionKind != transitionKind;
+  Widget build(BuildContext context) {
+    return StageScope.route(
+      animation: animation,
+      secondaryAnimation: secondaryAnimation,
+      transitionKind: transitionKind,
+      child: child,
+    );
+  }
 }
 
 /// 内层导航栈用的页面路由：带一条顶栏回写通道与统一转场时间轴
@@ -254,8 +239,8 @@ class CuPageRoute extends PageRouteBuilder<dynamic> {
     required super.pageBuilder,
     required super.transitionsBuilder,
     this.transitionKind = CuTransitionKind.pushDrill,
-    super.transitionDuration = const Duration(milliseconds: 440),
-    super.reverseTransitionDuration = const Duration(milliseconds: 380),
+    super.transitionDuration = const Duration(milliseconds: 540),
+    super.reverseTransitionDuration = const Duration(milliseconds: 440),
     super.opaque = true,
   });
 
