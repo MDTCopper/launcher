@@ -1069,11 +1069,9 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   }
 
   Color _headBorder(TemplateSkin skin) {
-    final target = expanded
-        ? skin.accent
-        : onHover
-        ? skin.borderStrong
-        : skin.controlBorder;
+    // 与 CuTextField 家族同一状态模型：悬停只叠填充层，描边保持控件常态色；
+    // 只有展开 / 聚焦才换强调色描边（避免同一工具栏里搜索框与下拉框悬停表现分叉）
+    final target = expanded ? skin.accent : skin.controlBorder;
     if (!_headTransition.isAnimating) return target;
     final t = _headTransitionCurve.transform(_headTransition.value);
     return Color.lerp(_fromHeadBorder ?? target, target, t) ?? target;
