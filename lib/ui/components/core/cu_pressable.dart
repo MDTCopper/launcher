@@ -235,65 +235,78 @@ class _AppPressableState extends State<CuPressable>
       );
     }
 
-    // 水波画在底色之上、内容之下：Material 透明，只负责承载 InkWell 的墨层
+    // 选中 / 悬停 / 按下三层的绘制顺序：先画反馈层，再画墨层与内容
+    //
+    // Material 的 splash 画在 InkWell 子内容之前；若反馈层还留在 InkWell.child 里，
+    // 不透明的 raised 悬停色（highBackgroundOnCard α1）会把整个 splash 盖住，
+    // 看起来「波纹没了」。把反馈层移到 Material **之前**作为兄弟层，splash 就在
+    // 叠层之上、内容之下，既保留水波又保持颜色语义不变
+    final feedbackLayers = AnimatedBuilder(
+      animation: Listenable.merge([_hover, _press, _selectedCurve]),
+      builder: (context, child) {
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            // 选中层在最底，悬停 / 按下依次叠加
+            if (enabled)
+              Positioned.fill(
+                child: overlay(selectedFill, _selectedCurve.value),
+              ),
+            if (enabled)
+              Positioned.fill(child: overlay(hoverColor, _hover.value)),
+            if (enabled)
+              Positioned.fill(child: overlay(pressColor, _press.value)),
+          ],
+        );
+      },
+    );
+
+    // 水波画在反馈层之上、内容之下：Material 透明，只负责承载 InkWell 的墨层
+    final inkLayer = Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: active ? widget.onTap : null,
+        onLongPress: active ? widget.onLongTap : null,
+        onSecondaryTap: active ? widget.onSecondaryTap : null,
+        onTapDown: active
+            ? (_) {
+                _setPressed(true);
+                widget.onPressedChanged?.call(true);
+              }
+            : null,
+        onTapUp: active
+            ? (_) {
+                _setPressed(false);
+                widget.onPressedChanged?.call(false);
+              }
+            : null,
+        onTapCancel: active
+            ? () {
+                _setPressed(false);
+                widget.onPressedChanged?.call(false);
+              }
+            : null,
+        borderRadius: widget.borderRadius,
+        hoverColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        focusColor: Colors.transparent,
+        splashFactory: widget.splashFactory,
+        splashColor: widget.ripple
+            ? (widget.rippleColor ?? colors.splash)
+            : Colors.transparent,
+        child: Padding(
+          padding: widget.padding ?? EdgeInsets.zero,
+          child: widget.child,
+        ),
+      ),
+    );
+
+    // 最外层仍用 ClipRRect 兜住圆角：墨层与反馈层都会被圆角裁切
     final content = ClipRRect(
       borderRadius: widget.borderRadius ?? BorderRadius.zero,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: active ? widget.onTap : null,
-          onLongPress: active ? widget.onLongTap : null,
-          onSecondaryTap: active ? widget.onSecondaryTap : null,
-          onTapDown: active
-              ? (_) {
-                  _setPressed(true);
-                  widget.onPressedChanged?.call(true);
-                }
-              : null,
-          onTapUp: active
-              ? (_) {
-                  _setPressed(false);
-                  widget.onPressedChanged?.call(false);
-                }
-              : null,
-          onTapCancel: active
-              ? () {
-                  _setPressed(false);
-                  widget.onPressedChanged?.call(false);
-                }
-              : null,
-          borderRadius: widget.borderRadius,
-          hoverColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          focusColor: Colors.transparent,
-          splashFactory: widget.splashFactory,
-          splashColor: widget.ripple
-              ? (widget.rippleColor ?? colors.splash)
-              : Colors.transparent,
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_hover, _press, _selectedCurve]),
-            builder: (context, child) {
-              return Stack(
-                fit: StackFit.passthrough,
-                children: [
-                  // 反馈层必须画在内容**下面**：选中层在最底，悬停 / 按下依次叠加
-                  if (enabled)
-                    Positioned.fill(
-                      child: overlay(selectedFill, _selectedCurve.value),
-                    ),
-                  if (enabled)
-                    Positioned.fill(child: overlay(hoverColor, _hover.value)),
-                  if (enabled)
-                    Positioned.fill(child: overlay(pressColor, _press.value)),
-                  Padding(
-                    padding: widget.padding ?? EdgeInsets.zero,
-                    child: widget.child,
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [Positioned.fill(child: feedbackLayers), inkLayer],
       ),
     );
 
