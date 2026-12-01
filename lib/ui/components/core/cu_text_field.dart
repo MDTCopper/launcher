@@ -129,6 +129,9 @@ class _CuTextFieldState extends State<CuTextField>
   bool _ownsController = false;
   bool _ownsFocusNode = false;
 
+  /// 整框（输入区 + 前后缀内衬）的外层 RenderBox：用于区分「点框内空白/图标」和「点框外」
+  final GlobalKey _boxKey = GlobalKey();
+
   late final AnimationController _hover = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 120),
@@ -368,6 +371,7 @@ class _CuTextFieldState extends State<CuTextField>
     final radius = BorderRadius.circular(TemplateRadius.controlOuter);
 
     return Stack(
+      key: _boxKey,
       fit: StackFit.passthrough,
       children: [
         Positioned.fill(
@@ -435,10 +439,13 @@ class _CuTextFieldState extends State<CuTextField>
           : CrossAxisAlignment.stretch,
       children: [
         if (prefix != null)
-          _buildAffixSlot(
-            prefix,
-            onTap: widget.onPrefixTap,
-            alignTop: fieldHeight == null,
+          Padding(
+            padding: const EdgeInsets.only(left: TemplateSpace.sm),
+            child: _buildAffixSlot(
+              prefix,
+              onTap: widget.onPrefixTap,
+              alignTop: fieldHeight == null,
+            ),
           ),
         Expanded(
           child: _buildTextField(
@@ -449,30 +456,44 @@ class _CuTextFieldState extends State<CuTextField>
           ),
         ),
         if (suffix != null)
-          _buildAffixSlot(
-            suffix,
-            onTap: widget.onSuffixTap,
-            alignTop: fieldHeight == null,
+          Padding(
+            padding: const EdgeInsets.only(right: TemplateSpace.sm),
+            child: _buildAffixSlot(
+              suffix,
+              onTap: widget.onSuffixTap,
+              alignTop: fieldHeight == null,
+            ),
           ),
       ],
     );
   }
 
-  /// 前后缀槽：放在 TextField 外面，点击不经过输入框的手势，不会抢焦点
+  /// 前后缀槽：放在 TextField 外面，但不抢输入框焦点
+  ///
+  /// - 槽位本身始终是点击面：没有显式动作时，点击回退为「让输入框获得焦点」，
+  ///   避免点放大镜 / 图标区没反应、无光标（仅可编辑且非只读时）
+  /// - 已经自带点击面的子级（如口令显隐按钮）不再套一层，避免内衬翻倍
   Widget _buildAffixSlot(
     Widget child, {
     required VoidCallback? onTap,
     required bool alignTop,
   }) {
-    final decorated = onTap == null
-        ? child
-        : CuPressable(
-            onTap: widget.enabled ? onTap : null,
-            enabled: widget.enabled,
-            borderRadius: BorderRadius.circular(TemplateRadius.control),
-            padding: const EdgeInsets.all(TemplateSpace.xs),
-            child: child,
-          );
+    final canFocus = widget.enabled && !widget.readOnly;
+    final action = widget.enabled
+        ? onTap ?? (canFocus ? () => _focusNode.requestFocus() : null)
+        : null;
+    final Widget decorated;
+    if (child is CuPressable) {
+      decorated = child;
+    } else {
+      decorated = CuPressable(
+        onTap: action,
+        enabled: widget.enabled,
+        borderRadius: BorderRadius.circular(TemplateRadius.control),
+        padding: const EdgeInsets.all(TemplateSpace.xs),
+        child: child,
+      );
+    }
     return alignTop
         ? Padding(
             padding: const EdgeInsets.only(top: TemplateSpace.sm),
@@ -511,6 +532,21 @@ class _CuTextFieldState extends State<CuTextField>
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
       onTap: widget.onTap,
+      // 点在自身框内（前后缀内衬 / 边框空白）不算框外：不丢焦点；框外仍按桌面习惯失焦
+      onTapOutside: (event) {
+        final box = _boxKey.currentContext?.findRenderObject();
+        if (box is RenderBox && box.attached && box.hasSize) {
+          final local = box.globalToLocal(event.position);
+          if ((Offset.zero & box.size).contains(local)) return;
+        }
+        // 框外：与桌面原生 TextField 默认口径一致，只有桌面平台失焦；
+        // 移动端不处理，避免把「点下拉菜单条目」也当成失焦（会触发重开）
+        final desktop =
+            defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.macOS;
+        if (desktop) _focusNode.unfocus();
+      },
       // 单行时内容在框里垂直居中：不依赖 InputDecorator 的默认对齐
       textAlignVertical: TextAlignVertical.center,
       cursorColor: skin.accent,
