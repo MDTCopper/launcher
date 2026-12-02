@@ -227,12 +227,14 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   int _readGeneration = 0;
   Timer? _readTimer;
 
-  /// 数据域切换代号（目录 / 分类 / 收藏 / 排序 / 读取完成时自增）；切视图或换窗口布局不变
+  /// 页面级目录舞台的空间大方向指挥：切目录随侧栏 / 菜单上下顺序推进
+  StageDirection _foldDirection = StageDirection.vertical;
+
+  /// 数据域切换代号（分类 / 收藏 / 排序 / 刷新 / 读取完成时自增）；切视图或换窗口布局不变
   int _dataEpoch = 0;
 
-  /// 中层数据分项舞台的入场 / 退场方向：切分类按页签左右方向滑，其余走纵向轻浮
-  Offset _dataSlidePixels = const Offset(0, 26);
-  Offset _dataExitPixels = const Offset(0, -16);
+  /// 中层数据分项舞台的空间大方向指挥：切分类按页签左右推进，其余走纵向轻浮
+  StageDirection _dataDirection = StageDirection.vertical;
 
   /// 进入空态的代数：只在「非空 → 空」那一刻自增。
   /// 输入过滤连续为空时不自增，空态入场不会逐字符重播
@@ -427,6 +429,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     _readTimer?.cancel();
     _readTimer = null;
 
+    final sameFold = safeIndex == _index;
+
     if (cacheValid) {
       if (initial) {
         _index = safeIndex;
@@ -436,9 +440,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       setState(() {
         _index = safeIndex;
         _read = cached.entries;
-        _dataSlidePixels = const Offset(0, 26);
-        _dataExitPixels = const Offset(0, -16);
-        _dataEpoch++;
+        if (sameFold) {
+          _dataDirection = StageDirection.vertical;
+          _dataEpoch++;
+        }
       });
       _reportFold();
       return;
@@ -451,9 +456,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       setState(() {
         _index = safeIndex;
         _read = null;
-        _dataSlidePixels = const Offset(0, 26);
-        _dataExitPixels = const Offset(0, -16);
-        _dataEpoch++;
+        if (sameFold) {
+          _dataDirection = StageDirection.vertical;
+          _dataEpoch++;
+        }
       });
       _reportFold();
     }
@@ -472,8 +478,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       );
       setState(() {
         _read = entries;
-        _dataSlidePixels = const Offset(0, 26);
-        _dataExitPixels = const Offset(0, -16);
+        _dataDirection = StageDirection.vertical;
         _dataEpoch++;
       });
     }
@@ -506,7 +511,15 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
   void _switchFold(int index) {
     if (index < 0 || index >= _versionFolds.length || index == _index) return;
+    _foldDirection = index > _index
+        ? StageDirection.vertical
+        : StageDirection.fromTop;
     _loadFold(index);
+    // 切换目录属于页面级切换，回到新目录顶部
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (_scrollController.offset > 0) _scrollController.jumpTo(0);
+    });
   }
 
   void _delete(Mindustry version) {
@@ -960,11 +973,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
   void _setCategory(int category) {
     if (category == _category) return;
-    final direction = category > _category ? 1.0 : -1.0;
+    final forward = category > _category;
     setState(() {
       _category = category;
-      _dataSlidePixels = Offset(44 * direction, 0);
-      _dataExitPixels = Offset(-28 * direction, 0);
+      _dataDirection = StageDirection.horizontal(forward: forward);
       _dataEpoch++;
     });
   }
@@ -972,8 +984,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   void _toggleLikeOnly() {
     setState(() {
       _likeOnly = !_likeOnly;
-      _dataSlidePixels = const Offset(0, 26);
-      _dataExitPixels = const Offset(0, -16);
+      _dataDirection = StageDirection.vertical;
       _dataEpoch++;
     });
   }
@@ -986,8 +997,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       final orderAfter = [for (final pair in _visibleEntries()) pair.$1.id];
       // 只有排序结果真的发生变化时才触发舞台重排动画，避免顺序未变却原地重播入场
       if (!listEquals(orderBefore, orderAfter)) {
-        _dataSlidePixels = const Offset(0, 26);
-        _dataExitPixels = const Offset(0, -16);
+        _dataDirection = StageDirection.vertical;
         _dataEpoch++;
       }
     });
@@ -1007,8 +1017,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       _category = 0;
       _likeOnly = false;
       _searchQuery = '';
-      _dataSlidePixels = const Offset(0, 26);
-      _dataExitPixels = const Offset(0, -16);
+      _dataDirection = StageDirection.vertical;
       _dataEpoch++;
     });
   }
@@ -1122,7 +1131,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }) {
     return StageItem(
       slot: order,
-      followRouteDirection: true,
       transitionBuilder: transitionBuilder ?? StageTransitions.fadeSlide(),
       child: child,
     );
@@ -1305,6 +1313,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           viewportHeight: constraints.maxHeight,
         );
 
+        final activeFold = _versionFolds[_index];
         return CuListView(
           // 档位切换会重建 / 重挂滚动区，用 PageStorage 找回原滚动位置
           key: const PageStorageKey<String>('version-select-main-scroll'),
@@ -1318,11 +1327,26 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
             AppSpacing.section,
           ),
           children: [
-            _buildDirectoryCard(tier),
-            const SizedBox(height: AppSpacing.group),
-            _buildFilterToolbar(tier, availableWidth: contentWidth),
-            const SizedBox(height: AppSpacing.group),
-            _buildVersionStage(tier: tier, availableWidth: contentWidth),
+            // 文件夹切换为页面级舞台：整块目录身份卡 + 筛选工具栏 + 版本集合统一进退场
+            SectionStage(
+              duration: const Duration(milliseconds: 500),
+              exitDuration: const Duration(milliseconds: 280),
+              intervals: StageTimeline.section,
+              direction: _foldDirection,
+              parentSlotOffset: 1,
+              animateHeight: false,
+              child: Column(
+                key: ValueKey('version-fold-$_index-${activeFold.path}'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildDirectoryCard(tier),
+                  const SizedBox(height: AppSpacing.group),
+                  _buildFilterToolbar(tier, availableWidth: contentWidth),
+                  const SizedBox(height: AppSpacing.group),
+                  _buildVersionStage(tier: tier, availableWidth: contentWidth),
+                ],
+              ),
+            ),
             const ShellBottomNavSpacer(),
           ],
         );
@@ -1466,54 +1490,30 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       },
     );
 
-    final content = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
-      reverseDuration: const Duration(milliseconds: 160),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, animation) {
-        // 目录切换：新卡内容轻微上移淡入，旧内容反向淡出，不做整卡重播
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.06),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        // 底部行：计数 + 刷新 / 更多；**不属于**上部切换热区
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.group,
+            AppSpacing.related,
+            AppSpacing.group,
+            AppSpacing.group,
           ),
-        );
-      },
-      layoutBuilder: (currentChild, previousChildren) => Stack(
-        alignment: Alignment.centerLeft,
-        children: [...previousChildren, ?currentChild],
-      ),
-      child: Column(
-        key: ValueKey('fold-card-$_index-${fold.tag}'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          // 底部行：计数 + 刷新 / 更多；**不属于**上部切换热区
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.group,
-              AppSpacing.related,
-              AppSpacing.group,
-              AppSpacing.group,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: !isPortrait
-                      ? _buildFoldCounts(fold, liked)
-                      : SizedBox.shrink(),
-                ),
-                _buildCardActions(),
-              ],
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: !isPortrait
+                    ? _buildFoldCounts(fold, liked)
+                    : SizedBox.shrink(),
+              ),
+              _buildCardActions(),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
 
     final card = CuFrostedPanel(
@@ -1524,7 +1524,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       child: content,
     );
     return _sectionEnter(
-      1,
+      0,
       card,
       transitionBuilder: StageTransitions.depthSlide(
         enterBegin: 0.98,
@@ -1810,16 +1810,16 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     final stackControls = isPortrait || availableWidth < 460;
     final names = const ['全部', '原版', 'Copper', '测试'];
 
-    final search = _sectionEnter(3, _buildSearchField());
-    final sort = _sectionEnter(3, _buildSortSelector(expanded: stackControls));
-    final view = _sectionEnter(4, _buildViewSwitch());
+    final search = _sectionEnter(2, _buildSearchField());
+    final sort = _sectionEnter(2, _buildSortSelector(expanded: stackControls));
+    final view = _sectionEnter(3, _buildViewSwitch());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.related,
       children: [
         _sectionEnter(
-          2,
+          1,
           CuTabBar(
             tabs: [
               for (var i = 0; i < names.length; i++)
@@ -1971,23 +1971,21 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
 
     return SectionStage(
-      duration: const Duration(milliseconds: 400),
-      exitDuration: const Duration(milliseconds: 140),
+      duration: const Duration(milliseconds: 500),
+      exitDuration: const Duration(milliseconds: 280),
       intervals: StageTimeline.section,
-      slidePixels: _dataSlidePixels,
-      exitPixels: _dataExitPixels,
-      parentSlotOffset: 3,
+      direction: _dataDirection,
+      parentSlotOffset: 2,
       animateHeight: false,
       child: KeyedSubtree(
         key: dataStageKey,
         child: isEmpty
             ? _buildEmptyState(tier == MainLayoutTier.narrow)
             : SectionStage(
-                duration: const Duration(milliseconds: 360),
-                exitDuration: const Duration(milliseconds: 130),
+                duration: const Duration(milliseconds: 460),
+                exitDuration: const Duration(milliseconds: 260),
                 intervals: StageTimeline.section,
-                slidePixels: const Offset(0, 26),
-                exitPixels: const Offset(0, -14),
+                direction: StageDirection.vertical,
                 animateHeight: false,
                 child: KeyedSubtree(
                   key: ValueKey('version-view-${_viewMode.name}'),

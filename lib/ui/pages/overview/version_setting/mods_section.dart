@@ -235,6 +235,12 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   /// 只看异常（版本不兼容或存在冲突）
   bool _issueOnly = false;
 
+  /// 筛选数据舞台代号（分类页签 / Copper / 只看异常 / 重置筛选时自增，搜索打字与启停开关不重播）
+  int _dataEpoch = 0;
+
+  /// 模组数据分项舞台的空间大方向指挥：切分类页签左右滑动，其余筛选走纵向轻浮
+  StageDirection _dataDirection = StageDirection.vertical;
+
   /// 多选态开关：单击条目、点图标、点工具栏「多选」、Ctrl/Shift+点击均会进入
   bool _selectionMode = false;
 
@@ -888,6 +894,32 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     setState(() => _searchText = '');
   }
 
+  void _setCategory(_ModCategory next) {
+    if (next == _category) return;
+    final forward = next.index > _category.index;
+    setState(() {
+      _category = next;
+      _dataDirection = StageDirection.horizontal(forward: forward);
+      _dataEpoch++;
+    });
+  }
+
+  void _toggleCopperOnly() {
+    setState(() {
+      _copperOnly = !_copperOnly;
+      _dataDirection = StageDirection.vertical;
+      _dataEpoch++;
+    });
+  }
+
+  void _toggleIssueOnly() {
+    setState(() {
+      _issueOnly = !_issueOnly;
+      _dataDirection = StageDirection.vertical;
+      _dataEpoch++;
+    });
+  }
+
   /// 清除全部筛选条件
   void _resetFilters() {
     _searchController.clear();
@@ -896,6 +928,8 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       _category = _ModCategory.all;
       _copperOnly = false;
       _issueOnly = false;
+      _dataDirection = StageDirection.vertical;
+      _dataEpoch++;
     });
   }
 
@@ -1007,6 +1041,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
               compact: compact,
               visible: visible,
               enabledCount: enabledCount,
+              hasIssueStrip: !_loading && issueCount > 0,
             ),
           ],
         );
@@ -1033,7 +1068,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
           label: 'Copper',
           icon: Icons.bolt_rounded,
           selected: _copperOnly,
-          onTap: () => setState(() => _copperOnly = !_copperOnly),
+          onTap: _toggleCopperOnly,
         ),
         if (!compact)
           HintLayer(
@@ -1149,9 +1184,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         CuTabBar(
           tabs: tabs,
           value: _category.index,
-          onTap: (index) => setState(() {
-            _category = _ModCategory.values[index];
-          }),
+          onTap: (index) => _setCategory(_ModCategory.values[index]),
           trailing: trailingControls,
         ),
         if (stackSearchRow)
@@ -1182,7 +1215,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       key: ValueKey('mods-toolbar-${widget.enterEpoch}'),
       slot: 0,
       animate: widget.animate,
-      followRouteDirection: true,
+      transitionBuilder: StageTransitions.fadeSlide(),
       child: toolbar,
     );
   }
@@ -1195,7 +1228,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     return StageItem(
       slot: 1,
       animate: widget.animate,
-      followRouteDirection: true,
+      transitionBuilder: StageTransitions.fadeSlide(),
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.group,
@@ -1225,7 +1258,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             CuChip(
               label: '只看异常',
               selected: _issueOnly,
-              onTap: () => setState(() => _issueOnly = !_issueOnly),
+              onTap: _toggleIssueOnly,
             ),
           ],
         ),
@@ -1233,11 +1266,12 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     );
   }
 
-  /// 多视图集合展示区：复用 [CuCollectionView] 在卡片网格与单卡列表间平滑切换
+  /// 多视图集合展示区：外层数据舞台响应分类 / Copper / 异常筛选，内层 [CuCollectionView] 舞台独立响应卡片 / 列表视图切换
   Widget _buildCollectionStage({
     required bool compact,
     required List<_ModEntry> visible,
     required int enabledCount,
+    required bool hasIssueStrip,
   }) {
     final stage = CuCollectionView<_ModEntry>(
       items: visible,
@@ -1245,6 +1279,8 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       loading: _loading,
       cardMinWidth: 300,
       maxColumns: 3,
+      stageKey: ValueKey('mods-view-${_viewMode.name}'),
+      stageDirection: StageDirection.vertical,
       header: _buildCollectionHeader(
         compact: compact,
         enabledCount: enabledCount,
@@ -1264,12 +1300,17 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       ),
     );
 
-    return StageItem(
-      key: ValueKey('mods-list-${widget.enterEpoch}'),
-      slot: 1,
-      animate: widget.animate,
-      followRouteDirection: true,
-      child: stage,
+    return SectionStage(
+      duration: const Duration(milliseconds: 500),
+      exitDuration: const Duration(milliseconds: 280),
+      intervals: StageTimeline.section,
+      direction: _dataDirection,
+      parentSlotOffset: hasIssueStrip ? 2 : 1,
+      animateHeight: false,
+      child: KeyedSubtree(
+        key: ValueKey('mods-data-$_dataEpoch-$_loading-${visible.isEmpty}'),
+        child: stage,
+      ),
     );
   }
 

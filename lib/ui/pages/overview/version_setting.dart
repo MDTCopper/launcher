@@ -23,6 +23,7 @@ import 'package:copper_launcher/domain/version_icon.dart';
 import 'package:copper_launcher/domain/version_variant.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
@@ -221,6 +222,9 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 段内容代号：换段时自增
   int _sectionEpoch = 0;
 
+  /// 页内分项舞台的空间大方向指挥：宽屏随竖排侧栏上下推进，标准 / 窄屏随顶部分段左右滑动
+  StageDirection _sectionDirection = StageDirection.vertical;
+
   /// 本页路由动画：监听它把「首轮入场走完」的测试钩子置位
   Animation<double>? _routeAnimation;
 
@@ -310,12 +314,16 @@ class _VersionSettingState extends State<VersionSettingPage>
     PageTopBar.of(context).setSections([_sectionLabels[_section]]);
   }
 
-  void _selectSection(int index) {
+  void _selectSection(int index, {bool horizontal = false}) {
     if (index < 0 || index >= _sectionLabels.length || index == _section) {
       return;
     }
     VersionSettingPage.sectionSwitches++;
+    final forward = index > _section;
     setState(() {
+      _sectionDirection = horizontal
+          ? StageDirection.horizontal(forward: forward)
+          : (forward ? StageDirection.vertical : StageDirection.fromTop);
       _section = index;
       _sectionEpoch++;
       _syncModBatchDock();
@@ -324,7 +332,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     // 换段后回到新段顶部：两段内容结构不同，沿用旧滚动位置会停在半截
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
-      _scrollController.jumpTo(0);
+      if (_scrollController.offset > 0) _scrollController.jumpTo(0);
     });
   }
 
@@ -673,13 +681,18 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 页内整块组件的入场：直接挂路由舞台时间轴（slot 0~4），与整页转场共享同一根时钟；
+  /// 页内整块组件的入场：直接挂路由舞台时间轴（slot 0~2），与整页转场共享同一根时钟；
   /// 不再自持 Timer / PageStorage 去重：切档重建时路由动画已完成，元素天然 op = 1
-  Widget _sectionEnter(String id, int order, Widget child) {
+  Widget _sectionEnter(
+    String id,
+    int order,
+    Widget child, {
+    StageTransitionBuilder? transitionBuilder,
+  }) {
     return StageItem(
       key: ValueKey('version-setting-enter-$id'),
       slot: order,
-      followRouteDirection: true,
+      transitionBuilder: transitionBuilder ?? StageTransitions.fadeSlide(),
       child: child,
     );
   }
@@ -756,7 +769,15 @@ class _VersionSettingState extends State<VersionSettingPage>
         ),
       ),
     );
-    return _sectionEnter('rail', 0, rail);
+    return _sectionEnter(
+      'rail',
+      0,
+      rail,
+      transitionBuilder: StageTransitions.depthSlide(
+        enterBegin: 0.985,
+        exitEnd: 0.985,
+      ),
+    );
   }
 
   /// 侧栏竖排条目：图标 + 分项名；模组分项在右侧补条数提示
@@ -776,7 +797,7 @@ class _VersionSettingState extends State<VersionSettingPage>
           content: _sectionLabels[i],
           lable: i == 1 && modCount != null ? '$modCount 个模组' : null,
           selected: i == _section,
-          onTap: () => _selectSection(i),
+          onTap: () => _selectSection(i, horizontal: false),
         ),
     ];
   }
@@ -808,7 +829,15 @@ class _VersionSettingState extends State<VersionSettingPage>
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _sectionEnter('identity', 0, _buildIdentityCard(isPortrait)),
+            _sectionEnter(
+              'identity',
+              1,
+              _buildIdentityCard(isPortrait),
+              transitionBuilder: StageTransitions.depthSlide(
+                enterBegin: 0.985,
+                exitEnd: 0.985,
+              ),
+            ),
             // 分项切换的槽位三档固定：宽屏由页内侧栏承载，正文里只留 24 间距；
             // 标准 / 窄屏在身份卡下方用内容区内嵌 CuSegment（不拉顶栏条）。
             // 槽位数量不变，切档重建时已完成的路由动画让 AppearItem 天然 op = 1、不重播
@@ -850,10 +879,10 @@ class _VersionSettingState extends State<VersionSettingPage>
       child: CuSegment(
         options: _sectionTabLabels(compact: compact),
         value: _section,
-        onChanged: _selectSection,
+        onChanged: (index) => _selectSection(index, horizontal: true),
       ),
     );
-    return _sectionEnter('switch', 1, switcher);
+    return _sectionEnter('switch', 2, switcher);
   }
 
   /// 分项标签：窄屏 / 侧栏用短名字；模组分项读到条数后在标签上补计数
@@ -1067,9 +1096,18 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   // ── 段内容与换段舞台 ──
 
-  /// 段内容外壳：交给 [SectionStage] 统一驱动页内分项进出、槽位错峰与快切退场队列
+  /// 段内容外壳：交给 [SectionStage] 统一驱动页内分项进出、槽位错峰与快切退场队列；
+  /// 宽屏随侧栏上下方向推进，标准 / 窄屏随顶部分段左右推进，外层路由顺延排在身份卡与分段条之后
   Widget _buildSectionArea() {
-    return SectionStage(child: _buildSection());
+    return SectionStage(
+      duration: const Duration(milliseconds: 500),
+      exitDuration: const Duration(milliseconds: 280),
+      intervals: StageTimeline.section,
+      direction: _sectionDirection,
+      parentSlotOffset: 3,
+      animateHeight: false,
+      child: _buildSection(),
+    );
   }
 
   /// 当前分项内容：所有卡片统一走 [StageItem]，由外层路由舞台与 [SectionStage] 自动接管

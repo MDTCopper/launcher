@@ -1,3 +1,6 @@
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -105,9 +108,11 @@ class CuViewModeSwitch extends StatelessWidget {
 /// 通用多视图集合容器：在「响应式卡片网格」与「单卡细分隔列表」之间切换
 ///
 /// 适用场景：已安装模组、版本列表、模组浏览器等；
-/// - 卡片模式按可用宽度与 [cardMinWidth] 自动分列，末行补齐占位，保持等宽网格
-/// - 列表模式默认用单张圆角卡片承托整列，行间绘制 1px 细分隔线
-/// - 切换视图（或 [stageKey] 变化）时走轻量淡入淡出，避免硬切闪烁
+/// - 卡片模式按可用宽度与 [cardMinWidth] 自动分列，末行补齐占位，保持等宽网格，
+///   按对角波（row + col）通过 [StageItem] 景深浮现与对称退场
+/// - 列表模式默认用独立背景卡片层 + 圆角裁剪承托整列，行间绘制 1px 细分隔线，
+///   背景卡与各行通过 [StageItem] 逐槽浮现
+/// - 切换视图（或 [stageKey] 变化）由 [SectionStage] 驱动，自动继承上层路由与分项舞台
 class CuCollectionView<T> extends StatelessWidget {
   const CuCollectionView({
     super.key,
@@ -125,6 +130,10 @@ class CuCollectionView<T> extends StatelessWidget {
     this.listWrappedInCard = true,
     this.showListDividers = true,
     this.stageKey,
+    this.stageDirection = StageDirection.vertical,
+    this.stageDuration = const Duration(milliseconds: 460),
+    this.stageExitDuration = const Duration(milliseconds: 260),
+    this.parentSlotOffset = 0,
   });
 
   final List<T> items;
@@ -167,6 +176,18 @@ class CuCollectionView<T> extends StatelessWidget {
   /// 视图切换动画 Key；不传时默认按 [mode] + 加载/空态生成
   final Key? stageKey;
 
+  /// 内层视图舞台的空间方向指挥
+  final StageDirection stageDirection;
+
+  /// 视图切换入场总时长
+  final Duration stageDuration;
+
+  /// 视图切换退场总时长
+  final Duration stageExitDuration;
+
+  /// 向上传递到父舞台的槽位偏移
+  final int parentSlotOffset;
+
   /// 按可用宽度计算卡片列数（供外部骨架或估算逻辑复用同一套断点）
   static int gridColumns(
     double availableWidth, {
@@ -201,26 +222,13 @@ class CuCollectionView<T> extends StatelessWidget {
             stageKey ??
             ValueKey('cu-collection-${mode.name}-$loading-${items.isEmpty}');
 
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          reverseDuration: const Duration(milliseconds: 120),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeOutCubic,
-          transitionBuilder: (child, animation) =>
-              FadeTransition(opacity: animation, child: child),
-          layoutBuilder: (currentChild, previousChildren) => Stack(
-            alignment: Alignment.topCenter,
-            children: [
-              for (final previous in previousChildren)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(child: previous),
-                ),
-              ?currentChild,
-            ],
-          ),
+        return SectionStage(
+          duration: stageDuration,
+          exitDuration: stageExitDuration,
+          intervals: StageTimeline.section,
+          direction: stageDirection,
+          parentSlotOffset: parentSlotOffset,
+          animateHeight: false,
           child: KeyedSubtree(
             key: effectiveKey,
             child: _buildStage(context, columns: columns),
@@ -233,22 +241,32 @@ class CuCollectionView<T> extends StatelessWidget {
   Widget _buildStage(BuildContext context, {required int columns}) {
     if (loading && skeletonBuilder != null) {
       final skeleton = skeletonBuilder!(context, mode, columns);
-      if (mode == CuCollectionViewMode.list && listWrappedInCard) {
-        return _buildListCardShell(context, body: skeleton);
-      }
-      if (header != null) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.related,
-          children: [header!, skeleton],
-        );
-      }
-      return skeleton;
+      final body = mode == CuCollectionViewMode.list && listWrappedInCard
+          ? _buildStaticListCardShell(context, body: skeleton)
+          : (header != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.related,
+                    children: [header!, skeleton],
+                  )
+                : skeleton);
+      return StageItem(
+        slot: 0,
+        transitionBuilder: StageTransitions.fade(),
+        child: body,
+      );
     }
 
     if (items.isEmpty) {
       final emptyWidget = empty ?? const SizedBox.shrink();
-      return _buildListCardShell(context, body: emptyWidget);
+      return StageItem(
+        slot: 0,
+        transitionBuilder: StageTransitions.depthSlide(
+          enterBegin: 0.98,
+          exitEnd: 0.985,
+        ),
+        child: _buildStaticListCardShell(context, body: emptyWidget),
+      );
     }
 
     if (mode == CuCollectionViewMode.cards) {
@@ -266,6 +284,7 @@ class CuCollectionView<T> extends StatelessWidget {
       ]);
     }
 
+    final baseSlot = header != null ? 1 : 0;
     final grid = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: cardSpacing,
@@ -278,7 +297,15 @@ class CuCollectionView<T> extends StatelessWidget {
               children: [
                 for (final itemIndex in rowIndices)
                   Expanded(
-                    child: cardBuilder(context, items[itemIndex], itemIndex),
+                    child: StageItem(
+                      slot: waveSlot(
+                        itemIndex,
+                        columns: columns,
+                        baseSlot: baseSlot,
+                      ),
+                      transitionBuilder: StageTransitions.depthSlide(),
+                      child: cardBuilder(context, items[itemIndex], itemIndex),
+                    ),
                   ),
                 for (var pad = rowIndices.length; pad < columns; pad++)
                   const Expanded(child: SizedBox.shrink()),
@@ -292,24 +319,40 @@ class CuCollectionView<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.related,
-      children: [header!, grid],
+      children: [
+        StageItem(
+          slot: 0,
+          transitionBuilder: StageTransitions.fadeSlide(),
+          child: header!,
+        ),
+        grid,
+      ],
     );
   }
 
   Widget _buildListView(BuildContext context) {
     final colors = AppColors.of(context);
+    final baseSlot = (listWrappedInCard || header != null) ? 1 : 0;
     final rows = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var index = 0; index < items.length; index++) ...[
-          rowBuilder(context, items[index], index),
-          if (showListDividers && index < items.length - 1)
-            Divider(
-              height: AppBorderWidth.hairline,
-              thickness: AppBorderWidth.hairline,
-              color: colors.border,
+        for (var index = 0; index < items.length; index++)
+          StageItem(
+            slot: waveSlot(index, columns: 1, baseSlot: baseSlot),
+            transitionBuilder: StageTransitions.fadeSlide(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                rowBuilder(context, items[index], index),
+                if (showListDividers && index < items.length - 1)
+                  Divider(
+                    height: AppBorderWidth.hairline,
+                    thickness: AppBorderWidth.hairline,
+                    color: colors.border,
+                  ),
+              ],
             ),
-        ],
+          ),
       ],
     );
 
@@ -317,31 +360,86 @@ class CuCollectionView<T> extends StatelessWidget {
       if (header == null) return rows;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [header!, rows],
+        children: [
+          StageItem(
+            slot: 0,
+            transitionBuilder: StageTransitions.fadeSlide(),
+            child: header!,
+          ),
+          rows,
+        ],
       );
     }
 
-    return _buildListCardShell(context, body: rows);
+    // 列表背景卡面与内部行分离铺在 Stack 中：卡面挂 slot 0 独立景深浮现，
+    // 顶栏与各行顺延错峰，不产生嵌套双倍压暗或双倍位移
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: StageItem(
+            slot: 0,
+            transitionBuilder: StageTransitions.depthSlide(
+              enterBegin: 0.98,
+              exitEnd: 0.985,
+            ),
+            child: DecoratedBox(decoration: _cardShellDecoration(colors)),
+          ),
+        ),
+        ClipRRect(
+          borderRadius: AppRadius.panelShape,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (header != null)
+                StageItem(
+                  slot: 0,
+                  transitionBuilder: StageTransitions.fadeSlide(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      header!,
+                      Divider(
+                        height: AppBorderWidth.hairline,
+                        thickness: AppBorderWidth.hairline,
+                        color: colors.border,
+                      ),
+                    ],
+                  ),
+                ),
+              rows,
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
-  Widget _buildListCardShell(BuildContext context, {required Widget body}) {
+  BoxDecoration _cardShellDecoration(AppColors colors) {
+    return BoxDecoration(
+      color: colors.cardBackground,
+      borderRadius: AppRadius.panelShape,
+      border: Border.all(
+        color: colors.border,
+        width: AppBorderWidth.hairline,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: colors.shadow,
+          blurRadius: 12,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    );
+  }
+
+  /// 静态单卡外壳（骨架态 / 空态由外层单个 [StageItem] 整体驱动，避免内外嵌套）
+  Widget _buildStaticListCardShell(
+    BuildContext context, {
+    required Widget body,
+  }) {
     final colors = AppColors.of(context);
     return Container(
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: AppRadius.panelShape,
-        border: Border.all(
-          color: colors.border,
-          width: AppBorderWidth.hairline,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow,
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: _cardShellDecoration(colors),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

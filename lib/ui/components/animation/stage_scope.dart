@@ -2,6 +2,75 @@ import 'package:copper_launcher/ui/util/route/route_trail.dart'
     show CuTransitionKind;
 import 'package:flutter/material.dart';
 
+/// 舞台空间大方向指挥（与 [StageTimeline] 对偶的纯值对象，不含控制器也不绘制动画）
+///
+/// 舞台只通过它向子级下达「入场从哪边来 / 退场往哪边去」的方向指令；
+/// 具体走多少像素、配什么曲线、是否叠缩放或忽略方向，全部由各 [StageItem] 预设自行解读
+@immutable
+class StageDirection {
+  const StageDirection({
+    this.enter = Offset.zero,
+    this.exit = Offset.zero,
+  });
+
+  /// 无位移指令（纯原地淡入 / 缩放）
+  static const StageDirection none = StageDirection();
+
+  /// 路由下钻：右侧压入、向左退让；弹出逆向向右退清、返回从左侧回露
+  static const StageDirection drill = StageDirection(
+    enter: Offset(1.25, 0),
+    exit: Offset(-0.90, 0),
+  );
+
+  /// 根路由切换 / 纵向轻浮：下方浮入、向上退让（排序 / 视图 / 目录 / 平级切换）
+  static const StageDirection vertical = StageDirection(
+    enter: Offset(0, 0.95),
+    exit: Offset(0, -0.80),
+  );
+
+  /// 从上方落入、向下退去
+  static const StageDirection fromTop = StageDirection(
+    enter: Offset(0, -0.95),
+    exit: Offset(0, 0.80),
+  );
+
+  /// 向右推进（如切到右侧分类页签）：新段从右滑入、旧段向左滑出
+  static const StageDirection fromRight = StageDirection(
+    enter: Offset(1.35, 0),
+    exit: Offset(-1.10, 0),
+  );
+
+  /// 向左回退（如切到左侧分类页签）：新段从左滑入、旧段向右滑出
+  static const StageDirection fromLeft = StageDirection(
+    enter: Offset(-1.35, 0),
+    exit: Offset(1.10, 0),
+  );
+
+  /// 按前进 / 回退布尔值快速取水平切换方向（适合页签 / 步骤切换）
+  static StageDirection horizontal({required bool forward}) =>
+      forward ? fromRight : fromLeft;
+
+  /// 入场起始方向向量（乘以 Item 预设的基准位移像素得出真实偏移）
+  final Offset enter;
+
+  /// 退场 / 被覆盖去向向量
+  final Offset exit;
+
+  /// 是否包含有效方向指令
+  bool get isZero => enter == Offset.zero && exit == Offset.zero;
+
+  /// 缩放整组方向强度（如微调某层舞台偏轻或偏重）
+  StageDirection scaled(double factor) =>
+      StageDirection(enter: enter * factor, exit: exit * factor);
+
+  @override
+  bool operator ==(Object other) =>
+      other is StageDirection && other.enter == enter && other.exit == exit;
+
+  @override
+  int get hashCode => Object.hash(enter, exit);
+}
+
 /// 舞台槽位时间轴配置：把「槽位序号」映射为动画进度上的 `[begin, end]` 区间
 ///
 /// 两种步长模式：
@@ -22,6 +91,7 @@ class StageTimeline {
     this.popExitSpan = 0.28,
     this.coverExitStep = 0.03,
     this.coverExitSpan = 0.24,
+    this.coverExitMaxEnd = 0.42,
     this.revealEndStart = 0.66,
     this.revealStep = 0.055,
     this.revealSpan = 0.42,
@@ -44,6 +114,7 @@ class StageTimeline {
     this.popExitSpan = 0.26,
     this.coverExitStep = 0.16,
     this.coverExitSpan = 0.24,
+    this.coverExitMaxEnd = 0.42,
     this.revealEndStart = 0.78,
     this.revealStep = 0.32,
     this.revealSpan = 0.42,
@@ -60,12 +131,17 @@ class StageTimeline {
     halfPoint: 3.5,
   );
 
-  /// 页内分项 & 多元素集合预设：0~18% 留给旧段无遮挡退场接力，随后前排拉开错位、后排渐近收密永不越界
+  /// 页内分项 & 多元素集合预设：
+  /// - 退场由独立 `exitController` 驱动，满程 `[0, 1]` 按槽位错峰水波退清（先让肉眼看清退场位移）
+  /// - 入场留出 0~22% 接力起跑窗，待旧段主体滑离后再平滑接棒，避免退场被淹没造成「重播感」
   static const StageTimeline section = StageTimeline.asymptotic(
-    slotStart: 0.18,
-    staggerBudget: 0.34,
-    slotSpan: 0.48,
+    slotStart: 0.22,
+    staggerBudget: 0.28,
+    slotSpan: 0.50,
     halfPoint: 3.0,
+    coverExitStep: 0.24,
+    coverExitSpan: 0.76,
+    coverExitMaxEnd: 1.0,
   );
 
   final double slotStart;
@@ -82,6 +158,7 @@ class StageTimeline {
   final double popExitSpan;
   final double coverExitStep;
   final double coverExitSpan;
+  final double coverExitMaxEnd;
   final double revealEndStart;
   final double revealStep;
   final double revealSpan;
@@ -126,17 +203,17 @@ class StageTimeline {
     return Interval(begin, end, curve: curve);
   }
 
-  /// 被新页覆盖退场（overlayTimeline 0 → 1）区间
+  /// 被新页覆盖退场 / 分项退场（overlayTimeline 0 → 1）区间
   Interval coverExit(int slot, {Curve curve = Curves.easeInCubic}) {
     final double begin;
     if (_staggerBudget != null) {
-      final maxBegin = (0.42 - coverExitSpan).clamp(0.0, 0.24);
+      final maxBegin = (coverExitMaxEnd - coverExitSpan).clamp(0.0, 0.8);
       begin = (coverExitStep * _asymptoticRatio(slot)).clamp(0.0, maxBegin);
     } else {
       final clamped = slot.clamp(0, _maxSlots);
       begin = (clamped * coverExitStep).clamp(0.0, 0.12);
     }
-    final end = (begin + coverExitSpan).clamp(begin + 0.1, 0.42);
+    final end = (begin + coverExitSpan).clamp(begin + 0.1, coverExitMaxEnd);
     return Interval(begin, end, curve: curve);
   }
 
@@ -172,6 +249,7 @@ class StageTimeline {
       other.popExitSpan == popExitSpan &&
       other.coverExitStep == coverExitStep &&
       other.coverExitSpan == coverExitSpan &&
+      other.coverExitMaxEnd == coverExitMaxEnd &&
       other.revealEndStart == revealEndStart &&
       other.revealStep == revealStep &&
       other.revealSpan == revealSpan;
@@ -190,23 +268,23 @@ class StageTimeline {
     popExitSpan,
     coverExitStep,
     coverExitSpan,
+    coverExitMaxEnd,
     revealEndStart,
     revealStep,
     revealSpan,
   );
 }
 
-/// 单层舞台作用域快照：只持本层时钟，并通过 [parent] 串起任意多层父舞台链
+/// 单层舞台作用域快照：只持本层时钟、节拍与方向指挥，并通过 [parent] 串起任意多层父舞台链
 @immutable
 class StageData {
   const StageData({
     required this.timeline,
     required this.intervals,
-    required this.slideOffset,
+    this.direction = StageDirection.none,
+    this.slideOffset = Offset.zero,
     this.overlayTimeline,
     this.coverExitOffset = Offset.zero,
-    this.slidePixels = Offset.zero,
-    this.coverExitPixels = Offset.zero,
     this.reverseOnTimelineDismiss = false,
     this.parentSlotOffset = 0,
     this.parent,
@@ -215,23 +293,20 @@ class StageData {
   /// 本层主时间轴（0 → 1 入场；路由层同时负责 1 → 0 弹出退场）
   final Animation<double> timeline;
 
-  /// 本层覆盖次轴（仅路由层有：被新页覆盖 0 → 1 / 返回回露 1 → 0）
+  /// 本层覆盖 / 退场次轴（路由被覆盖 & 回露，或 `SectionStage` 独立退场 0 → 1）
   final Animation<double>? overlayTimeline;
 
-  /// 本层槽位区间表
+  /// 本层槽位时间轴指挥
   final StageTimeline intervals;
 
-  /// 本层默认入场比例位移方向（兼容既有比例偏移调用方）
+  /// 本层空间大方向指挥（由各 `StageItem` 预设自行解读位移幅度与形态）
+  final StageDirection direction;
+
+  /// 兼容旧比例偏移调用方的默认入场位移
   final Offset slideOffset;
 
-  /// 本层被覆盖退场的默认比例位移方向
+  /// 兼容旧比例偏移调用方的默认退场位移
   final Offset coverExitOffset;
-
-  /// 本层默认入场逻辑像素位移（不受控件宽窄影响，全页动量一致）
-  final Offset slidePixels;
-
-  /// 本层被覆盖退场的默认逻辑像素位移
-  final Offset coverExitPixels;
 
   /// [timeline] 反向（1 → 0）时是否走 [StageTimeline.popExit] 曲线
   final bool reverseOnTimelineDismiss;
@@ -259,10 +334,9 @@ class StageData {
       other.timeline == timeline &&
       other.overlayTimeline == overlayTimeline &&
       other.intervals == intervals &&
+      other.direction == direction &&
       other.slideOffset == slideOffset &&
       other.coverExitOffset == coverExitOffset &&
-      other.slidePixels == slidePixels &&
-      other.coverExitPixels == coverExitPixels &&
       other.reverseOnTimelineDismiss == reverseOnTimelineDismiss &&
       other.parentSlotOffset == parentSlotOffset &&
       other.parent == parent;
@@ -272,21 +346,19 @@ class StageData {
     timeline,
     overlayTimeline,
     intervals,
+    direction,
     slideOffset,
     coverExitOffset,
-    slidePixels,
-    coverExitPixels,
     reverseOnTimelineDismiss,
     parentSlotOffset,
     parent,
   );
 }
 
-/// 统一舞台作用域载体：接收外部控制器，向上自动挂接父链并向下广播给所有 [StageItem]
+/// 统一舞台作用域载体：纯「指挥台」，只分发时钟 + [StageTimeline] + [StageDirection]，自身不画任何动画
 ///
-/// 自身不创建控制器，只负责「把时钟注册为作用域」：
 /// - 路由层用 [StageScope.route]（新舞台起点，[inheritParent] 为 false）
-/// - 页内分项用 [SectionStage]（自带控制器并内部包好本组件，[inheritParent] 为 true）
+/// - 页内分项用 [SectionStage]（自带 `enter / exit` 控制器并内部注册本组件，[inheritParent] 为 true）
 /// - 自定义驱动源可直接传自己的 [timeline] 给本组件
 class StageScope extends StatelessWidget {
   const StageScope({
@@ -295,10 +367,9 @@ class StageScope extends StatelessWidget {
     required this.child,
     this.overlayTimeline,
     this.intervals = StageTimeline.section,
+    this.direction = StageDirection.vertical,
     this.slideOffset = const Offset(0, 0.018),
     this.coverExitOffset = Offset.zero,
-    this.slidePixels = Offset.zero,
-    this.coverExitPixels = Offset.zero,
     this.reverseOnTimelineDismiss = false,
     this.parentSlotOffset = 0,
     this.inheritParent = true,
@@ -312,6 +383,10 @@ class StageScope extends StatelessWidget {
     required CuTransitionKind transitionKind,
     required Widget child,
   }) {
+    final direction = switch (transitionKind) {
+      CuTransitionKind.rootSwitch => StageDirection.vertical,
+      CuTransitionKind.pushDrill => StageDirection.drill,
+    };
     final enterOffset = switch (transitionKind) {
       CuTransitionKind.rootSwitch => const Offset(0, 0.028),
       CuTransitionKind.pushDrill => const Offset(0.028, 0),
@@ -320,23 +395,14 @@ class StageScope extends StatelessWidget {
       CuTransitionKind.rootSwitch => const Offset(0, -0.024),
       CuTransitionKind.pushDrill => const Offset(-0.024, 0),
     };
-    final enterPixels = switch (transitionKind) {
-      CuTransitionKind.rootSwitch => const Offset(0, 24),
-      CuTransitionKind.pushDrill => const Offset(38, 0),
-    };
-    final coverPixels = switch (transitionKind) {
-      CuTransitionKind.rootSwitch => const Offset(0, -18),
-      CuTransitionKind.pushDrill => const Offset(-28, 0),
-    };
     return StageScope(
       key: key,
       timeline: animation,
       overlayTimeline: secondaryAnimation,
       intervals: StageTimeline.route,
+      direction: direction,
       slideOffset: enterOffset,
       coverExitOffset: coverOffset,
-      slidePixels: enterPixels,
-      coverExitPixels: coverPixels,
       reverseOnTimelineDismiss: true,
       inheritParent: false,
       child: child,
@@ -346,10 +412,9 @@ class StageScope extends StatelessWidget {
   final Animation<double> timeline;
   final Animation<double>? overlayTimeline;
   final StageTimeline intervals;
+  final StageDirection direction;
   final Offset slideOffset;
   final Offset coverExitOffset;
-  final Offset slidePixels;
-  final Offset coverExitPixels;
   final bool reverseOnTimelineDismiss;
   final int parentSlotOffset;
   final bool inheritParent;
@@ -368,10 +433,9 @@ class StageScope extends StatelessWidget {
         timeline: timeline,
         overlayTimeline: overlayTimeline,
         intervals: intervals,
+        direction: direction,
         slideOffset: slideOffset,
         coverExitOffset: coverExitOffset,
-        slidePixels: slidePixels,
-        coverExitPixels: coverExitPixels,
         reverseOnTimelineDismiss: reverseOnTimelineDismiss,
         parentSlotOffset: parentSlotOffset,
         parent: parent,

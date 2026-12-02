@@ -1,29 +1,25 @@
-import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:flutter/material.dart';
 
-/// 页内分项舞台：自带现造 `enter / exit` 控制器与退场队列，内部自动注册 [StageScope]
+/// 页内分项舞台：纯粹的控制器提供者 + 退场队列管理器，自身**不包任何动画组件**
 ///
-/// 使用方式：把分项子树（带上区分分项的 [Key]）放进 [child]，内部卡片用 [StageItem] 标好槽位即可：
+/// 职责边界：
+/// - 舞台只负责「指挥」：为每次切段现造独立的 `enter / exit` 控制器，并把
+///   [intervals]（时间节拍）与 [direction]（大方向指令）通过 [StageScope] 广播下去
+/// - 全部入场与退场表演（淡入淡出、像素位移、景深缩放、槽位波纹、自定义曲线）
+///   100% 由子树内的各个 [StageItem] 自行解读并执行
 /// - 首次挂载默认 `enter = 1.0`，完全放行给外层路由舞台（不干扰页面首入）
-/// - 分项切换时为新段现造 `enter (0 → 1)`，旧段原树挪进退场队列并挂独立 `exit (1 → 0)` 淡出；
-///   半途被快速连切打断时**不强行停掉旧段的 `enter`**，让 `enter` 保持惯性、`exit` 独立淡出，
-///   消除定格真空期与曲线方向硬切跳帧
-/// - 通过条目私有的 [GlobalKey] 在同一帧内把旧段原位迁移到 `Positioned` 覆盖层，
-///   避免旧段卸载重挂（不重跑 `initState` / 不重扫磁盘）
-/// - 支持任意多层嵌套（二次分项舞台自动挂接上层舞台父链）
+/// - 半途快速连切时不停止旧段的 `enterController`，独立启动 `exitController` 并注入
+///   `StageScope.overlayTimeline`，由 `StageItem` 的 `StageMotion` 处处连续接管；
+///   旧段通过私有 [GlobalKey] 原位迁移进 `Positioned` 退场层，绝不卸载重挂子树
 class SectionStage extends StatefulWidget {
   const SectionStage({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 240),
-    this.exitDuration = const Duration(milliseconds: 140),
-    this.exitCurve = Curves.easeOutQuad,
+    this.duration = const Duration(milliseconds: 380),
+    this.exitDuration = const Duration(milliseconds: 240),
     this.intervals = StageTimeline.section,
-    this.slideOffset = const Offset(0, 0.018),
-    this.slidePixels = const Offset(0, 18),
-    this.exitOffset = Offset.zero,
-    this.exitPixels = Offset.zero,
+    this.direction = StageDirection.vertical,
     this.parentSlotOffset = 0,
     this.animateHeight = true,
     this.animateInitial = false,
@@ -35,26 +31,14 @@ class SectionStage extends StatefulWidget {
   /// 新段入场总时长
   final Duration duration;
 
-  /// 旧段淡出总时长（默认 132ms ≈ 240ms × 0.55，退清不拖尾）
+  /// 旧段退场总时长（通过 `StageScope.overlayTimeline` 交由子级 `StageItem` 按槽位退清）
   final Duration exitDuration;
 
-  /// 旧段退场透明度曲线（默认 `easeOutQuad`：配合接力起跑窗顺滑退清，避免与新段重叠产生双影闪动）
-  final Curve exitCurve;
-
-  /// 槽位时间轴预设（默认渐近衰减，支持任意多元素）
+  /// 槽位时间轴指挥（默认渐近衰减接力窗，入场与退场对称错峰）
   final StageTimeline intervals;
 
-  /// 新段各槽位默认比例入场偏移（兼容旧比例位移）
-  final Offset slideOffset;
-
-  /// 新段各槽位默认逻辑像素入场偏移（不受卡片 / 行高度差异影响）
-  final Offset slidePixels;
-
-  /// 旧段退场时的整体比例附加偏移（默认原地淡出，不抢视觉）
-  final Offset exitOffset;
-
-  /// 旧段退场时的整体逻辑像素偏移（与 [slidePixels] 成对使用，支持按页签方向左/右滑出）
-  final Offset exitPixels;
+  /// 空间大方向指挥（如横向切分类 / 纵向切排序与视图 / 原地淡入）
+  final StageDirection direction;
 
   /// 向上传递到外层路由舞台的槽位偏移（本分项区排在页头 / 工具栏之后时指定）
   final int parentSlotOffset;
@@ -69,13 +53,12 @@ class SectionStage extends StatefulWidget {
   State<SectionStage> createState() => _SectionStageState();
 }
 
-/// 单条活跃 / 退场中的分项条目，独享自己的进出控制器与入场方向快照
+/// 单条活跃 / 退场中的分项条目，独享自己的进出控制器与方向快照
 class _SectionEntry {
   _SectionEntry({
     required this.child,
     required this.enterController,
-    required this.slideOffset,
-    required this.slidePixels,
+    required this.direction,
   });
 
   /// 内部迁移键：从主槽迁入 `Positioned` 退场层时复用同一棵 Element 树，不触发 remount
@@ -84,24 +67,16 @@ class _SectionEntry {
   Widget child;
   final AnimationController enterController;
 
-  /// 入场方向快照：快速反向连切时，旧条目继续沿原方向走完惯性、绝不中途反折
-  final Offset slideOffset;
-  final Offset slidePixels;
+  /// 本条目的方向指令快照：入场方向创建时锁定，退场方向在切走那一刻按新切换方向写入
+  StageDirection direction;
 
   AnimationController? exitController;
-  CurvedAnimation? exitCurved;
-  CurvedAnimation? exitMoveCurved;
-  Animation<double>? exitOpacity;
-  Animation<Offset>? exitSlide;
-  Animation<Offset>? exitTranslate;
   bool disposed = false;
 
   void dispose() {
     if (disposed) return;
     disposed = true;
     enterController.dispose();
-    exitCurved?.dispose();
-    exitMoveCurved?.dispose();
     exitController?.dispose();
   }
 }
@@ -129,8 +104,7 @@ class _SectionStageState extends State<SectionStage>
     _currentEntry = _SectionEntry(
       child: widget.child,
       enterController: controller,
-      slideOffset: widget.slideOffset,
-      slidePixels: widget.slidePixels,
+      direction: widget.direction,
     );
     if (widget.animateInitial) {
       _currentEntry.enterController.forward(from: 0.0);
@@ -154,8 +128,7 @@ class _SectionStageState extends State<SectionStage>
     _currentEntry = _SectionEntry(
       child: widget.child,
       enterController: nextController,
-      slideOffset: widget.slideOffset,
-      slidePixels: widget.slidePixels,
+      direction: widget.direction,
     );
     nextController.forward(from: 0.0);
   }
@@ -170,52 +143,34 @@ class _SectionStageState extends State<SectionStage>
     super.dispose();
   }
 
-  /// 将当前分项移入退场队列：不停止其 `enterController`，独立启动 `exitController`
+  /// 将当前分项移入退场队列：不停止 `enterController`，把独立 `exitController` 注入 `StageScope`
   void _moveCurrentToOutgoing() {
     final outgoing = _currentEntry;
-    if (outgoing.enterController.value <= 0.01) {
+    final enterProgress = outgoing.enterController.value;
+    if (enterProgress <= 0.01) {
       outgoing.dispose();
       return;
     }
 
-    final enterProgress = outgoing.enterController.value;
     final isShortExit = enterProgress < _shortExitThreshold;
     final exitDuration = isShortExit ? _shortExitDuration : widget.exitDuration;
-
     final exitController = AnimationController(
       vsync: this,
       duration: exitDuration,
     );
-    final exitCurved = CurvedAnimation(
-      parent: exitController,
-      curve: widget.exitCurve,
-    );
-    final exitMoveCurved = CurvedAnimation(
-      parent: exitController,
-      curve: Curves.easeOutQuad,
-    );
     outgoing.exitController = exitController;
-    outgoing.exitCurved = exitCurved;
-    outgoing.exitMoveCurved = exitMoveCurved;
-    outgoing.exitOpacity = ReverseAnimation(exitCurved);
-    // 半途被打断的旧段本身仍在沿 enter 轴移动：按其已完成比例收敛额外退场位移，
-    // 防止 enter 惯性与 exit 位移同向叠加造成突然 2 倍加速
-    if (!isShortExit) {
-      final motionScale = enterProgress >= 0.99
-          ? 1.0
-          : (enterProgress * enterProgress).clamp(0.0, 1.0);
-      if (widget.exitPixels != Offset.zero) {
-        outgoing.exitTranslate = Tween<Offset>(
-          begin: Offset.zero,
-          end: widget.exitPixels * motionScale,
-        ).animate(exitMoveCurved);
-      } else if (widget.exitOffset != Offset.zero) {
-        outgoing.exitSlide = Tween<Offset>(
-          begin: Offset.zero,
-          end: widget.exitOffset * motionScale,
-        ).animate(exitMoveCurved);
-      }
-    }
+
+    // 保留旧条目创建时的 enter 方向（不反折半途入场惯性），
+    // exit 方向取本次切换指令并按入场完成度收敛，防止半途打断时同向叠加加速
+    final exitScale = isShortExit
+        ? 0.0
+        : (enterProgress >= 0.99
+              ? 1.0
+              : (enterProgress * enterProgress).clamp(0.0, 1.0));
+    outgoing.direction = StageDirection(
+      enter: outgoing.direction.enter,
+      exit: widget.direction.exit * exitScale,
+    );
 
     exitController.addStatusListener((status) {
       if (status != AnimationStatus.completed) return;
@@ -236,8 +191,7 @@ class _SectionStageState extends State<SectionStage>
 
   @override
   Widget build(BuildContext context) {
-    // 退场旧段在下（先绘），当前新段在上（后绘），避免退场残影反压在正在入场的新内容上方；
-    // 关闭裁剪防止高段切矮段时旧段下缘被硬切一刀
+    // 退场旧段在下（先绘），当前新段在上（后绘）；关闭裁剪避免高段切矮段时退场底部被硬切
     final stack = Stack(
       alignment: Alignment.topCenter,
       clipBehavior: Clip.none,
@@ -256,40 +210,29 @@ class _SectionStageState extends State<SectionStage>
     );
   }
 
-  /// 条目本体：挂私有 [GlobalKey] + [StageScope]，迁移进退场覆盖层时不卸载子树
+  /// 条目本体：挂私有 [GlobalKey] + [StageScope]，纯透传时钟与方向指挥，零外层动画组件
   Widget _buildScopedEntry(_SectionEntry entry) {
     return KeyedSubtree(
       key: entry.contentKey,
       child: StageScope(
         timeline: entry.enterController,
+        overlayTimeline: entry.exitController,
         intervals: widget.intervals,
-        slideOffset: entry.slideOffset,
-        slidePixels: entry.slidePixels,
+        direction: entry.direction,
         parentSlotOffset: widget.parentSlotOffset,
         child: entry.child,
       ),
     );
   }
 
-  /// 退场覆盖层：不占尺寸、屏蔽事件，按独立 `exit` 轴平滑淡出
+  /// 退场占位层：不占尺寸、屏蔽交互，退场动画完全交由子级 [StageItem] 自行演出
   Widget _buildOutgoingEntry(_SectionEntry outgoing) {
-    Widget content = _buildScopedEntry(outgoing);
-    if (outgoing.exitTranslate != null) {
-      content = StageTranslateTransition(
-        offset: outgoing.exitTranslate!,
-        child: content,
-      );
-    } else if (outgoing.exitSlide != null) {
-      content = SlideTransition(position: outgoing.exitSlide!, child: content);
-    }
     return Positioned(
       key: ObjectKey(outgoing),
       left: 0,
       top: 0,
       right: 0,
-      child: IgnorePointer(
-        child: FadeTransition(opacity: outgoing.exitOpacity!, child: content),
-      ),
+      child: IgnorePointer(child: _buildScopedEntry(outgoing)),
     );
   }
 }

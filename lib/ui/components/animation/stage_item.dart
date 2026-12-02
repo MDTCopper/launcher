@@ -5,16 +5,18 @@ import 'dart:ui' show lerpDouble;
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:flutter/material.dart';
 
-/// 单层舞台的原始线性槽位信号（不做曲线烘焙，保留给各动效属性自由选曲线与叠加代数）
+/// 单层舞台当前所处的生命周期相位（方便自定义 [StageTransitionBuilder] 直接感知四态）
+enum StageLayerPhase { idle, entering, popping, exiting, revealing }
+
+/// 单层舞台的原始线性槽位信号与方向指挥（不做曲线烘焙，保留给各动效属性自由选曲线与叠加代数）
 @immutable
 class StageLayerSignal {
   const StageLayerSignal({
     required this.enter,
     required this.exit,
+    this.direction = StageDirection.none,
     this.slideDirection = Offset.zero,
     this.exitDirection = Offset.zero,
-    this.slidePixels = Offset.zero,
-    this.exitPixels = Offset.zero,
   });
 
   /// 本层槽位线性入场 / 弹出进度（0 → 1，常态为 1）
@@ -23,23 +25,29 @@ class StageLayerSignal {
   /// 本层槽位线性退场 / 被覆盖进度（0 → 1，常态为 0）
   final Animation<double> exit;
 
-  /// 本层作用域语义比例入场方向（如路由横向、分项纵向）
+  /// 本层舞台下达的空间大方向指挥（由各 Item 预设自行解读位移幅度与形态）
+  final StageDirection direction;
+
+  /// 兼容旧比例偏移调用方的入场方向
   final Offset slideDirection;
 
-  /// 本层作用域语义比例退场 / 覆盖方向
+  /// 兼容旧比例偏移调用方的退场方向
   final Offset exitDirection;
-
-  /// 本层作用域语义逻辑像素入场位移（跨宽窄元素保持一致动量）
-  final Offset slidePixels;
-
-  /// 本层作用域语义逻辑像素退场 / 覆盖位移
-  final Offset exitPixels;
 
   /// 当前是否正处于「自身弹出（1 → 0）」态
   bool get isPopping => enter.status == AnimationStatus.reverse;
 
   /// 当前是否正处于「上层路由弹出、本层回露（1 → 0）」态
   bool get isRevealing => exit.status == AnimationStatus.reverse;
+
+  /// 当前层的精确语义相位（静止 / 压入 / 弹出 / 被覆盖或分项退场 / 回露）
+  StageLayerPhase get phase {
+    if (isPopping) return StageLayerPhase.popping;
+    if (isRevealing) return StageLayerPhase.revealing;
+    if (exit.value > 0.0) return StageLayerPhase.exiting;
+    if (enter.value < 1.0) return StageLayerPhase.entering;
+    return StageLayerPhase.idle;
+  }
 }
 
 /// 逻辑像素平移动画组件：与 [SlideTransition] 同级，但按固定像素平移，不受控件宽窄影响
@@ -82,10 +90,10 @@ class StageMotion {
   final List<Listenable> _sources;
   final Animation<double> _statusDriver;
 
-  /// 透明度合成（`[0, 1]`，多层取 `min`）：按四态分别套用入场 / 退场 / 回露曲线
+  /// 透明度合成（`[0, 1]`，多层取 `min`）：四态均按时间正向 `0 → 1` 采样各自曲线，绝不因控制器倒播而反转曲线语义
   Animation<double> opacity({
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
     Curve? revealCurve,
   }) {
     final effectiveReveal = revealCurve ?? enterCurve;
@@ -99,9 +107,7 @@ class StageMotion {
               )
             : enterCurve.transform(layer.enter.value).clamp(0.0, 1.0);
         final exitValue = layer.isRevealing
-            ? effectiveReveal
-                  .transform(1.0 - layer.exit.value)
-                  .clamp(0.0, 1.0)
+            ? effectiveReveal.transform(1.0 - layer.exit.value).clamp(0.0, 1.0)
             : (1.0 - exitCurve.transform(layer.exit.value)).clamp(0.0, 1.0);
         return math.min(enterValue, exitValue);
       },
@@ -113,8 +119,8 @@ class StageMotion {
   Animation<double> scale({
     double enterBegin = 0.94,
     double exitEnd = 0.96,
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
     Curve? revealCurve,
   }) {
     final effectiveReveal = revealCurve ?? enterCurve;
@@ -157,8 +163,8 @@ class StageMotion {
     Offset? exitOffset,
     bool followScopeDirection = true,
     double directionScale = 1.0,
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
     Curve? revealCurve,
   }) {
     final effectiveReveal = revealCurve ?? enterCurve;
@@ -215,15 +221,16 @@ class StageMotion {
   }
 
   /// 逻辑像素位移合成（配合 [StageTranslateTransition] 使用）：
-  /// - 跨越宽页头、窄按钮、网格卡片与列表行时保持统一物理位移，不再因自身宽窄产生割裂感
-  /// - 默认跟随各层舞台的 `slidePixels / exitPixels` 矢量相加；也可显式传 [enterPixels]
+  /// - 默认解读各层舞台下达的 [StageDirection] 指令，并乘以 Item 自身选择的基准距离 [distance]
+  /// - 跨越宽页头、窄按钮、网格卡片与列表行时保持统一物理动量，不再因控件宽窄割裂
+  /// - 也可通过 [enterPixels] / [exitPixels] 显式覆盖固定像素方向（忽略上层指挥）
   Animation<Offset> pixelSlide({
+    double distance = 30.0,
     Offset? enterPixels,
     Offset? exitPixels,
     bool followScopeDirection = true,
-    double directionScale = 1.0,
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
     Curve? revealCurve,
   }) {
     final effectiveReveal = revealCurve ?? enterCurve;
@@ -256,22 +263,25 @@ class StageMotion {
       eval: (layer) {
         var dx = 0.0;
         var dy = 0.0;
-        if (followScopeDirection && layer.slidePixels != Offset.zero) {
+        final enterDir = layer.direction.enter;
+        if (followScopeDirection && enterDir != Offset.zero) {
           final remaining = layer.isPopping
               ? exitCurve.transform(1.0 - layer.enter.value)
               : 1.0 - enterCurve.transform(layer.enter.value);
-          dx += layer.slidePixels.dx * directionScale * remaining;
-          dy += layer.slidePixels.dy * directionScale * remaining;
+          dx += enterDir.dx * distance * remaining;
+          dy += enterDir.dy * distance * remaining;
         }
         final exitDir =
             exitPixels ??
-            (followScopeDirection ? layer.exitPixels : Offset.zero);
+            (followScopeDirection
+                ? layer.direction.exit * distance
+                : Offset.zero);
         if (exitDir != Offset.zero) {
           final exitRatio = layer.isRevealing
               ? 1.0 - effectiveReveal.transform(1.0 - layer.exit.value)
               : exitCurve.transform(layer.exit.value);
-          dx += exitDir.dx * directionScale * exitRatio;
-          dy += exitDir.dy * directionScale * exitRatio;
+          dx += exitDir.dx * exitRatio;
+          dy += exitDir.dy * exitRatio;
         }
         return Offset(dx, dy);
       },
@@ -307,24 +317,28 @@ typedef StageTransitionBuilder =
 
 /// 页面元素常用舞台动画预设（开箱即用，默认即最常用的 [fadeSlide]）
 abstract final class StageTransitions {
-  /// 最常用（默认）：淡入 + 跟随作用域方向轻滑（工具栏 / 页签 / 列表行）
+  /// 最常用（默认）：淡入 + 解读舞台 [StageDirection] 像素级轻滑（工具栏 / 页签 / 列表行）
   ///
-  /// 作用域提供像素位移时优先走 [StageTranslateTransition]（跨宽窄控件动量统一），否则回落比例平移
+  /// 曲线始终按「时间正向 0 → 1」语义理解：`easeOut` 减速落位、`easeIn` 平稳起步加速离场；
+  /// 透明度默认直接复用 [enterCurve] / [exitCurve]，有特殊需求再传 [enterOpacityCurve] / [exitOpacityCurve]
   static StageTransitionBuilder fadeSlide({
-    double directionScale = 1.0,
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    double distance = 28.0,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
+    Curve? enterOpacityCurve,
+    Curve? exitOpacityCurve,
   }) {
+    final resolvedEnterOpacity = enterOpacityCurve ?? enterCurve;
+    final resolvedExitOpacity = exitOpacityCurve ?? exitCurve;
     return (context, motion, child) {
-      final usePixels = motion.layers.any(
-        (layer) =>
-            layer.slidePixels != Offset.zero || layer.exitPixels != Offset.zero,
+      final hasDirection = motion.layers.any(
+        (layer) => !layer.direction.isZero,
       );
-      final moved = usePixels
+      final moved = hasDirection
           ? StageTranslateTransition(
               offset: motion.pixelSlide(
+                distance: distance,
                 followScopeDirection: true,
-                directionScale: directionScale,
                 enterCurve: enterCurve,
                 exitCurve: exitCurve,
               ),
@@ -333,29 +347,37 @@ abstract final class StageTransitions {
           : SlideTransition(
               position: motion.slide(
                 followScopeDirection: true,
-                directionScale: directionScale,
                 enterCurve: enterCurve,
                 exitCurve: exitCurve,
               ),
               child: child,
             );
       return FadeTransition(
-        opacity: motion.opacity(enterCurve: enterCurve, exitCurve: exitCurve),
+        opacity: motion.opacity(
+          enterCurve: resolvedEnterOpacity,
+          exitCurve: resolvedExitOpacity,
+        ),
         child: moved,
       );
     };
   }
 
-  /// 景深浮现：淡入 + 跟随作用域方向像素级轻滑 + 克制景深缩放（路由保左右方向感，页内切段呈轻浮层次）
+  /// 景深浮现：淡入 + 解读舞台 [StageDirection] 像素级轻滑 + 克制景深缩放
   ///
-  /// 适合目录身份卡、版本卡片网格、看板卡片、设置分组卡等带实体表面的卡片元素
+  /// 路由下钻自动左右滑、分类切换自动按 Tab 定向横滑、排序/视图自动纵向轻浮；
+  /// 入场默认 `Curves.easeOut`（减速落位）、退场默认 `Curves.easeIn`（平滑起步加速离场），
+  /// 适合目录卡、版本卡、看板卡、设置卡
   static StageTransitionBuilder depthSlide({
+    double distance = 30.0,
     double enterBegin = 0.955,
     double exitEnd = 0.965,
-    double directionScale = 1.0,
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
+    Curve? enterOpacityCurve,
+    Curve? exitOpacityCurve,
   }) {
+    final resolvedEnterOpacity = enterOpacityCurve ?? enterCurve;
+    final resolvedExitOpacity = exitOpacityCurve ?? exitCurve;
     return (context, motion, child) {
       final scaled = ScaleTransition(
         scale: motion.scale(
@@ -366,15 +388,14 @@ abstract final class StageTransitions {
         ),
         child: child,
       );
-      final usePixels = motion.layers.any(
-        (layer) =>
-            layer.slidePixels != Offset.zero || layer.exitPixels != Offset.zero,
+      final hasDirection = motion.layers.any(
+        (layer) => !layer.direction.isZero,
       );
-      final moved = usePixels
+      final moved = hasDirection
           ? StageTranslateTransition(
               offset: motion.pixelSlide(
+                distance: distance,
                 followScopeDirection: true,
-                directionScale: directionScale,
                 enterCurve: enterCurve,
                 exitCurve: exitCurve,
               ),
@@ -383,14 +404,16 @@ abstract final class StageTransitions {
           : SlideTransition(
               position: motion.slide(
                 followScopeDirection: true,
-                directionScale: directionScale,
                 enterCurve: enterCurve,
                 exitCurve: exitCurve,
               ),
               child: scaled,
             );
       return FadeTransition(
-        opacity: motion.opacity(enterCurve: enterCurve, exitCurve: exitCurve),
+        opacity: motion.opacity(
+          enterCurve: resolvedEnterOpacity,
+          exitCurve: resolvedExitOpacity,
+        ),
         child: moved,
       );
     };
@@ -398,8 +421,8 @@ abstract final class StageTransitions {
 
   /// 纯淡入淡出：无位移，适合提示条、分割区块、骨架屏与静态信息栏
   static StageTransitionBuilder fade({
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
   }) {
     return (context, motion, child) => FadeTransition(
       opacity: motion.opacity(enterCurve: enterCurve, exitCurve: exitCurve),
@@ -411,8 +434,8 @@ abstract final class StageTransitions {
   static StageTransitionBuilder fadeScale({
     double begin = 0.94,
     double exitEnd = 0.96,
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
   }) {
     return (context, motion, child) => FadeTransition(
       opacity: motion.opacity(enterCurve: enterCurve, exitCurve: exitCurve),
@@ -428,23 +451,23 @@ abstract final class StageTransitions {
     );
   }
 
-  /// 弹性弹出：压入带轻回弹（`easeOutBack`）、弹出与覆盖干脆收缩（`easeInCubic`）、回露柔和浮回（`easeOutCubic`）
+  /// 弹性弹出：压入带轻回弹（`easeOutBack`）、弹出与覆盖干脆收缩（`easeIn`）、回露柔和浮回（`easeOut`）
   static StageTransitionBuilder popScale({
     double begin = 0.90,
     double exitEnd = 0.96,
   }) {
     return (context, motion, child) => FadeTransition(
       opacity: motion.opacity(
-        enterCurve: Curves.easeOutCubic,
-        exitCurve: Curves.easeInCubic,
+        enterCurve: Curves.easeOut,
+        exitCurve: Curves.easeIn,
       ),
       child: ScaleTransition(
         scale: motion.scale(
           enterBegin: begin,
           exitEnd: exitEnd,
           enterCurve: Curves.easeOutBack,
-          exitCurve: Curves.easeInCubic,
-          revealCurve: Curves.easeOutCubic,
+          exitCurve: Curves.easeIn,
+          revealCurve: Curves.easeOut,
         ),
         child: child,
       ),
@@ -454,8 +477,8 @@ abstract final class StageTransitions {
   /// 向上轻浮：固定纵向淡入（不受路由横向影响、多域不过冲），适合分组设置卡与底部面板
   static StageTransitionBuilder slideUp({
     double dy = 0.04,
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
   }) {
     return (context, motion, child) => FadeTransition(
       opacity: motion.opacity(enterCurve: enterCurve, exitCurve: exitCurve),
@@ -473,8 +496,8 @@ abstract final class StageTransitions {
   /// 横向轻滑：固定横向淡入，适合侧栏与步骤页内容
   static StageTransitionBuilder slideHorizontal({
     double dx = 0.04,
-    Curve enterCurve = Curves.easeOutCubic,
-    Curve exitCurve = Curves.easeInCubic,
+    Curve enterCurve = Curves.easeOut,
+    Curve exitCurve = Curves.easeIn,
   }) {
     return (context, motion, child) => FadeTransition(
       opacity: motion.opacity(enterCurve: enterCurve, exitCurve: exitCurve),
@@ -540,14 +563,21 @@ class StageItem extends StatefulWidget {
     this.offset = Offset.zero,
     this.exitOffset,
     this.scale = 1,
-    this.curve = Curves.easeOutCubic,
-    this.exitCurve = Curves.easeInCubic,
+    this.curve = Curves.easeOut,
+    this.exitCurve = Curves.easeIn,
     this.animate = true,
     this.slot,
     this.followRouteDirection = false,
     this.onceKey,
     this.transitionBuilder,
-  });
+  }) : assert(
+         transitionBuilder == null ||
+             (offset == Offset.zero &&
+                 exitOffset == null &&
+                 scale == 1 &&
+                 !followRouteDirection),
+         '传入 transitionBuilder 时请在动画器 / StageTransitions 预设内配置位移、缩放与方向，旧快捷属性不会生效',
+       );
 
   @override
   State<StageItem> createState() => _StageItemState();
@@ -713,10 +743,9 @@ class _StageItemState extends State<StageItem>
       final signal = StageLayerSignal(
         enter: enterLinear,
         exit: exitLinear ?? kAlwaysDismissedAnimation,
+        direction: node.direction,
         slideDirection: node.slideOffset,
         exitDirection: node.coverExitOffset,
-        slidePixels: node.slidePixels,
-        exitPixels: node.coverExitPixels,
       );
       signals.add(signal);
       layers.add(
@@ -802,6 +831,9 @@ class _StageItemState extends State<StageItem>
     );
 
     final hasExplicitOffset = widget.offset != Offset.zero;
+    final hasScopeDirection =
+        widget.followRouteDirection &&
+        motion.layers.any((layer) => !layer.direction.isZero);
     final hasScopeOffset =
         widget.followRouteDirection &&
         motion.layers.any(
@@ -813,7 +845,16 @@ class _StageItemState extends State<StageItem>
         widget.exitOffset != null &&
         motion.layers.any((layer) => layer.exit != kAlwaysDismissedAnimation);
 
-    if (hasExplicitOffset || hasScopeOffset || hasExplicitExitOffset) {
+    if (!hasExplicitOffset && !hasExplicitExitOffset && hasScopeDirection) {
+      result = StageTranslateTransition(
+        offset: motion.pixelSlide(
+          distance: 28.0,
+          enterCurve: enterCurve,
+          exitCurve: exitCurve,
+        ),
+        child: result,
+      );
+    } else if (hasExplicitOffset || hasScopeOffset || hasExplicitExitOffset) {
       result = SlideTransition(
         position: motion.slide(
           enterOffset: hasExplicitOffset ? widget.offset : null,
