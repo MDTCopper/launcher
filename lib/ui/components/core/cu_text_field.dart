@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/components/core/cu_optical_center.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/text_context_menu.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
@@ -160,6 +161,12 @@ class _CuTextFieldState extends State<CuTextField>
   /// 光学量用的实际绘制样式（字族来自主题 bodyLarge，与 TextField 内部合并口径一致）
   TextStyle? _opticalStyle;
   TextScaler _opticalScaler = TextScaler.noScaling;
+  Locale? _opticalLocale;
+
+  Locale? _resolveAppLocale(BuildContext context) {
+    final localizations = context.maybeL10n;
+    return localizations == null ? null : Locale(localizations.localeName);
+  }
 
   bool get _multiline => widget.maxLines > 1;
 
@@ -197,9 +204,11 @@ class _CuTextFieldState extends State<CuTextField>
     super.didChangeDependencies();
     _opticalStyle = _resolveOpticalStyle(context);
     _opticalScaler = MediaQuery.textScalerOf(context);
+    _opticalLocale = _resolveAppLocale(context);
     _opticalFactor = CuOpticalCenter.instance.heightFactor(
       _opticalStyle!,
       _opticalScaler,
+      locale: _opticalLocale,
     );
     _logEnvironmentOnce(context);
   }
@@ -243,6 +252,7 @@ class _CuTextFieldState extends State<CuTextField>
       _opticalFactor = CuOpticalCenter.instance.heightFactor(
         _opticalStyle!,
         _opticalScaler,
+        locale: _opticalLocale,
       );
     }
   }
@@ -252,6 +262,7 @@ class _CuTextFieldState extends State<CuTextField>
     final factor = CuOpticalCenter.instance.heightFactor(
       _opticalStyle ?? _textStyle,
       _opticalScaler,
+      locale: _opticalLocale,
     );
     if (factor != _opticalFactor) {
       setState(() => _opticalFactor = factor);

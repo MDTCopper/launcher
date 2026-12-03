@@ -1,0 +1,15 @@
+{
+  "@@locale": "zh",
+  "commonClose": "关闭",
+  "@commonClose": {
+    "description": "通用关闭动作按钮或关闭图标提示"
+  },
+  "commonCancel": "取消",
+  "@commonCancel": {
+    "description": "通用取消动作按钮"
+  },
+  "commonConfirm": "确定",
+  "@commonConfirm": {
+    "description": "通用确认动作按钮"
+  }
+}

@@ -221,6 +221,7 @@ PersonalizationOptions _$PersonalizationOptionsFromJson(
   fullscreen: json['fullscreen'] as bool? ?? true,
   homeDriftingGrid: json['homeDriftingGrid'] as bool? ?? true,
   homeDockStyle: json['homeDockStyle'] as String? ?? 'island',
+  localeCode: json['localeCode'] as String? ?? '',
   homeBoardCards:
       (json['homeBoardCards'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -249,6 +250,7 @@ Map<String, dynamic> _$PersonalizationOptionsToJson(
   'fullscreen': instance.fullscreen,
   'homeDriftingGrid': instance.homeDriftingGrid,
   'homeDockStyle': instance.homeDockStyle,
+  'localeCode': instance.localeCode,
   'homeBoardCards': instance.homeBoardCards,
 };
 

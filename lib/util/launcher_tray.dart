@@ -246,6 +246,12 @@ class LauncherTray extends TrayListener with WindowListener {
     return null;
   }
 
+  /// 托盘活跃时立即重建原生静态菜单（如切换界面语言后刷新文案）
+  Future<void> refreshMenu() async {
+    if (!_trayMode) return;
+    await _refreshMenu();
+  }
+
   ///重建托盘菜单
   Future<void> _refreshMenu() async {
     await trayManager.setContextMenu(_buildMenu());

@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -168,8 +169,8 @@ class CuDialog extends StatefulWidget {
 }
 
 class _CuDialogState extends State<CuDialog> {
-  /// 按「次要 → 主要」排好的动作；键盘顺序与之一致
-  late final List<CuDialogAction> _actions;
+  /// 按「次要 → 主要」排好的动作语义；焦点顺序在 initState 固定，文案在 build 随语言解析
+  late final List<CuDialogActionStyle> _actionStyles;
 
   /// 每个动作一个焦点节点：空格自己激活，Enter 被吞掉（不做快捷提交），
   /// Tab 只在这几个按钮间走
@@ -180,11 +181,13 @@ class _CuDialogState extends State<CuDialog> {
   @override
   void initState() {
     super.initState();
-    _actions = _orderActions(widget.actions ?? _defaultActions(widget.kind));
+    _actionStyles = widget.actions != null
+        ? _orderActions(widget.actions!).map((action) => action.style).toList()
+        : _defaultActionStyles(widget.kind);
     _actionNodes = [
-      for (final action in _actions)
+      for (final style in _actionStyles)
         FocusNode(
-          debugLabel: action.style == CuDialogActionStyle.secondary
+          debugLabel: style == CuDialogActionStyle.secondary
               ? 'cuDialogCancel'
               : 'cuDialogPrimary',
         ),
@@ -203,19 +206,38 @@ class _CuDialogState extends State<CuDialog> {
     super.dispose();
   }
 
-  /// 默认动作：确认 / 警告给「取消 + 确定」，内容 / 自定义背景给单个「关闭」
-  List<CuDialogAction> _defaultActions(CuDialogKind kind) {
+  /// 默认动作的语义顺序，供 initState 建焦点节点（不依赖 BuildContext）
+  List<CuDialogActionStyle> _defaultActionStyles(CuDialogKind kind) {
     if (kind == CuDialogKind.content || kind == CuDialogKind.customBackground) {
-      return const [CuDialogAction(label: '关闭')];
+      return const [CuDialogActionStyle.secondary];
+    }
+    final primaryStyle = kind == CuDialogKind.warning
+        ? CuDialogActionStyle.danger
+        : CuDialogActionStyle.primary;
+    return [CuDialogActionStyle.secondary, primaryStyle];
+  }
+
+  /// 默认动作：确认 / 警告给「取消 + 确定」，内容 / 自定义背景给单个「关闭」
+  List<CuDialogAction> _defaultActions(
+    BuildContext context,
+    CuDialogKind kind,
+  ) {
+    final l10n = context.maybeL10n;
+    if (kind == CuDialogKind.content || kind == CuDialogKind.customBackground) {
+      return [CuDialogAction(label: l10n?.commonClose ?? '关闭')];
     }
     final primaryStyle = kind == CuDialogKind.warning
         ? CuDialogActionStyle.danger
         : CuDialogActionStyle.primary;
     return [
-      const CuDialogAction(label: '取消'),
-      CuDialogAction(label: '确定', style: primaryStyle),
+      CuDialogAction(label: l10n?.commonCancel ?? '取消'),
+      CuDialogAction(label: l10n?.commonConfirm ?? '确定', style: primaryStyle),
     ];
   }
+
+  /// 当前渲染用的动作列表：自定义动作沿用调用方传入，默认动作实时跟随界面语言
+  List<CuDialogAction> _resolveActions(BuildContext context) =>
+      _orderActions(widget.actions ?? _defaultActions(context, widget.kind));
 
   /// 固定「次要在左、主要 / 危险在右」，同时兜住最多两个按钮
   List<CuDialogAction> _orderActions(List<CuDialogAction> actions) {
@@ -237,8 +259,8 @@ class _CuDialogState extends State<CuDialog> {
   FocusNode? _initialFocusNode() {
     if (_actionNodes.isEmpty) return null;
     if (widget.kind == CuDialogKind.warning) {
-      final cancelIndex = _actions.indexWhere(
-        (action) => action.style == CuDialogActionStyle.secondary,
+      final cancelIndex = _actionStyles.indexWhere(
+        (style) => style == CuDialogActionStyle.secondary,
       );
       return _actionNodes[cancelIndex < 0 ? 0 : cancelIndex];
     }
@@ -386,7 +408,7 @@ class _CuDialogState extends State<CuDialog> {
             icon: Icons.close_rounded,
             size: 28,
             iconSize: 16,
-            hint: '关闭',
+            hint: context.maybeL10n?.commonClose ?? '关闭',
             onTap: _dismiss,
           ),
         ),
@@ -426,18 +448,19 @@ class _CuDialogState extends State<CuDialog> {
   }
 
   Widget _buildActionsArea(TemplateSkin skin) {
+    final actions = _resolveActions(context);
     return Wrap(
       key: CuDialog.actionsAreaKey,
       alignment: WrapAlignment.end,
       spacing: TemplateSpace.sm,
       runSpacing: TemplateSpace.sm,
       children: [
-        for (var index = 0; index < _actions.length; index++)
+        for (var index = 0; index < actions.length; index++)
           _DialogActionButton(
             skin: skin,
-            action: _actions[index],
+            action: actions[index],
             focusNode: _actionNodes[index],
-            onActivate: () => _activate(_actions[index]),
+            onActivate: () => _activate(actions[index]),
           ),
       ],
     );

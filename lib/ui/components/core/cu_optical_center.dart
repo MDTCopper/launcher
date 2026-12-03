@@ -25,6 +25,9 @@ class CuOpticalCenter extends ChangeNotifier {
 
   static final CuOpticalCenter instance = CuOpticalCenter._();
 
+  /// 需要汉字光学行高修正的脚本语种（无西文降部）
+  static const Set<String> _cjkLanguageCodes = <String>{'zh', 'ja', 'ko'};
+
   /// 汉字样本：常用字形，覆盖全角墨迹上下沿；不含标点（标点会把 ink 框拉偏）
   static const String _sample = '汉字搜索版本名称最近添加';
 
@@ -38,8 +41,21 @@ class CuOpticalCenter extends ChangeNotifier {
   final Map<String, double> _heightFactor = <String, double>{};
   final Map<String, Future<void>> _pending = <String, Future<void>>{};
 
-  /// 光学行高乘数（直接给 [TextStyle.height]）；null 表示还没量出来 / 量失败
-  double? heightFactor(TextStyle style, TextScaler textScaler) {
+  /// 当前语言是否需要汉字光学居中修正
+  ///
+  /// 拉丁 / 西里尔等带降部文字使用原生行盒对齐；未传 [locale] 时默认按中文处理
+  static bool shouldApplyForLocale(ui.Locale? locale) {
+    if (locale == null) return true;
+    return _cjkLanguageCodes.contains(locale.languageCode.toLowerCase());
+  }
+
+  /// 光学行高乘数（直接给 [TextStyle.height]）；非 CJK 语言或尚未量完返回 null
+  double? heightFactor(
+    TextStyle style,
+    TextScaler textScaler, {
+    ui.Locale? locale,
+  }) {
+    if (!shouldApplyForLocale(locale)) return null;
     final key = _keyOf(style, textScaler);
     final cached = _heightFactor[key];
     if (cached != null) return cached;
@@ -48,7 +64,12 @@ class CuOpticalCenter extends ChangeNotifier {
   }
 
   /// 测试 / 预热用：等该样式的光学行高量完（测试里需在 runAsync 中 await）
-  Future<void> ensureMeasured(TextStyle style, TextScaler textScaler) {
+  Future<void> ensureMeasured(
+    TextStyle style,
+    TextScaler textScaler, {
+    ui.Locale? locale,
+  }) {
+    if (!shouldApplyForLocale(locale)) return Future<void>.value();
     final key = _keyOf(style, textScaler);
     if (_heightFactor.containsKey(key)) return Future<void>.value();
     return _pending.putIfAbsent(key, () => _measure(key, style, textScaler));
@@ -56,7 +77,7 @@ class CuOpticalCenter extends ChangeNotifier {
 
   String _keyOf(TextStyle style, TextScaler textScaler) {
     final fallback = style.fontFamilyFallback?.join(',') ?? '';
-    return '${style.fontFamily}|$fallback|${style.fontSize}|'
+    return 'cjk|${style.fontFamily}|$fallback|${style.fontSize}|'
         '${style.fontWeight}|${style.fontStyle}|${style.letterSpacing}|'
         '${textScaler.scale(100).toStringAsFixed(2)}';
   }

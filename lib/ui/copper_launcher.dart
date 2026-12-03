@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/core/app_locale.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_host.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/bridge_install_page.dart';
 import 'package:copper_launcher/ui/shell/app_shell.dart';
 import 'package:copper_launcher/ui/shell/parts/auxiliary_input_bar.dart';
@@ -24,7 +27,7 @@ class CopperLauncher extends StatefulWidget {
 }
 
 class CopperLauncherState extends State<CopperLauncher>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// 桥的运行环境装好了没：桌面端不需要这份载荷，Android 上要装完才进主页
   bool isRuntimeReady = !Platform.isAndroid;
 
@@ -35,6 +38,7 @@ class CopperLauncherState extends State<CopperLauncher>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _fadeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 250),
@@ -49,6 +53,12 @@ class CopperLauncherState extends State<CopperLauncher>
     // 菜单的默认行为接到设置项上；设置页改了立刻生效，这里不用再监听
     ContextMenuHost.relocateOnReopenOf = () =>
         config.setting.personalizationOptions.menuRelocate;
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    // 跟随系统时系统语言变化需立刻重算显示语言与字体
+    if (localeCode.isEmpty && mounted) setState(() {});
   }
 
   Future<void> _startup() async {
@@ -75,6 +85,7 @@ class CopperLauncherState extends State<CopperLauncher>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _fadeController.dispose();
     super.dispose();
   }
@@ -85,11 +96,22 @@ class CopperLauncherState extends State<CopperLauncher>
     themeColor = setting.themeColor;
   });
 
+  void updateLocale() => setState(() {
+    localeCode = config.setting.personalizationOptions.localeCode;
+  });
+
   ThemeMode themeMode = config.setting.personalizationOptions.themeMode;
   ThemeColor themeColor = config.setting.personalizationOptions.themeColor;
+  String localeCode = config.setting.personalizationOptions.localeCode;
+
+  Locale _resolvedLocale() => AppLocalePolicy.resolveDisplayLocale(
+    storedLocaleCode: localeCode,
+    systemLocales: AppLocalePolicy.currentSystemLocales(),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final effectiveLocale = _resolvedLocale();
     final home = isRuntimeReady
         ? AppShell(key: PageKeyProvider.shellKey)
         : BridgeInstallPage(
@@ -101,9 +123,20 @@ class CopperLauncherState extends State<CopperLauncher>
     return ExcludeSemantics(
       child: MaterialApp(
         title: 'Copper',
-        theme: buildTheme(Brightness.light, themeColor),
+        locale: effectiveLocale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: buildTheme(
+          Brightness.light,
+          themeColor,
+          locale: effectiveLocale,
+        ),
         //由MaterialApp控制亮暗
-        darkTheme: buildTheme(Brightness.dark, themeColor),
+        darkTheme: buildTheme(
+          Brightness.dark,
+          themeColor,
+          locale: effectiveLocale,
+        ),
         themeMode: themeMode,
         debugShowCheckedModeBanner: false,
         builder: _buildPlatformOverlay,
@@ -118,8 +151,12 @@ class CopperLauncherState extends State<CopperLauncher>
     );
   }
 
-  /// 移动端的输入法处理：输入法不改启动器的尺寸，输入改由辅助输入条承接
+  /// 同步全局本地化只读桥接；移动端输入法不改启动器尺寸，改由辅助输入条承接
   Widget _buildPlatformOverlay(BuildContext context, Widget? child) {
+    final localizations = context.maybeL10n;
+    if (localizations != null) {
+      AppL10n.sync(localizations);
+    }
     if (child == null) return const SizedBox.shrink();
     if (!Platform.isAndroid) return child;
 

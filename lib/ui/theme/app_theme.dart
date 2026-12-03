@@ -2,14 +2,139 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/core/app_locale.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/launcher_icon.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'palette.dart';
+
+/// 主题字体与回落链解析结果
+typedef ThemeFontSpec = ({String? fontFamily, List<String> fontFamilyFallback});
+
+/// 按目标语言与操作系统常见字体包选主字与回落链
+///
+/// 候选字体均未命中时：Windows / Android / macOS 交由系统默认或当前正在使用的字体，
+/// Linux 末尾用 `sans-serif` 交由 fontconfig 落回桌面当前默认无衬线字体
+ThemeFontSpec resolveThemeFont(ui.Locale locale, {TargetPlatform? platform}) {
+  final effectivePlatform = platform ?? _currentHostPlatform();
+  final languageCode = locale.languageCode.toLowerCase();
+  final countryCode = locale.countryCode?.toUpperCase();
+  final isTraditionalChinese =
+      countryCode == 'TW' || countryCode == 'HK' || countryCode == 'MO';
+
+  switch (effectivePlatform) {
+    case TargetPlatform.windows:
+      if (languageCode == 'zh') {
+        if (isTraditionalChinese) {
+          return (
+            fontFamily: 'Microsoft JhengHei UI',
+            fontFamilyFallback: const <String>[
+              'Microsoft JhengHei',
+              'Microsoft YaHei UI',
+              'Segoe UI Variable Display',
+              'Segoe UI',
+            ],
+          );
+        }
+        return (
+          fontFamily: 'Microsoft YaHei UI',
+          fontFamilyFallback: const <String>[
+            'Microsoft YaHei',
+            'Segoe UI Variable Display',
+            'Segoe UI',
+            'SimHei',
+          ],
+        );
+      }
+      return (
+        fontFamily: 'Segoe UI Variable Display',
+        fontFamilyFallback: const <String>[
+          'Segoe UI',
+          'Microsoft YaHei UI',
+          'Microsoft YaHei',
+        ],
+      );
+
+    case TargetPlatform.linux:
+      if (languageCode == 'zh') {
+        if (isTraditionalChinese) {
+          return (
+            fontFamily: 'Noto Sans CJK TC',
+            fontFamilyFallback: const <String>[
+              'Source Han Sans TC',
+              'Noto Sans CJK SC',
+              'WenQuanYi Micro Hei',
+              'WenQuanYi Zen Hei',
+              'Noto Sans',
+              'Ubuntu',
+              'Cantarell',
+              'DejaVu Sans',
+              'sans-serif',
+            ],
+          );
+        }
+        return (
+          fontFamily: 'Noto Sans CJK SC',
+          fontFamilyFallback: const <String>[
+            'Source Han Sans SC',
+            'WenQuanYi Micro Hei',
+            'WenQuanYi Zen Hei',
+            'Noto Sans',
+            'Ubuntu',
+            'Cantarell',
+            'DejaVu Sans',
+            'sans-serif',
+          ],
+        );
+      }
+      return (
+        fontFamily: 'Noto Sans',
+        fontFamilyFallback: const <String>[
+          'Ubuntu',
+          'Cantarell',
+          'Liberation Sans',
+          'DejaVu Sans',
+          'Noto Sans CJK SC',
+          'Source Han Sans SC',
+          'WenQuanYi Micro Hei',
+          'WenQuanYi Zen Hei',
+          'sans-serif',
+        ],
+      );
+
+    case TargetPlatform.android:
+      // 保留系统当前正在使用的字体，只补跨语种回落避免中英混排缺字
+      if (languageCode == 'zh') {
+        return (
+          fontFamily: null,
+          fontFamilyFallback: const <String>['Noto Sans CJK SC', 'Roboto'],
+        );
+      }
+      return (
+        fontFamily: null,
+        fontFamilyFallback: const <String>['Roboto', 'Noto Sans CJK SC'],
+      );
+
+    case TargetPlatform.macOS:
+    case TargetPlatform.iOS:
+    case TargetPlatform.fuchsia:
+      return (fontFamily: null, fontFamilyFallback: const <String>[]);
+  }
+}
+
+TargetPlatform _currentHostPlatform() {
+  if (Platform.isWindows) return TargetPlatform.windows;
+  if (Platform.isLinux) return TargetPlatform.linux;
+  if (Platform.isAndroid) return TargetPlatform.android;
+  if (Platform.isMacOS) return TargetPlatform.macOS;
+  if (Platform.isIOS) return TargetPlatform.iOS;
+  return defaultTargetPlatform;
+}
 
 ///依靠`GlobalKey<CopperLauncherState>`直接调用`CopperLauncherState`的`updateState`更新整个应用主题配置
 void themeSwitchTo(ThemeMode mode, ThemeColor color) {
@@ -25,8 +150,12 @@ void themeSwitchTo(ThemeMode mode, ThemeColor color) {
 
 /// 用 [AppColors] 构建完整的 [ThemeData]，同时将AppColors作为[ThemeData.extension]
 ///
-/// [brightness] , [color] 决定 [ColorScheme] 的方向，
-ThemeData buildTheme(Brightness brightness, ThemeColor color) {
+/// [brightness] / [color] 决定色板方向；[locale] 决定字体与回落链，未传时按系统语言与地区解析
+ThemeData buildTheme(
+  Brightness brightness,
+  ThemeColor color, {
+  ui.Locale? locale,
+}) {
   final isDark = brightness == Brightness.dark;
   // 种子色板：一个主题色只给一个种子，其余 token 由 HCT 解出来
   final seed = switch (color) {
@@ -37,38 +166,20 @@ ThemeData buildTheme(Brightness brightness, ThemeColor color) {
   };
   final colors = AppColors.seeded(seed: seed, dark: isDark);
 
-  final ui.Locale systemLocale = ui.PlatformDispatcher.instance.locale;
-  final String languageCode = systemLocale.languageCode.toLowerCase();
-  final String? countryCode = systemLocale.countryCode?.toUpperCase();
-
-  String? fontFamily;
-  if (Platform.isWindows) {
-    fontFamily = switch (languageCode) {
-      'ja' => 'Yu Gothic UI',
-      'ko' => 'Malgun Gothic',
-      'zh' =>
-        (countryCode == 'TW' || countryCode == 'HK' || countryCode == 'MO')
-            ? 'Microsoft JhengHei UI'
-            : 'Microsoft YaHei UI',
-      _ => 'Segoe UI Variable Display',
-    };
-  } else if (Platform.isLinux) {
-    fontFamily = switch (languageCode) {
-      'ja' => 'Noto Sans CJK JP',
-      'ko' => 'Noto Sans CJK KR',
-      'zh' =>
-        (countryCode == 'TW' || countryCode == 'HK' || countryCode == 'MO')
-            ? 'Noto Sans CJK TC'
-            : 'Noto Sans CJK SC',
-      _ => 'Noto Sans',
-    };
-  } else {
-    fontFamily = null; // macOS / iOS 等其他平台交由系统托管
-  }
+  final effectiveLocale =
+      locale ??
+      AppLocalePolicy.resolveDisplayLocale(
+        storedLocaleCode: '',
+        systemLocales: AppLocalePolicy.currentSystemLocales(),
+      );
+  final font = resolveThemeFont(effectiveLocale);
 
   return ThemeData(
     brightness: brightness,
-    fontFamily: fontFamily,
+    fontFamily: font.fontFamily,
+    fontFamilyFallback: font.fontFamilyFallback.isEmpty
+        ? null
+        : font.fontFamilyFallback,
 
     colorScheme: ColorScheme(
       brightness: brightness,

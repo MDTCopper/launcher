@@ -11,10 +11,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   cupertino_icons: ^1.0.8
   window_manager: ^0.5.1
   uuid:  ^4.5.1
-  intl: ^0.20.2
+  intl: ^0.20.3
   dio: ^5.9.0
   path_provider: ^2.1.0
   path: ^1.8.3
@@ -71,6 +73,7 @@ dependency_overrides:
     path: ./plugin/stub/permission_handler_windows
 
 flutter:
+  generate: true
   assets:
     - assets/images/
     - assets/preview_tools/

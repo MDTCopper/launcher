@@ -711,6 +711,10 @@ class PersonalizationOptions {
   @JsonKey(defaultValue: 'island')
   String homeDockStyle;
 
+  ///界面语言；空串表示跟随系统，支持 'zh' / 'en'
+  @JsonKey(defaultValue: '')
+  String localeCode;
+
   ///主页看板启用的卡片；存 [HomeBoardCardId] 的 storageKey 字符串，理由同 [homeDockStyle]
   @JsonKey(defaultValue: ['recent_play', 'online_status'])
   List<String> homeBoardCards;
@@ -731,6 +735,7 @@ class PersonalizationOptions {
     this.fullscreen = true,
     this.homeDriftingGrid = true,
     this.homeDockStyle = 'island',
+    this.localeCode = '',
     this.homeBoardCards = const ['recent_play', 'online_status'],
   });
 

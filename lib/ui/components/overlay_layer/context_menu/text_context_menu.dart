@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// 输入框的右键 / 长按菜单：替掉框架那份 Material 灰条，走铜的 [ContextMenu]
@@ -105,6 +106,11 @@ class _CuTextContextMenuBridgeState
 
   /// 条目直接照框架给的来：顺序不动、不可用的（`onPressed` 为空）不显示
   List<ContextMenuEntry> _entriesOf(EditableTextState state) {
+    // 只有挂了应用本地化委托时 MaterialLocalizations 才带有中文资源；
+    // 裸 MaterialApp 局部测试默认只有英文委托，未挂载时回落中文保持一致
+    final materialLocalizations = context.maybeL10n == null
+        ? null
+        : MaterialLocalizations.of(context);
     final entries = <ContextMenuEntry>[];
     var grouped = false;
     for (final item in state.contextMenuButtonItems) {
@@ -120,7 +126,7 @@ class _CuTextContextMenuBridgeState
         entries.add(const ContextMenuDivider());
         grouped = true;
       }
-      final label = _labelOf(item);
+      final label = _labelOf(materialLocalizations, item);
       if (label == null) continue;
       entries.add(
         ContextMenuAction(
@@ -133,16 +139,22 @@ class _CuTextContextMenuBridgeState
     return entries;
   }
 
-  String? _labelOf(ContextMenuButtonItem item) => switch (item.type) {
-    ContextMenuButtonType.cut => '剪切',
-    ContextMenuButtonType.copy => '复制',
-    ContextMenuButtonType.paste => '粘贴',
-    ContextMenuButtonType.selectAll => '全选',
-    ContextMenuButtonType.delete => '删除',
-    ContextMenuButtonType.lookUp => '查询',
-    ContextMenuButtonType.searchWeb => '搜索网页',
-    ContextMenuButtonType.share => '分享',
-    ContextMenuButtonType.liveTextInput => '实况文本',
+  String? _labelOf(
+    MaterialLocalizations? localizations,
+    ContextMenuButtonItem item,
+  ) => switch (item.type) {
+    ContextMenuButtonType.cut => localizations?.cutButtonLabel ?? '剪切',
+    ContextMenuButtonType.copy => localizations?.copyButtonLabel ?? '复制',
+    ContextMenuButtonType.paste => localizations?.pasteButtonLabel ?? '粘贴',
+    ContextMenuButtonType.selectAll =>
+      localizations?.selectAllButtonLabel ?? '全选',
+    ContextMenuButtonType.delete => localizations?.deleteButtonTooltip ?? '删除',
+    ContextMenuButtonType.lookUp => localizations?.lookUpButtonLabel ?? '查询',
+    ContextMenuButtonType.searchWeb =>
+      localizations?.searchWebButtonLabel ?? '搜索网页',
+    ContextMenuButtonType.share => localizations?.shareButtonLabel ?? '分享',
+    ContextMenuButtonType.liveTextInput =>
+      localizations?.scanTextButtonLabel ?? '实况文本',
     // 平台自定义项只有框架给的 label，没有就不显示
     ContextMenuButtonType.custom => item.label,
   };

@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/components/core/cu_optical_center.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -387,12 +388,17 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     CuOpticalCenter.instance.addListener(_handleOpticalChange);
   }
 
-  /// 头部文字的汉字光学行高（暗色 / 亮色同口径）
+  /// 头部文字的汉字光学行高（暗色 / 亮色同口径；非中文语言跳过）
   TextStyle? _opticalLabelStyle(BuildContext context, Color color) {
     final base = DefaultTextStyle.of(context).style.merge(TemplateType.item);
+    final localizations = context.maybeL10n;
+    final locale = localizations == null
+        ? null
+        : Locale(localizations.localeName);
     final factor = CuOpticalCenter.instance.heightFactor(
       base,
       MediaQuery.textScalerOf(context),
+      locale: locale,
     );
     return TemplateType.item.copyWith(
       height: factor,

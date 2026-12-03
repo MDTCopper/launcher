@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:copper_launcher/ui/components/core/cu_optical_center.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_stable_text.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -291,6 +292,12 @@ class _SegmentSlotState extends State<_SegmentSlot>
 
   /// 光学行高乘数（汉字墨迹在行盒里居中，见 [CuOpticalCenter]）
   double? _opticalFactor;
+  Locale? _opticalLocale;
+
+  Locale? _resolveAppLocale(BuildContext context) {
+    final localizations = context.maybeL10n;
+    return localizations == null ? null : Locale(localizations.localeName);
+  }
 
   @override
   void initState() {
@@ -303,6 +310,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
     final factor = CuOpticalCenter.instance.heightFactor(
       DefaultTextStyle.of(context).style.merge(TemplateType.item),
       MediaQuery.textScalerOf(context),
+      locale: _opticalLocale,
     );
     if (factor != _opticalFactor) setState(() => _opticalFactor = factor);
   }
@@ -310,9 +318,11 @@ class _SegmentSlotState extends State<_SegmentSlot>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _opticalLocale = _resolveAppLocale(context);
     _opticalFactor = CuOpticalCenter.instance.heightFactor(
       DefaultTextStyle.of(context).style.merge(TemplateType.item),
       MediaQuery.textScalerOf(context),
+      locale: _opticalLocale,
     );
   }
 
