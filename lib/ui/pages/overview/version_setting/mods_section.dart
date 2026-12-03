@@ -202,7 +202,7 @@ String _uniqueFileName(String fileName, Set<String> usedNames) {
 }
 
 /// 模组状态分类
-enum _ModCategory { all, enabled, disabled }
+enum _ModCategory { all, enabled, disabled, updatable }
 
 class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   /// 左侧复选列平滑滑出 / 收起时长（双向均采用 fast-out 曲线，消失不卡顿）
@@ -219,6 +219,12 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
 
   /// 读取代数：拆树 / 重读时让上一轮结果作废
   int _readGeneration = 0;
+
+  /// 后台静默更新检查代数：切版本 / 重读 / 释放时使上一轮检查作废
+  int _updateCheckGeneration = 0;
+
+  /// 当前已安装模组的可更新映射（`internalName -> ModUpdate`）
+  Map<String, ModUpdate> _updatableByInternalName = {};
 
   /// 目录监听控制器：外部文件变更时静默刷新并失效缓存
   ModDirectoryWatcher? _dirWatcher;
@@ -318,6 +324,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   @override
   void dispose() {
     _readGeneration++;
+    _updateCheckGeneration++;
     _dirWatcher?.dispose();
     _dirWatcher = null;
     if (widget.live) {
@@ -455,6 +462,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         if (!entry.isCoreMod) entry.mod.internalName,
     };
     _selectedIds.removeWhere((id) => !existingIds.contains(id));
+    _updatableByInternalName.removeWhere((id, _) => !existingIds.contains(id));
 
     if (notifyViaPostFrame) {
       _entries = List<_ModEntry>.of(entries);
@@ -465,6 +473,9 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         widget.onLoaded?.call(_entries.length);
         widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
         _notifySelection();
+        if (widget.live) {
+          _scheduleBackgroundUpdateCheck(_entries);
+        }
       });
       return;
     }
@@ -477,6 +488,69 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     widget.onLoaded?.call(_entries.length);
     widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
     _notifySelection();
+    if (widget.live) {
+      _scheduleBackgroundUpdateCheck(_entries);
+    }
+  }
+
+  /// 静默触发后台更新检查（仅官方全量索引 + 2h 缓存；无任何“检查中”UI）
+  void _scheduleBackgroundUpdateCheck(List<_ModEntry> entries) {
+    unawaited(_checkUpdatesInBackground(List<_ModEntry>.of(entries)));
+  }
+
+  Future<void> _checkUpdatesInBackground(List<_ModEntry> entries) async {
+    final generation = ++_updateCheckGeneration;
+    final installedTargets = <InstalledModFile>[
+      for (final entry in entries)
+        if (!entry.isCoreMod)
+          InstalledModFile(
+            path: entry.filePath,
+            internalName: entry.mod.internalName,
+            disabled: !entry.enabled,
+            version: entry.mod.version,
+            copper: entry.mod.copper,
+          ),
+    ];
+
+    if (installedTargets.isEmpty) {
+      if (!mounted || generation != _updateCheckGeneration) return;
+      if (_updatableByInternalName.isNotEmpty) {
+        setState(() => _updatableByInternalName = {});
+      }
+      return;
+    }
+
+    try {
+      final ModUpdateCheck check;
+      final debugChecker = VersionSettingPage.debugModUpdateChecker;
+      if (debugChecker != null) {
+        check = await debugChecker(_mindustry, installedTargets);
+      } else {
+        final index = await DataIndexClient.loadModIndex(
+          community: false,
+          full: true,
+        );
+        if (!mounted || generation != _updateCheckGeneration || index == null) {
+          return;
+        }
+        check = await ModUpdateService.checkInIndex(
+          index: index,
+          gameVersion: _mindustry.gameVersionString,
+          installedMods: installedTargets,
+        );
+      }
+
+      if (!mounted || generation != _updateCheckGeneration) return;
+      if (check.error != null) return;
+
+      final nextUpdatable = <String, ModUpdate>{
+        for (final item in check.mods)
+          if (item.hasUpdate) item.installed.internalName: item,
+      };
+      setState(() => _updatableByInternalName = nextUpdatable);
+    } catch (_) {
+      // 后台静默检查失败时不打扰用户
+    }
   }
 
   /// 扫描模组目录：先计算轻量元数据签名命中缓存；未命中再把读 jar / 解压 /
@@ -849,6 +923,60 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     );
   }
 
+  /// 批量更新已选模组（含先前未检查或判定不可更新的条目，由任务内复查官方最新兼容版）
+  void _batchUpdate() {
+    final targets = _selectedEntries();
+    if (targets.isEmpty) return;
+    _startModUpdateTask(targets);
+  }
+
+  /// 创建并派发 [ModUpdateTask] 更新指定模组列表
+  void _startModUpdateTask(List<_ModEntry> targets) {
+    final nonCore = [
+      for (final entry in targets)
+        if (!entry.isCoreMod) entry,
+    ];
+    if (nonCore.isEmpty) return;
+
+    final installedTargets = [
+      for (final entry in nonCore)
+        InstalledModFile(
+          path: entry.filePath,
+          internalName: entry.mod.internalName,
+          disabled: !entry.enabled,
+          version: entry.mod.version,
+          copper: entry.mod.copper,
+        ),
+    ];
+    final displayNames = {
+      for (final entry in nonCore)
+        entry.mod.internalName: removeColorTags(entry.mod.name),
+    };
+
+    final task = ModUpdateTask(
+      gameVersion: _mindustry,
+      targets: installedTargets,
+      displayNames: displayNames,
+      wrapFileWrite: _runSuppressedWrite,
+      onFinished: (summary) async {
+        ModDirectoryCache.invalidate(_cacheKey);
+        if (!mounted) return;
+        if (summary.updatedCount > 0) {
+          await _loadMods(silent: true);
+        } else {
+          _scheduleBackgroundUpdateCheck(_entries);
+        }
+      },
+    );
+
+    final debugSubmit = VersionSettingPage.debugOnModUpdateTaskSubmitted;
+    if (debugSubmit != null) {
+      debugSubmit(task);
+    } else {
+      addTask(task);
+    }
+  }
+
   /// 批量导出已选模组
   Future<void> _batchExport() async {
     final targets = _selectedEntries();
@@ -1051,6 +1179,17 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     return count;
   }
 
+  int _updatableCount() {
+    var count = 0;
+    for (final entry in _entries) {
+      if (!entry.isCoreMod &&
+          _updatableByInternalName.containsKey(entry.mod.internalName)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
   /// 模组声明的游戏版本要求（Copper 的 `dependencies.mindustry`）是否满足当前版本
   bool _satisfiesGameVersion(Mod mod) {
     final requirement = mod.gameVersionFilter;
@@ -1090,6 +1229,9 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         _ModCategory.all => true,
         _ModCategory.enabled => entry.enabled,
         _ModCategory.disabled => !entry.enabled,
+        _ModCategory.updatable =>
+          !entry.isCoreMod &&
+              _updatableByInternalName.containsKey(entry.mod.internalName),
       };
     }).toList();
   }
@@ -1123,6 +1265,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     final visible = _visibleEntries();
     final enabledCount = _entries.where((entry) => entry.enabled).length;
     final disabledCount = _entries.length - enabledCount;
+    final updatableCount = _updatableCount();
     final issueCount = _countIssues();
 
     return LayoutBuilder(
@@ -1139,6 +1282,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
               availableWidth: constraints.maxWidth,
               enabledCount: enabledCount,
               disabledCount: disabledCount,
+              updatableCount: updatableCount,
             ),
             if (!_loading && issueCount > 0) _buildIssueStrip(issueCount),
             _buildCollectionStage(
@@ -1159,10 +1303,17 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     required double availableWidth,
     required int enabledCount,
     required int disabledCount,
+    required int updatableCount,
   }) {
+    final updatableTab = updatableCount > 0 ? '可更新 ($updatableCount)' : '可更新';
     final tabs = compact
-        ? const ['全部', '启用', '禁用']
-        : ['全部 (${_entries.length})', '已启用 ($enabledCount)', '已禁用 ($disabledCount)'];
+        ? ['全部', '启用', '禁用', updatableTab]
+        : [
+            '全部 (${_entries.length})',
+            '已启用 ($enabledCount)',
+            '已禁用 ($disabledCount)',
+            updatableTab,
+          ];
 
     final trailingControls = Row(
       mainAxisSize: MainAxisSize.min,
@@ -1583,6 +1734,9 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     required bool compact,
     bool showMenu = true,
   }) {
+    final update = entry.isCoreMod
+        ? null
+        : _updatableByInternalName[entry.mod.internalName];
     return SizeTransition(
       axis: Axis.horizontal,
       axisAlignment: 1.0,
@@ -1595,6 +1749,20 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             mainAxisSize: MainAxisSize.min,
             spacing: AppSpacing.related,
             children: [
+              if (!compact &&
+                  !isMobile &&
+                  _category == _ModCategory.updatable &&
+                  update != null &&
+                  update.hasUpdate)
+                HintLayer(
+                  hint: '更新到 ${update.latestVersion}',
+                  child: CuIconButton(
+                    icon: Icons.upgrade_rounded,
+                    size: 32,
+                    iconSize: 16,
+                    onTap: () => _startModUpdateTask([entry]),
+                  ),
+                ),
               CuSwitch(
                 value: entry.enabled,
                 enabled: !entry.isCoreMod,
@@ -1894,12 +2062,33 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         ),
       );
     }
+    final update = entry.isCoreMod
+        ? null
+        : _updatableByInternalName[entry.mod.internalName];
+    if (update != null && update.hasUpdate) {
+      badges.add(
+        CuBadge(
+          label: '可更新 ${update.latestVersion}',
+          icon: Icons.upgrade_rounded,
+          tone: CuBadgeTone.success,
+        ),
+      );
+    }
     return badges;
   }
 
   /// 行尾「···」菜单项（桌面端）
   List<CuMenuItem> _buildRowMenuItems(_ModEntry entry) {
+    final update = entry.isCoreMod
+        ? null
+        : _updatableByInternalName[entry.mod.internalName];
     return [
+      if (update != null && update.hasUpdate)
+        CuMenuItem(
+          icon: Icons.upgrade_rounded,
+          label: '更新到 ${update.latestVersion}',
+          onSelected: () => _startModUpdateTask([entry]),
+        ),
       if (!entry.isCoreMod)
         CuMenuItem(
           icon: entry.enabled ? Icons.block_rounded : Icons.check_rounded,
@@ -1936,6 +2125,11 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       return [
         ContextMenuHeader('已选 ${_selectedIds.length} 个模组'),
         ContextMenuAction(
+          icon: Icons.upgrade_rounded,
+          label: '更新已选',
+          onSelected: _batchUpdate,
+        ),
+        ContextMenuAction(
           icon: Icons.check_rounded,
           label: '启用已选',
           onSelected: () => _batchToggle(true),
@@ -1968,8 +2162,17 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       ];
     }
 
+    final update = entry.isCoreMod
+        ? null
+        : _updatableByInternalName[entry.mod.internalName];
     return [
       ContextMenuHeader(removeColorTags(entry.mod.name)),
+      if (update != null && update.hasUpdate)
+        ContextMenuAction(
+          icon: Icons.upgrade_rounded,
+          label: '更新到 ${update.latestVersion}',
+          onSelected: () => _startModUpdateTask([entry]),
+        ),
       if (!entry.isCoreMod)
         ContextMenuAction(
           icon: entry.enabled ? Icons.block_rounded : Icons.check_rounded,

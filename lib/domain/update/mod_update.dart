@@ -96,6 +96,7 @@ class ModUpdateService {
     required String? gameVersion,
     required List<InstalledModFile> installedMods,
     bool refresh = false,
+    CancelToken? cancelToken,
     void Function(int done, int total)? onProgress,
   }) async {
     final mods = <ModUpdate>[];
@@ -104,6 +105,7 @@ class ModUpdateService {
     var skipped = 0;
 
     for (final installed in installedMods) {
+      if (cancelToken?.isCancelled ?? false) break;
       // 同一个模组在 mods/ 与 copper/mods/ 可能各有一份：更新时一起去重，
       // 检查按第一次出现的算
       if (!seenInternalNames.add(installed.internalName)) continue;
@@ -113,6 +115,7 @@ class ModUpdateService {
         installed: installed,
         refresh: refresh,
       );
+      if (cancelToken?.isCancelled ?? false) break;
       if (entry == null) {
         skipped++;
         continue;
@@ -127,6 +130,7 @@ class ModUpdateService {
         installedVersion: installed.version,
         refresh: refresh,
       );
+      if (cancelToken?.isCancelled ?? false) break;
       mods.add(
         ModUpdate(
           entry: entry,
@@ -356,10 +360,11 @@ class ModUpdateService {
     }
   }
 
-  /// 找值得装的最新一版：与游戏版本兼容、且比本机版本新
+  /// 找值得装的最新一版：以索引 release 列表「新在前、旧在后」的发布顺序与存在性为准
   ///
   /// 先比索引里的最新版本与本机版本——一样就不用拉 per-mod 文件；
-  /// 拉下来后按「新在前」挑第一个兼容且可下载的版本
+  /// 拉下来后仅在「比本地更靠前（更新）」的条目里挑第一条兼容且可下载的版本，
+  /// 本机版本不在列表里时视为自编译/未知版本，返回 null。
   static Future<DataIndexModVersion?> _findTargetVersion({
     required DataIndexModEntry entry,
     required String? gameVersion,
@@ -367,17 +372,39 @@ class ModUpdateService {
     bool refresh = false,
   }) async {
     if (entry.releasesPath == null) return null;
-    if (!isNewerModVersion(entry.version, installedVersion)) return null;
+    if (sameModVersion(entry.version, installedVersion)) return null;
 
     final versions = await _loadAllVersions(entry, refresh: refresh);
-    for (final candidate in candidatesFromVersions(
+    return selectTargetVersion(
       versions,
       gameVersion: gameVersion,
-    )) {
-      if (!candidate.supportsGameVersion) continue;
-      return isNewerModVersion(candidate.modVersion, installedVersion)
-          ? candidate.version
-          : null;
+      installedVersion: installedVersion,
+    );
+  }
+
+  /// 按索引 release 列表顺序（新在前、旧在后）挑选更新目标（纯函数）
+  ///
+  /// - 若 [installedVersion] 归一化为空或不在 [versions] 中（自编译/未知版本），返回 `null`
+  /// - 若 `installedIndex == 0`（已是最新），返回 `null`
+  /// - 仅扫描 `0 .. installedIndex - 1`，取第一条 `downloadable && supportsGameVersion`
+  @visibleForTesting
+  static DataIndexModVersion? selectTargetVersion(
+    List<DataIndexModVersion> versions, {
+    required String? gameVersion,
+    required String installedVersion,
+  }) {
+    if (normalizeModVersion(installedVersion).isEmpty) return null;
+    final installedIndex = versions.indexWhere(
+      (version) => sameModVersion(version.modVersion, installedVersion),
+    );
+    if (installedIndex <= 0) return null;
+
+    for (var i = 0; i < installedIndex; i++) {
+      final candidate = versions[i];
+      if (!candidate.downloadable) continue;
+      if (candidate.supportsGameVersion(gameVersion)) {
+        return candidate;
+      }
     }
     return null;
   }

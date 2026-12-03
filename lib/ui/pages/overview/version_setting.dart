@@ -11,15 +11,20 @@ import 'dart:math';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
 import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/desktop_shortcut.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/local_save_import.dart';
 import 'package:copper_launcher/domain/mod_directory_cache.dart';
+import 'package:copper_launcher/domain/mod_install.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/loader_download_task.dart';
+import 'package:copper_launcher/domain/tasks/mod_update_task.dart';
+import 'package:copper_launcher/domain/update/mod_update.dart';
+import 'package:copper_launcher/domain/update/update_models.dart';
 import 'package:copper_launcher/domain/version_icon.dart';
 import 'package:copper_launcher/domain/version_variant.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
@@ -173,12 +178,26 @@ class VersionSettingPage extends StatefulWidget {
   @visibleForTesting
   static List<String> debugInitialSelectedModIds = const [];
 
+  /// 测试钩子：覆盖模组后台静默更新检查（避免单测发真实网络请求）
+  @visibleForTesting
+  static Future<ModUpdateCheck> Function(
+    Mindustry gameVersion,
+    List<InstalledModFile> installedMods,
+  )?
+  debugModUpdateChecker;
+
+  /// 测试钩子：拦截提交的 [ModUpdateTask]（避免单测触发 TaskManager 窗口/网络副作用）
+  @visibleForTesting
+  static void Function(ModUpdateTask task)? debugOnModUpdateTaskSubmitted;
+
   @visibleForTesting
   static void resetTestingHooks() {
     firstEnterFinished = false;
     sectionSwitches = 0;
     modScanCount = 0;
     debugInitialSelectedModIds = const [];
+    debugModUpdateChecker = null;
+    debugOnModUpdateTaskSubmitted = null;
     ModDirectoryCache.resetForTesting();
   }
 
@@ -459,7 +478,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact =
-            tier == MainLayoutTier.narrow || constraints.maxWidth < 520;
+            tier == MainLayoutTier.narrow || constraints.maxWidth < 620;
         if (compact) {
           return _buildCompactModBatchBar(
             modState: modState,
@@ -509,6 +528,11 @@ class _VersionSettingState extends State<VersionSettingPage>
         children: [
           CuBadge(label: '已选 $selectedCount 项', tone: CuBadgeTone.accent),
           divider,
+          _buildWideDockAction(
+            label: '更新',
+            icon: Icons.upgrade_rounded,
+            onTap: () => modState?._batchUpdate(),
+          ),
           _buildWideDockAction(
             label: '启用',
             icon: Icons.check_rounded,
@@ -637,6 +661,13 @@ class _VersionSettingState extends State<VersionSettingPage>
           Row(
             spacing: AppSpacing.tight,
             children: [
+              Expanded(
+                child: _buildCompactDockAction(
+                  label: '更新',
+                  icon: Icons.upgrade_rounded,
+                  onTap: () => modState?._batchUpdate(),
+                ),
+              ),
               Expanded(
                 child: _buildCompactDockAction(
                   label: '启用',
