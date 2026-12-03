@@ -1,13 +1,20 @@
 import 'dart:io';
 
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_log_tile.dart';
-import 'package:copper_launcher/ui/components/cu_card.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
+import 'package:copper_launcher/ui/components/core/cu_states.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
+import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat;
-
-import '../../components/scroll/desktop_scroll_view.dart';
-import '../../components/scroll/scroll_fade_mask.dart';
 
 void addTaskLog(LogEntry entry) => TaskLogManager.addLog(entry);
 
@@ -47,206 +54,310 @@ class TaskLogList extends StatefulWidget {
 }
 
 class _TaskLogListState extends State<TaskLogList> {
-  /// 当前展示的日志条数
-  int _itemCount = 0;
-
-  /// 上一轮的日志列表
-  List<LogEntry> _lastEntries = [];
-
-  /// 最近一条日志
-  LogEntry? _lastNewest;
-
-  final _key = GlobalKey<AnimatedListState>();
-  final controller = ScrollController();
-
   static final DateFormat _timeFormat = DateFormat('HH:mm:ss');
+
+  final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+
+  String _query = '';
+  LogType? _selectedType;
 
   @override
   void initState() {
     super.initState();
-    _lastEntries = TaskLogManager.logList;
-    _itemCount = _lastEntries.length;
-    if (_lastEntries.isNotEmpty) {
-      _lastNewest = _lastEntries.last;
-    }
-    TaskLogManager.logNotifier.addListener(_onChange);
+    _searchController.addListener(_onSearchChanged);
   }
 
   @override
   void dispose() {
-    TaskLogManager.logNotifier.removeListener(_onChange);
-    controller.dispose();
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  void _onChange() {
-    final entries = TaskLogManager.logList;
-    final newCount = entries.length;
-    final newest = entries.isEmpty ? null : entries.last;
-    final oldEntries = _lastEntries;
-    final oldCount = _itemCount;
-    final state = _key.currentState;
+  void _onSearchChanged() {
+    final next = _searchController.text.trim();
+    if (next == _query) return;
+    setState(() => _query = next);
+  }
 
-    LogEntry oldEntryAt(int displayIndex) =>
-        oldEntries[oldEntries.length - 1 - displayIndex];
-
-    if (newCount == 0) {
-      state?.removeAllItems((context, animation) => const SizedBox.shrink());
-      setState(() {
-        _itemCount = 0;
-        _lastEntries = entries;
-      });
-      return;
-    }
-
-    if (newCount > oldCount) {
-      for (var i = oldCount; i < newCount; i++) {
-        state?.insertItem(0, duration: const Duration(milliseconds: 450));
-      }
-      setState(() {
-        _itemCount = newCount;
-        _lastEntries = entries;
-      });
-      return;
-    }
-
-    if (newCount == oldCount && newest != _lastNewest) {
-      if (state != null) {
-        final bottomIndex = oldCount - 1;
-        state.removeItem(
-          bottomIndex,
-          (context, animation) => _wrapItemAnimation(
-            animation,
-            _buildItem(oldEntryAt(bottomIndex)),
-          ),
-          duration: const Duration(milliseconds: 300),
-        );
-        state.insertItem(0, duration: const Duration(milliseconds: 450));
-      }
-      setState(() {
-        _lastEntries = entries;
-        _lastNewest = newest;
-      });
-      return;
-    }
-
-    final removeCount = oldCount - newCount;
-    for (var i = 0; i < removeCount; i++) {
-      final bottomIndex = oldCount - 1 - i;
-      state?.removeItem(
-        bottomIndex,
-        (context, animation) =>
-            _wrapItemAnimation(animation, _buildItem(oldEntryAt(bottomIndex))),
-        duration: const Duration(milliseconds: 300),
-      );
-    }
+  void _resetFilters() {
+    _searchController.clear();
     setState(() {
-      _itemCount = newCount;
-      _lastEntries = entries;
-      _lastNewest = newest;
+      _query = '';
+      _selectedType = null;
     });
   }
 
-  LogEntry _entryAtDisplayIndex(int index) {
-    return TaskLogManager.logList[TaskLogManager.logList.length - 1 - index];
+  List<LogEntry> _filterEntries(List<LogEntry> entries) {
+    final lowerQuery = _query.toLowerCase();
+    final filtered = <LogEntry>[];
+    for (var i = entries.length - 1; i >= 0; i--) {
+      final entry = entries[i];
+      if (_selectedType != null && entry.type != _selectedType) continue;
+      if (lowerQuery.isNotEmpty) {
+        final inDescribe = entry.describe.toLowerCase().contains(lowerQuery);
+        final inDetail =
+            entry.detail?.toLowerCase().contains(lowerQuery) ?? false;
+        if (!inDescribe && !inDetail) continue;
+      }
+      filtered.add(entry);
+    }
+    return filtered;
   }
 
-  Widget _buildItem(LogEntry logEntry) {
-    return CuCard(
-      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
-      padding: EdgeInsets.zero,
-      child: CuLogTile(
-        text: logEntry.describe,
-        level: _level(logEntry.type),
-        time: _timeFormat.format(logEntry.time),
-        detail: logEntry.detail,
-        progress: logEntry.progress,
-        mono: logEntry.mono,
-      ),
-    );
-  }
-
-  CuLogLevel _level(LogType type) {
-    return switch (type) {
-      LogType.info => CuLogLevel.info,
-      LogType.success => CuLogLevel.success,
-      LogType.error => CuLogLevel.error,
-      LogType.warning => CuLogLevel.warning,
+  String _formatEntryText(LogEntry entry) {
+    final time = _timeFormat.format(entry.time);
+    final levelTag = switch (entry.type) {
+      LogType.info => 'INFO',
+      LogType.success => 'SUCCESS',
+      LogType.warning => 'WARN',
+      LogType.error => 'ERROR',
     };
+    final base = '[$time] [$levelTag] ${entry.describe}';
+    if (entry.detail == null || entry.detail!.isEmpty) return base;
+    return '$base\n${entry.detail}';
   }
 
-  Widget _wrapItemAnimation(Animation<double> animation, Widget child) {
-    final sizeFactor = CurvedAnimation(
-      parent: animation,
-      curve: Interval(0.0, 0.5, curve: Curves.easeOut),
+  Future<void> _copyEntry(LogEntry entry) async {
+    await Clipboard.setData(ClipboardData(text: _formatEntryText(entry)));
+    if (!mounted) return;
+    showToast(text: '已复制日志', tone: CuNoticeTone.success, context: context);
+  }
+
+  Future<void> _copyLogs(List<LogEntry> entries) async {
+    if (entries.isEmpty) return;
+    final content = entries.map(_formatEntryText).join('\n');
+    await Clipboard.setData(ClipboardData(text: content));
+    if (!mounted) return;
+    showToast(
+      text: '已复制 ${entries.length} 条日志',
+      tone: CuNoticeTone.success,
+      context: context,
     );
-    final opacity = CurvedAnimation(
-      parent: animation,
-      curve: Interval(0.3, 1.0),
+  }
+
+  Future<void> _exportLogs(List<LogEntry> entries) async {
+    if (entries.isEmpty) return;
+    final location = await getSaveLocation(
+      suggestedName: 'copper_logs.txt',
+      acceptedTypeGroups: const [
+        XTypeGroup(label: '文本文件', extensions: ['txt', 'log']),
+      ],
     );
-    final position = Tween<Offset>(begin: Offset(0.2, 0.0), end: Offset.zero)
-        .animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: Interval(0.3, 1.0, curve: Curves.easeOutBack),
+    if (location == null) return;
+    final content = entries.map(_formatEntryText).join('\n');
+    await File(location.path).writeAsString(content);
+    if (!mounted) return;
+    showToast(
+      text: '日志已导出',
+      tone: CuNoticeTone.success,
+      context: context,
+    );
+  }
+
+  CuLogLevel _level(LogType type) => switch (type) {
+    LogType.info => CuLogLevel.info,
+    LogType.success => CuLogLevel.success,
+    LogType.error => CuLogLevel.error,
+    LogType.warning => CuLogLevel.warning,
+  };
+
+  Widget _buildToolbar(
+    BuildContext context,
+    List<LogEntry> allEntries,
+    List<LogEntry> filtered,
+  ) {
+    final colors = AppColors.of(context);
+
+    final searchField = CuTextField(
+      controller: _searchController,
+      height: 34,
+      hint: '搜索日志...',
+      prefix: Icon(Icons.search_rounded, size: 16, color: colors.itemHint),
+      suffix: _query.isNotEmpty
+          ? Icon(Icons.close_rounded, size: 16, color: colors.itemHint)
+          : null,
+      onSuffixTap: _query.isNotEmpty ? _searchController.clear : null,
+    );
+
+    final actions = <Widget>[
+      CuIconButton(
+        icon: Icons.copy_all_outlined,
+        hint: '复制日志',
+        size: 32,
+        iconSize: 16,
+        enabled: filtered.isNotEmpty,
+        onTap: () => _copyLogs(filtered),
+      ),
+      CuIconButton(
+        icon: Icons.download_outlined,
+        hint: '导出日志',
+        size: 32,
+        iconSize: 16,
+        enabled: filtered.isNotEmpty,
+        onTap: () => _exportLogs(filtered),
+      ),
+      CuIconButton(
+        icon: Icons.delete_outline_rounded,
+        hint: '清空日志',
+        size: 32,
+        iconSize: 16,
+        enabled: allEntries.isNotEmpty,
+        onTap: TaskLogManager.removeAll,
+      ),
+    ];
+
+    final filters = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: AppSpacing.tight + 2,
+        children: [
+          CuChip(
+            label: '全部',
+            selected: _selectedType == null,
+            onTap: () => setState(() => _selectedType = null),
           ),
-        );
-    return SizeTransition(
-      sizeFactor: sizeFactor,
-      child: FadeTransition(
-        opacity: opacity,
-        child: SlideTransition(position: position, child: child),
+          CuChip(
+            label: '信息',
+            selected: _selectedType == LogType.info,
+            onTap: () => setState(() => _selectedType = LogType.info),
+          ),
+          CuChip(
+            label: '成功',
+            selected: _selectedType == LogType.success,
+            onTap: () => setState(() => _selectedType = LogType.success),
+          ),
+          CuChip(
+            label: '警告',
+            selected: _selectedType == LogType.warning,
+            onTap: () => setState(() => _selectedType = LogType.warning),
+          ),
+          CuChip(
+            label: '错误',
+            selected: _selectedType == LogType.error,
+            onTap: () => setState(() => _selectedType = LogType.error),
+          ),
+        ],
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.group,
+        AppSpacing.related,
+        AppSpacing.group,
+        AppSpacing.related,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(child: searchField),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.tight,
+                children: actions,
+              ),
+            ],
+          ),
+          filters,
+        ],
       ),
     );
   }
 
-  Widget _buildNoLogPage() {
-    final theme = Theme.of(context);
+  Widget _buildLogCard(BuildContext context, LogEntry entry) {
     final colors = AppColors.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.edit_calendar_outlined, color: colors.itemHint, size: 48),
-          Text(
-            '日志空空的 (´・ω・`)',
-            style: theme.textTheme.displayLarge?.copyWith(
-              color: colors.itemHint,
-            ),
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.related),
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: CuLogTile(
+        text: entry.describe,
+        level: _level(entry.type),
+        time: _timeFormat.format(entry.time),
+        detail: entry.detail,
+        progress: entry.progress,
+        mono: entry.mono,
+        onCopy: () => _copyEntry(entry),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState({required bool hasAnyLogs}) {
+    if (!hasAnyLogs) {
+      return const Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(AppSpacing.block),
+          child: CuEmptyState(
+            icon: Icons.article_outlined,
+            title: '暂无运行日志',
+            message: '启动游戏、下载资源或执行任务时将在此记录日志',
           ),
-          const SizedBox(height: 50),
-        ],
+        ),
+      );
+    }
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.block),
+        child: CuEmptyState(
+          icon: Icons.filter_list_off_outlined,
+          title: '没有匹配的日志',
+          message: '尝试调整搜索关键词或日志级别筛选',
+          action: CuButton(
+            label: '重置筛选',
+            icon: Icons.refresh_rounded,
+            kind: CuButtonKind.plain,
+            onTap: _resetFilters,
+          ),
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (TaskLogManager.logList.isEmpty) return _buildNoLogPage();
-
-    Widget list = AnimatedList(
-      key: _key,
-      controller: controller,
-      initialItemCount: _itemCount,
-      itemBuilder: (context, index, animation) {
-        return _wrapItemAnimation(
-          animation,
-          _buildItem(_entryAtDisplayIndex(index)),
+    return ValueListenableBuilder<List<LogEntry>>(
+      valueListenable: TaskLogManager.logNotifier,
+      builder: (context, allEntries, _) {
+        final filtered = _filterEntries(allEntries);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (allEntries.isNotEmpty)
+              _buildToolbar(context, allEntries, filtered),
+            Expanded(
+              child: filtered.isEmpty
+                  ? _buildEmptyState(hasAnyLogs: allEntries.isNotEmpty)
+                  : CuListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.group,
+                        AppSpacing.tight,
+                        AppSpacing.group,
+                        AppSpacing.section,
+                      ),
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) =>
+                          _buildLogCard(context, filtered[index]),
+                    ),
+            ),
+          ],
         );
       },
     );
-
-    if (Platform.isWindows) {
-      list = DesktopScrollViewContainer(
-        controller: controller,
-        fadeMask: true,
-        child: list,
-      );
-    } else {
-      // 非 Windows 没有自绘滚动条，遮罩直接包滚动视图
-      list = ScrollFadeMask(controller: controller, child: list);
-    }
-    return list;
   }
 }
 

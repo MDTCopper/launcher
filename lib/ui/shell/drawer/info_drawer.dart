@@ -1,6 +1,14 @@
-import 'package:copper_launcher/ui/components/button/action_button.dart';
+import 'dart:async';
+
+import 'package:copper_launcher/domain/task.dart';
+import 'package:copper_launcher/domain/task_manager.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'log_list.dart';
 import 'task_list.dart';
@@ -8,110 +16,115 @@ import 'task_list.dart';
 class InfoList extends StatefulWidget {
   const InfoList({super.key});
 
+  /// 仅供测试：重置跨抽屉开关记忆的页签索引
+  @visibleForTesting
+  static void debugResetTab() => _InfoListState.index = 0;
+
   @override
   State<StatefulWidget> createState() => _InfoListState();
 }
 
-class _InfoListState extends State<InfoList>
-    with SingleTickerProviderStateMixin {
+class _InfoListState extends State<InfoList> {
   static int index = 0;
 
-  final List<Widget> pages = [TaskList(), TaskLogList()];
-
-  late final AnimationController controller;
-
-  late final Animation<double> opacity1;
-  late final Animation<Offset> position1;
-
-  late final Animation<double> opacity2;
-  late final Animation<double> position2;
+  StreamSubscription<List<Task>>? _taskSubscription;
+  int _runningCount = 0;
 
   @override
   void initState() {
     super.initState();
-    controller = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: 500),
-    );
-
-    opacity1 = Tween(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: controller, curve: Interval(0.3, 0.8)));
-
-    position1 = Tween(begin: const Offset(0.0, -1.0), end: Offset.zero).animate(
-      CurvedAnimation(
-        parent: controller,
-        curve: Interval(0.3, 0.8, curve: Curves.easeOutCubic),
-      ),
-    );
-
-    opacity2 = Tween(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: controller, curve: Interval(0.5, 1.0)));
-
-    position2 = CurvedAnimation(
-      parent: controller,
-      curve: Interval(0.5, 1.0, curve: Curves.easeOutCubic),
-    );
-
-    controller.forward();
+    _runningCount = _countRunning(taskManager.currentTasks);
+    _taskSubscription = taskManager.stream.listen((tasks) {
+      final count = _countRunning(tasks);
+      if (count != _runningCount && mounted) {
+        setState(() => _runningCount = count);
+      }
+    });
   }
 
-  Widget _buildMenu() {
+  @override
+  void dispose() {
+    _taskSubscription?.cancel();
+    super.dispose();
+  }
+
+  int _countRunning(List<Task> tasks) =>
+      tasks.where((t) => !t.isSubTask && t.status == TaskStatus.process).length;
+
+  void _closeDrawer() {
+    Scaffold.maybeOf(context)?.closeEndDrawer();
+  }
+
+  void _selectTab(int nextIndex) {
+    if (index == nextIndex) return;
+    setState(() => index = nextIndex);
+  }
+
+  Widget _buildHeader(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+
+    final taskLabel = _runningCount > 0 ? '任务 ($_runningCount)' : '任务';
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.section,
+        AppSpacing.group,
+        AppSpacing.group,
+        AppSpacing.group,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        spacing: 8,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.group,
         children: [
           Row(
+            spacing: AppSpacing.related,
             children: [
-              Text('状态列表', style: theme.textTheme.headlineMedium),
-              const SizedBox(width: 32),
               Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: theme.brightness == .dark
-                        ? Border.all(color: colors.border)
-                        : null,
-                    borderRadius: BorderRadius.circular(8),
-                    color: colors.cardBackground,
-                  ),
-                  padding: const EdgeInsets.all(4),
-                  child: Row(
-                    spacing: 4,
-                    children: [
-                      Expanded(
-                        child: ActionButton(
-                          padding: const EdgeInsets.all(4),
-                          selected: index == 0,
-                          icon: Icon(Icons.list_alt),
-                          content: Text('任务'),
-                          onTap: () => setState(() {
-                            index = 0;
-                          }),
+                child: Row(
+                  spacing: AppSpacing.related,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '任务与日志',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colors.itemPrimary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Expanded(
-                        child: ActionButton(
-                          padding: const EdgeInsets.all(4),
-                          selected: index == 1,
-                          icon: Icon(Icons.watch_later_outlined),
-                          content: Text('日志'),
-                          onTap: () => setState(() {
-                            index = 1;
-                          }),
-                        ),
+                    ),
+                    if (_runningCount > 0)
+                      CuCountBadge(
+                        count: _runningCount,
+                        tone: CuBadgeTone.accent,
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
+              CuIconButton(
+                icon: Icons.close_rounded,
+                hint: '关闭抽屉 / 返回',
+                onTap: _closeDrawer,
+              ),
             ],
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: CuSegment(
+                options: [taskLabel, '日志'],
+                icons: const [
+                  Icons.task_alt_rounded,
+                  Icons.article_outlined,
+                ],
+                value: index,
+                onChanged: _selectTab,
+              ),
+            ),
           ),
         ],
       ),
@@ -120,52 +133,49 @@ class _InfoListState extends State<InfoList>
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        FadeTransition(
-          opacity: opacity1,
-          child: SlideTransition(position: position1, child: _buildMenu()),
-        ),
-        Expanded(
-          child: FadeTransition(
-            opacity: opacity2,
-            child: MatrixTransition(
-              animation: position2,
-              onTransform: (value) {
-                return Matrix4.translationValues(0.0, -30.0 * (1 - value), 0.0);
-              },
-              child: AnimatedSwitcher(
-                duration: Duration(milliseconds: 350),
-                transitionBuilder: (child, animation) {
-                  final animation1 = CurvedAnimation(
-                    parent: animation,
-                    curve: Interval(0.4, 1.0, curve: Curves.easeOutBack),
-                    reverseCurve: Interval(0.4, 1.0, curve: Curves.easeOut),
-                  );
-                  return MatrixTransition(
-                    animation: animation1,
-                    onTransform: (value) {
-                      return Matrix4.translationValues(
-                        0.0,
-                        40.0 * (1 - value),
-                        0.0,
-                      );
-                    },
-                    child: FadeTransition(
-                      opacity: CurvedAnimation(
-                        parent: animation,
-                        curve: Interval(0.4, 1.0),
-                      ),
-                      child: child,
-                    ),
-                  );
-                },
-                child: pages[index],
+    final colors = AppColors.of(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    final pages = <Widget>[
+      TaskList(
+        key: const ValueKey('drawer_tasks'),
+        onViewLogs: () => _selectTab(1),
+      ),
+      const TaskLogList(key: ValueKey('drawer_logs')),
+    ];
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): _closeDrawer,
+      },
+      child: Focus(
+        autofocus: true,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(context),
+              Divider(
+                height: AppBorderWidth.hairline,
+                thickness: AppBorderWidth.hairline,
+                color: colors.border,
               ),
-            ),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder: (child, animation) =>
+                      FadeTransition(opacity: animation, child: child),
+                  child: pages[index],
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
