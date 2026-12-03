@@ -187,22 +187,10 @@ class CuSlider extends StatefulWidget {
   /// 浮窗入场 / 退场时长
   static const Duration popupAnimation = Duration(milliseconds: 160);
 
-  static const Key sliderKey = ValueKey('cu-slider');
   static const Key trackKey = ValueKey('cu-slider-track');
   static const Key fillKey = ValueKey('cu-slider-fill');
   static const Key inactiveTrackKey = ValueKey('cu-slider-inactive');
   static const Key handleKey = ValueKey('cu-slider-handle');
-  static const Key valueKey = ValueKey('cu-slider-value');
-
-  /// 拖动 / 长按时的纯数值跟手浮窗
-  static const Key valuePopupKey = ValueKey('cu-slider-value-popup');
-
-  /// 外露控制器 / 参数打开的调整浮窗面板
-  static const Key adjustmentPanelKey = ValueKey('cu-slider-adjustment-panel');
-  static const Key decreaseButtonKey = ValueKey('cu-slider-popup-decrease');
-  static const Key increaseButtonKey = ValueKey('cu-slider-popup-increase');
-  static const Key numberInputKey = ValueKey('cu-slider-popup-number-input');
-  static Key stopDotKey(int index) => ValueKey('cu-slider-stop-$index');
 
   @override
   State<CuSlider> createState() => _CuSliderState();
@@ -719,7 +707,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
       focusNode: _focusNode,
       onKeyEvent: _handleKeyEvent,
       child: Column(
-        key: CuSlider.sliderKey,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.tight,
@@ -791,7 +778,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
         if (widget.valueLabel != null)
           Text(
             widget.valueLabel!,
-            key: CuSlider.valueKey,
             style: textTheme.bodySmall?.copyWith(
               color: titleColor,
               fontWeight: FontWeight.w600,
@@ -940,7 +926,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
           top: centerY - dotSize / 2,
           child: IgnorePointer(
             child: Container(
-              key: CuSlider.stopDotKey(index),
               width: dotSize,
               height: dotSize,
               decoration: BoxDecoration(
@@ -1023,7 +1008,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
 
     return IgnorePointer(
       child: CuFrostedPanel(
-        key: CuSlider.valuePopupKey,
         style: CuFrostedStyle.standard,
         borderRadius: AppRadius.itemShape,
         padding: const EdgeInsets.symmetric(
@@ -1056,7 +1040,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
     return Focus(
       onKeyEvent: _handleKeyEvent,
       child: CuFrostedPanel(
-        key: CuSlider.adjustmentPanelKey,
         style: CuFrostedStyle.standard,
         borderRadius: AppRadius.panelShape,
         padding: const EdgeInsets.all(AppSpacing.tight),
@@ -1066,7 +1049,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
           children: [
             _buildPopupStepButton(
               context,
-              key: CuSlider.decreaseButtonKey,
               icon: Icons.remove_rounded,
               enabled: canDecrease,
               onTap: () => _stepBy(-1),
@@ -1100,7 +1082,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
               ),
             _buildPopupStepButton(
               context,
-              key: CuSlider.increaseButtonKey,
               icon: Icons.add_rounded,
               enabled: canIncrease,
               onTap: () => _stepBy(1),
@@ -1127,7 +1108,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
     return SizedBox(
       width: hasUnit ? 112 : 84,
       child: CuTextField(
-        key: CuSlider.numberInputKey,
         controller: _numberController,
         focusNode: _numberFocusNode,
         enabled: widget.enabled,
@@ -1158,7 +1138,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
 
   Widget _buildPopupStepButton(
     BuildContext context, {
-    required Key key,
     required IconData icon,
     required bool enabled,
     required VoidCallback onTap,
@@ -1166,7 +1145,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
     final colors = AppColors.of(context);
 
     return CuPressable(
-      key: key,
       enabled: enabled,
       onTap: onTap,
       borderRadius: AppRadius.itemShape,
