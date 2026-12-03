@@ -13,6 +13,7 @@ import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/guide/cu_guide.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/pages/design/input_align_compare.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
@@ -68,10 +69,17 @@ class TestState extends State<Test> {
   // ── 第 27 区演示状态（CuBottomSheetMenu 底部滑出菜单）──
   String _bottomSheetLast = '（还没选）';
 
+  // ── 第 28 区演示状态（CuGuideOverlay 新手引导基建）──
+  final CuGuideController _guideDemoController = CuGuideController();
+  int _guideInteractiveHits = 0;
+  int _guideFreeHits = 0;
+  String _guideLastResult = '尚未运行';
+
   @override
   void dispose() {
     _peerController.dispose();
     _p2pProbe?.close();
+    _guideDemoController.dispose();
     super.dispose();
   }
 
@@ -135,6 +143,7 @@ class TestState extends State<Test> {
           _inputAlignSection(),
           _inlineConfirmSection(),
           _bottomSheetSection(),
+          _guideSection(),
           const SizedBox(height: 120),
         ],
       ),
@@ -1175,6 +1184,193 @@ class TestState extends State<Test> {
               Text(
                 '上次选择：$_bottomSheetLast',
                 style: TextStyle(color: colors.itemSecondary, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ════════ 28. 新手引导基建（CuGuideOverlay） ════════
+
+  void _startDemoGuideTour() {
+    _guideDemoController.start(
+      CuGuideFlow(
+        id: 'test.guide.tour',
+        onFinished: (reason) {
+          if (!mounted) return;
+          setState(() => _guideLastResult = reason.name);
+        },
+        steps: [
+          const CuGuideStep(
+            title: '导览聚焦步',
+            description: '高亮目标并自动挑选空间最充裕的一侧摆放一体尖角气泡卡；点暗罩会轻晃提示而不会误关',
+            targetIds: ['demo.guide.observe'],
+            badgeText: '键盘 ← / → / Esc 可控',
+          ),
+          const CuGuideStep(
+            title: '实操穿透步',
+            description: '镂空区域放行真实点击，直接点击高亮按钮即可触发原回调并自动推进到下一步',
+            targetIds: ['demo.guide.interactive'],
+            allowTargetInteraction: true,
+            completeActionId: 'demo.guide.interactive_tapped',
+          ),
+          const CuGuideStep(
+            title: '无暗罩自由操作步',
+            description: '不锁定页面，只保留目标脉冲描边与轻提示条，适合需要自由翻选列表的场景',
+            targetIds: ['demo.guide.soft'],
+            softFollow: true,
+          ),
+          const CuGuideStep(
+            title: '居中降级收尾',
+            description: '不指定锚点或锚点不可见时自动居中展示并隐藏尖角，避免气泡溢出窗口',
+            primaryLabel: '完成体验',
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _startDemoSingleTip() {
+    _guideDemoController.start(
+      CuGuideFlow(
+        id: 'test.guide.tip',
+        lightScrim: true,
+        onFinished: (reason) {
+          if (!mounted) return;
+          setState(() => _guideLastResult = 'tip:${reason.name}');
+        },
+        steps: const [
+          CuGuideStep(
+            title: '单步轻提示',
+            description: '使用更浅的暗罩，用于低打断的场景微提示',
+            targetIds: ['demo.guide.observe'],
+            primaryLabel: '知道了',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _guideSection() {
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle('28. 新手引导基建（CuGuideOverlay）'),
+        _card(
+          title: '聚光灯漫游 / 实操穿透 / 无暗罩浮标',
+          desc:
+              '独立沙盒舞台展示 [CuGuideOverlay] 与 [CuGuideTarget]；零 saveLayer 挖洞、'
+              '同心圆角聚焦框、一体尖角气泡与跨步连续形变',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.group,
+            children: [
+              Wrap(
+                spacing: AppSpacing.group,
+                runSpacing: AppSpacing.related,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  CuButton(
+                    label: '完整 4 步体验',
+                    icon: Icons.play_arrow_rounded,
+                    onTap: _startDemoGuideTour,
+                  ),
+                  CuButton(
+                    label: '单步轻提示',
+                    icon: Icons.lightbulb_outline_rounded,
+                    kind: CuButtonKind.plain,
+                    onTap: _startDemoSingleTip,
+                  ),
+                  Text(
+                    '实操命中：$_guideInteractiveHits · 自由区命中：$_guideFreeHits · 上次结束：$_guideLastResult',
+                    style: TextStyle(color: colors.itemSecondary, fontSize: 12),
+                  ),
+                ],
+              ),
+              ClipRRect(
+                borderRadius: AppRadius.panelShape,
+                child: Container(
+                  height: 360,
+                  decoration: BoxDecoration(
+                    color: colors.pageBackground,
+                    borderRadius: AppRadius.panelShape,
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: CuGuideOverlay(
+                    controller: _guideDemoController,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.block),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              CuGuideTarget(
+                                id: 'demo.guide.observe',
+                                borderRadius: AppRadius.control,
+                                child: CuButton(
+                                  label: '下载版本',
+                                  icon: Icons.download_rounded,
+                                  onTap: () {},
+                                ),
+                              ),
+                              CuGuideTarget(
+                                id: 'demo.guide.interactive',
+                                borderRadius: AppRadius.control,
+                                child: CuButton(
+                                  label: '实操穿透按钮',
+                                  icon: Icons.touch_app_rounded,
+                                  kind: CuButtonKind.plain,
+                                  onTap: () {
+                                    setState(() => _guideInteractiveHits++);
+                                    _guideDemoController.notifyAction(
+                                      'demo.guide.interactive_tapped',
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              CuGuideTarget(
+                                id: 'demo.guide.soft',
+                                borderRadius: AppRadius.item,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.section,
+                                    vertical: AppSpacing.group,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colors.cardBackground,
+                                    borderRadius: AppRadius.itemShape,
+                                    border: Border.all(color: colors.border),
+                                  ),
+                                  child: Text(
+                                    '自由操作高亮区',
+                                    style: TextStyle(color: colors.itemPrimary),
+                                  ),
+                                ),
+                              ),
+                              CuButton(
+                                label: '普通自由按钮',
+                                icon: Icons.add_rounded,
+                                kind: CuButtonKind.plain,
+                                onTap: () => setState(() => _guideFreeHits++),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
