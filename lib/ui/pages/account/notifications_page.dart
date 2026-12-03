@@ -4,8 +4,10 @@ import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_api.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_service.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
@@ -39,8 +41,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
     return AnimatedBuilder(
       animation: _notifications.items,
       builder: (context, _) {
@@ -48,42 +48,42 @@ class _NotificationsPageState extends State<NotificationsPage> {
         return CuSingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.block),
-            child: ContentPanelModule(
+            child: CuContentPanel(
               title: '账户通知',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.related,
-                children: [
-                  if (items.isEmpty)
-                    Text(
-                      '还没有通知。好友请求、联机邀请会出现在这里',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.itemHint,
-                      ),
-                    )
-                  else
-                    for (final item in items) _buildRow(context, item),
-                  if (items.isNotEmpty)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '未读 ${_notifications.unreadCount} 条',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colors.itemHint,
-                            ),
-                          ),
-                        ),
-                        IconTextButton(
-                          pressedScale: 0.96,
-                          icon: Icons.mark_email_read_outlined,
-                          content: '全部已读',
-                          onTap: _notifications.markAllRead,
-                        ),
-                      ],
+              subtitle: items.isEmpty ? null : '未读 ${_notifications.unreadCount} 条',
+              trailing: items.isEmpty
+                  ? null
+                  : CuButton(
+                      key: const ValueKey('notifications-mark-all-read'),
+                      label: '全部已读',
+                      icon: Icons.mark_email_read_outlined,
+                      kind: CuButtonKind.quiet,
+                      enabled: _notifications.unreadCount > 0,
+                      onTap: _notifications.markAllRead,
                     ),
-                ],
-              ),
+              divider: true,
+              flush: true,
+              margin: EdgeInsets.zero,
+              children: [
+                if (items.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(AppSpacing.group),
+                    child: CuEmptyState(
+                      icon: Icons.notifications_none_outlined,
+                      title: '还没有通知',
+                      message: '好友请求、联机邀请会出现在这里',
+                    ),
+                  )
+                else
+                  for (final item in items)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.group,
+                        vertical: AppSpacing.related,
+                      ),
+                      child: _buildRow(context, item),
+                    ),
+              ],
             ),
           ),
         );
@@ -99,21 +99,38 @@ class _NotificationsPageState extends State<NotificationsPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.related,
       children: [
-        Icon(
-          item.icon,
-          size: AppIconSize.item,
-          color: item.read ? colors.itemHint : colors.interactive,
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(
+            item.icon,
+            size: AppIconSize.item,
+            color: item.read ? colors.itemHint : colors.interactive,
+          ),
         ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
+            spacing: AppSpacing.inline,
             children: [
-              Text(
-                item.title,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: item.read ? colors.itemSecondary : colors.itemPrimary,
-                ),
+              Row(
+                spacing: AppSpacing.tight,
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: item.read
+                            ? colors.itemSecondary
+                            : colors.itemPrimary,
+                        fontWeight: item.read ? null : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (!item.read)
+                    const CuBadge(label: '未读', tone: CuBadgeTone.accent),
+                ],
               ),
               Text(
                 item.body,
@@ -122,10 +139,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 ),
               ),
               if (busy)
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                Row(
+                  spacing: AppSpacing.tight,
+                  children: [
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.interactive,
+                      ),
+                    ),
+                    Text(
+                      '处理中…',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.itemHint,
+                      ),
+                    ),
+                  ],
                 )
               else
                 _buildActions(context, item),
@@ -149,41 +180,46 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final actions = <Widget>[];
     if (kind == 'friend') {
       actions.add(
-        IconTextButton(
-          pressedScale: 0.96,
+        CuButton(
+          label: '同意',
           icon: Icons.check,
-          content: '同意',
+          kind: CuButtonKind.plain,
           onTap: () => unawaited(_acceptFriend(targetId)),
         ),
       );
       actions.add(
-        IconTextButton(
-          pressedScale: 0.96,
+        CuButton(
+          label: '拒绝',
           icon: Icons.close,
-          content: '拒绝',
+          kind: CuButtonKind.quiet,
+          danger: true,
           onTap: () => unawaited(_rejectFriend(targetId)),
         ),
       );
     } else if (kind == 'invite') {
       actions.add(
-        IconTextButton(
-          pressedScale: 0.96,
+        CuButton(
+          label: '接受邀请',
           icon: Icons.login,
-          content: '接受邀请',
+          kind: CuButtonKind.plain,
           onTap: () => unawaited(_acceptInvite(targetId)),
         ),
       );
       actions.add(
-        IconTextButton(
-          pressedScale: 0.96,
+        CuButton(
+          label: '忽略',
           icon: Icons.visibility_off_outlined,
-          content: '忽略',
+          kind: CuButtonKind.quiet,
           onTap: () => unawaited(_ignoreInvite(targetId)),
         ),
       );
     }
     if (actions.isEmpty) return const SizedBox.shrink();
-    return Row(spacing: AppSpacing.related, children: actions);
+    return Wrap(
+      spacing: AppSpacing.tight,
+      runSpacing: AppSpacing.tight,
+      children: actions,
+    );
   }
 
   Future<void> _acceptFriend(String requestId) async {

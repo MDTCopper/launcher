@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
@@ -27,6 +29,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide NavigationRail;
+import 'package:flutter/services.dart';
 import 'parts/colorful_background.dart';
 import '../theme/app_colors.dart';
 import '../theme/design_system.dart';
@@ -457,9 +460,14 @@ class AppShellState extends State<AppShell> {
     );
   }
 
-  /// 左侧账户抽屉：顶部四个页签，下面直接内嵌四块页面内容
+  void _closeAccountDrawer() {
+    _scaffoldKey.currentState?.closeDrawer();
+  }
+
+  /// 左侧账户抽屉：Copper 头部条（含返回/关闭按钮与 Esc 退出）+ 分项条 + 内嵌页面
   Widget _buildAccountDrawer() {
     final colors = AppColors.of(context);
+    final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     // 账户抽屉按窗口比例取宽：窄屏仍铺满，桌面端不固定 360
     final drawerWidth = width < 420
@@ -471,141 +479,127 @@ class AppShellState extends State<AppShell> {
       elevation: 2,
       shadowColor: Colors.black,
       shape: RoundedRectangleBorder(side: BorderSide(color: colors.border)),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.related,
-                AppSpacing.related,
-                AppSpacing.related,
-                AppSpacing.tight,
-              ),
-              child: _buildAccountNav(),
-            ),
-            Divider(height: 1, color: colors.border),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 160),
-                // 默认布局把页面在抽屉里居中：内容不足一屏时会吊在半空，
-                // 这里铺满并贴顶
-                layoutBuilder: (currentChild, previousChildren) => Stack(
-                  fit: StackFit.expand,
-                  alignment: Alignment.topCenter,
-                  children: [...previousChildren, ?currentChild],
-                ),
-                child: KeyedSubtree(
-                  key: ValueKey(_accountTab),
-                  child: _buildAccountTabContent(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 抽屉顶部四个页签：账户 / 好友 / 云存档 / 通知
-  Widget _buildAccountNav() {
-    return ValueListenableBuilder<List<MdtbbsNoticeItem>>(
-      valueListenable: MdtbbsNotificationService.instance.items,
-      builder: (context, _, _) {
-        return Row(
-          children: [
-            _buildAccountNavItem(
-              _AccountTab.profile,
-              Icons.person_outline,
-              '账户',
-            ),
-            _buildAccountNavItem(
-              _AccountTab.friends,
-              Icons.people_outline,
-              '好友',
-            ),
-            _buildAccountNavItem(
-              _AccountTab.cloud,
-              Icons.cloud_outlined,
-              '云存档',
-            ),
-            _buildAccountNavItem(
-              _AccountTab.notices,
-              Icons.notifications_none,
-              '通知',
-              badge: MdtbbsNotificationService.instance.unreadCount,
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildAccountNavItem(
-    _AccountTab tab,
-    IconData icon,
-    String label, {
-    int badge = 0,
-  }) {
-    final colors = AppColors.of(context);
-    final theme = Theme.of(context);
-    final selected = _accountTab == tab;
-    return Expanded(
-      child: ReboundButton(
-        backgroundColor: selected
-            ? colors.highBackgroundOnCard
-            : Colors.transparent,
-        onTap: () => setState(() => _accountTab = tab),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 4,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(
-                    icon,
-                    size: 16,
-                    color: selected ? colors.interactive : colors.itemHint,
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): _closeAccountDrawer,
+        },
+        child: Focus(
+          autofocus: true,
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.related,
+                    AppSpacing.related,
+                    AppSpacing.related,
+                    AppSpacing.tight,
                   ),
-                  if (badge > 0)
-                    Positioned(
-                      right: -5,
-                      top: -3,
-                      child: Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: colors.error,
-                          shape: BoxShape.circle,
-                        ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.tight,
+                    children: [
+                      Row(
+                        spacing: AppSpacing.tight,
+                        children: [
+                          CuIconButton(
+                            key: const ValueKey('account-drawer-close'),
+                            icon: Icons.arrow_back,
+                            hint: '关闭抽屉 / 返回',
+                            onTap: _closeAccountDrawer,
+                          ),
+                          Expanded(
+                            child: Text(
+                              '账户与社区',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: colors.itemPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                ],
-              ),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: selected ? colors.interactive : colors.itemSecondary,
+                      _buildAccountNav(drawerWidth),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                Divider(height: 1, color: colors.border),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 160),
+                    // 默认布局把页面在抽屉里居中：内容不足一屏时会吊在半空，
+                    // 这里铺满并贴顶
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      fit: StackFit.expand,
+                      alignment: Alignment.topCenter,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(_accountTab),
+                      child: _buildAccountTabContent(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  /// 抽屉顶部四个页签：账户 / 好友 / 云存档 / 通知
+  Widget _buildAccountNav(double drawerWidth) {
+    final showIcons = drawerWidth >= 460;
+    return ValueListenableBuilder<List<MdtbbsNoticeItem>>(
+      valueListenable: MdtbbsNotificationService.instance.items,
+      builder: (context, _, _) {
+        final unread = MdtbbsNotificationService.instance.unreadCount;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            CuSegment(
+              key: const ValueKey('account-drawer-nav'),
+              options: const ['账户', '好友', '云存档', '通知'],
+              icons: showIcons
+                  ? const [
+                      Icons.person_outline,
+                      Icons.people_outline,
+                      Icons.cloud_outlined,
+                      Icons.notifications_none,
+                    ]
+                  : null,
+              value: _accountTab.index,
+              onChanged: (index) {
+                setState(() => _accountTab = _AccountTab.values[index]);
+              },
+            ),
+            if (unread > 0)
+              Positioned(
+                top: -4,
+                right: 4,
+                child: IgnorePointer(
+                  child: CuCountBadge(
+                    count: unread,
+                    tone: CuBadgeTone.danger,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   /// 抽屉里那一块内容：四个页签各自就是一个现成的页面
   Widget _buildAccountTabContent() => switch (_accountTab) {
     _AccountTab.profile => const AccountPage(),
-    _AccountTab.friends => const FriendsPage(),
+    _AccountTab.friends => FriendsPage(
+      onGoToAccount: () => setState(() => _accountTab = _AccountTab.profile),
+    ),
     _AccountTab.cloud => const CloudOverviewPage(),
     _AccountTab.notices => const NotificationsPage(),
   };
@@ -689,13 +683,23 @@ class AppShellState extends State<AppShell> {
       resizeToAvoidBottomInset: false,
       backgroundColor: colors.pageBackground,
       drawer: _buildAccountDrawer(),
-      endDrawer: Drawer(
-        backgroundColor: colors.pageBackground.withAlpha(230),
-        width: MediaQuery.of(context).size.width * 0.45,
-        elevation: 2,
-        shadowColor: Colors.black,
-        shape: RoundedRectangleBorder(side: BorderSide(color: colors.border)),
-        child: InfoList(),
+      endDrawer: Builder(
+        builder: (context) {
+          final width = MediaQuery.sizeOf(context).width;
+          final endDrawerWidth = width < 420
+              ? width
+              : (width * 0.42).clamp(360.0, 620.0).toDouble();
+          return Drawer(
+            backgroundColor: colors.pageBackground,
+            width: endDrawerWidth,
+            elevation: 2,
+            shadowColor: Colors.black,
+            shape: RoundedRectangleBorder(
+              side: BorderSide(color: colors.border),
+            ),
+            child: InfoList(),
+          );
+        },
       ),
       body: ValueListenableBuilder<bool>(
         valueListenable: LauncherTray.instance.isWindowHidden,

@@ -5,14 +5,16 @@ import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_friends_service.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_friends_state.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_service.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_api.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
+import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
@@ -29,7 +31,10 @@ const friendsPageRouteKey = '/friends';
 /// 顶栏是搜索 + 加号：搜索在本地过滤（第三方接口没有按用户名搜人），
 /// 加号弹框填数字用户 ID；好友列表里在房间里时可以直接邀请
 class FriendsPage extends StatefulWidget {
-  const FriendsPage({super.key});
+  const FriendsPage({super.key, this.onGoToAccount});
+
+  /// 抽屉内嵌时切回「账户」页签；整页模式留空走路由
+  final VoidCallback? onGoToAccount;
 
   @override
   State<FriendsPage> createState() => _FriendsPageState();
@@ -149,20 +154,23 @@ class _FriendsPageState extends State<FriendsPage> {
         spacing: AppSpacing.related,
         children: [
           Expanded(
-            child: OutlinedTextField(
+            child: CuTextField(
+              key: const ValueKey('friends-search-field'),
               controller: _searchController,
-              label: '搜索好友',
-              enable: loggedIn,
+              hint: '搜索好友',
+              prefix: const Icon(Icons.search, size: 16),
+              enabled: loggedIn,
             ),
           ),
-          ReboundButton(
-            backgroundColor: AppColors.of(context).highBackgroundOnCard,
-            borderRadius: BorderRadius.circular(AppRadius.item),
-            onTap: loggedIn ? _showAddFriend : null,
-            child: const Padding(
-              padding: EdgeInsets.all(8),
-              child: Icon(Icons.add, size: 20),
-            ),
+          CuIconButton(
+            key: const ValueKey('friends-add-button'),
+            icon: Icons.person_add_outlined,
+            plain: true,
+            size: 36,
+            iconSize: 18,
+            hint: '添加好友',
+            enabled: loggedIn,
+            onTap: _showAddFriend,
           ),
         ],
       ),
@@ -170,28 +178,21 @@ class _FriendsPageState extends State<FriendsPage> {
   }
 
   Widget _buildLoginHint() {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    return ContentPanelModule(
+    return CuContentPanel(
       title: '好友',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          Text(
-            '登录社区账号后才能加好友、看到谁在线',
-            style: theme.textTheme.bodySmall?.copyWith(color: colors.itemHint),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: IconTextButton(
-              pressedScale: 0.96,
-              icon: Icons.account_circle_outlined,
-              content: '去登录',
-              onTap: () => AppNavigation.push(accountPageRouteKey),
-            ),
-          ),
-        ],
+      margin: EdgeInsets.zero,
+      child: CuEmptyState(
+        icon: Icons.people_outline,
+        title: '登录后查看好友',
+        message: '登录社区账号后才能加好友、看到谁在线',
+        action: CuButton(
+          key: const ValueKey('friends-go-login'),
+          label: '去登录',
+          icon: Icons.login,
+          onTap:
+              widget.onGoToAccount ??
+              () => AppNavigation.push(accountPageRouteKey),
+        ),
       ),
     );
   }
@@ -215,66 +216,80 @@ class _FriendsPageState extends State<FriendsPage> {
       spacing: AppSpacing.group,
       children: [
         if (friends.requests.isNotEmpty)
-          ContentPanelModule(
+          CuContentPanel(
             title: '好友请求',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.related,
-              children: [
-                for (final request in friends.requests)
-                  _buildRequestRow(request),
-              ],
-            ),
-          ),
-        ContentPanelModule(
-          title: '好友',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.related,
+            subtitle: '${friends.requests.length} 条待处理',
+            divider: true,
+            flush: true,
+            margin: EdgeInsets.zero,
             children: [
-              if (visible.isEmpty)
-                Text(
-                  friends.loading
-                      ? '正在读取好友…'
-                      : (_query.isEmpty ? '还没有好友' : '没有匹配的好友'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.itemHint,
+              for (final request in friends.requests)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.group,
+                    vertical: AppSpacing.related,
                   ),
-                )
-              else
-                for (final entry in visible) _buildFriendRow(entry),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '在线 ${friends.onlineCount} / 共 ${friends.friends.length}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.itemHint,
-                      ),
-                    ),
+                  child: _buildRequestRow(request),
+                ),
+            ],
+          ),
+        CuContentPanel(
+          title: '好友',
+          subtitle: '在线 ${friends.onlineCount} / 共 ${friends.friends.length}',
+          trailing: CuButton(
+            key: const ValueKey('friends-refresh-button'),
+            label: friends.loading ? '刷新中…' : '刷新',
+            icon: Icons.refresh_rounded,
+            kind: CuButtonKind.quiet,
+            enabled: !friends.loading,
+            onTap: () {
+              unawaited(_friends.load(force: true));
+              // 顺手刷新大厅：好友是不是刚开了房间要看它
+              unawaited(_mp.refreshLobby());
+            },
+          ),
+          divider: true,
+          flush: true,
+          margin: EdgeInsets.zero,
+          children: [
+            if (friends.loading && visible.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.group),
+                child: CuLoadingState(message: '正在读取好友…'),
+              )
+            else if (visible.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.group),
+                child: CuEmptyState(
+                  icon: Icons.people_outline,
+                  title: _query.isEmpty ? '还没有好友' : '没有匹配的好友',
+                  message: _query.isEmpty
+                      ? '点右上角按用户名或数字 ID 添加好友'
+                      : '换个关键词试试',
+                ),
+              )
+            else
+              for (final entry in visible)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.group,
+                    vertical: AppSpacing.related,
                   ),
-                  IconTextButton(
-                    pressedScale: 0.96,
-                    icon: Icons.refresh,
-                    content: friends.loading ? '正在刷新…' : '刷新',
-                    onTap: friends.loading
-                        ? null
-                        : () {
-                            unawaited(_friends.load(force: true));
-                            // 顺手刷新大厅：好友是不是刚开了房间要看它
-                            unawaited(_mp.refreshLobby());
-                          },
-                  ),
-                ],
+                  child: _buildFriendRow(entry),
+                ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.group,
+                vertical: AppSpacing.tight,
               ),
-              Text(
+              child: Text(
                 '加好友可以按用户名搜，搜不到再填数字用户 ID',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: colors.itemHint,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );
@@ -288,29 +303,32 @@ class _FriendsPageState extends State<FriendsPage> {
     );
     final name = request.user?.username ?? '有玩家';
     return Row(
-      spacing: AppSpacing.related,
+      spacing: AppSpacing.tight,
       children: [
-        UserAvatar(url: request.user?.avatarUrl, size: 24),
+        UserAvatar(url: request.user?.avatarUrl, size: 28),
         Expanded(
           child: Text(
             '$name 想加你为好友',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.itemSecondary,
+              color: colors.itemPrimary,
             ),
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        IconTextButton(
-          pressedScale: 0.96,
+        CuButton(
+          label: '接受',
           icon: Icons.check,
-          content: '接受',
-          onTap: busy ? null : () => _friends.acceptRequest(request.requestId),
+          kind: CuButtonKind.plain,
+          enabled: !busy,
+          onTap: () => _friends.acceptRequest(request.requestId),
         ),
-        IconTextButton(
-          pressedScale: 0.96,
+        CuButton(
+          label: '拒绝',
           icon: Icons.close,
-          content: '拒绝',
-          onTap: busy ? null : () => _friends.rejectRequest(request.requestId),
+          kind: CuButtonKind.quiet,
+          danger: true,
+          enabled: !busy,
+          onTap: () => _friends.rejectRequest(request.requestId),
         ),
       ],
     );
@@ -355,18 +373,15 @@ class _FriendsPageState extends State<FriendsPage> {
         Stack(
           clipBehavior: Clip.none,
           children: [
-            UserAvatar(url: entry.user.avatarUrl, size: 28),
+            UserAvatar(url: entry.user.avatarUrl, size: 32),
             Positioned(
-              right: -1,
-              bottom: -1,
-              child: Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: entry.isOnline ? colors.success : colors.itemHint,
-                  border: Border.all(color: colors.cardBackground, width: 1.5),
-                ),
+              right: -2,
+              bottom: -2,
+              child: CuStatusDot(
+                tone: entry.isOnline
+                    ? CuStatusTone.online
+                    : CuStatusTone.offline,
+                size: 9,
               ),
             ),
           ],
@@ -374,12 +389,16 @@ class _FriendsPageState extends State<FriendsPage> {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
             children: [
               Text(
                 entry.user.username.isEmpty
                     ? '用户 $userId'
                     : entry.user.username,
-                style: theme.textTheme.bodyMedium,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.itemPrimary,
+                ),
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
@@ -387,46 +406,46 @@ class _FriendsPageState extends State<FriendsPage> {
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: colors.itemHint,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
         ),
         if (multiplayer.inSession)
-          IconTextButton(
-            pressedScale: 0.96,
+          CuButton(
+            label: inviteLabel,
             icon: Icons.send,
-            content: inviteLabel,
-            onTap: (busy || invited || inRoom || coolingDown)
-                ? null
-                : () => _mp.inviteFriend(userId),
+            kind: CuButtonKind.plain,
+            enabled: !(busy || invited || inRoom || coolingDown),
+            onTap: () => _mp.inviteFriend(userId),
           ),
         // 好友正在开的房间：不在房里时给一个直接加入的入口
         if (!multiplayer.inSession && friendRoom != null)
-          IconTextButton(
-            pressedScale: 0.96,
-            icon: Icons.meeting_room_outlined,
-            content: canJoin
+          CuButton(
+            label: canJoin
                 ? '加入'
                 : needsApproval
                 ? '申请加入'
                 : '不可进',
-            onTap: (busy || (!canJoin && !needsApproval))
-                ? null
-                : () => unawaited(
-                    needsApproval
-                        ? _mp.requestJoin(friendRoom.id)
-                        : _mp.joinSession(friendRoom.id).then((joined) {
-                            if (joined) {
-                              AppNavigation.goTo(onlinePageRouteKey);
-                            }
-                          }),
-                  ),
+            icon: Icons.meeting_room_outlined,
+            kind: CuButtonKind.plain,
+            enabled: !(busy || (!canJoin && !needsApproval)),
+            onTap: () => unawaited(
+              needsApproval
+                  ? _mp.requestJoin(friendRoom.id)
+                  : _mp.joinSession(friendRoom.id).then((joined) {
+                      if (joined) {
+                        AppNavigation.goTo(onlinePageRouteKey);
+                      }
+                    }),
+            ),
           ),
-        IconTextButton(
-          pressedScale: 0.96,
+        CuIconButton(
           icon: Icons.person_remove_outlined,
-          content: '删除',
-          onTap: busy ? null : () => _removeFriend(entry),
+          hint: '删除好友',
+          enabled: !busy,
+          onTap: () => _removeFriend(entry),
         ),
       ],
     );
@@ -505,11 +524,22 @@ class _AddFriendDialogState extends State<_AddFriendDialog> {
           color: Colors.transparent,
           elevation: 6,
           child: Container(
-            width: (MediaQuery.sizeOf(context).width - 32).clamp(0, 380),
-            padding: const EdgeInsets.all(AppSpacing.block),
+            width: (MediaQuery.sizeOf(context).width - 32).clamp(0.0, 380.0),
+            padding: const EdgeInsets.all(AppSpacing.section),
             decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(AppRadius.panel),
+              color: colors.cardBackground,
+              borderRadius: AppRadius.panelShape,
+              border: Border.all(
+                color: colors.border,
+                width: AppBorderWidth.hairline,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.shadow,
+                  blurRadius: 12,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -534,28 +564,19 @@ class _AddFriendDialogState extends State<_AddFriendDialog> {
                         onSubmitted: (_) => unawaited(_search()),
                       ),
                     ),
-                    IconTextButton(
-                      pressedScale: 0.96,
+                    CuButton(
+                      label: _searching ? '搜索中…' : '搜索',
                       icon: Icons.search,
-                      content: _searching ? '搜索中…' : '搜索',
-                      onTap: _searching ? null : () => unawaited(_search()),
+                      kind: CuButtonKind.plain,
+                      enabled: !_searching,
+                      onTap: () => unawaited(_search()),
                     ),
                   ],
                 ),
                 if (_error != null)
-                  Text(
-                    _error!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
+                  CuNotice(text: _error!, tone: CuNoticeTone.danger),
                 if (_hint != null)
-                  Text(
-                    _hint!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.itemHint,
-                    ),
-                  ),
+                  CuNotice(text: _hint!, tone: CuNoticeTone.info),
                 for (final user in _results)
                   Row(
                     spacing: AppSpacing.related,
@@ -570,10 +591,10 @@ class _AddFriendDialogState extends State<_AddFriendDialog> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      IconTextButton(
-                        pressedScale: 0.96,
+                      CuButton(
+                        label: '添加',
                         icon: Icons.person_add_alt,
-                        content: '添加',
+                        kind: CuButtonKind.plain,
                         onTap: () => _pick(user.userId),
                       ),
                     ],
@@ -590,20 +611,20 @@ class _AddFriendDialogState extends State<_AddFriendDialog> {
                           ),
                         ),
                       ),
-                      IconTextButton(
-                        pressedScale: 0.96,
+                      CuButton(
+                        label: '添加',
                         icon: Icons.person_add_alt,
-                        content: '添加',
+                        kind: CuButtonKind.plain,
                         onTap: () => _pick(_asUserId!),
                       ),
                     ],
                   ),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: IconTextButton(
-                    pressedScale: 0.96,
+                  child: CuButton(
+                    label: '取消',
                     icon: Icons.close,
-                    content: '取消',
+                    kind: CuButtonKind.quiet,
                     onTap: () => Navigator.of(context).pop(),
                   ),
                 ),

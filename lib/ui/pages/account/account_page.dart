@@ -4,9 +4,11 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/mindustry/player_colors.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_setting_row.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
@@ -262,11 +264,11 @@ class _AccountPageState extends State<AccountPage> {
               ? account.username!
               : '社区账号')
         : (gameUser?.name.trim().isNotEmpty == true ? gameUser!.name : '未登录');
-    final stateText = !_accounts.isConfigured
-        ? '社区功能未配置'
+    final stateTone = !_accounts.isConfigured
+        ? CuBadgeTone.neutral
         : _loggedIn
-        ? '已登录'
-        : '未登录';
+        ? CuBadgeTone.success
+        : CuBadgeTone.neutral;
 
     final action = !_accounts.isConfigured
         ? null
@@ -315,11 +317,13 @@ class _AccountPageState extends State<AccountPage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(
-                  stateText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+                CuBadge(
+                  label: !_accounts.isConfigured
+                      ? '社区功能未配置'
+                      : _loggedIn
+                      ? '已登录'
+                      : '未登录',
+                  tone: stateTone,
                 ),
               ],
             ),
@@ -413,12 +417,11 @@ class _AccountPageState extends State<AccountPage> {
           '手机号',
           Align(
             alignment: Alignment.centerRight,
-            child: Text(
-              account.phoneVerified ? '已验证' : '未验证',
-              maxLines: 1,
-              style: textTheme.bodySmall?.copyWith(
-                color: account.phoneVerified ? colors.success : colors.error,
-              ),
+            child: CuBadge(
+              label: account.phoneVerified ? '已验证' : '未验证',
+              tone: account.phoneVerified
+                  ? CuBadgeTone.success
+                  : CuBadgeTone.warning,
             ),
           ),
         ),
@@ -440,7 +443,18 @@ class _AccountPageState extends State<AccountPage> {
         ),
       );
       if (!account.phoneVerified) {
-        children.add(_buildHintRow('手机号未验证时云端写操作会被拒，去 BBS 完成验证'));
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.group,
+              vertical: AppSpacing.related,
+            ),
+            child: const CuNotice(
+              text: '手机号未验证时云端写操作会被拒，去 BBS 完成验证',
+              tone: CuNoticeTone.warning,
+            ),
+          ),
+        );
       }
     }
 
@@ -556,7 +570,9 @@ class _ColorPaletteDialog extends StatelessWidget {
         type: MaterialType.transparency,
         borderRadius: AppRadius.panelShape,
         child: Container(
-          width: 320,
+          width: (MediaQuery.sizeOf(context).width - 32)
+              .clamp(0.0, 340.0)
+              .toDouble(),
           padding: const EdgeInsets.all(AppSpacing.section),
           decoration: BoxDecoration(
             color: colors.cardBackground,
@@ -568,19 +584,9 @@ class _ColorPaletteDialog extends StatelessWidget {
                 offset: const Offset(0, 2),
               ),
             ],
-            border: Border(
-              top: BorderSide(
-                color: colors.border,
-                width: AppBorderWidth.emphasis,
-              ),
-              left: BorderSide(
-                color: colors.border,
-                width: AppBorderWidth.hairline,
-              ),
-              right: BorderSide(
-                color: colors.border,
-                width: AppBorderWidth.hairline,
-              ),
+            border: Border.all(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
             ),
           ),
           child: Column(
