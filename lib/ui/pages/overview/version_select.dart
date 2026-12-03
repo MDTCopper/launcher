@@ -511,9 +511,10 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
   void _switchFold(int index) {
     if (index < 0 || index >= _versionFolds.length || index == _index) return;
-    _foldDirection = index > _index
-        ? StageDirection.vertical
-        : StageDirection.fromTop;
+    _foldDirection = StageDirection.step(
+      forward: index > _index,
+      horizontal: false,
+    );
     _loadFold(index);
     // 切换目录属于页面级切换，回到新目录顶部
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1328,15 +1329,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           ),
           children: [
             // 文件夹切换为页面级舞台：整块目录身份卡 + 筛选工具栏 + 版本集合统一进退场
-            SectionStage(
-              duration: const Duration(milliseconds: 500),
-              exitDuration: const Duration(milliseconds: 280),
-              intervals: StageTimeline.section,
+            SectionStage.section(
+              stageId: 'version-fold-$_index-${activeFold.path}',
               direction: _foldDirection,
               parentSlotOffset: 1,
-              animateHeight: false,
               child: Column(
-                key: ValueKey('version-fold-$_index-${activeFold.path}'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildDirectoryCard(tier),
@@ -1811,8 +1808,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     final names = const ['全部', '原版', 'Copper', '测试'];
 
     final search = _sectionEnter(2, _buildSearchField());
-    final sort = _sectionEnter(2, _buildSortSelector(expanded: stackControls));
-    final view = _sectionEnter(3, _buildViewSwitch());
+    final sort = _sectionEnter(3, _buildSortSelector(expanded: stackControls));
+    final view = _sectionEnter(4, _buildViewSwitch());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1961,42 +1958,28 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     if (isEmpty && !_wasEmpty) _emptyGeneration++;
     _wasEmpty = isEmpty;
 
-    final dataStageKey = ValueKey(
-      'version-data-$_index-$_dataEpoch-'
-      '${isLoading
-          ? 'loading'
-          : isEmpty
-          ? 'empty-$_emptyGeneration'
-          : 'ready'}',
-    );
+    final dataStageId =
+        'version-data-$_index-$_dataEpoch-'
+        '${isLoading
+            ? 'loading'
+            : isEmpty
+            ? 'empty-$_emptyGeneration'
+            : 'ready'}';
 
-    return SectionStage(
-      duration: const Duration(milliseconds: 500),
-      exitDuration: const Duration(milliseconds: 280),
-      intervals: StageTimeline.section,
+    return SectionStage.section(
+      stageId: dataStageId,
       direction: _dataDirection,
       parentSlotOffset: 2,
-      animateHeight: false,
-      child: KeyedSubtree(
-        key: dataStageKey,
-        child: isEmpty
-            ? _buildEmptyState(tier == MainLayoutTier.narrow)
-            : SectionStage(
-                duration: const Duration(milliseconds: 460),
-                exitDuration: const Duration(milliseconds: 260),
-                intervals: StageTimeline.section,
-                direction: StageDirection.vertical,
-                animateHeight: false,
-                child: KeyedSubtree(
-                  key: ValueKey('version-view-${_viewMode.name}'),
-                  child: _buildVersionContent(
-                    tier: tier,
-                    availableWidth: availableWidth,
-                    rows: rows,
-                  ),
-                ),
+      child: isEmpty
+          ? _buildEmptyState(tier == MainLayoutTier.narrow)
+          : SectionStage.view(
+              stageId: 'version-view-${_viewMode.name}',
+              child: _buildVersionContent(
+                tier: tier,
+                availableWidth: availableWidth,
+                rows: rows,
               ),
-      ),
+            ),
     );
   }
 

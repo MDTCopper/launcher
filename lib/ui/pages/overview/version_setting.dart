@@ -321,9 +321,10 @@ class _VersionSettingState extends State<VersionSettingPage>
     VersionSettingPage.sectionSwitches++;
     final forward = index > _section;
     setState(() {
-      _sectionDirection = horizontal
-          ? StageDirection.horizontal(forward: forward)
-          : (forward ? StageDirection.vertical : StageDirection.fromTop);
+      _sectionDirection = StageDirection.step(
+        forward: forward,
+        horizontal: horizontal,
+      );
       _section = index;
       _sectionEpoch++;
       _syncModBatchDock();
@@ -1096,23 +1097,20 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   // ── 段内容与换段舞台 ──
 
-  /// 段内容外壳：交给 [SectionStage] 统一驱动页内分项进出、槽位错峰与快切退场队列；
+  /// 段内容外壳：交给 [SectionStage.section] 统一驱动页内分项进出、槽位错峰与快切退场队列；
   /// 宽屏随侧栏上下方向推进，标准 / 窄屏随顶部分段左右推进，外层路由顺延排在身份卡与分段条之后
   Widget _buildSectionArea() {
-    return SectionStage(
-      duration: const Duration(milliseconds: 500),
-      exitDuration: const Duration(milliseconds: 280),
-      intervals: StageTimeline.section,
+    return SectionStage.section(
+      stageId: _section,
       direction: _sectionDirection,
       parentSlotOffset: 3,
-      animateHeight: false,
       child: _buildSection(),
     );
   }
 
   /// 当前分项内容：所有卡片统一走 [StageItem]，由外层路由舞台与 [SectionStage] 自动接管
   Widget _buildSection() {
-    final content = switch (_section) {
+    return switch (_section) {
       1 => _Mods(
         controller: _modsController,
         animate: true,
@@ -1134,10 +1132,6 @@ class _VersionSettingState extends State<VersionSettingPage>
         live: true,
       ),
     };
-    return KeyedSubtree(
-      key: ValueKey('version-setting-section-$_section'),
-      child: content,
-    );
   }
 }
 

@@ -68,27 +68,79 @@ class StageTranslateTransition extends AnimatedWidget {
   }
 }
 
+/// 单路汇聚监听器：把多条上层舞台信号源只订阅一次，供同一 [StageItem] 内的
+/// opacity / scale / slide 等多个合成动画共享，避免每个属性各挂一遍源监听
+class _StageSignalMux extends ChangeNotifier {
+  _StageSignalMux(this._sources);
+
+  final List<Listenable> _sources;
+  bool _listening = false;
+
+  void _attach() {
+    if (_listening || _sources.isEmpty) return;
+    _listening = true;
+    for (final source in _sources) {
+      source.addListener(notifyListeners);
+    }
+  }
+
+  void _detach() {
+    if (!_listening) return;
+    _listening = false;
+    for (final source in _sources) {
+      source.removeListener(notifyListeners);
+    }
+  }
+
+  @override
+  void addListener(VoidCallback listener) {
+    final wasEmpty = !hasListeners;
+    super.addListener(listener);
+    if (wasEmpty && hasListeners) _attach();
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) _detach();
+  }
+
+  @override
+  void dispose() {
+    _detach();
+    super.dispose();
+  }
+}
+
 /// 交给 [StageTransitionBuilder] 的动效信号与合成器
 ///
 /// 底层只持未烤曲线的 [layers] 原始线性信号，通过「单位元原则」提供多种属性合成方式，
 /// 并自动按正反向状态区分路由四态（压入 / 自身弹出 / 被覆盖 / 返回回露）：
 /// - [opacity]：按 `min` 合并（常态=1，防二次压暗、任意退场无缝接管）
 /// - [scale]：按相乘合并（常态=1，支持 `easeOutBack` 超调回弹且弹出 / 覆盖自动走无回弹曲线）
-/// - [slide]：跟随各层方向时矢量相加，显式传偏移时按 `min` 单次计算不过冲
+/// - [slide] / [pixelSlide]：跟随各层方向时矢量相加，显式传偏移时按 `min` 单次计算不过冲
 /// - [combine]：自定义任意标量 / 矢量（如模糊取 `max`、旋转取相加）
+///
+/// 同一 [StageMotion] 内的所有属性共享单一 [_StageSignalMux] 订阅，静止层直接短路跳过曲线计算
 class StageMotion {
   StageMotion({
     required this.layers,
     required List<Listenable> sources,
     required Animation<double> statusDriver,
-  }) : _sources = sources,
+  }) : _mux = _StageSignalMux(sources),
        _statusDriver = statusDriver;
 
   /// 从最近层到最外层的舞台原始线性信号链（独立模式下为单元素链）
   final List<StageLayerSignal> layers;
 
-  final List<Listenable> _sources;
+  final _StageSignalMux _mux;
   final Animation<double> _statusDriver;
+
+  /// 释放单路汇聚监听（由 [StageItem] 在重绑或销毁时调用）
+  void dispose() => _mux.dispose();
+
+  static bool _isStationary(StageLayerSignal layer) =>
+      layer.enter.value >= 1.0 && layer.exit.value <= 0.0;
 
   /// 透明度合成（`[0, 1]`，多层取 `min`）：四态均按时间正向 `0 → 1` 采样各自曲线，绝不因控制器倒播而反转曲线语义
   Animation<double> opacity({
@@ -100,6 +152,7 @@ class StageMotion {
     return combine<double>(
       identity: 1.0,
       eval: (layer) {
+        if (_isStationary(layer)) return 1.0;
         final enterValue = layer.isPopping
             ? (1.0 - exitCurve.transform(1.0 - layer.enter.value)).clamp(
                 0.0,
@@ -127,6 +180,7 @@ class StageMotion {
     return combine<double>(
       identity: 1.0,
       eval: (layer) {
+        if (_isStationary(layer)) return 1.0;
         final enterScale = layer.isPopping
             ? lerpDouble(
                     1.0,
@@ -172,12 +226,13 @@ class StageMotion {
       final resolvedExit =
           exitOffset ?? Offset(enterOffset.dx, -enterOffset.dy * 0.7);
       return _StageCompositeAnimation<Offset>(
-        sources: _sources,
+        signal: _mux,
         statusDriver: _statusDriver,
         evaluate: () {
           var minEnter = 1.0;
           var maxExit = 0.0;
           for (final layer in layers) {
+            if (_isStationary(layer)) continue;
             final enterVal = layer.isPopping
                 ? (1.0 - exitCurve.transform(1.0 - layer.enter.value))
                 : enterCurve.transform(layer.enter.value);
@@ -187,6 +242,7 @@ class StageMotion {
                 : exitCurve.transform(layer.exit.value);
             if (exitVal > maxExit) maxExit = exitVal;
           }
+          if (minEnter >= 1.0 && maxExit <= 0.0) return Offset.zero;
           return enterOffset * (1.0 - minEnter) + resolvedExit * maxExit;
         },
       );
@@ -195,6 +251,7 @@ class StageMotion {
     return combine<Offset>(
       identity: Offset.zero,
       eval: (layer) {
+        if (_isStationary(layer)) return Offset.zero;
         var dx = 0.0;
         var dy = 0.0;
         if (followScopeDirection && layer.slideDirection != Offset.zero) {
@@ -238,12 +295,13 @@ class StageMotion {
       final resolvedExit =
           exitPixels ?? Offset(enterPixels.dx, -enterPixels.dy * 0.7);
       return _StageCompositeAnimation<Offset>(
-        sources: _sources,
+        signal: _mux,
         statusDriver: _statusDriver,
         evaluate: () {
           var minEnter = 1.0;
           var maxExit = 0.0;
           for (final layer in layers) {
+            if (_isStationary(layer)) continue;
             final enterVal = layer.isPopping
                 ? (1.0 - exitCurve.transform(1.0 - layer.enter.value))
                 : enterCurve.transform(layer.enter.value);
@@ -253,6 +311,7 @@ class StageMotion {
                 : exitCurve.transform(layer.exit.value);
             if (exitVal > maxExit) maxExit = exitVal;
           }
+          if (minEnter >= 1.0 && maxExit <= 0.0) return Offset.zero;
           return enterPixels * (1.0 - minEnter) + resolvedExit * maxExit;
         },
       );
@@ -261,6 +320,7 @@ class StageMotion {
     return combine<Offset>(
       identity: Offset.zero,
       eval: (layer) {
+        if (_isStationary(layer)) return Offset.zero;
         var dx = 0.0;
         var dy = 0.0;
         final enterDir = layer.direction.enter;
@@ -298,7 +358,7 @@ class StageMotion {
     required T Function(T acc, T next) fold,
   }) {
     return _StageCompositeAnimation<T>(
-      sources: _sources,
+      signal: _mux,
       statusDriver: _statusDriver,
       evaluate: () {
         var result = identity;
@@ -513,6 +573,12 @@ abstract final class StageTransitions {
   }
 }
 
+/// [StageItem] 的驱动模式：
+/// - [auto]：默认，有 [StageItem.slot] 且处于 [StageScope] 内时挂舞台链，否则回落自持控制器
+/// - [staged]：强制舞台模式（调试期断言必须存在上层 [StageScope]，且不误传独立参数）
+/// - [standalone]：强制独立自持控制器（即使位于 [StageScope] 内也不受上层舞台驱动）
+enum StageItemMode { auto, staged, standalone }
+
 /// 舞台条目：按槽位响应上层所有活跃的 [StageScope]（路由 / 分项 / 嵌套子舞台）
 ///
 /// 两种驱动模式：
@@ -555,6 +621,9 @@ class StageItem extends StatefulWidget {
   /// 可选自定义过渡动画器（也可直接选用 [StageTransitions] 预设）；为空时走默认淡入+轻滑/缩放
   final StageTransitionBuilder? transitionBuilder;
 
+  /// 驱动模式（默认 [StageItemMode.auto]；新接入建议显式声明 [StageItemMode.staged] 防误用）
+  final StageItemMode mode;
+
   const StageItem({
     super.key,
     required this.child,
@@ -570,6 +639,7 @@ class StageItem extends StatefulWidget {
     this.followRouteDirection = false,
     this.onceKey,
     this.transitionBuilder,
+    this.mode = StageItemMode.auto,
   }) : assert(
          transitionBuilder == null ||
              (offset == Offset.zero &&
@@ -577,6 +647,14 @@ class StageItem extends StatefulWidget {
                  scale == 1 &&
                  !followRouteDirection),
          '传入 transitionBuilder 时请在动画器 / StageTransitions 预设内配置位移、缩放与方向，旧快捷属性不会生效',
+       ),
+       assert(
+         mode != StageItemMode.staged || slot != null,
+         'StageItem(mode: staged) 必须传入 slot',
+       ),
+       assert(
+         mode != StageItemMode.staged || (delayMs == 0 && onceKey == null),
+         '舞台模式不支持 delayMs / onceKey（仅在 standalone 生效）；需要延迟或单次播放请改用 mode: standalone',
        );
 
   @override
@@ -601,33 +679,33 @@ class _BoundStageLayer {
   }
 }
 
-/// 将多条上层线性轴实时合成为单一 [Animation]，在 RenderObject 层直出、零 widget 重建
+/// 将单路汇聚信号实时合成为单一 [Animation]，在 RenderObject 层直出、零 widget 重建
 class _StageCompositeAnimation<T> extends Animation<T>
     with
         AnimationLazyListenerMixin,
         AnimationLocalListenersMixin,
         AnimationLocalStatusListenersMixin {
   _StageCompositeAnimation({
-    required List<Listenable> sources,
+    required Listenable signal,
     required Animation<double> statusDriver,
     required T Function() evaluate,
-  }) : _merged = Listenable.merge(sources),
+  }) : _signal = signal,
        _statusDriver = statusDriver,
        _evaluate = evaluate;
 
-  final Listenable _merged;
+  final Listenable _signal;
   final Animation<double> _statusDriver;
   final T Function() _evaluate;
 
   @override
   void didStartListening() {
-    _merged.addListener(notifyListeners);
+    _signal.addListener(notifyListeners);
     _statusDriver.addStatusListener(notifyStatusListeners);
   }
 
   @override
   void didStopListening() {
-    _merged.removeListener(notifyListeners);
+    _signal.removeListener(notifyListeners);
     _statusDriver.removeStatusListener(notifyStatusListeners);
   }
 
@@ -647,6 +725,8 @@ class _StageItemState extends State<StageItem>
   // 舞台作用域模式状态
   bool _hasResolvedMode = false;
   bool _boundToScope = false;
+  bool _motionEnabled = true;
+  bool _boundMotionEnabled = true;
   StageData? _boundData;
   List<_BoundStageLayer> _layers = const [];
 
@@ -656,6 +736,7 @@ class _StageItemState extends State<StageItem>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _motionEnabled = cuStageMotionEnabled(context);
     _syncBinding();
   }
 
@@ -663,7 +744,9 @@ class _StageItemState extends State<StageItem>
   void didUpdateWidget(covariant StageItem oldWidget) {
     super.didUpdateWidget(oldWidget);
     final bindingChanged =
-        oldWidget.slot != widget.slot || oldWidget.animate != widget.animate;
+        oldWidget.slot != widget.slot ||
+        oldWidget.animate != widget.animate ||
+        oldWidget.mode != widget.mode;
     if (bindingChanged) {
       _syncBinding(forceRebind: true);
     }
@@ -676,14 +759,52 @@ class _StageItemState extends State<StageItem>
     super.dispose();
   }
 
-  /// 按当前最近 [StageScope] 与 [widget.slot] 决定走舞台链还是回落独立控制器
+  void _markOncePlayed() {
+    final onceKey = widget.onceKey;
+    if (onceKey == null || !mounted) return;
+    PageStorage.maybeOf(context)?.writeState(context, true, identifier: onceKey);
+  }
+
+  /// 按 reduce-motion、当前最近 [StageScope] 与 [widget.mode] / [widget.slot] 决定绑定模式
   void _syncBinding({bool forceRebind = false}) {
-    final nextScope = widget.slot != null && widget.animate
-        ? StageScope.maybeOf(context)
-        : null;
+    final motionChanged = _hasResolvedMode && _boundMotionEnabled != _motionEnabled;
+    if (!_motionEnabled) {
+      if (_hasResolvedMode && !_boundMotionEnabled && !forceRebind) {
+        return;
+      }
+      _disposeScopeBinding();
+      _disposeStandalone();
+      _boundMotionEnabled = false;
+      _hasResolvedMode = true;
+      // 降级直出已完成态：零监听、零 ticker，首帧即满不透明且写 onceKey 避免恢复动画后补播
+      _motion = StageMotion(
+        layers: const [
+          StageLayerSignal(
+            enter: kAlwaysCompleteAnimation,
+            exit: kAlwaysDismissedAnimation,
+          ),
+        ],
+        sources: const [],
+        statusDriver: kAlwaysCompleteAnimation,
+      );
+      _markOncePlayed();
+      return;
+    }
+
+    final wantsStaged =
+        widget.slot != null &&
+        widget.animate &&
+        widget.mode != StageItemMode.standalone;
+    final nextScope = wantsStaged ? StageScope.maybeOf(context) : null;
+    assert(
+      widget.mode != StageItemMode.staged || nextScope != null,
+      'StageItem(mode: staged) 必须处于 StageScope 内；'
+      '当前未找到作用域（检查是否在 CuPageRoute 下、或外层是否包了 SectionStage）。',
+    );
 
     if (nextScope != null) {
       if (_hasResolvedMode &&
+          !motionChanged &&
           _boundToScope &&
           _boundData == nextScope &&
           !forceRebind) {
@@ -691,16 +812,18 @@ class _StageItemState extends State<StageItem>
       }
       _disposeStandalone();
       _disposeScopeBinding();
+      _boundMotionEnabled = true;
       _bindToScope(nextScope);
       _hasResolvedMode = true;
       return;
     }
 
-    if (_hasResolvedMode && !_boundToScope && !forceRebind) {
+    if (_hasResolvedMode && !motionChanged && !_boundToScope && !forceRebind) {
       return;
     }
     _disposeScopeBinding();
     _disposeStandalone();
+    _boundMotionEnabled = true;
     _initStandalone();
     _hasResolvedMode = true;
   }
@@ -710,6 +833,11 @@ class _StageItemState extends State<StageItem>
     _boundData = scopeData;
     final slot = widget.slot!;
     final chain = scopeData.toChain();
+    assert(
+      chain.length <= StageData.maxChainDepth,
+      'StageItem 绑定了 ${chain.length} 层舞台链，超过推荐上限 ${StageData.maxChainDepth} 层；'
+      '请检查是否存在多余的嵌套 SectionStage。',
+    );
 
     final layers = <_BoundStageLayer>[];
     final signals = <StageLayerSignal>[];
@@ -767,13 +895,14 @@ class _StageItemState extends State<StageItem>
   }
 
   void _disposeScopeBinding() {
+    _motion?.dispose();
+    _motion = null;
     for (final layer in _layers) {
       layer.dispose();
     }
     _layers = const [];
     _boundData = null;
     _boundToScope = false;
-    _motion = null;
   }
 
   void _initStandalone() {
@@ -799,16 +928,19 @@ class _StageItemState extends State<StageItem>
       controller.value = 1.0;
       return;
     }
-    bucket?.writeState(context, true, identifier: onceKey);
 
     if (widget.delayMs > 0) {
       _standaloneTimer = Timer(Duration(milliseconds: widget.delayMs), () {
-        if (mounted) controller.forward();
+        if (!mounted) return;
+        _markOncePlayed();
+        controller.forward();
       });
     } else {
       // 延迟到首帧布局完成后才播放：避免 shrinkWrap 列表中未布局的 item 触发 hasSize 断言
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) controller.forward();
+        if (!mounted) return;
+        _markOncePlayed();
+        controller.forward();
       });
     }
   }
@@ -816,9 +948,12 @@ class _StageItemState extends State<StageItem>
   void _disposeStandalone() {
     _standaloneTimer?.cancel();
     _standaloneTimer = null;
+    if (!_boundToScope) {
+      _motion?.dispose();
+      _motion = null;
+    }
     _standaloneController?.dispose();
     _standaloneController = null;
-    if (!_boundToScope) _motion = null;
   }
 
   Widget _buildDefaultTransition(StageMotion motion) {

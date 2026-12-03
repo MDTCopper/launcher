@@ -115,12 +115,6 @@ class _RevealListViewState extends State<RevealListView> {
     super.dispose();
   }
 
-  /// 条目错位延迟：delay + index 递增间隔
-  int _delayFor(int index) =>
-      widget.delay +
-      (index * (widget.interval * widget.appearDuration.inMilliseconds))
-          .round();
-
   Widget _wrapItem(int index, Widget item, {required bool animate}) {
     // 已进入页面后滚动构建的条目同样挂接 slot，确保退场/回露时整页列表一致，不会只退顶部前几条
     return Padding(
@@ -128,7 +122,6 @@ class _RevealListViewState extends State<RevealListView> {
       child: StageItem(
         slot: index,
         followRouteDirection: true,
-        delayMs: animate ? _delayFor(index) : 0,
         animate: animate,
         offset: widget.offset,
         duration: widget.appearDuration,

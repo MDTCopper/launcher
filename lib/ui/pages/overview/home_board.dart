@@ -282,7 +282,6 @@ class HomeBoard extends StatelessWidget {
                       child: StageItem(
                         key: ValueKey(cardId),
                         slot: slotIndexMap[cardId] ?? 1,
-                        onceKey: 'home-board-${cardId.storageKey}',
                         offset: const Offset(0, 0.08),
                         exitOffset: const Offset(0, -0.09),
                         scale: 0.965,

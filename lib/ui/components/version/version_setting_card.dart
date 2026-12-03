@@ -100,9 +100,6 @@ class VersionSettingCard extends StatelessWidget {
     return StageItem(
       key: ValueKey('version-setting-card-$enterKey-$enterEpoch'),
       slot: order,
-      onceKey: 'version-setting-card-$enterKey-$enterEpoch',
-      duration: enterDuration,
-      delayMs: enterBaseDelayMs + order * enterStepDelayMs,
       transitionBuilder: StageTransitions.depthSlide(
         enterBegin: 0.98,
         exitEnd: 0.985,

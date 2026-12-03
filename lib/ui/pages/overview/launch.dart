@@ -252,7 +252,6 @@ class _LaunchPageState extends State<LaunchPage> {
                 top: 0,
                 child: StageItem(
                   slot: 1,
-                  onceKey: 'home-corner-toolbar',
                   offset: const Offset(0, -0.10),
                   exitOffset: const Offset(0, -0.14),
                   child: _buildCornerToolbar(),
@@ -264,7 +263,6 @@ class _LaunchPageState extends State<LaunchPage> {
                 bottom: 0,
                 child: StageItem(
                   slot: 0,
-                  onceKey: 'home-launch-dock',
                   offset: const Offset(0, 0.16),
                   exitOffset: const Offset(0, 0.20),
                   scale: 0.98,
@@ -327,7 +325,6 @@ class _LaunchPageState extends State<LaunchPage> {
         ShellBottomNavAvoidance(
           child: StageItem(
             slot: 0,
-            onceKey: 'home-launch-dock',
             offset: const Offset(0, 0.16),
             exitOffset: const Offset(0, 0.20),
             scale: 0.98,

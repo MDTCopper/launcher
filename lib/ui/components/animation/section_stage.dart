@@ -16,17 +16,76 @@ class SectionStage extends StatefulWidget {
   const SectionStage({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 380),
-    this.exitDuration = const Duration(milliseconds: 240),
+    this.stageId,
+    this.duration = const Duration(milliseconds: 500),
+    this.exitDuration = const Duration(milliseconds: 280),
     this.intervals = StageTimeline.section,
     this.direction = StageDirection.vertical,
     this.parentSlotOffset = 0,
-    this.animateHeight = true,
+    this.animateHeight = false,
+    this.clipContent = false,
     this.animateInitial = false,
   });
 
-  /// 当前激活的分项内容；切换分项时需改变 [Key] 或类型以触发舞台切换
+  /// 页内常规分项 / 目录 / 筛选舞台（默认 500ms 入 / 280ms 退）
+  factory SectionStage.section({
+    Key? key,
+    Object? stageId,
+    required Widget child,
+    StageDirection direction = StageDirection.vertical,
+    StageTimeline intervals = StageTimeline.section,
+    int parentSlotOffset = 0,
+    bool animateHeight = false,
+    bool clipContent = false,
+    bool animateInitial = false,
+  }) {
+    return SectionStage(
+      key: key,
+      stageId: stageId,
+      direction: direction,
+      intervals: intervals,
+      parentSlotOffset: parentSlotOffset,
+      animateHeight: animateHeight,
+      clipContent: clipContent,
+      animateInitial: animateInitial,
+      duration: const Duration(milliseconds: 500),
+      exitDuration: const Duration(milliseconds: 280),
+      child: child,
+    );
+  }
+
+  /// 集合视图形态切换舞台（卡片 ↔ 列表，节奏稍轻快：460ms 入 / 260ms 退）
+  factory SectionStage.view({
+    Key? key,
+    Object? stageId,
+    required Widget child,
+    StageDirection direction = StageDirection.vertical,
+    StageTimeline intervals = StageTimeline.section,
+    int parentSlotOffset = 0,
+    bool animateHeight = false,
+    bool clipContent = false,
+    bool animateInitial = false,
+  }) {
+    return SectionStage(
+      key: key,
+      stageId: stageId,
+      direction: direction,
+      intervals: intervals,
+      parentSlotOffset: parentSlotOffset,
+      animateHeight: animateHeight,
+      clipContent: clipContent,
+      animateInitial: animateInitial,
+      duration: const Duration(milliseconds: 460),
+      exitDuration: const Duration(milliseconds: 260),
+      child: child,
+    );
+  }
+
+  /// 当前激活的分项内容；建议同时传 [stageId]，未传时以 [child] 的 Key / 类型变化判定切换
   final Widget child;
+
+  /// 显式切换语义标识：变化即触发舞台进退场切换，调用点无需手包 `KeyedSubtree`
+  final Object? stageId;
 
   /// 新段入场总时长
   final Duration duration;
@@ -43,8 +102,11 @@ class SectionStage extends StatefulWidget {
   /// 向上传递到外层路由舞台的槽位偏移（本分项区排在页头 / 工具栏之后时指定）
   final int parentSlotOffset;
 
-  /// 是否用 [AnimatedSize] 随新段高度平滑过渡
+  /// 是否用 [AnimatedSize] 随新段高度平滑过渡（默认 false，保留阴影与边缘滑出不被裁剪）
   final bool animateHeight;
+
+  /// 是否裁剪超出容器边界的退场内容（默认 false，避免削断卡片阴影与滑移轨迹）
+  final bool clipContent;
 
   /// 首次挂载时是否立即播放入场动画；默认 false（首入交由外层路由舞台驱动）
   final bool animateInitial;
@@ -92,6 +154,10 @@ class _SectionStageState extends State<SectionStage>
 
   late _SectionEntry _currentEntry;
   final List<_SectionEntry> _outgoingEntries = <_SectionEntry>[];
+  bool _motionEnabled = true;
+
+  Widget _wrapChild(Widget child, Object? stageId) =>
+      stageId == null ? child : KeyedSubtree(key: ValueKey(stageId), child: child);
 
   @override
   void initState() {
@@ -102,7 +168,7 @@ class _SectionStageState extends State<SectionStage>
       value: widget.animateInitial ? 0.0 : 1.0,
     );
     _currentEntry = _SectionEntry(
-      child: widget.child,
+      child: _wrapChild(widget.child, widget.stageId),
       enterController: controller,
       direction: widget.direction,
     );
@@ -112,10 +178,48 @@ class _SectionStageState extends State<SectionStage>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = cuStageMotionEnabled(context);
+    if (_motionEnabled == enabled) return;
+    _motionEnabled = enabled;
+    if (!enabled) {
+      _currentEntry.enterController.value = 1.0;
+      for (final entry in _outgoingEntries) {
+        entry.dispose();
+      }
+      _outgoingEntries.clear();
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant SectionStage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (Widget.canUpdate(widget.child, _currentEntry.child)) {
-      _currentEntry.child = widget.child;
+    final wrappedChild = _wrapChild(widget.child, widget.stageId);
+    final switched = widget.stageId != null
+        ? widget.stageId != oldWidget.stageId
+        : !Widget.canUpdate(wrappedChild, _currentEntry.child);
+    if (!switched) {
+      _currentEntry.child = wrappedChild;
+      return;
+    }
+
+    if (!_motionEnabled) {
+      // 关闭动画时直接原地切清：不建退场队列、首帧即就位
+      _currentEntry.dispose();
+      for (final entry in _outgoingEntries) {
+        entry.dispose();
+      }
+      _outgoingEntries.clear();
+      _currentEntry = _SectionEntry(
+        child: wrappedChild,
+        enterController: AnimationController(
+          vsync: this,
+          duration: widget.duration,
+          value: 1.0,
+        ),
+        direction: widget.direction,
+      );
       return;
     }
 
@@ -126,7 +230,7 @@ class _SectionStageState extends State<SectionStage>
       value: 0.0,
     );
     _currentEntry = _SectionEntry(
-      child: widget.child,
+      child: wrappedChild,
       enterController: nextController,
       direction: widget.direction,
     );
@@ -191,22 +295,23 @@ class _SectionStageState extends State<SectionStage>
 
   @override
   Widget build(BuildContext context) {
-    // 退场旧段在下（先绘），当前新段在上（后绘）；关闭裁剪避免高段切矮段时退场底部被硬切
+    // 退场旧段在下（先绘），当前新段在上（后绘）；默认关闭裁剪避免削断卡片阴影与滑移轨迹
     final stack = Stack(
       alignment: Alignment.topCenter,
-      clipBehavior: Clip.none,
+      clipBehavior: widget.clipContent ? Clip.hardEdge : Clip.none,
       children: [
         for (final outgoing in _outgoingEntries) _buildOutgoingEntry(outgoing),
         _buildScopedEntry(_currentEntry),
       ],
     );
 
-    if (!widget.animateHeight) return stack;
+    final content = widget.clipContent ? ClipRect(child: stack) : stack;
+    if (!widget.animateHeight || !_motionEnabled) return content;
     return AnimatedSize(
       duration: widget.duration,
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
-      child: stack,
+      child: content,
     );
   }
 

@@ -2,6 +2,9 @@ import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:copper_launcher/ui/components/animation/stage_scope.dart'
+    show CuTransitionKind;
+
 /// 页面回写到顶栏的那部分内容
 ///
 /// [suffix] 拼在本页路由段后面，[sections] 是页内分项，按顺序追加在本页路由段之后；
@@ -146,9 +149,6 @@ List<BreadcrumbSegment> buildBreadcrumb(List<RouteTrailEntry> entries) {
   return segments;
 }
 
-/// 路由转场语义：平级入口切换走纵向轻景深，子页下钻走横向克制视差
-enum CuTransitionKind { rootSwitch, pushDrill }
-
 /// 路由统一入场 / 退场时间轴作用域（薄包装 [StageScope.route]）
 ///
 /// 由 [CuPageRoute] 注入页面树；页内元素（如 [StageItem] / 看板卡 / 启动区）同时绑定
@@ -168,40 +168,45 @@ class PageEntranceScope extends StatelessWidget {
   final CuTransitionKind transitionKind;
   final Widget child;
 
-  /// 页内元素入场的统一参数：与旧页 0.00~0.36 清场、舞台 0.28~0.62 浮现严密接力
+  /// 旧线性槽位常量（已由 [StageTimeline.route] 渐近预设替代，保留作兼容）
+  @Deprecated('使用 StageTimeline.route')
   static const double slotStart = 0.32;
+  @Deprecated('使用 StageTimeline.route')
   static const double slotStep = 0.055;
+  @Deprecated('使用 StageTimeline.route')
   static const double slotSpan = 0.42;
+  @Deprecated('使用 StageTimeline.route')
   static const int maxStaggerSlots = 4;
 
+  @Deprecated('使用 StageScope.maybeOf')
   static StageData? maybeOf(BuildContext context) =>
       StageScope.maybeOf(context);
 
-  /// 前进入场（animation: 0 → 1）：第 [slot] 阶在路由时间轴上的区间（最多错开前 5 阶）
+  @Deprecated('使用 StageTimeline.route.enter')
   static Interval enterIntervalForSlot(
     int slot, {
     Curve curve = Curves.easeOutCubic,
   }) => StageTimeline.route.enter(slot, curve: curve);
 
-  /// 弹出退场（animation: 1 → 0）：前 40% 内按槽位轻阶梯顺滑退清
+  @Deprecated('使用 StageTimeline.route.popExit')
   static Interval popExitIntervalForSlot(
     int slot, {
     Curve curve = Curves.easeOutCubic,
   }) => StageTimeline.route.popExit(slot, curve: curve);
 
-  /// 被新页覆盖退场（secondaryAnimation: 0 → 1）：前 36% 内按槽位退清
+  @Deprecated('使用 StageTimeline.route.coverExit')
   static Interval coverExitIntervalForSlot(
     int slot, {
     Curve curve = Curves.easeInCubic,
   }) => StageTimeline.route.coverExit(slot, curve: curve);
 
-  /// 下层页返回回露（secondaryAnimation: 1 → 0）：等顶层退清后按槽位柔和落回
+  @Deprecated('使用 StageTimeline.route.reveal')
   static Interval revealIntervalForSlot(
     int slot, {
     Curve curve = Curves.easeInCubic,
   }) => StageTimeline.route.reveal(slot, curve: curve);
 
-  /// 按当前转场语义给出页内元素的默认入场位移方向
+  @Deprecated('使用 StageDirection')
   Offset defaultSlideOffset({double magnitude = 0.028}) {
     return switch (transitionKind) {
       CuTransitionKind.rootSwitch => Offset(0, magnitude),
@@ -209,7 +214,7 @@ class PageEntranceScope extends StatelessWidget {
     };
   }
 
-  /// 按当前转场语义给出页内元素被覆盖退场时的默认位移方向
+  @Deprecated('使用 StageDirection')
   Offset defaultCoverExitOffset({double magnitude = 0.024}) {
     return switch (transitionKind) {
       CuTransitionKind.rootSwitch => Offset(0, -magnitude),

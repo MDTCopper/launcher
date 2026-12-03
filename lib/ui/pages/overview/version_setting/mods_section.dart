@@ -1300,17 +1300,11 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       ),
     );
 
-    return SectionStage(
-      duration: const Duration(milliseconds: 500),
-      exitDuration: const Duration(milliseconds: 280),
-      intervals: StageTimeline.section,
+    return SectionStage.section(
+      stageId: 'mods-data-$_dataEpoch-$_loading-${visible.isEmpty}',
       direction: _dataDirection,
       parentSlotOffset: hasIssueStrip ? 2 : 1,
-      animateHeight: false,
-      child: KeyedSubtree(
-        key: ValueKey('mods-data-$_dataEpoch-$_loading-${visible.isEmpty}'),
-        child: stage,
-      ),
+      child: stage,
     );
   }
 

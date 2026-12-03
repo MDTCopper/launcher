@@ -1,6 +1,11 @@
-import 'package:copper_launcher/ui/util/route/route_trail.dart'
-    show CuTransitionKind;
 import 'package:flutter/material.dart';
+
+/// 路由转场语义：平级入口切换走纵向轻景深，子页下钻走横向克制视差
+enum CuTransitionKind { rootSwitch, pushDrill }
+
+/// 动画中枢降级判定：系统或应用关闭动画时跳过舞台过渡
+bool cuStageMotionEnabled(BuildContext context) =>
+    !MediaQuery.disableAnimationsOf(context);
 
 /// 舞台空间大方向指挥（与 [StageTimeline] 对偶的纯值对象，不含控制器也不绘制动画）
 ///
@@ -49,6 +54,15 @@ class StageDirection {
   /// 按前进 / 回退布尔值快速取水平切换方向（适合页签 / 步骤切换）
   static StageDirection horizontal({required bool forward}) =>
       forward ? fromRight : fromLeft;
+
+  /// 按前进方向与轴向统一生成切换指令：横向走左/右，纵向走下/上
+  static StageDirection step({
+    required bool forward,
+    required bool horizontal,
+  }) {
+    if (horizontal) return StageDirection.horizontal(forward: forward);
+    return forward ? vertical : fromTop;
+  }
 
   /// 入场起始方向向量（乘以 Item 预设的基准位移像素得出真实偏移）
   final Offset enter;
@@ -278,6 +292,9 @@ class StageTimeline {
 /// 单层舞台作用域快照：只持本层时钟、节拍与方向指挥，并通过 [parent] 串起任意多层父舞台链
 @immutable
 class StageData {
+  /// 舞台链推荐深度上限（route + fold + data + view = 4 层）；超出时调试期告警
+  static const int maxChainDepth = 4;
+
   const StageData({
     required this.timeline,
     required this.intervals,

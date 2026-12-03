@@ -218,21 +218,18 @@ class CuCollectionView<T> extends StatelessWidget {
           maxColumns: maxColumns,
           spacing: cardSpacing,
         );
-        final effectiveKey =
-            stageKey ??
-            ValueKey('cu-collection-${mode.name}-$loading-${items.isEmpty}');
+        final effectiveStageId =
+            stageKey ?? 'cu-collection-${mode.name}-$loading-${items.isEmpty}';
 
         return SectionStage(
+          stageId: effectiveStageId,
           duration: stageDuration,
           exitDuration: stageExitDuration,
           intervals: StageTimeline.section,
           direction: stageDirection,
           parentSlotOffset: parentSlotOffset,
           animateHeight: false,
-          child: KeyedSubtree(
-            key: effectiveKey,
-            child: _buildStage(context, columns: columns),
-          ),
+          child: _buildStage(context, columns: columns),
         );
       },
     );
