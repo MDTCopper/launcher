@@ -1,6 +1,8 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/future/readme_view.dart';
 import 'package:copper_launcher/ui/components/future/readme_source.dart';
 import 'package:copper_launcher/ui/components/future/shields_badge.dart';
@@ -14,9 +16,17 @@ import '../../vars.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 
 class ModNetReadmeLoader extends StatefulWidget {
-  const ModNetReadmeLoader({super.key, required this.mod});
+  const ModNetReadmeLoader({
+    super.key,
+    required this.mod,
+    this.readmeFetcher,
+  });
 
   final ModOfficialListEntry mod;
+
+  /// 可选的自定义 README 拉取器（测试或外部注入用）
+  final Future<String?> Function(ModOfficialListEntry mod)? readmeFetcher;
+
   @override
   State<StatefulWidget> createState() => _ModNetReadmeLoaderState();
 }
@@ -31,7 +41,7 @@ class _ModNetReadmeLoaderState extends State<ModNetReadmeLoader> {
   void initState() {
     super.initState();
     controller = ScrollController();
-    readme = fetchReadme();
+    readme = widget.readmeFetcher?.call(widget.mod) ?? fetchReadme();
   }
 
   @override
@@ -94,11 +104,36 @@ class _ModNetReadmeLoaderState extends State<ModNetReadmeLoader> {
     );
   }
 
+  /// 载入中占位：与 [_buildFrame] 共用同一外框尺寸，居中展示闪烁点阵，避免载入完成时跳动
+  Widget _buildLoading(Size size) {
+    final frameWidth = size.width * 0.85;
+    final frameHeight = size.height * 0.75;
+    final dotSize = (math.min(frameWidth, frameHeight) * 0.08).clamp(
+      28.0,
+      36.0,
+    );
+
+    return SizedBox(
+      key: const ValueKey('readme-loading'),
+      height: frameHeight,
+      width: frameWidth,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: DotMatrixLoading(size: dotSize),
+        ),
+      ),
+    );
+  }
+
   /// README 内容：交给自研渲染器（[ReadmeView]）
-  Widget _buildContent(String? data) => _buildFrame(
-    data == null
-        ? Text('没有找到 README', style: Theme.of(context).textTheme.bodyLarge)
-        : ReadmeView(data: data, source: ReadmeSource.ofMod(widget.mod)),
+  Widget _buildContent(String? data) => KeyedSubtree(
+    key: const ValueKey('readme-content'),
+    child: _buildFrame(
+      data == null
+          ? Text('没有找到 README', style: Theme.of(context).textTheme.bodyLarge)
+          : ReadmeView(data: data, source: ReadmeSource.ofMod(widget.mod)),
+    ),
   );
 
   @override
@@ -118,14 +153,18 @@ class _ModNetReadmeLoaderState extends State<ModNetReadmeLoader> {
               child: FutureBuilder(
                 future: readme,
                 builder: (_, s) {
-                  switch (s.connectionState) {
-                    case ConnectionState.none:
-                    case ConnectionState.waiting:
-                    case ConnectionState.active:
-                      return _buildFrame(const ReadmeSkeleton());
-                    case ConnectionState.done:
-                      return _buildContent(s.data);
-                  }
+                  final child = switch (s.connectionState) {
+                    ConnectionState.none ||
+                    ConnectionState.waiting ||
+                    ConnectionState.active => _buildLoading(size),
+                    ConnectionState.done => _buildContent(s.data),
+                  };
+                  return AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    child: child,
+                  );
                 },
               ),
             ),
@@ -296,6 +335,10 @@ class ReadmeNetworkImage extends StatefulWidget {
   final Widget? onError;
   final double? height;
   final double? width;
+
+  /// 可选的自定义图片加载器（测试或外部注入用）
+  final Future<Widget?> Function()? imageLoader;
+
   const ReadmeNetworkImage({
     super.key,
     required this.uri,
@@ -304,6 +347,7 @@ class ReadmeNetworkImage extends StatefulWidget {
     this.width,
     this.onLoading,
     this.onError,
+    this.imageLoader,
   });
 
   @override
@@ -312,12 +356,38 @@ class ReadmeNetworkImage extends StatefulWidget {
 
 class _ReadmeNetworkImageState extends State<ReadmeNetworkImage> {
   late final onError = widget.onError ?? Icon(Icons.broken_image_outlined);
-  late final onLoading = widget.onLoading ?? CircularProgressIndicator();
+  late final onLoading = widget.onLoading ?? _buildDefaultLoading();
+
+  Widget _buildDefaultLoading() {
+    final double dotSize;
+    if (widget.width != null && widget.height != null) {
+      dotSize = (math.min(widget.width!, widget.height!) * 0.6).clamp(
+        16.0,
+        32.0,
+      );
+    } else if (widget.height != null) {
+      dotSize = (widget.height! * 0.6).clamp(16.0, 32.0);
+    } else if (widget.width != null) {
+      dotSize = (widget.width! * 0.6).clamp(16.0, 32.0);
+    } else {
+      dotSize = 20.0;
+    }
+
+    final indicator = DotMatrixLoading(size: dotSize);
+    if (widget.width == null && widget.height == null) {
+      return indicator;
+    }
+    return SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: Center(child: indicator),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
-    imageCache = _fetchImage();
+    imageCache = widget.imageLoader?.call() ?? _fetchImage();
   }
 
   @override
@@ -458,12 +528,36 @@ class _ReadmeNetworkImageState extends State<ReadmeNetworkImage> {
     return FutureBuilder(
       future: imageCache,
       builder: (_, s) {
-        if (s.hasError) return onError;
-        return switch (s.connectionState) {
-          ConnectionState.none => onError,
-          ConnectionState.waiting || ConnectionState.active => onLoading,
-          ConnectionState.done => s.data ?? onError,
-        };
+        final Widget child;
+        if (s.hasError) {
+          child = KeyedSubtree(
+            key: const ValueKey('readme-image-error'),
+            child: onError,
+          );
+        } else {
+          child = switch (s.connectionState) {
+            ConnectionState.none => KeyedSubtree(
+              key: const ValueKey('readme-image-error'),
+              child: onError,
+            ),
+            ConnectionState.waiting || ConnectionState.active => KeyedSubtree(
+              key: const ValueKey('readme-image-loading'),
+              child: onLoading,
+            ),
+            ConnectionState.done => KeyedSubtree(
+              key: ValueKey(
+                s.data == null ? 'readme-image-error' : 'readme-image-done',
+              ),
+              child: s.data ?? onError,
+            ),
+          };
+        }
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          child: child,
+        );
       },
     );
   }
