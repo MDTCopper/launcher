@@ -39,6 +39,7 @@ import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/page_view_mode.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/util/format/path_format.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
@@ -256,6 +257,14 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   @override
   void initState() {
     super.initState();
+    _viewMode =
+        PageViewModeStore.read(
+              PageViewModeKeys.versionSelect,
+              defaultMode: CuCollectionViewMode.cards,
+            ) ==
+            CuCollectionViewMode.list
+        ? VersionViewMode.list
+        : VersionViewMode.cards;
     if (_versionFolds.isEmpty) {
       defaultVersionFold();
     }
@@ -1010,6 +1019,12 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     setState(() {
       _viewMode = mode;
     });
+    PageViewModeStore.write(
+      PageViewModeKeys.versionSelect,
+      mode == VersionViewMode.cards
+          ? CuCollectionViewMode.cards
+          : CuCollectionViewMode.list,
+    );
   }
 
   void _clearFilters() {
