@@ -456,7 +456,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact =
-            tier == MainLayoutTier.narrow || constraints.maxWidth < 560;
+            tier == MainLayoutTier.narrow || constraints.maxWidth < 520;
         if (compact) {
           return _buildCompactModBatchBar(
             modState: modState,
@@ -488,7 +488,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     final colors = AppColors.of(context);
     final divider = Container(
       width: AppBorderWidth.hairline,
-      height: 20,
+      height: 18,
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.inline),
       color: colors.border,
     );
@@ -506,20 +506,17 @@ class _VersionSettingState extends State<VersionSettingPage>
         children: [
           CuBadge(label: '已选 $selectedCount 项', tone: CuBadgeTone.accent),
           divider,
-          CuButton(
-            kind: CuButtonKind.plain,
+          _buildWideDockAction(
             label: '启用',
             icon: Icons.check_rounded,
             onTap: () => modState?._batchToggle(true),
           ),
-          CuButton(
-            kind: CuButtonKind.plain,
+          _buildWideDockAction(
             label: '禁用',
             icon: Icons.block_rounded,
             onTap: () => modState?._batchToggle(false),
           ),
-          CuButton(
-            kind: CuButtonKind.plain,
+          _buildWideDockAction(
             label: useShare ? '分享' : '导出',
             icon: useShare
                 ? Icons.ios_share_rounded
@@ -527,27 +524,71 @@ class _VersionSettingState extends State<VersionSettingPage>
             onTap: () =>
                 useShare ? modState?._batchShare() : modState?._batchExport(),
           ),
-          CuButton(
-            kind: CuButtonKind.plain,
+          _buildWideDockAction(
             label: '删除',
             icon: Icons.delete_outline_rounded,
             danger: true,
             onTap: () => modState?._batchDelete(),
           ),
           divider,
-          CuButton(
-            kind: CuButtonKind.quiet,
+          _buildWideDockAction(
             label: allSelected ? '取消全选' : '全选',
             icon: Icons.select_all_rounded,
+            quiet: true,
             onTap: () => modState?._toggleSelectAll(),
           ),
           CuIconButton(
             icon: Icons.close_rounded,
-            size: AppControlHeight.standard,
-            iconSize: AppIconSize.item,
+            size: AppControlHeight.compact,
+            iconSize: 18,
             onTap: () => modState?._exitSelectionMode(),
           ),
         ],
+      ),
+    );
+  }
+
+  /// 单行磨砂浮舱紧凑操作按钮：控制水平内衬与字号，确保 520px+ 标准横屏单行不溢出
+  Widget _buildWideDockAction({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+    bool danger = false,
+    bool quiet = false,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final foreground = danger
+        ? colors.error
+        : (quiet ? colors.itemSecondary : colors.itemPrimary);
+    final background = quiet
+        ? Colors.transparent
+        : (danger
+              ? colors.error.withValues(alpha: 0.12)
+              : colors.highBackgroundOnCard);
+
+    return SizedBox(
+      height: AppControlHeight.compact,
+      child: CuPressable(
+        onTap: onTap,
+        borderRadius: AppRadius.controlShape,
+        backgroundColor: background,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.tight,
+          children: [
+            Icon(icon, size: 15, color: foreground),
+            Text(
+              label,
+              maxLines: 1,
+              style: textTheme.labelMedium?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

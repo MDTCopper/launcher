@@ -1099,7 +1099,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       },
     );
 
-    final stackSearchRow = compact || availableWidth < 740;
+    final stackSearchRow = compact || availableWidth < 560;
     final actionControls = compact
         ? Row(
             mainAxisSize: MainAxisSize.min,
@@ -1141,36 +1141,29 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
           )
         : Row(
             mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.related,
+            spacing: AppSpacing.tight,
             children: [
-              SizedBox(
-                height: AppControlHeight.standard,
-                child: CuButton(
-                  kind: CuButtonKind.plain,
-                  label: _selectionMode ? '退出多选' : '多选',
-                  icon: _selectionMode
-                      ? Icons.close_rounded
-                      : Icons.checklist_rounded,
-                  onTap: _selectionMode
-                      ? _exitSelectionMode
-                      : _enterSelectionMode,
-                ),
+              _buildToolbarAction(
+                label: _selectionMode ? '退出多选' : '多选',
+                icon: _selectionMode
+                    ? Icons.close_rounded
+                    : Icons.checklist_rounded,
+                selected: _selectionMode,
+                onTap: _selectionMode
+                    ? _exitSelectionMode
+                    : _enterSelectionMode,
               ),
-              SizedBox(
-                height: AppControlHeight.standard,
-                child: CuButton(
-                  kind: CuButtonKind.plain,
-                  label: '导入模组',
-                  icon: Icons.add_rounded,
-                  onTap: _importMods,
-                ),
+              _buildToolbarAction(
+                label: '导入模组',
+                icon: Icons.add_rounded,
+                onTap: _importMods,
               ),
               HintLayer(
                 hint: '打开模组目录',
                 child: CuIconButton(
                   icon: Icons.folder_open_outlined,
-                  size: AppControlHeight.standard,
-                  iconSize: AppIconSize.item,
+                  size: AppControlHeight.compact,
+                  iconSize: 18,
                   onTap: _openModsFolder,
                 ),
               ),
@@ -1217,6 +1210,55 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       animate: widget.animate,
       transitionBuilder: StageTransitions.fadeSlide(),
       child: toolbar,
+    );
+  }
+
+  /// 工具栏紧凑操作按钮：控制水平内衬与图标字号，使其与搜索框、视图切换保持平衡
+  Widget _buildToolbarAction({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+    bool selected = false,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final foreground = selected ? colors.interactive : colors.itemPrimary;
+    final background = selected
+        ? colors.interactive.withValues(alpha: 0.12)
+        : colors.cardBackground;
+    final borderColor = selected
+        ? colors.interactive.withValues(alpha: 0.35)
+        : colors.border;
+
+    return SizedBox(
+      height: AppControlHeight.compact,
+      child: CuPressable(
+        onTap: onTap,
+        borderRadius: AppRadius.controlShape,
+        backgroundColor: background,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: borderColor,
+            width: AppBorderWidth.hairline,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.group),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.tight,
+          children: [
+            Icon(icon, size: 15, color: foreground),
+            Text(
+              label,
+              maxLines: 1,
+              style: textTheme.labelMedium?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1279,7 +1321,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       loading: _loading,
       cardMinWidth: 300,
       maxColumns: 3,
-      stageKey: ValueKey('mods-view-${_viewMode.name}'),
+      stageKey: ValueKey('mods-view-${_viewMode.name}-$_loading'),
       stageDirection: StageDirection.vertical,
       header: _buildCollectionHeader(
         compact: compact,
@@ -1301,7 +1343,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     );
 
     return SectionStage.section(
-      stageId: 'mods-data-$_dataEpoch-$_loading-${visible.isEmpty}',
+      stageId: 'mods-data-$_dataEpoch-${visible.isEmpty}',
       direction: _dataDirection,
       parentSlotOffset: hasIssueStrip ? 2 : 1,
       child: stage,

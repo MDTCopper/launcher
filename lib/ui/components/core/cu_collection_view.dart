@@ -249,7 +249,10 @@ class CuCollectionView<T> extends StatelessWidget {
                 : skeleton);
       return StageItem(
         slot: 0,
-        transitionBuilder: StageTransitions.fade(),
+        transitionBuilder: StageTransitions.depthSlide(
+          enterBegin: 0.98,
+          exitEnd: 0.985,
+        ),
         child: body,
       );
     }
