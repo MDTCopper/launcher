@@ -1,34 +1,74 @@
 import 'dart:async';
 
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
-/// 失败语义的通知图标：这类通知除了弹出来，还会落一条运行日志
-///
-/// 通知会自动消失，用户关掉 / 错过就查不到原因——失败类一律同时进日志
-final _failureNoticeIcons = <IconData>{
-  Icons.close,
-  Icons.error,
-  Icons.error_outline,
-  Icons.delete_forever,
-};
+/// 壳层系统通知动作按钮样式
+enum CuNoticeActionStyle { quiet, plain }
 
-/// 通知样式
+/// 壳层系统通知单动作定义
+class CuNoticeAction {
+  const CuNoticeAction({
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.style = CuNoticeActionStyle.quiet,
+    this.dismissOnTap = true,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final CuNoticeActionStyle style;
+  final bool dismissOnTap;
+}
+
+/// 通知样式（旧接口保留）
 ///
-/// 轻提示（toast）不在这里：它走 `ui/util/toast.dart` 的 `showToast`，
-/// 是独立浮层，不堆叠、不进通知列表。
+/// 轻提示（toast）走 `ui/util/toast.dart` 的 `showToast`。
 enum NoticeStyle {
-  /// 右上角卡片（默认）：标题 + 正文，适合需要看清内容的结果提示
+  /// 壳层系统通知卡片（默认）
   card,
 
-  /// 顶部居中横条：图标 + 标题 + 说明，适合页面级提示（有轻微干扰）
+  /// 兼容旧 banner 参数，统一路由到新通知卡条
   banner,
 }
 
+/// L5 壳层系统通知推荐入口
+void showFeedbackNotice({
+  required String title,
+  String? content,
+  CuNoticeTone tone = CuNoticeTone.info,
+  IconData? icon,
+  CuNoticeAction? action,
+  String? groupKey,
+  bool sticky = false,
+  Duration? duration,
+  bool? writeLog,
+  BuildContext? context,
+}) => NotificationManager.showFeedbackNotice(
+  title: title,
+  content: content,
+  tone: tone,
+  icon: icon,
+  action: action,
+  groupKey: groupKey,
+  sticky: sticky,
+  duration: duration,
+  writeLog: writeLog,
+  context: context,
+);
+
+@Deprecated('请改用 showToast / showFeedbackNotice / 页内 CuNotice')
 void addNotice({
   IconData? icon,
   String? title,
@@ -45,6 +85,7 @@ void addNotice({
   style: style,
 );
 
+@Deprecated('请改用 showToast / showFeedbackNotice / 页内 CuNotice')
 void addNoticeWidget({
   required Widget widget,
   VoidCallback? onTap,
@@ -60,22 +101,132 @@ void addNoticeWidget({
 class NotificationManager {
   static final NotificationManager _instance = NotificationManager._();
   factory NotificationManager() => _instance;
-  NotificationManager._(); //保持单例
+  NotificationManager._();
+
+  /// 桌面端右下角额外底部避让高度（供主页启动舱等底部浮层写入）
+  static final ValueNotifier<double> extraBottomReserve = ValueNotifier<double>(
+    0,
+  );
+
+  /// 仅用于单测观测通知落盘日志
+  @visibleForTesting
+  static void Function(RunTimeLogType type, String message, String? tag)?
+  debugLogObserver;
 
   static final _globalKey = GlobalKey<_NotificationWidgetState>();
   static final NotificationWidget _widget = NotificationWidget(
     key: _globalKey,
     onDismiss: () {
       try {
-        if (_overlayEntry?.mounted ?? false) _overlayEntry?.remove();
-      } catch (e) {
+        final entry = _overlayEntry;
+        _overlayEntry = null;
+        if (entry != null && entry.mounted) entry.remove();
+      } catch (_) {
         return;
       }
     },
   );
 
   static OverlayEntry? _overlayEntry;
+  static Future<void>? _showFuture;
 
+  @visibleForTesting
+  static bool get debugHasOverlayEntry =>
+      _overlayEntry != null && (_overlayEntry?.mounted ?? false);
+
+  @visibleForTesting
+  static void debugReset() {
+    _showFuture = null;
+    final entry = _overlayEntry;
+    _overlayEntry = null;
+    if (entry != null && entry.mounted) {
+      entry.remove();
+    }
+    extraBottomReserve.value = 0;
+    debugLogObserver = null;
+  }
+
+  static Duration _defaultDurationForTone(CuNoticeTone tone) => switch (tone) {
+    CuNoticeTone.info ||
+    CuNoticeTone.success ||
+    CuNoticeTone.note => const Duration(seconds: 4),
+    CuNoticeTone.warning => const Duration(seconds: 6),
+    CuNoticeTone.danger => const Duration(seconds: 8),
+  };
+
+  static CuNoticeTone _inferToneFromIcon(IconData? icon) {
+    if (icon == null) return CuNoticeTone.info;
+    if (icon == Icons.error ||
+        icon == Icons.error_outline ||
+        icon == Icons.dangerous ||
+        icon == Icons.dangerous_outlined ||
+        icon == Icons.report_problem ||
+        icon == Icons.gpp_bad ||
+        icon == Icons.gpp_bad_outlined) {
+      return CuNoticeTone.danger;
+    }
+    if (icon == Icons.warning ||
+        icon == Icons.warning_amber ||
+        icon == Icons.warning_amber_outlined ||
+        icon == Icons.warning_amber_rounded ||
+        icon == Icons.warning_outlined) {
+      return CuNoticeTone.warning;
+    }
+    if (icon == Icons.check ||
+        icon == Icons.check_circle ||
+        icon == Icons.check_circle_outline ||
+        icon == Icons.done) {
+      return CuNoticeTone.success;
+    }
+    return CuNoticeTone.info;
+  }
+
+  /// L5 壳层系统通知
+  static void showFeedbackNotice({
+    required String title,
+    String? content,
+    CuNoticeTone tone = CuNoticeTone.info,
+    IconData? icon,
+    CuNoticeAction? action,
+    String? groupKey,
+    bool sticky = false,
+    Duration? duration,
+    bool? writeLog,
+    BuildContext? context,
+  }) async {
+    final shouldWriteLog = writeLog ?? (tone == CuNoticeTone.danger);
+    if (shouldWriteLog) {
+      final message = [
+        title,
+        if (content != null && content.isNotEmpty) content,
+      ].join('：');
+      final cleaned = removeNewlines(message);
+      addLog(.error, cleaned, tag: 'Notice');
+      debugLogObserver?.call(.error, cleaned, 'Notice');
+    }
+
+    context ??= PageKeyProvider.shellKey.currentContext;
+    if (context == null) return;
+
+    final resolvedDuration = sticky
+        ? null
+        : (duration ?? _defaultDurationForTone(tone));
+
+    await _show(context).then((_) {
+      _globalKey.currentState?.addFeedbackItem(
+        title: title,
+        content: content,
+        tone: tone,
+        icon: icon,
+        action: action,
+        groupKey: groupKey,
+        sticky: sticky,
+        duration: resolvedDuration,
+      );
+    });
+  }
+
+  @Deprecated('请改用 showToast / showFeedbackNotice / 页内 CuNotice')
   static void addNotice({
     BuildContext? context,
     IconData? icon,
@@ -84,31 +235,27 @@ class NotificationManager {
     VoidCallback? onTap,
     Duration duration = const Duration(seconds: 5),
     NoticeStyle style = NoticeStyle.card,
-  }) async {
-    // 失败类通知同时落盘（消息先压成一行，异常原文常带换行）
-    if (icon != null && _failureNoticeIcons.contains(icon)) {
-      final message = [
-        ?title,
-        ?content,
-      ].where((text) => text.isNotEmpty).join('：');
-      addLog(.error, removeNewlines(message), tag: 'Notice');
-    }
-    context ??= PageKeyProvider.shellKey.currentContext;
-    //shell 还没挂上（启动早期 / 退出阶段 / 单测）时静默跳过：这是 fire-and-forget
-    //调用，异步里抛出来就是未捕获异常
-    if (context == null) return;
-    await _show(context).then((_) {
-      _globalKey.currentState?.addItem(
-        icon,
-        title,
-        content,
-        onTap,
-        duration,
-        style,
-      );
-    });
+  }) {
+    final resolvedTitle = (title != null && title.isNotEmpty)
+        ? title
+        : (content ?? '');
+    final resolvedContent = (title != null && title.isNotEmpty) ? content : null;
+    if (resolvedTitle.isEmpty && resolvedContent == null) return;
+
+    showFeedbackNotice(
+      context: context,
+      title: resolvedTitle,
+      content: resolvedContent,
+      tone: _inferToneFromIcon(icon),
+      icon: icon,
+      action: onTap != null
+          ? CuNoticeAction(label: '查看', onTap: onTap)
+          : null,
+      duration: duration,
+    );
   }
 
+  @Deprecated('请改用 showToast / showFeedbackNotice / 页内 CuNotice')
   static void addNoticeWidget({
     BuildContext? context,
     required Widget widget,
@@ -117,17 +264,17 @@ class NotificationManager {
     NoticeStyle style = NoticeStyle.card,
   }) async {
     context ??= PageKeyProvider.shellKey.currentContext;
-    //同 addNotice：没有 shell 就没人能收到这条通知，直接跳过而不是抛空指针
     if (context == null) return;
     await _show(context).then((_) {
-      _globalKey.currentState?.addItemWidget(widget, onTap, duration, style);
+      _globalKey.currentState?.addCustomItem(
+        widget: widget,
+        action: onTap != null
+            ? CuNoticeAction(label: '查看', onTap: onTap)
+            : null,
+        duration: duration,
+      );
     });
   }
-
-  /// 正在插入 overlay 的 Future：同一帧里连发多条通知时共用它，
-  /// 否则每条都会看到 `mounted == false` 各插一份，同一 `_widget`
-  /// （带 GlobalKey）会被放进两个 OverlayEntry ⇒ GlobalKey 冲突
-  static Future<void>? _showFuture;
 
   static Future<void> _show(BuildContext context) {
     if (_overlayEntry != null && (_overlayEntry?.mounted ?? false)) {
@@ -141,13 +288,10 @@ class NotificationManager {
   static Future<void> _insert(BuildContext context) async {
     if (_overlayEntry != null && (_overlayEntry?.mounted ?? false)) return;
     _overlayEntry = OverlayEntry(
-      builder: (_) {
-        // 铺满整块，由 NotificationWidget 自己按样式分配到三个位置
-        return Positioned.fill(child: _widget);
-      },
+      builder: (_) => Positioned.fill(child: _widget),
     );
     Overlay.of(context).insert(_overlayEntry!);
-    await WidgetsBinding.instance.endOfFrame; //等待第一帧加载
+    await WidgetsBinding.instance.endOfFrame;
   }
 }
 
@@ -161,237 +305,214 @@ class NotificationWidget extends StatefulWidget {
 }
 
 class _NotificationWidgetState extends State<NotificationWidget> {
-  final _uuid = const Uuid();
+  static const int _desktopMaxVisible = 2;
+  static const int _portraitMaxVisible = 1;
+  static const double _desktopMaxWidth = 360.0;
+  static const double _topBarHeight = 40.0;
 
+  final _uuid = const Uuid();
   final List<_NoticeData> _itemList = [];
 
-  void addItem(
-    IconData? icon,
-    String? title,
+  bool get _isPortrait {
+    if (!mounted) return false;
+    return AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context));
+  }
+
+  int get _maxVisible =>
+      _isPortrait ? _portraitMaxVisible : _desktopMaxVisible;
+
+  void addFeedbackItem({
+    required String title,
     String? content,
-    VoidCallback? onTap,
-    Duration duration,
-    NoticeStyle style,
-  ) {
-    final widget = switch (style) {
-      NoticeStyle.card => _buildCard(icon, title, content),
-      NoticeStyle.banner => _buildBanner(icon, title, content),
-    };
-    addItemWidget(widget, onTap, duration, style);
-  }
-
-  /// 右上角卡片：图标 + 标题 + 正文（卡片底 + 1px 描边）
-  Widget _buildCard(IconData? icon, String? title, String? content) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return Material(
-      color: colors.cardBackground,
-      elevation: 4,
-      borderRadius: BorderRadius.circular(8),
-      clipBehavior: Clip.hardEdge,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 300),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: colors.border),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
-          children: [
-            if (icon != null) Icon(icon, size: 20, color: colors.interactive),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  if (title != null)
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colors.itemPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  if (content != null)
-                    Text(
-                      content,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.itemSecondary,
-                        height: 18 / 12,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBanner(IconData? icon, String? title, String? content) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return Material(
-      color: colors.cardBackground,
-      elevation: 4,
-      borderRadius: BorderRadius.circular(6),
-      clipBehavior: Clip.hardEdge,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 560),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          spacing: 10,
-          children: [
-            if (icon != null) Icon(icon, size: 18, color: colors.interactive),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  if (title != null)
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colors.itemPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  if (content != null)
-                    Text(
-                      content,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.itemSecondary,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void addItemWidget(
-    Widget widget,
-    VoidCallback? onTap,
-    Duration duration,
-    NoticeStyle style,
-  ) {
+    required CuNoticeTone tone,
+    IconData? icon,
+    CuNoticeAction? action,
+    String? groupKey,
+    required bool sticky,
+    Duration? duration,
+  }) {
     setState(() {
-      _itemList.add(_NoticeData(_uuid.v4(), widget, onTap, duration, style));
+      if (groupKey != null) {
+        final existingIndex = _itemList.indexWhere(
+          (item) => item.groupKey == groupKey && !item.isCustom,
+        );
+        if (existingIndex >= 0) {
+          final existing = _itemList[existingIndex];
+          _itemList[existingIndex] = existing.copyWith(
+            title: title,
+            content: content,
+            tone: tone,
+            icon: icon,
+            action: action,
+            sticky: sticky,
+            duration: duration,
+            count: existing.count + 1,
+            revision: existing.revision + 1,
+          );
+          return;
+        }
+      }
+
+      _itemList.add(
+        _NoticeData(
+          id: _uuid.v4(),
+          title: title,
+          content: content,
+          tone: tone,
+          icon: icon,
+          action: action,
+          groupKey: groupKey,
+          sticky: sticky,
+          duration: duration,
+        ),
+      );
+      _enforceLimit();
     });
   }
 
-  /// 移除指定 id 的通知（定时器 / 左滑删除按钮 / 点击共同入口）
+  void addCustomItem({
+    required Widget widget,
+    CuNoticeAction? action,
+    required Duration duration,
+  }) {
+    setState(() {
+      _itemList.add(
+        _NoticeData.custom(
+          id: _uuid.v4(),
+          customWidget: widget,
+          action: action,
+          duration: duration,
+        ),
+      );
+      _enforceLimit();
+    });
+  }
+
+  void _enforceLimit() {
+    final limit = _maxVisible;
+    while (_itemList.length > limit) {
+      final evictIndex = _itemList.indexWhere((item) => !item.sticky);
+      if (evictIndex >= 0) {
+        _itemList.removeAt(evictIndex);
+      } else {
+        _itemList.removeAt(0);
+      }
+    }
+  }
+
   void _removeById(String id) {
     final index = _itemList.indexWhere((item) => item.id == id);
     if (index < 0) return;
     setState(() {
       _itemList.removeAt(index);
     });
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
+    if (_itemList.isEmpty) {
+      widget.onDismiss();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // 右上角卡片：顶边让开 40 高的顶栏
-        Align(
-          alignment: Alignment.topRight,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 56),
-            child: _columnFor(NoticeStyle.card, _maxCard),
-          ),
-        ),
-        // 顶部居中横条
-        Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: _columnFor(NoticeStyle.banner, _maxBanner),
-          ),
-        ),
-      ],
-    );
-  }
+    final size = MediaQuery.sizeOf(context);
+    final safe = MediaQuery.viewPaddingOf(context);
+    final isPortrait = AppBreakpoints.isPortraitLayout(size);
 
-  Widget _columnFor(NoticeStyle style, double maxWidth) {
-    final items = _itemList.where((item) => item.style == style).toList();
-    if (items.isEmpty) return const SizedBox.shrink();
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final item in items)
-            // key 必须落在 Column 的直接 children 上：藏在包装里时，
-            // 删中间一条会让后面那条按 index 复用包装层、被重建并重播入场动画
-            _NoticeItem(
-              key: ValueKey(item.id),
-              item: item,
-              onRemove: () => _removeById(item.id),
-              padding: const EdgeInsets.only(right: 12, bottom: 12),
-              alignment: style == NoticeStyle.banner
-                  ? Alignment.topCenter
-                  : Alignment.topRight,
+    if (_itemList.isEmpty) return const SizedBox.shrink();
+
+    if (isPortrait) {
+      final visibleItems = _itemList.length > _portraitMaxVisible
+          ? _itemList.sublist(_itemList.length - _portraitMaxVisible)
+          : List<_NoticeData>.of(_itemList);
+      return Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: _topBarHeight + safe.top + AppSpacing.related,
+            left: AppSpacing.group + safe.left,
+            right: AppSpacing.group + safe.right,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final item in visibleItems)
+                _buildNoticeItem(
+                  item: item,
+                  isPortrait: true,
+                  bottomSpacing: 0,
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final visibleItems = _itemList.length > _desktopMaxVisible
+        ? _itemList.sublist(_itemList.length - _desktopMaxVisible)
+        : List<_NoticeData>.of(_itemList);
+
+    return ValueListenableBuilder<double>(
+      valueListenable: NotificationManager.extraBottomReserve,
+      builder: (context, extraReserve, _) {
+        return Align(
+          alignment: Alignment.bottomRight,
+          child: Padding(
+            padding: EdgeInsets.only(
+              right: AppSpacing.section + safe.right,
+              bottom: AppSpacing.section + extraReserve + safe.bottom,
             ),
-        ],
-      ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _desktopMaxWidth),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < visibleItems.length; i++)
+                    _buildNoticeItem(
+                      item: visibleItems[i],
+                      isPortrait: false,
+                      bottomSpacing: i == visibleItems.length - 1
+                          ? 0
+                          : AppSpacing.related,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
-  /// 各样式最大宽度
-  static const _maxCard = 300.0;
-  static const _maxBanner = 560.0;
+  Widget _buildNoticeItem({
+    required _NoticeData item,
+    required bool isPortrait,
+    required double bottomSpacing,
+  }) {
+    final id = item.id;
+    return _NoticeItem(
+      key: ValueKey(id),
+      item: item,
+      isPortrait: isPortrait,
+      bottomSpacing: bottomSpacing,
+      onRemove: () => _removeById(id),
+    );
+  }
 }
 
-/// 通知条目：自持入场 / 退场动画 + 右滑删除
-///
-/// - **入场**：仅 右滑入 + 淡入（无展开动画），播完保持显示
-/// - **退场**：分段 —— 点击先缩小（scale 1.0→0.92）→ 停顿 → 划出+淡出 →
-///   最后占位收缩（SizeTransition，下方通知才上移）
-/// - **右滑删除**：跟手右移，超过 [dismissDistance] 松手即退场删除；
-///   未超阈值松手回弹恢复（无删除背景层）
-/// - 定时器到期也走同一退场路径，`onRemove` 只在退场动画结束后触发一次
 class _NoticeItem extends StatefulWidget {
-  final _NoticeData item;
-  final VoidCallback onRemove;
-
-  /// 外衬；toast 只留底部间距，card / banner 保留右侧间距
-  final EdgeInsets padding;
-
-  /// 收缩时的对齐（右对齐的卡片从右上收，toast 从底部收）
-  final Alignment alignment;
-
   const _NoticeItem({
     super.key,
     required this.item,
+    required this.isPortrait,
     required this.onRemove,
-    this.padding = const EdgeInsets.only(right: 12, bottom: 12),
-    this.alignment = Alignment.topRight,
+    this.bottomSpacing = 0,
   });
+
+  final _NoticeData item;
+  final bool isPortrait;
+  final VoidCallback onRemove;
+  final double bottomSpacing;
 
   @override
   State<_NoticeItem> createState() => _NoticeItemState();
@@ -399,74 +520,41 @@ class _NoticeItem extends StatefulWidget {
 
 class _NoticeItemState extends State<_NoticeItem>
     with TickerProviderStateMixin {
-  static const _kEnterDuration = Duration(milliseconds: 280);
-  static const _kPressDuration = Duration(milliseconds: 300);
-  static const _kSwipeDuration = Duration(milliseconds: 300);
-  static const _kShrinkDuration = Duration(milliseconds: 200);
-  static const _kPressWait = Duration(milliseconds: 100);
+  static const _kEnterDuration = Duration(milliseconds: 180);
+  static const _kExitDuration = Duration(milliseconds: 140);
+  static const _kShrinkDuration = Duration(milliseconds: 140);
+  static const _kMinResumeDuration = Duration(milliseconds: 1500);
+  static const _kDismissDistance = 100.0;
 
-  static const Curve _kEnterPositionCurve = Curves.easeOutBack;
-
-  static const Curve _kEnterOpacityCurve = Curves.easeOutCubic;
-
-  static const Curve _kPressCurve = Curves.easeOutCubic;
-
-  static const Curve _kSwipeCurve = Curves.easeInCubic;
-
-  static const Curve _kShrinkCurve = Curves.easeOutCubic;
-
-  static const Curve _kDragBackCurve = Curves.easeOutBack;
-
-  late final AnimationController _controller;
-
-  late final AnimationController _pressController;
-
-  late final AnimationController _swipeController;
-
+  late final AnimationController _enterController;
+  late final AnimationController _exitController;
   late final AnimationController _shrinkController;
-
-  Timer? _waitTimer;
-
-  /// 滑动未达阈值时的归位动画（_dragX 从当前位置缓慢回 0）
   late final AnimationController _dragBackController;
   late final Animation<double> _dragBackCurve;
+
+  Timer? _timer;
+  DateTime? _timerStartedAt;
+  Duration? _remainingDuration;
+  bool _hovered = false;
+  bool _removing = false;
+  double _dragX = 0;
   double _dragBackStart = 0;
 
-  /// 退场动画结束后由父级移除本条目
-  bool _removing = false;
-
-  /// 是否由点击触发退场（点击删除先小段缩小，像被按下一样）；
-  /// 滑动 / 定时触发无缩小段
-  bool _byTap = false;
-  Timer? _timer;
-
-  /// 右滑删除：手势累计偏移（正值右移）
-  double _dragX = 0;
-
-  /// 滑动删除阈值（px）
-  static const _dismissDistance = 100.0;
+  bool get _animationsDisabled =>
+      mounted && MediaQuery.disableAnimationsOf(context);
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: _kEnterDuration);
-    // 退场阶段 1：点击缩小（非点击直接用阶段 2）
-    _pressController =
-        AnimationController(vsync: this, duration: _kPressDuration)
-          ..addStatusListener((status) {
-            if (status == AnimationStatus.completed) {
-              // 缩小完成 → 停顿 _kPressWait → 划出淡化
-              _waitTimer?.cancel();
-              _waitTimer = Timer(_kPressWait, _startSwipe);
-            }
-          });
-    // 退场阶段 2：划出 + 淡化 → 紧随占位收缩
-    _swipeController =
-        AnimationController(vsync: this, duration: _kSwipeDuration)
+    _enterController = AnimationController(
+      vsync: this,
+      duration: _kEnterDuration,
+    );
+    _exitController =
+        AnimationController(vsync: this, duration: _kExitDuration)
           ..addStatusListener((status) {
             if (status == AnimationStatus.completed) _startShrink();
           });
-    // 退场阶段 3：占位收缩 → 移除
     _shrinkController =
         AnimationController(vsync: this, duration: _kShrinkDuration)
           ..addStatusListener((status) {
@@ -474,172 +562,482 @@ class _NoticeItemState extends State<_NoticeItem>
               widget.onRemove();
             }
           });
-    // 滑动归位：easeOut 曲线从 _dragBackStart 缓慢收拢回 0
     _dragBackController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 180),
     );
     _dragBackCurve = CurvedAnimation(
       parent: _dragBackController,
-      curve: _kDragBackCurve,
+      curve: Curves.easeOutCubic,
     );
     _dragBackController.addListener(() {
       setState(() {
         _dragX = _dragBackStart * (1 - _dragBackCurve.value);
       });
     });
-    // 首帧布局后播放入场（避免布局期间动画触发 paint）
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _controller.forward();
+      if (!mounted) return;
+      if (_animationsDisabled) {
+        _enterController.value = 1.0;
+      } else {
+        _enterController.forward();
+      }
     });
-    _timer = Timer(widget.item.duration, _remove);
+
+    _resetTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _NoticeItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.revision != widget.item.revision ||
+        oldWidget.item.sticky != widget.item.sticky ||
+        oldWidget.item.duration != widget.item.duration) {
+      _resetTimer();
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _waitTimer?.cancel();
-    _controller.dispose();
-    _pressController.dispose();
-    _swipeController.dispose();
+    _enterController.dispose();
+    _exitController.dispose();
     _shrinkController.dispose();
     _dragBackController.dispose();
     super.dispose();
   }
 
-  void _remove({bool byTap = false}) {
-    if (!mounted || _removing) return;
-    _timer?.cancel(); // 点击后自动消失计时器失效；其它删除路径同样停表
-    _dragBackController.stop();
-    setState(() {
-      _removing = true;
-      _byTap = byTap;
-      // 保留 _dragX：退场 Slide 从当前滑动位置继续
-    });
-    if (_byTap) {
-      _pressController.forward(from: 0);
-    } else {
-      _startSwipe();
+  void _resetTimer() {
+    _timer?.cancel();
+    _timer = null;
+    _timerStartedAt = null;
+    _remainingDuration = widget.item.sticky ? null : widget.item.duration;
+    if (!_hovered && !_removing) {
+      _startTimerIfNeeded();
     }
   }
 
-  void _startSwipe() {
-    if (!mounted || !_removing) return;
-    _swipeController.forward(from: 0);
+  void _startTimerIfNeeded() {
+    final remaining = _remainingDuration;
+    if (widget.item.sticky || remaining == null || _removing) return;
+    _timer?.cancel();
+    _timerStartedAt = DateTime.now();
+    _timer = Timer(remaining, _dismiss);
+  }
+
+  void _pauseTimer() {
+    if (_timer == null || widget.item.sticky || _removing) return;
+    _timer?.cancel();
+    _timer = null;
+    if (_timerStartedAt != null && _remainingDuration != null) {
+      final elapsed = DateTime.now().difference(_timerStartedAt!);
+      final left = _remainingDuration! - elapsed;
+      _remainingDuration = left < _kMinResumeDuration
+          ? _kMinResumeDuration
+          : left;
+    }
+    _timerStartedAt = null;
+  }
+
+  void _resumeTimer() {
+    if (widget.item.sticky || _removing) return;
+    if (_remainingDuration != null &&
+        _remainingDuration! < _kMinResumeDuration) {
+      _remainingDuration = _kMinResumeDuration;
+    }
+    _startTimerIfNeeded();
+  }
+
+  void _dismiss() {
+    if (!mounted || _removing) return;
+    _timer?.cancel();
+    _timer = null;
+    _dragBackController.stop();
+    if (_animationsDisabled) {
+      _removing = true;
+      widget.onRemove();
+      return;
+    }
+    setState(() {
+      _removing = true;
+    });
+    _exitController.forward(from: 0);
   }
 
   void _startShrink() {
     if (!mounted || !_removing) return;
+    if (_animationsDisabled) {
+      widget.onRemove();
+      return;
+    }
     _shrinkController.forward(from: 0);
   }
 
-  // ─── 右滑删除手势 ───
-
   void _onDragUpdate(DragUpdateDetails d) {
-    if (_removing) return;
+    if (_removing || widget.isPortrait) return;
     _dragBackController.stop();
     setState(() {
-      // delta.dx 是单帧增量，必须累计；否则 item 只动一下就被"定格"
-      _dragX = (_dragX + d.delta.dx).clamp(0.0, _dismissDistance * 1.5);
+      _dragX = (_dragX + d.delta.dx).clamp(0.0, _kDismissDistance * 1.5);
     });
   }
 
   void _onDragEnd(DragEndDetails d) {
-    if (_removing) return;
-    if (_dragX >= _dismissDistance) {
-      _remove();
+    if (_removing || widget.isPortrait) return;
+    if (_dragX >= _kDismissDistance) {
+      _dismiss();
     } else {
-      // 未达阈值：缓慢归位
       _dragBackStart = _dragX;
       _dragBackController.forward(from: 0);
     }
   }
 
+  (Color bar, Color iconColor, IconData defaultIcon) _toneStyle(
+    AppColors colors,
+    CuNoticeTone tone,
+  ) => switch (tone) {
+    CuNoticeTone.info => (
+      colors.interactive,
+      colors.accentText,
+      Icons.info_outline,
+    ),
+    CuNoticeTone.success => (
+      colors.success,
+      colors.success,
+      Icons.check_circle_outline,
+    ),
+    CuNoticeTone.warning => (
+      colors.warning,
+      colors.warning,
+      Icons.warning_amber_outlined,
+    ),
+    CuNoticeTone.danger => (
+      colors.error,
+      colors.error,
+      Icons.error_outline,
+    ),
+    CuNoticeTone.note => (
+      colors.interactiveLow,
+      colors.itemSecondary,
+      Icons.lightbulb_outline,
+    ),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final enterPosition = Tween(begin: const Offset(0.35, 0), end: Offset.zero)
+    final enterBeginOffset = widget.isPortrait
+        ? const Offset(0, -0.22)
+        : const Offset(0.08, 0);
+    final enterPosition = Tween(begin: enterBeginOffset, end: Offset.zero)
         .animate(
-          CurvedAnimation(parent: _controller, curve: _kEnterPositionCurve),
+          CurvedAnimation(
+            parent: _enterController,
+            curve: Curves.easeOutCubic,
+          ),
         );
-
-    final pressScale = _removing && _byTap
-        ? Tween(begin: 1.0, end: 0.92).animate(
-            CurvedAnimation(parent: _pressController, curve: _kPressCurve),
-          )
-        : const AlwaysStoppedAnimation(1.0);
     final enterOpacity = CurvedAnimation(
-      parent: _controller,
-      curve: _kEnterOpacityCurve,
+      parent: _enterController,
+      curve: Curves.easeOutCubic,
     );
 
-    final swipePosition = _removing
-        ? Tween(begin: Offset.zero, end: const Offset(0.35, 0)).animate(
-            CurvedAnimation(parent: _swipeController, curve: _kSwipeCurve),
+    final exitOffset = widget.isPortrait
+        ? const Offset(0, -0.16)
+        : const Offset(0.08, 0);
+    final exitPosition = _removing
+        ? Tween(begin: Offset.zero, end: exitOffset).animate(
+            CurvedAnimation(parent: _exitController, curve: Curves.easeIn),
           )
         : const AlwaysStoppedAnimation(Offset.zero);
-
+    final exitOpacity = _removing
+        ? Tween(begin: 1.0, end: 0.0).animate(
+            CurvedAnimation(parent: _exitController, curve: Curves.easeIn),
+          )
+        : const AlwaysStoppedAnimation(1.0);
     final shrinkSize = _removing
         ? Tween(begin: 1.0, end: 0.0).animate(
-            CurvedAnimation(parent: _shrinkController, curve: _kShrinkCurve),
+            CurvedAnimation(
+              parent: _shrinkController,
+              curve: Curves.easeOutCubic,
+            ),
           )
         : const AlwaysStoppedAnimation(1.0);
 
-    // 合成：入场用 _controller（forward）；退场各阶段用独立 controller
-    final swipeOpacity = _removing
-        ? Tween(begin: 1.0, end: 0.0).animate(
-            CurvedAnimation(parent: _swipeController, curve: _kSwipeCurve),
-          )
-        : const AlwaysStoppedAnimation(1.0);
-    final opacity = _removing ? swipeOpacity : enterOpacity;
-    final position = _removing ? swipePosition : enterPosition;
-    final sizeFactor = _removing
-        ? shrinkSize
-        : const AlwaysStoppedAnimation(1.0);
-    final scale = _removing ? pressScale : const AlwaysStoppedAnimation(1.0);
+    final Widget cardWidget;
+    if (widget.item.isCustom) {
+      final action = widget.item.action;
+      cardWidget = action == null
+          ? widget.item.customWidget!
+          : GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                action.onTap();
+                if (action.dismissOnTap) _dismiss();
+              },
+              child: widget.item.customWidget!,
+            );
+    } else {
+      cardWidget = _buildFeedbackCard(context);
+    }
 
-    // 视觉变换（Fade / Slide / Scale）只作用于通知卡片本身；
-    // SizeTransition / 底部分隔放在最外层，见下方 return
     Widget content = FadeTransition(
-      opacity: opacity,
+      opacity: _removing ? exitOpacity : enterOpacity,
       child: SlideTransition(
-        position: position,
-        child: ScaleTransition(scale: scale, child: widget.item.widget),
+        position: _removing ? exitPosition : enterPosition,
+        child: cardWidget,
       ),
     );
 
-    // ── 左滑删除 ──
-    // _dragX 保留至退场：滑动删除时退场 Slide 从当前位置继续向左，
-    // 点击/定时删除时 _dragX=0 从原位起飞
-    content = Transform.translate(offset: Offset(_dragX, 0), child: content);
-
-    // 点击/滑动区只覆盖卡片本身
-    final Widget item = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        widget.item.onTap?.call();
-        // 点击：退场先小段缩小
-        _remove(byTap: true);
-      },
-      onHorizontalDragUpdate: _onDragUpdate,
-      onHorizontalDragEnd: _onDragEnd,
-      child: content,
-    );
+    if (!widget.isPortrait) {
+      content = Transform.translate(offset: Offset(_dragX, 0), child: content);
+      content = GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragUpdate: _onDragUpdate,
+        onHorizontalDragEnd: _onDragEnd,
+        child: content,
+      );
+      content = MouseRegion(
+        onEnter: (_) {
+          _hovered = true;
+          _pauseTimer();
+        },
+        onExit: (_) {
+          _hovered = false;
+          _resumeTimer();
+        },
+        child: content,
+      );
+    }
 
     return SizeTransition(
-      sizeFactor: sizeFactor,
-      //纵向收缩不动宽度 ⇒ 这一层的盒子仍占满宽度，卡片得靠对齐方式贴住目标边缘
-      alignment: widget.alignment,
-      child: Padding(padding: widget.padding, child: item),
+      sizeFactor: shrinkSize,
+      alignment: widget.isPortrait ? Alignment.topCenter : Alignment.bottomRight,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: widget.bottomSpacing),
+        child: content,
+      ),
+    );
+  }
+
+  Widget _buildFeedbackCard(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final item = widget.item;
+    final (barColor, iconColor, defaultIcon) = _toneStyle(colors, item.tone);
+    final resolvedIcon = item.icon ?? defaultIcon;
+    final action = item.action;
+
+    const radius = 10.0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withAlpha(28),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: colors.elevatedBackground,
+        borderRadius: BorderRadius.circular(radius),
+        clipBehavior: Clip.antiAlias,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: colors.border),
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              mainAxisSize: widget.isPortrait
+                  ? MainAxisSize.max
+                  : MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 3, color: barColor),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                    child: Row(
+                      mainAxisSize: widget.isPortrait
+                          ? MainAxisSize.max
+                          : MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: AppSpacing.related,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Icon(
+                            resolvedIcon,
+                            size: 18,
+                            color: iconColor,
+                          ),
+                        ),
+                        Flexible(
+                          fit: widget.isPortrait
+                              ? FlexFit.tight
+                              : FlexFit.loose,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 4,
+                            children: [
+                              Row(
+                                mainAxisSize: widget.isPortrait
+                                    ? MainAxisSize.max
+                                    : MainAxisSize.min,
+                                spacing: AppSpacing.tight,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      item.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: textTheme.bodyMedium?.copyWith(
+                                        color: colors.itemPrimary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  if (item.count > 1)
+                                    CuBadge(
+                                      label: '×${item.count}',
+                                      tone: switch (item.tone) {
+                                        CuNoticeTone.info =>
+                                          CuBadgeTone.accent,
+                                        CuNoticeTone.success =>
+                                          CuBadgeTone.success,
+                                        CuNoticeTone.warning =>
+                                          CuBadgeTone.warning,
+                                        CuNoticeTone.danger =>
+                                          CuBadgeTone.danger,
+                                        CuNoticeTone.note =>
+                                          CuBadgeTone.neutral,
+                                      },
+                                    ),
+                                ],
+                              ),
+                              if (item.content != null &&
+                                  item.content!.isNotEmpty)
+                                Text(
+                                  item.content!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: colors.itemSecondary,
+                                    height: 18 / 12,
+                                  ),
+                                ),
+                              if (action != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: CuButton(
+                                    label: action.label,
+                                    icon: action.icon,
+                                    kind:
+                                        action.style ==
+                                            CuNoticeActionStyle.plain
+                                        ? CuButtonKind.plain
+                                        : CuButtonKind.quiet,
+                                    onTap: () {
+                                      action.onTap();
+                                      if (action.dismissOnTap) {
+                                        _dismiss();
+                                      }
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        CuIconButton(
+                          icon: Icons.close,
+                          size: AppControlHeight.iconButton,
+                          iconSize: 14,
+                          hint: '关闭',
+                          onTap: _dismiss,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
 class _NoticeData {
-  final String id;
-  final Widget widget;
-  final VoidCallback? onTap;
-  final Duration duration;
-  final NoticeStyle style;
+  _NoticeData({
+    required this.id,
+    required this.title,
+    this.content,
+    this.tone = CuNoticeTone.info,
+    this.icon,
+    this.action,
+    this.groupKey,
+    this.sticky = false,
+    this.duration,
+    this.count = 1,
+    this.revision = 0,
+  }) : customWidget = null,
+       isCustom = false;
 
-  _NoticeData(this.id, this.widget, this.onTap, this.duration, this.style);
+  _NoticeData.custom({
+    required this.id,
+    required Widget this.customWidget,
+    this.action,
+    required this.duration,
+  }) : title = '',
+       content = null,
+       tone = CuNoticeTone.info,
+       icon = null,
+       groupKey = null,
+       sticky = false,
+       count = 1,
+       revision = 0,
+       isCustom = true;
+
+  final String id;
+  final String title;
+  final String? content;
+  final CuNoticeTone tone;
+  final IconData? icon;
+  final CuNoticeAction? action;
+  final String? groupKey;
+  final bool sticky;
+  final Duration? duration;
+  final int count;
+  final int revision;
+  final Widget? customWidget;
+  final bool isCustom;
+
+  _NoticeData copyWith({
+    String? title,
+    String? content,
+    CuNoticeTone? tone,
+    IconData? icon,
+    CuNoticeAction? action,
+    bool? sticky,
+    Duration? duration,
+    int? count,
+    int? revision,
+  }) {
+    return _NoticeData(
+      id: id,
+      title: title ?? this.title,
+      content: content ?? this.content,
+      tone: tone ?? this.tone,
+      icon: icon ?? this.icon,
+      action: action ?? this.action,
+      groupKey: groupKey,
+      sticky: sticky ?? this.sticky,
+      duration: duration ?? this.duration,
+      count: count ?? this.count,
+      revision: revision ?? this.revision,
+    );
+  }
 }
