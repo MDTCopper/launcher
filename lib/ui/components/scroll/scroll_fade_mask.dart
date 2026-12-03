@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 /// 滚动渐变遮罩：内容滚动时在起始/结束端沿线淡化（垂直：顶部/底部，
 /// 水平：左侧/右侧），模拟内容"沉入/浮出"的效果
@@ -87,14 +88,14 @@ class _ScrollFadeMaskState extends State<ScrollFadeMask>
   /// 两端淡化：起始端从全透明渐入，结束端渐出到全透明；只淡一端时另一段
   /// 全程不透明（渐变两端之外按端点色延伸），两端都淡化时中间是不透明段
   ///
-  /// [stop] 是遮罩长度占主轴长度的比例，由 [build] 按实际约束算出来
+  /// [stop] 是遮罩长度占主轴长度的比例，由渲染阶段按实际尺寸算出来
   LinearGradient _buildFadeGradient(double stop) {
     const opaque = Color(0xFF000000);
     const transparent = Color(0x00000000);
 
-    // 两端都不淡化（内容没溢出、或正停在两端之间）：给一段全不透明渐变，
+    // 两端都不淡化或遮罩厚度非正：给一段全不透明渐变，
     // 颜色数不少于 2 是 shader 的硬要求
-    if (!showStartFade && !showEndFade) {
+    if ((!showStartFade && !showEndFade) || stop <= 0) {
       return const LinearGradient(colors: [opaque, opaque]);
     }
 
@@ -120,26 +121,151 @@ class _ScrollFadeMaskState extends State<ScrollFadeMask>
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final mainAxisLength = _isVertical
-            ? constraints.maxHeight
-            : constraints.maxWidth;
-        // 主轴无界（如 shrinkWrap 的列表）时沿该轴没有可淡化的长度
-        if (mainAxisLength <= 0 || !mainAxisLength.isFinite) {
-          return widget.child;
-        }
-
-        // 遮罩不能超过主轴一半，否则两端淡化会啃到中间
-        final stop = (widget.fadeSize / mainAxisLength).clamp(0.0, 0.5);
-        return ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (bounds) => _buildFadeGradient(stop).createShader(
-            Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-          ),
-          child: widget.child,
-        );
-      },
+    return _FadeMask(
+      isVertical: _isVertical,
+      fadeSize: widget.fadeSize,
+      showStartFade: showStartFade,
+      showEndFade: showEndFade,
+      gradientBuilder: _buildFadeGradient,
+      child: widget.child,
     );
+  }
+}
+
+/// 遮罩外扩像素量：非整数 DPR 或亚像素排版下，ShaderMaskLayer 默认的非抗锯齿
+/// drawRect(offset & size) 会把小数边界向内取整，导致子节点抗锯齿边缘 1px 漏出
+/// 未被 dstIn 遮罩覆盖；外扩后配合 TileMode.clamp 即可把边缘像素一并归零
+const double _kMaskBleed = 2.0;
+
+class _FadeMask extends SingleChildRenderObjectWidget {
+  final bool isVertical;
+  final double fadeSize;
+  final bool showStartFade;
+  final bool showEndFade;
+  final LinearGradient Function(double stop) gradientBuilder;
+
+  const _FadeMask({
+    required this.isVertical,
+    required this.fadeSize,
+    required this.showStartFade,
+    required this.showEndFade,
+    required this.gradientBuilder,
+    required super.child,
+  });
+
+  @override
+  _RenderFadeMask createRenderObject(BuildContext context) {
+    return _RenderFadeMask(
+      isVertical: isVertical,
+      fadeSize: fadeSize,
+      showStartFade: showStartFade,
+      showEndFade: showEndFade,
+      gradientBuilder: gradientBuilder,
+    );
+  }
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFadeMask renderObject) {
+    renderObject
+      ..isVertical = isVertical
+      ..fadeSize = fadeSize
+      ..showStartFade = showStartFade
+      ..showEndFade = showEndFade
+      ..gradientBuilder = gradientBuilder;
+  }
+}
+
+class _RenderFadeMask extends RenderProxyBox {
+  _RenderFadeMask({
+    required bool isVertical,
+    required double fadeSize,
+    required bool showStartFade,
+    required bool showEndFade,
+    required LinearGradient Function(double stop) gradientBuilder,
+  }) : _isVertical = isVertical,
+       _fadeSize = fadeSize,
+       _showStartFade = showStartFade,
+       _showEndFade = showEndFade,
+       _gradientBuilder = gradientBuilder;
+
+  bool _isVertical;
+  set isVertical(bool value) {
+    if (_isVertical == value) return;
+    _isVertical = value;
+    markNeedsPaint();
+  }
+
+  double _fadeSize;
+  set fadeSize(double value) {
+    if (_fadeSize == value) return;
+    _fadeSize = value;
+    markNeedsPaint();
+  }
+
+  bool _showStartFade;
+  set showStartFade(bool value) {
+    if (_showStartFade == value) return;
+    _showStartFade = value;
+    markNeedsPaint();
+  }
+
+  bool _showEndFade;
+  set showEndFade(bool value) {
+    if (_showEndFade == value) return;
+    _showEndFade = value;
+    markNeedsPaint();
+  }
+
+  LinearGradient Function(double stop) _gradientBuilder;
+  set gradientBuilder(LinearGradient Function(double stop) value) {
+    if (_gradientBuilder == value) return;
+    _gradientBuilder = value;
+    markNeedsPaint();
+  }
+
+  @override
+  ShaderMaskLayer? get layer => super.layer as ShaderMaskLayer?;
+
+  @override
+  bool get alwaysNeedsCompositing => child != null;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null) {
+      layer = null;
+      return;
+    }
+    if (size.isEmpty) {
+      layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    assert(needsCompositing);
+
+    final mainAxisLength = _isVertical ? size.height : size.width;
+    // 遮罩不能超过主轴一半，否则两端淡化会啃到中间
+    final stop = (mainAxisLength > 0 && mainAxisLength.isFinite)
+        ? (_fadeSize / mainAxisLength).clamp(0.0, 0.5)
+        : 0.0;
+
+    // maskRect 外扩 _kMaskBleed 后原点左上移了 _kMaskBleed，shaderRect 需对应右移
+    final maskRect = (offset & size).inflate(_kMaskBleed);
+    final shaderRect = Rect.fromLTWH(
+      _kMaskBleed,
+      _kMaskBleed,
+      size.width,
+      size.height,
+    );
+
+    layer ??= ShaderMaskLayer();
+    layer!
+      ..shader = _gradientBuilder(stop).createShader(shaderRect)
+      ..maskRect = maskRect
+      ..blendMode = BlendMode.dstIn;
+    context.pushLayer(layer!, super.paint, offset);
+    assert(() {
+      layer!.debugCreator = debugCreator;
+      return true;
+    }());
   }
 }
