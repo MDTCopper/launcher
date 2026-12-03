@@ -220,6 +220,9 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   /// 读取代数：拆树 / 重读时让上一轮结果作废
   int _readGeneration = 0;
 
+  /// 目录监听控制器：外部文件变更时静默刷新并失效缓存
+  ModDirectoryWatcher? _dirWatcher;
+
   /// 搜索关键字
   String _searchText = '';
 
@@ -266,6 +269,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _viewMode = PageViewModeStore.read(PageViewModeKeys.versionMods);
     _selectionSlide = AnimationController(
       vsync: this,
       duration: _selectionSlideInDuration,
@@ -294,12 +298,28 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       _selectionSlide.value = 1;
       WidgetsBinding.instance.addPostFrameCallback((_) => _notifySelection());
     }
-    _loadMods();
+    _startWatcher();
+    final snapshot = ModDirectoryCache.computeSnapshotSync(
+      _modsPaths,
+      settingsFilePath: _mindustry.settingPath,
+    );
+    final cached = ModDirectoryCache.get<List<_ModEntry>>(
+      _cacheKey,
+      signature: snapshot.signature,
+    );
+    if (cached != null) {
+      // 缓存命中：首帧直接渲染缓存条目，不闪骨架、不重跑 Isolate；首帧后补发计数回调
+      _applyLoadedEntries(cached, notifyViaPostFrame: true);
+    } else {
+      _loadMods(initialSnapshot: snapshot);
+    }
   }
 
   @override
   void dispose() {
     _readGeneration++;
+    _dirWatcher?.dispose();
+    _dirWatcher = null;
     if (widget.live) {
       widget.controller?._detach(this);
       HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
@@ -385,62 +405,130 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   /// 原版模组仍在 `<数据目录>/mods`（加载器两个目录都扫）
   List<String> get _modsPaths => _mindustry.modsPaths;
 
-  /// 扫描模组目录：先列候选文件（异步 I/O）定骨架行数，再把读 jar / 解压 /
-  /// 解析元数据整段放到 isolate；失败退回主线程，页面不会停在骨架
-  Future<void> _loadMods() async {
-    VersionSettingPage.modScanCount++;
-    final generation = ++_readGeneration;
-    final candidates = await _listModCandidates();
-    if (!mounted || generation != _readGeneration) return;
+  String get _cacheKey => ModDirectoryCache.buildKey(
+    _modsPaths,
+    settingsFilePath: _mindustry.settingPath,
+  );
 
-    setState(() => _skeletonCount = min(candidates.length, 6));
+  void _startWatcher() {
+    _dirWatcher?.dispose();
+    _dirWatcher = ModDirectoryWatcher(
+      modsDirPaths: _modsPaths,
+      settingsFilePath: _mindustry.settingPath,
+      onChanged: _handleExternalDirectoryChange,
+    )..start();
+  }
 
-    final entries = await _scanModsOffThread(candidates);
-    if (!mounted || generation != _readGeneration) return;
+  void _handleExternalDirectoryChange() {
+    if (!mounted) return;
+    ModDirectoryCache.invalidate(_cacheKey);
+    unawaited(_loadMods(silent: true));
+  }
 
+  Future<void> _runSuppressedWrite(Future<void> Function() action) async {
+    final watcher = _dirWatcher;
+    if (watcher != null) {
+      await watcher.runSuppressed(action);
+    } else {
+      await action();
+    }
+  }
+
+  void _syncCacheAfterLocalMutation() {
+    final snapshot = ModDirectoryCache.computeSnapshotSync(
+      _modsPaths,
+      settingsFilePath: _mindustry.settingPath,
+    );
+    ModDirectoryCache.put<List<_ModEntry>>(
+      _cacheKey,
+      value: List<_ModEntry>.unmodifiable(_entries),
+      signature: snapshot.signature,
+    );
+  }
+
+  void _applyLoadedEntries(
+    List<_ModEntry> entries, {
+    bool notifyViaPostFrame = false,
+  }) {
     final existingIds = {
       for (final entry in entries)
         if (!entry.isCoreMod) entry.mod.internalName,
     };
     _selectedIds.removeWhere((id) => !existingIds.contains(id));
 
+    if (notifyViaPostFrame) {
+      _entries = List<_ModEntry>.of(entries);
+      _loading = false;
+      if (_countIssues() == 0) _issueOnly = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.onLoaded?.call(_entries.length);
+        widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
+        _notifySelection();
+      });
+      return;
+    }
+
     setState(() {
-      _entries = entries;
+      _entries = List<_ModEntry>.of(entries);
       _loading = false;
       if (_countIssues() == 0) _issueOnly = false;
     });
-    widget.onLoaded?.call(entries.length);
-    widget.onEntries?.call(List<_ModEntry>.unmodifiable(entries));
+    widget.onLoaded?.call(_entries.length);
+    widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
     _notifySelection();
+  }
+
+  /// 扫描模组目录：先计算轻量元数据签名命中缓存；未命中再把读 jar / 解压 /
+  /// 解析元数据整段放到 isolate，失败退回主线程
+  Future<void> _loadMods({
+    bool silent = false,
+    ModDirectorySnapshot? initialSnapshot,
+  }) async {
+    final generation = ++_readGeneration;
+    final snapshot =
+        initialSnapshot ??
+        await ModDirectoryCache.computeSnapshot(
+          _modsPaths,
+          settingsFilePath: _mindustry.settingPath,
+        );
+    if (!mounted || generation != _readGeneration) return;
+
+    if (initialSnapshot == null) {
+      final cached = ModDirectoryCache.get<List<_ModEntry>>(
+        _cacheKey,
+        signature: snapshot.signature,
+      );
+      if (cached != null) {
+        _applyLoadedEntries(cached);
+        return;
+      }
+    }
+
+    if (!silent) {
+      setState(() => _skeletonCount = min(snapshot.candidatePaths.length, 6));
+    }
+
+    VersionSettingPage.modScanCount++;
+    final entries = await _scanModsOffThread(snapshot.candidatePaths);
+    if (!mounted || generation != _readGeneration) return;
+
+    ModDirectoryCache.put<List<_ModEntry>>(
+      _cacheKey,
+      value: List<_ModEntry>.unmodifiable(entries),
+      signature: snapshot.signature,
+    );
+    _applyLoadedEntries(entries);
   }
 
   /// 手动刷新模组列表
   Future<void> _refreshMods() async {
+    ModDirectoryCache.invalidate(_cacheKey);
     setState(() {
       _loading = true;
       _skeletonCount = max(1, min(_entries.length, 6));
     });
     await _loadMods();
-  }
-
-  /// 只列目录拿候选路径（纯异步 I/O，几毫秒）：`config` 与版本对象都不进来
-  Future<List<String>> _listModCandidates() async {
-    final paths = <String>[];
-    final seenPaths = <String>{};
-    for (final modsPath in _modsPaths) {
-      final dir = Directory(modsPath);
-      if (!await dir.exists()) continue;
-
-      await for (final entity in dir.list()) {
-        if (entity is! File) continue;
-        final fileName = p.basename(entity.path);
-        final baseName = stripDisabledModSuffix(fileName).toLowerCase();
-        if (!baseName.endsWith('.jar') && !baseName.endsWith('.zip')) continue;
-        if (!seenPaths.add(p.normalize(entity.path).toLowerCase())) continue;
-        paths.add(entity.path);
-      }
-    }
-    return paths;
   }
 
   /// 读 jar / 解压 / 解析放 UI 线程外：只传路径与 settings 路径两个纯值
@@ -475,29 +563,34 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     final targetName = enabled ? rawName : '$rawName.disable';
     final targetPath = p.join(modsDirPath, targetName);
 
-    if (entry.filePath != targetPath && await file.exists()) {
-      try {
-        await file.rename(targetPath);
-        entry.filePath = targetPath;
-      } catch (error) {
-        addNotice(icon: Icons.close, title: '切换失败', content: '无法重命名模组文件');
-        debugPrint('重命名模组失败：$error');
-        return;
+    var renameFailed = false;
+    await _runSuppressedWrite(() async {
+      if (entry.filePath != targetPath && await file.exists()) {
+        try {
+          await file.rename(targetPath);
+          entry.filePath = targetPath;
+        } catch (error) {
+          addNotice(icon: Icons.close, title: '切换失败', content: '无法重命名模组文件');
+          debugPrint('重命名模组失败：$error');
+          renameFailed = true;
+          return;
+        }
       }
-    }
 
-    try {
-      final settings = MindustrySettings.fromFile(_mindustry.settingPath);
-      settings.setModEnabled(entry.mod.internalName, enabled);
-      settings.saveAsync();
-    } catch (error) {
-      addLog(
-        .error,
-        '写入模组启用状态失败 [${_mindustry.tag}]：${entry.mod.internalName}，${removeNewlines('$error')}',
-        tag: 'Version',
-      );
-      debugPrint('写入模组启用状态失败：$error');
-    }
+      try {
+        final settings = MindustrySettings.fromFile(_mindustry.settingPath);
+        settings.setModEnabled(entry.mod.internalName, enabled);
+        await settings.saveAsync();
+      } catch (error) {
+        addLog(
+          .error,
+          '写入模组启用状态失败 [${_mindustry.tag}]：${entry.mod.internalName}，${removeNewlines('$error')}',
+          tag: 'Version',
+        );
+        debugPrint('写入模组启用状态失败：$error');
+      }
+    });
+    if (renameFailed) return;
 
     addLog(
       .info,
@@ -506,6 +599,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     );
     if (!mounted) return;
     setState(() => entry.enabled = enabled);
+    _syncCacheAfterLocalMutation();
     widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
   }
 
@@ -527,20 +621,23 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       action: () async {
         final file = File(entry.filePath);
         try {
-          if (await file.exists()) await file.delete();
-          try {
-            final settings = MindustrySettings.fromFile(_mindustry.settingPath);
-            settings.setModEnabled(entry.mod.internalName, null);
-            settings.saveAsync();
-          } catch (error) {
-            debugPrint('移除模组启用状态失败：$error');
-          }
+          await _runSuppressedWrite(() async {
+            if (await file.exists()) await file.delete();
+            try {
+              final settings = MindustrySettings.fromFile(_mindustry.settingPath);
+              settings.setModEnabled(entry.mod.internalName, null);
+              await settings.saveAsync();
+            } catch (error) {
+              debugPrint('移除模组启用状态失败：$error');
+            }
+          });
           if (mounted) {
             setState(() {
               _entries.remove(entry);
               _selectedIds.remove(entry.mod.internalName);
               if (_countIssues() == 0) _issueOnly = false;
             });
+            _syncCacheAfterLocalMutation();
             widget.onLoaded?.call(_entries.length);
             widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
             _notifySelection();
@@ -710,24 +807,26 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       content: '将删除这些模组文件及其启用状态记录',
       action: () async {
         final removedIds = <String>{};
-        for (final entry in targets) {
-          final file = File(entry.filePath);
-          try {
-            if (await file.exists()) await file.delete();
-            removedIds.add(entry.mod.internalName);
+        await _runSuppressedWrite(() async {
+          for (final entry in targets) {
+            final file = File(entry.filePath);
             try {
-              final settings = MindustrySettings.fromFile(
-                _mindustry.settingPath,
-              );
-              settings.setModEnabled(entry.mod.internalName, null);
-              settings.saveAsync();
+              if (await file.exists()) await file.delete();
+              removedIds.add(entry.mod.internalName);
+              try {
+                final settings = MindustrySettings.fromFile(
+                  _mindustry.settingPath,
+                );
+                settings.setModEnabled(entry.mod.internalName, null);
+                await settings.saveAsync();
+              } catch (error) {
+                debugPrint('移除模组启用状态失败：$error');
+              }
             } catch (error) {
-              debugPrint('移除模组启用状态失败：$error');
+              debugPrint('删除模组失败：$error');
             }
-          } catch (error) {
-            debugPrint('删除模组失败：$error');
           }
-        }
+        });
         if (mounted) {
           setState(() {
             _entries.removeWhere(
@@ -740,6 +839,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             }
             if (_countIssues() == 0) _issueOnly = false;
           });
+          _syncCacheAfterLocalMutation();
           _syncSelectionSlide();
           widget.onLoaded?.call(_entries.length);
           widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
@@ -842,9 +942,13 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       ],
     );
     if (paths.isEmpty || !mounted) return;
-    final imported = await showResourceImporter(paths, mindustry: _mindustry);
+    var imported = false;
+    await _runSuppressedWrite(() async {
+      imported = await showResourceImporter(paths, mindustry: _mindustry);
+    });
     if (imported && mounted) {
-      await _refreshMods();
+      ModDirectoryCache.invalidate(_cacheKey);
+      await _loadMods(silent: _entries.isNotEmpty);
     }
   }
 
@@ -1096,6 +1200,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       onChanged: (mode) {
         if (mode == _viewMode) return;
         setState(() => _viewMode = mode);
+        unawaited(PageViewModeStore.write(PageViewModeKeys.versionMods, mode));
       },
     );
 

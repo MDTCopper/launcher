@@ -15,6 +15,7 @@ import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/desktop_shortcut.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/local_save_import.dart';
+import 'package:copper_launcher/domain/mod_directory_cache.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
@@ -64,6 +65,7 @@ import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/page_view_mode.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/util/file_drag_out.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
@@ -177,6 +179,7 @@ class VersionSettingPage extends StatefulWidget {
     sectionSwitches = 0;
     modScanCount = 0;
     debugInitialSelectedModIds = const [];
+    ModDirectoryCache.resetForTesting();
   }
 
   @override
