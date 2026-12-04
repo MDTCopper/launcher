@@ -684,7 +684,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   }
 
   /// 删除单个模组：确认后删文件 + 移除 settings 记录
-  void _deleteMod(_ModEntry entry) {
+  Future<void> _deleteMod(_ModEntry entry) async {
     if (entry.isCoreMod) {
       showToast(
         context: context,
@@ -694,46 +694,49 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       );
       return;
     }
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
       title: '确定要删除模组 [${removeColorTags(entry.mod.name)}] ？',
-      content: '将删除模组文件及其启用状态记录',
-      action: () async {
-        final file = File(entry.filePath);
-        try {
-          await _runSuppressedWrite(() async {
-            if (await file.exists()) await file.delete();
-            try {
-              final settings = MindustrySettings.fromFile(_mindustry.settingPath);
-              settings.setModEnabled(entry.mod.internalName, null);
-              await settings.saveAsync();
-            } catch (error) {
-              debugPrint('移除模组启用状态失败：$error');
-            }
-          });
-          if (mounted) {
-            setState(() {
-              _entries.remove(entry);
-              _selectedIds.remove(entry.mod.internalName);
-              if (_countIssues() == 0) _issueOnly = false;
-            });
-            _syncCacheAfterLocalMutation();
-            widget.onLoaded?.call(_entries.length);
-            widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
-            _notifySelection();
-          }
-        } catch (error) {
-          showFeedbackNotice(
-            context: mounted ? context : null,
-            title: '删除失败',
-            content: '无法删除模组文件',
-            tone: CuNoticeTone.danger,
-          );
-          debugPrint('删除模组失败：$error');
-        }
-      },
+      message: '将删除模组文件及其启用状态记录',
+      actions: const [
+        CuDialogAction(label: '取消'),
+        CuDialogAction(label: '删除', style: CuDialogActionStyle.danger),
+      ],
     );
+    if (!confirmed) return;
+    final file = File(entry.filePath);
+    try {
+      await _runSuppressedWrite(() async {
+        if (await file.exists()) await file.delete();
+        try {
+          final settings = MindustrySettings.fromFile(_mindustry.settingPath);
+          settings.setModEnabled(entry.mod.internalName, null);
+          await settings.saveAsync();
+        } catch (error) {
+          debugPrint('移除模组启用状态失败：$error');
+        }
+      });
+      if (mounted) {
+        setState(() {
+          _entries.remove(entry);
+          _selectedIds.remove(entry.mod.internalName);
+          if (_countIssues() == 0) _issueOnly = false;
+        });
+        _syncCacheAfterLocalMutation();
+        widget.onLoaded?.call(_entries.length);
+        widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
+        _notifySelection();
+      }
+    } catch (error) {
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '删除失败',
+        content: '无法删除模组文件',
+        tone: CuNoticeTone.danger,
+      );
+      debugPrint('删除模组失败：$error');
+    }
   }
 
   /// 进入多选模式（不预先勾选任何项）
@@ -878,7 +881,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   }
 
   /// 批量删除选中模组（核心模组不删）
-  void _batchDelete() {
+  Future<void> _batchDelete() async {
     final targets = _entries
         .where(
           (entry) =>
@@ -886,53 +889,54 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         )
         .toList();
     if (targets.isEmpty) return;
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
       title: '确定要删除选中的 ${targets.length} 个模组？',
-      content: '将删除这些模组文件及其启用状态记录',
-      action: () async {
-        final removedIds = <String>{};
-        await _runSuppressedWrite(() async {
-          for (final entry in targets) {
-            final file = File(entry.filePath);
-            try {
-              if (await file.exists()) await file.delete();
-              removedIds.add(entry.mod.internalName);
-              try {
-                final settings = MindustrySettings.fromFile(
-                  _mindustry.settingPath,
-                );
-                settings.setModEnabled(entry.mod.internalName, null);
-                await settings.saveAsync();
-              } catch (error) {
-                debugPrint('移除模组启用状态失败：$error');
-              }
-            } catch (error) {
-              debugPrint('删除模组失败：$error');
-            }
-          }
-        });
-        if (mounted) {
-          setState(() {
-            _entries.removeWhere(
-              (entry) => removedIds.contains(entry.mod.internalName),
-            );
-            _selectedIds.removeAll(removedIds);
-            if (_selectedIds.isEmpty) {
-              _selectionMode = false;
-              _anchorId = null;
-            }
-            if (_countIssues() == 0) _issueOnly = false;
-          });
-          _syncCacheAfterLocalMutation();
-          _syncSelectionSlide();
-          widget.onLoaded?.call(_entries.length);
-          widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
-          _notifySelection();
-        }
-      },
+      message: '将删除这些模组文件及其启用状态记录',
+      actions: const [
+        CuDialogAction(label: '取消'),
+        CuDialogAction(label: '删除', style: CuDialogActionStyle.danger),
+      ],
     );
+    if (!confirmed) return;
+    final removedIds = <String>{};
+    await _runSuppressedWrite(() async {
+      for (final entry in targets) {
+        final file = File(entry.filePath);
+        try {
+          if (await file.exists()) await file.delete();
+          removedIds.add(entry.mod.internalName);
+          try {
+            final settings = MindustrySettings.fromFile(_mindustry.settingPath);
+            settings.setModEnabled(entry.mod.internalName, null);
+            await settings.saveAsync();
+          } catch (error) {
+            debugPrint('移除模组启用状态失败：$error');
+          }
+        } catch (error) {
+          debugPrint('删除模组失败：$error');
+        }
+      }
+    });
+    if (mounted) {
+      setState(() {
+        _entries.removeWhere(
+          (entry) => removedIds.contains(entry.mod.internalName),
+        );
+        _selectedIds.removeAll(removedIds);
+        if (_selectedIds.isEmpty) {
+          _selectionMode = false;
+          _anchorId = null;
+        }
+        if (_countIssues() == 0) _issueOnly = false;
+      });
+      _syncCacheAfterLocalMutation();
+      _syncSelectionSlide();
+      widget.onLoaded?.call(_entries.length);
+      widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
+      _notifySelection();
+    }
   }
 
   /// 批量更新已选模组（含先前未检查或判定不可更新的条目，由任务内复查官方最新兼容版）

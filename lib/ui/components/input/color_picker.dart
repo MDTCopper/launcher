@@ -1,5 +1,6 @@
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -149,95 +150,48 @@ Future<Color?> showColorPickerDialog({
   required Color initialColor,
   bool showAlpha = true,
   String title = '选择颜色',
-}) => showAnimatedDialog<Color>(
-  context: context,
-  pageBuilder: (_, _, _) => _ColorPickerDialog(
-    initialColor: initialColor,
-    showAlpha: showAlpha,
-    title: title,
-  ),
-);
-
-class _ColorPickerDialog extends StatefulWidget {
-  const _ColorPickerDialog({
-    required this.initialColor,
-    required this.showAlpha,
-    required this.title,
-  });
-
-  final Color initialColor;
-  final bool showAlpha;
-  final String title;
-
-  @override
-  State<_ColorPickerDialog> createState() => _ColorPickerDialogState();
-}
-
-class _ColorPickerDialogState extends State<_ColorPickerDialog> {
-  late Color _color = widget.initialColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final screen = MediaQuery.of(context).size;
-
-    return Center(
-      child: Material(
-        elevation: 8,
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          // 有线高的尺寸：剩下的高度都归取色面板
-          width: (screen.width * 0.45).clamp(280.0, 420.0).toDouble(),
-          height: (screen.height * 0.7).clamp(320.0, 520.0).toDouble(),
-          constraints: BoxConstraints(
-            maxWidth: screen.width * 0.8,
-            maxHeight: screen.height * 0.85,
-          ),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
-            border: Border(
-              top: BorderSide(color: colors.border, width: 1.5),
-              left: BorderSide(color: colors.border, width: 0.75),
-              right: BorderSide(color: colors.border, width: 0.75),
+}) async {
+  final selected = ValueNotifier<Color>(initialColor);
+  try {
+    return await CuDialog.showPanel<Color>(
+      context,
+      title: title,
+      icon: Icons.colorize_rounded,
+      maxWidth: 440,
+      contentMaxHeight: 420,
+      builder: (_) => SizedBox(
+        height: 340,
+        child: ColorPicker(
+          color: initialColor,
+          showAlpha: showAlpha,
+          onChanged: (color) => selected.value = color,
+        ),
+      ),
+      footerBuilder: (dialogContext) => Align(
+        alignment: Alignment.centerRight,
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          spacing: TemplateSpace.sm,
+          runSpacing: TemplateSpace.sm,
+          children: [
+            CuButton(
+              label: '取消',
+              icon: Icons.close_rounded,
+              kind: CuButtonKind.plain,
+              onTap: () => Navigator.of(dialogContext).pop(),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              Text(widget.title, style: theme.textTheme.titleLarge),
-              Expanded(
-                child: ColorPicker(
-                  color: _color,
-                  showAlpha: widget.showAlpha,
-                  onChanged: (color) => setState(() => _color = color),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                spacing: 8,
-                children: [
-                  IconTextButton(
-                    icon: Icons.close,
-                    content: '取消',
-                    onTap: () => Navigator.pop(context),
-                  ),
-                  IconTextButton(
-                    icon: Icons.check,
-                    content: '确定',
-                    onTap: () => Navigator.pop(context, _color),
-                  ),
-                ],
-              ),
-            ],
-          ),
+            CuButton(
+              label: '确定',
+              icon: Icons.check_rounded,
+              kind: CuButtonKind.solid,
+              onTap: () => Navigator.of(dialogContext).pop(selected.value),
+            ),
+          ],
         ),
       ),
     );
+  } finally {
+    selected.dispose();
   }
 }
 

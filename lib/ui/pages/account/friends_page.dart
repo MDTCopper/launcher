@@ -15,8 +15,8 @@ import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/pages/online/online_page.dart';
@@ -89,10 +89,7 @@ class _FriendsPageState extends State<FriendsPage> {
   }
 
   Future<void> _showAddFriend() async {
-    final userId = await showAnimatedDialog<int>(
-      context: context,
-      pageBuilder: (context, _, _) => const _AddFriendDialog(),
-    );
+    final userId = await showAddFriendDialogForTest(context);
     if (userId == null || !mounted) return;
     await _friends.addFriend(userId);
   }
@@ -101,13 +98,18 @@ class _FriendsPageState extends State<FriendsPage> {
     final name = entry.user.username.isEmpty
         ? '用户 ${entry.user.userId}'
         : entry.user.username;
-    await showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
       title: '删除好友',
-      content: '确定把 $name 从好友列表删掉？',
-      action: () => unawaited(_friends.removeFriend(entry.user.userId)),
+      message: '确定把 $name 从好友列表删掉？',
+      actions: const [
+        CuDialogAction(label: '取消'),
+        CuDialogAction(label: '删除', style: CuDialogActionStyle.danger),
+      ],
     );
+    if (!confirmed) return;
+    unawaited(_friends.removeFriend(entry.user.userId));
   }
 
   @override
@@ -452,22 +454,43 @@ class _FriendsPageState extends State<FriendsPage> {
   }
 }
 
+/// 弹「添加好友」弹窗（测试可直接调用，不依赖登录态）
+@visibleForTesting
+Future<int?> showAddFriendDialogForTest(BuildContext context) =>
+    CuDialog.showPanel<int>(
+      context,
+      title: '添加好友',
+      icon: Icons.person_add_alt_1_outlined,
+      message: '按用户名搜人；搜不到也可以直接填对方的数字用户 ID',
+      maxWidth: 420,
+      builder: (_) => const _AddFriendBody(),
+      actions: const [CuDialogAction<int>(label: '取消')],
+    );
+
 /// 加好友：按用户名搜索（`GET /users/search`），结果里点一下就发请求
 ///
 /// 全数字的输入额外给一条「按 ID 添加」——老习惯和搜不到名字时都能用
-class _AddFriendDialog extends StatefulWidget {
-  const _AddFriendDialog();
+class _AddFriendBody extends StatefulWidget {
+  const _AddFriendBody();
 
   @override
-  State<_AddFriendDialog> createState() => _AddFriendDialogState();
+  State<_AddFriendBody> createState() => _AddFriendBodyState();
 }
 
-class _AddFriendDialogState extends State<_AddFriendDialog> {
+class _AddFriendBodyState extends State<_AddFriendBody> {
   final _controller = TextEditingController();
   List<MdtbbsFriendUser> _results = const [];
   bool _searching = false;
   String? _error;
   String? _hint;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
@@ -517,121 +540,80 @@ class _AddFriendDialogState extends State<_AddFriendDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Material(
-          color: Colors.transparent,
-          elevation: 6,
-          child: Container(
-            width: (MediaQuery.sizeOf(context).width - 32).clamp(0.0, 380.0),
-            padding: const EdgeInsets.all(AppSpacing.section),
-            decoration: BoxDecoration(
-              color: colors.cardBackground,
-              borderRadius: AppRadius.panelShape,
-              border: Border.all(
-                color: colors.border,
-                width: AppBorderWidth.hairline,
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.related,
+          children: [
+            Expanded(
+              child: CuTextField(
+                controller: _controller,
+                autofocus: true,
+                hint: '用户名 / 数字 ID',
+                error: _error,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                onSubmitted: (_) => unawaited(_search()),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.shadow,
-                  blurRadius: 12,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.related,
-              children: [
-                Text('添加好友', style: theme.textTheme.titleMedium),
-                Text(
-                  '按用户名搜人；搜不到也可以直接填对方的数字用户 ID',
+            CuButton(
+              label: _searching ? '搜索中…' : '搜索',
+              icon: Icons.search,
+              kind: CuButtonKind.plain,
+              enabled: !_searching,
+              onTap: () => unawaited(_search()),
+            ),
+          ],
+        ),
+        if (_hint != null) CuNotice(text: _hint!, tone: CuNoticeTone.info),
+        for (final user in _results)
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              UserAvatar(url: user.avatarUrl, size: 24),
+              Expanded(
+                child: Text(
+                  user.username.isEmpty ? '用户 ${user.userId}' : user.username,
+                  style: theme.textTheme.bodyMedium,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              CuButton(
+                label: '添加',
+                icon: Icons.person_add_alt,
+                kind: CuButtonKind.plain,
+                onTap: () => _pick(user.userId),
+              ),
+            ],
+          ),
+        if (_asUserId != null)
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(
+                child: Text(
+                  '按 ID 添加用户 ${_asUserId!}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.itemSecondary,
                   ),
                 ),
-                Row(
-                  spacing: AppSpacing.related,
-                  children: [
-                    Expanded(
-                      child: CuTextField(
-                        controller: _controller,
-                        autofocus: true,
-                        hint: '用户名 / 数字 ID',
-                        onSubmitted: (_) => unawaited(_search()),
-                      ),
-                    ),
-                    CuButton(
-                      label: _searching ? '搜索中…' : '搜索',
-                      icon: Icons.search,
-                      kind: CuButtonKind.plain,
-                      enabled: !_searching,
-                      onTap: () => unawaited(_search()),
-                    ),
-                  ],
-                ),
-                if (_error != null)
-                  CuNotice(text: _error!, tone: CuNoticeTone.danger),
-                if (_hint != null)
-                  CuNotice(text: _hint!, tone: CuNoticeTone.info),
-                for (final user in _results)
-                  Row(
-                    spacing: AppSpacing.related,
-                    children: [
-                      UserAvatar(url: user.avatarUrl, size: 24),
-                      Expanded(
-                        child: Text(
-                          user.username.isEmpty
-                              ? '用户 ${user.userId}'
-                              : user.username,
-                          style: theme.textTheme.bodyMedium,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      CuButton(
-                        label: '添加',
-                        icon: Icons.person_add_alt,
-                        kind: CuButtonKind.plain,
-                        onTap: () => _pick(user.userId),
-                      ),
-                    ],
-                  ),
-                if (_asUserId != null)
-                  Row(
-                    spacing: AppSpacing.related,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '按 ID 添加用户 ${_asUserId!}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.itemSecondary,
-                          ),
-                        ),
-                      ),
-                      CuButton(
-                        label: '添加',
-                        icon: Icons.person_add_alt,
-                        kind: CuButtonKind.plain,
-                        onTap: () => _pick(_asUserId!),
-                      ),
-                    ],
-                  ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: CuButton(
-                    label: '取消',
-                    icon: Icons.close,
-                    kind: CuButtonKind.quiet,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              CuButton(
+                label: '添加',
+                icon: Icons.person_add_alt,
+                kind: CuButtonKind.plain,
+                onTap: () => _pick(_asUserId!),
+              ),
+            ],
           ),
-        ),
+        ],
       ),
     );
   }

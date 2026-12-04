@@ -445,20 +445,30 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// 打开安卓桥参数二级页（对话框系统由其它线统一维护，这里只做一个编辑页）
-  void _openBridgeParams() {
-    showAnimatedDialog<void>(
-      context: context,
-      pageBuilder: (_, _, _) => Center(
-        child: Material(
-          color: Colors.transparent,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520, maxHeight: 600),
-            child: _BridgeParamsDialog(version: _mindustry),
-          ),
+  /// 打开安卓桥参数二级页
+  Future<void> _openBridgeParams() async {
+    final params = _BridgeParams.loadFor(_mindustry);
+    final saved = await CuDialog.showPanel<bool>(
+      context,
+      title: '安卓桥参数',
+      icon: Icons.tune_rounded,
+      message: '只有 Android 启动走桥时生效；参数按版本保存在桥目录里',
+      maxWidth: 480,
+      builder: (_) => _BridgeParamsBody(params: params),
+      actions: const [
+        CuDialogAction<bool>(label: '取消', value: false),
+        CuDialogAction<bool>(
+          label: '保存',
+          icon: Icons.check,
+          style: CuDialogActionStyle.primary,
+          value: true,
         ),
-      ),
+      ],
     );
+    if (saved == true) {
+      params.extraArgs = params.extraArgs.trim();
+      await params.saveFor(_mindustry);
+    }
   }
 
   /// 安卓桥参数入口：只在 Android 语义下出现，点开是二级页（对话框）
@@ -573,21 +583,28 @@ class _BridgeParams {
   }
 }
 
-/// 安卓桥参数二级页：渲染后端 / logcat / 附加参数
-class _BridgeParamsDialog extends StatefulWidget {
-  const _BridgeParamsDialog({required this.version});
+/// 安卓桥参数二级页内容：渲染后端 / logcat / 附加参数
+class _BridgeParamsBody extends StatefulWidget {
+  const _BridgeParamsBody({required this.params});
 
-  final Mindustry version;
+  final _BridgeParams params;
 
   @override
-  State<StatefulWidget> createState() => _BridgeParamsDialogState();
+  State<_BridgeParamsBody> createState() => _BridgeParamsBodyState();
 }
 
-class _BridgeParamsDialogState extends State<_BridgeParamsDialog> {
-  late final _BridgeParams _params = _BridgeParams.loadFor(widget.version);
+class _BridgeParamsBodyState extends State<_BridgeParamsBody> {
   late final TextEditingController _extraController = TextEditingController(
-    text: _params.extraArgs,
+    text: widget.params.extraArgs,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    _extraController.addListener(
+      () => widget.params.extraArgs = _extraController.text,
+    );
+  }
 
   @override
   void dispose() {
@@ -595,108 +612,60 @@ class _BridgeParamsDialogState extends State<_BridgeParamsDialog> {
     super.dispose();
   }
 
-  Future<void> _save() async {
-    _params.extraArgs = _extraController.text.trim();
-    await _params.saveFor(widget.version);
-    if (!mounted) return;
-    Navigator.of(context).pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.block),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: AppRadius.panelShape,
-        border: Border.all(
-          color: colors.border,
-          width: AppBorderWidth.hairline,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow,
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+    return Material(
+      type: MaterialType.transparency,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.section,
         children: [
-          Text(
-            '安卓桥参数',
-            style: textTheme.titleMedium?.copyWith(
-              color: colors.itemPrimary,
-              fontWeight: FontWeight.w600,
+        Row(
+          spacing: AppSpacing.related,
+          children: [
+            Expanded(
+              child: Text(
+                '渲染后端',
+                style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+              ),
             ),
-          ),
-          Text(
-            '只有 Android 启动走桥时生效；参数按版本保存在桥目录里',
-            style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
-          ),
-          Row(
-            spacing: AppSpacing.related,
-            children: [
-              Expanded(
-                child: Text(
-                  '渲染后端',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.itemPrimary,
-                  ),
-                ),
+            SizedBox(
+              width: 160,
+              child: CuSegment(
+                options: const ['GL3', 'GL2'],
+                value: widget.params.gl3 ? 0 : 1,
+                onChanged: (index) =>
+                    setState(() => widget.params.gl3 = index == 0),
               ),
-              SizedBox(
-                width: 160,
-                child: CuSegment(
-                  options: const ['GL3', 'GL2'],
-                  value: _params.gl3 ? 0 : 1,
-                  onChanged: (index) =>
-                      setState(() => _params.gl3 = index == 0),
-                ),
+            ),
+          ],
+        ),
+        Row(
+          spacing: AppSpacing.related,
+          children: [
+            Expanded(
+              child: Text(
+                'logcat 日志',
+                style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
               ),
-            ],
-          ),
-          Row(
-            spacing: AppSpacing.related,
-            children: [
-              Expanded(
-                child: Text(
-                  'logcat 日志',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.itemPrimary,
-                  ),
-                ),
-              ),
-              CuSwitch(
-                value: _params.logcat,
-                onChanged: (value) => setState(() => _params.logcat = value),
-              ),
-            ],
-          ),
-          CuTextField(
-            controller: _extraController,
-            label: '附加参数',
-            hint: '空格分隔的额外桥参数',
-            maxLines: 3,
-            minLines: 3,
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            spacing: AppSpacing.related,
-            children: [
-              CuButton(
-                kind: CuButtonKind.quiet,
-                label: '取消',
-                onTap: () => Navigator.of(context).pop(),
-              ),
-              CuButton(label: '保存', icon: Icons.check, onTap: _save),
-            ],
-          ),
+            ),
+            CuSwitch(
+              value: widget.params.logcat,
+              onChanged: (value) =>
+                  setState(() => widget.params.logcat = value),
+            ),
+          ],
+        ),
+        CuTextField(
+          controller: _extraController,
+          label: '附加参数',
+          hint: '空格分隔的额外桥参数',
+          maxLines: 3,
+          minLines: 3,
+        ),
         ],
       ),
     );

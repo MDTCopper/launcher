@@ -12,17 +12,20 @@ import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_state.dart';
 import 'package:copper_launcher/ui/components/animation/animated_expansion.dart';
 import 'package:copper_launcher/ui/components/button/action_button.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_api.dart';
@@ -274,10 +277,7 @@ class _OnlinePageState extends State<OnlinePage> {
       );
       return;
     }
-    final room = await showAnimatedDialog<LanLinkRoom>(
-      context: context,
-      pageBuilder: (context, _, _) => const _LanLinkJoinDialog(),
-    );
+    final room = await _showLanLinkJoinDialog(context);
     if (!mounted || room == null) return;
     setState(() {});
     showFeedbackNotice(
@@ -341,27 +341,31 @@ class _OnlinePageState extends State<OnlinePage> {
       await _confirmCloseRoom();
       return;
     }
-    final confirmed = await showAnimatedDialog<bool>(
-      context: context,
-      pageBuilder: (context, _, _) => const _ConfirmDialog(
-        title: '退出房间？',
-        message: '退出后要重新拿房间码或邀请才能回来。',
-        confirmLabel: '退出房间',
-      ),
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
+      title: '退出房间？',
+      message: '退出后要重新拿房间码或邀请才能回来。',
+      actions: const [
+        CuDialogAction(label: '取消'),
+        CuDialogAction(label: '退出房间', style: CuDialogActionStyle.danger),
+      ],
     );
-    if (confirmed == true) await _mp.leave();
+    if (confirmed) await _mp.leave();
   }
 
   Future<void> _confirmCloseRoom() async {
-    final confirmed = await showAnimatedDialog<bool>(
-      context: context,
-      pageBuilder: (context, _, _) => const _ConfirmDialog(
-        title: '关闭房间？',
-        message: '关闭后房间码会失效，成员会被断开；重新开房会生成新的房间码。',
-        confirmLabel: '关闭房间',
-      ),
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
+      title: '关闭房间？',
+      message: '关闭后房间码会失效，成员会被断开；重新开房会生成新的房间码。',
+      actions: const [
+        CuDialogAction(label: '取消'),
+        CuDialogAction(label: '关闭房间', style: CuDialogActionStyle.danger),
+      ],
     );
-    if (confirmed == true) await _mp.leave();
+    if (confirmed) await _mp.leave();
   }
 
   /// 房主重建房间：换一个 Peer，绕开失败分配的 120 秒额度
@@ -412,15 +416,13 @@ class _OnlinePageState extends State<OnlinePage> {
       );
       return;
     }
-    await showAnimatedDialog(
-      context: context,
-      pageBuilder: (context, _, _) => _InviteFriendDialog(
-        roomCode: state.joinCode,
-        onInvite: (userId) => _mp.inviteFriend(userId),
-        onCopyCode: state.joinCode == null
-            ? null
-            : () => _copy(state.joinCode!, '房间码'),
-      ),
+    await _showInviteFriendDialog(
+      context,
+      roomCode: state.joinCode,
+      onInvite: (userId) => _mp.inviteFriend(userId),
+      onCopyCode: state.joinCode == null
+          ? null
+          : () => _copy(state.joinCode!, '房间码'),
     );
   }
 
@@ -1929,92 +1931,108 @@ class _OnlinePageState extends State<OnlinePage> {
   };
 }
 
-/// 通用确认框：返回 true 表示用户确认
-class _ConfirmDialog extends StatelessWidget {
-  const _ConfirmDialog({
-    required this.title,
-    required this.message,
-    required this.confirmLabel,
-  });
-
-  final String title;
-  final String message;
-  final String confirmLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    return Center(
-      child: Material(
-        color: Colors.transparent,
-        elevation: 6,
-        child: Container(
-          width: (MediaQuery.sizeOf(context).width - 32).clamp(0, 420),
-          padding: const EdgeInsets.all(AppSpacing.block),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(AppRadius.panel),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.related,
-            children: [
-              Text(title, style: theme.textTheme.titleMedium),
-              Text(
-                message,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.itemSecondary,
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                spacing: AppSpacing.related,
-                children: [
-                  IconTextButton(
-                    pressedScale: 0.96,
-                    icon: Icons.close,
-                    content: '取消',
-                    onTap: () => Navigator.of(context).pop(false),
-                  ),
-                  IconTextButton(
-                    pressedScale: 0.96,
-                    icon: Icons.check,
-                    content: confirmLabel,
-                    onTap: () => Navigator.of(context).pop(true),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+/// 邀请好友：从好友列表里点，或者手填用户 ID 兜底
+Future<void> _showInviteFriendDialog(
+  BuildContext context, {
+  required String? roomCode,
+  required Future<void> Function(int userId) onInvite,
+  VoidCallback? onCopyCode,
+}) async {
+  final state = _InviteFriendState(onInvite: onInvite);
+  unawaited(MdtbbsFriendsService.instance.load());
+  try {
+    await CuDialog.showPanel<void>(
+      context,
+      title: '邀请好友加入',
+      icon: Icons.person_add_alt_1_outlined,
+      maxWidth: 440,
+      builder: (dialogContext) =>
+          _InviteFriendBody(dialogContext: dialogContext, state: state),
+      footerBuilder: (dialogContext) => _InviteFriendFooter(
+        dialogContext: dialogContext,
+        state: state,
+        onCopyCode: onCopyCode,
       ),
     );
+  } finally {
+    state.dispose();
   }
 }
 
-/// 邀请好友：从好友列表里点，或者手填用户 ID 兜底
-class _InviteFriendDialog extends StatefulWidget {
-  const _InviteFriendDialog({
-    required this.roomCode,
-    required this.onInvite,
-    this.onCopyCode,
-  });
+class _InviteFriendState extends ChangeNotifier {
+  _InviteFriendState({required this.onInvite});
 
-  final String? roomCode;
   final Future<void> Function(int userId) onInvite;
-  final VoidCallback? onCopyCode;
+  String input = '';
+  bool busy = false;
+  int? busyUserId;
+  String? error;
+  bool _disposed = false;
+
+  void updateInput(String value) {
+    input = value;
+    if (error != null) {
+      error = null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> send(BuildContext dialogContext, int userId) async {
+    if (busy) return;
+    busy = true;
+    busyUserId = userId;
+    error = null;
+    notifyListeners();
+    try {
+      await onInvite(userId);
+      if (!_disposed && dialogContext.mounted) {
+        Navigator.of(dialogContext).pop();
+      }
+    } on Object catch (err) {
+      if (!_disposed) {
+        error = '$err';
+        notifyListeners();
+      }
+    } finally {
+      if (!_disposed) {
+        busy = false;
+        busyUserId = null;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> sendTyped(BuildContext dialogContext) async {
+    final userId = int.tryParse(input.trim());
+    if (userId == null || userId <= 0) {
+      error = '填对方的用户 ID（数字）';
+      notifyListeners();
+      return;
+    }
+    await send(dialogContext, userId);
+  }
 
   @override
-  State<_InviteFriendDialog> createState() => _InviteFriendDialogState();
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 }
 
-class _InviteFriendDialogState extends State<_InviteFriendDialog> {
-  final _controller = TextEditingController();
-  bool _busy = false;
-  int? _busyUserId;
-  String? _error;
+class _InviteFriendBody extends StatefulWidget {
+  const _InviteFriendBody({required this.dialogContext, required this.state});
+
+  final BuildContext dialogContext;
+  final _InviteFriendState state;
+
+  @override
+  State<_InviteFriendBody> createState() => _InviteFriendBodyState();
+}
+
+class _InviteFriendBodyState extends State<_InviteFriendBody> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.state.input,
+  );
 
   MdtbbsFriendsService get _friends => MdtbbsFriendsService.instance;
   MdtbbsMultiplayerService get _mp => MdtbbsMultiplayerService.instance;
@@ -2022,7 +2040,7 @@ class _InviteFriendDialogState extends State<_InviteFriendDialog> {
   @override
   void initState() {
     super.initState();
-    unawaited(_friends.load());
+    _controller.addListener(() => widget.state.updateInput(_controller.text));
   }
 
   @override
@@ -2031,139 +2049,60 @@ class _InviteFriendDialogState extends State<_InviteFriendDialog> {
     super.dispose();
   }
 
-  Future<void> _send(int userId) async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _busyUserId = userId;
-      _error = null;
-    });
-    try {
-      await widget.onInvite(userId);
-      if (mounted) Navigator.of(context).pop();
-    } on Object catch (error) {
-      if (mounted) setState(() => _error = '$error');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _busyUserId = null;
-        });
-      }
-    }
-  }
-
-  Future<void> _sendTyped() async {
-    final userId = int.tryParse(_controller.text.trim());
-    if (userId == null || userId <= 0) {
-      setState(() => _error = '填对方的用户 ID（数字）');
-      return;
-    }
-    await _send(userId);
-  }
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     return AnimatedBuilder(
-      animation: Listenable.merge([_friends.state, _mp.state]),
+      animation: Listenable.merge([widget.state, _friends.state, _mp.state]),
       builder: (context, _) {
-        final theme = Theme.of(context);
-        final colors = AppColors.of(context);
         final friends = _friends.state.value;
-        final state = _mp.state.value;
-        // 手机上好友多或键盘弹出时内容会比屏幕高：整体可滚，别让弹框顶穿
-        return Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Material(
-              color: Colors.transparent,
-              elevation: 6,
-              child: Container(
-                width: (MediaQuery.sizeOf(context).width - 32).clamp(0, 440),
-                padding: const EdgeInsets.all(AppSpacing.block),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.panel),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.related,
-                  children: [
-                    Text('邀请好友加入', style: theme.textTheme.titleMedium),
-                    Text(
-                      friends.friends.isEmpty
-                          ? '还没有好友；可以先把房间码发给他，或在下面填用户 ID'
-                          : '点好友右边的「邀请」，邀请 5 分钟内有效',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.itemHint,
-                      ),
-                    ),
-                    for (final entry in friends.sortedFriends)
-                      _buildFriendTile(entry, state),
-                    OutlinedTextField(
-                      controller: _controller,
-                      label: '好友用户 ID（数字）',
-                      enable: !_busy,
-                    ),
-                    if (_error != null)
-                      Text(
-                        _error!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.error,
-                        ),
-                      ),
-                    OverflowBar(
-                      alignment: MainAxisAlignment.start,
-                      spacing: AppSpacing.related,
-                      overflowSpacing: AppSpacing.related,
-                      children: [
-                        IconTextButton(
-                          pressedScale: 0.96,
-                          icon: Icons.copy,
-                          content: '复制房间码',
-                          onTap: widget.onCopyCode == null
-                              ? null
-                              : () {
-                                  widget.onCopyCode!();
-                                  Navigator.of(context).pop();
-                                },
-                        ),
-                        IconTextButton(
-                          pressedScale: 0.96,
-                          icon: Icons.close,
-                          content: '取消',
-                          onTap: _busy
-                              ? null
-                              : () => Navigator.of(context).pop(),
-                        ),
-                        IconTextButton(
-                          pressedScale: 0.96,
-                          icon: Icons.person_add_alt,
-                          content: _busy ? '正在发送…' : '发送邀请',
-                          onTap: _busy ? null : _sendTyped,
-                        ),
-                      ],
-                    ),
-                  ],
+        final mpState = _mp.state.value;
+        return Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              Text(
+                friends.friends.isEmpty
+                    ? '还没有好友；可以先把房间码发给他，或在下面填用户 ID'
+                    : '点好友右边的「邀请」，邀请 5 分钟内有效',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.itemHint,
                 ),
               ),
-            ),
+              for (final entry in friends.sortedFriends)
+                _buildFriendTile(context, entry, mpState),
+              CuTextField(
+                controller: _controller,
+                label: '好友用户 ID（数字）',
+                error: widget.state.error,
+                enabled: !widget.state.busy,
+                onSubmitted: (_) =>
+                    unawaited(widget.state.sendTyped(widget.dialogContext)),
+              ),
+            ],
           ),
         );
       },
     );
   }
 
-  Widget _buildFriendTile(MdtbbsFriendEntry entry, MultiplayerState state) {
+  Widget _buildFriendTile(
+    BuildContext context,
+    MdtbbsFriendEntry entry,
+    MultiplayerState mpState,
+  ) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
     final userId = entry.user.userId;
-    final inRoom = state.peers.any((peer) => peer.userId == '$userId');
-    final invited = state.sentInvites.any(
+    final inRoom = mpState.peers.any((peer) => peer.userId == '$userId');
+    final invited = mpState.sentInvites.any(
       (invite) => invite.targetUserId == '$userId',
     );
-    final busy = _busyUserId == userId;
+    final busy = widget.state.busyUserId == userId;
     final label = inRoom
         ? '已在房间'
         : invited
@@ -2187,31 +2126,179 @@ class _InviteFriendDialogState extends State<_InviteFriendDialog> {
           child: Text(
             entry.user.username.isEmpty ? '用户 $userId' : entry.user.username,
             style: theme.textTheme.bodyMedium,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
-        IconTextButton(
-          pressedScale: 0.96,
+        CuButton(
+          label: label,
           icon: Icons.send,
-          content: label,
-          onTap: (_busy || invited || inRoom) ? null : () => _send(userId),
+          kind: CuButtonKind.plain,
+          enabled: !(widget.state.busy || invited || inRoom),
+          onTap: () =>
+              unawaited(widget.state.send(widget.dialogContext, userId)),
         ),
       ],
     );
   }
 }
 
-/// LanLink 加入：填 `MDT-XXXXXX`，解析房间后起本机桥
-class _LanLinkJoinDialog extends StatefulWidget {
-  const _LanLinkJoinDialog();
+class _InviteFriendFooter extends StatelessWidget {
+  const _InviteFriendFooter({
+    required this.dialogContext,
+    required this.state,
+    this.onCopyCode,
+  });
+
+  final BuildContext dialogContext;
+  final _InviteFriendState state;
+  final VoidCallback? onCopyCode;
 
   @override
-  State<_LanLinkJoinDialog> createState() => _LanLinkJoinDialogState();
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: TemplateSpace.sm,
+            runSpacing: TemplateSpace.sm,
+            children: [
+              CuButton(
+                label: '复制房间码',
+                icon: Icons.copy,
+                kind: CuButtonKind.plain,
+                enabled: onCopyCode != null,
+                onTap: () {
+                  onCopyCode!();
+                  Navigator.of(dialogContext).pop();
+                },
+              ),
+              CuButton(
+                label: '取消',
+                icon: Icons.close_rounded,
+                kind: CuButtonKind.plain,
+                enabled: !state.busy,
+                onTap: () => Navigator.of(dialogContext).pop(),
+              ),
+              CuButton(
+                label: state.busy ? '正在发送…' : '发送邀请',
+                icon: Icons.person_add_alt,
+                kind: CuButtonKind.solid,
+                enabled: !state.busy,
+                onTap: () => unawaited(state.sendTyped(dialogContext)),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
-class _LanLinkJoinDialogState extends State<_LanLinkJoinDialog> {
-  final _controller = TextEditingController();
-  bool _busy = false;
-  String? _error;
+/// LanLink 加入：填 `MDT-XXXXXX`，解析房间后起本机桥
+Future<LanLinkRoom?> _showLanLinkJoinDialog(BuildContext context) async {
+  final state = _LanLinkJoinState();
+  try {
+    return await CuDialog.showPanel<LanLinkRoom>(
+      context,
+      title: 'LanLink 加入',
+      icon: Icons.cable_rounded,
+      message: '填房主给的 MDT-XXXXXX 房间码；加入后进游戏，在「局域网游戏」里找这个房间',
+      maxWidth: 420,
+      builder: (dialogContext) =>
+          _LanLinkJoinBody(dialogContext: dialogContext, state: state),
+      footerBuilder: (dialogContext) =>
+          _LanLinkJoinFooter(dialogContext: dialogContext, state: state),
+    );
+  } finally {
+    state.dispose();
+  }
+}
+
+class _LanLinkJoinState extends ChangeNotifier {
+  String input = '';
+  bool busy = false;
+  String? error;
+  bool _disposed = false;
+
+  void updateInput(String value) {
+    input = value;
+    if (error != null) {
+      error = null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> join(BuildContext dialogContext) async {
+    final code = LanLinkRoomCode.tryParse(input);
+    if (code == null) {
+      error = '房间码是 MDT- 加 6 位，例如 MDT-8FB633';
+      notifyListeners();
+      return;
+    }
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final room = await LanLinkService.instance.resolve(code);
+      if (room == null) {
+        if (!_disposed) {
+          error = '房间不存在或已关闭';
+          notifyListeners();
+        }
+        return;
+      }
+      await LanLinkService.instance.join(room);
+      if (!_disposed && dialogContext.mounted) {
+        Navigator.of(dialogContext).pop(room);
+      }
+    } on LanLinkException catch (err) {
+      if (_disposed) return;
+      error = err.message.isEmpty
+          ? '加入失败${err.code.isEmpty ? '' : '（${err.code}）'}'
+          : err.message;
+      notifyListeners();
+    } on Object catch (err) {
+      if (_disposed) return;
+      error = '加入失败：$err';
+      notifyListeners();
+    } finally {
+      if (!_disposed) {
+        busy = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+class _LanLinkJoinBody extends StatefulWidget {
+  const _LanLinkJoinBody({required this.dialogContext, required this.state});
+
+  final BuildContext dialogContext;
+  final _LanLinkJoinState state;
+
+  @override
+  State<_LanLinkJoinBody> createState() => _LanLinkJoinBodyState();
+}
+
+class _LanLinkJoinBodyState extends State<_LanLinkJoinBody> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.state.input,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() => widget.state.updateInput(_controller.text));
+  }
 
   @override
   void dispose() {
@@ -2219,101 +2306,64 @@ class _LanLinkJoinDialogState extends State<_LanLinkJoinDialog> {
     super.dispose();
   }
 
-  Future<void> _join() async {
-    final code = LanLinkRoomCode.tryParse(_controller.text);
-    if (code == null) {
-      setState(() => _error = '房间码是 MDT- 加 6 位，例如 MDT-8FB633');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final room = await LanLinkService.instance.resolve(code);
-      if (room == null) {
-        if (mounted) setState(() => _error = '房间不存在或已关闭');
-        return;
-      }
-      await LanLinkService.instance.join(room);
-      if (mounted) Navigator.of(context).pop(room);
-    } on LanLinkException catch (error) {
-      if (!mounted) return;
-      setState(
-        () => _error = error.message.isEmpty
-            ? '加入失败${error.code.isEmpty ? '' : '（${error.code}）'}'
-            : error.message,
-      );
-    } on Object catch (error) {
-      if (mounted) setState(() => _error = '加入失败：$error');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.state,
+      builder: (context, _) {
+        return Material(
+          type: MaterialType.transparency,
+          child: CuTextField(
+            controller: _controller,
+            label: '房间码（MDT-XXXXXX）',
+            error: widget.state.error,
+            enabled: !widget.state.busy,
+            autofocus: true,
+            onSubmitted: (_) =>
+                unawaited(widget.state.join(widget.dialogContext)),
+          ),
+        );
+      },
+    );
   }
+}
+
+class _LanLinkJoinFooter extends StatelessWidget {
+  const _LanLinkJoinFooter({required this.dialogContext, required this.state});
+
+  final BuildContext dialogContext;
+  final _LanLinkJoinState state;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    return Center(
-      child: Material(
-        color: Colors.transparent,
-        elevation: 6,
-        child: Container(
-          width: (MediaQuery.sizeOf(context).width - 32).clamp(0, 420),
-          padding: const EdgeInsets.all(AppSpacing.block),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(AppRadius.panel),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.related,
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: TemplateSpace.sm,
+            runSpacing: TemplateSpace.sm,
             children: [
-              Text('LanLink 加入', style: theme.textTheme.titleMedium),
-              Text(
-                '填房主给的 MDT-XXXXXX 房间码；加入后进游戏，在「局域网游戏」里找这个房间',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.itemHint,
-                ),
+              CuButton(
+                label: '取消',
+                icon: Icons.close_rounded,
+                kind: CuButtonKind.plain,
+                enabled: !state.busy,
+                onTap: () => Navigator.of(dialogContext).pop(),
               ),
-              OutlinedTextField(
-                controller: _controller,
-                label: '房间码（MDT-XXXXXX）',
-                enable: !_busy,
-                onEditingComplete: _join,
-              ),
-              if (_error != null)
-                Text(
-                  _error!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              OverflowBar(
-                alignment: MainAxisAlignment.end,
-                spacing: AppSpacing.related,
-                overflowSpacing: AppSpacing.related,
-                children: [
-                  IconTextButton(
-                    pressedScale: 0.96,
-                    icon: Icons.close,
-                    content: '取消',
-                    onTap: _busy ? null : () => Navigator.of(context).pop(),
-                  ),
-                  IconTextButton(
-                    pressedScale: 0.96,
-                    icon: Icons.login,
-                    content: _busy ? '正在加入…' : '加入房间',
-                    onTap: _busy ? null : _join,
-                  ),
-                ],
+              CuButton(
+                label: state.busy ? '正在加入…' : '加入房间',
+                icon: Icons.login,
+                kind: CuButtonKind.solid,
+                enabled: !state.busy,
+                onTap: () => unawaited(state.join(dialogContext)),
               ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

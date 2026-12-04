@@ -14,8 +14,9 @@ import 'package:copper_launcher/ui/components/core/cu_setting_row.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/color_picker.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
@@ -130,9 +131,59 @@ class _AccountPageState extends State<AccountPage> {
 
   /// 名字颜色：预设色 + 自定义取色，都在一个弹窗里
   Future<void> _pickColor() async {
-    final picked = await showAnimatedDialog<int>(
-      context: context,
-      pageBuilder: (_, _, _) => _ColorPaletteDialog(color: _color),
+    final current = resolvePlayerColor(_color);
+    final picked = await CuDialog.showPanel<int>(
+      context,
+      title: '名字颜色',
+      icon: Icons.palette_outlined,
+      maxWidth: 380,
+      builder: (dialogContext) => Wrap(
+        spacing: AppSpacing.related,
+        runSpacing: AppSpacing.related,
+        children: [
+          for (final preset in playerColors)
+            _ColorDot(
+              color: arcToColor(preset),
+              selected: preset == current,
+              onTap: () => Navigator.pop(dialogContext, preset),
+            ),
+        ],
+      ),
+      footerBuilder: (dialogContext) => Align(
+        alignment: Alignment.centerRight,
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          spacing: TemplateSpace.sm,
+          runSpacing: TemplateSpace.sm,
+          children: [
+            CuButton(
+              label: '自定义',
+              icon: Icons.colorize,
+              kind: CuButtonKind.plain,
+              onTap: () async {
+                final custom = await showColorPickerDialog(
+                  context: dialogContext,
+                  initialColor: arcToColor(current),
+                );
+                if (custom == null || !dialogContext.mounted) return;
+                Navigator.pop(dialogContext, colorToArc(custom));
+              },
+            ),
+            CuButton(
+              label: '游戏默认',
+              icon: Icons.restart_alt,
+              kind: CuButtonKind.plain,
+              onTap: () => Navigator.pop(dialogContext, defaultPlayerColor),
+            ),
+            CuButton(
+              label: '取消',
+              icon: Icons.close_rounded,
+              kind: CuButtonKind.plain,
+              onTap: () => Navigator.pop(dialogContext),
+            ),
+          ],
+        ),
+      ),
     );
     if (picked == null || !mounted) return;
     setState(() => _color = picked);
@@ -227,15 +278,20 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   /// 退出登录：二次确认后清掉账号态
-  void _confirmLogout() {
+  Future<void> _confirmLogout() async {
     if (!_loggedIn || _busy) return;
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
       title: '退出 BBS 账号？',
-      content: '会撤销这个启动器的登录凭证并清掉本地账号信息；云端存档不受影响',
-      action: () => unawaited(_logout()),
+      message: '会撤销这个启动器的登录凭证并清掉本地账号信息；云端存档不受影响',
+      actions: const [
+        CuDialogAction(label: '取消'),
+        CuDialogAction(label: '退出登录', style: CuDialogActionStyle.danger),
+      ],
     );
+    if (!confirmed || !mounted) return;
+    unawaited(_logout());
   }
 
   Future<void> _logout() async {
@@ -579,101 +635,6 @@ class _AccountPageState extends State<AccountPage> {
           onTap: _pickColor,
         ),
       ],
-    );
-  }
-}
-
-/// 名字颜色弹窗：预设色 + 自定义取色
-class _ColorPaletteDialog extends StatelessWidget {
-  const _ColorPaletteDialog({required this.color});
-
-  final int color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final current = resolvePlayerColor(color);
-
-    return Center(
-      child: Material(
-        elevation: 8,
-        type: MaterialType.transparency,
-        borderRadius: AppRadius.panelShape,
-        child: Container(
-          width: (MediaQuery.sizeOf(context).width - 32)
-              .clamp(0.0, 340.0)
-              .toDouble(),
-          padding: const EdgeInsets.all(AppSpacing.section),
-          decoration: BoxDecoration(
-            color: colors.cardBackground,
-            borderRadius: AppRadius.panelShape,
-            boxShadow: [
-              BoxShadow(
-                color: colors.shadow,
-                blurRadius: 12,
-                offset: const Offset(0, 2),
-              ),
-            ],
-            border: Border.all(
-              color: colors.border,
-              width: AppBorderWidth.hairline,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.group,
-            children: [
-              Text('名字颜色', style: theme.textTheme.titleMedium),
-              Wrap(
-                spacing: AppSpacing.related,
-                runSpacing: AppSpacing.related,
-                children: [
-                  for (final preset in playerColors)
-                    _ColorDot(
-                      color: arcToColor(preset),
-                      selected: preset == current,
-                      onTap: () => Navigator.pop(context, preset),
-                    ),
-                ],
-              ),
-              Wrap(
-                spacing: AppSpacing.related,
-                runSpacing: AppSpacing.tight,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  CuButton(
-                    label: '自定义',
-                    icon: Icons.colorize,
-                    kind: CuButtonKind.quiet,
-                    onTap: () async {
-                      final picked = await showColorPickerDialog(
-                        context: context,
-                        initialColor: arcToColor(current),
-                      );
-                      if (picked == null || !context.mounted) return;
-                      Navigator.pop(context, colorToArc(picked));
-                    },
-                  ),
-                  CuButton(
-                    label: '游戏默认',
-                    icon: Icons.restart_alt,
-                    kind: CuButtonKind.quiet,
-                    onTap: () => Navigator.pop(context, defaultPlayerColor),
-                  ),
-                  CuButton(
-                    label: '取消',
-                    icon: Icons.close,
-                    kind: CuButtonKind.quiet,
-                    onTap: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

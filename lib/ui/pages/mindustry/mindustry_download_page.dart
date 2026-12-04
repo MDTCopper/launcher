@@ -1,21 +1,24 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/mindustry/mindustry_release_manifest.dart';
 import 'package:copper_launcher/data/net/mindustry/mindustry_release_list_snapshot.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/components/animation/animated_expansion.dart';
 import 'package:copper_launcher/ui/components/button/capsule_action_bar.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -304,31 +307,48 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
       ? build.toInt().toString()
       : build.toString();
 
-  void _buildDownloadPopup(MindustryRelease mindustry) {
-    showAnimatedDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: '',
-      transitionDuration: const Duration(milliseconds: 350),
-      animationType: DialogAnimation.leapOut,
-      pageBuilder: (context, _, _) {
-        return _DownloadMindustryPopupPage(mindustry);
-      },
-    );
+  Future<void> _buildDownloadPopup(MindustryRelease mindustry) async {
+    final state = _DownloadMindustryState(mindustry);
+    try {
+      await CuDialog.showPanel<void>(
+        context,
+        title: '下载 ${mindustry.name}',
+        icon: Icons.file_download_outlined,
+        maxWidth: 460,
+        builder: (dialogContext) => _DownloadMindustryBody(
+          dialogContext: dialogContext,
+          state: state,
+        ),
+        footerBuilder: (dialogContext) => _DownloadMindustryFooter(
+          dialogContext: dialogContext,
+          state: state,
+        ),
+      );
+    } finally {
+      state.dispose();
+    }
   }
 
   /// 输入 build 号下载 be：先查 release，拿到元数据再走统一的下载弹窗
   Future<void> _openBeBuildDownload() async {
-    final mindustryMeta = await showAnimatedDialog<MindustryRelease>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: '',
-      transitionDuration: const Duration(milliseconds: 350),
-      animationType: DialogAnimation.leapOut,
-      pageBuilder: (context, _, _) => const _BeBuildDownloadDialog(),
-    );
+    final state = _BeBuildState();
+    final MindustryRelease? mindustryMeta;
+    try {
+      mindustryMeta = await CuDialog.showPanel<MindustryRelease>(
+        context,
+        title: '下载指定 BE 版本',
+        icon: Icons.manage_search_rounded,
+        maxWidth: 420,
+        builder: (dialogContext) =>
+            _BeBuildBody(dialogContext: dialogContext, state: state),
+        footerBuilder: (dialogContext) =>
+            _BeBuildFooter(dialogContext: dialogContext, state: state),
+      );
+    } finally {
+      state.dispose();
+    }
     if (mindustryMeta == null || !mounted) return;
-    _buildDownloadPopup(mindustryMeta);
+    await _buildDownloadPopup(mindustryMeta);
   }
 
   /// 手动刷新：清掉内存里的列表与 be，重建 future 重新拉一遍
@@ -485,39 +505,25 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
   }
 }
 
-class _DownloadMindustryPopupPage extends StatefulWidget {
+class _DownloadMindustryState extends ChangeNotifier {
+  _DownloadMindustryState(this.mindustryMeta) {
+    tag = mindustryMeta.name;
+    error = check(tag);
+  }
+
   final MindustryRelease mindustryMeta;
-
-  const _DownloadMindustryPopupPage(this.mindustryMeta);
-
-  @override
-  State<StatefulWidget> createState() => _DownloadMindustryPopupPageState();
-}
-
-class _DownloadMindustryPopupPageState
-    extends State<_DownloadMindustryPopupPage> {
-  late final MindustryRelease mindustryMeta = widget.mindustryMeta;
-  late String tag = mindustryMeta.name;
-
-  ///选中的启动方式（loader 的选择结果）；null / [LoaderChoice.none] = 原版启动
-  ///
-  /// 这里只记选择，不下载：需要下载的 loader 由 [MindustryDownloadTask] 与本体
-  /// 一起下
-  ///
-  /// 下载前还不知道游戏大版本号（要读 jar 里的 version.properties），
-  /// 所以选择页这里不做适配表标注
+  late String tag;
   LoaderChoice? loaderChoice;
-
   String? error;
+  bool _disposed = false;
 
-  late final TextEditingController textEditingController;
+  void updateTag(String value) {
+    tag = value;
+    error = check(value);
+    notifyListeners();
+  }
 
-  late final ExpansibleController controller = ExpansibleController();
-
-  ///这条会从哪下：按当前策略取第一个可用地址，看它是不是国内源
-  ///
-  /// 策略是优先那档时，这里显示的是会先试的那个来源，失败才换另一边
-  String get _bodySourceLabel {
+  String get bodySourceLabel {
     final asset = mindustryMeta.desktopJarAsset;
     if (asset == null) return '该版本没有本体';
 
@@ -531,30 +537,9 @@ class _DownloadMindustryPopupPageState
         : '官方源';
   }
 
-  @override
-  void initState() {
-    error = check(tag);
-    textEditingController = TextEditingController(text: tag)
-      ..addListener(() {
-        tag = textEditingController.text;
-        final text = textEditingController.text;
-        setState(() {
-          error = check(text);
-        });
-      });
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    textEditingController.dispose();
-    controller.dispose();
-    super.dispose();
-  }
-
   String? check(String? tag) {
-    final error = WindowsFileNameValidator.tagValidate(tag);
-    if (error != null) return error;
+    final err = WindowsFileNameValidator.tagValidate(tag);
+    if (err != null) return err;
 
     final versionFolds = config.versionOptions.versionFolds;
     for (final versionFold in versionFolds) {
@@ -567,9 +552,8 @@ class _DownloadMindustryPopupPageState
     return null;
   }
 
-  void startDownload() {
+  void startDownload(BuildContext dialogContext) {
     if (error != null) return;
-
     addTask(
       MindustryDownloadTask(
         mindustryMeta: mindustryMeta,
@@ -577,16 +561,12 @@ class _DownloadMindustryPopupPageState
         loader: loaderChoice,
       ),
     );
-    Navigator.of(context).pop();
+    Navigator.of(dialogContext).pop();
   }
 
-  /// 选启动方式：原版，或用 Copper 加载器（可挑版本，库里已有的直接复用）
-  ///
-  /// 挑本地 jar 要开文件选择器，所以在界面这层就把它挑完（任务里没法弹窗）；
-  /// 远程版本只记下选择，真正的下载交给下载任务
-  Future<void> chooseLauncher() async {
+  Future<void> chooseLauncher(BuildContext dialogContext) async {
     var choice = await pickLoaderChoice(
-      context,
+      dialogContext,
       currentLoaderPath: loaderChoice?.loaderPath,
       allowNone: true,
       gameVersion: gameVersionOf(
@@ -594,143 +574,151 @@ class _DownloadMindustryPopupPageState
         isBe: mindustryMeta.isBe,
       ),
     );
-    if (choice == null || !mounted) return;
+    if (choice == null || _disposed) return;
 
     if (choice.pickLocalFile) {
       final picked = await PathSelector.selectFile(
         acceptedTypeGroups: const [loaderJarTypeGroup],
       );
-      if (picked == null || !mounted) return;
+      if (picked == null || _disposed) return;
       choice = LoaderChoice.localFile(picked);
     }
 
-    setState(() => loaderChoice = choice);
+    loaderChoice = choice;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+class _DownloadMindustryBody extends StatefulWidget {
+  const _DownloadMindustryBody({
+    required this.dialogContext,
+    required this.state,
+  });
+
+  final BuildContext dialogContext;
+  final _DownloadMindustryState state;
+
+  @override
+  State<_DownloadMindustryBody> createState() => _DownloadMindustryBodyState();
+}
+
+class _DownloadMindustryBodyState extends State<_DownloadMindustryBody> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.state.tag,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() => widget.state.updateTag(_controller.text));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final size = MediaQuery.of(context).size;
-
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Material(
-          color: Colors.transparent,
-          elevation: 4,
-          shadowColor: Colors.black,
-          child: Container(
-            width: min(size.width * 0.75, 400),
-            padding: EdgeInsets.all(8),
-            constraints: BoxConstraints(maxHeight: 380),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Column(
-              spacing: 8,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  spacing: 8,
-                  children: [
-                    ReboundButton(
-                      child: Icon(Icons.arrow_back_ios_new),
-                      onTap: () {
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                    Text(
-                      '下载 ${mindustryMeta.name}',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-
-                OutlinedTextField(
-                  label: '游戏名称',
-                  error: error,
-                  controller: textEditingController,
-                ),
-
-                //下载时就能选启动方式：选 Copper 的话这个版本直接建好 loader，
-                //不用先下原版再去换启动器新建；loader 的下载/收进库由下载任务做
-                Row(
-                  spacing: 8,
-                  children: [
-                    Text('启动方式', style: theme.textTheme.bodyMedium),
-                    IconTextButton(
-                      icon: (loaderChoice?.useNone ?? true)
-                          ? Icons.rocket_launch_outlined
-                          : Icons.extension_outlined,
-                      content: loaderChoice?.describe ?? '原版 Jar',
-                      onTap: chooseLauncher,
-                    ),
-                    Expanded(child: SizedBox()),
-                    //下载来源：按设置里的策略取第一个可用地址，一眼看出这条会从哪下
-                    Text(
-                      '下载来源:  $_bodySourceLabel',
-                      style: theme.textTheme.labelMedium,
-                    ),
-                  ],
-                ),
-
-                // 老版本的能力缺失提示，只提示不拦下载
-                if (mindustryMeta.era.downloadHint case final hint?)
-                  Row(
-                    spacing: 8,
-                    children: [
-                      Icon(
-                        Icons.warning_amber_rounded,
-                        size: 18,
-                        color: theme.colorScheme.error,
-                      ),
-                      Flexible(
-                        child: Text(
-                          hint,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.error,
-                          ),
-                        ),
-                      ),
-                    ],
+    final skin = cuSkinOf(context);
+    return ListenableBuilder(
+      listenable: widget.state,
+      builder: (context, _) {
+        return Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: TemplateSpace.md,
+            children: [
+              CuTextField(
+                label: '游戏名称',
+                error: widget.state.error,
+                controller: _controller,
+                autofocus: true,
+              ),
+              Wrap(
+                spacing: TemplateSpace.sm,
+                runSpacing: TemplateSpace.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '启动方式',
+                    style: TemplateType.item.copyWith(color: skin.textPrimary),
                   ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(height: 16),
-        ReboundButton(
-          pressedScale: 0.95,
-          elevation: 2,
-          hoverElevation: 4,
-          onTap: startDownload,
-          child: SizedBox(
-            width: 150,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.file_download_outlined,
-                  size: 40,
-                  color: theme.colorScheme.secondary,
-                ),
-                Text(
-                  '开始下载',
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    color: theme.colorScheme.secondary,
+                  CuButton(
+                    icon: (widget.state.loaderChoice?.useNone ?? true)
+                        ? Icons.rocket_launch_outlined
+                        : Icons.extension_outlined,
+                    label: widget.state.loaderChoice?.describe ?? '原版 Jar',
+                    kind: CuButtonKind.plain,
+                    onTap: () => unawaited(
+                      widget.state.chooseLauncher(widget.dialogContext),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  Text(
+                    '下载来源: ${widget.state.bodySourceLabel}',
+                    style: TemplateType.caption.copyWith(
+                      color: skin.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              if (widget.state.mindustryMeta.era.downloadHint case final hint?)
+                CuNotice(text: hint, tone: CuNoticeTone.warning),
+            ],
           ),
-        ),
-      ],
+        );
+      },
+    );
+  }
+}
+
+class _DownloadMindustryFooter extends StatelessWidget {
+  const _DownloadMindustryFooter({
+    required this.dialogContext,
+    required this.state,
+  });
+
+  final BuildContext dialogContext;
+  final _DownloadMindustryState state;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: TemplateSpace.sm,
+            runSpacing: TemplateSpace.sm,
+            children: [
+              CuButton(
+                label: '取消',
+                icon: Icons.close_rounded,
+                kind: CuButtonKind.plain,
+                onTap: () => Navigator.of(dialogContext).pop(),
+              ),
+              CuButton(
+                label: '开始下载',
+                icon: Icons.file_download_outlined,
+                kind: CuButtonKind.solid,
+                enabled: state.error == null,
+                onTap: () => state.startDownload(dialogContext),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -748,160 +736,157 @@ Future<MindustryRelease> _fetchBeByBuild(String build) async {
   return MindustryRelease.fromGithubJson(response.data!);
 }
 
-/// 指定 build 下载弹窗：输入 build 号 → 查到 release → 带着元数据关闭，
-/// 由调用方接着打开统一的下载弹窗（改名字、查重都在那边）
-class _BeBuildDownloadDialog extends StatefulWidget {
-  const _BeBuildDownloadDialog();
+class _BeBuildState extends ChangeNotifier {
+  String input = '';
+  String? error;
+  bool isLoading = false;
+  bool _disposed = false;
 
-  @override
-  State<StatefulWidget> createState() => _BeBuildDownloadDialogState();
-}
-
-class _BeBuildDownloadDialogState extends State<_BeBuildDownloadDialog> {
-  final TextEditingController _buildController = TextEditingController();
-
-  String? _error;
-  bool _isLoading = false;
-
-  @override
-  void dispose() {
-    _buildController.dispose();
-    super.dispose();
+  void updateInput(String value) {
+    input = value;
+    if (error != null) {
+      error = null;
+      notifyListeners();
+    }
   }
 
-  Future<void> _confirm() async {
-    final build = _buildController.text.trim();
+  Future<void> confirm(BuildContext dialogContext) async {
+    if (isLoading) return;
+    final build = input.trim();
     if (build.isEmpty) {
-      setState(() => _error = '请输入 build 号');
+      error = '请输入 build 号';
+      notifyListeners();
       return;
     }
-
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    isLoading = true;
+    error = null;
+    notifyListeners();
 
     try {
       final mindustryMeta = await _fetchBeByBuild(build);
-      if (!mounted) return;
-      Navigator.of(context).pop(mindustryMeta);
-    } on DioException catch (error) {
-      final statusCode = error.response?.statusCode;
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _error = statusCode == 404
-            ? '没有 build $build 这个版本'
-            : '获取失败：${statusCode ?? error.message}';
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _error = '获取失败：$error';
-      });
+      if (_disposed || !dialogContext.mounted) return;
+      Navigator.of(dialogContext).pop(mindustryMeta);
+    } on DioException catch (err) {
+      if (_disposed) return;
+      final statusCode = err.response?.statusCode;
+      isLoading = false;
+      error = statusCode == 404
+          ? '没有 build $build 这个版本'
+          : '获取失败：${statusCode ?? err.message}';
+      notifyListeners();
+    } catch (err) {
+      if (_disposed) return;
+      isLoading = false;
+      error = '获取失败：$err';
+      notifyListeners();
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+class _BeBuildBody extends StatefulWidget {
+  const _BeBuildBody({required this.dialogContext, required this.state});
+
+  final BuildContext dialogContext;
+  final _BeBuildState state;
+
+  @override
+  State<_BeBuildBody> createState() => _BeBuildBodyState();
+}
+
+class _BeBuildBodyState extends State<_BeBuildBody> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.state.input,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() => widget.state.updateInput(_controller.text));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final size = MediaQuery.of(context).size;
-
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Material(
-          color: Colors.transparent,
-          elevation: 4,
-          shadowColor: Colors.black,
-          child: Container(
-            width: min(size.width * 0.75, 400),
-            padding: EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Column(
-              spacing: 8,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  spacing: 8,
-                  children: [
-                    ReboundButton(
-                      child: Icon(Icons.arrow_back_ios_new),
-                      onTap: () {
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                    Text(
-                      '下载指定 BE 版本',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-
-                OutlinedTextField(
-                  label: 'build 号',
-                  error: _error,
-                  controller: _buildController,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  onEditingComplete: _confirm,
-                ),
-
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'MindustryBuilds 的 tag 即 build 号，例如 27793',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              ],
-            ),
+    final skin = cuSkinOf(context);
+    return ListenableBuilder(
+      listenable: widget.state,
+      builder: (context, _) {
+        return Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: TemplateSpace.sm,
+            children: [
+              CuTextField(
+                label: 'build 号',
+                error: widget.state.error,
+                controller: _controller,
+                enabled: !widget.state.isLoading,
+                autofocus: true,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onSubmitted: (_) =>
+                    unawaited(widget.state.confirm(widget.dialogContext)),
+              ),
+              Text(
+                'MindustryBuilds 的 tag 即 build 号，例如 27793',
+                style: TemplateType.caption.copyWith(color: skin.textSecondary),
+              ),
+            ],
           ),
-        ),
-        SizedBox(height: 16),
-        ReboundButton(
-          pressedScale: 0.95,
-          elevation: 2,
-          hoverElevation: 4,
-          onTap: _isLoading ? null : _confirm,
-          child: SizedBox(
-            width: 150,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (_isLoading)
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Padding(
-                      padding: EdgeInsets.all(8),
-                      child: CircularProgressIndicator(strokeWidth: 3),
-                    ),
-                  )
-                else
-                  Icon(
-                    Icons.manage_search,
-                    size: 40,
-                    color: theme.colorScheme.secondary,
-                  ),
-                Text(
-                  _isLoading ? '查询中' : '查询版本',
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    color: theme.colorScheme.secondary,
-                  ),
-                ),
-              ],
-            ),
+        );
+      },
+    );
+  }
+}
+
+class _BeBuildFooter extends StatelessWidget {
+  const _BeBuildFooter({required this.dialogContext, required this.state});
+
+  final BuildContext dialogContext;
+  final _BeBuildState state;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: TemplateSpace.sm,
+            runSpacing: TemplateSpace.sm,
+            children: [
+              CuButton(
+                label: '取消',
+                icon: Icons.close_rounded,
+                kind: CuButtonKind.plain,
+                enabled: !state.isLoading,
+                onTap: () => Navigator.of(dialogContext).pop(),
+              ),
+              CuButton(
+                label: state.isLoading ? '查询中' : '查询版本',
+                icon: Icons.manage_search_rounded,
+                kind: CuButtonKind.solid,
+                enabled: !state.isLoading,
+                onTap: () => unawaited(state.confirm(dialogContext)),
+              ),
+            ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }

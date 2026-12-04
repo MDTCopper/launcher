@@ -5,15 +5,15 @@ import 'package:copper_launcher/data/net/mindustry_top/mindustry_top_map_meta.da
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/map_download_task.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
@@ -330,9 +330,38 @@ class _MapViewPageState extends State<MapViewPage> {
 
   /// 点瓦片看详情：列表里只有站点给的摘要，作者 / 保存时间 / 波次 / 依赖 mod
   /// 这些得拉一次详情接口，弹窗里先展示已知信息、详情回来再补
-  Future<void> _showMapDetail(MindustryTopMapMeta map) => showAnimatedDialog(
-    pageBuilder: (_, _, _) =>
-        _MapDetailPanel(map: map, onDownload: _downloadMap),
+  Future<void> _showMapDetail(MindustryTopMapMeta map) => CuDialog.showPanel<void>(
+    context,
+    title: map.name,
+    icon: Icons.map_outlined,
+    maxWidth: 540,
+    contentMaxHeight: 460,
+    builder: (_) => _MapDetailBody(map: map),
+    footerBuilder: (dialogContext) => Align(
+      alignment: Alignment.centerRight,
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: TemplateSpace.sm,
+        runSpacing: TemplateSpace.sm,
+        children: [
+          CuButton(
+            label: '关闭',
+            icon: Icons.close_rounded,
+            kind: CuButtonKind.plain,
+            onTap: () => Navigator.pop(dialogContext),
+          ),
+          CuButton(
+            label: '下载到当前版本',
+            icon: Icons.download,
+            kind: CuButtonKind.solid,
+            onTap: () {
+              Navigator.pop(dialogContext);
+              _downloadMap(map);
+            },
+          ),
+        ],
+      ),
+    ),
   );
 
   /// 下载地图到当前选中版本的地图目录
@@ -465,23 +494,17 @@ class _MapPreviewImageState extends State<_MapPreviewImage> {
   }
 }
 
-/// 地图详情弹窗
-///
-/// 用 `pageBuilder` 给的这个 context（不借页面的）：借页面的读主题 / MediaQuery，
-/// 关掉弹窗后依赖仍挂在页面元素上，一调整窗口页面就会反复重建
-class _MapDetailPanel extends StatefulWidget {
-  const _MapDetailPanel({required this.map, required this.onDownload});
+/// 地图详情弹窗内容
+class _MapDetailBody extends StatefulWidget {
+  const _MapDetailBody({required this.map});
 
   final MindustryTopMapMeta map;
 
-  ///点「下载到当前版本」时回调（选版本、拼路径、起任务都由页面负责）
-  final ValueChanged<MindustryTopMapMeta> onDownload;
-
   @override
-  State<_MapDetailPanel> createState() => _MapDetailPanelState();
+  State<_MapDetailBody> createState() => _MapDetailBodyState();
 }
 
-class _MapDetailPanelState extends State<_MapDetailPanel> {
+class _MapDetailBodyState extends State<_MapDetailBody> {
   late final Future<MindustryTopMapDetail> _detail = MindustryTopMapApi.detail(
     widget.map.id,
   );
@@ -489,119 +512,49 @@ class _MapDetailPanelState extends State<_MapDetailPanel> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final screen = MediaQuery.of(context).size;
     final map = widget.map;
-
-    return Center(
-      child: Material(
-        elevation: 8,
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          constraints: BoxConstraints(
-            maxWidth: screen.width * 0.6,
-            maxHeight: screen.height * 0.8,
-          ),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
-            border: Border(
-              top: BorderSide(color: colors.border, width: 1.5),
-              left: BorderSide(color: colors.border, width: 0.75),
-              right: BorderSide(color: colors.border, width: 0.75),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: TemplateSpace.sm,
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: _MapPreviewImage(
+              url: map.previewUrl,
+              width: 360,
+              height: 200,
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              Row(
-                spacing: 8,
-                children: [
-                  Expanded(
-                    child: Text(
-                      map.name,
-                      style: theme.textTheme.titleLarge,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  ReboundButton(
-                    onTap: () => Navigator.pop(context),
-                    child: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              Flexible(
-                child: CuSingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 8,
-                    children: [
-                      Align(
-                        alignment: Alignment.center,
-                        child: _MapPreviewImage(
-                          url: map.previewUrl,
-                          width: 360,
-                          height: 200,
-                        ),
-                      ),
-                      Text(
-                        [
-                          _modeLabel(map.mode),
-                          map.sizeText,
-                          ?map.gameVersionTag?.label,
-                        ].join('  |  '),
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      FutureBuilder<MindustryTopMapDetail>(
-                        future: _detail,
-                        builder: (context, snapshot) {
-                          if (snapshot.hasError) {
-                            return Text(
-                              '详情获取失败，检查网络或代理后重试',
-                              style: theme.textTheme.bodySmall,
-                            );
-                          }
-                          final detail = snapshot.data;
-                          if (detail == null) {
-                            return Text(
-                              '载入详情…',
-                              style: theme.textTheme.bodySmall,
-                            );
-                          }
-                          return _buildDetailRows(theme, detail);
-                        },
-                      ),
-                      if (map.description.isNotEmpty)
-                        Text(
-                          map.description,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  Spacer(),
-                  IconTextButton(
-                    icon: Icons.download,
-                    content: '下载到当前版本',
-                    onTap: () {
-                      Navigator.pop(context);
-                      widget.onDownload(map);
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
-      ),
+        Text(
+          [
+            _modeLabel(map.mode),
+            map.sizeText,
+            ?map.gameVersionTag?.label,
+          ].join('  |  '),
+          style: theme.textTheme.bodyMedium,
+        ),
+        FutureBuilder<MindustryTopMapDetail>(
+          future: _detail,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Text(
+                '详情获取失败，检查网络或代理后重试',
+                style: theme.textTheme.bodySmall,
+              );
+            }
+            final detail = snapshot.data;
+            if (detail == null) {
+              return Text('载入详情…', style: theme.textTheme.bodySmall);
+            }
+            return _buildDetailRows(theme, detail);
+          },
+        ),
+        if (map.description.isNotEmpty)
+          Text(map.description, style: theme.textTheme.bodyMedium),
+      ],
     );
   }
 

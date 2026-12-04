@@ -6,18 +6,17 @@ import 'package:copper_launcher/domain/tasks/mod_download_task.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/action_slide_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
-import 'package:copper_launcher/ui/util/animation/animated_opacity_size.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/util/io/print_on_debug.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/components/future/readme_loader.dart';
@@ -34,7 +33,6 @@ import 'package:line_icons/line_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/app_constant.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import '../../components/future/mod_icon_loader.dart';
 import '../../components/row/priority_row.dart';
@@ -412,17 +410,29 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  void _showReadme() => showAnimatedDialog(
-    context: context,
-    pageBuilder: (_, _, _) =>
-        Center(child: ModNetReadmeLoader(mod: modListMeta)),
+  void _showReadme() => CuDialog.showPanel<void>(
+    context,
+    title: '${modListMeta.name} README',
+    icon: Icons.description_outlined,
+    maxWidth: 720,
+    contentMaxHeight: 540,
+    builder: (_) => ModNetReadmeLoader(mod: modListMeta),
+    actions: const [
+      CuDialogAction<void>(label: '关闭', style: CuDialogActionStyle.primary),
+    ],
   );
 
   /// 模组详情
-  void _showDetail() => showAnimatedDialog(
-    context: context,
-    pageBuilder: (dialogContext, _, _) =>
-        Center(child: buildModDetailPanel(dialogContext)),
+  void _showDetail() => CuDialog.showPanel<void>(
+    context,
+    title: modListMeta.name,
+    icon: Icons.extension_outlined,
+    maxWidth: 640,
+    contentMaxHeight: 480,
+    builder: (dialogContext) => buildModDetailPanel(dialogContext),
+    actions: const [
+      CuDialogAction<void>(label: '关闭', style: CuDialogActionStyle.primary),
+    ],
   );
 
   /// [dialogContext] 必须是弹窗自己的 context：主题 / MediaQuery 依赖要落在
@@ -431,7 +441,6 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   Widget buildModDetailPanel(BuildContext dialogContext) {
     final theme = Theme.of(dialogContext);
     final colors = AppColors.of(dialogContext);
-    final size = MediaQuery.of(dialogContext).size;
     final latest = metas.firstOrNull;
 
     /// 类型文本：只用官方列表声明的 hasScripts / hasJava
@@ -525,175 +534,176 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       return '$bytes B';
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Material(
-        color: theme.colorScheme.secondaryContainer,
-        elevation: 2,
-        child: SizedBox(
-          width: (size.width * 0.55).clamp(420.0, 760.0),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 14,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      height: 72,
-                      width: 72,
-                      child: ModNetworkIcon(modMeta: modListMeta, size: 72),
-                    ),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 6,
-                        children: [
-                          Text(
-                            modListMeta.name,
-                            style: theme.textTheme.headlineMedium,
-                          ),
-                          Wrap(
-                            spacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              GestureDetector(
-                                onTap: () => _goToUrl(
-                                  'https://github.com/${modListMeta.repo.split('/').first}',
-                                ),
-                                child: Text(
-                                  generalizeText(modListMeta.author),
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                              ),
-                              Text('·', style: theme.textTheme.bodyMedium),
-                              GestureDetector(
-                                onTap: () => _goToUrl(
-                                  'https://github.com/${modListMeta.repo}',
-                                ),
-                                child: Text(
-                                  modListMeta.repo,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            spacing: 6,
-                            children: [
-                              Icon(Icons.star_border_sharp, size: 16),
-                              Text(
-                                '${modListMeta.stars}',
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                              SizedBox(width: 10),
-                              Text(
-                                '更新于 ${timeSince(modListMeta.lastUpdated)}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colors.itemHint,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                //最低游戏版本 + 兼容性、类型、最新版本
-                Column(
-                  spacing: 8,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    buildDetailRow(
-                      theme,
-                      colors,
-                      '最低游戏版本',
-                      Row(
-                        spacing: 10,
-                        children: [
-                          Text(
-                            modListMeta.minGameVersion,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          buildCompatBadge(theme),
-                        ],
-                      ),
-                    ),
-                    if (typesOfMeta() case final type?)
-                      buildDetailRow(
-                        theme,
-                        colors,
-                        '类型',
-                        Text(type, style: theme.textTheme.bodyLarge),
-                      ),
-                    buildDetailRow(
-                      theme,
-                      colors,
-                      '最新版本',
-                      Text(
-                        latest == null
-                            ? (_lastFetchStatus == ModMetaFetchStatus.ok
-                                  ? '未发布任何版本'
-                                  : '获取失败（网络或接口问题）')
-                            : [
-                                latest.tag,
-                                //没有附件的版本不显示体积
-                                if (largestAssetSize(latest) > 0)
-                                  sizeText(largestAssetSize(latest)),
-                                latest.releaseDate.split('T').first,
-                              ].join('   ·   '),
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                    ),
-                  ],
-                ),
-
-                //描述（列表里截断，这里给完整内容）
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: size.height * 0.3),
-                  child: CuSingleChildScrollView(
-                    child: Column(
-                      spacing: 6,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('描述', style: theme.textTheme.titleMedium),
-                        Text(
-                          generalizeText(modListMeta.description),
-                          style: const TextStyle(height: 1.35),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: TemplateSpace.md,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 64,
+              width: 64,
+              child: ModNetworkIcon(modMeta: modListMeta, size: 64),
             ),
-          ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      GestureDetector(
+                        onTap: () => _goToUrl(
+                          'https://github.com/${modListMeta.repo.split('/').first}',
+                        ),
+                        child: Text(
+                          generalizeText(modListMeta.author),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      Text('·', style: theme.textTheme.bodyMedium),
+                      GestureDetector(
+                        onTap: () => _goToUrl(
+                          'https://github.com/${modListMeta.repo}',
+                        ),
+                        child: Text(
+                          modListMeta.repo,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Icon(Icons.star_border_sharp, size: 16),
+                      Text(
+                        '${modListMeta.stars}',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '更新于 ${timeSince(modListMeta.lastUpdated)}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.itemHint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ),
+
+        //最低游戏版本 + 兼容性、类型、最新版本
+        Column(
+          spacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            buildDetailRow(
+              theme,
+              colors,
+              '最低游戏版本',
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    modListMeta.minGameVersion,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  buildCompatBadge(theme),
+                ],
+              ),
+            ),
+            if (typesOfMeta() case final type?)
+              buildDetailRow(
+                theme,
+                colors,
+                '类型',
+                Text(type, style: theme.textTheme.bodyLarge),
+              ),
+            buildDetailRow(
+              theme,
+              colors,
+              '最新版本',
+              Text(
+                latest == null
+                    ? (_lastFetchStatus == ModMetaFetchStatus.ok
+                          ? '未发布任何版本'
+                          : '获取失败（网络或接口问题）')
+                    : [
+                        latest.tag,
+                        //没有附件的版本不显示体积
+                        if (largestAssetSize(latest) > 0)
+                          sizeText(largestAssetSize(latest)),
+                        latest.releaseDate.split('T').first,
+                      ].join('   ·   '),
+                style: theme.textTheme.bodyLarge,
+              ),
+            ),
+          ],
+        ),
+
+        //描述（列表里截断，这里给完整内容）
+        Column(
+          spacing: 6,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('描述', style: theme.textTheme.titleMedium),
+            Text(
+              generalizeText(modListMeta.description),
+              style: const TextStyle(height: 1.35),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
-  void _buildDownloadPopup(ModRelease? mod, {bool downloadSource = false}) {
-    showAnimatedDialog(
-      context: context,
-      pageBuilder: (context, _, _) {
-        return _ModDownloadPopupPage(
-          modListMeta,
-          mod,
-          downloadSource: downloadSource,
-        );
-      },
+  Future<void> _buildDownloadPopup(
+    ModRelease? mod, {
+    bool downloadSource = false,
+  }) async {
+    final state = _ModDownloadState(
+      modListMeta: modListMeta,
+      modMeta: mod,
+      downloadSource: downloadSource,
     );
+    try {
+      await CuDialog.showPanel<void>(
+        context,
+        kind: state.javaDownloadBan
+            ? CuDialogKind.warning
+            : CuDialogKind.content,
+        title: state.javaDownloadBan
+            ? '警告！'
+            : '下载${downloadSource ? '源码' : ''} : ${modListMeta.name} ${mod?.tag ?? ''}',
+        icon: state.javaDownloadBan
+            ? Icons.warning_amber_rounded
+            : Icons.file_download_outlined,
+        maxWidth: 480,
+        contentMaxHeight: 460,
+        builder: (_) => _ModDownloadBody(state: state),
+        footerBuilder: (dialogContext) =>
+            _ModDownloadFooter(dialogContext: dialogContext, state: state),
+      );
+    } finally {
+      state.dispose();
+    }
   }
 
   void _move(int to) => setState(() {
@@ -957,60 +967,66 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   }
 }
 
-class _ModDownloadPopupPage extends StatefulWidget {
-  final bool downloadSource;
-  final ModOfficialListEntry modListMeta;
-  final ModRelease? modMeta;
-
-  const _ModDownloadPopupPage(
-    this.modListMeta,
-    this.modMeta, {
+class _ModDownloadState extends ChangeNotifier {
+  _ModDownloadState({
+    required this.modListMeta,
+    required this.modMeta,
     this.downloadSource = false,
   });
 
-  @override
-  State<StatefulWidget> createState() => _ModDownloadPopupPageState();
-}
-
-class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
-  late final modListMeta = widget.modListMeta;
-  late final modMeta = widget.modMeta;
-  final version = config.versionOptions.selectedVersion;
+  final bool downloadSource;
+  final ModOfficialListEntry modListMeta;
+  final ModRelease? modMeta;
+  final Mindustry? version = config.versionOptions.selectedVersion;
   String? otherSavePath;
-
-  /// 选中的候选项在其列表中的下标（默认 0 = 体积最大的 mod 本体）
-  int _selectedAssetIndex = 0;
+  int selectedAssetIndex = 0;
+  bool _disposed = false;
 
   /// 版本详情下载的同类型候选（.jar 或 .zip，按体积从大到小）；
   /// 下载源码时无候选，不展示
-  List<GithubApiReleaseAsset> get _assetCandidates {
-    if (widget.downloadSource) return const <GithubApiReleaseAsset>[];
+  List<GithubApiReleaseAsset> get assetCandidates {
+    if (downloadSource) return const <GithubApiReleaseAsset>[];
     final ext = modListMeta.hasJava ? '.jar' : '.zip';
     return modMeta?.assetsOfType(ext) ?? const <GithubApiReleaseAsset>[];
   }
 
-  bool get _canDownload {
+  bool get canDownload {
     if (version == null && otherSavePath == null) return false;
-    if (widget.downloadSource) {
-      return true;
-    } else {
-      if (modListMeta.hasJava && _assetCandidates.isEmpty) return false;
+    if (!downloadSource && modListMeta.hasJava && assetCandidates.isEmpty) {
+      return false;
     }
     return true;
   }
 
   bool get javaDownloadBan =>
-      modListMeta.hasJava && _assetCandidates.isEmpty && !widget.downloadSource;
-  void _download() async {
-    //下载到当前版本时，去重要跨原版 / Copper 两个模组目录找旧版本；
-    //自定义存储路径没有版本上下文，只在该目录内去重
+      modListMeta.hasJava && assetCandidates.isEmpty && !downloadSource;
+
+  void selectAsset(int index) {
+    selectedAssetIndex = index;
+    notifyListeners();
+  }
+
+  void clearOtherSavePath() {
+    otherSavePath = null;
+    notifyListeners();
+  }
+
+  Future<void> chooseOtherSavePath() async {
+    final picked = await PathSelector.selectDirectory(
+      initialDirectory: version?.modsPath,
+    );
+    if (_disposed) return;
+    otherSavePath = picked;
+    notifyListeners();
+  }
+
+  void download(BuildContext dialogContext) {
     final modsDirs = otherSavePath == null && version != null
         ? allModsDirPathsIn(version!.dataPath)
         : null;
     final settingsPath = modsDirs == null ? null : version!.settingPath;
 
-    // 源码下载：走源码 task
-    if (widget.downloadSource) {
+    if (downloadSource) {
       addTask(
         SourceModDownloadTask(
           modListMeta: modListMeta,
@@ -1020,12 +1036,11 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
           settingsPath: settingsPath,
         ),
       );
-      if (mounted) Navigator.pop(context);
+      Navigator.pop(dialogContext);
       return;
     }
 
-    // 无编译产物时跳转对应 tag 下载源码
-    final candidates = _assetCandidates;
+    final candidates = assetCandidates;
     if (candidates.isEmpty) {
       addTask(
         SourceModDownloadTask(
@@ -1036,10 +1051,10 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
           settingsPath: settingsPath,
         ),
       );
-      if (mounted) Navigator.pop(context);
+      Navigator.pop(dialogContext);
       return;
     }
-    final chosen = _selectedAssetIndex.clamp(0, candidates.length - 1);
+    final chosen = selectedAssetIndex.clamp(0, candidates.length - 1);
     final mainAssetIndex = modMeta!.assets.indexOf(candidates[chosen]);
 
     if (modListMeta.hasJava) {
@@ -1054,7 +1069,6 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
         ),
       );
     } else {
-      // 非Java Mod
       addTask(
         ZipModDownloadTask(
           modListMeta,
@@ -1066,80 +1080,79 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
         ),
       );
     }
-
-    if (mounted) Navigator.pop(context);
+    Navigator.pop(dialogContext);
   }
 
-  /// 页面内嵌的候选资源选择：多个同类型候选用下拉选择，
-  /// 单个只读展示，没有则显示建议
-  Widget _buildAssetSelection() {
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+class _ModDownloadBody extends StatelessWidget {
+  const _ModDownloadBody({required this.state});
+
+  final _ModDownloadState state;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        return Column(
+          spacing: TemplateSpace.md,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildAssetSelection(context, theme, colors),
+            _buildInfoTile(context, theme),
+            if (!state.javaDownloadBan)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CuButton(
+                  icon: Icons.file_open_outlined,
+                  label: '选择其他路径',
+                  kind: CuButtonKind.plain,
+                  onTap: () => state.chooseOtherSavePath(),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
 
-    // 源码下载：java 源码在下载弹窗内提醒玩家
-    if (widget.downloadSource) {
-      return modListMeta.hasJava
-          ? Row(
-              spacing: 4,
-              children: [
-                Icon(
-                  Icons.warning_amber,
-                  color: theme.colorScheme.error,
-                  size: 20,
-                ),
-                Expanded(
-                  child: Text(
-                    '注意：未经编译的 java 源码无法直接载入',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                ),
-              ],
+  Widget _buildAssetSelection(
+    BuildContext context,
+    ThemeData theme,
+    AppColors colors,
+  ) {
+    if (state.downloadSource) {
+      return state.modListMeta.hasJava
+          ? const CuNotice(
+              text: '注意：未经编译的 java 源码无法直接载入',
+              tone: CuNoticeTone.danger,
             )
           : const SizedBox.shrink();
     }
 
-    final candidates = _assetCandidates;
+    final candidates = state.assetCandidates;
     if (candidates.isEmpty) {
-      // 无编译产物：跳转对应 tag 下载源码
-
-      // java，不允许下载
-      if (modListMeta.hasJava) {
-        return Row(
-          spacing: 4,
-          children: [
-            const SizedBox(width: 12),
-            Icon(Icons.warning_amber, color: theme.colorScheme.error, size: 28),
-            Expanded(
-              child: Text(
-                '该版本未发布资源，请尝试下载其他版本',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-          ],
+      if (state.modListMeta.hasJava) {
+        return const CuNotice(
+          text: '该版本未发布资源，请尝试下载其他版本',
+          tone: CuNoticeTone.danger,
         );
       }
-
-      //非java，提醒
-      return Row(
-        spacing: 4,
-        children: [
-          Icon(Icons.info_outline, size: 20, color: colors.itemSecondary),
-          Expanded(
-            child: Text(
-              '该版本未发布资源，将自动下载该版本的源码',
-              style: theme.textTheme.bodySmall?.copyWith(),
-            ),
-          ),
-        ],
+      return const CuNotice(
+        text: '该版本未发布资源，将自动下载该版本的源码',
+        tone: CuNoticeTone.info,
       );
     }
 
-    //有资源
     if (candidates.length == 1) {
       return Row(
         spacing: 4,
@@ -1160,9 +1173,8 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
       );
     }
 
-    // 多个候选：下拉选择，默认最大的在前（一般为 mod 本体）
-    final value = _selectedAssetIndex < candidates.length
-        ? _selectedAssetIndex
+    final value = state.selectedAssetIndex < candidates.length
+        ? state.selectedAssetIndex
         : 0;
     return Column(
       spacing: 4,
@@ -1171,36 +1183,35 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
         Text('选择要下载的文件，体积最大一般为 mod 本体', style: theme.textTheme.bodySmall),
         DropdownLayer<int>(
           initialValue: value,
-          onSelect: (v) => setState(() => _selectedAssetIndex = v),
-          options: candidates
-              .map(
-                (it) => DropdownOption(
-                  value: value,
-                  leading: Icon(
-                    Icons.description_outlined,
-                    size: 18,
-                    color: colors.itemSecondary,
-                  ),
-                  label: it.name,
-                  labelWidget: Row(
-                    children: [
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          it.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text(
-                        _formatAssetSize(it.size),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+          onSelect: state.selectAsset,
+          options: [
+            for (var i = 0; i < candidates.length; i++)
+              DropdownOption(
+                value: i,
+                leading: Icon(
+                  Icons.description_outlined,
+                  size: 18,
+                  color: colors.itemSecondary,
                 ),
-              )
-              .toList(),
+                label: candidates[i].name,
+                labelWidget: Row(
+                  children: [
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        candidates[i].name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(
+                      _formatAssetSize(candidates[i].size),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ),
       ],
     );
@@ -1216,17 +1227,15 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
     return '${(bytes / gb).toStringAsFixed(1)} GB';
   }
 
-  Widget _buildInfoTile() {
-    //javaDownloadBan 不呈现信息
-    if (javaDownloadBan) return SizedBox();
-    final theme = Theme.of(context);
-    Widget buildPathTile() {
-      final savePath = otherSavePath ?? version?.modsPath;
+  Widget _buildInfoTile(BuildContext context, ThemeData theme) {
+    if (state.javaDownloadBan) return const SizedBox.shrink();
+    final version = state.version;
+    final savePath = state.otherSavePath ?? version?.modsPath;
 
+    if (state.otherSavePath != null || version == null) {
       if (savePath == null) {
-        return Text('未选中任何版本，请先选择版本或自定义存储路径');
+        return const Text('未选中任何版本，请先选择版本或自定义存储路径');
       }
-
       return Column(
         spacing: 4,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1234,11 +1243,13 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
           Text('存储路径', style: theme.textTheme.bodyMedium),
           Row(
             spacing: 8,
-            mainAxisSize: MainAxisSize.min,
             children: [
               Expanded(
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primaryContainer,
                     borderRadius: BorderRadius.circular(4),
@@ -1250,59 +1261,14 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
                   ),
                 ),
               ),
-              if (otherSavePath != null)
-                ReboundButton(
-                  child: Icon(Icons.delete),
-                  onTap: () => setState(() {
-                    otherSavePath = null;
-                  }),
+              if (state.otherSavePath != null)
+                CuButton(
+                  label: '清除',
+                  icon: Icons.delete_outline,
+                  kind: CuButtonKind.quiet,
+                  onTap: state.clearOtherSavePath,
                 ),
             ],
-          ),
-        ],
-      );
-    }
-
-    if (otherSavePath != null || version == null) return buildPathTile();
-    Widget buildGameVersionTile() {
-      if (!_canDownload) return SizedBox();
-
-      return Column(
-        spacing: 4,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('将下载到当前选中的版本', style: theme.textTheme.bodyMedium),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.max,
-              spacing: 8,
-              children: [
-                Image.asset(
-                  version!.launcher == LauncherType.copper
-                      ? Images.copper
-                      : Images.mindustry,
-                  scale: 1.5,
-                ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-
-                  children: [
-                    Text(
-                      version!.tag,
-                      style: theme.textTheme.bodyLarge,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(version!.release, style: theme.textTheme.bodySmall),
-                  ],
-                ),
-              ],
-            ),
           ),
         ],
       );
@@ -1312,170 +1278,97 @@ class _ModDownloadPopupPageState extends State<_ModDownloadPopupPage> {
       spacing: 4,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        buildGameVersionTile(),
-        if (!(version?.isolation ?? false))
+        if (state.canDownload) ...[
+          Text('将下载到当前选中的版本', style: theme.textTheme.bodyMedium),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Row(
+              spacing: 8,
+              children: [
+                Image.asset(
+                  version.launcher == LauncherType.copper
+                      ? Images.copper
+                      : Images.mindustry,
+                  scale: 1.5,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        version.tag,
+                        style: theme.textTheme.bodyLarge,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(version.release, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (!version.isolation)
           Text(
             '当前版本未隔离，将下载至默认路径，建议到设置中开启隔离模式',
             style: theme.textTheme.labelMedium,
           ),
-        buildPathTile(),
+        if (savePath != null) ...[
+          Text('存储路径', style: theme.textTheme.bodyMedium),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(savePath, maxLines: 3, overflow: TextOverflow.ellipsis),
+          ),
+        ],
       ],
     );
   }
+}
 
-  void _chooseOtherSavePath() async {
-    otherSavePath = await PathSelector.selectDirectory(
-      initialDirectory: version?.modsPath,
-    );
-    if (mounted) setState(() {});
-  }
+class _ModDownloadFooter extends StatelessWidget {
+  const _ModDownloadFooter({required this.dialogContext, required this.state});
+
+  final BuildContext dialogContext;
+  final _ModDownloadState state;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-
-    final title = Row(
-      spacing: 8,
-      children: [
-        ReboundButton(
-          child: Icon(Icons.arrow_back_ios_new, size: 18),
-          onTap: () {
-            Navigator.of(context).pop();
-          },
-        ),
-
-        Expanded(
-          child: javaDownloadBan
-              ? Text(
-                  '警告！',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: colors.error,
-                  ),
-                )
-              : Text(
-                  '下载${widget.downloadSource ? '源码' : ''} :'
-                  ' ${modListMeta.name}  ${modMeta?.tag ?? ''}',
-                  style: theme.textTheme.titleMedium,
-                  overflow: .ellipsis,
-                  maxLines: 1,
-                ),
-        ),
-        SizedBox(width: 8),
-      ],
-    );
-
-    final info = Column(
-      spacing: 4,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (javaDownloadBan) const SizedBox(),
-
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12),
-          child: _buildAssetSelection(),
-        ),
-
-        Divider(thickness: 2, indent: 32, endIndent: 32, color: colors.border),
-
-        AnimatedSize(
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.fastEaseInToSlowEaseOut,
-          child: AnimatedSwitcher(
-            duration: Duration(milliseconds: 400),
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeOut,
-            transitionBuilder: (child, animation) {
-              final opacity = CurvedAnimation(
-                parent: animation,
-                curve: Interval(0.7, 1.0),
-                reverseCurve: Interval(0.7, 1.0),
-              );
-
-              return FadeTransition(opacity: opacity, child: child);
-            },
-            child: KeyedSubtree(
-              key: ValueKey(otherSavePath ?? ''),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                child: _buildInfoTile(),
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: TemplateSpace.sm,
+            runSpacing: TemplateSpace.sm,
+            children: [
+              CuButton(
+                label: '取消',
+                icon: Icons.close_rounded,
+                kind: CuButtonKind.plain,
+                onTap: () => Navigator.of(dialogContext).pop(),
               ),
-            ),
-          ),
-        ),
-        if (!javaDownloadBan)
-          Center(
-            child: IconTextButton(
-              icon: Icons.file_open_outlined,
-              content: '选择其他路径',
-              onTap: () => _chooseOtherSavePath(),
-            ),
-          ),
-      ],
-    );
-
-    final child = Column(
-      mainAxisSize: .min,
-      children: [
-        title,
-        const SizedBox(height: 8),
-        CuSingleChildScrollView(child: info),
-      ],
-    );
-
-    final startButton = AnimatedOpacitySize(
-      child: _canDownload
-          ? ReboundButton(
-              pressedScale: 0.95,
-              elevation: 2,
-              hoverElevation: 4,
-              onTap: () => _download(),
-              child: SizedBox(
-                width: 150,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.file_download_outlined,
-                      size: 40,
-                      color: theme.colorScheme.secondary,
-                    ),
-                    Text(
-                      '开始下载',
-                      style: theme.textTheme.displayMedium?.copyWith(
-                        color: theme.colorScheme.secondary,
-                      ),
-                    ),
-                  ],
+              if (state.canDownload)
+                CuButton(
+                  label: '开始下载',
+                  icon: Icons.file_download_outlined,
+                  kind: CuButtonKind.solid,
+                  onTap: () => state.download(dialogContext),
                 ),
-              ),
-            )
-          : null,
-    );
-
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Material(
-          color: Colors.transparent,
-          elevation: 4,
-          shadowColor: Colors.black,
-          child: Container(
-            width: MediaQuery.of(context).size.width * 0.6,
-            padding: EdgeInsets.all(12),
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.9 - 60,
-            ),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: child,
+            ],
           ),
-        ),
-        const SizedBox(height: 8),
-        startButton,
-      ],
+        );
+      },
     );
   }
 }

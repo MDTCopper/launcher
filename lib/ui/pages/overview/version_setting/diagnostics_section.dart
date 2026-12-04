@@ -232,28 +232,31 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   }
 
   /// 删除当前版本：统一走 [VersionOptions.deleteVersion]（含共享 jar 检查）
-  void _deleteVersion() {
+  Future<void> _deleteVersion() async {
     final tag = _mindustry.tag;
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
       title: '确定删除 [$tag]？',
-      content: '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除',
-      action: () async {
-        final deleted = await config.versionOptions.deleteVersion(_mindustry);
-        if (!deleted) {
-          showFeedbackNotice(
-            context: mounted ? context : null,
-            title: '删除失败',
-            content: '无法删除游戏文件',
-            tone: CuNoticeTone.danger,
-          );
-          return;
-        }
-        await config.save();
-        if (mounted) Navigator.pop(context); // 版本设置页关闭，回到版本列表
-      },
+      message: '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除',
+      actions: const [
+        CuDialogAction(label: '取消'),
+        CuDialogAction(label: '删除', style: CuDialogActionStyle.danger),
+      ],
     );
+    if (!confirmed) return;
+    final deleted = await config.versionOptions.deleteVersion(_mindustry);
+    if (!deleted) {
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '删除失败',
+        content: '无法删除游戏文件',
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+    await config.save();
+    if (mounted) Navigator.pop(context); // 版本设置页关闭，回到版本列表
   }
 
   /// 查看崩溃日志：打开崩溃日志所在文件夹
@@ -652,36 +655,39 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     final kinds = LocalSaveImport.defaultKinds
         .map((kind) => kind.label)
         .join('、');
-    showConfirmationPopup(
-      context: context,
-      type: ConfirmationType.warning,
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
       title: '把本机存档导入 [${_mindustry.tag}] ？',
-      content:
+      message:
           '从：$source\n'
           '到：${_mindustry.dataPath}\n\n'
           '会导入$kinds，同名文件直接覆盖；'
           '这个版本里不同名的旧文件会留着。游戏设置不在其中（按设备各留）。',
-      action: () async {
-        final report = await LocalSaveImport.run(version: _mindustry);
-        if (report == null) {
-          showFeedbackNotice(
-            context: mounted ? context : null,
-            title: '导入失败',
-            content: '这个版本不能导入本机存档',
-            tone: CuNoticeTone.danger,
-          );
-          return;
-        }
-        showFeedbackNotice(
-          context: mounted ? context : null,
-          icon: Icons.download_done,
-          title: report.total == 0 ? '没找到可导入的内容' : '已导入本机存档',
-          content: report.summary,
-          tone: report.total == 0 ? CuNoticeTone.info : CuNoticeTone.success,
-        );
-        if (mounted) setState(() {});
-      },
+      actions: const [
+        CuDialogAction(label: '取消'),
+        CuDialogAction(label: '导入', style: CuDialogActionStyle.danger),
+      ],
     );
+    if (!confirmed) return;
+    final report = await LocalSaveImport.run(version: _mindustry);
+    if (report == null) {
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '导入失败',
+        content: '这个版本不能导入本机存档',
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+    showFeedbackNotice(
+      context: mounted ? context : null,
+      icon: Icons.download_done,
+      title: report.total == 0 ? '没找到可导入的内容' : '已导入本机存档',
+      content: report.summary,
+      tone: report.total == 0 ? CuNoticeTone.info : CuNoticeTone.success,
+    );
+    if (mounted) setState(() {});
   }
 
   void _changeVersionTag() async {
