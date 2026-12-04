@@ -1,13 +1,16 @@
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'dart:math' as math;
+
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
-import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 /// 对话框种类
@@ -22,7 +25,7 @@ enum CuDialogKind { warning, confirm, content, customBackground }
 ///
 /// [secondary] 次要动作，排在主动作左侧；在 [CuDialog.show] 中返回 false
 /// [primary] 主行动，强调色实心，排在右侧；在 [CuDialog.show] 中返回 true
-/// [danger] 危险主动作，柔和 danger tonal，排在右侧；在 [CuDialog.show] 中返回 true
+/// [danger] 危险主动作，全红实心，排在右侧；在 [CuDialog.show] 中返回 true
 enum CuDialogActionStyle { secondary, primary, danger }
 
 /// 对话框底部动作按钮的描述
@@ -32,6 +35,9 @@ enum CuDialogActionStyle { secondary, primary, danger }
 class CuDialogAction<T> {
   const CuDialogAction({
     required this.label,
+    this.shortLabel,
+    this.iconOnlyOnNarrow = false,
+    this.hint,
     this.style = CuDialogActionStyle.secondary,
     this.icon,
     this.value,
@@ -40,28 +46,39 @@ class CuDialogAction<T> {
   });
 
   final String label;
+
+  /// 窄屏空间不足时优先使用的简短文案（四级降级①）
+  final String? shortLabel;
+
+  /// 窄屏空间仍不足且图标含义明确时，退化为纯图标 + [HintLayer]（四级降级②）
+  final bool iconOnlyOnNarrow;
+
+  /// 悬停 / 长按提示；纯图标态下若未显式传入，自动回落到 [label]
+  final String? hint;
+
   final CuDialogActionStyle style;
   final IconData? icon;
 
   /// 点击后作为路由返回值返回的值（用于 [CuDialog.showValue] / [CuDialog.showPanel]）
   final T? value;
 
-  /// 是否可点击；false 时呈禁用态且跳过键盘焦点
+  /// 是否可点击；false 时呈禁用态
   final bool enabled;
 
   /// 点击后执行；对话框已经先一步关闭，回调里可以安全地再开新弹层
   final VoidCallback? onTap;
 }
 
-/// 统一对话框模板：横向标题区 + 简洁内容区 + 色面分隔底部操作栏
+/// 统一对话框模板：横向标题区 + 简洁内容区 + 自适应底部操作栏
 ///
 /// 融合方案：
 /// - 内容克制紧凑（13px / 行高 1.5，次要文字色，无多余副标题/技术微标/装饰彩条）
 /// - 横向顶部标题行，**无横线分隔**，桌面端默认显示右上角关闭按钮、移动端默认不显示
-/// - 底部操作栏采用 `sunken` 色面与主体形成温和色差分隔，支持可选左置辅助动作与多按钮换行
+/// - 底部操作栏在简短确认弹窗（内容高度 <= 140px）下与主体同色，内容超过 140px 时
+///   自动切换为 `sunken` 色面分隔，支持 `tintedFooter` 显式覆盖
+/// - 窄屏操作栏支持四级降级（简化文案 → 纯图标+HintLayer → 二级菜单），最多两排
 ///
-/// 键盘：Esc 关闭（可配）、Tab 在对话框内循环、焦点初始落在主动作（危险种类
-/// 落在取消）；**不接受 Enter 快捷提交**（Enter 不触发动作，空格仍可激活焦点按钮）
+/// 键盘：Esc 关闭（可配），打开时不自动聚焦按钮、无焦点外框描边
 class CuDialog<T> extends StatefulWidget {
   const CuDialog({
     super.key,
@@ -75,6 +92,7 @@ class CuDialog<T> extends StatefulWidget {
     this.leadingAction,
     this.footerBuilder,
     this.showFooter = true,
+    this.tintedFooter,
     this.background,
     this.contentMaxHeight,
     this.maxWidth = defaultMaxWidth,
@@ -85,6 +103,9 @@ class CuDialog<T> extends StatefulWidget {
 
   /// 卡片默认最大宽度；窄屏会被屏幕内衬收窄
   static const double defaultMaxWidth = 420;
+
+  /// 自动启用 `sunken` 色面底条的内容高度阈值
+  static const double tintedFooterHeightThreshold = 140;
 
   /// 入场 / 出场时长
   static const Duration enterDuration = Duration(milliseconds: 240);
@@ -104,6 +125,7 @@ class CuDialog<T> extends StatefulWidget {
   static const Key contentAreaKey = ValueKey('cuDialogContentArea');
   static const Key actionsBarKey = ValueKey('cuDialogActionsBar');
   static const Key actionsAreaKey = ValueKey('cuDialogActionsArea');
+  static const Key moreActionsButtonKey = ValueKey('cuDialogMoreActions');
   static const Key backgroundKey = ValueKey('cuDialogBackground');
 
   final CuDialogKind kind;
@@ -136,6 +158,9 @@ class CuDialog<T> extends StatefulWidget {
 
   /// 是否显示底部操作栏
   final bool showFooter;
+
+  /// 是否使用 `sunken` 色面分隔底部操作栏；为 null 时根据内容高度自动判定（> 140px 启用）
+  final bool? tintedFooter;
 
   /// 自定义背景 widget（底层被卡片圆角裁住）；只有 [customBackground] 用
   final Widget? background;
@@ -173,6 +198,7 @@ class CuDialog<T> extends StatefulWidget {
     double? contentMaxHeight,
     double maxWidth = defaultMaxWidth,
     bool? showCloseButton,
+    bool? tintedFooter,
   }) async {
     assert(
       kind != CuDialogKind.customBackground || background != null,
@@ -199,6 +225,7 @@ class CuDialog<T> extends StatefulWidget {
         content: content,
         actions: actions,
         leadingAction: leadingAction,
+        tintedFooter: tintedFooter,
         background: background,
         contentMaxHeight: contentMaxHeight,
         maxWidth: maxWidth,
@@ -228,6 +255,7 @@ class CuDialog<T> extends StatefulWidget {
     double? contentMaxHeight,
     double maxWidth = defaultMaxWidth,
     bool? showCloseButton,
+    bool? tintedFooter,
   }) {
     assert(
       kind != CuDialogKind.customBackground || background != null,
@@ -254,6 +282,7 @@ class CuDialog<T> extends StatefulWidget {
         content: content,
         actions: actions,
         leadingAction: leadingAction,
+        tintedFooter: tintedFooter,
         background: background,
         contentMaxHeight: contentMaxHeight,
         maxWidth: maxWidth,
@@ -264,10 +293,10 @@ class CuDialog<T> extends StatefulWidget {
     return navigator.push<T>(route);
   }
 
-  /// 弹出自定义面板 / 复杂表单对话框，复用 Copper 对话框外壳、动画、Esc/Tab 闭环与
+  /// 弹出自定义面板 / 复杂表单对话框，复用 Copper 对话框外壳、动画、Esc 闭环与
   /// 桌面关闭按钮；[builder] 内可直接调用 `Navigator.of(context).pop<T>(result)`。
   ///
-  /// 仅当传入 [footerBuilder]、[actions] 或 [leadingAction] 时渲染底部色面操作栏。
+  /// 仅当传入 [footerBuilder]、[actions] 或 [leadingAction] 时渲染底部操作栏。
   static Future<T?> showPanel<T>(
     BuildContext context, {
     required String title,
@@ -284,6 +313,7 @@ class CuDialog<T> extends StatefulWidget {
     double? contentMaxHeight,
     double maxWidth = defaultMaxWidth,
     bool? showCloseButton,
+    bool? tintedFooter,
   }) {
     assert(
       kind != CuDialogKind.customBackground || background != null,
@@ -310,6 +340,7 @@ class CuDialog<T> extends StatefulWidget {
         leadingAction: leadingAction,
         actions: actions,
         showFooter: hasFooter,
+        tintedFooter: tintedFooter,
         background: background,
         contentMaxHeight: contentMaxHeight,
         maxWidth: maxWidth,
@@ -325,16 +356,8 @@ class CuDialog<T> extends StatefulWidget {
 }
 
 class _CuDialogState<T> extends State<CuDialog<T>> {
-  /// 按「次要 → 主要/危险」排好的动作语义；焦点顺序在 initState 固定
-  late final List<CuDialogActionStyle> _actionStyles;
-  late final List<bool> _actionEnabled;
-
-  /// 每个动作一个焦点节点：空格自己激活，Enter 被吞掉（不做快捷提交），
-  /// Tab 只在可用按钮间走
-  late final List<FocusNode> _actionNodes;
-  FocusNode? _leadingNode;
-
   bool _closing = false;
+  late bool _measuredTintedFooter;
 
   bool get _effectiveShowCloseButton {
     final explicit = widget.showCloseButton;
@@ -347,68 +370,44 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     };
   }
 
+  bool get _effectiveTintedFooter =>
+      widget.tintedFooter ?? _measuredTintedFooter;
+
   @override
   void initState() {
     super.initState();
-    if (!widget.showFooter || widget.footerBuilder != null) {
-      _actionStyles = const [];
-      _actionEnabled = const [];
-      _actionNodes = const [];
-    } else if (widget.actions != null) {
-      final ordered = _orderActions(widget.actions!);
-      _actionStyles = ordered.map((a) => a.style).toList();
-      _actionEnabled = ordered.map((a) => a.enabled).toList();
-      _actionNodes = [
-        for (final style in _actionStyles)
-          FocusNode(
-            debugLabel: style == CuDialogActionStyle.secondary
-                ? 'cuDialogCancel'
-                : 'cuDialogPrimary',
-          ),
-      ];
-    } else {
-      _actionStyles = _defaultActionStyles(widget.kind);
-      _actionEnabled = List.filled(_actionStyles.length, true);
-      _actionNodes = [
-        for (final style in _actionStyles)
-          FocusNode(
-            debugLabel: style == CuDialogActionStyle.secondary
-                ? 'cuDialogCancel'
-                : 'cuDialogPrimary',
-          ),
-      ];
-    }
-
-    if (widget.showFooter &&
-        widget.footerBuilder == null &&
-        widget.leadingAction != null) {
-      _leadingNode = FocusNode(debugLabel: 'cuDialogLeading');
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _initialFocusNode()?.requestFocus();
-    });
+    _measuredTintedFooter = _estimateTintedFooter();
   }
 
   @override
-  void dispose() {
-    for (final node in _actionNodes) {
-      node.dispose();
+  void didUpdateWidget(covariant CuDialog<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.tintedFooter != oldWidget.tintedFooter ||
+        widget.message != oldWidget.message ||
+        widget.content != oldWidget.content ||
+        widget.bodyBuilder != oldWidget.bodyBuilder) {
+      _measuredTintedFooter = _estimateTintedFooter();
     }
-    _leadingNode?.dispose();
-    super.dispose();
   }
 
-  /// 默认动作的语义顺序，供 initState 建焦点节点（不依赖 BuildContext）
-  List<CuDialogActionStyle> _defaultActionStyles(CuDialogKind kind) {
-    if (kind == CuDialogKind.content || kind == CuDialogKind.customBackground) {
-      return const [CuDialogActionStyle.secondary];
+  bool _estimateTintedFooter() {
+    if (widget.tintedFooter != null) return widget.tintedFooter!;
+    if (widget.content != null || widget.bodyBuilder != null) return true;
+    final message = widget.message;
+    if (message != null && message.length > 120) return true;
+    return false;
+  }
+
+  void _onContentSizeChanged(Size size) {
+    if (widget.tintedFooter != null) return;
+    final next = size.height > CuDialog.tintedFooterHeightThreshold;
+    if (next != _measuredTintedFooter && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && next != _measuredTintedFooter) {
+          setState(() => _measuredTintedFooter = next);
+        }
+      });
     }
-    final primaryStyle = kind == CuDialogKind.warning
-        ? CuDialogActionStyle.danger
-        : CuDialogActionStyle.primary;
-    return [CuDialogActionStyle.secondary, primaryStyle];
   }
 
   /// 默认动作：确认 / 警告给「取消 + 确定」，内容 / 自定义背景给单个「关闭」
@@ -451,23 +450,6 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
       }
     }
     return [...secondary, ...primary];
-  }
-
-  /// 初始焦点：危险种类落在第一个可用次要动作，其余落在最后一个可用主动作
-  FocusNode? _initialFocusNode() {
-    if (_actionNodes.isEmpty) return null;
-    if (widget.kind == CuDialogKind.warning) {
-      for (var i = 0; i < _actionNodes.length; i++) {
-        if (_actionEnabled[i] &&
-            _actionStyles[i] == CuDialogActionStyle.secondary) {
-          return _actionNodes[i];
-        }
-      }
-    }
-    for (var i = _actionNodes.length - 1; i >= 0; i--) {
-      if (_actionEnabled[i]) return _actionNodes[i];
-    }
-    return null;
   }
 
   void _activate(CuDialogAction<T> action) {
@@ -513,8 +495,8 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
       label: widget.title,
       child: DefaultTextStyle.merge(
         style: Theme.of(context).textTheme.bodyMedium,
-        child: Focus(
-          canRequestFocus: false,
+        child: FocusScope(
+          autofocus: true,
           onKeyEvent: _handleKey,
           child: _buildCard(context, skin),
         ),
@@ -662,33 +644,36 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
 
     return Flexible(
       key: CuDialog.contentAreaKey,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: widget.contentMaxHeight ?? double.infinity,
-        ),
-        child: CuSingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            TemplateSpace.md,
-            20,
-            hasFooter ? TemplateSpace.lg : 20,
+      child: _MeasureSize(
+        onChange: _onContentSizeChanged,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: widget.contentMaxHeight ?? double.infinity,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: TemplateSpace.md,
-            children: [
-              if (message != null)
-                Text(
-                  message,
-                  style: TemplateType.caption.copyWith(
-                    color: skin.textSecondary,
-                    fontSize: 13,
-                    height: 1.5,
+          child: CuSingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              TemplateSpace.md,
+              20,
+              hasFooter ? TemplateSpace.lg : 20,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: TemplateSpace.md,
+              children: [
+                if (message != null)
+                  Text(
+                    message,
+                    style: TemplateType.caption.copyWith(
+                      color: skin.textSecondary,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
                   ),
-                ),
-              ?content,
-            ],
+                ?content,
+              ],
+            ),
           ),
         ),
       ),
@@ -696,9 +681,12 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
   }
 
   Widget _buildActionsBar(BuildContext context, TemplateSkin skin) {
-    final barColor = widget.background == null
-        ? skin.sunken
-        : skin.sunken.withAlpha((0.88 * 255).round());
+    final tinted = _effectiveTintedFooter;
+    final barColor = tinted
+        ? (widget.background == null
+              ? skin.sunken
+              : skin.sunken.withAlpha((0.88 * 255).round()))
+        : (widget.background == null ? skin.surface : Colors.transparent);
 
     return DecoratedBox(
       key: CuDialog.actionsBarKey,
@@ -712,28 +700,289 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     );
   }
 
+  static const double _iconOnlyWidth = 36.0;
+
+  double _measureButtonWidth(BuildContext context, String label) {
+    final baseStyle = Theme.of(context).textTheme.bodyMedium;
+    final textStyle = (baseStyle ?? const TextStyle()).merge(
+      TemplateType.item.copyWith(fontWeight: FontWeight.w600),
+    );
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: textStyle),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    // TemplateButton: 水平内边距 16*2 + 图标 18 + 间距 8 + 文字 + 2px 余量
+    return TemplateSpace.lg * 2 + 18 + TemplateSpace.sm + painter.width + 2;
+  }
+
+  int _countWrapRows(List<double> widths, double maxWidth, double spacing) {
+    if (widths.isEmpty) return 0;
+    var rows = 1;
+    var lineWidth = 0.0;
+    for (final w in widths) {
+      final itemW = math.min(w, maxWidth);
+      if (lineWidth == 0) {
+        lineWidth = itemW;
+      } else if (lineWidth + spacing + itemW <= maxWidth) {
+        lineWidth += spacing + itemW;
+      } else {
+        rows++;
+        lineWidth = itemW;
+      }
+    }
+    return rows;
+  }
+
+  double _singleLineWidth(List<double> widths, double spacing) {
+    if (widths.isEmpty) return 0;
+    var total = 0.0;
+    for (var i = 0; i < widths.length; i++) {
+      if (i > 0) total += spacing;
+      total += widths[i];
+    }
+    return total;
+  }
+
+  /// 确保视觉上最多只有 1 个 primary/danger 实心主按钮
+  List<CuDialogActionStyle> _resolveVisualStyles(
+    List<CuDialogAction<T>> actions,
+  ) {
+    final styles = [for (final a in actions) a.style];
+    var lastPrimaryIndex = -1;
+    for (var i = 0; i < styles.length; i++) {
+      if (styles[i] != CuDialogActionStyle.secondary) {
+        lastPrimaryIndex = i;
+      }
+    }
+    for (var i = 0; i < styles.length; i++) {
+      if (i != lastPrimaryIndex && styles[i] != CuDialogActionStyle.secondary) {
+        styles[i] = CuDialogActionStyle.secondary;
+      }
+    }
+    return styles;
+  }
+
   Widget _buildActionButtons(BuildContext context, TemplateSkin skin) {
     final actions = _resolveActions(context);
+    final visualStyles = _resolveVisualStyles(actions);
     final leading = widget.leadingAction;
+    const spacing = TemplateSpace.sm;
 
+    return LayoutBuilder(
+      key: CuDialog.actionsAreaKey,
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : widget.maxWidth;
+
+        List<_ActionRenderSpec<T>> buildSpecs({
+          required bool useShortLabel,
+          required bool allowIconOnly,
+        }) {
+          return [
+            for (var i = 0; i < actions.length; i++)
+              _makeSpec(
+                context,
+                action: actions[i],
+                visualStyle: visualStyles[i],
+                useShortLabel: useShortLabel,
+                allowIconOnly: allowIconOnly,
+              ),
+          ];
+        }
+
+        bool fitsWithoutMenu(
+          _ActionRenderSpec<T>? leadingSpec,
+          List<_ActionRenderSpec<T>> rightSpecs,
+        ) {
+          final rightWidths = [for (final s in rightSpecs) s.width];
+          if (leadingSpec == null) {
+            return _countWrapRows(rightWidths, maxWidth, spacing) <= 2;
+          }
+          final rightSingle = _singleLineWidth(rightWidths, spacing);
+          if (leadingSpec.width + spacing + rightSingle <= maxWidth) {
+            return true;
+          }
+          return leadingSpec.width <= maxWidth &&
+              _countWrapRows(rightWidths, maxWidth, spacing) <= 1;
+        }
+
+        // 四级降级①：完整文案
+        var leadingSpec = leading == null
+            ? null
+            : _makeSpec(
+                context,
+                action: leading,
+                visualStyle: CuDialogActionStyle.secondary,
+                useShortLabel: false,
+                allowIconOnly: false,
+                isLeading: true,
+              );
+        var rightSpecs = buildSpecs(useShortLabel: false, allowIconOnly: false);
+
+        if (!fitsWithoutMenu(leadingSpec, rightSpecs)) {
+          // 四级降级①：简化文案 shortLabel
+          leadingSpec = leading == null
+              ? null
+              : _makeSpec(
+                  context,
+                  action: leading,
+                  visualStyle: CuDialogActionStyle.secondary,
+                  useShortLabel: true,
+                  allowIconOnly: false,
+                  isLeading: true,
+                );
+          rightSpecs = buildSpecs(useShortLabel: true, allowIconOnly: false);
+        }
+
+        if (!fitsWithoutMenu(leadingSpec, rightSpecs)) {
+          // 四级降级②：纯图标 + HintLayer
+          leadingSpec = leading == null
+              ? null
+              : _makeSpec(
+                  context,
+                  action: leading,
+                  visualStyle: CuDialogActionStyle.secondary,
+                  useShortLabel: true,
+                  allowIconOnly: true,
+                  isLeading: true,
+                );
+          rightSpecs = buildSpecs(useShortLabel: true, allowIconOnly: true);
+        }
+
+        if (fitsWithoutMenu(leadingSpec, rightSpecs)) {
+          return _buildStandardLayout(
+            skin: skin,
+            maxWidth: maxWidth,
+            spacing: spacing,
+            leadingSpec: leadingSpec,
+            rightSpecs: rightSpecs,
+          );
+        }
+
+        // 四级降级③：多余次要动作收入 CuMenuButton「更多」，硬底线 <= 2 排
+        final allSpecs = [
+          ...rightSpecs,
+          ?leadingSpec,
+        ];
+        final primaryIndex = allSpecs.lastIndexWhere(
+          (s) => s.visualStyle != CuDialogActionStyle.secondary,
+        );
+        final primarySpec = primaryIndex >= 0
+            ? allSpecs[primaryIndex]
+            : allSpecs.last;
+        final secondarySpecs = [
+          for (var i = 0; i < allSpecs.length; i++)
+            if (allSpecs[i] != primarySpec) allSpecs[i],
+        ];
+
+        final kept = List<_ActionRenderSpec<T>>.of(secondarySpecs);
+        final folded = <_ActionRenderSpec<T>>[];
+
+        // 优先折叠排在后面的次要动作 / leadingAction，尽量保留最前面的「取消」
+        while (kept.isNotEmpty) {
+          folded.add(kept.removeLast());
+          final widths = <double>[
+            _iconOnlyWidth,
+            for (final s in kept) s.width,
+            primarySpec.width,
+          ];
+          if (_countWrapRows(widths, maxWidth, spacing) <= 2) {
+            break;
+          }
+        }
+
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: spacing,
+            runSpacing: spacing,
+            children: [
+              CuMenuButton(
+                key: CuDialog.moreActionsButtonKey,
+                hint: '更多操作',
+                items: [
+                  for (final s in folded.reversed)
+                    CuMenuItem(
+                      label: s.action.label,
+                      icon: s.action.icon,
+                      danger: s.action.style == CuDialogActionStyle.danger,
+                      onSelected: () => _activate(s.action),
+                    ),
+                ],
+              ),
+              for (final s in kept)
+                _DialogActionButton<T>(
+                  skin: skin,
+                  spec: s,
+                  onActivate: () => _activate(s.action),
+                ),
+              _DialogActionButton<T>(
+                skin: skin,
+                spec: primarySpec,
+                onActivate: () => _activate(primarySpec.action),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  _ActionRenderSpec<T> _makeSpec(
+    BuildContext context, {
+    required CuDialogAction<T> action,
+    required CuDialogActionStyle visualStyle,
+    required bool useShortLabel,
+    required bool allowIconOnly,
+    bool isLeading = false,
+  }) {
+    final label = useShortLabel ? (action.shortLabel ?? action.label) : action.label;
+    final iconOnly =
+        allowIconOnly &&
+        action.iconOnlyOnNarrow &&
+        visualStyle == CuDialogActionStyle.secondary;
+    final width = iconOnly
+        ? _iconOnlyWidth
+        : _measureButtonWidth(context, label);
+    return _ActionRenderSpec<T>(
+      action: action,
+      visualStyle: visualStyle,
+      label: label,
+      iconOnly: iconOnly,
+      isLeadingAuxiliary: isLeading,
+      width: width,
+    );
+  }
+
+  Widget _buildStandardLayout({
+    required TemplateSkin skin,
+    required double maxWidth,
+    required double spacing,
+    required _ActionRenderSpec<T>? leadingSpec,
+    required List<_ActionRenderSpec<T>> rightSpecs,
+  }) {
     final rightButtons = [
-      for (var index = 0; index < actions.length; index++)
+      for (final spec in rightSpecs)
         _DialogActionButton<T>(
           skin: skin,
-          action: actions[index],
-          focusNode: _actionNodes[index],
-          onActivate: () => _activate(actions[index]),
+          spec: spec,
+          onActivate: () => _activate(spec.action),
         ),
     ];
 
-    if (leading == null) {
+    if (leadingSpec == null) {
       return Align(
-        key: CuDialog.actionsAreaKey,
         alignment: Alignment.centerRight,
         child: Wrap(
           alignment: WrapAlignment.end,
-          spacing: TemplateSpace.sm,
-          runSpacing: TemplateSpace.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: spacing,
+          runSpacing: spacing,
           children: rightButtons,
         ),
       );
@@ -741,224 +990,163 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
 
     final leadingButton = _DialogActionButton<T>(
       skin: skin,
-      action: leading,
-      focusNode: _leadingNode!,
-      isLeadingAuxiliary: true,
-      onActivate: () => _activate(leading),
+      spec: leadingSpec,
+      onActivate: () => _activate(leadingSpec.action),
     );
+    final rightSingle = _singleLineWidth(
+      [for (final s in rightSpecs) s.width],
+      spacing,
+    );
+    final fitsOneRow = leadingSpec.width + spacing + rightSingle <= maxWidth;
 
-    return LayoutBuilder(
-      key: CuDialog.actionsAreaKey,
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 340) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: TemplateSpace.sm,
-            children: [
-              Align(alignment: Alignment.centerLeft, child: leadingButton),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: TemplateSpace.sm,
-                  runSpacing: TemplateSpace.sm,
-                  children: rightButtons,
-                ),
-              ),
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            leadingButton,
-            const SizedBox(width: TemplateSpace.sm),
-            Expanded(
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                spacing: TemplateSpace.sm,
-                runSpacing: TemplateSpace.sm,
-                children: rightButtons,
-              ),
+    if (!fitsOneRow) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: spacing,
+        children: [
+          Align(alignment: Alignment.centerLeft, child: leadingButton),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: spacing,
+              runSpacing: spacing,
+              children: rightButtons,
             ),
-          ],
-        );
-      },
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        leadingButton,
+        SizedBox(width: spacing),
+        Expanded(
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: spacing,
+            runSpacing: spacing,
+            children: rightButtons,
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// 动作按钮：外层 Focus 负责键盘与初始焦点，内层复用 [CuButton] 或柔和 danger tonal
-///
-/// 内部 InkWell 不再单独进 Tab 序（[Focus.descendantsAreFocusable] 关掉），
-/// 键盘焦点画一圈令牌描边；鼠标点击仍走按钮自身的水波与悬停
-class _DialogActionButton<T> extends StatefulWidget {
+class _ActionRenderSpec<T> {
+  const _ActionRenderSpec({
+    required this.action,
+    required this.visualStyle,
+    required this.label,
+    required this.iconOnly,
+    required this.isLeadingAuxiliary,
+    required this.width,
+  });
+
+  final CuDialogAction<T> action;
+  final CuDialogActionStyle visualStyle;
+  final String label;
+  final bool iconOnly;
+  final bool isLeadingAuxiliary;
+  final double width;
+}
+
+/// 动作按钮：复用 [CuButton]（危险走全红 solid），纯图标降级态复用 [CuIconButton] + [HintLayer]
+class _DialogActionButton<T> extends StatelessWidget {
   const _DialogActionButton({
     required this.skin,
-    required this.action,
-    required this.focusNode,
+    required this.spec,
     required this.onActivate,
-    this.isLeadingAuxiliary = false,
   });
 
   final TemplateSkin skin;
-  final CuDialogAction<T> action;
-  final FocusNode focusNode;
+  final _ActionRenderSpec<T> spec;
   final VoidCallback onActivate;
-  final bool isLeadingAuxiliary;
-
-  @override
-  State<_DialogActionButton<T>> createState() => _DialogActionButtonState<T>();
-}
-
-class _DialogActionButtonState<T> extends State<_DialogActionButton<T>> {
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
-    final skin = widget.skin;
-    final action = widget.action;
+    final action = spec.action;
     final enabled = action.enabled;
-    final danger = action.style == CuDialogActionStyle.danger;
-    final solid = action.style == CuDialogActionStyle.primary;
+    final danger = spec.visualStyle == CuDialogActionStyle.danger;
+    final solid = spec.visualStyle == CuDialogActionStyle.primary;
     final icon =
         action.icon ??
-        switch (action.style) {
+        switch (spec.visualStyle) {
           CuDialogActionStyle.secondary => Icons.close_rounded,
           CuDialogActionStyle.primary => Icons.check_rounded,
           CuDialogActionStyle.danger => Icons.delete_outline_rounded,
         };
-    final ringColor = danger
-        ? skin.dangerText
-        : (solid ? skin.onAccent : skin.accentText);
 
-    final Widget innerButton = danger
-        ? _SoftDangerButton(
-            skin: skin,
-            label: action.label,
-            icon: icon,
-            enabled: enabled,
-            onTap: enabled ? widget.onActivate : null,
-          )
-        : CuButton(
-            label: action.label,
-            icon: icon,
-            kind: widget.isLeadingAuxiliary &&
-                    action.style == CuDialogActionStyle.secondary
-                ? CuButtonKind.quiet
-                : (solid ? CuButtonKind.solid : CuButtonKind.plain),
-            enabled: enabled,
-            onTap: enabled ? widget.onActivate : null,
-          );
+    if (spec.iconOnly) {
+      return CuIconButton(
+        icon: icon,
+        plain: true,
+        size: 36,
+        iconSize: 18,
+        enabled: enabled,
+        hint: action.hint ?? action.label,
+        onTap: enabled ? onActivate : null,
+      );
+    }
 
-    return Focus(
-      focusNode: widget.focusNode,
-      canRequestFocus: enabled,
-      descendantsAreFocusable: false,
-      onFocusChange: (focused) => setState(() => _focused = focused),
-      onKeyEvent: (node, event) {
-        if (!enabled || event is! KeyDownEvent) return KeyEventResult.ignored;
-        final key = event.logicalKey;
-        // 不接受 Enter 快捷提交：吞掉，不让它落到别处的默认动作上
-        if (key == LogicalKeyboardKey.enter ||
-            key == LogicalKeyboardKey.numpadEnter) {
-          return KeyEventResult.handled;
-        }
-        if (key == LogicalKeyboardKey.space) {
-          widget.onActivate();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          innerButton,
-          if (_focused && enabled)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(TemplateRadius.control),
-                    border: Border.all(
-                      color: ringColor,
-                      width: AppBorderWidth.emphasis,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    final button = CuButton(
+      label: spec.label,
+      icon: icon,
+      kind: danger || solid
+          ? CuButtonKind.solid
+          : (spec.isLeadingAuxiliary ? CuButtonKind.quiet : CuButtonKind.plain),
+      danger: danger,
+      enabled: enabled,
+      onTap: enabled ? onActivate : null,
     );
+
+    final hintText = action.hint;
+    if (hintText != null && hintText.isNotEmpty) {
+      return HintLayer(hint: hintText, child: button);
+    }
+    return button;
   }
 }
 
-/// 柔和 danger tonal 按钮：淡危险底 + 细危险描边 + 危险文字，放在 sunken 底条上层次清晰
-class _SoftDangerButton extends StatelessWidget {
-  const _SoftDangerButton({
-    required this.skin,
-    required this.label,
-    required this.icon,
-    required this.enabled,
-    this.onTap,
-  });
+/// 测量内容区实际高度以自动决定底部操作栏是否使用 sunken 色面分隔
+class _MeasureSize extends SingleChildRenderObjectWidget {
+  const _MeasureSize({required this.onChange, required super.child});
 
-  final TemplateSkin skin;
-  final String label;
-  final IconData icon;
-  final bool enabled;
-  final VoidCallback? onTap;
+  final ValueChanged<Size> onChange;
 
   @override
-  Widget build(BuildContext context) {
-    final fill = enabled
-        ? skin.danger.withAlpha(((skin.dark ? 0.16 : 0.11) * 255).round())
-        : skin.danger.withAlpha((0.06 * 255).round());
-    final borderColor = enabled
-        ? skin.danger.withAlpha(((skin.dark ? 0.42 : 0.36) * 255).round())
-        : skin.border;
-    final foreground = enabled ? skin.dangerText : skin.textDisabled;
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasureSize(onChange);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(TemplateRadius.control),
-        border: Border.all(
-          color: borderColor,
-          width: AppBorderWidth.hairline,
-        ),
-      ),
-      child: ReboundButton(
-        onTap: enabled ? (onTap ?? () {}) : null,
-        backgroundColor: fill,
-        hoverColor: enabled ? skin.hoverOn(fill) : Colors.transparent,
-        highlightColor: enabled ? skin.pressedOn(fill) : Colors.transparent,
-        pressedScale: 0.96,
-        borderRadius: BorderRadius.circular(TemplateRadius.control),
-        padding: const EdgeInsets.symmetric(
-          horizontal: TemplateSpace.lg,
-          vertical: TemplateSpace.sm + 1,
-        ),
-        child: IconTheme(
-          data: IconThemeData(color: foreground, size: 18),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: TemplateSpace.sm,
-            children: [
-              Icon(icon),
-              Text(
-                label,
-                style: TemplateType.item.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderMeasureSize renderObject,
+  ) {
+    renderObject.onChange = onChange;
+  }
+}
+
+class _RenderMeasureSize extends RenderProxyBox {
+  _RenderMeasureSize(this.onChange);
+
+  ValueChanged<Size> onChange;
+  Size? _oldSize;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final newSize = child?.size ?? Size.zero;
+    if (_oldSize != newSize) {
+      _oldSize = newSize;
+      onChange(newSize);
+    }
   }
 }
 

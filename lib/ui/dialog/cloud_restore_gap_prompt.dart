@@ -53,12 +53,16 @@ Future<CloudRestoreGapChoice> showRestoreGapPrompt({
     actions: [
       CuDialogAction<CloudRestoreGapChoice>(
         label: canFill || canInstallGame ? '以后再说' : '知道了',
+        shortLabel: canFill || canInstallGame ? '稍后' : '知道了',
+        iconOnlyOnNarrow: canFill || canInstallGame,
+        hint: canFill || canInstallGame ? '以后再说' : '知道了',
         icon: Icons.close_rounded,
         value: CloudRestoreGapChoice.later,
       ),
       if (canFill)
         CuDialogAction<CloudRestoreGapChoice>(
           label: '补全模组（${gap.downloadableMods.length}）',
+          shortLabel: '补模组(${gap.downloadableMods.length})',
           icon: Icons.download_outlined,
           style: CuDialogActionStyle.primary,
           value: CloudRestoreGapChoice.fillMods,
@@ -66,6 +70,7 @@ Future<CloudRestoreGapChoice> showRestoreGapPrompt({
       if (canInstallGame)
         CuDialogAction<CloudRestoreGapChoice>(
           label: '装游戏版本',
+          shortLabel: '装游戏',
           icon: Icons.download_for_offline_outlined,
           style: canFill
               ? CuDialogActionStyle.secondary

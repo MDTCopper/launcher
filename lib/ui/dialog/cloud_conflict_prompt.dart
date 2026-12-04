@@ -54,26 +54,31 @@ Future<CloudConflictChoice> showCloudConflictPrompt({
     content: _CloudConflictCompareView(outcome: outcome),
     leadingAction: const CuDialogAction<CloudConflictChoice>(
       label: '跳过同步并启动',
+      shortLabel: '跳过启动',
       icon: Icons.skip_next_rounded,
       value: CloudConflictChoice.skipAndLaunch,
     ),
     actions: const [
       CuDialogAction<CloudConflictChoice>(
         label: '取消（不启动）',
+        shortLabel: '取消',
+        iconOnlyOnNarrow: true,
+        hint: '取消（不启动）',
         icon: Icons.close_rounded,
         value: CloudConflictChoice.cancel,
       ),
       CuDialogAction<CloudConflictChoice>(
+        label: '用本机覆盖云端',
+        shortLabel: '用本机',
+        icon: Icons.cloud_upload_outlined,
+        value: CloudConflictChoice.useLocal,
+      ),
+      CuDialogAction<CloudConflictChoice>(
         label: '用云端覆盖本机',
+        shortLabel: '用云端',
         icon: Icons.cloud_download_outlined,
         style: CuDialogActionStyle.primary,
         value: CloudConflictChoice.useCloud,
-      ),
-      CuDialogAction<CloudConflictChoice>(
-        label: '用本机覆盖云端',
-        icon: Icons.cloud_upload_outlined,
-        style: CuDialogActionStyle.primary,
-        value: CloudConflictChoice.useLocal,
       ),
     ],
   );

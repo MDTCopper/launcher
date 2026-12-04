@@ -37,16 +37,20 @@ Future<CloudTagChoice> showCloudTagConflictPrompt({
     actions: const [
       CuDialogAction<CloudTagChoice>(
         label: '取消',
+        iconOnlyOnNarrow: true,
+        hint: '取消',
         icon: Icons.close_rounded,
         value: CloudTagChoice.cancel,
       ),
       CuDialogAction<CloudTagChoice>(
         label: '使用本地标签',
+        shortLabel: '用本地',
         icon: Icons.computer_rounded,
         value: CloudTagChoice.useLocal,
       ),
       CuDialogAction<CloudTagChoice>(
         label: '使用云端标签',
+        shortLabel: '用云端',
         icon: Icons.cloud_outlined,
         style: CuDialogActionStyle.primary,
         value: CloudTagChoice.useCloud,
