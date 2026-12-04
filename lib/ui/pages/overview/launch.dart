@@ -2,9 +2,17 @@ import 'dart:async';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_models.dart';
+import 'package:copper_launcher/domain/account/account_manager.dart';
+import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
+import 'package:copper_launcher/domain/task_manager.dart';
+import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
@@ -13,11 +21,16 @@ import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/pages/overview/home_board.dart';
 import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
 import 'package:copper_launcher/ui/pages/overview/home_launch_dock.dart';
+import 'package:copper_launcher/ui/pages/overview/version_setting.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
+import 'package:copper_launcher/util/format/byte_unit.dart';
+import 'package:copper_launcher/util/format/string_cleaner.dart';
+import 'package:copper_launcher/util/format/time_since.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 /// 主页：漂移网格画布 + 模数栅格看板 + 可切换样式的底部启动区
@@ -208,8 +221,18 @@ class _LaunchPageState extends State<LaunchPage> {
     if (version == null) return;
     Navigator.pushNamed(
       context,
-      '/version_setting',
+      versionSettingPageRouteKey,
       arguments: {'version': version},
+    );
+  }
+
+  void _openVersionCloudSetting() {
+    final version = _selectedVersion;
+    if (version == null) return;
+    Navigator.pushNamed(
+      context,
+      versionSettingPageRouteKey,
+      arguments: {'version': version, 'initialSection': 2},
     );
   }
 
@@ -330,12 +353,23 @@ class _LaunchPageState extends State<LaunchPage> {
                     clipBehavior: Clip.none,
                     showScrollbar: false,
                     fadeMask: false,
-                    child: HomeBoard(
-                      enabledCards: _enabledBoardCards,
-                      selectedVersion: selectedVersion,
-                      recentVersions: _recentVersions(),
-                      onSelectVersion: _selectVersion,
-                      onOpenVersionSelect: _openVersionSelect,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: AppSpacing.group,
+                      children: [
+                        HomeBoard(
+                          enabledCards: _enabledBoardCards,
+                          selectedVersion: selectedVersion,
+                          recentVersions: _recentVersions(),
+                          onSelectVersion: _selectVersion,
+                          onOpenVersionSelect: _openVersionSelect,
+                        ),
+                        _buildCloudStatusCard(
+                          selectedVersion,
+                          isPortrait: false,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -405,13 +439,21 @@ class _LaunchPageState extends State<LaunchPage> {
             clipBehavior: Clip.none,
             showScrollbar: false,
             fadeMask: false,
-            child: HomeBoard(
-              enabledCards: _enabledBoardCards,
-              selectedVersion: selectedVersion,
-              recentVersions: _recentVersions(),
-              onSelectVersion: _selectVersion,
-              onOpenVersionSelect: _openVersionSelect,
-              fixedColumns: 2,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.group,
+              children: [
+                HomeBoard(
+                  enabledCards: _enabledBoardCards,
+                  selectedVersion: selectedVersion,
+                  recentVersions: _recentVersions(),
+                  onSelectVersion: _selectVersion,
+                  onOpenVersionSelect: _openVersionSelect,
+                  fixedColumns: 2,
+                ),
+                _buildCloudStatusCard(selectedVersion, isPortrait: true),
+              ],
             ),
           ),
         ),
@@ -515,6 +557,29 @@ class _LaunchPageState extends State<LaunchPage> {
     );
   }
 
+  Widget _buildCloudStatusCard(
+    Mindustry? selectedVersion, {
+    required bool isPortrait,
+  }) {
+    final card = StageItem(
+      slot: 3,
+      offset: const Offset(0, 0.08),
+      exitOffset: const Offset(0, -0.09),
+      scale: 0.965,
+      child: _HomeCloudStatusCard(
+        key: const ValueKey('home-cloud-status-card'),
+        selectedVersion: selectedVersion,
+        onOpenVersionSelect: _openVersionSelect,
+        onOpenCloudSetting: _openVersionCloudSetting,
+      ),
+    );
+    if (isPortrait) return card;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 376),
+      child: card,
+    );
+  }
+
   Widget _buildToolChip({
     required IconData icon,
     required String label,
@@ -537,6 +602,416 @@ class _LaunchPageState extends State<LaunchPage> {
           Text(
             label,
             style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 主页「云存档状态」卡片：展示当前选中版本的云存档状态并提供直达入口 / 快捷同步
+class _HomeCloudStatusCard extends StatefulWidget {
+  const _HomeCloudStatusCard({
+    super.key,
+    required this.selectedVersion,
+    required this.onOpenVersionSelect,
+    required this.onOpenCloudSetting,
+  });
+
+  final Mindustry? selectedVersion;
+  final VoidCallback onOpenVersionSelect;
+  final VoidCallback onOpenCloudSetting;
+
+  @override
+  State<_HomeCloudStatusCard> createState() => _HomeCloudStatusCardState();
+}
+
+class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
+  CloudSyncOutcome? _outcome;
+  bool _refreshing = false;
+  int _requestEpoch = 0;
+  CancelToken? _cancelToken;
+
+  AccountManager get _accounts => AccountManager.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _accounts.snapshot.addListener(_onAccountChanged);
+    _scheduleStatusRefresh();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HomeCloudStatusCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedVersion?.id != widget.selectedVersion?.id ||
+        oldWidget.selectedVersion?.isolation !=
+            widget.selectedVersion?.isolation) {
+      _cancelInFlight();
+      _outcome = null;
+      _refreshing = false;
+      _scheduleStatusRefresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    _cancelInFlight();
+    _accounts.snapshot.removeListener(_onAccountChanged);
+    super.dispose();
+  }
+
+  void _cancelInFlight() {
+    _requestEpoch++;
+    _cancelToken?.cancel('version changed or disposed');
+    _cancelToken = null;
+  }
+
+  void _onAccountChanged() {
+    if (!mounted) return;
+    _cancelInFlight();
+    setState(() {
+      _outcome = null;
+      _refreshing = false;
+    });
+    _scheduleStatusRefresh();
+  }
+
+  void _scheduleStatusRefresh() {
+    final version = widget.selectedVersion;
+    if (version == null ||
+        !_accounts.isLoggedIn ||
+        !CloudSaveService.globallyEnabled ||
+        !CloudSaveService.isEnabled(version) ||
+        CloudSaveService.isLocked(version)) {
+      return;
+    }
+    final epoch = ++_requestEpoch;
+    final tokenCancel = CancelToken();
+    _cancelToken = tokenCancel;
+    unawaited(_loadRemoteStatus(version, epoch, tokenCancel));
+  }
+
+  Future<void> _loadRemoteStatus(
+    Mindustry version,
+    int epoch,
+    CancelToken cancelToken,
+  ) async {
+    if (mounted) {
+      setState(() => _refreshing = true);
+    }
+    try {
+      final accessToken = await _accounts.ensureAccessToken();
+      if (accessToken == null || !mounted || epoch != _requestEpoch) return;
+      final outcome = await CloudSaveService.syncStatus(
+        accessToken: accessToken,
+        version: version,
+        cancelToken: cancelToken,
+      );
+      if (!mounted || epoch != _requestEpoch) return;
+      setState(() => _outcome = outcome);
+    } on Object {
+      // 静默回退到本地快速态，不阻塞主页展示
+    } finally {
+      if (mounted && epoch == _requestEpoch) {
+        setState(() => _refreshing = false);
+      }
+    }
+  }
+
+  Future<void> _triggerQuickUpload(Mindustry version) async {
+    final token = await _accounts.ensureAccessToken();
+    if (token == null) {
+      if (mounted) {
+        showToast(
+          context: context,
+          text: '请先登录社区账号',
+          icon: Icons.info_outline,
+          tone: CuNoticeTone.info,
+        );
+      }
+      return;
+    }
+    final task = CloudSyncTask(
+      direction: CloudSyncDirection.upload,
+      versionTag: version.tag,
+      idOverride: 'home_upload_${version.id}_${DateTime.now().millisecondsSinceEpoch}',
+      onRun: (syncTask) async {
+        final result = await CloudSaveService.upload(
+          accessToken: token,
+          version: version,
+          reason: CloudSaveUploadReason.manual,
+          onSendProgress: (sent, total) {
+            if (total > 0) syncTask.progress = sent / total;
+          },
+        );
+        final snap = result.snapshot;
+        final revText = snap?.revision != null
+            ? '第 ${snap!.revision} 版'
+            : '最新快照';
+        return '已上传$revText（${formatBytes(snap?.size ?? result.archiveBytes)}）';
+      },
+    );
+    task.cancelWhenLoggedOut();
+    addTask(task);
+    await task.done;
+    if (!mounted) return;
+    if (task.error == null) {
+      showFeedbackNotice(
+        context: context,
+        icon: Icons.cloud_upload_outlined,
+        title: '云存档上传完成',
+        content: task.result ?? '',
+        tone: CuNoticeTone.success,
+      );
+      _scheduleStatusRefresh();
+    } else {
+      showFeedbackNotice(
+        context: context,
+        icon: Icons.error_outline,
+        title: '云存档上传失败',
+        content: removeNewlines('${task.error}'),
+        tone: CuNoticeTone.danger,
+      );
+    }
+  }
+
+  ({
+    String badgeLabel,
+    CuBadgeTone badgeTone,
+    String summary,
+    String actionLabel,
+    CuButtonKind actionKind,
+    IconData actionIcon,
+    VoidCallback? onAction,
+  })
+  _resolveView(Mindustry? version) {
+    if (version == null) {
+      return (
+        badgeLabel: '未选版本',
+        badgeTone: CuBadgeTone.neutral,
+        summary: '选择一个游戏版本后查看云存档状态',
+        actionLabel: '选择版本',
+        actionKind: CuButtonKind.plain,
+        actionIcon: Icons.apps_rounded,
+        onAction: widget.onOpenVersionSelect,
+      );
+    }
+    if (!_accounts.isLoggedIn) {
+      return (
+        badgeLabel: '未登录',
+        badgeTone: CuBadgeTone.neutral,
+        summary: '登录后可自动同步「${version.tag}」的存档',
+        actionLabel: '去设置',
+        actionKind: CuButtonKind.plain,
+        actionIcon: Icons.tune_rounded,
+        onAction: widget.onOpenCloudSetting,
+      );
+    }
+    if (CloudSaveService.isLocked(version)) {
+      return (
+        badgeLabel: '归属其他账号',
+        badgeTone: CuBadgeTone.warning,
+        summary: '当前数据目录归属其他账号，需先接管归属',
+        actionLabel: '去设置',
+        actionKind: CuButtonKind.plain,
+        actionIcon: Icons.tune_rounded,
+        onAction: widget.onOpenCloudSetting,
+      );
+    }
+    if (!CloudSaveService.globallyEnabled ||
+        !CloudSaveService.isEnabled(version)) {
+      return (
+        badgeLabel: '未开启',
+        badgeTone: CuBadgeTone.neutral,
+        summary: !CloudSaveService.globallyEnabled
+            ? '全局云存档总开关已关闭'
+            : '当前版本未开启云存档',
+        actionLabel: '去设置',
+        actionKind: CuButtonKind.plain,
+        actionIcon: Icons.tune_rounded,
+        onAction: widget.onOpenCloudSetting,
+      );
+    }
+
+    final outcome = _outcome;
+    if (outcome != null) {
+      switch (outcome.status) {
+        case CloudSyncStatus.conflicted:
+          return (
+            badgeLabel: '存在冲突',
+            badgeTone: CuBadgeTone.danger,
+            summary: '本机与云端均有新进度，请对比处理',
+            actionLabel: '去处理',
+            actionKind: CuButtonKind.solid,
+            actionIcon: Icons.compare_arrows_rounded,
+            onAction: widget.onOpenCloudSetting,
+          );
+        case CloudSyncStatus.pendingUpload:
+          final count = outcome.changedFiles.length;
+          return (
+            badgeLabel: '待上传',
+            badgeTone: CuBadgeTone.warning,
+            summary: count > 0 ? '本机有 $count 处新进度待上传' : '本机有新进度待上传',
+            actionLabel: '立即上传',
+            actionKind: CuButtonKind.solid,
+            actionIcon: Icons.cloud_upload_outlined,
+            onAction: () => unawaited(_triggerQuickUpload(version)),
+          );
+        case CloudSyncStatus.pendingDownload:
+          final rev = outcome.remote?.revision;
+          return (
+            badgeLabel: '云端有更新',
+            badgeTone: CuBadgeTone.accent,
+            summary: rev != null ? '云端有第 $rev 版新进度' : '云端有更新进度可同步',
+            actionLabel: '去管理',
+            actionKind: CuButtonKind.solid,
+            actionIcon: Icons.cloud_download_outlined,
+            onAction: widget.onOpenCloudSetting,
+          );
+        case CloudSyncStatus.upToDate:
+          final syncedAt = outcome.remote?.createdAt;
+          final timeText =
+              syncedAt == null ? null : timeSince(syncedAt.toLocal());
+          return (
+            badgeLabel: '已同步',
+            badgeTone: CuBadgeTone.success,
+            summary: timeText == null ? '本机与云端已同步' : '已同步 · $timeText',
+            actionLabel: '去管理',
+            actionKind: CuButtonKind.plain,
+            actionIcon: Icons.tune_rounded,
+            onAction: widget.onOpenCloudSetting,
+          );
+        case CloudSyncStatus.boundUnsynced:
+          return (
+            badgeLabel: '待首次同步',
+            badgeTone: CuBadgeTone.warning,
+            summary: '已关联云端存档，请选择首次同步方向',
+            actionLabel: '去设置',
+            actionKind: CuButtonKind.solid,
+            actionIcon: Icons.tune_rounded,
+            onAction: widget.onOpenCloudSetting,
+          );
+        case CloudSyncStatus.noSlot:
+          final isDefault = CloudSaveService.profileIdOf(version) == 'default';
+          return (
+            badgeLabel: isDefault ? '默认存档' : '未关联',
+            badgeTone: CuBadgeTone.neutral,
+            summary: isDefault ? '使用未隔离默认存档，尚未上传' : '当前版本尚未关联云端存档',
+            actionLabel: '去设置',
+            actionKind: CuButtonKind.plain,
+            actionIcon: Icons.tune_rounded,
+            onAction: widget.onOpenCloudSetting,
+          );
+      }
+    }
+
+    // 内存/本地快速态兜底（首帧不卡顿）
+    final localState = CloudSaveService.localState(version);
+    final isDefault = CloudSaveService.profileIdOf(version) == 'default';
+    if (localState != null && localState.hasBaseline) {
+      if (localState.stale) {
+        return (
+          badgeLabel: '关联失效',
+          badgeTone: CuBadgeTone.warning,
+          summary: '关联的云端存档已不存在',
+          actionLabel: '去设置',
+          actionKind: CuButtonKind.solid,
+          actionIcon: Icons.tune_rounded,
+          onAction: widget.onOpenCloudSetting,
+        );
+      }
+      final slotLabel = localState.slotName;
+      return (
+        badgeLabel: _refreshing ? '检查中' : '已同步',
+        badgeTone: CuBadgeTone.success,
+        summary: slotLabel != null && slotLabel.isNotEmpty
+            ? '已同步 · $slotLabel'
+            : '已关联云端存档',
+        actionLabel: '去管理',
+        actionKind: CuButtonKind.plain,
+        actionIcon: Icons.tune_rounded,
+        onAction: widget.onOpenCloudSetting,
+      );
+    }
+    if (localState != null) {
+      return (
+        badgeLabel: '待首次同步',
+        badgeTone: CuBadgeTone.warning,
+        summary: '已关联云端，待首次同步',
+        actionLabel: '去设置',
+        actionKind: CuButtonKind.plain,
+        actionIcon: Icons.tune_rounded,
+        onAction: widget.onOpenCloudSetting,
+      );
+    }
+    return (
+      badgeLabel: isDefault ? '默认存档' : (_refreshing ? '检查中' : '未关联'),
+      badgeTone: CuBadgeTone.neutral,
+      summary: isDefault ? '使用未隔离默认存档' : '尚未关联云端存档',
+      actionLabel: '去设置',
+      actionKind: CuButtonKind.plain,
+      actionIcon: Icons.tune_rounded,
+      onAction: widget.onOpenCloudSetting,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final view = _resolveView(widget.selectedVersion);
+
+    return CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      padding: const EdgeInsets.all(AppSpacing.group),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          Row(
+            spacing: AppSpacing.tight,
+            children: [
+              Icon(
+                Icons.cloud_done_outlined,
+                size: AppIconSize.inline,
+                color: colors.accentText,
+              ),
+              Expanded(
+                child: Text(
+                  '云存档状态',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: colors.itemSecondary,
+                  ),
+                ),
+              ),
+              CuBadge(label: view.badgeLabel, tone: view.badgeTone),
+            ],
+          ),
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(
+                child: Text(
+                  view.summary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.itemPrimary,
+                  ),
+                ),
+              ),
+              CuButton(
+                label: view.actionLabel,
+                icon: view.actionIcon,
+                kind: view.actionKind,
+                onTap: view.onAction,
+              ),
+            ],
           ),
         ],
       ),

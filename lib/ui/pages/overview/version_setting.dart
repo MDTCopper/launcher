@@ -240,6 +240,9 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 0 启动设置 / 1 模组 / 2 云存档 / 3 快捷与诊断
   int _section = 0;
 
+  /// 是否已应用外部路由传入的初始分项，避免后续依赖重建覆盖用户手动切换
+  bool _appliedInitialSection = false;
+
   /// 模组段读到的条数；null 表示还没读到
   int? _modCount;
 
@@ -290,8 +293,21 @@ class _VersionSettingState extends State<VersionSettingPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    _mindustry = args?['version'];
+    final rawArgs = ModalRoute.of(context)?.settings.arguments;
+    if (rawArgs is Mindustry) {
+      _mindustry = rawArgs;
+    } else if (rawArgs is Map) {
+      _mindustry = rawArgs['version'];
+      if (!_appliedInitialSection) {
+        _appliedInitialSection = true;
+        final rawSection = rawArgs['initialSection'] ?? rawArgs['section'];
+        if (rawSection is int &&
+            rawSection >= 0 &&
+            rawSection < _sectionLabels.length) {
+          _section = rawSection;
+        }
+      }
+    }
     _reportTopBar();
     if (_routeAnimation == null) {
       final animation = ModalRoute.of(context)?.animation;
