@@ -1,3 +1,4 @@
+import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:flutter/material.dart';
 
@@ -655,8 +656,8 @@ class TemplateTooltip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: message,
+    return HintLayer(
+      hint: message,
       waitDuration: const Duration(milliseconds: 400),
       padding: const EdgeInsets.symmetric(
         horizontal: TemplateSpace.sm,

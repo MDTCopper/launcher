@@ -1,4 +1,5 @@
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:flutter/material.dart';
 
@@ -49,7 +50,7 @@ class CuButton extends StatelessWidget {
     );
 
     final hintText = hint;
-    if (hintText == null) return button;
-    return Tooltip(message: hintText, child: button);
+    if (hintText == null || hintText.isEmpty) return button;
+    return HintLayer(hint: hintText, child: button);
   }
 }

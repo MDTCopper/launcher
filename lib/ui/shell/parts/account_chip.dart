@@ -1,5 +1,6 @@
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -41,9 +42,9 @@ class AccountChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
 
-    return Tooltip(
-      message: '账户',
-      preferBelow: false,
+    return HintLayer(
+      hint: '账户',
+      preferPosition: HintPosition.top,
       waitDuration: const Duration(milliseconds: 500),
       child: CuPressable(
         onTap: onTap,

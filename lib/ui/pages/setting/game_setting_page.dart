@@ -6,6 +6,7 @@ import 'package:copper_launcher/data/mindustry/settings/adapter.dart';
 import 'package:copper_launcher/data/mindustry/settings/keybind_metadata.dart';
 import 'package:copper_launcher/data/mindustry/settings/setting_metadata.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_checkbox.dart';
@@ -178,7 +179,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
   Widget _specTitle(SettingSpec spec) {
     final text = Text(spec.title);
     if (spec.description.isEmpty) return text;
-    return Tooltip(message: spec.description, child: text);
+    return HintLayer(hint: spec.description, child: text);
   }
 
   Widget _buildBoolBar(SettingSpec spec) {
