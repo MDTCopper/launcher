@@ -24,6 +24,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/app_config.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
+import '../ui/components/core/cu_notice.dart';
 import '../ui/util/notification.dart';
 
 class MindustryLauncher {
@@ -243,19 +244,24 @@ class MindustryLauncher {
         var skipWaiting = false;
         final wake = await SteamClient.ensureRunning(
           // 等登录最长 90 秒
-          onWaking: () => addNotice(
+          onWaking: () => showFeedbackNotice(
+            tone: CuNoticeTone.info,
             icon: Icons.hourglass_top,
             title: '正在启动 Steam',
             content:
-                '若 Steam 启动后弹出「谁在玩游戏？」请先选好账号，后续才能使用 Steam 功能；\n'
-                '不想等就点这条通知，直接启动游戏',
+                '若 Steam 启动后弹出「谁在玩游戏？」请先选好账号，后续才能使用 Steam 功能',
             duration: const Duration(seconds: 20),
-            onTap: () => skipWaiting = true,
+            groupKey: 'steam_wake',
+            action: CuNoticeAction(
+              label: '直接启动',
+              onTap: () => skipWaiting = true,
+            ),
           ),
           shouldSkip: () => skipWaiting,
         );
         if (wake.shouldWarn) {
-          addNotice(
+          showFeedbackNotice(
+            tone: CuNoticeTone.warning,
             icon: Icons.info_outline,
             title: 'Steam 可能还没就绪',
             content: wake == SteamWakeOutcome.failed
@@ -264,6 +270,7 @@ class MindustryLauncher {
                 : 'Steam 是刚唤醒的，可能还没选好账号。若弹出「谁在玩游戏？」'
                       '请先选好，否则用不了 Steam 功能',
             duration: const Duration(seconds: 12),
+            groupKey: 'steam_wake',
           );
         }
       }
@@ -525,10 +532,12 @@ class MindustryLauncher {
   void _maybeReportModMismatch(String line) {
     if (_reportedModMismatch || !line.contains('Incompatible mods')) return;
     _reportedModMismatch = true;
-    addNotice(
+    showFeedbackNotice(
+      tone: CuNoticeTone.warning,
       icon: Icons.extension_off,
       title: '模组不一致，房客被踢',
       content: '双方启用的模组必须一致；先把多余模组关掉再联机',
+      groupKey: 'mod_mismatch',
     );
   }
 

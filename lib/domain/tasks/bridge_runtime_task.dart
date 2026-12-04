@@ -1,9 +1,9 @@
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:flutter/material.dart';
 
@@ -112,10 +112,12 @@ class BridgeRuntimeTask extends Task {
       }
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '${target.label}安装失败：$error'));
-      addNotice(
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
         icon: Icons.error_outline,
         title: '${target.label}安装失败',
         content: '检查网络后可在设置里重试',
+        groupKey: 'bridge_runtime_err',
       );
       updateDisplay();
       return;
@@ -130,11 +132,6 @@ class BridgeRuntimeTask extends Task {
     progress = 1;
     status = TaskStatus.completed;
     addTaskLog(LogEntry(LogType.success, '${target.label}已就绪'));
-    addNotice(
-      icon: Icons.check_box_outlined,
-      title: '${target.label}已就绪',
-      content: force ? '已重新装好' : '缺的与有更新的都装好了',
-    );
     updateDisplay();
   }
 

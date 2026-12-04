@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:flutter/material.dart';
@@ -139,7 +140,6 @@ class MindustryDownloadTask extends Task {
   }
 
   Future<void> _download() async {
-    notice(icon: Icons.download, title: '下载', content: '正在下载游戏[$tag]');
     TaskLogManager.addLog(LogEntry(LogType.info, '正在下载游戏[$tag]'));
 
     try {
@@ -159,11 +159,6 @@ class MindustryDownloadTask extends Task {
         progress = 1.0;
         status = TaskStatus.completed;
 
-        notice(
-          icon: Icons.check_box_outlined,
-          title: '复用已有游戏本体',
-          content: '本体库中已有 [$tag] 的游戏本体，未重复下载',
-        );
         TaskLogManager.addLog(LogEntry(LogType.info, '复用本体库中已有的 [$tag] 游戏本体'));
         return;
       }
@@ -256,11 +251,6 @@ class MindustryDownloadTask extends Task {
       await _addIntoConfig();
       status = TaskStatus.completed;
 
-      notice(
-        icon: Icons.check_box_outlined,
-        title: '下载完成',
-        content: '[$tag] 下载完成：游戏本体 ${file.path}',
-      );
       TaskLogManager.addLog(
         LogEntry(LogType.info, '[$tag] 下载完成，游戏本体 ${file.path}'),
       );
@@ -275,13 +265,25 @@ class MindustryDownloadTask extends Task {
       status = TaskStatus.failed;
       debugPrint('加载器没配好：$e');
       addTaskLog(LogEntry(LogType.error, '$e'));
-      notice(icon: Icons.close, title: '加载器没配好', content: '$e');
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
+        icon: Icons.close,
+        title: '加载器没配好',
+        content: '$e',
+        groupKey: 'mindustry_download_err',
+      );
       addLog(.error, '加载器没配好：${removeNewlines('$e')}', tag: 'Loader');
     } on VersionCreateException catch (e) {
       // 本体已经下好了，缺的是版本目录：只报「没建出版本」，不删本体、也不报下载完成
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '$e'));
-      notice(icon: Icons.error_outline, title: '创建版本失败', content: '$e');
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
+        icon: Icons.error_outline,
+        title: '创建版本失败',
+        content: '$e',
+        groupKey: 'mindustry_download_err',
+      );
       addLog(.error, '创建版本失败：${removeNewlines('$e')}', tag: 'GameDownload');
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
@@ -295,14 +297,19 @@ class MindustryDownloadTask extends Task {
           debugPrint('取消下载：$e');
 
           addTaskLog(LogEntry(LogType.info, '已取消下载'));
-          notice(icon: Icons.info_outline, title: '取消', content: '已取消下载');
           addLog(.info, '已取消下载 [$tag]', tag: 'GameDownload');
         }
       } else {
         status = TaskStatus.failed;
         debugPrint('网络错误：$e');
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
-        notice(icon: Icons.error_outline, title: '错误', content: '网络错误：$e');
+        feedbackNotice(
+          tone: CuNoticeTone.danger,
+          icon: Icons.error_outline,
+          title: '游戏下载失败',
+          content: '网络错误：$e',
+          groupKey: 'mindustry_download_err',
+        );
         addLog(.warning, '网络错误：${removeNewlines('$e')}', tag: 'GameDownload');
         if (isFreshDownload) await file.delete();
       }
@@ -310,7 +317,13 @@ class MindustryDownloadTask extends Task {
       status = TaskStatus.failed;
       debugPrint('未知错误$e');
       addTaskLog(LogEntry(LogType.error, '未知错误：$e'));
-      notice(icon: Icons.error_outline, title: '致命错误', content: '$e');
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
+        icon: Icons.error_outline,
+        title: '游戏下载失败',
+        content: '$e',
+        groupKey: 'mindustry_download_err',
+      );
       addLog(.error, '未知错误：${removeNewlines('$e')}', tag: 'GameDownload');
       if (isFreshDownload) await file.delete();
     } finally {

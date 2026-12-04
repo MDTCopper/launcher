@@ -1,8 +1,8 @@
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -72,10 +72,12 @@ class MapDownloadTask extends Task {
       MindustryTopMapApi.logFailure(error, context: '下载');
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '地图 [${map.name}] 下载失败'));
-      addNotice(
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
         icon: Icons.error_outline,
         title: '地图下载失败',
         content: '网络或代理问题：稍后重试',
+        groupKey: 'map_download_err',
       );
       updateDisplay();
       return;
@@ -91,11 +93,6 @@ class MapDownloadTask extends Task {
     status = TaskStatus.completed;
     addTaskLog(
       LogEntry(LogType.success, '地图 [${map.name}] 已下载到 [${version.tag}]'),
-    );
-    addNotice(
-      icon: Icons.check_box_outlined,
-      title: '地图下载完成',
-      content: '[${map.name}] 已放进 [${version.tag}] 的地图目录',
     );
     updateDisplay();
   }

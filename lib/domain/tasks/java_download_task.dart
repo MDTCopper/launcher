@@ -1,7 +1,7 @@
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/task.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/java/java_downloader.dart';
@@ -57,10 +57,12 @@ class JavaDownloadTask extends Task {
     if (javaExe == null) {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, 'Java $version 安装失败'));
-      addNotice(
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
         icon: Icons.error_outline,
         title: 'Java 下载失败',
         content: 'Java $version 安装失败，请检查网络后重试',
+        groupKey: 'java_download_err',
       );
       updateDisplay();
       return;
@@ -81,11 +83,6 @@ class JavaDownloadTask extends Task {
     progress = 1.0;
     status = TaskStatus.completed;
     addTaskLog(LogEntry(LogType.success, 'Java $version 安装完成'));
-    addNotice(
-      icon: Icons.check_box_outlined,
-      title: 'Java 安装完成',
-      content: 'Java $version 已安装，可在设置中选择使用',
-    );
     updateDisplay();
   }
 

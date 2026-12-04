@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -104,21 +104,18 @@ class LoaderDownloadTask extends Task {
       _finishDone(path);
       addTaskLog(LogEntry(LogType.success, '加载器 $tag 已就位：$path'));
       addLog(.info, '加载器已就位：$path', tag: 'Loader');
-      addNotice(
-        icon: Icons.check_box_outlined,
-        title: '加载器已下载',
-        content: 'Copper Loader $tag',
-      );
     } catch (e) {
       status = TaskStatus.failed;
       statusText = '下载失败';
       _finishDoneError(e);
       addTaskLog(LogEntry(LogType.error, '加载器 $tag 下载失败：$e'));
       addLog(.error, '加载器下载失败：$e', tag: 'Loader');
-      addNotice(
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
         icon: Icons.close,
         title: '加载器下载失败',
         content: 'Copper Loader $tag 没下下来，稍后再试或选本地 jar',
+        groupKey: 'loader_download_err',
       );
     } finally {
       updateDisplay();

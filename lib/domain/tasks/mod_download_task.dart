@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 
 import '../../ui/shell/drawer/log_list.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import '../../util/format/byte_unit.dart';
 import '../mod_install.dart';
 import '../task.dart';
@@ -65,11 +66,6 @@ class JavaModDownloadTask extends Task {
   Future<void> _download() async {
     final modTag = '${modListMeta.name}(${modMeta.tag})';
 
-    notice(
-      icon: Icons.download,
-      title: '下载',
-      content: '正在下载模组 [$modTag]',
-    );
     TaskLogManager.addLog(LogEntry(LogType.info, '正在下载模组 [$modTag]'));
     addLog(.info, '下载模组 [$modTag]：类型 Java', tag: 'ModDownload');
 
@@ -123,11 +119,6 @@ class JavaModDownloadTask extends Task {
 
       status = TaskStatus.completed;
 
-      notice(
-        icon: Icons.check_box_outlined,
-        title: '下载完成',
-        content: '[$modTag] 下载完成，存储路径 [$path]',
-      );
       TaskLogManager.addLog(
         LogEntry(LogType.info, '[$modTag] 下载完成，存储路径 [$path]'),
       );
@@ -143,13 +134,18 @@ class JavaModDownloadTask extends Task {
           debugPrint('取消下载：$e');
 
           addTaskLog(LogEntry(LogType.info, '已取消下载'));
-          notice(icon: Icons.info_outline, title: '取消', content: '已取消下载');
         }
       } else {
         status = TaskStatus.failed;
         debugPrint('网络错误：$e');
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
-        notice(icon: Icons.error_outline, title: '错误', content: '网络错误：$e');
+        feedbackNotice(
+          tone: CuNoticeTone.danger,
+          icon: Icons.error_outline,
+          title: '模组下载失败',
+          content: '网络错误：$e',
+          groupKey: 'mod_download_err',
+        );
 
         await file.delete();
       }
@@ -158,15 +154,23 @@ class JavaModDownloadTask extends Task {
 
       if (e.toString().contains('assets为空')) {
         addTaskLog(LogEntry(LogType.error, '模组元数据未提供下载链接：可能未编译 Java 并发布'));
-        notice(
+        feedbackNotice(
+          tone: CuNoticeTone.danger,
           icon: Icons.error_outline,
-          title: '错误',
+          title: '模组下载失败',
           content: '模组元数据未提供下载链接：可能未编译 Java 并发布',
+          groupKey: 'mod_download_err',
         );
         addLog(.warning, removeNewlines(e.toString()), tag: 'ModDownload');
       } else {
         addTaskLog(LogEntry(LogType.error, '错误：$e'));
-        notice(icon: Icons.error_outline, title: '致命错误', content: '$e');
+        feedbackNotice(
+          tone: CuNoticeTone.danger,
+          icon: Icons.error_outline,
+          title: '模组下载失败',
+          content: '$e',
+          groupKey: 'mod_download_err',
+        );
         addLog(.error, removeNewlines('$e'), tag: 'ModDownload');
       }
       await file.delete();
@@ -344,20 +348,17 @@ class ZipModDownloadTask extends Task {
   Future<void> _download() async {
     final modTag = '${modListMeta.name} (${modMeta.tag})';
 
-    notice(
-      icon: Icons.download,
-      title: '下载',
-      content: '正在下载模组 [$modTag]',
-    );
     TaskLogManager.addLog(LogEntry(LogType.info, '正在下载模组[$modTag]'));
     addLog(.info, '下载模组 [$modTag]：类型 Zip', tag: 'ModDownload');
 
     if (modMeta.assets.isEmpty || modMeta.assets.length < mainAssetIndex) {
       //一般情况不会触发
-      notice(
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
         icon: Icons.error,
-        title: '错误',
+        title: '模组下载失败',
         content: '模组元数据未提供下载链接：可能未正常发布',
+        groupKey: 'mod_download_err',
       );
       status = .failed;
       updateDisplay();
@@ -410,11 +411,6 @@ class ZipModDownloadTask extends Task {
       await _progressMoveTo100();
 
       status = TaskStatus.completed;
-      notice(
-        icon: Icons.check_box_outlined,
-        title: '下载完成',
-        content: '[$modTag] 下载完成，存储路径 [$file.path]',
-      );
       TaskLogManager.addLog(
         LogEntry(LogType.info, '[$modTag] 下载完成，存储路径 [$file.path]'),
       );
@@ -429,20 +425,31 @@ class ZipModDownloadTask extends Task {
             await file.delete();
           });
           addTaskLog(LogEntry(LogType.info, '已取消下载'));
-          notice(icon: Icons.info_outline, title: '取消', content: '已取消下载');
           addLog(.info, '取消下载 [$modTag]', tag: 'ModDownload');
         }
       } else {
         status = TaskStatus.failed;
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
-        notice(icon: Icons.error_outline, title: '错误', content: '网络错误：$e');
+        feedbackNotice(
+          tone: CuNoticeTone.danger,
+          icon: Icons.error_outline,
+          title: '模组下载失败',
+          content: '网络错误：$e',
+          groupKey: 'mod_download_err',
+        );
         addLog(.warning, '网络错误：${removeNewlines('$e')}', tag: 'ModDownload');
         await file.delete();
       }
     } catch (e) {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '错误：$e'));
-      notice(icon: Icons.error_outline, title: '致命错误', content: '$e');
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
+        icon: Icons.error_outline,
+        title: '模组下载失败',
+        content: '$e',
+        groupKey: 'mod_download_err',
+      );
       addLog(.error, '错误：${removeNewlines('$e')}', tag: 'ModDownload');
       await file.delete();
       rethrow;
@@ -642,11 +649,6 @@ class SourceModDownloadTask extends Task {
         ? modListMeta.name
         : '${modListMeta.name}(${modMeta!.tag})';
 
-    notice(
-      icon: Icons.download,
-      title: '下载源码',
-      content: '正在下载源码 [$modTag]',
-    );
     TaskLogManager.addLog(LogEntry(LogType.info, '正在下载源码[$modTag]'));
     addLog(
       .info,
@@ -667,10 +669,12 @@ class SourceModDownloadTask extends Task {
       var branch = modListMeta.mainBranchCache;
       branch ??= await _detectBranch(url);
       if (branch == null) {
-        notice(
+        feedbackNotice(
+          tone: CuNoticeTone.danger,
           icon: Icons.error,
-          title: '错误',
+          title: '源码下载失败',
           content: '找不到模组仓库',
+          groupKey: 'mod_download_err',
         );
         TaskLogManager.addLog(LogEntry(LogType.error, '找不到模组仓库'));
         addLog(.warning, '找不到模组仓库', tag: 'ModDownload');
@@ -735,11 +739,6 @@ class SourceModDownloadTask extends Task {
       await _progressMoveTo100();
 
       status = TaskStatus.completed;
-      notice(
-        icon: Icons.check_box_outlined,
-        title: '下载完成',
-        content: '[$modTag] 源码下载完成，存储路径 [${file.path}]',
-      );
       TaskLogManager.addLog(
         LogEntry(LogType.info, '[$modTag] 源码下载完成，存储路径 [${file.path}]'),
       );
@@ -754,20 +753,31 @@ class SourceModDownloadTask extends Task {
             await file.delete();
           });
           addTaskLog(LogEntry(LogType.info, '已取消下载源码'));
-          notice(icon: Icons.info_outline, title: '取消', content: '已取消下载源码');
           addLog(.info, '取消下载源码 [$modTag]', tag: 'ModDownload');
         }
       } else {
         status = TaskStatus.failed;
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
-        notice(icon: Icons.error_outline, title: '错误', content: '网络错误：$e');
+        feedbackNotice(
+          tone: CuNoticeTone.danger,
+          icon: Icons.error_outline,
+          title: '源码下载失败',
+          content: '网络错误：$e',
+          groupKey: 'mod_download_err',
+        );
         addLog(.warning, '网络错误：${removeNewlines('$e')}', tag: 'ModDownload');
         await file.delete();
       }
     } catch (e) {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '错误：$e'));
-      notice(icon: Icons.error_outline, title: '致命错误', content: '$e');
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
+        icon: Icons.error_outline,
+        title: '源码下载失败',
+        content: '$e',
+        groupKey: 'mod_download_err',
+      );
       addLog(.error, '错误：${removeNewlines('$e')}', tag: 'ModDownload');
       await file.delete();
       rethrow;

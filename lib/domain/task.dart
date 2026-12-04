@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -58,7 +59,47 @@ abstract class Task implements Listenable {
       }
       return;
     }
+    // ignore: deprecated_member_use_from_same_package
     addNotice(icon: icon, title: title, content: content, duration: duration);
+  }
+
+  /// L5 壳层系统通知：子任务仍只写运行日志，主任务走 [showFeedbackNotice]
+  void feedbackNotice({
+    required String title,
+    String? content,
+    CuNoticeTone tone = CuNoticeTone.info,
+    IconData? icon,
+    CuNoticeAction? action,
+    String? groupKey,
+    bool sticky = false,
+    Duration? duration,
+    bool? writeLog,
+  }) {
+    if (isSubTask) {
+      final text = [
+        title,
+        content,
+      ].whereType<String>().where((value) => value.isNotEmpty).join('：');
+      if (text.isNotEmpty) {
+        addLog(
+          tone == CuNoticeTone.danger ? .error : .info,
+          removeNewlines(text),
+          tag: 'Task',
+        );
+      }
+      return;
+    }
+    showFeedbackNotice(
+      title: title,
+      content: content,
+      tone: tone,
+      icon: icon,
+      action: action,
+      groupKey: groupKey,
+      sticky: sticky,
+      duration: duration,
+      writeLog: writeLog,
+    );
   }
 
   @override

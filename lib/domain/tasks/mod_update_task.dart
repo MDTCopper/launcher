@@ -7,6 +7,7 @@ import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/update/mod_update.dart';
 import 'package:copper_launcher/domain/update/update_models.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -239,7 +240,13 @@ class ModUpdateTask extends Task {
       statusText = '版本检索失败';
       addTaskLog(LogEntry(LogType.error, '模组更新检索失败：$error'));
       addLog(.error, '模组更新检索失败：$error', tag: 'ModUpdate');
-      notice(icon: Icons.error_outline, title: '模组更新失败', content: '检索模组版本时出错');
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
+        icon: Icons.error_outline,
+        title: '模组更新失败',
+        content: '检索模组版本时出错',
+        groupKey: 'mod_update_err',
+      );
       await _finishWith(
         ModUpdateSummary(
           total: targets.length,
@@ -274,7 +281,13 @@ class ModUpdateTask extends Task {
       status = TaskStatus.failed;
       statusText = check.error;
       addTaskLog(LogEntry(LogType.error, check.error!));
-      notice(icon: Icons.error_outline, title: '模组更新失败', content: check.error);
+      feedbackNotice(
+        tone: CuNoticeTone.danger,
+        icon: Icons.error_outline,
+        title: '模组更新失败',
+        content: check.error,
+        groupKey: 'mod_update_err',
+      );
       await _finishWith(
         ModUpdateSummary(
           total: targets.length,
@@ -306,11 +319,6 @@ class ModUpdateTask extends Task {
           LogType.info,
           '模组更新完成：共检查 ${targets.length} 个，均已为最新或暂无兼容新版',
         ),
-      );
-      notice(
-        icon: Icons.check_circle_outline,
-        title: '模组已是最新',
-        content: '所选 ${targets.length} 个模组暂无可用更新',
       );
       await _finishWith(
         ModUpdateSummary(
@@ -411,13 +419,19 @@ class ModUpdateTask extends Task {
         '模组更新结束：$statusText',
       ),
     );
-    notice(
-      icon: failedCount > 0
-          ? Icons.warning_amber_rounded
-          : Icons.check_circle_outline,
-      title: failedCount > 0 && updatedCount == 0 ? '模组更新失败' : '模组更新完成',
-      content: statusText,
-    );
+    if (failedCount > 0) {
+      feedbackNotice(
+        tone: updatedCount == 0
+            ? CuNoticeTone.danger
+            : CuNoticeTone.warning,
+        icon: updatedCount == 0
+            ? Icons.error_outline
+            : Icons.warning_amber_rounded,
+        title: updatedCount == 0 ? '模组更新失败' : '部分模组更新失败',
+        content: statusText,
+        groupKey: 'mod_update_err',
+      );
+    }
     await _finishWith(
       ModUpdateSummary(
         total: targets.length,

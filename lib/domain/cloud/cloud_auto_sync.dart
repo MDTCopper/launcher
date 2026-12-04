@@ -10,8 +10,10 @@ import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/dialog/cloud_conflict_prompt.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -194,19 +196,21 @@ class CloudAutoSync {
             '${removeNewlines('$error')}',
             tag: 'Cloud',
           );
-          addNotice(
+          showFeedbackNotice(
+            tone: CuNoticeTone.danger,
             icon: Icons.error_outline,
             title: '云端存档恢复失败，这次没有启动游戏',
             content: '打开启动器重试，或从「云存档 → 备份」还原上一份',
+            groupKey: 'cloud_sync',
+            sticky: true,
+            action: CuNoticeAction(
+              label: '去处理',
+              onTap: _openCloudSavePage,
+            ),
           );
           await gate?.markNeedsUi(message: '云存档恢复失败，需要到启动器里处理');
           return false;
         }
-        addNotice(
-          icon: Icons.cloud_download_outlined,
-          title: '已自动恢复云端存档',
-          content: '写入 ${result.report.written.length} 份（覆盖前已备份）',
-        );
         await _notifyRestoreGap(version, result.report);
         return true;
       case CloudSyncStatus.conflicted:
@@ -309,34 +313,31 @@ class CloudAutoSync {
             '${removeNewlines('$error')}',
             tag: 'Cloud',
           );
-          addNotice(
+          showFeedbackNotice(
+            tone: CuNoticeTone.danger,
             icon: Icons.error_outline,
             title: '用云端恢复失败，这次没有启动游戏',
             content: '打开启动器重试，或从「云存档 → 备份」还原上一份',
+            groupKey: 'cloud_sync',
+            sticky: true,
+            action: CuNoticeAction(
+              label: '去处理',
+              onTap: _openCloudSavePage,
+            ),
           );
           return false;
         }
-        addNotice(
-          icon: Icons.cloud_download_outlined,
-          title: '已用云端覆盖本机',
-          content: '写入 ${result.report.written.length} 份（覆盖前已备份）',
-        );
         await _notifyRestoreGap(version, result.report);
         return true;
       case CloudConflictChoice.useLocal:
         addLog(.info, '云存档冲突：玩家选择用本机覆盖云端 [${version.tag}]', tag: 'Cloud');
         try {
-          final result = await CloudSaveService.upload(
+          await CloudSaveService.upload(
             accessToken: token,
             version: version,
             reason: CloudSaveUploadReason.conflict,
             conflictPolicy: CloudSaveConflictPolicy.forceReplaceHead,
             confirmCurrentSnapshotId: snapshotId,
-          );
-          addNotice(
-            icon: Icons.cloud_upload_outlined,
-            title: '已用本机覆盖云端',
-            content: '云包 ${result.archiveBytes} 字节',
           );
         } on Object catch (error) {
           addLog(
@@ -437,12 +438,18 @@ class CloudAutoSync {
       ),
     );
     if (gap.isEmpty) return;
-    addNotice(
+    showFeedbackNotice(
+      tone: CuNoticeTone.warning,
       icon: Icons.extension_outlined,
       title: '云端包里有本机没有的东西',
       content:
           '${describeRestoreGap(gap)}；'
           '去「云存档 → 版本云存档管理 → 云端历史版本」点「补全本机缺的」',
+      groupKey: 'cloud_sync',
+      action: CuNoticeAction(
+        label: '去补全',
+        onTap: _openCloudSavePage,
+      ),
     );
   }
 
@@ -510,20 +517,36 @@ class CloudAutoSync {
         addLog(.warning, '云存档：退出后自动上传被取消 [${version.tag}]', tag: 'Cloud');
       }
     } on CloudSaveConflictException catch (error) {
-      addNotice(
+      showFeedbackNotice(
+        tone: CuNoticeTone.warning,
         icon: Icons.warning_amber_outlined,
         title: '云存档有冲突，没有自动上传',
         content: '云端这份不是本机上次传的；到「版本设置 → 云存档」里处理',
+        groupKey: 'cloud_sync',
+        action: CuNoticeAction(
+          label: '去处理',
+          onTap: _openCloudSavePage,
+        ),
       );
       addLog(.warning, '云存档自动上传遇到冲突：${error.message}', tag: 'Cloud');
     } catch (error) {
-      addNotice(
+      showFeedbackNotice(
+        tone: CuNoticeTone.danger,
         icon: Icons.error_outline,
         title: '云存档自动上传失败',
         content: removeNewlines('$error'),
+        groupKey: 'cloud_sync',
+        action: CuNoticeAction(
+          label: '去处理',
+          onTap: _openCloudSavePage,
+        ),
       );
       addLog(.warning, '云存档自动上传失败：${removeNewlines('$error')}', tag: 'Cloud');
     }
+  }
+
+  static void _openCloudSavePage() {
+    PageKeyProvider.navigatorKey.currentState?.pushNamed('/cloud_save/version');
   }
 
   /// 关启动器前等自动同步跑完（最多 [timeout]，超时就先关并记一条）

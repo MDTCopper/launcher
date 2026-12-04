@@ -5,7 +5,9 @@ import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_models.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_multiplayer_api.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_realtime_service.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 
@@ -178,12 +180,7 @@ class MdtbbsNotificationService {
     if (!_seen.add(notice.id)) return;
     _seeded = true;
     items.value = [notice, ...items.value];
-    addNotice(
-      icon: notice.icon,
-      title: notice.title,
-      content: notice.body,
-      duration: const Duration(seconds: 6),
-    );
+    _showSocialFeedback(notice);
     addLogAndPrint(.info, '实时通知：${notice.title}（${notice.body}）', tag: 'Notify');
   }
 
@@ -243,15 +240,27 @@ class MdtbbsNotificationService {
     items.value = [...fresh, ...items.value];
     if (announce) {
       for (final item in fresh) {
-        addNotice(
-          icon: item.icon,
-          title: item.title,
-          content: item.body,
-          duration: const Duration(seconds: 6),
-        );
+        _showSocialFeedback(item);
       }
     }
     addLogAndPrint(.info, '账户通知：新增 ${fresh.length} 条', tag: 'Notify');
+  }
+
+  void _showSocialFeedback(MdtbbsNoticeItem item) {
+    showFeedbackNotice(
+      tone: CuNoticeTone.info,
+      icon: item.icon,
+      title: item.title,
+      content: item.body,
+      groupKey: 'mdtbbs_notice_${item.kind.name}',
+      duration: const Duration(seconds: 6),
+      action: CuNoticeAction(
+        label: '查看',
+        onTap: () => PageKeyProvider.navigatorKey.currentState?.pushNamed(
+          '/notifications',
+        ),
+      ),
+    );
   }
 
   String _nameOfRequest(MdtbbsFriendRequest request) {
