@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_checkbox.dart';
 
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
@@ -192,7 +194,12 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     if (searching) return;
     searching = true;
 
-    addNotice(icon: Icons.search, title: '搜索Java');
+    showToast(
+      context: context,
+      text: '正在搜索 Java…',
+      icon: Icons.search,
+      tone: CuNoticeTone.info,
+    );
 
     final Set<JavaInfo> list = {};
     final javas = await JavaFinder.getJavaInstallationsInfo(deepScan: true);
@@ -204,16 +211,18 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     config.save();
 
     if (list.isEmpty) {
-      addNotice(
-        icon: Icons.close,
+      showFeedbackNotice(
+        context: mounted ? context : null,
         title: '搜索 Java',
         content: '没有找到可用的 Java：可手动添加',
+        tone: CuNoticeTone.warning,
       );
-    } else {
-      addNotice(
-        icon: Icons.info_outline,
-        title: '搜索 Java',
-        content: '共找到可用 Java：${list.length} 个',
+    } else if (mounted) {
+      showToast(
+        context: context,
+        text: '共找到可用 Java：${list.length} 个',
+        icon: Icons.check,
+        tone: CuNoticeTone.success,
       );
     }
 
@@ -226,7 +235,12 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     if (javaPath == null) return;
     final version = await JavaFinder.getJavaVersion(javaPath);
     if (version == null) {
-      addNotice(icon: Icons.close, title: '添加失败', content: '该文件不是 Java');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '添加失败',
+        content: '该文件不是 Java',
+        tone: CuNoticeTone.danger,
+      );
       return;
     } else {
       javaOptions.javas.add(
@@ -234,12 +248,15 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
         JavaInfo(path: AppPaths.toStoredPath(javaPath), version: version),
       );
       await config.save();
-      addNotice(
-        icon: Icons.check,
-        title: '添加成功',
-        content: '添加成功 Java $version\n（路径 $javaPath）',
-      );
-      if (mounted) setState(() {});
+      if (mounted) {
+        showToast(
+          context: context,
+          text: '已添加 Java $version',
+          icon: Icons.check,
+          tone: CuNoticeTone.success,
+        );
+        setState(() {});
+      }
     }
   }
 

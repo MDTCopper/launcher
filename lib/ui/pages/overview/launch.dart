@@ -16,6 +16,8 @@ import 'package:copper_launcher/ui/pages/overview/home_launch_dock.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:flutter/material.dart';
 
 /// 主页：漂移网格画布 + 模数栅格看板 + 可切换样式的底部启动区
@@ -32,6 +34,12 @@ class _LaunchPageState extends State<LaunchPage> {
 
   /// 为底部启动区预留的底部空间
   static const _boardBottomReserve = 88.0;
+  static const _defaultDockHeight = 72.0;
+
+  final GlobalKey _desktopDockKey = GlobalKey();
+  double _ownedToastReserve = 0;
+  double _ownedNoticeReserve = 0;
+  bool _avoidanceSyncScheduled = false;
 
   late HomeDockStyle _dockStyle;
   late List<HomeBoardCardId> _enabledBoardCards;
@@ -51,6 +59,89 @@ class _LaunchPageState extends State<LaunchPage> {
     );
     _enabledBoardCards = _readBoardCards();
     HomeDriftingGrid.syncFromConfig();
+  }
+
+  @override
+  void dispose() {
+    final toastOwned = _ownedToastReserve;
+    final noticeOwned = _ownedNoticeReserve;
+    _ownedToastReserve = 0;
+    _ownedNoticeReserve = 0;
+    if (toastOwned > 0 || noticeOwned > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (toastOwned > 0 &&
+            ToastManager.extraBottomReserve.value == toastOwned) {
+          ToastManager.extraBottomReserve.value = 0;
+        }
+        if (noticeOwned > 0 &&
+            NotificationManager.extraBottomReserve.value == noticeOwned) {
+          NotificationManager.extraBottomReserve.value = 0;
+        }
+      });
+    }
+    super.dispose();
+  }
+
+  void _scheduleOverlayAvoidanceSync({
+    required bool isPortrait,
+    required bool isCurrent,
+  }) {
+    if (_avoidanceSyncScheduled) return;
+    _avoidanceSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _avoidanceSyncScheduled = false;
+      if (!mounted) return;
+      _syncOverlayAvoidance(isPortrait: isPortrait, isCurrent: isCurrent);
+    });
+  }
+
+  void _syncOverlayAvoidance({
+    required bool isPortrait,
+    required bool isCurrent,
+  }) {
+    final shouldAvoid = isCurrent && !isPortrait;
+    var dockReserve = 0.0;
+    if (shouldAvoid) {
+      final renderBox =
+          _desktopDockKey.currentContext?.findRenderObject() as RenderBox?;
+      final dockHeight = (renderBox != null && renderBox.hasSize)
+          ? renderBox.size.height
+          : _defaultDockHeight;
+      dockReserve = dockHeight + AppSpacing.related;
+    }
+
+    final targetToast =
+        (shouldAvoid && _dockStyle == HomeDockStyle.island) ? dockReserve : 0.0;
+    final targetNotice =
+        (shouldAvoid &&
+            (_dockStyle == HomeDockStyle.cornerPod ||
+                _dockStyle == HomeDockStyle.splitAnchors))
+        ? dockReserve
+        : 0.0;
+
+    if (targetToast > 0) {
+      _ownedToastReserve = targetToast;
+      if (ToastManager.extraBottomReserve.value != targetToast) {
+        ToastManager.extraBottomReserve.value = targetToast;
+      }
+    } else if (_ownedToastReserve > 0) {
+      if (ToastManager.extraBottomReserve.value == _ownedToastReserve) {
+        ToastManager.extraBottomReserve.value = 0;
+      }
+      _ownedToastReserve = 0;
+    }
+
+    if (targetNotice > 0) {
+      _ownedNoticeReserve = targetNotice;
+      if (NotificationManager.extraBottomReserve.value != targetNotice) {
+        NotificationManager.extraBottomReserve.value = targetNotice;
+      }
+    } else if (_ownedNoticeReserve > 0) {
+      if (NotificationManager.extraBottomReserve.value == _ownedNoticeReserve) {
+        NotificationManager.extraBottomReserve.value = 0;
+      }
+      _ownedNoticeReserve = 0;
+    }
   }
 
   List<HomeBoardCardId> _readBoardCards() {
@@ -215,6 +306,8 @@ class _LaunchPageState extends State<LaunchPage> {
     final isPortrait = AppBreakpoints.isPortraitLayout(
       MediaQuery.sizeOf(context),
     );
+    final isCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    _scheduleOverlayAvoidanceSync(isPortrait: isPortrait, isCurrent: isCurrent);
 
     return Padding(
       padding: EdgeInsets.all(
@@ -267,6 +360,7 @@ class _LaunchPageState extends State<LaunchPage> {
                   exitOffset: const Offset(0, 0.20),
                   scale: 0.98,
                   child: HomeLaunchDock(
+                    key: _desktopDockKey,
                     style: _dockStyle,
                     selectedVersion: selectedVersion,
                     hasAnyVersion: _hasAnyVersion,

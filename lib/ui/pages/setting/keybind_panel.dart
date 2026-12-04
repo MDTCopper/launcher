@@ -5,6 +5,7 @@ import 'package:copper_launcher/data/mindustry/settings/keybind_metadata.dart';
 import 'package:copper_launcher/data/mindustry/settings/keybind_settings.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -95,10 +96,11 @@ class _KeybindPanelState extends State<KeybindPanel> {
       await _settings.saveAsync();
       addLog(.info, '[${widget.version.tag}] 键位已写入：$action', tag: 'Version');
     } catch (e) {
-      addNotice(
-        icon: Icons.close,
+      showFeedbackNotice(
+        context: mounted ? context : null,
         title: '保存键位失败',
         content: '写入 settings.bin 失败，键位没有改动',
+        tone: CuNoticeTone.danger,
       );
       addLog(
         .error,

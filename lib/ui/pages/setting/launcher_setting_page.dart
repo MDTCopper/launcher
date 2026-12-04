@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
@@ -352,7 +354,12 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   void _viewLog() {
     final logFile = _latestLogFile();
     if (logFile == null) {
-      addNotice(icon: Icons.info_outline, title: '暂无日志', content: '启动器还没有写过日志');
+      showToast(
+        context: context,
+        text: '暂无日志，启动器还没有写过日志',
+        icon: Icons.info_outline,
+        tone: CuNoticeTone.info,
+      );
       return;
     }
     showLogFileDialog(
@@ -370,7 +377,12 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     }
     final logDir = Directory(AppPaths.logs);
     if (!logDir.existsSync()) {
-      addNotice(icon: Icons.info_outline, title: '暂无日志', content: '启动器还没有写过日志');
+      showToast(
+        context: context,
+        text: '暂无日志，启动器还没有写过日志',
+        icon: Icons.info_outline,
+        tone: CuNoticeTone.info,
+      );
       return;
     }
 
@@ -391,13 +403,20 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
         await entity.copy(p.join(targetLogDir.path, p.basename(entity.path)));
         count++;
       }
-      addNotice(
-        icon: Icons.check_circle_outline,
+      if (!mounted) return;
+      showFeedbackNotice(
+        context: context,
         title: '日志已导出',
         content: '$count 份日志 → ${targetLogDir.path}',
+        tone: CuNoticeTone.success,
       );
     } catch (e) {
-      addNotice(icon: Icons.close, title: '导出失败', content: '复制日志时出错');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '导出失败',
+        content: '复制日志时出错',
+        tone: CuNoticeTone.danger,
+      );
       debugPrint('导出日志失败：$e');
     }
   }
@@ -406,21 +425,29 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   Future<void> _exportLogsOnAndroid() async {
     try {
       final zip = await _zipLogs();
+      if (!mounted) return;
       if (zip == null) {
-        addNotice(
+        showToast(
+          context: context,
+          text: '暂无日志，启动器还没有写过日志',
           icon: Icons.info_outline,
-          title: '暂无日志',
-          content: '启动器还没有写过日志',
+          tone: CuNoticeTone.info,
         );
         return;
       }
-      addNotice(
-        icon: Icons.check_circle_outline,
+      showFeedbackNotice(
+        context: context,
         title: '日志已导出',
         content: '${p.basename(zip.path)}\n${zip.parent.path}',
+        tone: CuNoticeTone.success,
       );
     } on Object catch (error) {
-      addNotice(icon: Icons.close, title: '导出失败', content: '打包日志时出错');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '导出失败',
+        content: '打包日志时出错',
+        tone: CuNoticeTone.danger,
+      );
       debugPrint('导出日志失败：$error');
     }
   }
@@ -484,7 +511,12 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   Future<void> _shareLatestLog() async {
     final latest = _latestLogFile();
     if (latest == null) {
-      addNotice(icon: Icons.info_outline, title: '暂无日志', content: '启动器还没有写过日志');
+      showToast(
+        context: context,
+        text: '暂无日志，启动器还没有写过日志',
+        icon: Icons.info_outline,
+        tone: CuNoticeTone.info,
+      );
       return;
     }
     try {
@@ -499,13 +531,19 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
         text: '联机问题日志',
       );
       if (!mounted || ok) return;
-      addNotice(
-        icon: Icons.info_outline,
+      showFeedbackNotice(
+        context: context,
         title: '没有分享出去',
         content: '日志仍在 ${latest.path}',
+        tone: CuNoticeTone.warning,
       );
     } on Object catch (error) {
-      addNotice(icon: Icons.close, title: '分享失败', content: '复制日志时出错');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '分享失败',
+        content: '复制日志时出错',
+        tone: CuNoticeTone.danger,
+      );
       debugPrint('分享日志失败：$error');
     }
   }

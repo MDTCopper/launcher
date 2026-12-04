@@ -1,6 +1,7 @@
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
@@ -12,7 +13,7 @@ import 'package:copper_launcher/ui/components/setting_bar/slider_setting_bar.dar
 import 'package:copper_launcher/ui/components/setting_bar/switch_setting_bar.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/util/animation/animated_opacity_size.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/github_mirror.dart';
@@ -67,6 +68,8 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
   late final TextEditingController proxyUsernameController;
   late final TextEditingController proxyPasswordController;
   late final TextEditingController customNodeController;
+  final FocusNode _customNodeFocusNode = FocusNode();
+  String? _customNodeError;
 
   ///节点 → 测速耗时毫秒（null 表示失败）
   final Map<String, int?> _latencyMap = {};
@@ -92,6 +95,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
       text: proxyOptions.password,
     );
     customNodeController = TextEditingController();
+    customNodeController.addListener(_clearCustomNodeError);
   }
 
   @override
@@ -101,8 +105,16 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     proxyPortController.dispose();
     proxyUsernameController.dispose();
     proxyPasswordController.dispose();
+    customNodeController.removeListener(_clearCustomNodeError);
     customNodeController.dispose();
+    _customNodeFocusNode.dispose();
     super.dispose();
+  }
+
+  void _clearCustomNodeError() {
+    if (_customNodeError != null && mounted) {
+      setState(() => _customNodeError = null);
+    }
   }
 
   ///写回 config 并同步网络单例（新请求/新下载即时生效）
@@ -314,10 +326,11 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
         //展示爬取预检得到的延迟
         _latencyMap.addAll(GithubMirror.instance.crawledLatencies);
       });
-      addNotice(
+      showToast(
+        context: context,
+        text: '已拉取并预检社区节点',
         icon: Icons.cloud_done_outlined,
-        title: '拉取节点',
-        content: '已拉取并预检 github.akams.cn 社区节点',
+        tone: CuNoticeTone.success,
       );
     }
   }
@@ -359,24 +372,28 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     final node = GithubMirror.normalizeNode(customNodeController.text);
     final customs = config.setting.mirrorOptions.customNodes;
     if (node == null) {
-      addNotice(
-        icon: Icons.error_outline,
-        title: '添加失败',
-        content: '请输入有效的镜像节点地址',
-      );
+      setState(() => _customNodeError = '请输入有效的镜像节点地址');
+      _customNodeFocusNode.requestFocus();
       return;
     }
     if (customs.contains(node)) {
-      addNotice(icon: Icons.info_outline, title: '提示', content: '该节点已存在');
+      setState(() => _customNodeError = '该节点已存在');
+      _customNodeFocusNode.requestFocus();
       return;
     }
     setState(() {
+      _customNodeError = null;
       customs.add(node);
       customNodeController.clear();
       _latencyMap.remove(node);
     });
     _persistAndSync();
-    addNotice(icon: Icons.check, title: '已添加', content: node);
+    showToast(
+      context: context,
+      text: '已添加节点：$node',
+      icon: Icons.check,
+      tone: CuNoticeTone.success,
+    );
   }
 
   void _removeCustomNode(String node) {
@@ -478,7 +495,9 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
               Expanded(
                 child: OutlinedTextField(
                   controller: customNodeController,
+                  focusNode: _customNodeFocusNode,
                   label: '节点前缀',
+                  error: _customNodeError,
                   onEditingComplete: _addCustomNode,
                 ),
               ),

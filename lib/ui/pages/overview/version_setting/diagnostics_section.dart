@@ -73,14 +73,17 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     await config.save();
 
     final version = LoaderLibrary.versionOf(File(loaderPath));
-    addNotice(
-      icon: Icons.check,
-      title: '加载器已补齐',
-      content: version == null
-          ? p.basename(loaderPath)
-          : 'Copper Loader $version',
-    );
-    if (mounted) setState(() {});
+    if (mounted) {
+      showToast(
+        context: context,
+        text: version == null
+            ? '加载器已补齐：${p.basename(loaderPath)}'
+            : '加载器已补齐：Copper Loader $version',
+        icon: Icons.check,
+        tone: CuNoticeTone.success,
+      );
+      setState(() {});
+    }
   }
 
   /// 给这个版本在桌面建一个「点一下直接进游戏」的快捷方式
@@ -90,17 +93,19 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     final requested = await ShortcutLaunch.requestPinShortcut(_mindustry);
     if (!mounted) return;
     if (requested) {
-      addNotice(
-        icon: Icons.check_circle_outline,
+      showFeedbackNotice(
+        context: context,
         title: '已请求添加到桌面',
         content: '桌面出现「${_mindustry.tag}」后，点它直接启动游戏',
+        tone: CuNoticeTone.success,
       );
       return;
     }
-    addNotice(
-      icon: Icons.info_outline,
+    showFeedbackNotice(
+      context: context,
       title: '这台桌面不支持创建快捷方式',
       content: '可以在桌面编辑里手动添加快捷方式，或换一个桌面试试',
+      tone: CuNoticeTone.warning,
       duration: const Duration(seconds: 10),
     );
   }
@@ -110,17 +115,19 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     try {
       final result = await DesktopShortcut.create(_mindustry);
       if (!mounted) return;
-      addNotice(
-        icon: Icons.check_circle_outline,
+      showFeedbackNotice(
+        context: context,
         title: '已创建桌面快捷方式',
         content: result.shortcutPath,
+        tone: CuNoticeTone.success,
       );
     } catch (error) {
       if (!mounted) return;
-      addNotice(
-        icon: Icons.close,
+      showFeedbackNotice(
+        context: context,
         title: '创建快捷方式失败',
         content: removeNewlines('$error'),
+        tone: CuNoticeTone.danger,
       );
     }
   }
@@ -138,16 +145,22 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       await VersionIconStorage.save(_mindustry, path);
       await config.save();
     } catch (e) {
-      addNotice(icon: Icons.close, title: '更换图标失败', content: '读不了这张图片，换一张试试');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '更换图标失败',
+        content: '读不了这张图片，换一张试试',
+        tone: CuNoticeTone.danger,
+      );
       debugPrint('更换版本图标失败：$e');
       return;
     }
     if (!mounted) return;
     setState(() {});
-    addNotice(
+    showToast(
+      context: context,
+      text: '版本图标已更新',
       icon: Icons.check,
-      title: '版本图标已更新',
-      content: '启动器里会立刻用这张图；桌面图标在下次创建时使用',
+      tone: CuNoticeTone.success,
     );
   }
 
@@ -157,7 +170,12 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     await config.save();
     if (!mounted) return;
     setState(() {});
-    addNotice(icon: Icons.check, title: '已恢复默认图标', content: '版本图标回到品牌图');
+    showToast(
+      context: context,
+      text: '已恢复默认图标',
+      icon: Icons.check,
+      tone: CuNoticeTone.success,
+    );
   }
 
   /// 以当前版本为模板新建变体（流程见 createVersionVariant）
@@ -224,7 +242,12 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       action: () async {
         final deleted = await config.versionOptions.deleteVersion(_mindustry);
         if (!deleted) {
-          addNotice(icon: Icons.close, title: '删除失败', content: '无法删除游戏文件');
+          showFeedbackNotice(
+            context: mounted ? context : null,
+            title: '删除失败',
+            content: '无法删除游戏文件',
+            tone: CuNoticeTone.danger,
+          );
           return;
         }
         await config.save();
@@ -236,10 +259,11 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   /// 查看崩溃日志：打开崩溃日志所在文件夹
   Future<void> _viewCrashLogs() async {
     if (!(await Directory(_crashesPath).exists())) {
-      addNotice(
+      showToast(
+        context: mounted ? context : null,
+        text: '暂无崩溃日志',
         icon: Icons.info_outline,
-        title: '暂无崩溃日志',
-        content: '崩溃日志目录尚不存在',
+        tone: CuNoticeTone.info,
       );
       return;
     }
@@ -250,10 +274,11 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   Future<void> _exportCrashLogs() async {
     final source = Directory(_crashesPath);
     if (!(await source.exists())) {
-      addNotice(
+      showToast(
+        context: mounted ? context : null,
+        text: '暂无崩溃日志',
         icon: Icons.info_outline,
-        title: '暂无崩溃日志',
-        content: '崩溃日志目录尚不存在',
+        tone: CuNoticeTone.info,
       );
       return;
     }
@@ -274,13 +299,20 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           );
         }
       }
-      addNotice(
-        icon: Icons.check_circle_outline,
+      if (!mounted) return;
+      showFeedbackNotice(
+        context: context,
         title: '导出成功',
         content: '已导出到 $target',
+        tone: CuNoticeTone.success,
       );
     } catch (e) {
-      addNotice(icon: Icons.close, title: '导出失败', content: '复制崩溃日志时出错');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '导出失败',
+        content: '复制崩溃日志时出错',
+        tone: CuNoticeTone.danger,
+      );
       debugPrint('导出崩溃日志失败：$e');
     }
   }
@@ -608,7 +640,12 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   Future<void> _importLocalSaves() async {
     final source = LocalSaveImport.sourcePath();
     if (source == null || source.trim().isEmpty) {
-      addNotice(icon: Icons.close, title: '导入失败', content: '拿不到本机共享数据目录');
+      showFeedbackNotice(
+        context: context,
+        title: '导入失败',
+        content: '拿不到本机共享数据目录',
+        tone: CuNoticeTone.danger,
+      );
       return;
     }
 
@@ -627,13 +664,20 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       action: () async {
         final report = await LocalSaveImport.run(version: _mindustry);
         if (report == null) {
-          addNotice(icon: Icons.close, title: '导入失败', content: '这个版本不能导入本机存档');
+          showFeedbackNotice(
+            context: mounted ? context : null,
+            title: '导入失败',
+            content: '这个版本不能导入本机存档',
+            tone: CuNoticeTone.danger,
+          );
           return;
         }
-        addNotice(
+        showFeedbackNotice(
+          context: mounted ? context : null,
           icon: Icons.download_done,
           title: report.total == 0 ? '没找到可导入的内容' : '已导入本机存档',
           content: report.summary,
+          tone: report.total == 0 ? CuNoticeTone.info : CuNoticeTone.success,
         );
         if (mounted) setState(() {});
       },
@@ -671,13 +715,25 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (folderExists && oldFolder != newFolder) {
       final newFolderExists = await Directory(newFolder).exists();
       if (newFolderExists) {
-        addNotice(icon: Icons.close, title: '重命名失败', content: '目标文件夹已存在');
+        if (mounted) {
+          showFeedbackNotice(
+            context: context,
+            title: '重命名失败',
+            content: '目标文件夹已存在',
+            tone: CuNoticeTone.danger,
+          );
+        }
         return;
       }
       try {
         await Directory(oldFolder).rename(newFolder);
       } catch (e) {
-        addNotice(icon: Icons.close, title: '重命名失败', content: '无法重命名版本文件夹');
+        showFeedbackNotice(
+          context: mounted ? context : null,
+          title: '重命名失败',
+          content: '无法重命名版本文件夹',
+          tone: CuNoticeTone.danger,
+        );
         debugPrint('重命名版本文件夹失败：$e');
         return;
       }
@@ -872,12 +928,13 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
   /// 走 Copper：先提醒版本可能不兼容（不拦，选择页里会按适配表逐项标注），再弹加载器选择页
   Future<void> _chooseLoaderAndPick() async {
     if (!widget.mindustry.supportsLoader) {
-      addNotice(
-        icon: Icons.warning_amber_outlined,
+      showFeedbackNotice(
+        context: context,
         title: '版本可能不兼容',
         content:
             'Copper 加载器最低兼容 Mindustry v${Mindustry.loaderMinRelease}，'
             '这个版本是 ${widget.mindustry.release}',
+        tone: CuNoticeTone.warning,
       );
     }
 

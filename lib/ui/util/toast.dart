@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
@@ -107,19 +108,35 @@ class _ToastAnchor extends StatelessWidget {
     final bottomNavState = ShellBottomNavInsets.maybeOf(context);
 
     if (isPortrait) {
-      final baseReserve = (bottomNavState != null && bottomNavState.active)
-          ? bottomNavState.bottomReserve
-          : safe.bottom;
-      return Align(
-        alignment: Alignment.bottomCenter,
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: AppSpacing.group + safe.left,
-            right: AppSpacing.group + safe.right,
-            bottom: baseReserve + AppSpacing.group,
+      if (bottomNavState != null && bottomNavState.active) {
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: AppSpacing.group + safe.left,
+              right: AppSpacing.group + safe.right,
+              bottom: bottomNavState.bottomReserve + AppSpacing.group,
+            ),
+            child: child,
           ),
-          child: child,
-        ),
+        );
+      }
+      return ValueListenableBuilder<double>(
+        valueListenable: ToastManager.extraBottomReserve,
+        builder: (context, extraReserve, _) {
+          final baseReserve = math.max(safe.bottom, extraReserve);
+          return Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: AppSpacing.group + safe.left,
+                right: AppSpacing.group + safe.right,
+                bottom: baseReserve + AppSpacing.group,
+              ),
+              child: child,
+            ),
+          );
+        },
       );
     }
 

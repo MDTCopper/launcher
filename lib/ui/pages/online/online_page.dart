@@ -13,6 +13,7 @@ import 'package:copper_launcher/ui/components/animation/animated_expansion.dart'
 import 'package:copper_launcher/ui/components/button/action_button.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
@@ -31,6 +32,7 @@ import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -59,7 +61,9 @@ class _OnlinePageState extends State<OnlinePage> {
 
   final _roomNameController = TextEditingController();
   final _joinCodeController = TextEditingController();
+  final _joinCodeFocusNode = FocusNode();
   final _inviteUserIdController = TextEditingController();
+  String? _joinCodeError;
 
   int _maxPlayers = 8;
   String _visibility = 'private';
@@ -78,6 +82,7 @@ class _OnlinePageState extends State<OnlinePage> {
   @override
   void initState() {
     super.initState();
+    _joinCodeController.addListener(_clearJoinCodeError);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
     _wasInSession = _mp.state.value.inSession;
     _mp.state.addListener(_onMultiplayerStateChanged);
@@ -108,9 +113,17 @@ class _OnlinePageState extends State<OnlinePage> {
     _peerTicker?.cancel();
     _mp.stopInvitePolling();
     _roomNameController.dispose();
+    _joinCodeController.removeListener(_clearJoinCodeError);
     _joinCodeController.dispose();
+    _joinCodeFocusNode.dispose();
     _inviteUserIdController.dispose();
     super.dispose();
+  }
+
+  void _clearJoinCodeError() {
+    if (_joinCodeError != null && mounted) {
+      setState(() => _joinCodeError = null);
+    }
   }
 
   /// 退出 / 被关闭房间后回到入口页，不在房间视图里空着
@@ -172,10 +185,11 @@ class _OnlinePageState extends State<OnlinePage> {
 
   bool _ensureLoggedIn() {
     if (_accounts.snapshot.value.loggedIn) return true;
-    addNotice(
-      icon: Icons.account_circle_outlined,
+    showFeedbackNotice(
+      context: context,
       title: '需要社区账号',
       content: '创建或加入房间需要先登录社区账号',
+      tone: CuNoticeTone.warning,
     );
     return false;
   }
@@ -183,21 +197,22 @@ class _OnlinePageState extends State<OnlinePage> {
   Future<void> _copy(String text, String label) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    addNotice(
-      icon: Icons.copy_all_outlined,
-      title: '已复制',
-      content: '$label：$text',
-      duration: const Duration(seconds: 3),
+    showToast(
+      context: context,
+      text: '已复制$label',
+      icon: Icons.check,
+      tone: CuNoticeTone.success,
     );
   }
 
   Future<void> _createRoom() async {
     final caps = _mp.state.value.capabilities;
     if (caps != null && (!caps.usable || !caps.relayEnabled)) {
-      addNotice(
-        icon: Icons.info_outline,
+      showFeedbackNotice(
+        context: context,
         title: '服务端暂未开放',
         content: caps.usable ? '联机中继当前不可用' : '联机功能当前未开放',
+        tone: CuNoticeTone.warning,
       );
       return;
     }
@@ -226,12 +241,16 @@ class _OnlinePageState extends State<OnlinePage> {
     final raw = _joinCodeController.text.trim();
     final code = _normalizeJoinCode(raw);
     if (code.isEmpty) {
-      addNotice(
-        icon: Icons.error_outline,
-        title: raw.isEmpty ? '还没有房间码' : '房间码格式不对',
-        content: raw.isEmpty ? '先向房主要 6 位房间码' : '房间码是 6~12 位十六进制；也可以直接粘贴分享文本',
-      );
+      setState(() {
+        _joinCodeError = raw.isEmpty
+            ? '还没有房间码，先向房主要 6 位房间码'
+            : '房间码格式不对，请输入 6~12 位十六进制';
+      });
+      _joinCodeFocusNode.requestFocus();
       return;
+    }
+    if (_joinCodeError != null) {
+      setState(() => _joinCodeError = null);
     }
     _joinCodeController.text = code;
     await _stopLanLinkIfJoined();
@@ -247,10 +266,11 @@ class _OnlinePageState extends State<OnlinePage> {
 
   Future<void> _showLanLinkJoin() async {
     if (_mp.state.value.inSession) {
-      addNotice(
-        icon: Icons.info_outline,
+      showFeedbackNotice(
+        context: context,
         title: '先退出官方联机房间',
         content: 'LanLink 与官方联机都占本机 6567 端口，同时开会冲突',
+        tone: CuNoticeTone.warning,
       );
       return;
     }
@@ -260,10 +280,12 @@ class _OnlinePageState extends State<OnlinePage> {
     );
     if (!mounted || room == null) return;
     setState(() {});
-    addNotice(
+    showFeedbackNotice(
+      context: context,
       icon: Icons.cable,
       title: '已加入 LanLink 房间',
       content: '${room.code} ${room.displayName} · 进游戏在「局域网游戏」里找它',
+      tone: CuNoticeTone.success,
       duration: const Duration(seconds: 8),
     );
   }
@@ -272,7 +294,12 @@ class _OnlinePageState extends State<OnlinePage> {
     await LanLinkService.instance.leave();
     if (!mounted) return;
     setState(() {});
-    addNotice(icon: Icons.link_off, title: '已离开 LanLink 房间');
+    showToast(
+      context: context,
+      text: '已离开 LanLink 房间',
+      icon: Icons.link_off,
+      tone: CuNoticeTone.info,
+    );
   }
 
   /// 从整段分享文本里抠出房间码；没有就按原样大写
@@ -298,7 +325,11 @@ class _OnlinePageState extends State<OnlinePage> {
   Future<void> _launchCurrentGame() async {
     final version = config.versionOptions.selectedVersion;
     if (version == null) {
-      addNotice(icon: Icons.info_outline, title: '先在主页选一个游戏版本');
+      showFeedbackNotice(
+        context: context,
+        title: '先在主页选一个游戏版本',
+        tone: CuNoticeTone.info,
+      );
       return;
     }
     await GameInstance.launch(version);
@@ -337,10 +368,11 @@ class _OnlinePageState extends State<OnlinePage> {
   Future<void> _rebuildRoom() async {
     final state = _mp.state.value;
     if (state.self?.role != 'owner') {
-      addNotice(
-        icon: Icons.info_outline,
+      showFeedbackNotice(
+        context: context,
         title: '只有房主能重建',
         content: '成员先退出房间，再让房主重新开房',
+        tone: CuNoticeTone.warning,
       );
       return;
     }
@@ -351,7 +383,14 @@ class _OnlinePageState extends State<OnlinePage> {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
       if (_mp.state.value.session != null) {
-        addNotice(icon: Icons.error_outline, title: '房间没关掉', content: '稍等一下再试');
+        if (mounted) {
+          showFeedbackNotice(
+            context: context,
+            title: '房间没关掉',
+            content: '稍等一下再试',
+            tone: CuNoticeTone.danger,
+          );
+        }
         return;
       }
     }
@@ -365,10 +404,11 @@ class _OnlinePageState extends State<OnlinePage> {
   Future<void> _showInviteDialog() async {
     final state = _mp.state.value;
     if (!state.inSession) {
-      addNotice(
-        icon: Icons.info_outline,
+      showFeedbackNotice(
+        context: context,
         title: '先开启房间',
         content: '房间开启后才能邀请好友',
+        tone: CuNoticeTone.info,
       );
       return;
     }
@@ -1261,7 +1301,9 @@ class _OnlinePageState extends State<OnlinePage> {
             ),
           OutlinedTextField(
             controller: _joinCodeController,
+            focusNode: _joinCodeFocusNode,
             label: '房间码',
+            error: _joinCodeError,
             enable: !state.joining,
             onEditingComplete: _joinByCode,
           ),
@@ -1667,18 +1709,30 @@ class _OnlinePageState extends State<OnlinePage> {
     try {
       final token = await AccountManager.instance.ensureAccessToken();
       if (token == null) {
-        addNotice(icon: Icons.info_outline, title: '先登录，或检查网络');
+        if (mounted) {
+          showFeedbackNotice(
+            context: context,
+            title: '先登录，或检查网络',
+            tone: CuNoticeTone.warning,
+          );
+        }
         return;
       }
       await MdtbbsFriendsApi.sendRequest(accessToken: token, targetUserId: id);
       if (!mounted) return;
       setState(() => _friendRequestSent.add(userId));
-      addNotice(icon: Icons.check, title: '已发送好友请求');
+      showToast(
+        context: context,
+        text: '已发送好友请求',
+        icon: Icons.check,
+        tone: CuNoticeTone.success,
+      );
     } on Object catch (error) {
-      addNotice(
-        icon: Icons.close,
+      showFeedbackNotice(
+        context: mounted ? context : null,
         title: '加好友失败',
         content: removeNewlines('$error'),
+        tone: CuNoticeTone.danger,
       );
     }
   }

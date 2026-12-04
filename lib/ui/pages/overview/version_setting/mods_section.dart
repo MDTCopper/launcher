@@ -623,10 +623,11 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   /// 切换模组启停：写 settings + 重命名文件；原地更新状态，不打乱当前排序
   Future<void> _toggleMod(_ModEntry entry, bool enabled) async {
     if (entry.isCoreMod) {
-      addNotice(
+      showToast(
+        context: context,
+        text: 'copper-core 由加载器维护，不能禁用',
         icon: Icons.info_outline,
-        title: '核心模组',
-        content: 'copper-core 由加载器维护，不能禁用',
+        tone: CuNoticeTone.info,
       );
       return;
     }
@@ -644,7 +645,12 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
           await file.rename(targetPath);
           entry.filePath = targetPath;
         } catch (error) {
-          addNotice(icon: Icons.close, title: '切换失败', content: '无法重命名模组文件');
+          showFeedbackNotice(
+            context: mounted ? context : null,
+            title: '切换失败',
+            content: '无法重命名模组文件',
+            tone: CuNoticeTone.danger,
+          );
           debugPrint('重命名模组失败：$error');
           renameFailed = true;
           return;
@@ -680,10 +686,11 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   /// 删除单个模组：确认后删文件 + 移除 settings 记录
   void _deleteMod(_ModEntry entry) {
     if (entry.isCoreMod) {
-      addNotice(
+      showToast(
+        context: context,
+        text: 'copper-core 由加载器维护，不能删除',
         icon: Icons.info_outline,
-        title: '核心模组',
-        content: 'copper-core 由加载器维护，不能删除',
+        tone: CuNoticeTone.info,
       );
       return;
     }
@@ -717,7 +724,12 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             _notifySelection();
           }
         } catch (error) {
-          addNotice(icon: Icons.close, title: '删除失败', content: '无法删除模组文件');
+          showFeedbackNotice(
+            context: mounted ? context : null,
+            title: '删除失败',
+            content: '无法删除模组文件',
+            tone: CuNoticeTone.danger,
+          );
           debugPrint('删除模组失败：$error');
         }
       },
@@ -1010,13 +1022,20 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         await sourceFile.copy(p.join(targetDir, fileName));
         exportedCount++;
       }
-      addNotice(
-        icon: Icons.check_circle_outline,
+      if (!mounted) return;
+      showFeedbackNotice(
+        context: context,
         title: '导出成功',
         content: '已导出 $exportedCount 个模组到 $targetDir',
+        tone: CuNoticeTone.success,
       );
     } catch (error) {
-      addNotice(icon: Icons.close, title: '导出失败', content: '复制模组文件时出错');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '导出失败',
+        content: '复制模组文件时出错',
+        tone: CuNoticeTone.danger,
+      );
       debugPrint('导出模组失败：$error');
     }
   }
@@ -1029,7 +1048,14 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         targets.map((entry) => entry.filePath).toList(),
       );
       if (sharePaths.isEmpty) {
-        addNotice(icon: Icons.info_outline, title: '无法分享', content: '模组文件不存在');
+        if (mounted) {
+          showToast(
+            context: context,
+            text: '模组文件不存在，无法分享',
+            icon: Icons.info_outline,
+            tone: CuNoticeTone.warning,
+          );
+        }
         return;
       }
       final title = targets.length == 1
@@ -1037,7 +1063,12 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
           : '分享 ${targets.length} 个模组';
       await ShareOut.shareFiles(sharePaths, title: title);
     } catch (error) {
-      addNotice(icon: Icons.close, title: '分享失败', content: '准备模组文件时出错');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '分享失败',
+        content: '准备模组文件时出错',
+        tone: CuNoticeTone.danger,
+      );
       debugPrint('分享模组失败：$error');
     }
   }
@@ -1105,7 +1136,14 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   Future<void> _locateModFile(_ModEntry entry) async {
     final file = File(entry.filePath);
     if (!await file.exists()) {
-      addNotice(icon: Icons.info_outline, title: '文件不存在', content: '模组文件已被移动或删除');
+      if (mounted) {
+        showToast(
+          context: context,
+          text: '模组文件已被移动或删除',
+          icon: Icons.info_outline,
+          tone: CuNoticeTone.warning,
+        );
+      }
       return;
     }
     try {
@@ -1115,7 +1153,12 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         await PathSelector.openFolder(p.dirname(entry.filePath));
       }
     } catch (error) {
-      addNotice(icon: Icons.close, title: '定位失败', content: '无法打开模组所在位置');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '定位失败',
+        content: '无法打开模组所在位置',
+        tone: CuNoticeTone.danger,
+      );
       debugPrint('定位模组文件失败：$error');
     }
   }

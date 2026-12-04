@@ -5,6 +5,7 @@ import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
@@ -20,7 +21,7 @@ import 'package:copper_launcher/ui/shell/parts/shell_top_bar.dart';
 import 'package:copper_launcher/ui/shell/window_size_controller.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/generated/android_call.g.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -85,6 +86,7 @@ class AppShellState extends State<AppShell> {
   /// 窄屏底部导航的全局占位控制器：各页面按需订阅避让高度与圆球停靠侧
   final ShellBottomNavController _bottomNavController =
       ShellBottomNavController();
+  double _lastPortraitToastReserve = 0;
 
   /// 顶栏面包屑的横向滚动：长了可以滚动查看整条路由栈
 
@@ -245,10 +247,11 @@ class AppShellState extends State<AppShell> {
     final last = _lastBackPressedAt;
     if (last == null || now.difference(last) > _backTwiceWindow) {
       _lastBackPressedAt = now;
-      addNotice(
+      showToast(
+        context: context,
+        text: '再按一次返回键退到后台',
         icon: Icons.exit_to_app,
-        title: '再按一次',
-        content: '再按一次返回键，启动器退到后台',
+        tone: CuNoticeTone.info,
       );
       return;
     }
@@ -649,10 +652,28 @@ class AppShellState extends State<AppShell> {
     );
   }
 
+  void _syncBottomNavToToast() {
+    final nav = _bottomNavController.value;
+    if (nav.active) {
+      _lastPortraitToastReserve = nav.bottomReserve;
+      if (ToastManager.extraBottomReserve.value != nav.bottomReserve) {
+        ToastManager.extraBottomReserve.value = nav.bottomReserve;
+      }
+      return;
+    }
+    if (_lastPortraitToastReserve > 0) {
+      _lastPortraitToastReserve = 0;
+      if (ToastManager.extraBottomReserve.value != 0) {
+        ToastManager.extraBottomReserve.value = 0;
+      }
+    }
+  }
+
   /// 抽屉里的内容想「跳到某页并收起抽屉」时走 [AppNavigation]（避免和页面互相 import）
   @override
   void initState() {
     super.initState();
+    _bottomNavController.addListener(_syncBottomNavToToast);
     HomeDriftingGrid.syncFromConfig();
     if (isDesktop) _windowSize = WindowSizeController();
     AppNavigation.handler = (route) {
@@ -667,6 +688,11 @@ class AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    _bottomNavController.removeListener(_syncBottomNavToToast);
+    if (_lastPortraitToastReserve > 0) {
+      _lastPortraitToastReserve = 0;
+      ToastManager.extraBottomReserve.value = 0;
+    }
     _windowSize?.dispose();
     _windowSize = null;
     _bottomNavController.dispose();

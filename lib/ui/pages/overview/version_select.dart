@@ -17,6 +17,7 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
@@ -41,6 +42,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/page_view_mode.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/path_format.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/file_reader.dart';
@@ -693,7 +695,12 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
     if (!await Directory(folderPath).exists()) {
       if (mounted) {
-        addNotice(icon: Icons.close, title: '添加失败', content: '所选路径不是存在的文件夹');
+        showFeedbackNotice(
+          context: context,
+          title: '添加失败',
+          content: '所选路径不是存在的文件夹',
+          tone: CuNoticeTone.danger,
+        );
       }
       return;
     }
@@ -726,10 +733,13 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         tag: 'Version',
       );
     }
-    addNotice(
-      icon: Icons.search,
-      title: '成功添加目录',
-      content: scanned.isNotEmpty ? '在目录中找到${scanned.length} 个游戏版本' : null,
+    showToast(
+      context: context,
+      text: scanned.isNotEmpty
+          ? '已添加目录，找到 ${scanned.length} 个游戏版本'
+          : '已添加目录',
+      icon: Icons.check,
+      tone: CuNoticeTone.success,
     );
     _versionFolds.add(
       VersionFold(
@@ -769,7 +779,12 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         tag: 'Version',
       );
       if (mounted) {
-        addNotice(icon: Icons.close, title: '新建失败', content: '无法在应用目录下创建分类文件夹');
+        showFeedbackNotice(
+          context: context,
+          title: '新建失败',
+          content: '无法在应用目录下创建分类文件夹',
+          tone: CuNoticeTone.danger,
+        );
       }
       return;
     }
@@ -889,10 +904,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
     if (installs.isEmpty) {
       addLog(.warning, '没有检测到 Steam 版 Mindustry', tag: 'Steam');
-      addNotice(
-        icon: Icons.search_off,
+      showFeedbackNotice(
+        context: context,
         title: '没找到 Steam 版',
         content: '确认 Steam 里装过 Mindustry；装在别处可以改用「添加新目录」指到它的安装目录',
+        tone: CuNoticeTone.warning,
       );
       return;
     }
@@ -910,13 +926,16 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
     _invalidateCache();
     await _loadFold(steamIndex == -1 ? _index : steamIndex, forceRefresh: true);
-    addNotice(
+    if (!mounted) return;
+    showFeedbackNotice(
+      context: context,
       icon: Icons.sports_esports,
       title: '找到 ${installs.length} 个 Steam 版',
       content: [
         if (added.isNotEmpty) '已加入：${added.join('、')}',
         if (refreshed.isNotEmpty) '已刷新：${refreshed.join('、')}',
       ].join('\n'),
+      tone: CuNoticeTone.success,
     );
   }
 

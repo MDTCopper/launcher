@@ -19,6 +19,7 @@ import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
@@ -40,6 +41,8 @@ class AccountPage extends StatefulWidget {
 
 class _AccountPageState extends State<AccountPage> {
   final _nameController = TextEditingController();
+  final _nameFocusNode = FocusNode();
+  String? _nameError;
 
   int _color = defaultPlayerColor;
   bool _override = true;
@@ -64,6 +67,7 @@ class _AccountPageState extends State<AccountPage> {
   @override
   void dispose() {
     _nameController.dispose();
+    _nameFocusNode.dispose();
     super.dispose();
   }
 
@@ -80,8 +84,12 @@ class _AccountPageState extends State<AccountPage> {
   void _saveIdentity() {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      addNotice(icon: Icons.close, title: '保存失败', content: '游戏内名称不能为空');
+      setState(() => _nameError = '游戏内名称不能为空');
+      _nameFocusNode.requestFocus();
       return;
+    }
+    if (_nameError != null) {
+      setState(() => _nameError = null);
     }
 
     // 全局一份身份：没有就建一条并选中
@@ -105,7 +113,12 @@ class _AccountPageState extends State<AccountPage> {
       '游戏内身份：$name（颜色 ${_color.toRadixString(16)}）',
       tag: 'Account',
     );
-    addNotice(icon: Icons.check, title: '已保存游戏内身份', content: name);
+    showToast(
+      context: context,
+      text: '已保存游戏内身份：$name',
+      icon: Icons.check,
+      tone: CuNoticeTone.success,
+    );
     if (mounted) setState(() {});
   }
 
@@ -165,14 +178,21 @@ class _AccountPageState extends State<AccountPage> {
       if (!mounted) return;
       setState(() => _authorizeUrl = null);
       await LauncherTray.instance.showMainWindow();
-      addNotice(icon: Icons.check, title: '已登录 BBS');
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: '已登录 BBS',
+        icon: Icons.check,
+        tone: CuNoticeTone.success,
+      );
     } catch (error) {
       if (!mounted) return;
       addLog(.warning, 'BBS 登录失败：${removeNewlines('$error')}', tag: 'Account');
-      addNotice(
-        icon: Icons.close,
+      showFeedbackNotice(
+        context: context,
         title: '登录没成功',
         content: removeNewlines('$error'),
+        tone: CuNoticeTone.danger,
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -186,10 +206,11 @@ class _AccountPageState extends State<AccountPage> {
     addLog(.info, '复制授权链接', tag: 'Account');
     await Clipboard.setData(ClipboardData(text: url));
     if (!mounted) return;
-    addNotice(
+    showToast(
+      context: context,
+      text: '已复制登录链接',
       icon: Icons.link,
-      title: '登录链接已复制',
-      content: '粘贴到浏览器地址栏即可继续登录；链接只在本次登录期间有效',
+      tone: CuNoticeTone.success,
     );
   }
 
@@ -355,7 +376,17 @@ class _AccountPageState extends State<AccountPage> {
       children: [
         _buildSettingRow(
           '游戏内名称',
-          CuTextField(controller: _nameController, hint: '游戏内名称'),
+          CuTextField(
+            controller: _nameController,
+            focusNode: _nameFocusNode,
+            hint: '游戏内名称',
+            error: _nameError,
+            onChanged: (_) {
+              if (_nameError != null) {
+                setState(() => _nameError = null);
+              }
+            },
+          ),
         ),
         _buildSettingRow('名字颜色', _buildColorControl()),
         _buildSettingRow(

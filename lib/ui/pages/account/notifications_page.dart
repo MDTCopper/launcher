@@ -7,6 +7,7 @@ import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -14,6 +15,7 @@ import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/pages/online/online_page.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/date_time_format.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -281,13 +283,25 @@ class _NotificationsPageState extends State<NotificationsPage> {
     setState(() => _busyId = noticeId);
     try {
       final message = await action();
-      addNotice(icon: Icons.check, title: message);
+      if (mounted) {
+        showToast(
+          context: context,
+          text: message,
+          icon: Icons.check,
+          tone: CuNoticeTone.success,
+        );
+      }
       addLog(.info, '通知处理：$message（$targetId）', tag: 'Notify');
       // 已经处理掉了，别再把这条留在列表里
       _notifications.removeNotice(noticeId);
     } on Object catch (error) {
       final text = removeNewlines('$error');
-      addNotice(icon: Icons.close, title: '没成功', content: text);
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '没成功',
+        content: text,
+        tone: CuNoticeTone.danger,
+      );
       addLog(.warning, '通知处理失败：$text', tag: 'Notify');
     } finally {
       if (mounted) setState(() => _busyId = null);

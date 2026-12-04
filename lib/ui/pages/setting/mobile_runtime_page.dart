@@ -7,6 +7,7 @@ import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/bridge_runtime_task.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
@@ -14,7 +15,7 @@ import 'package:copper_launcher/ui/components/setting_bar/option_setting_bar.dar
 import 'package:copper_launcher/ui/components/setting_bar/setting_bar_row.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:flutter/material.dart';
 
@@ -95,10 +96,11 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
 
     task.addListener(onTaskChanged);
     addTask(task);
-    addNotice(
+    showToast(
+      context: context,
+      text: '已加入任务：${target.label}',
       icon: Icons.downloading,
-      title: '已加入任务',
-      content: '${target.label}的进度在任务抽屉里',
+      tone: CuNoticeTone.info,
     );
   }
 
@@ -119,10 +121,11 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
           onTap: () async {
             await BridgeInstaller.clearRuntime();
             if (!mounted) return;
-            addNotice(
-              icon: Icons.delete_outline,
-              title: '已清理运行环境',
-              content: '下次启动会重新下载',
+            showToast(
+              context: context,
+              text: '已清理运行环境，下次启动会重新下载',
+              icon: Icons.check,
+              tone: CuNoticeTone.success,
             );
             await _reload();
           },

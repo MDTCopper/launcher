@@ -38,6 +38,7 @@ import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_tab_bar.dart';
 import 'package:copper_launcher/ui/components/version/memory_usage.dart';
@@ -72,6 +73,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/page_view_mode.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/file_drag_out.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/explorer_helper.dart';
@@ -128,10 +130,11 @@ mixin _VersionFolderActions<T extends StatefulWidget> on State<T> {
   Future<void> _exportFolder(String sourcePath, String folderName) async {
     final source = Directory(sourcePath);
     if (!(await source.exists())) {
-      addNotice(
+      showToast(
+        context: mounted ? context : null,
+        text: '该版本还没有$folderName目录',
         icon: Icons.info_outline,
-        title: '暂无$folderName',
-        content: '该版本还没有$folderName目录',
+        tone: CuNoticeTone.info,
       );
       return;
     }
@@ -147,13 +150,20 @@ mixin _VersionFolderActions<T extends StatefulWidget> on State<T> {
           await entity.copy(p.join(targetFolder.path, p.basename(entity.path)));
         }
       }
-      addNotice(
-        icon: Icons.check_circle_outline,
+      if (!mounted) return;
+      showFeedbackNotice(
+        context: context,
         title: '导出成功',
         content: '已导出到 $target',
+        tone: CuNoticeTone.success,
       );
     } catch (e) {
-      addNotice(icon: Icons.close, title: '导出失败', content: '复制$folderName时出错');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: '导出失败',
+        content: '复制$folderName时出错',
+        tone: CuNoticeTone.danger,
+      );
       debugPrint('导出$folderName失败：$e');
     }
   }
