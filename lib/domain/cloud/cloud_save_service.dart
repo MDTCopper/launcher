@@ -739,8 +739,9 @@ class CloudSaveService {
     CancelToken? cancelToken,
   }) async {
     final account = await _resolveAccountId();
-    if (account == null)
+    if (account == null) {
       throw const CloudBindingRequiredException('未登录 BBS，无法操作云存档');
+    }
     final profile = profileIdOf(version);
     final store = _loadStore();
     final owner = store.ownerOf(profile);
@@ -2984,6 +2985,17 @@ class CloudSaveService {
     final account = currentAccountId;
     if (account == null) return null;
     return _loadStore().stateOf(account, profileIdOf(version));
+  }
+
+  /// 查询当前账号下该版本对应的隔离实例（`instance:<version.id>`）是否有保留的独立绑定
+  ///
+  /// 用于版本切回未隔离（默认存档）后，提示「之前保留的独立云存档仍在，开启隔离即可切回」
+  static CloudSyncState? isolatedStateOf(Mindustry version) {
+    final account = currentAccountId;
+    if (account == null) return null;
+    final id = version.id.trim();
+    if (id.isEmpty) return null;
+    return _loadStore().stateOf(account, 'instance:$id');
   }
 
   /// 现在处于什么状态（**纯函数**，不联网、不扫盘）

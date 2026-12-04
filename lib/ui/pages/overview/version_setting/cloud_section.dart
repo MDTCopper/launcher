@@ -1,14 +1,15 @@
 ﻿part of '../version_setting.dart';
 
-/// 云存档卡：同步与槽位入口
-
-/// 云存档分项：宽屏侧栏 / 身份卡「更多」里的入口集中成一个分项
+/// 云存档分项：直接内嵌 [VersionCloudSaveContent]，与启动设置保持同一卡片节奏
 class _Cloud extends StatelessWidget {
   const _Cloud({
+    required this.version,
     this.animate = true,
     this.enterEpoch = 0,
-    required this.onOpenCloudSave,
+    this.live = true,
   });
+
+  final Mindustry version;
 
   /// 卡片是否播入场动画（退场快照传 false）
   final bool animate;
@@ -16,36 +17,16 @@ class _Cloud extends StatelessWidget {
   /// 换项代号：卡片错峰入场按它重播，窗口换档不重播
   final int enterEpoch;
 
-  /// 进云存档页
-  final VoidCallback onOpenCloudSave;
+  /// 退场快照传 false，不发起刷新与账号监听
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        VersionSettingCard(
-          enterKey: 'cloud-main',
-          order: 1,
-          animate: animate,
-          enterEpoch: enterEpoch,
-          title: '云存档',
-          subtitle: '把这一版的存档同步到云端；槽位、快照与配额都在云存档页里',
-          children: [
-            VersionSettingRow(
-              title: '同步与槽位',
-              description: '这一版存档的上传、历史恢复与配额都在云存档页里',
-              narrow: VersionSettingRow.isNarrowLayout(context),
-              control: CuButton(
-                kind: CuButtonKind.plain,
-                label: '打开云存档',
-                icon: Icons.cloud_upload_outlined,
-                onTap: onOpenCloudSave,
-              ),
-            ),
-          ],
-        ),
-      ],
+    return VersionCloudSaveContent(
+      version: version,
+      animate: animate,
+      enterEpoch: enterEpoch,
+      live: live,
     );
   }
 }
