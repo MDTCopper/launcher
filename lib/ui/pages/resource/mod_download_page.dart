@@ -3,6 +3,9 @@ import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/mod_download_task.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_expand.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
@@ -35,7 +38,6 @@ import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import '../../components/future/mod_icon_loader.dart';
 import '../../components/row/priority_row.dart';
-import '../../components/tips/warning_bar.dart';
 import '../setting/setting.dart';
 import '../../vars.dart';
 
@@ -380,14 +382,33 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     ];
   }
 
-  Widget? _buildWarningBar() {
-    return buildWarningBar(
-      context,
-      'warning bar of mod download page enable',
-      '由于githubAPI对匿名访问有 60次/小时 的限制，请不要短时间访问多个模组，访问过的模组已经缓存；'
-          '如有条件，可以到设置中添加github访问token',
-      onTap: () => setState(() {}), // 关闭后刷新移除本条
-      onNavigate: () => Navigator.pushNamed(context, otherSettingPageRouteKey),
+  static const _kWarningSettingKey = 'warning bar of mod download page enable';
+
+  Widget _buildWarningBar() {
+    final visible =
+        config.setting.getCustomSetting(_kWarningSettingKey, true) != false;
+    return CuExpand(
+      expanded: visible,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: CuNotice(
+          tone: CuNoticeTone.note,
+          text:
+              '由于githubAPI对匿名访问有 60次/小时 的限制，请不要短时间访问多个模组，访问过的模组已经缓存；'
+              '如有条件，可以到设置中添加github访问token',
+          action: CuButton(
+            label: '前往设置',
+            icon: Icons.arrow_outward_outlined,
+            kind: CuButtonKind.quiet,
+            onTap: () => Navigator.pushNamed(context, otherSettingPageRouteKey),
+          ),
+          onClose: () {
+            config.setting.customSetting[_kWarningSettingKey] = false;
+            config.save();
+            setState(() {});
+          },
+        ),
+      ),
     );
   }
 
@@ -831,14 +852,18 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       items: [
         _buildHead(),
 
-        Center(
-          child: Text(
-            '如果有条件，请到github给模组们stars!',
-            style: theme.textTheme.labelMedium,
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Text(
+                '如果有条件，请到github给模组们stars!',
+                style: theme.textTheme.labelMedium,
+              ),
+            ),
+            _buildWarningBar(),
+          ],
         ),
-
-        _buildWarningBar(),
         FutureBuilder<ModMetaFetchStatus>(
           future: _fetchFutureOfCurrentPage,
           builder: (_, s) {

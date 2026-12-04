@@ -6,6 +6,7 @@ import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/map_download_task.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
 import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
 import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
@@ -341,18 +342,22 @@ class _MapViewPageState extends State<MapViewPage> {
   Future<void> _downloadMap(MindustryTopMapMeta map) async {
     final version = config.versionOptions.selectedVersion;
     if (version == null) {
-      addNotice(
+      showFeedbackNotice(
+        tone: CuNoticeTone.warning,
         icon: Icons.info_outline,
         title: '先选一个版本',
         content: '地图要放进某个版本的地图目录，先在主页选一个版本',
+        groupKey: 'map_download_gate',
       );
       return;
     }
     if (!version.supportsResourceImport) {
-      addNotice(
+      showFeedbackNotice(
+        tone: CuNoticeTone.danger,
         icon: Icons.error_outline,
         title: '该版本不支持',
         content: '[${version.tag}] 是 v126 之前的版本，无法指定游戏数据目录，放进去游戏读不到',
+        groupKey: 'map_download_gate',
       );
       return;
     }
