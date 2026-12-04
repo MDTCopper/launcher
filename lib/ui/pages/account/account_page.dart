@@ -34,7 +34,10 @@ const accountPageRouteKey = '/account';
 /// 只留三块：身份卡（头像 / 昵称 / 登录态 / 一个主行动）、游戏内身份、
 /// 社区账号；好友 / 云存档 / 通知在抽屉顶部各自是独立页签，不在这里重复
 class AccountPage extends StatefulWidget {
-  const AccountPage({super.key});
+  const AccountPage({super.key, this.embeddedInDrawer = false});
+
+  /// 是否内嵌在左抽屉中：内嵌时不自带滚动容器与大外边距，由抽屉统一滚动
+  final bool embeddedInDrawer;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -44,6 +47,7 @@ class _AccountPageState extends State<AccountPage> {
   final _nameController = TextEditingController();
   final _nameFocusNode = FocusNode();
   String? _nameError;
+  bool _nameEdited = false;
 
   int _color = defaultPlayerColor;
   bool _override = true;
@@ -56,10 +60,23 @@ class _AccountPageState extends State<AccountPage> {
   AccountSnapshot get _account => _accounts.snapshot.value;
   bool get _loggedIn => _account.loggedIn;
 
+  String? get _bbsDefaultName {
+    if (!_loggedIn) return null;
+    final name = _account.username?.trim();
+    if (name == null || name.isEmpty) return null;
+    return name;
+  }
+
+  bool get _hasCustomGameName {
+    final saved = config.setting.currentGameUser?.name.trim();
+    return saved != null && saved.isNotEmpty;
+  }
+
   @override
   void initState() {
     super.initState();
     _loadIdentity();
+    _accounts.snapshot.addListener(_onAccountSnapshotChanged);
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(_ensureAccountLoaded()),
     );
@@ -67,27 +84,46 @@ class _AccountPageState extends State<AccountPage> {
 
   @override
   void dispose() {
+    _accounts.snapshot.removeListener(_onAccountSnapshotChanged);
     _nameController.dispose();
     _nameFocusNode.dispose();
     super.dispose();
+  }
+
+  void _onAccountSnapshotChanged() {
+    if (!mounted) return;
+    if (!_nameEdited &&
+        !_hasCustomGameName &&
+        _nameController.text.trim().isEmpty &&
+        _bbsDefaultName != null) {
+      _nameController.text = _bbsDefaultName!;
+    }
   }
 
   // ── 游戏内身份 ──
 
   void _loadIdentity() {
     final user = config.setting.currentGameUser;
-    _nameController.text = user?.name ?? '';
+    final savedName = user?.name.trim() ?? '';
+    _nameController.text =
+        savedName.isNotEmpty ? user!.name : (_bbsDefaultName ?? '');
     _color = resolvePlayerColor(user?.color ?? 0);
     _override =
         config.setting.getCustomSetting('game_user_override', true) == true;
   }
 
   void _saveIdentity() {
-    final name = _nameController.text.trim();
+    final rawName = _nameController.text.trim();
+    final fallbackName = _bbsDefaultName;
+    final name = rawName.isNotEmpty ? rawName : (fallbackName ?? '');
     if (name.isEmpty) {
       setState(() => _nameError = '游戏内名称不能为空');
       _nameFocusNode.requestFocus();
       return;
+    }
+    if (rawName.isEmpty && fallbackName != null) {
+      _nameController.text = fallbackName;
+      _nameEdited = false;
     }
     if (_nameError != null) {
       setState(() => _nameError = null);
@@ -312,18 +348,23 @@ class _AccountPageState extends State<AccountPage> {
     return AnimatedBuilder(
       animation: _accounts.snapshot,
       builder: (context, _) {
+        final content = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.group,
+          children: [
+            _buildIdentityCard(),
+            _buildGameIdentityCard(),
+            _buildAccountCard(),
+          ],
+        );
+        if (widget.embeddedInDrawer) {
+          return content;
+        }
         return CuSingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.block),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.group,
-              children: [
-                _buildIdentityCard(),
-                _buildGameIdentityCard(),
-                _buildAccountCard(),
-              ],
-            ),
+            child: content,
           ),
         );
       },
@@ -371,7 +412,9 @@ class _AccountPageState extends State<AccountPage> {
       key: const ValueKey('account-identity-card'),
       style: CuFrostedStyle.subtle,
       borderRadius: AppRadius.panelShape,
-      padding: const EdgeInsets.all(AppSpacing.section),
+      padding: EdgeInsets.all(
+        widget.embeddedInDrawer ? AppSpacing.group : AppSpacing.section,
+      ),
       child: Row(
         spacing: AppSpacing.group,
         children: [
@@ -413,12 +456,17 @@ class _AccountPageState extends State<AccountPage> {
 
   /// 游戏内身份：名称 / 颜色 / 启动前覆写，保存放卡标题行
   Widget _buildGameIdentityCard() {
+    final bbsName = _bbsDefaultName;
+    final hasCustom = _hasCustomGameName;
+    final subtitle = !_override
+        ? '不覆写：按游戏内设置'
+        : (!hasCustom && bbsName != null)
+        ? '启动前覆写 settings.bin（默认使用 BBS 用户名）'
+        : '启动前覆写 settings.bin';
     return CuContentPanel(
       key: const ValueKey('account-game-identity'),
       title: '游戏内身份',
-      subtitle: _override
-          ? '启动前覆写 settings.bin'
-          : '不覆写：按游戏内设置',
+      subtitle: subtitle,
       trailing: CuButton(
         key: const ValueKey('account-identity-save'),
         label: '保存',
@@ -426,7 +474,7 @@ class _AccountPageState extends State<AccountPage> {
         kind: CuButtonKind.quiet,
         onTap: _saveIdentity,
       ),
-      divider: true,
+      divider: false,
       flush: true,
       margin: EdgeInsets.zero,
       children: [
@@ -435,9 +483,10 @@ class _AccountPageState extends State<AccountPage> {
           CuTextField(
             controller: _nameController,
             focusNode: _nameFocusNode,
-            hint: '游戏内名称',
+            hint: bbsName != null ? '默认使用 BBS 用户名（$bbsName）' : '游戏内名称',
             error: _nameError,
             onChanged: (_) {
+              _nameEdited = true;
               if (_nameError != null) {
                 setState(() => _nameError = null);
               }
@@ -551,7 +600,7 @@ class _AccountPageState extends State<AccountPage> {
       subtitle: configured
           ? (_loggedIn ? '云存档、联机与好友都用这个账号' : '登录后可同步云存档、联机与加好友')
           : null,
-      divider: true,
+      divider: false,
       flush: true,
       margin: EdgeInsets.zero,
       children: children,

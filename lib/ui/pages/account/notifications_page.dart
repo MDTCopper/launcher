@@ -28,7 +28,10 @@ const notificationsPageRouteKey = '/notifications';
 /// 数据来自 [MdtbbsNotificationService]（实时事件优先、轮询兜底），
 /// 每条都带「就地处理」的按钮：好友请求可以同意 / 拒绝，联机邀请可以直接接受
 class NotificationsPage extends StatefulWidget {
-  const NotificationsPage({super.key});
+  const NotificationsPage({super.key, this.embeddedInDrawer = false});
+
+  /// 是否内嵌在左抽屉中：内嵌时不自带滚动容器与大外边距，由抽屉统一滚动
+  final bool embeddedInDrawer;
 
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
@@ -47,46 +50,50 @@ class _NotificationsPageState extends State<NotificationsPage> {
       animation: _notifications.items,
       builder: (context, _) {
         final items = _notifications.items.value;
+        final panel = CuContentPanel(
+          title: '账户通知',
+          subtitle: items.isEmpty ? null : '未读 ${_notifications.unreadCount} 条',
+          trailing: items.isEmpty
+              ? null
+              : CuButton(
+                  key: const ValueKey('notifications-mark-all-read'),
+                  label: '全部已读',
+                  icon: Icons.mark_email_read_outlined,
+                  kind: CuButtonKind.quiet,
+                  enabled: _notifications.unreadCount > 0,
+                  onTap: _notifications.markAllRead,
+                ),
+          divider: false,
+          flush: true,
+          margin: EdgeInsets.zero,
+          children: [
+            if (items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.group),
+                child: CuEmptyState(
+                  icon: Icons.notifications_none_outlined,
+                  title: '还没有通知',
+                  message: '好友请求、联机邀请会出现在这里',
+                ),
+              )
+            else
+              for (final item in items)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.group,
+                    vertical: AppSpacing.related,
+                  ),
+                  child: _buildRow(context, item),
+                ),
+          ],
+        );
+        if (widget.embeddedInDrawer) {
+          return panel;
+        }
         return CuSingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.block),
-            child: CuContentPanel(
-              title: '账户通知',
-              subtitle: items.isEmpty ? null : '未读 ${_notifications.unreadCount} 条',
-              trailing: items.isEmpty
-                  ? null
-                  : CuButton(
-                      key: const ValueKey('notifications-mark-all-read'),
-                      label: '全部已读',
-                      icon: Icons.mark_email_read_outlined,
-                      kind: CuButtonKind.quiet,
-                      enabled: _notifications.unreadCount > 0,
-                      onTap: _notifications.markAllRead,
-                    ),
-              divider: true,
-              flush: true,
-              margin: EdgeInsets.zero,
-              children: [
-                if (items.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(AppSpacing.group),
-                    child: CuEmptyState(
-                      icon: Icons.notifications_none_outlined,
-                      title: '还没有通知',
-                      message: '好友请求、联机邀请会出现在这里',
-                    ),
-                  )
-                else
-                  for (final item in items)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.group,
-                        vertical: AppSpacing.related,
-                      ),
-                      child: _buildRow(context, item),
-                    ),
-              ],
-            ),
+            child: panel,
           ),
         );
       },

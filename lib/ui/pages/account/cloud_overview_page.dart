@@ -42,10 +42,13 @@ import 'package:flutter/material.dart';
 class CloudOverviewPage extends StatefulWidget {
   const CloudOverviewPage({
     super.key,
+    this.embeddedInDrawer = false,
     @visibleForTesting this.initialQuotaForTest,
     @visibleForTesting this.initialSlotsForTest,
   });
 
+  /// 是否内嵌在左抽屉中：内嵌时不自带滚动容器与大外边距，由抽屉统一滚动
+  final bool embeddedInDrawer;
   final CloudSaveQuota? initialQuotaForTest;
   final List<CloudSaveSlot>? initialSlotsForTest;
 
@@ -480,17 +483,23 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
   @override
   Widget build(BuildContext context) {
     final loggedIn = _accounts.isLoggedIn || _hasTestFixtures;
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
+      children: [
+        _buildSwitchPanel(),
+        _buildQuotaPanel(loggedIn: loggedIn),
+        _buildSlotsPanel(loggedIn: loggedIn),
+      ],
+    );
+    if (widget.embeddedInDrawer) {
+      return content;
+    }
     return CuSingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.block),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildSwitchPanel(),
-            _buildQuotaPanel(loggedIn: loggedIn),
-            _buildSlotsPanel(loggedIn: loggedIn),
-          ],
-        ),
+        padding: const EdgeInsets.all(AppSpacing.group),
+        child: content,
       ),
     );
   }
@@ -501,11 +510,13 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final enabled = CloudSaveService.globallyEnabled;
     return CuContentPanel(
       title: '云存档总控',
+      padding: const EdgeInsets.all(AppSpacing.group),
+      margin: EdgeInsets.zero,
       children: [
         CuSettingRow(
           title: '启用云存档',
-          titleWide: 120,
-          controlMinWidth: 56,
+          titleWide: 100,
+          controlMinWidth: 48,
           control: Align(
             alignment: Alignment.centerRight,
             child: CuSwitch(
@@ -539,6 +550,8 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
 
     return CuContentPanel(
       title: '账号云盘配额',
+      padding: const EdgeInsets.all(AppSpacing.group),
+      margin: EdgeInsets.zero,
       child: !loggedIn
           ? Text(
               '登录后查看云端容量与槽位上限',
@@ -561,6 +574,8 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
                   '已用 ${formatBytes(quota.usedBytes ?? 0)} / '
                   '${formatBytes(quota.limitBytes ?? 0)}'
                   '${logicalBytes == null ? '' : ' · 快照合计 ${formatBytes(logicalBytes)}'}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.itemSecondary,
                   ),
@@ -568,6 +583,8 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
                 Text(
                   '槽位 ${quota.slotsUsed ?? 0}/${quota.slotsLimit ?? 0}'
                   ' · 单包上限 ${formatBytes(quota.maxFileSizeBytes ?? 0)}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colors.itemHint,
                   ),
@@ -591,6 +608,8 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     return CuContentPanel(
       title: '云端存档',
       subtitle: '显式管理账号下每份云端存档与本机版本的关联',
+      padding: const EdgeInsets.all(AppSpacing.group),
+      margin: EdgeInsets.zero,
       trailing: loggedIn
           ? CuIconButton(
               icon: Icons.refresh_rounded,
@@ -790,7 +809,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
   }
 }
 
-/// 紧凑两行槽位卡：首行标题 + 状态徽标 + 相对时间；次行关联说明 + 主按钮 + 更多菜单
+/// 紧凑槽位卡：首行标题 + 状态徽标；次行关联说明 + 相对时间；末行紧凑操作按钮与更多菜单
 class _SlotCompactCard extends StatelessWidget {
   const _SlotCompactCard({
     required this.title,
@@ -814,8 +833,9 @@ class _SlotCompactCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    final hasActions = action != null || menuItems.isNotEmpty;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.related),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: colors.lowBackgroundOnCard,
         borderRadius: AppRadius.itemShape,
@@ -823,7 +843,7 @@ class _SlotCompactCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.tight,
+        spacing: AppSpacing.tight + 2,
         children: [
           Row(
             spacing: AppSpacing.tight,
@@ -839,15 +859,6 @@ class _SlotCompactCard extends StatelessWidget {
                 ),
               ),
               CuBadge(label: badgeLabel, tone: badgeTone),
-              if (timeText != null)
-                Text(
-                  timeText!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
-                  ),
-                ),
             ],
           ),
           Row(
@@ -863,15 +874,31 @@ class _SlotCompactCard extends StatelessWidget {
                   ),
                 ),
               ),
-              ?action,
-              if (menuItems.isNotEmpty)
-                CuMenuButton(
-                  items: menuItems,
-                  size: 28,
-                  hint: '更多操作',
+              if (timeText != null)
+                Text(
+                  timeText!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.itemHint,
+                  ),
                 ),
             ],
           ),
+          if (hasActions)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              spacing: AppSpacing.tight,
+              children: [
+                if (action != null) Flexible(child: action!),
+                if (menuItems.isNotEmpty)
+                  CuMenuButton(
+                    items: menuItems,
+                    size: 28,
+                    hint: '更多操作',
+                  ),
+              ],
+            ),
         ],
       ),
     );

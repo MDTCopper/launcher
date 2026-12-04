@@ -649,8 +649,9 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
           ),
         );
       case PreviewPageKind.leftDrawer:
+        final isNarrow = w < 420;
         final drawerWidth =
-            w < 420 ? w : (w * 0.36).clamp(360.0, 620.0).toDouble();
+            isNarrow ? w : (w * 0.36).clamp(360.0, 620.0).toDouble();
         final showIcons = drawerWidth >= 460;
         return Stack(
           fit: StackFit.expand,
@@ -666,74 +667,69 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
                       ? Border(right: BorderSide(color: previewColors.border))
                       : null,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.related,
-                        AppSpacing.related,
-                        AppSpacing.related,
-                        AppSpacing.tight,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: CuSingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.group,
+                    AppSpacing.group,
+                    AppSpacing.group,
+                    AppSpacing.section,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.group,
+                    children: [
+                      Row(
                         spacing: AppSpacing.tight,
                         children: [
-                          Row(
-                            spacing: AppSpacing.tight,
-                            children: [
-                              CuIconButton(
-                                icon: Icons.arrow_back,
-                                hint: '关闭抽屉 / 返回',
-                                onTap: () {},
-                              ),
-                              Expanded(
-                                child: Text(
-                                  '账户与社区',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: previewTheme.textTheme.titleMedium
-                                      ?.copyWith(
-                                        color: previewColors.itemPrimary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          CuSegment(
-                            key: const ValueKey('preview-left-drawer-nav'),
-                            options: const ['账户', '好友', '云存档', '通知'],
-                            icons: showIcons
-                                ? const [
-                                    Icons.person_outline,
-                                    Icons.people_outline,
-                                    Icons.cloud_outlined,
-                                    Icons.notifications_none,
-                                  ]
-                                : null,
-                            value: _accountTab,
-                            onChanged: (i) => setState(() => _accountTab = i),
+                          if (isNarrow)
+                            CuIconButton(
+                              icon: Icons.arrow_back,
+                              hint: '关闭抽屉 / 返回',
+                              onTap: () {},
+                            ),
+                          Expanded(
+                            child: Text(
+                              '账户与社区',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: previewTheme.textTheme.titleMedium
+                                  ?.copyWith(
+                                    color: previewColors.itemPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                    Divider(height: 1, color: previewColors.border),
-                    Expanded(
-                      child: KeyedSubtree(
+                      CuSegment(
+                        key: const ValueKey('preview-left-drawer-nav'),
+                        options: const ['账户', '好友', '云存档', '通知'],
+                        icons: showIcons
+                            ? const [
+                                Icons.person_outline,
+                                Icons.people_outline,
+                                Icons.cloud_outlined,
+                                Icons.notifications_none,
+                              ]
+                            : null,
+                        value: _accountTab,
+                        onChanged: (i) => setState(() => _accountTab = i),
+                      ),
+                      KeyedSubtree(
                         key: ValueKey('preview-account-tab-$_accountTab'),
                         child: switch (_accountTab) {
-                          0 => const AccountPage(),
+                          0 => const AccountPage(embeddedInDrawer: true),
                           1 => FriendsPage(
+                            embeddedInDrawer: true,
                             onGoToAccount: () => setState(() => _accountTab = 0),
                           ),
-                          2 => const CloudOverviewPage(),
-                          _ => const NotificationsPage(),
+                          2 => const CloudOverviewPage(embeddedInDrawer: true),
+                          _ => const NotificationsPage(embeddedInDrawer: true),
                         },
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

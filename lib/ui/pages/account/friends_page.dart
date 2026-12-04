@@ -31,10 +31,17 @@ const friendsPageRouteKey = '/friends';
 /// 顶栏是搜索 + 加号：搜索在本地过滤（第三方接口没有按用户名搜人），
 /// 加号弹框填数字用户 ID；好友列表里在房间里时可以直接邀请
 class FriendsPage extends StatefulWidget {
-  const FriendsPage({super.key, this.onGoToAccount});
+  const FriendsPage({
+    super.key,
+    this.onGoToAccount,
+    this.embeddedInDrawer = false,
+  });
 
   /// 抽屉内嵌时切回「账户」页签；整页模式留空走路由
   final VoidCallback? onGoToAccount;
+
+  /// 是否内嵌在左抽屉中：内嵌时不自带滚动容器与大外边距，由抽屉统一滚动
+  final bool embeddedInDrawer;
 
   @override
   State<FriendsPage> createState() => _FriendsPageState();
@@ -124,6 +131,15 @@ class _FriendsPageState extends State<FriendsPage> {
       builder: (context, _) {
         final friends = _friends.state.value;
         final loggedIn = _accounts.isLoggedIn;
+        final body = loggedIn ? _buildFriendsPanel(friends) : _buildLoginHint();
+        if (widget.embeddedInDrawer) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.group,
+            children: [_buildTopBar(loggedIn), body],
+          );
+        }
         return Column(
           children: [
             _buildTopBar(loggedIn),
@@ -136,9 +152,7 @@ class _FriendsPageState extends State<FriendsPage> {
                     AppSpacing.block,
                     AppSpacing.block,
                   ),
-                  child: loggedIn
-                      ? _buildFriendsPanel(friends)
-                      : _buildLoginHint(),
+                  child: body,
                 ),
               ),
             ),
@@ -151,7 +165,9 @@ class _FriendsPageState extends State<FriendsPage> {
   /// 顶栏：搜索 + 加号
   Widget _buildTopBar(bool loggedIn) {
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.block),
+      padding: widget.embeddedInDrawer
+          ? EdgeInsets.zero
+          : const EdgeInsets.all(AppSpacing.block),
       child: Row(
         spacing: AppSpacing.related,
         children: [
@@ -221,7 +237,7 @@ class _FriendsPageState extends State<FriendsPage> {
           CuContentPanel(
             title: '好友请求',
             subtitle: '${friends.requests.length} 条待处理',
-            divider: true,
+            divider: false,
             flush: true,
             margin: EdgeInsets.zero,
             children: [
@@ -250,7 +266,7 @@ class _FriendsPageState extends State<FriendsPage> {
               unawaited(_mp.refreshLobby());
             },
           ),
-          divider: true,
+          divider: false,
           flush: true,
           margin: EdgeInsets.zero,
           children: [

@@ -1,4 +1,5 @@
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/pages/design/template_shell.dart';
 import 'package:flutter/material.dart';
 
@@ -36,16 +37,21 @@ class CuIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TemplateIconButton(
+    final button = TemplateIconButton(
       skin: cuSkinOf(context),
       icon: icon,
       onTap: onTap,
-      tooltip: hint,
+      tooltip: null,
       iconSize: iconSize,
       size: size,
       selected: selected || plain,
       enabled: enabled,
       rotationTurns: rotationTurns,
     );
+    final hintText = hint;
+    if (hintText != null && hintText.isNotEmpty) {
+      return HintLayer(hint: hintText, child: button);
+    }
+    return button;
   }
 }

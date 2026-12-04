@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
@@ -467,13 +468,14 @@ class AppShellState extends State<AppShell> {
     _scaffoldKey.currentState?.closeDrawer();
   }
 
-  /// 左侧账户抽屉：Copper 头部条（含返回/关闭按钮与 Esc 退出）+ 分项条 + 内嵌页面
+  /// 左侧账户抽屉：单层滚动流（窄屏返回行 + 4 页签选卡 + 内嵌页面）
   Widget _buildAccountDrawer() {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
+    final isNarrow = width < 420;
     // 账户抽屉按窗口比例取宽：窄屏仍铺满，桌面端不固定 360
-    final drawerWidth = width < 420
+    final drawerWidth = isNarrow
         ? width
         : (width * 0.36).clamp(360.0, 620.0).toDouble();
     return Drawer(
@@ -489,54 +491,45 @@ class AppShellState extends State<AppShell> {
         child: Focus(
           autofocus: true,
           child: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.related,
-                    AppSpacing.related,
-                    AppSpacing.related,
-                    AppSpacing.tight,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: CuSingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.group,
+                AppSpacing.group,
+                AppSpacing.group,
+                AppSpacing.section,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.group,
+                children: [
+                  Row(
                     spacing: AppSpacing.tight,
                     children: [
-                      Row(
-                        spacing: AppSpacing.tight,
-                        children: [
-                          CuIconButton(
-                            key: const ValueKey('account-drawer-close'),
-                            icon: Icons.arrow_back,
-                            hint: '关闭抽屉 / 返回',
-                            onTap: _closeAccountDrawer,
+                      if (isNarrow)
+                        CuIconButton(
+                          key: const ValueKey('account-drawer-close'),
+                          icon: Icons.arrow_back,
+                          hint: '关闭抽屉 / 返回',
+                          onTap: _closeAccountDrawer,
+                        ),
+                      Expanded(
+                        child: Text(
+                          '账户与社区',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: colors.itemPrimary,
+                            fontWeight: FontWeight.w600,
                           ),
-                          Expanded(
-                            child: Text(
-                              '账户与社区',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: colors.itemPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                      _buildAccountNav(drawerWidth),
                     ],
                   ),
-                ),
-                Divider(height: 1, color: colors.border),
-                Expanded(
-                  child: AnimatedSwitcher(
+                  _buildAccountNav(drawerWidth),
+                  AnimatedSwitcher(
                     duration: const Duration(milliseconds: 160),
-                    // 默认布局把页面在抽屉里居中：内容不足一屏时会吊在半空，
-                    // 这里铺满并贴顶
                     layoutBuilder: (currentChild, previousChildren) => Stack(
-                      fit: StackFit.expand,
                       alignment: Alignment.topCenter,
                       children: [...previousChildren, ?currentChild],
                     ),
@@ -545,8 +538,8 @@ class AppShellState extends State<AppShell> {
                       child: _buildAccountTabContent(),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -597,14 +590,15 @@ class AppShellState extends State<AppShell> {
     );
   }
 
-  /// 抽屉里那一块内容：四个页签各自就是一个现成的页面
+  /// 抽屉里那一块内容：四个页签各自就是一个现成的页面（内嵌模式不自带滚动）
   Widget _buildAccountTabContent() => switch (_accountTab) {
-    _AccountTab.profile => const AccountPage(),
+    _AccountTab.profile => const AccountPage(embeddedInDrawer: true),
     _AccountTab.friends => FriendsPage(
+      embeddedInDrawer: true,
       onGoToAccount: () => setState(() => _accountTab = _AccountTab.profile),
     ),
-    _AccountTab.cloud => const CloudOverviewPage(),
-    _AccountTab.notices => const NotificationsPage(),
+    _AccountTab.cloud => const CloudOverviewPage(embeddedInDrawer: true),
+    _AccountTab.notices => const NotificationsPage(embeddedInDrawer: true),
   };
 
   Widget _buildNavigator() {
