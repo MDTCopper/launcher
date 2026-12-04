@@ -16,6 +16,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.da
 import 'package:copper_launcher/ui/components/overlay_layer/guide/cu_guide.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/pages/design/input_align_compare.dart';
+import 'package:copper_launcher/ui/pages/design/page_viewport_preview.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -134,6 +135,7 @@ class TestState extends State<Test> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _viewportPreviewSection(),
           _drillLoadingSection(),
           _dotMatrixLoadingSection(),
           _contextMenuSection(),
@@ -149,6 +151,22 @@ class TestState extends State<Test> {
       ),
     );
   }
+
+  // ════════ 29. 多窗口页面响应式预览实验室（PageViewportPreview） ════════
+
+  Widget _viewportPreviewSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _sectionTitle('29. 多窗口页面响应式预览实验室（PageViewportPreview）'),
+      _card(
+        title: '在隔离的虚拟窗口中实时预览各页面在不同尺寸、明暗主题与平台下的效果',
+        desc:
+            '支持 360×720 / 360×450 / 880×495 / 1280×720 四档窗口、Dark/Light 主题、'
+            'Windows/Android 平台模拟、自适应缩放 / 1:1 滚动、云存档 5 态切换、左右抽屉以及弹窗/通知快测。',
+        child: const PageViewportPreview(),
+      ),
+    ],
+  );
 
   // ════════ 20. 圆点矩阵闪烁（DotMatrixLoading） ════════
 
