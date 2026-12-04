@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
@@ -273,6 +274,7 @@ class _TaskLogListState extends State<TaskLogList> {
 
   Widget _buildLogCard(BuildContext context, LogEntry entry) {
     final colors = AppColors.of(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.related),
       decoration: BoxDecoration(
@@ -283,14 +285,21 @@ class _TaskLogListState extends State<TaskLogList> {
           width: AppBorderWidth.hairline,
         ),
       ),
-      child: CuLogTile(
-        text: entry.describe,
-        level: _level(entry.type),
-        time: _timeFormat.format(entry.time),
-        detail: entry.detail,
-        progress: entry.progress,
-        mono: entry.mono,
-        onCopy: () => _copyEntry(entry),
+      child: AnimatedSize(
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: CuLogTile(
+          text: entry.describe,
+          level: _level(entry.type),
+          time: _timeFormat.format(entry.time),
+          detail: entry.detail,
+          progress: entry.progress,
+          mono: entry.mono,
+          onCopy: () => _copyEntry(entry),
+        ),
       ),
     );
   }
@@ -337,10 +346,22 @@ class _TaskLogListState extends State<TaskLogList> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (allEntries.isNotEmpty)
-              _buildToolbar(context, allEntries, filtered),
+              StageItem(
+                slot: 0,
+                transitionBuilder: StageTransitions.depthSlide(distance: 14),
+                child: _buildToolbar(context, allEntries, filtered),
+              ),
             Expanded(
               child: filtered.isEmpty
-                  ? _buildEmptyState(hasAnyLogs: allEntries.isNotEmpty)
+                  ? StageItem(
+                      slot: 0,
+                      transitionBuilder: StageTransitions.depthSlide(
+                        distance: 18,
+                      ),
+                      child: _buildEmptyState(
+                        hasAnyLogs: allEntries.isNotEmpty,
+                      ),
+                    )
                   : CuListView.builder(
                       controller: _scrollController,
                       padding: const EdgeInsets.fromLTRB(
@@ -350,8 +371,19 @@ class _TaskLogListState extends State<TaskLogList> {
                         AppSpacing.section,
                       ),
                       itemCount: filtered.length,
-                      itemBuilder: (context, index) =>
-                          _buildLogCard(context, filtered[index]),
+                      itemBuilder: (context, index) {
+                        final entry = filtered[index];
+                        final animateSlot = index < 8;
+                        return StageItem(
+                          key: ValueKey(entry),
+                          slot: animateSlot ? index + 1 : null,
+                          animate: animateSlot,
+                          transitionBuilder: StageTransitions.depthSlide(
+                            distance: 20,
+                          ),
+                          child: _buildLogCard(context, entry),
+                        );
+                      },
                     ),
             ),
           ],

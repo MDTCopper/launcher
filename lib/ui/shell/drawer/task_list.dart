@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
@@ -127,6 +128,10 @@ class _TaskListState extends State<TaskList> {
   Widget _buildTaskCard(BuildContext context, Task task) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final motionDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
     final (badgeLabel, badgeTone) = _badgeInfo(task.status);
     final finished = _isFinished(task);
     final canRetry =
@@ -148,132 +153,157 @@ class _TaskListState extends State<TaskList> {
           width: AppBorderWidth.hairline,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          Row(
-            spacing: AppSpacing.related,
-            children: [
-              Icon(
-                task.displayIcon,
-                size: AppIconSize.item,
-                color: _iconTone(task.status, colors),
-              ),
-              Expanded(
-                child: Text(
-                  task.displayTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.itemPrimary,
-                    fontWeight: FontWeight.w600,
+      child: AnimatedSize(
+        duration: motionDuration,
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            Row(
+              spacing: AppSpacing.related,
+              children: [
+                Icon(
+                  task.displayIcon,
+                  size: AppIconSize.item,
+                  color: _iconTone(task.status, colors),
+                ),
+                Expanded(
+                  child: Text(
+                    task.displayTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: colors.itemPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              CuBadge(label: badgeLabel, tone: badgeTone),
-              if (task.canCancel)
-                CuIconButton(
-                  icon: Icons.close_rounded,
-                  hint: '取消任务',
-                  size: 28,
-                  iconSize: 16,
-                  onTap: task.cancel,
+                AnimatedSwitcher(
+                  duration: motionDuration,
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeIn,
+                  child: CuBadge(
+                    key: ValueKey(task.status),
+                    label: badgeLabel,
+                    tone: badgeTone,
+                  ),
                 ),
-              if (canRetry)
-                CuIconButton(
-                  icon: Icons.refresh_rounded,
-                  hint: '重试任务',
-                  size: 28,
-                  iconSize: 16,
-                  onTap: () => _retryTask(task),
-                ),
-              if (widget.onViewLogs != null)
-                CuIconButton(
-                  icon: Icons.article_outlined,
-                  hint: '查看日志',
-                  size: 28,
-                  iconSize: 16,
-                  onTap: widget.onViewLogs,
-                ),
-              if (finished)
-                CuIconButton(
-                  icon: Icons.delete_outline_rounded,
-                  hint: '清除任务',
-                  size: 28,
-                  iconSize: 16,
-                  onTap: () => _dismissTask(task),
-                ),
-            ],
-          ),
-          if (showProgress)
-            CuProgress(
-              value: progressValue,
-              indeterminate: indeterminate,
-              label: task.progress != null
-                  ? '${(progressValue * 100).round()}%'
-                  : null,
-            ),
-          if (task.subTasks.isNotEmpty)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.tight,
-              children: [
-                for (final sub in task.subTasks.take(3))
-                  Row(
-                    spacing: AppSpacing.tight + 2,
-                    children: [
-                      Icon(
-                        Icons.subdirectory_arrow_right_rounded,
-                        size: 14,
-                        color: colors.itemHint,
-                      ),
-                      Expanded(
-                        child: Text(
-                          sub.displayTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.itemSecondary,
-                          ),
-                        ),
-                      ),
-                      if (sub.progress != null)
-                        Text(
-                          '${(sub.progress!.clamp(0.0, 1.0) * 100).round()}%',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.itemHint,
-                          ),
-                        ),
-                    ],
+                if (task.canCancel)
+                  CuIconButton(
+                    icon: Icons.close_rounded,
+                    hint: '取消任务',
+                    size: 28,
+                    iconSize: 16,
+                    onTap: task.cancel,
+                  ),
+                if (canRetry)
+                  CuIconButton(
+                    icon: Icons.refresh_rounded,
+                    hint: '重试任务',
+                    size: 28,
+                    iconSize: 16,
+                    onTap: () => _retryTask(task),
+                  ),
+                if (widget.onViewLogs != null)
+                  CuIconButton(
+                    icon: Icons.article_outlined,
+                    hint: '查看日志',
+                    size: 28,
+                    iconSize: 16,
+                    onTap: widget.onViewLogs,
+                  ),
+                if (finished)
+                  CuIconButton(
+                    icon: Icons.delete_outline_rounded,
+                    hint: '清除任务',
+                    size: 28,
+                    iconSize: 16,
+                    onTap: () => _dismissTask(task),
                   ),
               ],
             ),
-          Row(
-            spacing: AppSpacing.related,
-            children: [
-              Expanded(
-                child: Text(
-                  task.subTasks.isNotEmpty
-                      ? '${task.subTasks.length} 个子步骤'
-                      : '创建于 ${_timeFormat.format(task.createTime)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
-                  ),
-                ),
+            if (showProgress)
+              indeterminate
+                  ? const CuProgress(value: 0, indeterminate: true)
+                  : TweenAnimationBuilder<double>(
+                      tween: Tween<double>(end: progressValue),
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, animatedValue, _) {
+                        final clamped = animatedValue.clamp(0.0, 1.0);
+                        return CuProgress(
+                          value: clamped,
+                          label: task.progress != null
+                              ? '${(clamped * 100).round()}%'
+                              : null,
+                        );
+                      },
+                    ),
+            if (task.subTasks.isNotEmpty)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.tight,
+                children: [
+                  for (final sub in task.subTasks.take(3))
+                    Row(
+                      spacing: AppSpacing.tight + 2,
+                      children: [
+                        Icon(
+                          Icons.subdirectory_arrow_right_rounded,
+                          size: 14,
+                          color: colors.itemHint,
+                        ),
+                        Expanded(
+                          child: Text(
+                            sub.displayTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.itemSecondary,
+                            ),
+                          ),
+                        ),
+                        if (sub.progress != null)
+                          Text(
+                            '${(sub.progress!.clamp(0.0, 1.0) * 100).round()}%',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colors.itemHint,
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
               ),
-              if (task.subTasks.isNotEmpty)
-                Text(
-                  _timeFormat.format(task.createTime),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
+            Row(
+              spacing: AppSpacing.related,
+              children: [
+                Expanded(
+                  child: Text(
+                    task.subTasks.isNotEmpty
+                        ? '${task.subTasks.length} 个子步骤'
+                        : '创建于 ${_timeFormat.format(task.createTime)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.itemHint,
+                    ),
                   ),
                 ),
-            ],
-          ),
-        ],
+                if (task.subTasks.isNotEmpty)
+                  Text(
+                    _timeFormat.format(task.createTime),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.itemHint,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -329,7 +359,11 @@ class _TaskListState extends State<TaskList> {
   @override
   Widget build(BuildContext context) {
     if (_tasks.isEmpty) {
-      return _buildEmptyState();
+      return StageItem(
+        slot: 0,
+        transitionBuilder: StageTransitions.depthSlide(distance: 18),
+        child: _buildEmptyState(),
+      );
     }
 
     final hasFinished = _tasks.any(_isFinished);
@@ -337,7 +371,11 @@ class _TaskListState extends State<TaskList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildToolbar(context, hasFinished),
+        StageItem(
+          slot: 0,
+          transitionBuilder: StageTransitions.depthSlide(distance: 14),
+          child: _buildToolbar(context, hasFinished),
+        ),
         Expanded(
           child: CuListView.builder(
             padding: const EdgeInsets.fromLTRB(
@@ -347,8 +385,17 @@ class _TaskListState extends State<TaskList> {
               AppSpacing.section,
             ),
             itemCount: _tasks.length,
-            itemBuilder: (context, index) =>
-                _buildTaskCard(context, _tasks[index]),
+            itemBuilder: (context, index) {
+              final task = _tasks[index];
+              final animateSlot = index < 8;
+              return StageItem(
+                key: ValueKey('task_stage_${task.id}'),
+                slot: animateSlot ? index + 1 : null,
+                animate: animateSlot,
+                transitionBuilder: StageTransitions.depthSlide(distance: 20),
+                child: _buildTaskCard(context, task),
+              );
+            },
           ),
         ),
       ],
