@@ -1,7 +1,6 @@
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
 
 /// 弹一个只读的日志文件：顶上一行路径，正文用等宽字体铺满可滚动区
@@ -11,71 +10,43 @@ Future<void> showLogFileDialog(
   BuildContext context, {
   required String path,
   required String text,
-}) => showAnimatedDialog<void>(
-  context: context,
-  pageBuilder: (_, _, _) => _LogFileDialog(path: path, text: text),
-);
-
-class _LogFileDialog extends StatelessWidget {
-  const _LogFileDialog({required this.path, required this.text});
-
-  final String path;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final size = MediaQuery.of(context).size;
-
-    return SizedBox(
-      height: size.height * 0.75,
-      width: size.width * 0.85,
-      child: Material(
-        color: colors.cardBackground,
-        borderRadius: BorderRadius.circular(8),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      path,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colors.itemSecondary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  IconTextButton(
-                    icon: Icons.close,
-                    content: '关闭',
-                    onTap: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-            ),
-            Divider(height: 1, color: colors.border),
-            Expanded(
-              child: CuSingleChildScrollView(
-                fadeMask: false,
-                padding: const EdgeInsets.all(12),
-                child: SelectableText(
-                  text,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontFamily: 'monospace',
-                  ),
-                ),
-              ),
-            ),
-          ],
+}) => CuDialog.showPanel<void>(
+  context,
+  title: '日志文件',
+  icon: Icons.article_outlined,
+  maxWidth: 620,
+  contentMaxHeight: MediaQuery.sizeOf(context).height * 0.65,
+  actions: const [CuDialogAction<void>(label: '关闭')],
+  builder: (dialogContext) {
+    final skin = cuSkinOf(dialogContext);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: TemplateSpace.sm,
+      children: [
+        Text(
+          path,
+          style: TemplateType.caption.copyWith(color: skin.textSecondary),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
-      ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: skin.sunken,
+            borderRadius: BorderRadius.circular(TemplateRadius.control),
+            border: Border.all(color: skin.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: SelectableText(
+              text,
+              style: Theme.of(
+                dialogContext,
+              ).textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+            ),
+          ),
+        ),
+      ],
     );
-  }
-}
+  },
+);

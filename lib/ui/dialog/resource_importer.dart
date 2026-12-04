@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/data/models.dart'
     show Mindustry, allModsDirPathsIn, modsDirPathIn;
@@ -21,8 +22,6 @@ import '../../util/io/file_reader.dart';
 import '../../util/io/log.dart';
 import '../../util/format/path_format.dart';
 import '../feature/images.dart';
-
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 
 bool isImporting = false;
 
@@ -85,23 +84,48 @@ Future<bool> showResourceImporter(
     return false;
   }
 
+  final navContext = PageKeyProvider.shellKey.currentContext;
+  if (navContext == null || !navContext.mounted) {
+    return false;
+  }
+
   isImporting = true;
 
   final result = Completer<bool>();
+  final importerKey = GlobalKey<ResourceImporterState>();
+  final revision = ValueNotifier<int>(0);
   //等弹窗路由关闭（点遮罩 / Esc / 返回键同样算关闭）而不是只等 Completer，
   //否则非正常关闭时 onFinished 不会被调用，导入锁永远解不开
-  await showDefaultDialogPopup(
-    pageBuilder: (_, _, _) {
-      return ResourceImporter(
+  try {
+    await CuDialog.showPanel<void>(
+      navContext,
+      title: '导入本地资源',
+      icon: Icons.drive_folder_upload_outlined,
+      maxWidth: 620,
+      contentMaxHeight: MediaQuery.sizeOf(navContext).height * 0.65,
+      builder: (_) => ResourceImporter(
+        key: importerKey,
         readers: readers,
         mindustry: mindustry,
+        revision: revision,
         onFinished: (imported) {
           if (!result.isCompleted) result.complete(imported);
         },
-      );
-    },
-  );
-  isImporting = false;
+      ),
+      footerBuilder: (dialogContext) => _ResourceImporterFooter(
+        dialogContext: dialogContext,
+        importerKey: importerKey,
+        revision: revision,
+        onCancel: () {
+          if (!result.isCompleted) result.complete(false);
+          Navigator.of(dialogContext).pop();
+        },
+      ),
+    );
+  } finally {
+    isImporting = false;
+    revision.dispose();
+  }
 
   if (!result.isCompleted) return false;
   return await result.future;
@@ -211,6 +235,7 @@ class ResourceImporter extends StatefulWidget {
     required this.readers,
     required this.onFinished,
     this.mindustry,
+    this.revision,
   });
 
   ///已识别好的资源：识别在 [showResourceImporter] 里做（列表含游戏本体时会被分流，
@@ -222,6 +247,9 @@ class ResourceImporter extends StatefulWidget {
 
   ///导入流程结束时回调（是否成功导入至少一个资源）
   final ValueChanged<bool> onFinished;
+
+  ///状态变化版本号，供外层底部操作栏联动刷新
+  final ValueNotifier<int>? revision;
 
   @override
   State<ResourceImporter> createState() => ResourceImporterState();
@@ -259,6 +287,15 @@ class ResourceImporterState extends State<ResourceImporter> {
   }
 
   bool get _allSelected => _selected.length == importList.length;
+
+  int get selectedCount => _selected.length;
+  int get totalCount => importList.length;
+  bool get allSelected => _allSelected;
+  bool get importing => _importing;
+
+  void _notifyRevision() {
+    widget.revision?.value++;
+  }
 
   /// Copper 模组导进不走加载器的版本时提醒一句（不会报错，只是白拷一份）
   String? get _copperModWarning => copperModWarning(
@@ -386,10 +423,13 @@ class ResourceImporterState extends State<ResourceImporter> {
     }
   }
 
+  Future<void> importSelected() => _importSelected();
+
   Future<void> _importSelected() async {
     if (_importing || _selected.isEmpty) return;
     _importing = true;
     setState(() {});
+    _notifyRevision();
 
     addLog(
       .info,
@@ -434,6 +474,7 @@ class ResourceImporterState extends State<ResourceImporter> {
 
     _importing = false;
     if (!mounted) return;
+    _notifyRevision();
 
     addNotice(
       icon: ok > 0 ? Icons.check_circle_outline : Icons.error_outline,
@@ -452,8 +493,8 @@ class ResourceImporterState extends State<ResourceImporter> {
     }
   }
 
-  ///全选 / 取消全选（头部按钮）
-  void _toggleAllSelected() {
+  ///全选 / 取消全选
+  void toggleAllSelected() {
     setState(() {
       if (_allSelected) {
         _selected.clear();
@@ -461,6 +502,7 @@ class ResourceImporterState extends State<ResourceImporter> {
         _selected.addAll([for (var i = 0; i < importList.length; i++) i]);
       }
     });
+    _notifyRevision();
   }
 
   ///点击瓦片切换该项的选中态（拖动连续选择走 [DragSelectList] 的 onToggle）
@@ -470,111 +512,70 @@ class ResourceImporterState extends State<ResourceImporter> {
           ? _selected.remove(index)
           : _selected.add(index);
     });
+    _notifyRevision();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final skin = cuSkinOf(context);
+
+    if (importList.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: TemplateSpace.sm,
       children: [
-        Row(
-          spacing: 8,
-          children: [
-            ReboundButton(
-              onTap: () {
-                widget.onFinished(false);
-                Navigator.pop(context);
-              },
-              child: Icon(Icons.arrow_back),
-            ),
-            Text('导入本地资源', style: theme.textTheme.titleLarge),
-            Spacer(),
-            if (importList.isNotEmpty)
-              ReboundButton(
-                //次级操作：贴合对话框按钮的常规边距
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                onTap: _toggleAllSelected,
-                child: Text(_allSelected ? '取消全选' : '全选'),
-              ),
-          ],
+        Text(
+          '目标目录：${formatPathForWrap(_targetDataPath)}',
+          style: TemplateType.caption.copyWith(color: skin.textSecondary),
         ),
-        if (importList.isNotEmpty) ...[
+        if (_isTargetNotIsolated)
           Text(
-            '目标目录：${formatPathForWrap(_targetDataPath)}',
-            style: theme.textTheme.bodySmall,
+            '当前版本未隔离，将导入默认数据目录，建议到设置中开启隔离',
+            style: TemplateType.caption.copyWith(color: skin.textSecondary),
           ),
-          if (_isTargetNotIsolated)
-            Text(
-              '当前版本未隔离，将导入默认数据目录，建议到设置中开启隔离',
-              style: theme.textTheme.labelMedium,
-            ),
-          if (_copperModWarning case final warning?)
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.error.withAlpha(30),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: theme.colorScheme.error.withAlpha(90),
-                  width: 1.5,
-                ),
+        if (_copperModWarning case final warning?)
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: skin.danger.withAlpha(((skin.dark ? 0.16 : 0.11) * 255).round()),
+              borderRadius: BorderRadius.circular(TemplateRadius.control),
+              border: Border.all(
+                color: skin.danger.withAlpha(((skin.dark ? 0.42 : 0.36) * 255).round()),
               ),
-              child: Row(
-                spacing: 6,
-                children: [
-                  Icon(
-                    Icons.warning_amber_outlined,
-                    size: 18,
-                    color: theme.colorScheme.error,
+            ),
+            child: Row(
+              spacing: TemplateSpace.sm,
+              children: [
+                Icon(
+                  Icons.warning_amber_outlined,
+                  size: 18,
+                  color: skin.dangerText,
+                ),
+                Expanded(
+                  child: Text(
+                    warning,
+                    style: TemplateType.caption.copyWith(color: skin.dangerText),
                   ),
-                  Expanded(
-                    child: Text(warning, style: theme.textTheme.labelMedium),
-                  ),
-                ],
-              ),
-            ),
-          //列表自身不带滚动条：外套项目滚动容器（自研滚动条 + 渐隐遮罩）；
-          //DragSelectList 拿到的高度无界 → 其内层滚动视图不滚动，滚轮与滚动条由外层接管
-          Expanded(
-            child: CuSingleChildScrollView(
-              child: DragSelectList(
-                itemCount: importList.length,
-                selected: _selected,
-                itemSpacing: 4,
-                onToggle: (index, selected) {
-                  setState(() {
-                    selected ? _selected.add(index) : _selected.remove(index);
-                  });
-                },
-                itemBuilder: (context, index, _) => _buildResourceTile(index),
-              ),
+                ),
+              ],
             ),
           ),
-          Row(
-            spacing: 8,
-            children: [
-              Text(
-                '已选 ${_selected.length} / ${importList.length}',
-                style: theme.textTheme.bodySmall,
-              ),
-              Spacer(),
-              ReboundButton(
-                //主操作：比次级操作厚一档，拉开层级
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                onTap: _importing || _selected.isEmpty ? null : _importSelected,
-                child: Text(
-                  _importing ? '导入中...' : '导入选中（${_selected.length}）',
-                ),
-              ),
-            ],
-          ),
-        ],
+        DragSelectList(
+          itemCount: importList.length,
+          selected: _selected,
+          itemSpacing: 4,
+          onToggle: (index, selected) {
+            setState(() {
+              selected ? _selected.add(index) : _selected.remove(index);
+            });
+            _notifyRevision();
+          },
+          itemBuilder: (context, index, _) => _buildResourceTile(index),
+        ),
       ],
     );
   }
@@ -689,5 +690,101 @@ class ResourceImporterState extends State<ResourceImporter> {
           subtitle: Text(formatPathForWrap(reader.path)),
         );
     }
+  }
+}
+
+class _ResourceImporterFooter extends StatelessWidget {
+  const _ResourceImporterFooter({
+    required this.dialogContext,
+    required this.importerKey,
+    required this.revision,
+    required this.onCancel,
+  });
+
+  final BuildContext dialogContext;
+  final GlobalKey<ResourceImporterState> importerKey;
+  final ValueNotifier<int> revision;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = cuSkinOf(context);
+    return ValueListenableBuilder<int>(
+      valueListenable: revision,
+      builder: (context, _, _) {
+        final state = importerKey.currentState;
+        final selectedCount = state?.selectedCount ?? 0;
+        final totalCount = state?.totalCount ?? 0;
+        final allSelected = state?.allSelected ?? false;
+        final importing = state?.importing ?? false;
+
+        final leading = Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: TemplateSpace.sm,
+          runSpacing: TemplateSpace.xs,
+          children: [
+            Text(
+              '已选 $selectedCount / $totalCount',
+              style: TemplateType.caption.copyWith(color: skin.textSecondary),
+            ),
+            if (totalCount > 0)
+              CuButton(
+                label: allSelected ? '取消全选' : '全选',
+                icon: allSelected
+                    ? Icons.deselect_rounded
+                    : Icons.select_all_rounded,
+                kind: CuButtonKind.quiet,
+                enabled: !importing,
+                onTap: () => importerKey.currentState?.toggleAllSelected(),
+              ),
+          ],
+        );
+
+        final actions = Wrap(
+          alignment: WrapAlignment.end,
+          spacing: TemplateSpace.sm,
+          runSpacing: TemplateSpace.sm,
+          children: [
+            CuButton(
+              label: '取消',
+              icon: Icons.close_rounded,
+              kind: CuButtonKind.plain,
+              enabled: !importing,
+              onTap: onCancel,
+            ),
+            CuButton(
+              label: importing ? '导入中...' : '导入选中（$selectedCount）',
+              icon: Icons.download_done_rounded,
+              kind: CuButtonKind.solid,
+              enabled: !importing && selectedCount > 0,
+              onTap: () => importerKey.currentState?.importSelected(),
+            ),
+          ],
+        );
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 420) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: TemplateSpace.sm,
+                children: [
+                  leading,
+                  Align(alignment: Alignment.centerRight, child: actions),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                leading,
+                const Spacer(),
+                actions,
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 }

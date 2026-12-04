@@ -1,6 +1,6 @@
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
 
 /// 通用标签输入对话框：title / label / 默认值 / 校验器
@@ -47,53 +47,39 @@ class _TagInputDialogState extends State<TagInputDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Material(
-        color: Colors.transparent,
-        elevation: 4,
-        shadowColor: Colors.black,
-        child: Container(
-          width: 400,
-          padding: EdgeInsets.all(8),
-          constraints: BoxConstraints(maxHeight: 320),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Column(
-            spacing: 8,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                spacing: 8,
-                children: [
-                  ReboundButton(
-                    child: Icon(Icons.arrow_back_ios_new),
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                  Text(
-                    widget.title,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-              OutlinedTextField(
-                label: widget.label,
-                error: error,
-                controller: controller,
-              ),
-              IconTextButton(
-                icon: Icons.check,
-                content: '确定',
-                onTap: () {
-                  if (error != null) return;
-                  Navigator.of(context).pop(controller.text);
-                },
+    final size = MediaQuery.sizeOf(context);
+    final insets = MediaQuery.viewInsetsOf(context);
+    final horizontalInset = size.width < 600
+        ? TemplateSpace.lg
+        : TemplateSpace.xl;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        horizontalInset,
+        TemplateSpace.xl,
+        horizontalInset,
+        TemplateSpace.xl + insets.bottom,
+      ),
+      child: Center(
+        child: Material(
+          type: MaterialType.transparency,
+          child: CuDialog<String>(
+            kind: CuDialogKind.confirm,
+            title: widget.title,
+            maxWidth: 420,
+            content: CuTextField(
+              label: widget.label,
+              error: error,
+              controller: controller,
+              autofocus: true,
+            ),
+            actions: [
+              const CuDialogAction<String>(label: '取消'),
+              CuDialogAction<String>(
+                label: '确定',
+                style: CuDialogActionStyle.primary,
+                enabled: error == null,
+                value: controller.text,
               ),
             ],
           ),

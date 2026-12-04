@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:copper_launcher/data/mindustry/settings/key_code.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/window_ime.dart';
 import 'package:flutter/gestures.dart';
@@ -162,96 +164,75 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
+    final skin = cuSkinOf(context);
+    final size = MediaQuery.sizeOf(context);
+    final horizontalInset = size.width < 600
+        ? TemplateSpace.lg
+        : TemplateSpace.xl;
 
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: _handlePointerDown,
       onPointerSignal: _handlePointerSignal,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
-            child: Material(
-              elevation: 8,
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border(
-                    top: BorderSide(color: colors.border, width: 1.5),
-                    left: BorderSide(color: colors.border, width: 0.75),
-                    right: BorderSide(color: colors.border, width: 0.75),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalInset,
+          vertical: TemplateSpace.xl,
+        ),
+        child: Center(
+          child: CuDialog<MindustryKeyCode>(
+            kind: CuDialogKind.content,
+            title: '重新绑定',
+            icon: Icons.keyboard_outlined,
+            maxWidth: 380,
+            showCloseButton: false,
+            closeOnEsc: false,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: TemplateSpace.sm,
+              children: [
+                Text(
+                  widget.title,
+                  textAlign: TextAlign.center,
+                  style: TemplateType.item.copyWith(
+                    color: skin.textPrimary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 12,
-                  children: [
-                    Row(
-                      spacing: 8,
-                      children: [
-                        Icon(
-                          Icons.keyboard_outlined,
-                          color: colors.interactive,
-                        ),
-                        Expanded(
-                          child: Text(
-                            '重新绑定',
-                            style: theme.textTheme.titleLarge,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      widget.title,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    Text(
-                      '请按一个键',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: colors.interactive,
-                      ),
-                    ),
-                    Text(
-                      widget.hint ?? '键盘键、鼠标键、滚轮都可以',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.itemSecondary,
-                      ),
-                    ),
-                    if (_message != null)
-                      Text(
-                        _message!,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.error,
-                        ),
-                      ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: ReboundButton(
-                        key: _cancelKey,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        borderRadius: BorderRadius.circular(4),
-                        backgroundColor: colors.lowBackgroundOnCard,
-                        child: Text('取消'),
-                        onTap: () => _finish(null),
-                      ),
-                    ),
-                  ],
+                Text(
+                  '请按一个键',
+                  textAlign: TextAlign.center,
+                  style: TemplateType.section.copyWith(
+                    color: skin.accentText,
+                    fontSize: 20,
+                  ),
                 ),
+                Text(
+                  widget.hint ?? '键盘键、鼠标键、滚轮都可以',
+                  textAlign: TextAlign.center,
+                  style: TemplateType.caption.copyWith(
+                    color: skin.textSecondary,
+                  ),
+                ),
+                if (_message != null)
+                  Text(
+                    _message!,
+                    textAlign: TextAlign.center,
+                    style: TemplateType.caption.copyWith(
+                      color: skin.dangerText,
+                    ),
+                  ),
+              ],
+            ),
+            footerBuilder: (_) => Align(
+              alignment: Alignment.centerRight,
+              child: CuButton(
+                key: _cancelKey,
+                label: '取消',
+                icon: Icons.close_rounded,
+                kind: CuButtonKind.plain,
+                onTap: () => _finish(null),
               ),
             ),
           ),

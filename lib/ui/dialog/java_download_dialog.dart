@@ -1,161 +1,184 @@
+import 'dart:async';
+
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/java_download_task.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_progress.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/util/io/java/java_downloader.dart';
 import 'package:flutter/material.dart';
 
-///打开 Java 版本选择对话框，选中后创建 [JavaDownloadTask] 下载
+/// 打开 Java 版本选择对话框，选中后创建 [JavaDownloadTask] 下载
 ///
-///[recommendedVersion] 为当前选中版本推荐的 Java 主版本，选中默认值并高亮提示
+/// [recommendedVersion] 为当前选中版本推荐的 Java 主版本，选中默认值并高亮提示
 Future<void> showJavaDownloadDialog(
   BuildContext context, {
   int? recommendedVersion,
-}) {
-  return showAnimatedDialog(
-    context: context,
-    pageBuilder: (context, _, _) =>
-        _JavaDownloadDialog(recommendedVersion: recommendedVersion),
-  );
+}) async {
+  final state = _JavaDownloadState(recommendedVersion: recommendedVersion);
+  unawaited(state.loadVersions());
+  try {
+    await CuDialog.showPanel<void>(
+      context,
+      title: '下载Java',
+      icon: Icons.download_rounded,
+      maxWidth: 480,
+      builder: (_) => _JavaDownloadBody(state: state),
+      footerBuilder: (dialogContext) =>
+          _JavaDownloadFooter(dialogContext: dialogContext, state: state),
+    );
+  } finally {
+    state.dispose();
+  }
 }
 
-class _JavaDownloadDialog extends StatefulWidget {
+class _JavaDownloadState extends ChangeNotifier {
+  _JavaDownloadState({this.recommendedVersion});
+
   final int? recommendedVersion;
 
-  const _JavaDownloadDialog({this.recommendedVersion});
+  /// 可选版本列表（从 Adoptium 拉取，失败回退固定列表）
+  List<int>? versions;
+  int? selectedVersion;
+  bool _disposed = false;
+
+  Future<void> loadVersions() async {
+    final loaded = await JavaDownloader.getAvailableVersions();
+    if (_disposed) return;
+    versions = loaded;
+    // 默认选中推荐版本；不在列表时取最大版本
+    selectedVersion ??= loaded.contains(recommendedVersion)
+        ? recommendedVersion
+        : (loaded.isEmpty ? null : loaded.last);
+    notifyListeners();
+  }
+
+  void selectVersion(int version) {
+    if (selectedVersion == version) return;
+    selectedVersion = version;
+    notifyListeners();
+  }
 
   @override
-  State<StatefulWidget> createState() => _JavaDownloadDialogState();
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 }
 
-class _JavaDownloadDialogState extends State<_JavaDownloadDialog> {
-  ///可选版本列表（从 Adoptium 拉取，失败回退固定列表）
-  List<int>? _versions;
+class _JavaDownloadBody extends StatelessWidget {
+  const _JavaDownloadBody({required this.state});
 
-  int? _selectedVersion;
+  final _JavaDownloadState state;
 
   @override
-  void initState() {
-    super.initState();
-    _loadVersions();
-  }
+  Widget build(BuildContext context) {
+    final skin = cuSkinOf(context);
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        final versions = state.versions;
+        if (versions == null) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: TemplateSpace.sm,
+            children: [
+              const CuProgress(value: 0, indeterminate: true),
+              Text(
+                '正在获取可用 Java 版本…',
+                style: TemplateType.caption.copyWith(color: skin.textSecondary),
+              ),
+            ],
+          );
+        }
 
-  Future<void> _loadVersions() async {
-    final versions = await JavaDownloader.getAvailableVersions();
-    if (!mounted) return;
-    setState(() {
-      _versions = versions;
-      //默认选中推荐版本；不在列表时取最大版本
-      _selectedVersion ??= versions.contains(widget.recommendedVersion)
-          ? widget.recommendedVersion
-          : versions.last;
-    });
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: TemplateSpace.md,
+          children: [
+            CuSelect<int>(
+              expanded: true,
+              value: state.selectedVersion,
+              onChanged: state.selectVersion,
+              options: [
+                for (final version in versions)
+                  CuSelectOption(value: version, label: 'Java $version'),
+              ],
+            ),
+            if (state.recommendedVersion != null)
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: TemplateSpace.sm,
+                runSpacing: TemplateSpace.xs,
+                children: [
+                  CuBadge(
+                    label: '推荐 Java ${state.recommendedVersion}',
+                    tone: CuBadgeTone.accent,
+                    icon: Icons.recommend_outlined,
+                  ),
+                  Text(
+                    '当前版本推荐',
+                    style: TemplateType.caption.copyWith(
+                      color: skin.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
   }
+}
+
+class _JavaDownloadFooter extends StatelessWidget {
+  const _JavaDownloadFooter({required this.dialogContext, required this.state});
+
+  final BuildContext dialogContext;
+  final _JavaDownloadState state;
 
   void _startDownload() {
-    final version = _selectedVersion;
+    final version = state.selectedVersion;
     if (version == null) return;
-    Navigator.of(context).pop();
+    Navigator.of(dialogContext).pop();
     addTask(JavaDownloadTask(version: version));
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final child = Material(
-      color: Colors.transparent,
-      elevation: 4,
-      shadowColor: Colors.black,
-      child: Container(
-        width: 380,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            Row(
-              spacing: 8,
-              children: [
-                ReboundButton(
-                  child: Icon(Icons.arrow_back_ios_new),
-                  onTap: () => Navigator.of(context).pop(),
-                ),
-                Text(
-                  '下载Java',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ],
-            ),
-            if (_versions == null)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: CircularProgressIndicator(),
-              )
-            else ...[
-              DropdownLayer<int>(
-                width: double.infinity,
-                initialValue: _selectedVersion,
-                onSelect: (value) => setState(() => _selectedVersion = value),
-                options: [
-                  for (final version in _versions!)
-                    DropdownOption(value: version, label: 'Java $version'),
-                ],
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: TemplateSpace.sm,
+            runSpacing: TemplateSpace.sm,
+            children: [
+              CuButton(
+                label: '取消',
+                icon: Icons.close_rounded,
+                kind: CuButtonKind.plain,
+                onTap: () => Navigator.of(dialogContext).pop(),
               ),
-              if (widget.recommendedVersion != null)
-                Row(
-                  spacing: 4,
-                  children: [
-                    Icon(
-                      Icons.recommend_outlined,
-                      size: 24,
-                      color: theme.colorScheme.primary,
-                    ),
-                    Text('当前版本推荐 Java ${widget.recommendedVersion}'),
-                  ],
-                ),
-              Align(
-                alignment: Alignment.center,
-                child: ReboundButton(
-                  pressedScale: 0.95,
-                  elevation: 2,
-                  hoverElevation: 4,
-                  onTap: _startDownload,
-                  child: SizedBox(
-                    width: 150,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.file_download_outlined,
-                          size: 30,
-                          color: theme.colorScheme.secondary,
-                        ),
-                        Text(
-                          '开始下载',
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: theme.colorScheme.secondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              CuButton(
+                label: '开始下载',
+                icon: Icons.file_download_outlined,
+                kind: CuButtonKind.solid,
+                enabled: state.selectedVersion != null,
+                onTap: _startDownload,
               ),
             ],
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
-    return Center(child: child);
   }
 }

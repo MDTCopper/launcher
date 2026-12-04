@@ -3,10 +3,11 @@ import 'dart:io';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/loader_support.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/components/core/cu_progress.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -24,9 +25,18 @@ Future<LoaderChoice?> pickLoaderChoice(
   String? currentLoaderPath,
   String? gameVersion,
   bool allowNone = false,
-}) => showAnimatedDialog<LoaderChoice>(
-  context: context,
-  pageBuilder: (_, _, _) => _LoaderPickerDialog(
+}) => CuDialog.showPanel<LoaderChoice>(
+  context,
+  title: '选择 Copper 加载器',
+  icon: Icons.extension_outlined,
+  maxWidth: 520,
+  leadingAction: const CuDialogAction<LoaderChoice>(
+    label: '选本地 jar…',
+    icon: Icons.folder_open_rounded,
+    value: LoaderChoice.localFile(),
+  ),
+  actions: const [CuDialogAction<LoaderChoice>(label: '取消')],
+  builder: (_) => _LoaderPickerBody(
     currentLoaderPath: currentLoaderPath,
     gameVersion: gameVersion,
     allowNone: allowNone,
@@ -50,8 +60,8 @@ Future<String?> resolveLoaderChoiceLocally(LoaderChoice choice) async {
   }
 }
 
-class _LoaderPickerDialog extends StatefulWidget {
-  const _LoaderPickerDialog({
+class _LoaderPickerBody extends StatefulWidget {
+  const _LoaderPickerBody({
     this.currentLoaderPath,
     this.gameVersion,
     this.allowNone = false,
@@ -67,10 +77,10 @@ class _LoaderPickerDialog extends StatefulWidget {
   final bool allowNone;
 
   @override
-  State<_LoaderPickerDialog> createState() => _LoaderPickerDialogState();
+  State<_LoaderPickerBody> createState() => _LoaderPickerBodyState();
 }
 
-class _LoaderPickerDialogState extends State<_LoaderPickerDialog> {
+class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
   List<({String tag, String url})>? _remoteLoaders;
   LoaderSupport? _support;
 
@@ -108,9 +118,7 @@ class _LoaderPickerDialogState extends State<_LoaderPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final screen = MediaQuery.of(context).size;
+    final skin = cuSkinOf(context);
     final localVersions = LoaderLibrary.localVersions();
     final current = widget.currentLoaderPath == null
         ? null
@@ -187,89 +195,59 @@ class _LoaderPickerDialogState extends State<_LoaderPickerDialog> {
 
     final hasCandidate = localJars.isNotEmpty || remoteOnly.isNotEmpty;
 
-    return Center(
-      child: Material(
-        elevation: 8,
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          constraints: BoxConstraints(
-            maxWidth: screen.width * 0.5,
-            maxHeight: screen.height * 0.8,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: TemplateSpace.md,
+      children: [
+        Text(
+          widget.gameVersion == null
+              ? '最低兼容 Mindustry v${Mindustry.loaderMinRelease}；'
+                    '库里已有的直接复用，不重复下载'
+              : '当前游戏版本 ${widget.gameVersion}；'
+                    '库里已有的直接复用，不重复下载',
+          style: TemplateType.caption.copyWith(
+            color: skin.textSecondary,
+            fontSize: 13,
+            height: 1.5,
           ),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
-            border: Border(
-              top: BorderSide(color: colors.border, width: 1.5),
-              left: BorderSide(color: colors.border, width: 0.75),
-              right: BorderSide(color: colors.border, width: 0.75),
-            ),
+        ),
+        //适配表里一个兼容的都没有：仍允许选，但先把话说清楚
+        if (widget.gameVersion != null && hasCandidate && !anySupported)
+          Text(
+            '适配表里没有标记兼容 ${widget.gameVersion} 的加载器，选了可能启动失败',
+            style: TemplateType.caption.copyWith(color: skin.dangerText),
           ),
-          child: Column(
+        //选项走 CuSelect：头部显示当前在用的 / 推荐的那个，点开再挑
+        if (items.isNotEmpty)
+          CuSelect<LoaderChoice>(
+            expanded: true,
+            value: currentChoice ?? items.first.choice,
+            hint: '选一个加载器',
+            onChanged: (choice) => Navigator.of(context).pop(choice),
+            options: [
+              for (final item in items)
+                CuSelectOption(
+                  value: item.choice,
+                  label: item.label,
+                  icon: item.icon,
+                ),
+            ],
+          ),
+        if (_remoteLoaders == null)
+          Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: TemplateSpace.xs,
             children: [
-              Text('选择 Copper 加载器', style: theme.textTheme.titleLarge),
+              const CuProgress(value: 0, indeterminate: true),
               Text(
-                widget.gameVersion == null
-                    ? '最低兼容 Mindustry v${Mindustry.loaderMinRelease}；'
-                          '库里已有的直接复用，不重复下载'
-                    : '当前游戏版本 ${widget.gameVersion}；'
-                          '库里已有的直接复用，不重复下载',
-                style: theme.textTheme.bodySmall,
-              ),
-              //适配表里一个兼容的都没有：仍允许选，但先把话说清楚
-              if (widget.gameVersion != null && hasCandidate && !anySupported)
-                Text(
-                  '适配表里没有标记兼容 ${widget.gameVersion} 的加载器，选了可能启动失败',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              //选项走 DropdownLayer：头部显示当前在用的 / 推荐的那个，点开再挑
-              if (items.isNotEmpty)
-                DropdownLayer<LoaderChoice>(
-                  width: double.infinity,
-                  initialValue: currentChoice ?? items.first.choice,
-                  hintText: '选一个加载器',
-                  menuHeight: 240,
-                  onSelect: (choice) => Navigator.of(context).pop(choice),
-                  options: [
-                    for (final item in items)
-                      DropdownOption(
-                        value: item.choice,
-                        label: item.label,
-                        leading: Icon(item.icon, size: 18),
-                      ),
-                  ],
-                ),
-              if (_remoteLoaders == null)
-                Text('正在查询远程版本…', style: theme.textTheme.bodySmall),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                spacing: 8,
-                children: [
-                  IconTextButton(
-                    icon: Icons.folder_open,
-                    content: '选本地 jar…',
-                    onTap: () => Navigator.of(
-                      context,
-                    ).pop(const LoaderChoice.localFile()),
-                  ),
-                  IconTextButton(
-                    icon: Icons.close,
-                    content: '取消',
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                ],
+                '正在查询远程版本…',
+                style: TemplateType.caption.copyWith(color: skin.textSecondary),
               ),
             ],
           ),
-        ),
-      ),
+      ],
     );
   }
 }
