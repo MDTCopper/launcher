@@ -1,8 +1,11 @@
 import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
-import 'package:copper_launcher/util/format/date_time_format.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/util/format/byte_unit.dart';
+import 'package:copper_launcher/util/format/time_since.dart';
+import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
 
 /// 云存档冲突时玩家的选择
@@ -20,6 +23,14 @@ enum CloudConflictChoice {
   cancel,
 }
 
+BuildContext _resolveDialogContext(BuildContext? context) {
+  final resolved = context ?? PageKeyProvider.shellKey.currentContext;
+  if (resolved == null) {
+    throw StateError('Context没有找到，请提供Context或在AppShell中使用');
+  }
+  return resolved;
+}
+
 /// 启动前发现「本机与云端都改过」时弹这个：**让玩家自己选**
 ///
 /// 没选（点取消或关掉弹窗）返回 [CloudConflictChoice.cancel]：调用方据此停止启动，
@@ -29,10 +40,42 @@ Future<CloudConflictChoice> showCloudConflictPrompt({
   String? versionTag,
   BuildContext? context,
 }) async {
-  final choice = await showAnimatedDialog<CloudConflictChoice>(
-    context: context,
-    pageBuilder: (_, _, _) =>
-        _CloudConflictDialog(outcome: outcome, versionTag: versionTag),
+  final resolvedContext = _resolveDialogContext(context);
+  final target = versionTag == null ? '这个版本' : '「$versionTag」';
+  final choice = await CuDialog.showValue<CloudConflictChoice>(
+    resolvedContext,
+    kind: CuDialogKind.warning,
+    icon: Icons.warning_amber_rounded,
+    title: '云存档冲突',
+    maxWidth: 640,
+    message:
+        '$target的存档本机与云端均有改动，请选择保留哪一方（覆盖前会自动留一份本机自备份），'
+        '或跳过同步直接启动；关闭弹窗则取消启动。',
+    content: _CloudConflictCompareView(outcome: outcome),
+    leadingAction: const CuDialogAction<CloudConflictChoice>(
+      label: '跳过同步并启动',
+      icon: Icons.skip_next_rounded,
+      value: CloudConflictChoice.skipAndLaunch,
+    ),
+    actions: const [
+      CuDialogAction<CloudConflictChoice>(
+        label: '取消（不启动）',
+        icon: Icons.close_rounded,
+        value: CloudConflictChoice.cancel,
+      ),
+      CuDialogAction<CloudConflictChoice>(
+        label: '用云端覆盖本机',
+        icon: Icons.cloud_download_outlined,
+        style: CuDialogActionStyle.primary,
+        value: CloudConflictChoice.useCloud,
+      ),
+      CuDialogAction<CloudConflictChoice>(
+        label: '用本机覆盖云端',
+        icon: Icons.cloud_upload_outlined,
+        style: CuDialogActionStyle.primary,
+        value: CloudConflictChoice.useLocal,
+      ),
+    ],
   );
   return choice ?? CloudConflictChoice.cancel;
 }
@@ -43,227 +86,214 @@ Future<CloudConflictChoice> showCloudConflictPrompt({
 Future<bool> showCloudSyncTimeoutPrompt({
   String? versionTag,
   BuildContext? context,
-}) async {
-  final choice = await showAnimatedDialog<bool>(
-    context: context,
-    pageBuilder: (_, _, _) => _CloudTimeoutDialog(versionTag: versionTag),
-  );
-  return choice ?? false;
-}
-
-class _CloudTimeoutDialog extends StatelessWidget {
-  const _CloudTimeoutDialog({this.versionTag});
-
-  final String? versionTag;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final screen = MediaQuery.of(context).size;
-
-    return Center(
-      child: Material(
-        elevation: 8,
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          constraints: BoxConstraints(maxWidth: screen.width * 0.5),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
-            border: Border(
-              top: BorderSide(color: colors.border, width: 1.5),
-              left: BorderSide(color: colors.border, width: 0.75),
-              right: BorderSide(color: colors.border, width: 0.75),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              Text('云存档同步超时', style: theme.textTheme.titleLarge),
-              Text(
-                '${versionTag == null ? '这个版本' : '「$versionTag」'}的云存档还没同步完。'
-                '直接启动就用本机现在的存档，退出游戏后还会再传一次。',
-                style: theme.textTheme.bodySmall,
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                spacing: 8,
-                children: [
-                  IconTextButton(
-                    icon: Icons.play_arrow,
-                    content: '直接启动',
-                    onTap: () => Navigator.of(context).pop(true),
-                  ),
-                  IconTextButton(
-                    icon: Icons.close,
-                    content: '取消',
-                    onTap: () => Navigator.of(context).pop(false),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+}) {
+  final resolvedContext = _resolveDialogContext(context);
+  final target = versionTag == null ? '这个版本' : '「$versionTag」';
+  return CuDialog.show(
+    resolvedContext,
+    kind: CuDialogKind.confirm,
+    icon: Icons.sync_problem_rounded,
+    title: '云存档同步超时',
+    message: '$target的云存档还没同步完。直接启动就用本机现在的存档，退出游戏后还会再传一次。',
+    actions: const [
+      CuDialogAction<dynamic>(label: '取消', icon: Icons.close_rounded),
+      CuDialogAction<dynamic>(
+        label: '直接启动',
+        icon: Icons.play_arrow_rounded,
+        style: CuDialogActionStyle.primary,
       ),
-    );
-  }
+    ],
+  );
 }
 
-class _CloudConflictDialog extends StatelessWidget {
-  const _CloudConflictDialog({required this.outcome, this.versionTag});
+class _CloudConflictCompareView extends StatelessWidget {
+  const _CloudConflictCompareView({required this.outcome});
 
   final CloudSyncOutcome outcome;
-  final String? versionTag;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final screen = MediaQuery.of(context).size;
+    final skin = cuSkinOf(context);
+    final textTheme = Theme.of(context).textTheme;
+    final local = outcome.local;
+    final remote = outcome.remote;
+    final changedCount = outcome.changedFiles.length;
 
-    return Center(
-      child: Material(
-        elevation: 8,
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          constraints: BoxConstraints(
-            maxWidth: screen.width * 0.5,
-            maxHeight: screen.height * 0.8,
-          ),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
-            border: Border(
-              top: BorderSide(color: colors.border, width: 1.5),
-              left: BorderSide(color: colors.border, width: 0.75),
-              right: BorderSide(color: colors.border, width: 0.75),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              Text('云存档冲突', style: theme.textTheme.titleLarge),
-              Text(
-                '${versionTag == null ? '这个版本' : '「$versionTag」'}的存档本机与云端都改过，'
-                '需要你选一份覆盖，或者跳过同步直接启动。不选就**不启动**（不会动任何一边）。',
-                style: theme.textTheme.bodySmall,
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: _buildSide(
-                      context,
-                      '本机',
-                      outcome.local,
-                      local: true,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildSide(
-                      context,
-                      '云端',
-                      outcome.remote,
-                      local: false,
-                    ),
-                  ),
-                ],
-              ),
-              if (!outcome.hasBaseline)
-                Text(
-                  '没有上次同步的逐文件记录，判断不了具体改了哪些文件',
-                  style: theme.textTheme.labelMedium,
-                )
-              else if (outcome.changedFiles.isNotEmpty)
-                Text(
-                  '本机改了 ${outcome.changedFiles.length} 个文件'
-                  '（${outcome.changedFiles.take(3).join('、')}'
-                  '${outcome.changedFiles.length > 3 ? ' 等' : ''}）',
-                  style: theme.textTheme.labelMedium,
-                ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                spacing: 8,
-                children: [
-                  IconTextButton(
-                    icon: Icons.cloud_download_outlined,
-                    content: '用云端覆盖本机',
-                    onTap: () =>
-                        Navigator.of(context).pop(CloudConflictChoice.useCloud),
-                  ),
-                  IconTextButton(
-                    icon: Icons.cloud_upload_outlined,
-                    content: '用本机覆盖云端',
-                    onTap: () =>
-                        Navigator.of(context).pop(CloudConflictChoice.useLocal),
-                  ),
-                  IconTextButton(
-                    icon: Icons.skip_next,
-                    content: '跳过同步并启动',
-                    onTap: () => Navigator.of(
-                      context,
-                    ).pop(CloudConflictChoice.skipAndLaunch),
-                  ),
-                  IconTextButton(
-                    icon: Icons.close,
-                    content: '取消（不启动）',
-                    onTap: () =>
-                        Navigator.of(context).pop(CloudConflictChoice.cancel),
-                  ),
-                ],
-              ),
-            ],
-          ),
+    final localCard = _CompareSideCard(
+      icon: Icons.computer_rounded,
+      title: '本机存档',
+      badge: changedCount > 0 ? '$changedCount 个文件变动' : '本机有改动',
+      badgeTone: CuBadgeTone.accent,
+      rows: [
+        ('最近地图', _formatMapAndWave(local)),
+        (
+          '保存时间',
+          local.savedAt != null ? timeSince(local.savedAt!.toLocal()) : '未知',
         ),
-      ),
+        (
+          '来源设备',
+          (local.deviceName?.isNotEmpty ?? false) ? local.deviceName! : '本机设备',
+        ),
+        ('数据大小', '${formatBytes(local.totalBytes)} · ${local.fileCount} 份文件'),
+      ],
+    );
+
+    final remoteCard = _CompareSideCard(
+      icon: Icons.cloud_outlined,
+      title: '云端存档',
+      badge: remote?.revision != null ? '第 ${remote!.revision} 版' : '云端快照',
+      badgeTone: CuBadgeTone.note,
+      rows: [
+        ('最近地图', _formatMapAndWave(remote)),
+        (
+          '上传时间',
+          remote?.createdAt != null
+              ? timeSince(remote!.createdAt!.toLocal())
+              : '未知',
+        ),
+        (
+          '来源设备',
+          (remote?.deviceName?.isNotEmpty ?? false)
+              ? remote!.deviceName!
+              : '未知设备',
+        ),
+        (
+          '数据大小',
+          remote != null && remote.totalBytes > 0
+              ? formatBytes(remote.totalBytes)
+              : '未知',
+        ),
+      ],
+    );
+
+    final hintText = !outcome.hasBaseline
+        ? '没有上次同步的逐文件记录，判断不了具体改了哪些文件'
+        : outcome.changedFiles.isNotEmpty
+        ? '本机改了 ${outcome.changedFiles.length} 个文件'
+              '（${outcome.changedFiles.take(3).join('、')}'
+              '${outcome.changedFiles.length > 3 ? ' 等' : ''}）'
+        : null;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.related,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 460) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.related,
+                children: [localCard, remoteCard],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.group,
+              children: [
+                Expanded(child: localCard),
+                Expanded(child: remoteCard),
+              ],
+            );
+          },
+        ),
+        if (hintText != null)
+          Text(
+            hintText,
+            style: textTheme.labelSmall?.copyWith(color: skin.textSecondary),
+          ),
+      ],
     );
   }
 
-  /// 一侧的时间：本机看存档时间，云端看上传（快照创建）时间
-  ///
-  /// 机器信息（设备 / 系统）不显示：云端快照里没有平台字段，只有本机有 ⇒ 摆出来也没法对照
-  Widget _buildSide(
-    BuildContext context,
-    String title,
-    CloudSyncSide? side, {
-    required bool local,
-  }) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
+  String _formatMapAndWave(CloudSyncSide? side) {
+    final mapName = side?.mapName;
+    if (mapName == null || mapName.isEmpty) return '暂无地图记录';
+    final wave = side?.wave;
+    return wave != null ? '$mapName · 波次 $wave' : mapName;
+  }
+}
 
-    final at = local ? side?.savedAt?.toLocal() : side?.createdAt?.toLocal();
-    final lines = <String>[
-      if (at != null)
-        '${local ? '存档时间' : '上传时间'}：${at.format('yyyy-MM-dd HH:mm')}',
-    ];
+class _CompareSideCard extends StatelessWidget {
+  const _CompareSideCard({
+    required this.icon,
+    required this.title,
+    required this.badge,
+    required this.badgeTone,
+    required this.rows,
+  });
 
-    return Container(
-      padding: const EdgeInsets.all(8),
+  final IconData icon;
+  final String title;
+  final String badge;
+  final CuBadgeTone badgeTone;
+  final List<(String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = cuSkinOf(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.lowBackgroundOnCard,
-        borderRadius: BorderRadius.circular(4),
+        color: skin.sunken,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: skin.border,
+          width: AppBorderWidth.hairline,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 4,
-        children: [
-          Text(title, style: theme.textTheme.titleSmall),
-          if (lines.isEmpty)
-            Text('没有可读的时间', style: theme.textTheme.labelMedium)
-          else
-            for (final line in lines)
-              Text(line, style: theme.textTheme.labelMedium),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.group),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            Row(
+              spacing: AppSpacing.related,
+              children: [
+                Icon(icon, size: AppIconSize.item, color: skin.accent),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: skin.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                CuBadge(label: badge, tone: badgeTone),
+              ],
+            ),
+            for (final (label, value) in rows)
+              Row(
+                spacing: AppSpacing.related,
+                children: [
+                  Text(
+                    label,
+                    style: textTheme.labelSmall?.copyWith(color: skin.textSecondary),
+                  ),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: skin.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }

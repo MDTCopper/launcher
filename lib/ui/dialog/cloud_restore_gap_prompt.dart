@@ -1,9 +1,10 @@
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/cloud/cloud_manifest.dart';
 import 'package:copper_launcher/domain/cloud/cloud_restore_gap.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
 
 /// 恢复完发现本机缺东西时，玩家的选择
@@ -32,114 +33,70 @@ Future<CloudRestoreGapChoice> showRestoreGapPrompt({
   bool offerGameInstall = true,
   BuildContext? context,
 }) async {
-  final choice = await showAnimatedDialog<CloudRestoreGapChoice>(
-    context: context,
-    pageBuilder: (_, _, _) => _CloudRestoreGapDialog(
-      gap: gap,
-      version: version,
-      versionTag: versionTag,
-      offerModFill: offerModFill,
-      offerGameInstall: offerGameInstall,
-    ),
+  final resolvedContext = context ?? PageKeyProvider.shellKey.currentContext;
+  if (resolvedContext == null) {
+    throw StateError('Context没有找到，请提供Context或在AppShell中使用');
+  }
+
+  final canFill = offerModFill && gap.downloadableMods.isNotEmpty;
+  final canInstallGame = offerGameInstall && gap.missingGame != null;
+  final target = versionTag == null ? '这个版本' : '「$versionTag」';
+
+  final choice = await CuDialog.showValue<CloudRestoreGapChoice>(
+    resolvedContext,
+    kind: CuDialogKind.content,
+    icon: Icons.extension_outlined,
+    title: '恢复完成，本机还缺东西',
+    maxWidth: 480,
+    message: '$target的存档已经解到 ${gap.dataPath}，但这份云包里还有本机没有的东西。',
+    content: _CloudRestoreGapBody(gap: gap),
+    actions: [
+      CuDialogAction<CloudRestoreGapChoice>(
+        label: canFill || canInstallGame ? '以后再说' : '知道了',
+        icon: Icons.close_rounded,
+        value: CloudRestoreGapChoice.later,
+      ),
+      if (canFill)
+        CuDialogAction<CloudRestoreGapChoice>(
+          label: '补全模组（${gap.downloadableMods.length}）',
+          icon: Icons.download_outlined,
+          style: CuDialogActionStyle.primary,
+          value: CloudRestoreGapChoice.fillMods,
+        ),
+      if (canInstallGame)
+        CuDialogAction<CloudRestoreGapChoice>(
+          label: '装游戏版本',
+          icon: Icons.download_for_offline_outlined,
+          style: canFill
+              ? CuDialogActionStyle.secondary
+              : CuDialogActionStyle.primary,
+          value: CloudRestoreGapChoice.installGame,
+        ),
+    ],
   );
   return choice ?? CloudRestoreGapChoice.later;
 }
 
-class _CloudRestoreGapDialog extends StatelessWidget {
-  const _CloudRestoreGapDialog({
-    required this.gap,
-    required this.version,
-    required this.offerModFill,
-    required this.offerGameInstall,
-    this.versionTag,
-  });
+class _CloudRestoreGapBody extends StatelessWidget {
+  const _CloudRestoreGapBody({required this.gap});
 
   final CloudRestoreGap gap;
-  final Mindustry version;
-  final bool offerModFill;
-  final bool offerGameInstall;
-  final String? versionTag;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final screen = MediaQuery.of(context).size;
-    final canFill = offerModFill && gap.downloadableMods.isNotEmpty;
-    final canInstallGame = offerGameInstall && gap.missingGame != null;
-
-    return Center(
-      child: Material(
-        elevation: 8,
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          constraints: BoxConstraints(
-            maxWidth: screen.width * 0.5,
-            maxHeight: screen.height * 0.8,
-          ),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
-            border: Border(
-              top: BorderSide(color: colors.border, width: 1.5),
-              left: BorderSide(color: colors.border, width: 0.75),
-              right: BorderSide(color: colors.border, width: 0.75),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              Text('恢复完成，本机还缺东西', style: theme.textTheme.titleLarge),
-              Text(
-                '${versionTag == null ? '这个版本' : '「$versionTag」'}的存档已经解到 '
-                '${gap.dataPath}，但这份云包里还有本机没有的东西。',
-                style: theme.textTheme.bodySmall,
-              ),
-              if (gap.missingMods.isNotEmpty) _buildMissingMods(context),
-              if (gap.missingGame != null) _buildMissingGame(context),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                spacing: 8,
-                children: [
-                  if (canFill)
-                    IconTextButton(
-                      icon: Icons.download_outlined,
-                      content: '补全模组（${gap.downloadableMods.length}）',
-                      onTap: () => Navigator.of(
-                        context,
-                      ).pop(CloudRestoreGapChoice.fillMods),
-                    ),
-                  if (canInstallGame)
-                    IconTextButton(
-                      icon: Icons.download_for_offline_outlined,
-                      content: '装游戏版本',
-                      onTap: () => Navigator.of(
-                        context,
-                      ).pop(CloudRestoreGapChoice.installGame),
-                    ),
-                  IconTextButton(
-                    icon: Icons.close,
-                    content: canFill || canInstallGame ? '以后再说' : '知道了',
-                    onTap: () =>
-                        Navigator.of(context).pop(CloudRestoreGapChoice.later),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.related,
+      children: [
+        if (gap.missingMods.isNotEmpty) _buildMissingMods(context),
+        if (gap.missingGame != null) _buildMissingGame(context),
+      ],
     );
   }
 
   /// 缺的模组分两拨列：**能自动补的**与**只能自己装的**（后者要说清为什么）
   Widget _buildMissingMods(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
     final downloadable = gap.downloadableMods;
     final manual = gap.undownloadableMods;
     final missingButCarried = [
@@ -151,77 +108,38 @@ class _CloudRestoreGapDialog extends StatelessWidget {
         if (!mod.includeBytes) mod,
     ];
 
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: colors.lowBackgroundOnCard,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
-        children: [
-          Text(
-            '缺 ${gap.missingMods.length} 个模组',
-            style: theme.textTheme.titleSmall,
+    return _GapSectionCard(
+      title: '缺 ${gap.missingMods.length} 个模组',
+      children: [
+        if (downloadable.isNotEmpty)
+          _GapLine(
+            title: '能补：${_names(downloadable)}',
+            hint: '（按云包里记的来源，或按模组内部名从官方仓库下回来）',
           ),
-          if (downloadable.isNotEmpty)
-            _line(
-              context,
-              '能补：${_names(downloadable)}',
-              '（按云包里记的来源，或按模组内部名从官方仓库下回来）',
-            ),
-          if (noSource.isNotEmpty)
-            _line(
-              context,
-              '要你自己装：${_names(noSource)}',
-              '（云包没记来源，官方列表里也按内部名对不上 —— 不按显示名猜，同名不同仓库的有好几对）',
-            ),
-          if (missingButCarried.isNotEmpty)
-            _line(
-              context,
-              '得重新下载云端快照：${_names(missingButCarried)}',
-              '（这些是随包带了字节却没落地的）',
-            ),
-        ],
-      ),
+        if (noSource.isNotEmpty)
+          _GapLine(
+            title: '要你自己装：${_names(noSource)}',
+            hint: '（云包没记来源，官方列表里也按内部名对不上 —— 不按显示名猜，同名不同仓库的有好几对）',
+          ),
+        if (missingButCarried.isNotEmpty)
+          _GapLine(
+            title: '得重新下载云端快照：${_names(missingButCarried)}',
+            hint: '（这些是随包带了字节却没落地的）',
+          ),
+      ],
     );
   }
 
   Widget _buildMissingGame(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
     final game = gap.missingGame!;
-
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: colors.lowBackgroundOnCard,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
-        children: [
-          Text('本机没有这个游戏版本', style: theme.textTheme.titleSmall),
-          _line(
-            context,
-            '${game.tag}（${game.release}${game.build == null ? '' : ' · build ${game.build}'}）',
-            '点「装游戏版本」直接下回来，或去「下载游戏本体」页自己挑；装完这份存档就能开',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _line(BuildContext context, String title, String hint) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 2,
+    return _GapSectionCard(
+      title: '本机没有这个游戏版本',
       children: [
-        Text(title, style: theme.textTheme.labelLarge),
-        Text(hint, style: theme.textTheme.labelMedium),
+        _GapLine(
+          title:
+              '${game.tag}（${game.release}${game.build == null ? '' : ' · build ${game.build}'}）',
+          hint: '点「装游戏版本」直接下回来，或去「下载游戏本体」页自己挑；装完这份存档就能开',
+        ),
       ],
     );
   }
@@ -229,5 +147,85 @@ class _CloudRestoreGapDialog extends StatelessWidget {
   String _names(List<CloudModEntry> mods) {
     final names = mods.take(3).map(CloudRestoreGap.displayNameOf).join('、');
     return mods.length > 3 ? '$names 等' : names;
+  }
+}
+
+class _GapSectionCard extends StatelessWidget {
+  const _GapSectionCard({
+    required this.title,
+    required this.children,
+  });
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = cuSkinOf(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: skin.sunken,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: skin.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.group),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            Text(
+              title,
+              style: textTheme.bodyMedium?.copyWith(
+                color: skin.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GapLine extends StatelessWidget {
+  const _GapLine({
+    required this.title,
+    required this.hint,
+  });
+
+  final String title;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = cuSkinOf(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
+      children: [
+        Text(
+          title,
+          style: textTheme.bodySmall?.copyWith(
+            color: skin.textPrimary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        Text(
+          hint,
+          style: textTheme.labelSmall?.copyWith(color: skin.textSecondary),
+        ),
+      ],
+    );
   }
 }

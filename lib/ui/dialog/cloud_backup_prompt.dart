@@ -1,9 +1,11 @@
 import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/date_time_format.dart';
+import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
 
 /// 列本机「覆盖前自备份」，玩家点哪份就把本机覆盖回哪份
@@ -15,134 +17,117 @@ Future<CloudBackupFile?> showCloudBackupPrompt({
   int keepCount = CloudSaveService.backupKeep,
   String? versionTag,
   BuildContext? context,
-}) async {
-  final chosen = await showAnimatedDialog<CloudBackupFile>(
-    context: context,
-    pageBuilder: (_, _, _) => _CloudBackupDialog(
+}) {
+  final resolvedContext = context ?? PageKeyProvider.shellKey.currentContext;
+  if (resolvedContext == null) {
+    throw StateError('Context没有找到，请提供Context或在AppShell中使用');
+  }
+
+  final target = versionTag == null ? '这个版本' : '「$versionTag」';
+  return CuDialog.showPanel<CloudBackupFile>(
+    resolvedContext,
+    kind: CuDialogKind.content,
+    icon: Icons.history_rounded,
+    title: '本机自备份',
+    maxWidth: 480,
+    message:
+        '$target每次被云端存档覆盖之前，都会先把本机那份留在这里（只保留最近 $keepCount 份）。'
+        '选一份就能把本机覆盖回去 —— 覆盖前还会再留一份新的，所以这一步同样能退回去。',
+    builder: (dialogContext) => _CloudBackupList(
       backups: backups,
-      keepCount: keepCount,
-      versionTag: versionTag,
+      onSelect: (backup) => Navigator.of(dialogContext).pop(backup),
     ),
+    actions: const [
+      CuDialogAction<CloudBackupFile>(label: '关闭', value: null),
+    ],
   );
-  return chosen;
 }
 
-class _CloudBackupDialog extends StatelessWidget {
-  const _CloudBackupDialog({
+class _CloudBackupList extends StatelessWidget {
+  const _CloudBackupList({
     required this.backups,
-    required this.keepCount,
-    this.versionTag,
+    required this.onSelect,
   });
 
   final List<CloudBackupFile> backups;
-  final int keepCount;
-  final String? versionTag;
+  final ValueChanged<CloudBackupFile> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final screen = MediaQuery.of(context).size;
+    final skin = cuSkinOf(context);
+    final textTheme = Theme.of(context).textTheme;
 
-    return Center(
-      child: Material(
-        elevation: 8,
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          constraints: BoxConstraints(
-            maxWidth: screen.width * 0.5,
-            maxHeight: screen.height * 0.8,
-          ),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
-            border: Border(
-              top: BorderSide(color: colors.border, width: 1.5),
-              left: BorderSide(color: colors.border, width: 0.75),
-              right: BorderSide(color: colors.border, width: 0.75),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              Text('本机自备份', style: theme.textTheme.titleLarge),
-              Text(
-                '${versionTag == null ? '这个版本' : '「$versionTag」'}每次被云端存档覆盖之前，'
-                '都会先把本机那份留在这里（只保留最近 $keepCount 份）。'
-                '选一份就能把本机覆盖回去 —— 覆盖前还会再留一份新的，所以这一步同样能退回去。',
-                style: theme.textTheme.bodySmall,
-              ),
-              if (backups.isEmpty)
-                Text('还没有备份。每次用云端存档覆盖本机时会自动留一份。',
-                    style: theme.textTheme.labelMedium)
-              else
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 6,
-                      children: [
-                        for (final backup in backups)
-                          _buildRow(context, backup),
-                      ],
-                    ),
-                  ),
-                ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  IconTextButton(
-                    icon: Icons.close,
-                    content: '关闭',
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    if (backups.isEmpty) {
+      return Text(
+        '还没有备份。每次用云端存档覆盖本机时会自动留一份。',
+        style: textTheme.bodySmall?.copyWith(color: skin.textSecondary),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.tight,
+      children: [
+        for (final backup in backups) _buildRow(context, backup),
+      ],
     );
   }
 
   Widget _buildRow(BuildContext context, CloudBackupFile backup) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
+    final skin = cuSkinOf(context);
+    final textTheme = Theme.of(context).textTheme;
     final at = backup.createdAt?.toLocal();
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.lowBackgroundOnCard,
-        borderRadius: BorderRadius.circular(4),
+        color: skin.sunken,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: skin.border,
+          width: AppBorderWidth.hairline,
+        ),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: [
-                Text(
-                  // 时间解不出来时退回文件名，至少能对上是哪一份
-                  at == null ? backup.name : at.format('yyyy-MM-dd HH:mm:ss'),
-                  style: theme.textTheme.labelLarge,
-                ),
-                Text(formatBytes(backup.bytes),
-                    style: theme.textTheme.labelMedium),
-              ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.group,
+          vertical: AppSpacing.related,
+        ),
+        child: Row(
+          spacing: AppSpacing.related,
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    // 时间解不出来时退回文件名，至少能对上是哪一份
+                    at == null ? backup.name : at.format('yyyy-MM-dd HH:mm:ss'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: skin.textPrimary,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Text(
+                    formatBytes(backup.bytes),
+                    style: textTheme.labelSmall?.copyWith(color: skin.textSecondary),
+                  ),
+                ],
+              ),
             ),
-          ),
-          IconTextButton(
-            icon: Icons.settings_backup_restore,
-            content: '还原',
-            onTap: () => Navigator.of(context).pop(backup),
-          ),
-        ],
+            CuButton(
+              kind: CuButtonKind.plain,
+              icon: Icons.settings_backup_restore_rounded,
+              label: '还原',
+              onTap: () => onSelect(backup),
+            ),
+          ],
+        ),
       ),
     );
   }
