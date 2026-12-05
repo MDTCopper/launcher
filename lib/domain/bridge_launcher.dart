@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/domain/launch_arg_guard.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -104,9 +105,7 @@ class BridgeLauncher {
   static List<String> jvmArgsFrom({Memory? maxMemory, String? jvmParameter}) {
     return [
       if (maxMemory != null && maxMemory.inGB > 0.1) '-Xmx${maxMemory.mb}m',
-      ...?jvmParameter
-          ?.split(RegExp(r'\s+'))
-          .where((token) => token.isNotEmpty),
+      ...LaunchArgGuard.guardJvmArgs(jvmParameter).args,
     ];
   }
 

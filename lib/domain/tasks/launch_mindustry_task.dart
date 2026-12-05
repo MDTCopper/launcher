@@ -13,6 +13,7 @@ import 'package:copper_launcher/domain/crash/crash_diagnosis.dart';
 import 'package:copper_launcher/domain/crash/crash_diagnoser.dart';
 import 'package:copper_launcher/domain/crash/crash_evidence.dart';
 import 'package:copper_launcher/domain/crash/launch_evidence.dart';
+import 'package:copper_launcher/domain/launch_arg_guard.dart';
 import 'package:copper_launcher/domain/launch_exit.dart';
 import 'package:copper_launcher/domain/launch_record.dart';
 import 'package:copper_launcher/domain/launch_settings_override.dart';
@@ -43,6 +44,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../../ui/components/core/cu_notice.dart';
+import '../../ui/components/overlay_layer/cu_dialog.dart';
 import '../../ui/dialog/game_log_dialog.dart';
 import '../../ui/shell/drawer/log_list.dart';
 import '../../ui/util/notification.dart';
@@ -431,10 +433,8 @@ class LaunchMindustryTask extends Task {
       }
     }
 
-    final List<String> args =
-        (mindustry.jvmParameter ?? launchOption.javaOptions.jvmParameter).split(
-          ' ',
-        );
+    final rawJvmParameter =
+        mindustry.jvmParameter ?? launchOption.javaOptions.jvmParameter;
 
     // 云存档：启动前按需把云端那份拉下来；**冲突要玩家选，没选就不启动**
     var cloudReady = true;
@@ -548,13 +548,29 @@ class LaunchMindustryTask extends Task {
       );
     }
 
+    // 启动参数清洗、错误格式容错与高危参数风控拦截
+    final argInspection = LaunchArgGuard.inspectAll(
+      jvmParameter: rawJvmParameter,
+      loaderArgs: mindustry.isViaLoader ? mindustry.loaderArgs : null,
+      bridgeExtraArgs: bridgeParams?.extraArgs,
+    );
+    if (argInspection.hasIgnored) {
+      final ignoredSummary = argInspection.formatIgnoredSummary();
+      addTaskLog(LogEntry(LogType.warning, ignoredSummary));
+      addLog(.warning, '$ignoredSummary [${mindustry.tag}]', tag: 'Launch');
+    }
+    if (argInspection.hasRisks) {
+      final riskAllowed = await _confirmRiskyLaunchArgs(argInspection);
+      if (!riskAllowed) return;
+    }
+
     final isLaunchStarted = await launcher.start(
       mindustry,
       maximize: maximize,
       windowSize: winSize,
       maxMemory: maxMemory,
       javaExecutable: javaPath,
-      extraArgs: args,
+      extraArgs: argInspection.jvm.args,
       bridgeParams: bridgeParams,
     );
 
@@ -644,6 +660,81 @@ class LaunchMindustryTask extends Task {
         unawaited(_handleExit(log.trim()));
       }
     });
+  }
+
+  /// 检出高危启动参数时的启动前风控确认：
+  /// - 无界面模式（快捷启动/后台服务）：默认拒绝执行危险参数并提示用户在主界面确认；
+  /// - 有界面模式：调用全局 [showCuDialog] 警告弹窗，仅用户显式点击「仍然启动」才放行。
+  Future<bool> _confirmRiskyLaunchArgs(LaunchArgInspection inspection) async {
+    final riskDetails = inspection.formatRisksSummary();
+    if (AppRuntime.headless) {
+      addTaskLog(
+        LogEntry(
+          LogType.error,
+          '检测到高危启动参数，无界面模式下已拦截启动；请在启动器主界面手动启动并确认：\n$riskDetails',
+        ),
+      );
+      addLog(
+        .warning,
+        '无界面模式拦截高危启动参数 [${mindustry.tag}]：\n$riskDetails',
+        tag: 'Launch',
+      );
+      AppRuntime.markNeedsUi('launch_risk');
+      status = TaskStatus.failed;
+      updateDisplay();
+      return false;
+    }
+
+    await LauncherTray.instance.ensureVisibleForPrompt();
+    final targetContext =
+        PageKeyProvider.shellKey.currentContext ??
+        PageKeyProvider.navigatorKey.currentContext;
+    if (targetContext == null || !targetContext.mounted) {
+      addTaskLog(
+        LogEntry(
+          LogType.error,
+          '检测到高危启动参数，当前无可用界面上下文，已安全中止启动：\n$riskDetails',
+        ),
+      );
+      addLog(.warning, '无可用界面上下文，拦截高危启动参数 [${mindustry.tag}]', tag: 'Launch');
+      status = TaskStatus.failed;
+      updateDisplay();
+      return false;
+    }
+
+    final confirmed = await showCuDialog(
+      context: targetContext,
+      kind: CuDialogKind.warning,
+      icon: Icons.warning_amber_rounded,
+      title: '检测到高危启动参数',
+      message:
+          '以下启动参数存在安全风险，可能加载外部代码或执行系统命令：\n\n'
+          '$riskDetails\n\n'
+          '确认仍然继续启动吗？',
+      actions: const [
+        CuDialogAction(
+          label: '取消',
+          style: CuDialogActionStyle.secondary,
+        ),
+        CuDialogAction(
+          label: '仍然启动',
+          style: CuDialogActionStyle.danger,
+        ),
+      ],
+    );
+
+    if (!confirmed) {
+      _restoreShortcutOverlay();
+      addTaskLog(LogEntry(LogType.info, '已取消启动：未确认高危启动参数'));
+      addLog(.info, '用户取消高危启动参数确认，中止启动 [${mindustry.tag}]', tag: 'Launch');
+      status = TaskStatus.cancel;
+      updateDisplay();
+      return false;
+    }
+
+    addTaskLog(LogEntry(LogType.warning, '用户已确认安全风险，继续启动'));
+    addLog(.warning, '用户确认放行高危启动参数 [${mindustry.tag}]', tag: 'Launch');
+    return true;
   }
 
   /// 设置覆写结果写进**任务日志**（用户可见）并提示失败

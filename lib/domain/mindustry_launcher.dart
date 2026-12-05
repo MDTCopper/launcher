@@ -8,6 +8,7 @@ import 'package:copper_launcher/domain/bridge_launch_params.dart';
 import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/bridge_payload.dart';
 import 'package:copper_launcher/domain/jre_library.dart';
+import 'package:copper_launcher/domain/launch_arg_guard.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/steam_client.dart';
 import 'package:copper_launcher/domain/steam_library.dart';
@@ -132,12 +133,16 @@ class MindustryLauncher {
     /// Android 桥参数（版本设置页按版本落盘；桌面路忽略）
     BridgeLaunchParams? bridgeParams,
   }) async {
+    final cleanedExtraArgs = LaunchArgGuard.guardJvmArgList(
+      extraArgs ?? const [],
+    ).args;
+
     // Android 上没有「桌面 JDK」这回事：Java 是载荷里的 JRE，进程由桥在游戏进程里起
     if (Platform.isAndroid) {
       return _startWithBridge(
         mindustry,
         maxMemory: maxMemory,
-        extraArgs: extraArgs ?? const [],
+        extraArgs: cleanedExtraArgs,
         bridgeParams: bridgeParams,
       );
     }
@@ -185,7 +190,7 @@ class MindustryLauncher {
         maxMemory: maxMemory,
         windowSize: windowSize,
         maximize: maximize,
-        extraArgs: extraArgs ?? const [],
+        extraArgs: cleanedExtraArgs,
         loaderArgs: _loaderArgsOf(mindustry),
       );
 
@@ -457,7 +462,7 @@ class MindustryLauncher {
       // （Android 上就是向桥要 OpenGL ES 3，关掉退 ES 2）
       gl3: renderGl3,
       logcat: params.logcat,
-      extraBridgeArgs: params.extraArguments,
+      extraBridgeArgs: LaunchArgGuard.guardBridgeArgs(params.extraArgs).args,
     );
 
     try {
@@ -619,12 +624,9 @@ class MindustryLauncher {
   static String? usableLoaderPath(Mindustry mindustry) =>
       LoaderLibrary.usablePath(mindustry.resolvedLauncherPath);
 
-  /// 版本里填的加载器参数：空格分隔，空项丢掉
+  /// 版本里填的加载器参数：使用 [LaunchArgGuard] 做引号解析与错误格式容错
   static List<String> _loaderArgsOf(Mindustry version) =>
-      (version.loaderArgs ?? '')
-          .split(RegExp(r'\s+'))
-          .where((arg) => arg.isNotEmpty)
-          .toList();
+      LaunchArgGuard.guardLoaderArgs(version.loaderArgs).args;
 
   static List<String> _buildMindustryArgs({
     WindowSize? windowSize,
