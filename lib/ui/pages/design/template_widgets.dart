@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/core/cu_stable_text.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
@@ -1435,6 +1436,38 @@ class TemplateNotice extends StatelessWidget {
           TemplateNoticeTone.danger => Icons.error_outline,
           TemplateNoticeTone.note => Icons.lightbulb_outline,
         };
+    final textBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
+      children: [
+        if (title != null)
+          Text(
+            title!,
+            style: TemplateType.item.copyWith(
+              color: skin.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        Text(
+          text,
+          style: TemplateType.caption.copyWith(
+            color: skin.textSecondary,
+          ),
+        ),
+      ],
+    );
+
+    final closeButton = onClose == null
+        ? null
+        : TemplateIconButton(
+            skin: skin,
+            icon: Icons.close,
+            size: 24,
+            iconSize: 14,
+            tooltip: '关闭',
+            onTap: onClose,
+          );
+
     // 外面不再自带边距：它是卡里的一项，间距由卡片自己（`TemplateSection.spacing`）管
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -1447,43 +1480,44 @@ class TemplateNotice extends StatelessWidget {
           horizontal: TemplateSpace.lg,
           vertical: TemplateSpace.md,
         ),
-        child: Row(
-          spacing: TemplateSpace.md,
-          children: [
-            Icon(resolvedIcon, size: 18, color: iconColor),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact =
+                AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context)) ||
+                constraints.maxWidth < 460;
+            if (action != null && compact) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: TemplateSpace.sm,
                 children: [
-                  if (title != null)
-                    Text(
-                      title!,
-                      style: TemplateType.item.copyWith(
-                        color: skin.textPrimary,
-                        fontWeight: FontWeight.w600,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: TemplateSpace.md,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(resolvedIcon, size: 18, color: iconColor),
                       ),
-                    ),
-                  Text(
-                    text,
-                    style: TemplateType.caption.copyWith(
-                      color: skin.textSecondary,
-                    ),
+                      Expanded(child: textBlock),
+                      if (closeButton != null) closeButton,
+                    ],
                   ),
+                  Align(alignment: Alignment.centerRight, child: action!),
                 ],
-              ),
-            ),
-            if (action != null) action!,
-            if (onClose != null)
-              TemplateIconButton(
-                skin: skin,
-                icon: Icons.close,
-                size: 24,
-                iconSize: 14,
-                tooltip: '关闭',
-                onTap: onClose,
-              ),
-          ],
+              );
+            }
+
+            return Row(
+              spacing: TemplateSpace.md,
+              children: [
+                Icon(resolvedIcon, size: 18, color: iconColor),
+                Expanded(child: textBlock),
+                if (action != null) action!,
+                if (closeButton != null) closeButton,
+              ],
+            );
+          },
         ),
       ),
     );

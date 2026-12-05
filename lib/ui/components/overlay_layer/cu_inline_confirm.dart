@@ -1,7 +1,7 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/popup_overlay.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -9,8 +9,8 @@ import 'package:flutter/material.dart';
 
 /// 轻量危险动作的二次确认气泡：替代确认对话框，用在比对话框轻的地方
 ///
-/// 桌面：悬停触发控件 [hoverDelay] 后浮出气泡；触摸：单击触发控件浮出；
-/// 气泡 = 一句后果说明 + 确认按钮，点确认才执行，移开鼠标 / 点空白收起
+/// 桌面与移动端统一为点击触发：单击触发控件弹出气泡，点确认才执行，
+/// 点取消 / 再次点击触发控件 / 点空白 / 按 Esc 收起
 ///
 /// 触发控件自身的点击由本组件接管，只负责开关气泡，不会执行任何动作；
 /// 因此 child 只做视觉展示，不要再挂真实回调
@@ -23,17 +23,12 @@ class CuInlineConfirm extends StatefulWidget {
     required this.child,
   });
 
-  /// 悬停后冒气泡的延迟（仅桌面鼠标）
-  static const Duration hoverDelay = Duration(milliseconds: 320);
-
-  /// 鼠标离开触发控件 / 气泡后的收起宽限，够鼠标跨过中间的缝隙
-  static const Duration hideGrace = Duration(milliseconds: 180);
-
   /// 气泡进出场时长
   static const Duration animationDuration = Duration(milliseconds: 140);
 
   static const Key bubbleKey = ValueKey('cuInlineConfirmBubble');
   static const Key confirmKey = ValueKey('cuInlineConfirmConfirm');
+  static const Key cancelKey = ValueKey('cuInlineConfirmCancel');
 
   /// 气泡里的后果说明
   final String hint;
@@ -53,40 +48,7 @@ class CuInlineConfirm extends StatefulWidget {
 
 class _CuInlineConfirmState extends State<CuInlineConfirm> {
   final PopupOverlayController _controller = PopupOverlayController();
-  Timer? _showTimer;
-  Timer? _hideTimer;
   bool _open = false;
-
-  @override
-  void dispose() {
-    _showTimer?.cancel();
-    _hideTimer?.cancel();
-    super.dispose();
-  }
-
-  void _scheduleShow() {
-    _cancelHide();
-    if (_open || _showTimer != null) return;
-    _showTimer = Timer(CuInlineConfirm.hoverDelay, () {
-      _showTimer = null;
-      _show();
-    });
-  }
-
-  void _scheduleHide() {
-    _showTimer?.cancel();
-    _showTimer = null;
-    if (!_open || _hideTimer != null) return;
-    _hideTimer = Timer(CuInlineConfirm.hideGrace, () {
-      _hideTimer = null;
-      _dismiss();
-    });
-  }
-
-  void _cancelHide() {
-    _hideTimer?.cancel();
-    _hideTimer = null;
-  }
 
   void _show() {
     if (!mounted || _open) return;
@@ -95,9 +57,6 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
   }
 
   void _dismiss() {
-    _showTimer?.cancel();
-    _showTimer = null;
-    _cancelHide();
     if (!_open) return;
     _open = false;
     _controller.dismiss();
@@ -107,7 +66,6 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
     if (_open) {
       _dismiss();
     } else {
-      _cancelHide();
       _show();
     }
   }
@@ -120,17 +78,13 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
   @override
   Widget build(BuildContext context) {
     // 触发控件只留视觉：指针事件全部由外层接管，点它只开关气泡
-    Widget trigger = IgnorePointer(child: widget.child);
-    // 鼠标悬停和触摸点击同时支持：没有鼠标的设备收不到 hover，走点击路径
-    trigger = MouseRegion(
-      onEnter: (_) => _scheduleShow(),
-      onExit: (_) => _scheduleHide(),
-      child: trigger,
-    );
-    trigger = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: _onTriggerTap,
-      child: trigger,
+    final Widget trigger = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _onTriggerTap,
+        child: IgnorePointer(child: widget.child),
+      ),
     );
 
     return PopupOverlay(
@@ -138,12 +92,13 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
       animation: _buildAnimation,
       positionDelegate: const _InlineConfirmPositionDelegate(gap: 8),
       animationDuration: CuInlineConfirm.animationDuration,
+      screenPadding: const EdgeInsets.all(12),
       // 点外面只收起气泡，不让点击落到下面的控件上
       dismissOnTapOutside: true,
       consumeTapOutside: true,
-      // 触发控件的点击由 _onTriggerTap 管，Esc 不抢页面焦点
+      // 触发控件的点击由 _onTriggerTap 管，支持 Esc 收起
       dismissOnAnchorTap: false,
-      dismissOnEsc: false,
+      dismissOnEsc: true,
       onClose: () {
         if (!mounted) return;
         _open = false;
@@ -180,49 +135,80 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
 
   Widget _buildBubble(BuildContext context) {
     final colors = AppColors.of(context);
+    final skin = cuSkinOf(context);
     final textTheme = Theme.of(context).textTheme;
-    return MouseRegion(
-      // 鼠标从触发控件移进气泡时取消收起，气泡里的按钮才点得到
-      onEnter: (_) => _cancelHide(),
-      onExit: (_) => _scheduleHide(),
-      child: ConstrainedBox(
-        key: CuInlineConfirm.bubbleKey,
-        constraints: const BoxConstraints(maxWidth: 240),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.group,
-            vertical: AppSpacing.related,
-          ),
-          decoration: BoxDecoration(
-            color: colors.cardBackground,
-            borderRadius: BorderRadius.circular(AppRadius.item),
-            border: Border.all(color: colors.border),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.related,
-            children: [
-              Text(
-                widget.hint,
-                style: textTheme.labelMedium?.copyWith(
-                  color: colors.itemSecondary,
-                  height: 1.5,
+    final maxBubbleWidth = math
+        .min(300.0, MediaQuery.sizeOf(context).width - 24)
+        .clamp(160.0, 300.0);
+
+    return ConstrainedBox(
+      key: CuInlineConfirm.bubbleKey,
+      constraints: BoxConstraints(
+        minWidth: math.min(220.0, maxBubbleWidth),
+        maxWidth: maxBubbleWidth,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.group),
+        decoration: BoxDecoration(
+          color: colors.cardBackground,
+          borderRadius: BorderRadius.circular(AppRadius.panel),
+          border: Border.all(color: colors.border),
+          boxShadow: [
+            BoxShadow(
+              color: skin.shadow,
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related + 4,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.tight + 2,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: skin.danger,
+                  ),
                 ),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: CuButton(
+                Expanded(
+                  child: Text(
+                    widget.hint,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.itemPrimary,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              spacing: AppSpacing.tight,
+              children: [
+                CuButton(
+                  key: CuInlineConfirm.cancelKey,
+                  label: '取消',
+                  kind: CuButtonKind.quiet,
+                  onTap: _dismiss,
+                ),
+                CuButton(
                   key: CuInlineConfirm.confirmKey,
                   label: widget.confirmLabel,
-                  icon: Icons.check_rounded,
                   kind: CuButtonKind.solid,
                   danger: true,
                   onTap: _confirm,
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       ),
     );
