@@ -300,106 +300,100 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
-    // 悬浮底栏卡片：四周留出安全间隔（在 MediaQuery.viewPaddingOf(context).bottom 之上再加 AppSpacing.group），
-    // 四角统一圆角 AppRadius.panelShape，不死贴屏幕底边
+    // 底栏外壳紧贴屏幕底边伸出，仅顶部两角圆角；
+    // 内容区底部在系统安全区之上保留 AppSpacing.section 呼吸间隔
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-    const outerGap = AppSpacing.group;
-    final radius = AppRadius.panelShape;
+    final radius = BorderRadius.vertical(top: Radius.circular(AppRadius.panel));
     final maxHeight = math.min(
       size.height * 0.78,
-      math.max(120.0, size.height - bottomInset - outerGap - 16),
+      math.max(120.0, size.height - 16),
     );
     final level = _levels.last;
 
-    final sheet = Padding(
-      padding: EdgeInsets.fromLTRB(
-        outerGap,
-        0,
-        outerGap,
-        bottomInset + outerGap,
-      ),
-      child: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, result) {
-          if (didPop) return;
-          if (_levels.length > 1) {
-            _popLevel();
-          } else {
-            _dismiss();
-          }
-        },
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: CuBottomSheetMenu._maxWidth,
-            maxHeight: maxHeight,
-          ),
-          child: Focus(
-            autofocus: true,
-            onKeyEvent: (node, event) {
-              if (event is KeyDownEvent &&
-                  event.logicalKey == LogicalKeyboardKey.escape) {
-                if (_levels.length > 1) {
-                  _popLevel();
-                } else {
-                  _dismiss();
-                }
-                return KeyEventResult.handled;
+    final sheet = PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_levels.length > 1) {
+          _popLevel();
+        } else {
+          _dismiss();
+        }
+      },
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: CuBottomSheetMenu._maxWidth,
+          maxHeight: maxHeight,
+        ),
+        child: Focus(
+          autofocus: true,
+          onKeyEvent: (node, event) {
+            if (event is KeyDownEvent &&
+                event.logicalKey == LogicalKeyboardKey.escape) {
+              if (_levels.length > 1) {
+                _popLevel();
+              } else {
+                _dismiss();
               }
-              return KeyEventResult.ignored;
-            },
-            child: Container(
-              key: CuBottomSheetMenu.sheetKey,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: colors.cardBackground,
-                borderRadius: radius,
-                border: Border.all(color: colors.border),
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.shadow,
-                    blurRadius: 24,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: Container(
+            key: CuBottomSheetMenu.sheetKey,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: colors.cardBackground,
+              borderRadius: radius,
+              border: Border(
+                top: BorderSide(color: colors.border),
+                left: BorderSide(color: colors.border),
+                right: BorderSide(color: colors.border),
               ),
-              child: ClipRRect(
-                borderRadius: radius,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildHandle(colors),
-                    if (level.title != null || _levels.length > 1)
-                      _buildTitleRow(theme, colors, level),
-                    Flexible(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        switchInCurve: CuBottomSheetMenu.enterCurve,
-                        switchOutCurve: CuBottomSheetMenu.exitCurve,
-                        layoutBuilder: (currentChild, previousChildren) =>
-                            Stack(
-                              alignment: Alignment.topCenter,
-                              children: [
-                                ...previousChildren,
-                                ?currentChild,
-                              ],
-                            ),
-                        transitionBuilder: _buildLevelTransition,
-                        child: KeyedSubtree(
-                          key: ValueKey(_levels.length),
-                          child: CuSingleChildScrollView(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: _buildItems(theme, colors, level),
-                            ),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.shadow,
+                  blurRadius: 24,
+                  offset: const Offset(0, -6),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: radius,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHandle(colors),
+                  if (level.title != null || _levels.length > 1)
+                    _buildTitleRow(theme, colors, level),
+                  Flexible(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      switchInCurve: CuBottomSheetMenu.enterCurve,
+                      switchOutCurve: CuBottomSheetMenu.exitCurve,
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          ...previousChildren,
+                          ?currentChild,
+                        ],
+                      ),
+                      transitionBuilder: _buildLevelTransition,
+                      child: KeyedSubtree(
+                        key: ValueKey(_levels.length),
+                        child: CuSingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: _buildItems(theme, colors, level),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.tight),
-                  ],
-                ),
+                  ),
+                  SizedBox(height: bottomInset + AppSpacing.section),
+                ],
               ),
             ),
           ),
