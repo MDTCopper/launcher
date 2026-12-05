@@ -17,7 +17,7 @@ const double kVersionRowHeight = AppControlHeight.item + AppSpacing.group;
 enum VersionSource {
   copper('Copper', CuBadgeTone.accent),
   vanilla('原版', CuBadgeTone.neutral),
-  be('测试', CuBadgeTone.warning),
+  be('测试', CuBadgeTone.danger),
   steam('Steam', CuBadgeTone.note),
   local('本地', CuBadgeTone.neutral);
 
@@ -176,6 +176,8 @@ class VersionRow extends StatelessWidget {
           ),
         ),
         CuBadge(label: source.label, tone: source.tone),
+        if (version.isolation)
+          const CuBadge(label: '隔离', tone: CuBadgeTone.neutral),
         if (cloudSave) const CuBadge(label: '云存档', tone: CuBadgeTone.note),
         if (showPath)
           Flexible(

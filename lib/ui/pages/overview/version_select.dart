@@ -1471,12 +1471,12 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   /// Enter / Space 由 [FocusableActionDetector] 走同一个 [_openFoldSwitcher]。
   Widget _buildDirectoryCard(MainLayoutTier tier) {
     final fold = _versionFolds[_index];
-    final isPortrait = tier == MainLayoutTier.narrow;
     final liked = fold.versions.where((version) => version.like).length;
 
-    // 上部：只有这一块是点击 / 悬停 / 键盘焦点区域
+    // 上部：内部圆角悬停高亮瓦片，右侧放置向下切换箭头，点击打开目录切换（窄屏底栏 / 桌面下拉）
     final header = Builder(
       builder: (cardAnchorContext) {
+        final colors = AppColors.of(cardAnchorContext);
         return Semantics(
           button: true,
           label:
@@ -1496,25 +1496,30 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
                 },
               ),
             },
-            child: CuPressable(
-              onTap: () => _openFoldSwitcher(cardAnchorContext),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadius.panel),
-              ),
-              // 只覆盖上部版本介绍区（含卡片上/左/右内衬）；底部行不在热区
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.group,
-                AppSpacing.group,
-                AppSpacing.group,
+                AppSpacing.tight,
+                AppSpacing.tight,
+                AppSpacing.tight,
                 0,
               ),
-              child: Row(
-                spacing: AppSpacing.group,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildFoldIcon(),
-                  Expanded(child: _buildFoldIdentity(fold, isPortrait, liked)),
-                ],
+              child: CuPressable(
+                onTap: () => _openFoldSwitcher(cardAnchorContext),
+                borderRadius: AppRadius.itemShape,
+                padding: const EdgeInsets.all(AppSpacing.related),
+                child: Row(
+                  spacing: AppSpacing.group,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    _buildFoldIcon(),
+                    Expanded(child: _buildFoldIdentity(fold)),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: AppIconSize.item,
+                      color: colors.itemSecondary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1526,21 +1531,18 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         header,
-        // 底部行：计数 + 刷新 / 更多；**不属于**上部切换热区
+        // 底部行：版本描述（数量统计）统一放在选卡下方 + 刷新 / 更多；不属于上部切换热区
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.group,
-            AppSpacing.related,
+            AppSpacing.tight,
             AppSpacing.group,
             AppSpacing.group,
           ),
           child: Row(
+            spacing: AppSpacing.related,
             children: [
-              Expanded(
-                child: !isPortrait
-                    ? _buildFoldCounts(fold, liked)
-                    : SizedBox.shrink(),
-              ),
+              Expanded(child: _buildFoldCounts(fold, liked)),
               _buildCardActions(),
             ],
           ),
@@ -1612,7 +1614,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  Widget _buildFoldIdentity(VersionFold fold, bool isPortrait, int liked) {
+  Widget _buildFoldIdentity(VersionFold fold) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final isDefault = _index == 0;
@@ -1624,7 +1626,17 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         Row(
           spacing: AppSpacing.related,
           children: [
-            Flexible(child: _buildFoldSwitcher(fold)),
+            Flexible(
+              child: Text(
+                fold.tag,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleLarge?.copyWith(
+                  color: colors.itemPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
             CuBadge(
               label: isDefault ? '默认' : '自定义',
               tone: isDefault ? CuBadgeTone.accent : CuBadgeTone.neutral,
@@ -1641,13 +1653,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
             fontFamilyFallback: const ['Courier New', 'monospace'],
           ),
         ),
-        if (isPortrait)
-          Text(
-            '${fold.versions.length} 个版本 · $liked 个收藏',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
-          ),
       ],
     );
   }
@@ -1660,15 +1665,21 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       crossAxisAlignment: .center,
       spacing: AppSpacing.group,
       children: [
-        Text(
-          '${fold.versions.length} 个版本',
-          maxLines: 1,
-          style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+        Flexible(
+          child: Text(
+            '${fold.versions.length} 个版本',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+          ),
         ),
-        Text(
-          '$liked 个收藏',
-          maxLines: 1,
-          style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+        Flexible(
+          child: Text(
+            '$liked 个收藏',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+          ),
         ),
       ],
     );
@@ -1697,57 +1708,22 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 打开目录切换菜单：标题点击与身份卡整卡点击共用同一入口
+  /// 打开目录切换菜单：窄屏走底栏菜单，桌面走正下方上下文菜单
   void _openFoldSwitcher(BuildContext anchorContext) {
     VersionSelectPage.foldSwitcherOpens++;
+    if (AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context))) {
+      unawaited(
+        CuBottomSheetMenu.showFromContextEntries(
+          context,
+          entries: _buildFoldSwitcherEntries(),
+        ),
+      );
+      return;
+    }
     ContextMenu.showBelow(
       context: anchorContext,
       entries: _buildFoldSwitcherEntries(),
       relocateOnReopen: true,
-    );
-  }
-
-  /// 身份卡标题：标题即切换器（规范手段 3）。点标题在正下方弹 [ContextMenu]，
-  /// 列表项 = 各目录（图标 + 名称 + 版本数），底部保留添加 / 导入 / 扫描入口
-  Widget _buildFoldSwitcher(VersionFold fold) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Builder(
-      builder: (anchorContext) {
-        return HintLayer(
-          hint: '切换目录',
-          child: CuPressable(
-            onTap: () => _openFoldSwitcher(anchorContext),
-            borderRadius: AppRadius.controlShape,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.tight,
-              vertical: AppSpacing.inline,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpacing.tight,
-              children: [
-                Flexible(
-                  child: Text(
-                    fold.tag,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleLarge?.copyWith(
-                      color: colors.itemPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: AppIconSize.item,
-                  color: colors.itemSecondary,
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 
