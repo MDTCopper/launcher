@@ -17,7 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// 弹「检查更新」：进来就查一次，按结果给出下载 / 跳转动作
-Future<void> showLauncherUpdateCheck(BuildContext context) async {
+Future<void> showLauncherUpdateCheck([BuildContext? context]) async {
   final state = _LauncherUpdateState();
   unawaited(state.check());
   try {

@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 ///
 /// [recommendedVersion] 为当前选中版本推荐的 Java 主版本，选中默认值并高亮提示
 Future<void> showJavaDownloadDialog(
-  BuildContext context, {
+  BuildContext? context, {
   int? recommendedVersion,
 }) async {
   final state = _JavaDownloadState(recommendedVersion: recommendedVersion);

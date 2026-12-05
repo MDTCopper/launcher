@@ -8,10 +8,118 @@ import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+
+/// 无需传入 `context` 的全局布尔确认弹窗入口（默认走 [PageKeyProvider.shellKey] + root Navigator）
+Future<bool> showCuDialog({
+  required CuDialogKind kind,
+  required String title,
+  IconData? icon,
+  String? message,
+  Widget? content,
+  List<CuDialogAction<dynamic>>? actions,
+  CuDialogAction<dynamic>? leadingAction,
+  Widget? background,
+  bool? barrierDismissible,
+  bool closeOnEsc = true,
+  double? contentMaxHeight,
+  double maxWidth = CuDialog.defaultMaxWidth,
+  bool? showCloseButton,
+  bool? tintedFooter,
+  BuildContext? context,
+}) => CuDialog.show(
+  context,
+  kind: kind,
+  title: title,
+  icon: icon,
+  message: message,
+  content: content,
+  actions: actions,
+  leadingAction: leadingAction,
+  background: background,
+  barrierDismissible: barrierDismissible,
+  closeOnEsc: closeOnEsc,
+  contentMaxHeight: contentMaxHeight,
+  maxWidth: maxWidth,
+  showCloseButton: showCloseButton,
+  tintedFooter: tintedFooter,
+);
+
+/// 无需传入 `context` 的全局泛型选择弹窗入口（默认走 [PageKeyProvider.shellKey] + root Navigator）
+Future<T?> showCuDialogValue<T>({
+  required CuDialogKind kind,
+  required String title,
+  IconData? icon,
+  String? message,
+  Widget? content,
+  List<CuDialogAction<T>>? actions,
+  CuDialogAction<T>? leadingAction,
+  Widget? background,
+  bool? barrierDismissible,
+  bool closeOnEsc = true,
+  double? contentMaxHeight,
+  double maxWidth = CuDialog.defaultMaxWidth,
+  bool? showCloseButton,
+  bool? tintedFooter,
+  BuildContext? context,
+}) => CuDialog.showValue<T>(
+  context,
+  kind: kind,
+  title: title,
+  icon: icon,
+  message: message,
+  content: content,
+  actions: actions,
+  leadingAction: leadingAction,
+  background: background,
+  barrierDismissible: barrierDismissible,
+  closeOnEsc: closeOnEsc,
+  contentMaxHeight: contentMaxHeight,
+  maxWidth: maxWidth,
+  showCloseButton: showCloseButton,
+  tintedFooter: tintedFooter,
+);
+
+/// 无需传入 `context` 的全局自定义面板弹窗入口（默认走 [PageKeyProvider.shellKey] + root Navigator）
+Future<T?> showCuDialogPanel<T>({
+  required String title,
+  CuDialogKind kind = CuDialogKind.content,
+  IconData? icon,
+  String? message,
+  required WidgetBuilder builder,
+  WidgetBuilder? footerBuilder,
+  CuDialogAction<T>? leadingAction,
+  List<CuDialogAction<T>>? actions,
+  Widget? background,
+  bool? barrierDismissible,
+  bool closeOnEsc = true,
+  double? contentMaxHeight,
+  double maxWidth = CuDialog.defaultMaxWidth,
+  bool? showCloseButton,
+  bool? tintedFooter,
+  BuildContext? context,
+}) => CuDialog.showPanel<T>(
+  context,
+  title: title,
+  kind: kind,
+  icon: icon,
+  message: message,
+  builder: builder,
+  footerBuilder: footerBuilder,
+  leadingAction: leadingAction,
+  actions: actions,
+  background: background,
+  barrierDismissible: barrierDismissible,
+  closeOnEsc: closeOnEsc,
+  contentMaxHeight: contentMaxHeight,
+  maxWidth: maxWidth,
+  showCloseButton: showCloseButton,
+  tintedFooter: tintedFooter,
+);
 
 /// 对话框种类
 ///
@@ -180,11 +288,20 @@ class CuDialog<T> extends StatefulWidget {
   /// [CuDialog.show] 兼容模式：按动作语义返回 `bool`（非 secondary 返回 true）
   final bool returnBoolFromStyle;
 
+  static BuildContext _resolveRootContext(BuildContext? context) {
+    final resolved = PageKeyProvider.shellKey.currentContext ?? context;
+    if (resolved == null) {
+      throw StateError('Context没有找到，请提供Context或在AppShell中使用');
+    }
+    return resolved;
+  }
+
   /// 弹出布尔确认对话框，返回 true = 点了主 / 危险动作
   ///
+  /// [context] 可传 null，默认从 [PageKeyProvider.shellKey] 解析全局最顶层上下文并挂载到 root Navigator；
   /// [barrierDismissible] 为空时按种类取默认：危险种类不响应点遮罩
   static Future<bool> show(
-    BuildContext context, {
+    BuildContext? context, {
     required CuDialogKind kind,
     required String title,
     IconData? icon,
@@ -208,13 +325,14 @@ class CuDialog<T> extends StatefulWidget {
       actions == null || actions.isNotEmpty,
       'actions 为空时没有可键盘操作的动作；要单按钮就传一个',
     );
-    final navigator = Navigator.of(context);
+    final resolvedContext = _resolveRootContext(context);
+    final navigator = Navigator.of(resolvedContext, rootNavigator: true);
     final dismissible = barrierDismissible ?? kind != CuDialogKind.warning;
     final route = _CuDialogRoute<bool>(
-      barrierColor: cuSkinOf(context).barrier,
+      barrierColor: cuSkinOf(resolvedContext).barrier,
       barrierDismissible: dismissible,
       barrierLabel: dismissible
-          ? MaterialLocalizations.of(context).modalBarrierDismissLabel
+          ? MaterialLocalizations.of(resolvedContext).modalBarrierDismissLabel
           : null,
       traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
       page: (routeContext) => CuDialog<dynamic>(
@@ -241,7 +359,7 @@ class CuDialog<T> extends StatefulWidget {
   /// 弹出带泛型返回值的决策 / 选择对话框，返回被点击动作的 [CuDialogAction.value]；
   /// 点遮罩、按 Esc 或点右上角 X 关闭时返回 `null`。
   static Future<T?> showValue<T>(
-    BuildContext context, {
+    BuildContext? context, {
     required CuDialogKind kind,
     required String title,
     IconData? icon,
@@ -265,13 +383,14 @@ class CuDialog<T> extends StatefulWidget {
       actions == null || actions.isNotEmpty,
       'actions 为空时没有可键盘操作的动作；要单按钮就传一个',
     );
-    final navigator = Navigator.of(context);
+    final resolvedContext = _resolveRootContext(context);
+    final navigator = Navigator.of(resolvedContext, rootNavigator: true);
     final dismissible = barrierDismissible ?? kind != CuDialogKind.warning;
     final route = _CuDialogRoute<T>(
-      barrierColor: cuSkinOf(context).barrier,
+      barrierColor: cuSkinOf(resolvedContext).barrier,
       barrierDismissible: dismissible,
       barrierLabel: dismissible
-          ? MaterialLocalizations.of(context).modalBarrierDismissLabel
+          ? MaterialLocalizations.of(resolvedContext).modalBarrierDismissLabel
           : null,
       traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
       page: (routeContext) => CuDialog<T>(
@@ -298,7 +417,7 @@ class CuDialog<T> extends StatefulWidget {
   ///
   /// 仅当传入 [footerBuilder]、[actions] 或 [leadingAction] 时渲染底部操作栏。
   static Future<T?> showPanel<T>(
-    BuildContext context, {
+    BuildContext? context, {
     required String title,
     CuDialogKind kind = CuDialogKind.content,
     IconData? icon,
@@ -321,13 +440,14 @@ class CuDialog<T> extends StatefulWidget {
     );
     final hasFooter =
         footerBuilder != null || actions != null || leadingAction != null;
-    final navigator = Navigator.of(context);
+    final resolvedContext = _resolveRootContext(context);
+    final navigator = Navigator.of(resolvedContext, rootNavigator: true);
     final dismissible = barrierDismissible ?? kind != CuDialogKind.warning;
     final route = _CuDialogRoute<T>(
-      barrierColor: cuSkinOf(context).barrier,
+      barrierColor: cuSkinOf(resolvedContext).barrier,
       barrierDismissible: dismissible,
       barrierLabel: dismissible
-          ? MaterialLocalizations.of(context).modalBarrierDismissLabel
+          ? MaterialLocalizations.of(resolvedContext).modalBarrierDismissLabel
           : null,
       traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
       page: (routeContext) => CuDialog<T>(

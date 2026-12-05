@@ -11,7 +11,10 @@ import 'package:flutter/material.dart';
 ///
 ///确认回调在对话框关闭后执行，可以直接推下载弹窗，不会被这次关闭带走
 void showJavaMissingPrompt({required int releaseInt, BuildContext? context}) {
-  final targetContext = context ?? PageKeyProvider.navigatorKey.currentContext;
+  final targetContext =
+      PageKeyProvider.shellKey.currentContext ??
+      context ??
+      PageKeyProvider.navigatorKey.currentContext;
   if (targetContext == null || !targetContext.mounted) return;
 
   final recommendedVersion = JavaCompat.recommendedFor(releaseInt);
@@ -32,9 +35,8 @@ void showJavaMissingPrompt({required int releaseInt, BuildContext? context}) {
         label: '下载 Java',
         style: CuDialogActionStyle.primary,
         onTap: () {
-          if (!targetContext.mounted) return;
           showJavaDownloadDialog(
-            targetContext,
+            null,
             recommendedVersion: recommendedVersion,
           );
         },

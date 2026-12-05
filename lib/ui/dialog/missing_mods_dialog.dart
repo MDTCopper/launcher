@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 /// 从云拉取完成后，把没补回来的模组列成一张表
 Future<void> showMissingModsDialog(
-  BuildContext context,
+  BuildContext? context,
   List<({String name, String reason})> missing,
 ) {
   return CuDialog.showPanel<void>(

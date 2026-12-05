@@ -82,11 +82,11 @@ Future<T?> showAnimatedDialog<T extends Object?>({
   Offset? anchorPoint,
   bool? requestFocus,
 }) {
-  context ??= PageKeyProvider.shellKey.currentContext;
-  if (context == null) Exception('Context没有找到，请提供Context或在AppShell中使用');
+  context = PageKeyProvider.shellKey.currentContext ?? context;
+  if (context == null) throw StateError('Context没有找到，请提供Context或在AppShell中使用');
   return showGeneralDialog<T>(
     transitionDuration: transitionDuration,
-    context: context!,
+    context: context,
     barrierLabel: barrierLabel,
     barrierDismissible: barrierDismissible,
     barrierColor: barrierColor,
@@ -107,7 +107,7 @@ enum ConfirmationType { warning, notification }
 /// 与旧行为的两点差异：遮罩统一用皮肤 barrier（不再给警告单独染红）；
 /// [action] 在对话框关闭后执行（先关再跑回调，回调里推新弹层不会被连带关掉）
 Future<T?> showConfirmationPopup<T extends Object?>({
-  required BuildContext context,
+  BuildContext? context,
   required ConfirmationType type,
   String? title,
   required String content,
