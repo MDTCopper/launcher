@@ -1741,7 +1741,14 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     ];
   }
 
-  /// 设置行封装：与启动设置分项保持同一套行高、折行与窄屏规则
+  /// 项目级窄布局判据：窄屏（竖屏）一定用窄布局，可用宽度不足时也自动切窄布局
+  bool _isCompactWidth(
+    BuildContext context,
+    double availableWidth, {
+    double threshold = 540,
+  }) => VersionSettingRow.isNarrowLayout(context) || availableWidth < threshold;
+
+  /// 设置行封装：按真实可用宽度与屏幕档位自适应窄布局
   Widget _buildRow({
     required String title,
     String description = '',
@@ -1752,16 +1759,25 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     String? controlKind,
     bool? stretchControl,
   }) {
-    return VersionSettingRow(
-      title: title,
-      description: description,
-      control: control,
-      controlWidth: controlWidth,
-      controlMinWidth: controlMinWidth,
-      stacked: stacked ? true : null,
-      narrow: VersionSettingRow.isNarrowLayout(context),
-      controlKind: controlKind,
-      stretchControl: stretchControl,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = _isCompactWidth(
+          context,
+          constraints.maxWidth,
+          threshold: 500,
+        );
+        return VersionSettingRow(
+          title: title,
+          description: description,
+          control: control,
+          controlWidth: controlWidth,
+          controlMinWidth: controlMinWidth,
+          stacked: (stacked || (compact && controlMinWidth > 64)) ? true : null,
+          narrow: compact,
+          controlKind: controlKind,
+          stretchControl: stretchControl,
+        );
+      },
     );
   }
 
@@ -1850,19 +1866,44 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
               '${dormant.boundTag != null ? '「${dormant.boundTag}」' : ''}仍在，开启隔离即可自动切回'
         : '$sharedText如需为「${_version.tag}」单独保存进度与云存档，可直接开启存档隔离';
 
+    final actionButton = CuButton(
+      kind: CuButtonKind.plain,
+      icon: Icons.folder_copy_outlined,
+      label: '开启存档隔离',
+      enabled: _busy == null,
+      onTap: _busy == null ? () => unawaited(_enableIsolation()) : null,
+    );
+
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.tight),
-      child: CuNotice(
-        tone: CuNoticeTone.info,
-        title: '当前正在使用「默认存档」（未开启存档隔离）',
-        text: message,
-        action: CuButton(
-          kind: CuButtonKind.plain,
-          icon: Icons.folder_copy_outlined,
-          label: '开启存档隔离',
-          enabled: _busy == null,
-          onTap: _busy == null ? () => unawaited(_enableIsolation()) : null,
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = _isCompactWidth(
+            context,
+            constraints.maxWidth,
+            threshold: 560,
+          );
+          if (!compact) {
+            return CuNotice(
+              tone: CuNoticeTone.info,
+              title: '当前正在使用「默认存档」（未开启存档隔离）',
+              text: message,
+              action: actionButton,
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.tight,
+            children: [
+              CuNotice(
+                tone: CuNoticeTone.info,
+                title: '当前正在使用「默认存档」（未开启存档隔离）',
+                text: message,
+              ),
+              Align(alignment: Alignment.centerRight, child: actionButton),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1984,7 +2025,6 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
   }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final narrow = VersionSettingRow.isNarrowLayout(context);
 
     final refreshButton = CuIconButton(
       icon: Icons.refresh_rounded,
@@ -1999,107 +2039,118 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.section),
-        decoration: BoxDecoration(
-          color: colors.lowBackgroundOnCard,
-          borderRadius: AppRadius.itemShape,
-          border: Border.all(
-            color: highlightBorder
-                ? colors.interactiveLow.withAlpha(110)
-                : colors.border,
-            width: AppBorderWidth.hairline,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.group,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = _isCompactWidth(
+            context,
+            constraints.maxWidth,
+            threshold: secondaryAction != null ? 620 : 540,
+          );
+          return Container(
+            padding: const EdgeInsets.all(AppSpacing.section),
+            decoration: BoxDecoration(
+              color: colors.lowBackgroundOnCard,
+              borderRadius: AppRadius.itemShape,
+              border: Border.all(
+                color: highlightBorder
+                    ? colors.interactiveLow.withAlpha(110)
+                    : colors.border,
+                width: AppBorderWidth.hairline,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.group,
               children: [
-                Container(
-                  width: AppControlHeight.standard,
-                  height: AppControlHeight.standard,
-                  decoration: BoxDecoration(
-                    color: highlightBorder
-                        ? colors.selectedBackground
-                        : colors.cardBackground,
-                    borderRadius: AppRadius.itemShape,
-                    border: Border.all(
-                      color: colors.border,
-                      width: AppBorderWidth.hairline,
-                    ),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: highlightBorder
-                        ? colors.interactive
-                        : colors.itemSecondary,
-                    size: AppIconSize.item,
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.tight,
-                    children: [
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: AppSpacing.related,
-                        runSpacing: AppSpacing.tight,
-                        children: [
-                          Text(
-                            title,
-                            style: textTheme.titleSmall?.copyWith(
-                              color: colors.itemPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          CuBadge(label: badgeLabel, tone: badgeTone),
-                          if (_loading)
-                            const CuBadge(
-                              label: '检查中…',
-                              tone: CuBadgeTone.neutral,
-                            ),
-                        ],
-                      ),
-                      Text(
-                        subtitle,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.itemSecondary,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.group,
+                  children: [
+                    Container(
+                      width: AppControlHeight.standard,
+                      height: AppControlHeight.standard,
+                      decoration: BoxDecoration(
+                        color: highlightBorder
+                            ? colors.selectedBackground
+                            : colors.cardBackground,
+                        borderRadius: AppRadius.itemShape,
+                        border: Border.all(
+                          color: colors.border,
+                          width: AppBorderWidth.hairline,
                         ),
                       ),
-                    ],
-                  ),
+                      child: Icon(
+                        icon,
+                        color: highlightBorder
+                            ? colors.interactive
+                            : colors.itemSecondary,
+                        size: AppIconSize.item,
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AppSpacing.tight,
+                        children: [
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: AppSpacing.related,
+                            runSpacing: AppSpacing.tight,
+                            children: [
+                              Text(
+                                title,
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: colors.itemPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              CuBadge(label: badgeLabel, tone: badgeTone),
+                              if (_loading)
+                                const CuBadge(
+                                  label: '检查中…',
+                                  tone: CuBadgeTone.neutral,
+                                ),
+                            ],
+                          ),
+                          Text(
+                            subtitle,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.itemSecondary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!narrow)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: AppSpacing.related,
+                        children: [
+                          refreshButton,
+                          ?secondaryAction,
+                          primaryAction,
+                        ],
+                      ),
+                  ],
                 ),
-                if (!narrow)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                if (narrow)
+                  Wrap(
                     spacing: AppSpacing.related,
+                    runSpacing: AppSpacing.tight,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      refreshButton,
-                      ?secondaryAction,
                       primaryAction,
+                      ?secondaryAction,
+                      refreshButton,
                     ],
                   ),
               ],
             ),
-            if (narrow)
-              Wrap(
-                spacing: AppSpacing.related,
-                runSpacing: AppSpacing.tight,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  primaryAction,
-                  ?secondaryAction,
-                  refreshButton,
-                ],
-              ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -2363,7 +2414,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 520) {
+        if (_isCompactWidth(context, constraints.maxWidth, threshold: 540)) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.group,
@@ -2551,7 +2602,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < 520) {
+          if (_isCompactWidth(context, constraints.maxWidth, threshold: 540)) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.group,
@@ -2707,7 +2758,6 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
   Widget? _buildQuotaMeter() {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final narrow = VersionSettingRow.isNarrowLayout(context);
     final estimate = _estimate;
     final quota = _quota;
     final used = quota?.usedBytes;
@@ -2773,25 +2823,34 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
                 ),
             ],
           ),
-          if (narrow)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.inline,
-              children: [
-                Text(leftText, style: secondaryStyle),
-                if (estimateText.isNotEmpty)
-                  Text(estimateText, style: secondaryStyle),
-              ],
-            )
-          else
-            Row(
-              spacing: AppSpacing.related,
-              children: [
-                Expanded(child: Text(leftText, style: secondaryStyle)),
-                if (estimateText.isNotEmpty)
-                  Text(estimateText, style: secondaryStyle),
-              ],
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = _isCompactWidth(
+                context,
+                constraints.maxWidth,
+                threshold: 520,
+              );
+              if (narrow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.inline,
+                  children: [
+                    Text(leftText, style: secondaryStyle),
+                    if (estimateText.isNotEmpty)
+                      Text(estimateText, style: secondaryStyle),
+                  ],
+                );
+              }
+              return Row(
+                spacing: AppSpacing.related,
+                children: [
+                  Expanded(child: Text(leftText, style: secondaryStyle)),
+                  if (estimateText.isNotEmpty)
+                    Text(estimateText, style: secondaryStyle),
+                ],
+              );
+            },
+          ),
           if (tooBig)
             Text(
               '按未压缩估算超出剩余 ${formatBytes(remaining)}；上传前会自动清理最旧未固定快照',
@@ -2871,7 +2930,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
               ),
             ],
           );
-          if (constraints.maxWidth < 460) {
+          if (_isCompactWidth(context, constraints.maxWidth, threshold: 500)) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.tight,
@@ -2898,19 +2957,6 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         !_loading &&
         _slot?.currentSnapshot != null;
     final backups = local.backups;
-    final narrow = VersionSettingRow.isNarrowLayout(context);
-
-    final segment = SizedBox(
-      width: narrow ? 240 : 272,
-      child: CuSegment(
-        options: [
-          '云端历史 (${_snapshots.length})',
-          '本机自备份 (${local.backupCount})',
-        ],
-        value: _historyTab,
-        onChanged: (index) => setState(() => _historyTab = index),
-      ),
-    );
 
     final fillGapButton = CuButton(
       kind: CuButtonKind.plain,
@@ -2920,18 +2966,38 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       onTap: canFillGap ? () => unawaited(_fillLocalGap()) : null,
     );
 
-    final headerRow = Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.tight),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.group,
-        runSpacing: AppSpacing.related,
-        children: [
-          segment,
-          if (_historyTab == 0 && _snapshots.isNotEmpty) fillGapButton,
-        ],
-      ),
+    final headerRow = LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = _isCompactWidth(
+          context,
+          constraints.maxWidth,
+          threshold: 540,
+        );
+        final segment = SizedBox(
+          width: narrow ? 240 : 272,
+          child: CuSegment(
+            options: [
+              '云端历史 (${_snapshots.length})',
+              '本机自备份 (${local.backupCount})',
+            ],
+            value: _historyTab,
+            onChanged: (index) => setState(() => _historyTab = index),
+          ),
+        );
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.tight),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.group,
+            runSpacing: AppSpacing.related,
+            children: [
+              segment,
+              if (_historyTab == 0 && _snapshots.isNotEmpty) fillGapButton,
+            ],
+          ),
+        );
+      },
     );
 
     final Widget body;
@@ -2953,7 +3019,15 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
           ),
         );
       } else {
-        body = _buildSnapshotList();
+        body = LayoutBuilder(
+          builder: (context, constraints) => _buildSnapshotList(
+            narrow: _isCompactWidth(
+              context,
+              constraints.maxWidth,
+              threshold: 540,
+            ),
+          ),
+        );
       }
     } else {
       if (backups.isEmpty) {
@@ -2966,19 +3040,28 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
           ),
         );
       } else {
-        body = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < backups.length; i++)
-              _BackupRow(
-                backup: backups[i],
-                narrow: narrow,
-                showDivider: i < backups.length - 1,
-                onRestore: _busy == null
-                    ? () => _restoreBackupFile(backups[i])
-                    : null,
-              ),
-          ],
+        body = LayoutBuilder(
+          builder: (context, constraints) {
+            final narrow = _isCompactWidth(
+              context,
+              constraints.maxWidth,
+              threshold: 540,
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < backups.length; i++)
+                  _BackupRow(
+                    backup: backups[i],
+                    narrow: narrow,
+                    showDivider: i < backups.length - 1,
+                    onRestore: _busy == null
+                        ? () => _restoreBackupFile(backups[i])
+                        : null,
+                  ),
+              ],
+            );
+          },
         );
       }
     }
@@ -2995,8 +3078,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     );
   }
 
-  Widget _buildSnapshotList() {
-    final narrow = VersionSettingRow.isNarrowLayout(context);
+  Widget _buildSnapshotList({required bool narrow}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -3076,41 +3158,54 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
           expanded: _moreExpanded,
           child: Padding(
             padding: const EdgeInsets.only(top: AppSpacing.related),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.group,
-              children: [
-                _buildRow(
-                  title: '数据目录',
-                  description: _version.dataPath,
-                  stacked: VersionSettingRow.isNarrowLayout(context),
-                  control: slot != null
-                      ? CuButton(
-                          kind: CuButtonKind.plain,
-                          danger: true,
-                          icon: Icons.delete_forever_outlined,
-                          label: '删除云端存档',
-                          enabled: _busy == null,
-                          onTap: _busy == null ? _deleteSlot : null,
-                        )
-                      : const SizedBox.shrink(),
-                ),
-                if (isSteam)
-                  const CuNotice(
-                    tone: CuNoticeTone.warning,
-                    title: 'Steam 云同步提醒',
-                    text: CloudNotes.steamCloudHint,
-                  ),
-                _buildRuleItem(Icons.history_rounded, CloudNotes.retentionHint),
-                _buildRuleItem(
-                  Icons.shield_outlined,
-                  CloudNotes.overwriteBackupHint,
-                ),
-                _buildRuleItem(
-                  Icons.sports_esports_outlined,
-                  CloudNotes.gameRunningHint,
-                ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = _isCompactWidth(
+                  context,
+                  constraints.maxWidth,
+                  threshold: 540,
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.group,
+                  children: [
+                    VersionSettingRow(
+                      title: '数据目录',
+                      description: _version.dataPath,
+                      stacked: compact,
+                      narrow: compact,
+                      control: slot != null
+                          ? CuButton(
+                              kind: CuButtonKind.plain,
+                              danger: true,
+                              icon: Icons.delete_forever_outlined,
+                              label: '删除云端存档',
+                              enabled: _busy == null,
+                              onTap: _busy == null ? _deleteSlot : null,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    if (isSteam)
+                      const CuNotice(
+                        tone: CuNoticeTone.warning,
+                        title: 'Steam 云同步提醒',
+                        text: CloudNotes.steamCloudHint,
+                      ),
+                    _buildRuleItem(
+                      Icons.history_rounded,
+                      CloudNotes.retentionHint,
+                    ),
+                    _buildRuleItem(
+                      Icons.shield_outlined,
+                      CloudNotes.overwriteBackupHint,
+                    ),
+                    _buildRuleItem(
+                      Icons.sports_esports_outlined,
+                      CloudNotes.gameRunningHint,
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
