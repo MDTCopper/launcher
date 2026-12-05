@@ -147,9 +147,13 @@ class VersionSettingRow extends StatelessWidget {
 
         final width = constraints.maxWidth;
         final effectiveControlWidth = _effectiveControlWidth(context);
+        final kind = _controlKindOf(control);
+        final stretchControl = _isStretchControl(kind);
+        final effectiveMinControlWidth =
+            effectiveControlWidth ??
+            (kind == 'switch' ? 56.0 : controlMinWidth);
         final hasDescription = description.isNotEmpty;
-        final inlineDescWidth =
-            width - gap - (effectiveControlWidth ?? controlMinWidth);
+        final inlineDescWidth = width - gap - effectiveMinControlWidth;
         final inlineLines = hasDescription
             ? descriptionLines(
                 text: description,
@@ -166,9 +170,6 @@ class VersionSettingRow extends StatelessWidget {
                 textScaler: textScaler,
               )
             : 0;
-
-        final kind = _controlKindOf(control);
-        final stretchControl = _isStretchControl(kind);
         // 窄屏只强制「可拉伸控件」上下布局；按钮 / 开关等保持左右布局，
         // 由说明行数（≤2 行）决定是单行还是转上下
         final useStacked =
@@ -239,7 +240,12 @@ class VersionSettingRow extends StatelessWidget {
     } else if (narrow && !stretchControl) {
       controlBox = ConstrainedBox(
         constraints: BoxConstraints(maxWidth: width * 0.55),
-        child: Align(alignment: Alignment.centerRight, child: control),
+        child: Align(
+          alignment: Alignment.centerRight,
+          widthFactor: 1.0,
+          heightFactor: 1.0,
+          child: control,
+        ),
       );
     } else {
       controlBox = control;
@@ -312,7 +318,7 @@ class VersionSettingRow extends StatelessWidget {
       children: [
         Text(
           title,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: titleStyle,
         ),

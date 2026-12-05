@@ -1,3 +1,4 @@
+import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -36,66 +37,92 @@ class CuSettingRow extends StatelessWidget {
   /// 透传容器装饰（行底分隔线 / 描边等）
   final BoxDecoration? decoration;
 
+  static bool _isCompactSwitchControl(Widget widget) {
+    if (widget is CuSwitch) return true;
+    if (widget is Align && widget.child is CuSwitch) return true;
+    if (widget is Center && widget.child is CuSwitch) return true;
+    if (widget is Padding && widget.child is CuSwitch) return true;
+    return false;
+  }
+
+  Widget _buildTitleBlock(
+    AppColors colors,
+    TextTheme textTheme, {
+    int titleMaxLines = 1,
+    int descriptionMaxLines = 2,
+  }) {
+    final titleWidget = Text(
+      title,
+      maxLines: titleMaxLines,
+      overflow: TextOverflow.ellipsis,
+      style:
+          titleStyle ??
+          textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+    );
+    if (description == null) return titleWidget;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
+      children: [
+        titleWidget,
+        Text(
+          description!,
+          maxLines: descriptionMaxLines,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    final row = LayoutBuilder(
-      builder: (context, constraints) {
-        final available = constraints.maxWidth;
-        final titleBudget = available - controlMinWidth - gap;
-        final width = titleBudget >= titleWide
-            ? titleWide
-            : titleBudget.clamp(0.0, titleWide);
-
-        return Row(
-          children: [
-            SizedBox(
-              width: width,
-              child: description == null
-                  ? Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style:
-                          titleStyle ??
-                          textTheme.bodyMedium?.copyWith(
-                            color: colors.itemPrimary,
-                          ),
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              titleStyle ??
-                              textTheme.bodyMedium?.copyWith(
-                                color: colors.itemPrimary,
-                              ),
-                        ),
-                        Text(
-                          description!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.itemHint,
-                          ),
-                        ),
-                      ],
-                    ),
+    final Widget row;
+    if (_isCompactSwitchControl(control)) {
+      final compactControl = control is Align
+          ? (control as Align).child ?? control
+          : control;
+      row = Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: _buildTitleBlock(
+              colors,
+              textTheme,
+              titleMaxLines: 2,
+              descriptionMaxLines: 3,
             ),
-            SizedBox(width: gap),
-            SizedBox(width: available - width - gap, child: control),
-          ],
-        );
-      },
-    );
+          ),
+          SizedBox(width: gap),
+          compactControl,
+        ],
+      );
+    } else {
+      row = LayoutBuilder(
+        builder: (context, constraints) {
+          final available = constraints.maxWidth;
+          final titleBudget = available - controlMinWidth - gap;
+          final width = titleBudget >= titleWide
+              ? titleWide
+              : titleBudget.clamp(0.0, titleWide);
+
+          return Row(
+            children: [
+              SizedBox(
+                width: width,
+                child: _buildTitleBlock(colors, textTheme),
+              ),
+              SizedBox(width: gap),
+              SizedBox(width: available - width - gap, child: control),
+            ],
+          );
+        },
+      );
+    }
 
     if (decoration == null) return row;
     return Container(decoration: decoration, child: row);

@@ -97,7 +97,7 @@ class CuListTile extends StatelessWidget {
                   if (title != null)
                     DefaultTextStyle(
                       style: textTheme.bodyMedium!.copyWith(color: foreground),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       child: title!,
                     ),
@@ -106,7 +106,7 @@ class CuListTile extends StatelessWidget {
                       style: textTheme.bodySmall!.copyWith(
                         color: subForeground,
                       ),
-                      maxLines: 1,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       child: subtitle!,
                     ),
