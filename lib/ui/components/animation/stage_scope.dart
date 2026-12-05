@@ -3,6 +3,21 @@ import 'package:flutter/material.dart';
 /// 路由转场语义：平级入口切换走纵向轻景深，子页下钻走横向克制视差
 enum CuTransitionKind { rootSwitch, pushDrill }
 
+/// 舞台标准动效曲线集：高初速起手、干脆衰减收尾、零过冲回弹
+abstract final class StageCurves {
+  /// 入场位移 / 缩放曲线（类 easeOutExpo）：前 20% 时间完成约 65% 行程，起手利落、收尾丝滑
+  static const Curve enterMotion = Cubic(0.16, 1.0, 0.3, 1.0);
+
+  /// 入场显影曲线：比位移略早显影，避免滑行中段半透明发虚
+  static const Curve enterOpacity = Cubic(0.12, 0.85, 0.35, 1.0);
+
+  /// 退场 / 被覆盖曲线：加速离场、不拖泥带水
+  static const Curve exitMotion = Curves.easeInCubic;
+
+  /// 上层弹出时下层回露曲线：与入场一致的利落衰减
+  static const Curve revealMotion = enterMotion;
+}
+
 /// 动画中枢降级判定：系统或应用关闭动画时跳过舞台过渡
 bool cuStageMotionEnabled(BuildContext context) =>
     !MediaQuery.disableAnimationsOf(context);
@@ -99,7 +114,7 @@ class StageTimeline {
     required double slotStep,
     required this.slotSpan,
     required int maxSlots,
-    this.enterCurve = Curves.easeOutCubic,
+    this.enterCurve = StageCurves.enterMotion,
     this.popExitEndStart = 1.0,
     this.popExitStep = 0.03,
     this.popExitSpan = 0.28,
@@ -122,39 +137,39 @@ class StageTimeline {
     required double staggerBudget,
     required this.slotSpan,
     double halfPoint = 3.0,
-    this.enterCurve = Curves.easeOutCubic,
+    this.enterCurve = StageCurves.enterMotion,
     this.popExitEndStart = 1.0,
-    this.popExitStep = 0.18,
-    this.popExitSpan = 0.26,
-    this.coverExitStep = 0.16,
+    this.popExitStep = 0.16,
+    this.popExitSpan = 0.28,
+    this.coverExitStep = 0.14,
     this.coverExitSpan = 0.24,
-    this.coverExitMaxEnd = 0.42,
-    this.revealEndStart = 0.78,
-    this.revealStep = 0.32,
-    this.revealSpan = 0.42,
+    this.coverExitMaxEnd = 0.40,
+    this.revealEndStart = 0.72,
+    this.revealStep = 0.28,
+    this.revealSpan = 0.40,
   }) : _slotStep = 0,
        _maxSlots = 4,
        _staggerBudget = staggerBudget,
        _halfPoint = halfPoint;
 
-  /// 路由转场预设（渐近错峰，支持任意槽位数量，1x 速度下首尾层次清晰、不撞硬墙）
+  /// 路由转场预设（渐近错峰，10% 起跑窗立刻响应，首尾层次鲜明、不拖沓）
   static const StageTimeline route = StageTimeline.asymptotic(
-    slotStart: 0.20,
-    staggerBudget: 0.42,
-    slotSpan: 0.38,
-    halfPoint: 3.5,
+    slotStart: 0.10,
+    staggerBudget: 0.36,
+    slotSpan: 0.44,
+    halfPoint: 2.8,
   );
 
   /// 页内分项 & 多元素集合预设：
   /// - 退场由独立 `exitController` 驱动，满程 `[0, 1]` 按槽位错峰水波退清（先让肉眼看清退场位移）
-  /// - 入场留出 0~22% 接力起跑窗，待旧段主体滑离后再平滑接棒，避免退场被淹没造成「重播感」
+  /// - 入场留出 0~12% 紧凑接力起跑窗，旧段刚推开即顺滑接棒，避免冷场发懒
   static const StageTimeline section = StageTimeline.asymptotic(
-    slotStart: 0.22,
+    slotStart: 0.12,
     staggerBudget: 0.28,
-    slotSpan: 0.50,
-    halfPoint: 3.0,
-    coverExitStep: 0.24,
-    coverExitSpan: 0.76,
+    slotSpan: 0.52,
+    halfPoint: 2.5,
+    coverExitStep: 0.22,
+    coverExitSpan: 0.72,
     coverExitMaxEnd: 1.0,
   );
 
@@ -385,7 +400,7 @@ class StageScope extends StatelessWidget {
     this.overlayTimeline,
     this.intervals = StageTimeline.section,
     this.direction = StageDirection.vertical,
-    this.slideOffset = const Offset(0, 0.018),
+    this.slideOffset = const Offset(0, 0.032),
     this.coverExitOffset = Offset.zero,
     this.reverseOnTimelineDismiss = false,
     this.parentSlotOffset = 0,
@@ -405,12 +420,12 @@ class StageScope extends StatelessWidget {
       CuTransitionKind.pushDrill => StageDirection.drill,
     };
     final enterOffset = switch (transitionKind) {
-      CuTransitionKind.rootSwitch => const Offset(0, 0.028),
-      CuTransitionKind.pushDrill => const Offset(0.028, 0),
+      CuTransitionKind.rootSwitch => const Offset(0, 0.045),
+      CuTransitionKind.pushDrill => const Offset(0.048, 0),
     };
     final coverOffset = switch (transitionKind) {
-      CuTransitionKind.rootSwitch => const Offset(0, -0.024),
-      CuTransitionKind.pushDrill => const Offset(-0.024, 0),
+      CuTransitionKind.rootSwitch => const Offset(0, -0.036),
+      CuTransitionKind.pushDrill => const Offset(-0.038, 0),
     };
     return StageScope(
       key: key,
