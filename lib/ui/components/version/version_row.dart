@@ -58,6 +58,7 @@ class VersionRow extends StatelessWidget {
     required this.selected,
     required this.showPath,
     this.pathLabel,
+    this.cloudSave = false,
     this.showDivider = true,
     this.onTap,
     this.onToggleLike,
@@ -77,6 +78,9 @@ class VersionRow extends StatelessWidget {
 
   /// jar 路径标签；不传时按 [version] 的路径现算
   final String? pathLabel;
+
+  /// 是否已开启云存档或存在本地云存档绑定
+  final bool cloudSave;
 
   final bool showDivider;
 
@@ -163,12 +167,16 @@ class VersionRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.tight,
       children: [
-        Text(
-          version.displayRelease,
-          maxLines: 1,
-          style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+        Flexible(
+          child: Text(
+            version.displayRelease,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+          ),
         ),
         CuBadge(label: source.label, tone: source.tone),
+        if (cloudSave) const CuBadge(label: '云存档', tone: CuBadgeTone.note),
         if (showPath)
           Flexible(
             child: Text(

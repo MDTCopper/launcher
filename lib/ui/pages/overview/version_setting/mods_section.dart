@@ -11,6 +11,11 @@ class _ModsController {
   void _detach(_ModsState state) {
     if (_state == state) _state = null;
   }
+
+  /// 测试入口：模拟将文件拖入模组页导入到当前版本
+  @visibleForTesting
+  Future<void> handleDroppedPaths(List<String> paths) =>
+      _state?._handleDroppedFiles(paths) ?? Future.value();
 }
 
 class _Mods extends StatefulWidget {
@@ -19,10 +24,7 @@ class _Mods extends StatefulWidget {
     this.animate = true,
     this.enterEpoch = 0,
     this.onLoaded,
-    this.live = true,
-    this.snapshotEntries = const [],
     this.initialSelectedIds = const [],
-    this.onEntries,
     this.onSelectionChanged,
   });
 
@@ -38,20 +40,11 @@ class _Mods extends StatefulWidget {
   /// 读完模组后回报条数：身份卡的分段标签用
   final ValueChanged<int>? onLoaded;
 
-  /// 是否真的去扫模组目录：退场快照传 false，只做静态展示
-  final bool live;
-
-  /// [live] 为 false 时直接展示的条目（调用方手里的最后一份）
-  final List<_ModEntry> snapshotEntries;
-
   /// 进段时预置的选中模组内部名（测试用）
   final List<String> initialSelectedIds;
 
   /// 选中数量变化：页面据此显示 / 收起批量浮舱
   final ValueChanged<int>? onSelectionChanged;
-
-  /// 读完 / 删除后把最新条目交给页面，供之后的退场快照复用
-  final ValueChanged<List<_ModEntry>>? onEntries;
 
   @override
   State<StatefulWidget> createState() => _ModsState();
@@ -261,6 +254,8 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
 
   /// 防止原生拖出重入
   bool _isDraggingOut = false;
+  bool _dragHovering = false;
+  bool _dropImportInProgress = false;
 
   /// 搜索框 controller 与焦点（用于判断桌面快捷键是否应放行给输入框）
   final TextEditingController _searchController = TextEditingController();
@@ -287,13 +282,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       reverseCurve: Curves.easeOutCubic,
     );
     _normalControlsCurve = ReverseAnimation(_selectionCurve);
-
-    if (!widget.live) {
-      // 退场快照：不重扫目录 / 不起 isolate，直接用调用方手里的最后一份条目
-      _entries = _sortModEntries(widget.snapshotEntries);
-      _loading = false;
-      return;
-    }
 
     widget.controller?._attach(this);
     HardwareKeyboard.instance.addHandler(_handleKeyEvent);
@@ -327,10 +315,8 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     _updateCheckGeneration++;
     _dirWatcher?.dispose();
     _dirWatcher = null;
-    if (widget.live) {
-      widget.controller?._detach(this);
-      HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
-    }
+    widget.controller?._detach(this);
+    HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     _selectionSlide.dispose();
     _selectionCurve.dispose();
     _searchController.dispose();
@@ -471,11 +457,8 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         widget.onLoaded?.call(_entries.length);
-        widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
         _notifySelection();
-        if (widget.live) {
-          _scheduleBackgroundUpdateCheck(_entries);
-        }
+        _scheduleBackgroundUpdateCheck(_entries);
       });
       return;
     }
@@ -486,11 +469,8 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       if (_countIssues() == 0) _issueOnly = false;
     });
     widget.onLoaded?.call(_entries.length);
-    widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
     _notifySelection();
-    if (widget.live) {
-      _scheduleBackgroundUpdateCheck(_entries);
-    }
+    _scheduleBackgroundUpdateCheck(_entries);
   }
 
   /// 静默触发后台更新检查（仅官方全量索引 + 2h 缓存；无任何“检查中”UI）
@@ -680,7 +660,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     if (!mounted) return;
     setState(() => entry.enabled = enabled);
     _syncCacheAfterLocalMutation();
-    widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
   }
 
   /// 删除单个模组：确认后删文件 + 移除 settings 记录
@@ -725,7 +704,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         });
         _syncCacheAfterLocalMutation();
         widget.onLoaded?.call(_entries.length);
-        widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
         _notifySelection();
       }
     } catch (error) {
@@ -934,7 +912,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       _syncCacheAfterLocalMutation();
       _syncSelectionSlide();
       widget.onLoaded?.call(_entries.length);
-      widget.onEntries?.call(List<_ModEntry>.unmodifiable(_entries));
       _notifySelection();
     }
   }
@@ -1093,6 +1070,26 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       await FileDragOut.start(dragPaths, globalPosition: globalPosition);
     } finally {
       _isDraggingOut = false;
+    }
+  }
+
+  /// 拖入文件导入模组：直接落到当前正在查看的 [_mindustry]，导入完成后刷新模组列表
+  Future<void> _handleDroppedFiles(List<String> paths) async {
+    if (!mounted || _dropImportInProgress || paths.isEmpty) {
+      return;
+    }
+    _dropImportInProgress = true;
+    var imported = false;
+    try {
+      await _runSuppressedWrite(() async {
+        imported = await showResourceImporter(paths, mindustry: _mindustry);
+      });
+    } finally {
+      _dropImportInProgress = false;
+    }
+    if (imported && mounted) {
+      ModDirectoryCache.invalidate(_cacheKey);
+      await _loadMods(silent: _entries.isNotEmpty);
     }
   }
 
@@ -1320,7 +1317,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         final compact =
             VersionSettingRow.isNarrowLayout(context) ||
             constraints.maxWidth < 520;
-        return Column(
+        final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.group,
           children: [
@@ -1331,6 +1328,12 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
               disabledCount: disabledCount,
               updatableCount: updatableCount,
             ),
+            if (_dragHovering)
+              CuNotice(
+                tone: CuNoticeTone.info,
+                icon: Icons.file_download_outlined,
+                text: '松开鼠标即可将模组导入到「${_mindustry.tag}」',
+              ),
             if (!_loading && issueCount > 0) _buildIssueStrip(issueCount),
             _buildCollectionStage(
               compact: compact,
@@ -1339,6 +1342,25 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
               hasIssueStrip: !_loading && issueCount > 0,
             ),
           ],
+        );
+
+        return DropTarget(
+          enable: true,
+          onDragEntered: (_) {
+            if (mounted) setState(() => _dragHovering = true);
+          },
+          onDragExited: (_) {
+            if (mounted && _dragHovering) setState(() => _dragHovering = false);
+          },
+          onDragDone: (details) {
+            if (mounted && _dragHovering) setState(() => _dragHovering = false);
+            unawaited(
+              _handleDroppedFiles(
+                details.files.map((file) => file.path).toList(),
+              ),
+            );
+          },
+          child: content,
         );
       },
     );
@@ -1446,17 +1468,18 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             mainAxisSize: MainAxisSize.min,
             spacing: AppSpacing.tight,
             children: [
-              _buildToolbarAction(
+              CuButton(
+                kind: _selectionMode ? CuButtonKind.solid : CuButtonKind.plain,
                 label: _selectionMode ? '退出多选' : '多选',
                 icon: _selectionMode
                     ? Icons.close_rounded
                     : Icons.checklist_rounded,
-                selected: _selectionMode,
                 onTap: _selectionMode
                     ? _exitSelectionMode
                     : _enterSelectionMode,
               ),
-              _buildToolbarAction(
+              CuButton(
+                kind: CuButtonKind.plain,
                 label: '导入模组',
                 icon: Icons.add_rounded,
                 onTap: _importMods,
@@ -1513,55 +1536,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       animate: widget.animate,
       transitionBuilder: StageTransitions.fadeSlide(),
       child: toolbar,
-    );
-  }
-
-  /// 工具栏紧凑操作按钮：控制水平内衬与图标字号，使其与搜索框、视图切换保持平衡
-  Widget _buildToolbarAction({
-    required String label,
-    required IconData icon,
-    required VoidCallback onTap,
-    bool selected = false,
-  }) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final foreground = selected ? colors.interactive : colors.itemPrimary;
-    final background = selected
-        ? colors.interactive.withValues(alpha: 0.12)
-        : colors.cardBackground;
-    final borderColor = selected
-        ? colors.interactive.withValues(alpha: 0.35)
-        : colors.border;
-
-    return SizedBox(
-      height: AppControlHeight.compact,
-      child: CuPressable(
-        onTap: onTap,
-        borderRadius: AppRadius.controlShape,
-        backgroundColor: background,
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: borderColor,
-            width: AppBorderWidth.hairline,
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.group),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.tight,
-          children: [
-            Icon(icon, size: 15, color: foreground),
-            Text(
-              label,
-              maxLines: 1,
-              style: textTheme.labelMedium?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1663,9 +1637,11 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     final inListCard = _viewMode == CuCollectionViewMode.list || _entries.isEmpty;
     final hintText = _selectionMode
         ? (FileDragOut.isSupported
-              ? '按住已选项可一起拖出分享 · Esc 退出'
-              : 'Shift+点击可连选 · Esc 退出')
-        : (FileDragOut.isSupported ? '单击多选 · 右键菜单 · 拖动可拖出文件' : '单击多选 · 右键更多操作');
+              ? '按住已选项可一起拖出分享 · 拖入文件可导入 · Esc 退出'
+              : 'Shift+点击可连选 · 拖入文件可导入 · Esc 退出')
+        : (FileDragOut.isSupported
+              ? '单击多选 · 右键菜单 · 拖入导入 / 拖动拖出'
+              : '单击多选 · 右键更多操作 · 拖入导入');
 
     return Padding(
       padding: inListCard
@@ -1698,6 +1674,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
                 hintText,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
                 style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
               ),
             ),
@@ -1759,7 +1736,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   Widget _buildSelectionCheckboxSlot(_ModEntry entry, {required bool selected}) {
     return SizeTransition(
       axis: Axis.horizontal,
-      axisAlignment: -1.0,
+      alignment: Alignment.centerLeft,
       sizeFactor: _selectionCurve,
       child: FadeTransition(
         opacity: _selectionCurve,
@@ -1786,7 +1763,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         : _updatableByInternalName[entry.mod.internalName];
     return SizeTransition(
       axis: Axis.horizontal,
-      axisAlignment: 1.0,
+      alignment: Alignment.centerRight,
       sizeFactor: _normalControlsCurve,
       child: FadeTransition(
         opacity: _normalControlsCurve,

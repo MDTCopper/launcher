@@ -434,37 +434,54 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     ];
   }
 
-  /// 快捷方式卡：数据文件夹合并成一行（行内多个文字按钮），再加快捷方式 / 存档导入
+  /// 快捷方式卡：数据文件夹使用响应式网格，再加快捷方式 / 存档导入
   List<Widget> _buildShortcutRows() {
-    Widget folderButton(String label, IconData icon, String path) {
-      return CuButton(
-        kind: CuButtonKind.plain,
-        label: label,
-        icon: icon,
-        onTap: () => _openFolder(path),
-      );
-    }
+    final modsPaths = _mindustry.modsPaths;
+    final folderItems = <_QuickActionItem>[
+      _QuickActionItem(
+        label: '存档',
+        icon: Icons.save_outlined,
+        onTap: (_) => _openFolder(_mindustry.savesPath),
+      ),
+      _QuickActionItem(
+        label: '地图',
+        icon: Icons.map_outlined,
+        onTap: (_) => _openFolder(_mindustry.mapsPath),
+      ),
+      _QuickActionItem(
+        label: '蓝图',
+        icon: Icons.paste,
+        onTap: (_) => _openFolder(_mindustry.schematicsPath),
+      ),
+      _QuickActionItem(
+        label: '模组',
+        icon: LineIcons.puzzlePiece,
+        onTap: (tileContext) {
+          if (modsPaths.length <= 1) {
+            _openFolder(modsPaths.first);
+            return;
+          }
+          _showAdaptiveMenuBelow(tileContext, [
+            ContextMenuAction(
+              icon: Icons.extension_outlined,
+              label: 'Copper',
+              onSelected: () => _openFolder(modsPaths[0]),
+            ),
+            ContextMenuAction(
+              icon: Icons.widgets_outlined,
+              label: '原版',
+              onSelected: () => _openFolder(modsPaths[1]),
+            ),
+          ]);
+        },
+      ),
+    ];
 
     final rows = <Widget>[
-      _buildRow(
+      _buildActionGridBlock(
         title: '数据文件夹',
-        description: '存档 / 地图 / 蓝图 / 模组，点按钮直接打开对应目录',
-        controlMinWidth: 350,
-        control: Wrap(
-          spacing: AppSpacing.related,
-          runSpacing: AppSpacing.tight,
-          children: [
-            folderButton('存档', Icons.save_outlined, _mindustry.savesPath),
-            folderButton('地图', Icons.map_outlined, _mindustry.mapsPath),
-            folderButton('蓝图', Icons.paste, _mindustry.schematicsPath),
-            _ModsFolderButton(
-              mindustry: _mindustry,
-              icon: LineIcons.puzzlePiece,
-              label: '模组',
-              onPick: (path, _) => _openFolder(path),
-            ),
-          ],
-        ),
+        description: '存档 / 地图 / 蓝图 / 模组，点击直接打开对应目录',
+        items: folderItems,
       ),
       if (!isDesktop)
         _buildActionRow(
@@ -492,16 +509,54 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     return rows;
   }
 
-  /// 诊断卡：崩溃日志的查看与导出合并成一行
+  /// 聚合类快捷操作区块：标题 + 说明 + 响应式 Copper 网格
+  Widget _buildActionGridBlock({
+    required String title,
+    required String description,
+    required List<_QuickActionItem> items,
+    int maxColumns = 4,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.tight),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.inline,
+            children: [
+              Text(
+                title,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.itemPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Text(
+                description,
+                style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+              ),
+            ],
+          ),
+          _QuickActionGrid(items: items, maxColumns: maxColumns),
+        ],
+      ),
+    );
+  }
+
+  /// 诊断卡：崩溃日志的查看与导出
   List<Widget> _buildCrashLogRows() {
     return [
       _buildRow(
         title: '崩溃日志',
         description: '日志在游戏默认数据目录的 crashes 文件夹里',
-        controlMinWidth: 230,
-        control: Wrap(
+        controlMinWidth: 210,
+        control: Row(
+          mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.related,
-          runSpacing: AppSpacing.tight,
           children: [
             CuButton(
               kind: CuButtonKind.plain,
@@ -567,17 +622,17 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     ];
   }
 
-  /// 导入资源：单文件 / 批量合并成一行
+  /// 导入资源：单文件 / 批量
   List<Widget> _buildImportRows() {
     if (!_mindustry.supportsResourceImport) return const [];
     return [
       _buildRow(
         title: '导入资源',
         description: '选单个文件，或一次批量导入；支持 jar / zip / msav / msch',
-        controlMinWidth: 250,
-        control: Wrap(
+        controlMinWidth: 230,
+        control: Row(
+          mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.related,
-          runSpacing: AppSpacing.tight,
           children: [
             CuButton(
               kind: CuButtonKind.plain,
@@ -597,42 +652,35 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     ];
   }
 
-  /// 导出资源：存档 / 地图 / 模组 / 蓝图合并成一行
+  /// 导出资源：存档 / 地图 / 蓝图 / 模组响应式网格
   List<Widget> _buildExportRows() {
-    Widget exportButton(String label, IconData icon, String path, String sub) {
-      return CuButton(
-        kind: CuButtonKind.plain,
-        label: label,
-        icon: icon,
-        onTap: () => _exportFolder(path, sub),
-      );
-    }
-
     return [
-      _buildRow(
+      _buildActionGridBlock(
         title: '导出资源',
         description: '复制到所选目录下的同名子目录，不会和目标里已有文件混淆',
-        controlMinWidth: 350,
-        control: Wrap(
-          spacing: AppSpacing.related,
-          runSpacing: AppSpacing.tight,
-          children: [
-            exportButton('存档', Icons.save, _mindustry.savesPath, 'saves'),
-            exportButton('地图', Icons.map_outlined, _mindustry.mapsPath, 'maps'),
-            exportButton(
-              '蓝图',
-              Icons.paste,
-              _mindustry.schematicsPath,
-              'schematics',
-            ),
-            exportButton(
-              '模组',
-              Icons.extension_outlined,
-              _mindustry.modsPaths.first,
-              'mods',
-            ),
-          ],
-        ),
+        items: [
+          _QuickActionItem(
+            label: '存档',
+            icon: Icons.save,
+            onTap: (_) => _exportFolder(_mindustry.savesPath, 'saves'),
+          ),
+          _QuickActionItem(
+            label: '地图',
+            icon: Icons.map_outlined,
+            onTap: (_) => _exportFolder(_mindustry.mapsPath, 'maps'),
+          ),
+          _QuickActionItem(
+            label: '蓝图',
+            icon: Icons.paste,
+            onTap: (_) =>
+                _exportFolder(_mindustry.schematicsPath, 'schematics'),
+          ),
+          _QuickActionItem(
+            label: '模组',
+            icon: Icons.extension_outlined,
+            onTap: (_) => _exportFolder(_mindustry.modsPaths.first, 'mods'),
+          ),
+        ],
       ),
     ];
   }
@@ -753,6 +801,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       }
     }
 
+    if (!mounted) return;
     setState(() => _mindustry.tag = tag);
     PageTopBar.of(context).setSuffix(tag);
     await config.save();
@@ -774,8 +823,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           enterEpoch: widget.enterEpoch,
           title: '快捷方式',
           subtitle: '一键打开这个版本的各个数据文件夹；隔离版本还能把本机存档搬进来',
-          // 数据文件夹一行一组，桌面快捷方式 / 导入本机存档一组
-          dividerAfter: const {0},
+          dividerAfter: {for (var i = 0; i < shortcutRows.length - 1; i++) i},
           children: shortcutRows,
         ),
         VersionSettingCard(
@@ -787,7 +835,6 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           subtitle: importable
               ? '支持导入游戏地图、蓝图和模组；桌面端也可以把文件直接拖进窗口'
               : '该版本不支持导入资源：v126 之前的版本无法指定游戏数据目录，资源游戏目前未适配',
-          // 导入一行、导出一行
           dividerAfter: importable ? const {0} : const {},
           children: resourceRows,
         ),
@@ -798,6 +845,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           enterEpoch: widget.enterEpoch,
           title: '版本图标',
           subtitle: '启动器内与之后创建的桌面图标都用这张图',
+          dividerAfter: const {0},
           children: _buildIconRows(),
         ),
         VersionSettingCard(
@@ -807,6 +855,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           enterEpoch: widget.enterEpoch,
           title: '新建变体',
           subtitle: '游戏本体共用，新版本默认开启存档隔离；继承项在弹窗里勾选',
+          dividerAfter: const {0},
           children: _buildVariantRows(),
         ),
         VersionSettingCard(
@@ -825,8 +874,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           enterEpoch: widget.enterEpoch,
           title: '版本信息',
           subtitle: '名称、加载器与收藏状态；删除版本作为危险动作放在最后',
-          // 四条信息一组，删除单独一组
-          dividerAfter: const {3},
+          dividerAfter: const {0, 1, 2, 3},
           children: infoRows,
         ),
       ],
@@ -834,50 +882,103 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   }
 }
 
-class _ModsFolderButton extends StatefulWidget {
-  const _ModsFolderButton({
-    required this.mindustry,
-    required this.icon,
+class _QuickActionItem {
+  const _QuickActionItem({
     required this.label,
-    required this.onPick,
+    required this.icon,
+    required this.onTap,
   });
 
-  final Mindustry mindustry;
-  final IconData icon;
   final String label;
-
-  /// 选中目录后回调：`(目录绝对路径, 建议的导出名)`
-  final void Function(String path, String name) onPick;
-
-  @override
-  State<_ModsFolderButton> createState() => _ModsFolderButtonState();
+  final IconData icon;
+  final void Function(BuildContext tileContext) onTap;
 }
 
-class _ModsFolderButtonState extends State<_ModsFolderButton> {
+/// 聚合类快捷操作响应式网格：宽屏/标准屏按 maxColumns（最多 4 列），窄屏自动切 2 列
+class _QuickActionGrid extends StatelessWidget {
+  const _QuickActionGrid({required this.items, this.maxColumns = 4});
+
+  final List<_QuickActionItem> items;
+  final int maxColumns;
+
   @override
   Widget build(BuildContext context) {
-    final modsPaths = widget.mindustry.modsPaths;
+    if (items.isEmpty) return const SizedBox.shrink();
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
-    return IconTextButton(
-      icon: widget.icon,
-      content: widget.label,
-      onTap: modsPaths.length <= 1
-          ? () => widget.onPick(modsPaths.first, 'mods')
-          : () => _showAdaptiveMenuBelow(
-              context,
-              [
-                ContextMenuAction(
-                  icon: Icons.extension_outlined,
-                  label: 'Copper',
-                  onSelected: () => widget.onPick(modsPaths[0], 'copper-mods'),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 520
+            ? maxColumns.clamp(1, items.length)
+            : 2.clamp(1, items.length);
+        final rowCount = (items.length + columns - 1) ~/ columns;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            for (var r = 0; r < rowCount; r++)
+              Row(
+                spacing: AppSpacing.related,
+                children: [
+                  for (var c = 0; c < columns; c++)
+                    if (r * columns + c < items.length)
+                      Expanded(
+                        child: _buildTile(
+                          items[r * columns + c],
+                          colors,
+                          textTheme,
+                        ),
+                      )
+                    else
+                      const Expanded(child: SizedBox.shrink()),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildTile(
+    _QuickActionItem item,
+    AppColors colors,
+    TextTheme textTheme,
+  ) {
+    return Builder(
+      builder: (tileContext) => CuPressable(
+        onTap: () => item.onTap(tileContext),
+        borderRadius: AppRadius.controlShape,
+        backgroundColor: colors.lowBackgroundOnCard,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: colors.border,
+            width: AppBorderWidth.hairline,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.group,
+          vertical: AppSpacing.related,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: AppSpacing.tight,
+          children: [
+            Icon(item.icon, size: 16, color: colors.itemPrimary),
+            Flexible(
+              child: Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.itemPrimary,
+                  fontWeight: FontWeight.w500,
                 ),
-                ContextMenuAction(
-                  icon: Icons.widgets_outlined,
-                  label: '原版',
-                  onSelected: () => widget.onPick(modsPaths[1], 'mods'),
-                ),
-              ],
+              ),
             ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -910,9 +1011,10 @@ class _LauncherVariantButton extends StatefulWidget {
 class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
   @override
   Widget build(BuildContext context) {
-    return IconTextButton(
+    return CuButton(
+      kind: CuButtonKind.plain,
       icon: Icons.extension_outlined,
-      content: '换启动器新建',
+      label: '换启动器新建',
       onTap: () => _showAdaptiveMenuBelow(
         context,
         [

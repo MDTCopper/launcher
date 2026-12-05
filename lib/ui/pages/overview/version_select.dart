@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/domain/local_game_importer.dart';
 import 'package:copper_launcher/domain/steam_library.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
@@ -2230,6 +2231,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
                     children: [
                       if (isCurrent)
                         const CuBadge(label: '当前', tone: CuBadgeTone.accent),
+                      if (_hasCloudSave(version))
+                        const CuBadge(label: '云存档', tone: CuBadgeTone.note),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.tight + AppSpacing.inline,
@@ -2339,6 +2342,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
+  /// 本地判断版本是否开启云存档或存在云存档绑定（只读本地状态，零网络阻塞）
+  bool _hasCloudSave(Mindustry version) =>
+      CloudSaveService.isEnabled(version) ||
+      CloudSaveService.localState(version) != null;
+
   Widget _buildListRow({
     required int index,
     required bool last,
@@ -2355,6 +2363,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         selected: isCurrent,
         showPath: !isPortrait,
         pathLabel: entry.jarLabel,
+        cloudSave: _hasCloudSave(version),
         showDivider: !last,
         onTap: () => _select(version),
         onToggleLike: () => _collect(version),
