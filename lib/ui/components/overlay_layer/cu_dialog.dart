@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
@@ -837,24 +835,6 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     return TemplateSpace.lg * 2 + 18 + TemplateSpace.sm + painter.width + 2;
   }
 
-  int _countWrapRows(List<double> widths, double maxWidth, double spacing) {
-    if (widths.isEmpty) return 0;
-    var rows = 1;
-    var lineWidth = 0.0;
-    for (final w in widths) {
-      final itemW = math.min(w, maxWidth);
-      if (lineWidth == 0) {
-        lineWidth = itemW;
-      } else if (lineWidth + spacing + itemW <= maxWidth) {
-        lineWidth += spacing + itemW;
-      } else {
-        rows++;
-        lineWidth = itemW;
-      }
-    }
-    return rows;
-  }
-
   double _singleLineWidth(List<double> widths, double spacing) {
     if (widths.isEmpty) return 0;
     var total = 0.0;
@@ -918,15 +898,11 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
           List<_ActionRenderSpec<T>> rightSpecs,
         ) {
           final rightWidths = [for (final s in rightSpecs) s.width];
-          if (leadingSpec == null) {
-            return _countWrapRows(rightWidths, maxWidth, spacing) <= 2;
-          }
           final rightSingle = _singleLineWidth(rightWidths, spacing);
-          if (leadingSpec.width + spacing + rightSingle <= maxWidth) {
-            return true;
+          if (leadingSpec == null) {
+            return rightSingle <= maxWidth;
           }
-          return leadingSpec.width <= maxWidth &&
-              _countWrapRows(rightWidths, maxWidth, spacing) <= 1;
+          return leadingSpec.width + spacing + rightSingle <= maxWidth;
         }
 
         // 四级降级①：完整文案
@@ -982,7 +958,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
           );
         }
 
-        // 四级降级③：多余次要动作收入 CuMenuButton「更多」，硬底线 <= 2 排
+        // 四级降级③：多余次要动作收入 CuMenuButton「更多」，硬底线严格单排一层
         final allSpecs = [
           ...rightSpecs,
           ?leadingSpec,
@@ -1009,44 +985,47 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
             for (final s in kept) s.width,
             primarySpec.width,
           ];
-          if (_countWrapRows(widths, maxWidth, spacing) <= 2) {
+          if (_singleLineWidth(widths, spacing) <= maxWidth) {
             break;
           }
         }
 
         return Align(
           alignment: Alignment.centerRight,
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: spacing,
-            runSpacing: spacing,
-            children: [
-              CuMenuButton(
-                key: CuDialog.moreActionsButtonKey,
-                hint: '更多操作',
-                items: [
-                  for (final s in folded.reversed)
-                    CuMenuItem(
-                      label: s.action.label,
-                      icon: s.action.icon,
-                      danger: s.action.style == CuDialogActionStyle.danger,
-                      onSelected: () => _activate(s.action),
-                    ),
-                ],
-              ),
-              for (final s in kept)
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              spacing: spacing,
+              children: [
+                CuMenuButton(
+                  key: CuDialog.moreActionsButtonKey,
+                  hint: '更多操作',
+                  items: [
+                    for (final s in folded.reversed)
+                      CuMenuItem(
+                        label: s.action.label,
+                        icon: s.action.icon,
+                        danger: s.action.style == CuDialogActionStyle.danger,
+                        onSelected: () => _activate(s.action),
+                      ),
+                  ],
+                ),
+                for (final s in kept)
+                  _DialogActionButton<T>(
+                    skin: skin,
+                    spec: s,
+                    onActivate: () => _activate(s.action),
+                  ),
                 _DialogActionButton<T>(
                   skin: skin,
-                  spec: s,
-                  onActivate: () => _activate(s.action),
+                  spec: primarySpec,
+                  onActivate: () => _activate(primarySpec.action),
                 ),
-              _DialogActionButton<T>(
-                skin: skin,
-                spec: primarySpec,
-                onActivate: () => _activate(primarySpec.action),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -1098,12 +1077,15 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     if (leadingSpec == null) {
       return Align(
         alignment: Alignment.centerRight,
-        child: Wrap(
-          alignment: WrapAlignment.end,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: spacing,
-          runSpacing: spacing,
-          children: rightButtons,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            spacing: spacing,
+            children: rightButtons,
+          ),
         ),
       );
     }
@@ -1113,32 +1095,6 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
       spec: leadingSpec,
       onActivate: () => _activate(leadingSpec.action),
     );
-    final rightSingle = _singleLineWidth(
-      [for (final s in rightSpecs) s.width],
-      spacing,
-    );
-    final fitsOneRow = leadingSpec.width + spacing + rightSingle <= maxWidth;
-
-    if (!fitsOneRow) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: spacing,
-        children: [
-          Align(alignment: Alignment.centerLeft, child: leadingButton),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: spacing,
-              runSpacing: spacing,
-              children: rightButtons,
-            ),
-          ),
-        ],
-      );
-    }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -1146,12 +1102,18 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
         leadingButton,
         SizedBox(width: spacing),
         Expanded(
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: spacing,
-            runSpacing: spacing,
-            children: rightButtons,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                spacing: spacing,
+                children: rightButtons,
+              ),
+            ),
           ),
         ),
       ],
@@ -1206,7 +1168,6 @@ class _DialogActionButton<T> extends StatelessWidget {
     if (spec.iconOnly) {
       return CuIconButton(
         icon: icon,
-        plain: true,
         size: 36,
         iconSize: 18,
         enabled: enabled,
