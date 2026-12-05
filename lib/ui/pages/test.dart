@@ -17,6 +17,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/guide/cu_guide.dart'
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/pages/design/input_align_compare.dart';
 import 'package:copper_launcher/ui/pages/design/page_viewport_preview.dart';
+import 'package:copper_launcher/ui/pages/design/transition_gallery_preview.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -136,6 +137,7 @@ class TestState extends State<Test> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _viewportPreviewSection(),
+          _transitionGallerySection(),
           _drillLoadingSection(),
           _dotMatrixLoadingSection(),
           _contextMenuSection(),
@@ -164,6 +166,22 @@ class TestState extends State<Test> {
             '支持 360×720 / 360×450 / 880×495 / 1280×720 四档窗口、Dark/Light 主题、'
             'Windows/Android 平台模拟、自适应缩放 / 1:1 滚动、云存档 5 态切换、左右抽屉以及弹窗/通知快测。',
         child: const PageViewportPreview(),
+      ),
+    ],
+  );
+
+  // ════════ 30. 转场动画方案画廊（TransitionGalleryPreview） ════════
+
+  Widget _transitionGallerySection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _sectionTitle('30. 转场动画方案画廊（TransitionGalleryPreview）'),
+      _card(
+        title: '5 套转场动画方案交互体验（支持窄屏/桌面对比、0.35× 慢放与 Push/Pop/Tab 实操）',
+        desc:
+            '对比 A 景深推滑、B 机械弹轨、C 视差压栈、D 纵深聚焦、E 舞台波浪五套转场方案，'
+            '可随时切换 360×520 窄屏 / 720×420 标准视口与慢放倍率细看曲线与错峰层次。',
+        child: const TransitionGalleryPreview(),
       ),
     ],
   );
