@@ -17,8 +17,8 @@ class SectionStage extends StatefulWidget {
     super.key,
     required this.child,
     this.stageId,
-    this.duration = const Duration(milliseconds: 380),
-    this.exitDuration = const Duration(milliseconds: 210),
+    this.duration = const Duration(milliseconds: 460),
+    this.exitDuration = const Duration(milliseconds: 260),
     this.intervals = StageTimeline.section,
     this.direction = StageDirection.vertical,
     this.parentSlotOffset = 0,
@@ -27,7 +27,7 @@ class SectionStage extends StatefulWidget {
     this.animateInitial = false,
   });
 
-  /// 页内常规分项 / 目录 / 筛选舞台（默认 380ms 入 / 210ms 退）
+  /// 页内常规分项 / 目录 / 筛选舞台（默认 460ms 入 / 260ms 退）
   factory SectionStage.section({
     Key? key,
     Object? stageId,
@@ -48,13 +48,13 @@ class SectionStage extends StatefulWidget {
       animateHeight: animateHeight,
       clipContent: clipContent,
       animateInitial: animateInitial,
-      duration: const Duration(milliseconds: 380),
-      exitDuration: const Duration(milliseconds: 210),
+      duration: const Duration(milliseconds: 460),
+      exitDuration: const Duration(milliseconds: 260),
       child: child,
     );
   }
 
-  /// 集合视图形态切换舞台（卡片 ↔ 列表，节奏更轻快：340ms 入 / 190ms 退）
+  /// 集合视图形态切换舞台（卡片 ↔ 列表，节奏舒展轻快：420ms 入 / 240ms 退）
   factory SectionStage.view({
     Key? key,
     Object? stageId,
@@ -75,8 +75,8 @@ class SectionStage extends StatefulWidget {
       animateHeight: animateHeight,
       clipContent: clipContent,
       animateInitial: animateInitial,
-      duration: const Duration(milliseconds: 340),
-      exitDuration: const Duration(milliseconds: 190),
+      duration: const Duration(milliseconds: 420),
+      exitDuration: const Duration(milliseconds: 240),
       child: child,
     );
   }
