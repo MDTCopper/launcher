@@ -309,9 +309,43 @@ class VersionCloudSaveContent extends StatefulWidget {
   @visibleForTesting
   static int reloadCount = 0;
 
+  /// 测试钩子：替代网络拉取以验证异步竞态与加载态
+  @visibleForTesting
+  static Future<
+    ({
+      CloudSaveSlot? slot,
+      List<CloudSaveSnapshot> snapshots,
+      CloudSyncOutcome outcome,
+    })
+  >
+  Function(Mindustry version)?
+  debugFetchOverride;
+
+  /// 测试钩子：为指定版本/隔离态预填页面缓存
+  @visibleForTesting
+  static void debugSeedCacheFor(
+    Mindustry version, {
+    CloudSaveSlot? slot,
+    List<CloudSaveSnapshot> snapshots = const [],
+    CloudSyncOutcome? outcome,
+  }) {
+    final account =
+        CloudSaveService.currentAccountId ?? AccountManager.instance.subject ?? '';
+    final key =
+        '$account|${CloudSaveService.profileIdOf(version)}|${version.dataPath}';
+    _cloudPageCache[key] = _CloudPageCacheEntry(
+      slot: slot,
+      snapshots: snapshots,
+      estimate: null,
+      quota: null,
+      outcome: outcome,
+    );
+  }
+
   @visibleForTesting
   static void resetTestingHooks() {
     debugSeedOverride = null;
+    debugFetchOverride = null;
     reloadCount = 0;
     _cloudPageCache.clear();
   }
@@ -352,6 +386,10 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
   /// 本次恢复里没补回来的模组
   List<({String name, String reason})> _restoreMissingMods = [];
 
+  /// 防止异步 `_reload()` 切版本/切隔离/换号后回写旧存档状态
+  int _reloadEpoch = 0;
+  String _activeProfileKey = '';
+
   AccountManager get _accounts => AccountManager.instance;
   VersionCloudSavePreviewSeed? get _seed =>
       VersionCloudSaveContent.debugSeedOverride;
@@ -363,8 +401,14 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
   bool get _versionEnabled =>
       _seed?.versionEnabled ?? CloudSaveService.isEnabled(_version);
 
-  String _cacheKeyFor(Mindustry version) =>
-      '${_accounts.subject ?? ''}|${version.dataPath}';
+  String get _accountCacheKey =>
+      CloudSaveService.currentAccountId ?? _accounts.subject ?? '';
+
+  /// 按「账号 + 同步单元（`default` / `instance:<id>` / `external`）+ 数据目录」隔离缓存
+  String _profileKeyFor(Mindustry version) =>
+      '$_accountCacheKey|${CloudSaveService.profileIdOf(version)}|${version.dataPath}';
+
+  String _cacheKeyFor(Mindustry version) => _profileKeyFor(version);
 
   @override
   void initState() {
@@ -381,9 +425,13 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
   @override
   void didUpdateWidget(covariant VersionCloudSaveContent oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.version.dataPath != widget.version.dataPath) {
+    final nextProfileKey = _profileKeyFor(widget.version);
+    if (oldWidget.version.id != widget.version.id ||
+        oldWidget.version.dataPath != widget.version.dataPath ||
+        nextProfileKey != _activeProfileKey) {
+      _reloadEpoch++;
       _cloudSlots = null;
-      _syncOutcome = null;
+      _restoreMissingMods = [];
       _hydrateFromSeedOrCache();
       if (widget.live && _seed == null) {
         unawaited(_reload());
@@ -399,8 +447,9 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     super.dispose();
   }
 
-  /// 初始化或切换版本时先用测试注入或内存缓存填好首帧
+  /// 初始化或切换版本时先用测试注入或内存缓存填好首帧；无缓存时彻底清空旧存档视图
   void _hydrateFromSeedOrCache() {
+    _activeProfileKey = _profileKeyFor(_version);
     final seed = _seed;
     if (seed != null) {
       _slot = seed.slot ?? seed.syncOutcome?.slot;
@@ -423,26 +472,30 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       _syncOutcome = cached.outcome;
       _loading = false;
       _error = null;
+    } else {
+      _slot = null;
+      _snapshots = const [];
+      _estimate = null;
+      _quota = null;
+      _syncOutcome = null;
+      _error = null;
+      _loading =
+          widget.live &&
+          (VersionCloudSaveContent.debugFetchOverride != null ||
+              (_accounts.isConfigured && _isLoggedIn));
     }
   }
 
   /// 登出或换号时清掉上一个账号的槽位、配额与快照
   void _onAccountChanged() {
     if (!mounted || _seed != null) return;
+    _reloadEpoch++;
+    _cloudSlots = null;
+    _restoreMissingMods = [];
+    setState(_hydrateFromSeedOrCache);
     if (_accounts.isLoggedIn) {
       unawaited(_reload());
-      return;
     }
-    setState(() {
-      _slot = null;
-      _snapshots = const [];
-      _estimate = null;
-      _quota = null;
-      _cloudSlots = null;
-      _syncOutcome = null;
-      _error = null;
-      _loading = false;
-    });
   }
 
   // ── 数据与动作 ──
@@ -451,14 +504,29 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
   Future<void> _reload() async {
     if (_seed != null) return;
     VersionCloudSaveContent.reloadCount++;
-    if (!_accounts.isConfigured) {
-      if (mounted) setState(() => _error = null);
+    final epoch = ++_reloadEpoch;
+    final version = _version;
+    final expectedProfileKey = _profileKeyFor(version);
+    _activeProfileKey = expectedProfileKey;
+
+    bool isStaleRequest() =>
+        !mounted ||
+        epoch != _reloadEpoch ||
+        _profileKeyFor(_version) != expectedProfileKey;
+
+    final fetchOverride = VersionCloudSaveContent.debugFetchOverride;
+    if (fetchOverride == null && !_accounts.isConfigured) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = null;
+        });
+      }
       return;
     }
 
-    final version = _version;
-    // 缓存按「账号 + 数据目录」隔离，避免换号后串用旧账号视图
-    final cacheKey = _cacheKeyFor(version);
+    // 缓存按「账号 + 同步单元 + 数据目录」隔离，避免串用旧存档视图
+    final cacheKey = expectedProfileKey;
     final cached = _cloudPageCache[cacheKey];
     if (cached != null) {
       setState(() {
@@ -474,23 +542,52 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       setState(() {
         _loading = true;
         _error = null;
+        _slot = null;
+        _snapshots = const [];
+        _estimate = null;
+        _quota = null;
+        _syncOutcome = null;
       });
     }
 
     try {
+      if (fetchOverride != null) {
+        final fetched = await fetchOverride(version);
+        if (isStaleRequest()) return;
+        _cloudPageCache[cacheKey] = _CloudPageCacheEntry(
+          slot: fetched.slot,
+          snapshots: fetched.snapshots,
+          estimate: null,
+          quota: null,
+          outcome: fetched.outcome,
+        );
+        setState(() {
+          _loading = false;
+          _slot = fetched.slot;
+          _snapshots = fetched.snapshots;
+          _estimate = null;
+          _quota = null;
+          _syncOutcome = fetched.outcome;
+        });
+        return;
+      }
+
       await _accounts.ensureRestored();
+      if (isStaleRequest()) return;
       if (!_accounts.isLoggedIn) {
-        if (!mounted) return;
         setState(() {
           _loading = false;
           _slot = null;
           _snapshots = const [];
+          _estimate = null;
+          _quota = null;
           _syncOutcome = null;
         });
         return;
       }
 
       final token = await _accounts.ensureAccessToken();
+      if (isStaleRequest()) return;
       if (token == null) {
         throw const MdtbbsException(message: '登录已失效或网络异常，请稍后重试或重新登录');
       }
@@ -500,6 +597,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         accessToken: token,
         version: version,
       );
+      if (isStaleRequest()) return;
       final slot = outcome.slot;
       final snapshots = slot == null
           ? const <CloudSaveSnapshot>[]
@@ -507,6 +605,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
               accessToken: token,
               slotId: slot.id,
             )).snapshots;
+      if (isStaleRequest()) return;
 
       // 预算与配额拉取失败不影响主流程，仅记录日志
       CloudUploadEstimate? estimate;
@@ -520,6 +619,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
           tag: 'Cloud',
         );
       }
+      if (isStaleRequest()) return;
       try {
         estimate = await CloudSaveService.estimateUpload(
           version,
@@ -530,6 +630,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       } catch (error) {
         addLog(.warning, '算本机清单体积失败：${removeNewlines('$error')}', tag: 'Cloud');
       }
+      if (isStaleRequest()) return;
 
       CloudSaveQuota? quota;
       try {
@@ -538,7 +639,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         addLog(.warning, '读云端配额失败：${removeNewlines('$error')}', tag: 'Cloud');
       }
 
-      if (!mounted) return;
+      if (isStaleRequest()) return;
       _cloudPageCache[cacheKey] = _CloudPageCacheEntry(
         slot: slot,
         snapshots: snapshots,
@@ -555,7 +656,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         _syncOutcome = outcome;
       });
     } on MdtbbsException catch (error) {
-      if (!mounted) return;
+      if (isStaleRequest()) return;
       if (cached != null) {
         addLog(.warning, '刷新云存档状态失败：$error', tag: 'Cloud');
         setState(() => _loading = false);
@@ -566,7 +667,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         _error = error.toString();
       });
     } catch (error) {
-      if (!mounted) return;
+      if (isStaleRequest()) return;
       if (cached != null) {
         addLog(.warning, '刷新云存档状态失败：$error', tag: 'Cloud');
         setState(() => _loading = false);
@@ -625,10 +726,20 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       tone: CuNoticeTone.success,
       text: '已开启「${version.tag}」的存档隔离',
     );
+    _reloadEpoch++;
     setState(() {
       _syncOutcome = null;
       _slot = null;
       _snapshots = const [];
+      _estimate = null;
+      _quota = null;
+      _cloudSlots = null;
+      _error = null;
+      _loading =
+          _seed == null &&
+          (VersionCloudSaveContent.debugFetchOverride != null ||
+              (_accounts.isConfigured && _isLoggedIn));
+      _activeProfileKey = _profileKeyFor(version);
     });
     await _reload();
   }
@@ -1532,7 +1643,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       isDefaultProfile: isDefaultProfile,
       lockedOwner: CloudSaveService.ownerOf(version),
       locked: CloudSaveService.isLocked(version),
-      staleBound: _slot == null && boundState != null,
+      staleBound: !_loading && _error == null && _slot == null && boundState != null,
       boundWithoutBaseline: boundState != null && !boundState.hasBaseline,
       sharedOthers: shared > 0 ? shared : 0,
       dormantIsolatedSlot: isDefaultProfile
@@ -1756,8 +1867,15 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     );
   }
 
-  /// 8 态同步主控卡
+  /// 8 态同步主控卡；无有效缓存且正在加载时先展示清晰载入态，避免闪现旧存档或误判未关联
   Widget _buildMasterStatusCard(_LocalCloudContext local) {
+    if (_loading &&
+        _syncOutcome == null &&
+        _slot == null &&
+        _error == null &&
+        !local.locked) {
+      return _buildLoadingStatusCard();
+    }
     final status = _resolveWorkbenchStatus(local);
     return switch (status) {
       _WorkbenchStatus.upToDate => _buildSimpleStatusCard(
@@ -1783,6 +1901,58 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       _WorkbenchStatus.locked => _buildLockedCard(local),
       _WorkbenchStatus.stale => _buildStaleCard(local),
     };
+  }
+
+  /// 尊重 `MediaQuery.disableAnimationsOf(context)` 的柔和载入态
+  Widget _buildCloudLoadingBox({required String message}) {
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      return CuLoadingState(message: message);
+    }
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.section),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.group,
+          children: [
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                value: 0.72,
+                strokeWidth: 2.5,
+                color: colors.interactive,
+              ),
+            ),
+            Text(
+              message,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingStatusCard() {
+    final colors = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.section),
+        decoration: BoxDecoration(
+          color: colors.lowBackgroundOnCard,
+          borderRadius: AppRadius.itemShape,
+          border: Border.all(
+            color: colors.border,
+            width: AppBorderWidth.hairline,
+          ),
+        ),
+        child: _buildCloudLoadingBox(message: '正在检查云端与本机存档状态…'),
+      ),
+    );
   }
 
   bool get _canOperate => _busy == null && _isLoggedIn && !_loading;
@@ -2767,9 +2937,9 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     final Widget body;
     if (_historyTab == 0) {
       if (_loading && _snapshots.isEmpty) {
-        body = const Padding(
-          padding: EdgeInsets.symmetric(vertical: AppSpacing.section),
-          child: CuLoadingState(message: '正在读取云端历史…'),
+        body = Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.section),
+          child: _buildCloudLoadingBox(message: '正在读取云端历史…'),
         );
       } else if (_snapshots.isEmpty) {
         body = Padding(
