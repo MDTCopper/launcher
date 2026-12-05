@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
@@ -299,28 +300,40 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
-    // 面板直接贴屏幕底、覆盖应用内窄屏底部导航；
-    // 只在内容底部保留系统安全区，手势条 / 三键导航不压住最后一行
+    // 悬浮底栏卡片：四周留出安全间隔（在 MediaQuery.viewPaddingOf(context).bottom 之上再加 AppSpacing.group），
+    // 四角统一圆角 AppRadius.panelShape，不死贴屏幕底边
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-    final radius = BorderRadius.vertical(top: Radius.circular(AppRadius.panel));
+    const outerGap = AppSpacing.group;
+    final radius = AppRadius.panelShape;
+    final maxHeight = math.min(
+      size.height * 0.78,
+      math.max(120.0, size.height - bottomInset - outerGap - 16),
+    );
     final level = _levels.last;
 
-    final sheet = PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (_levels.length > 1) {
-          _popLevel();
-        } else {
-          _dismiss();
-        }
-      },
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: CuBottomSheetMenu._maxWidth,
-          maxHeight: size.height * 0.78,
-        ),
-        child: Focus(
+    final sheet = Padding(
+      padding: EdgeInsets.fromLTRB(
+        outerGap,
+        0,
+        outerGap,
+        bottomInset + outerGap,
+      ),
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          if (_levels.length > 1) {
+            _popLevel();
+          } else {
+            _dismiss();
+          }
+        },
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: CuBottomSheetMenu._maxWidth,
+            maxHeight: maxHeight,
+          ),
+          child: Focus(
             autofocus: true,
             onKeyEvent: (node, event) {
               if (event is KeyDownEvent &&
@@ -340,12 +353,12 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
               decoration: BoxDecoration(
                 color: colors.cardBackground,
                 borderRadius: radius,
-                border: Border(top: BorderSide(color: colors.border)),
+                border: Border.all(color: colors.border),
                 boxShadow: [
                   BoxShadow(
                     color: colors.shadow,
                     blurRadius: 24,
-                    offset: const Offset(0, -6),
+                    offset: const Offset(0, -4),
                   ),
                 ],
               ),
@@ -384,14 +397,14 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
                         ),
                       ),
                     ),
-                    // 底部安全区：背景铺到屏幕底，内容整体抬到系统条之上
-                    SizedBox(height: bottomInset),
+                    const SizedBox(height: AppSpacing.tight),
                   ],
                 ),
               ),
             ),
           ),
         ),
+      ),
     );
     return sheet;
   }
@@ -525,10 +538,8 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
         enabled: action.enabled,
         borderRadius: AppRadius.itemShape,
         hoverColor: colors.highBackgroundOnCard,
-        // 水波：桌面/安卓 M3 默认的 InkSparkle 在深色卡面上几乎看不见，
-        // 用传统 InkRipple 并用强调色提高透明度，和列表点击观感一致
+        // 水波：使用传统 InkRipple 并走 CuPressable 默认中性 colors.splash，不用主题色波纹
         splashFactory: InkRipple.splashFactory,
-        rippleColor: colors.interactive.withAlpha(64),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.group,
           vertical: AppSpacing.related,
