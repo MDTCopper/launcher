@@ -8,6 +8,9 @@ import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_models.dart';
 import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
@@ -90,6 +93,18 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
   PreviewPageKind _page = PreviewPageKind.launch;
   PreviewCloudStatePreset _cloudPreset = PreviewCloudStatePreset.upToDate;
   int _accountTab = 0;
+  StageDirection _accountTabDirection = StageDirection.fromRight.scaled(0.75);
+
+  void _selectAccountTab(int nextIndex) {
+    if (_accountTab == nextIndex) return;
+    final forward = nextIndex > _accountTab;
+    setState(() {
+      _accountTabDirection = StageDirection.horizontal(
+        forward: forward,
+      ).scaled(0.75);
+      _accountTab = nextIndex;
+    });
+  }
 
   bool _isDark = true;
   bool _initializedThemeFromHost = false;
@@ -677,7 +692,6 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.group,
                     children: [
                       Row(
                         spacing: AppSpacing.tight,
@@ -702,6 +716,7 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: AppSpacing.group),
                       CuSegment(
                         key: const ValueKey('preview-left-drawer-nav'),
                         options: const ['账户', '好友', '云存档', '通知'],
@@ -714,19 +729,33 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
                               ]
                             : null,
                         value: _accountTab,
-                        onChanged: (i) => setState(() => _accountTab = i),
+                        onChanged: _selectAccountTab,
                       ),
-                      KeyedSubtree(
-                        key: ValueKey('preview-account-tab-$_accountTab'),
-                        child: switch (_accountTab) {
-                          0 => const AccountPage(embeddedInDrawer: true),
-                          1 => FriendsPage(
-                            embeddedInDrawer: true,
-                            onGoToAccount: () => setState(() => _accountTab = 0),
+                      const SizedBox(height: AppSpacing.section),
+                      SectionStage.section(
+                        stageId: _accountTab,
+                        direction: _accountTabDirection,
+                        clipContent: true,
+                        child: StageItem(
+                          key: ValueKey('preview-account-tab-$_accountTab'),
+                          slot: 0,
+                          transitionBuilder: StageTransitions.depthSlide(
+                            distance: 20,
                           ),
-                          2 => const CloudOverviewPage(embeddedInDrawer: true),
-                          _ => const NotificationsPage(embeddedInDrawer: true),
-                        },
+                          child: switch (_accountTab) {
+                            0 => const AccountPage(embeddedInDrawer: true),
+                            1 => FriendsPage(
+                              embeddedInDrawer: true,
+                              onGoToAccount: () => _selectAccountTab(0),
+                            ),
+                            2 => const CloudOverviewPage(
+                              embeddedInDrawer: true,
+                            ),
+                            _ => const NotificationsPage(
+                              embeddedInDrawer: true,
+                            ),
+                          },
+                        ),
                       ),
                     ],
                   ),

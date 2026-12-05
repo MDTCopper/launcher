@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
@@ -80,6 +83,11 @@ class AppShellState extends State<AppShell> {
 
   /// 抽屉里当前选中的页签
   _AccountTab _accountTab = _AccountTab.profile;
+  StageDirection _accountTabDirection = StageDirection.fromRight.scaled(0.75);
+
+  bool _leftDrawerOpen = false;
+  bool _rightDrawerOpen = false;
+  bool get _anyDrawerOpen => _leftDrawerOpen || _rightDrawerOpen;
 
   /// 顶栏右键菜单的标准形态切换；移动端没有可拖的窗口
   WindowSizeController? _windowSize;
@@ -468,7 +476,18 @@ class AppShellState extends State<AppShell> {
     _scaffoldKey.currentState?.closeDrawer();
   }
 
-  /// 左侧账户抽屉：单层滚动流（窄屏返回行 + 4 页签选卡 + 内嵌页面）
+  void _selectAccountTab(_AccountTab next) {
+    if (_accountTab == next) return;
+    final forward = next.index > _accountTab.index;
+    setState(() {
+      _accountTabDirection = StageDirection.horizontal(
+        forward: forward,
+      ).scaled(0.75);
+      _accountTab = next;
+    });
+  }
+
+  /// 左侧账户抽屉：单层滚动流（窄屏返回行 + 4 页签选卡 + 切段动画 + 内嵌页面）
   Widget _buildAccountDrawer() {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
@@ -501,7 +520,6 @@ class AppShellState extends State<AppShell> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.group,
                 children: [
                   Row(
                     spacing: AppSpacing.tight,
@@ -526,15 +544,19 @@ class AppShellState extends State<AppShell> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: AppSpacing.group),
                   _buildAccountNav(drawerWidth),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 160),
-                    layoutBuilder: (currentChild, previousChildren) => Stack(
-                      alignment: Alignment.topCenter,
-                      children: [...previousChildren, ?currentChild],
-                    ),
-                    child: KeyedSubtree(
-                      key: ValueKey(_accountTab),
+                  const SizedBox(height: AppSpacing.section),
+                  SectionStage.section(
+                    stageId: _accountTab.index,
+                    direction: _accountTabDirection,
+                    clipContent: true,
+                    child: StageItem(
+                      key: ValueKey('account_tab_stage_${_accountTab.index}'),
+                      slot: 0,
+                      transitionBuilder: StageTransitions.depthSlide(
+                        distance: 20,
+                      ),
                       child: _buildAccountTabContent(),
                     ),
                   ),
@@ -569,9 +591,7 @@ class AppShellState extends State<AppShell> {
                     ]
                   : null,
               value: _accountTab.index,
-              onChanged: (index) {
-                setState(() => _accountTab = _AccountTab.values[index]);
-              },
+              onChanged: (index) => _selectAccountTab(_AccountTab.values[index]),
             ),
             if (unread > 0)
               Positioned(
@@ -595,7 +615,7 @@ class AppShellState extends State<AppShell> {
     _AccountTab.profile => const AccountPage(embeddedInDrawer: true),
     _AccountTab.friends => FriendsPage(
       embeddedInDrawer: true,
-      onGoToAccount: () => setState(() => _accountTab = _AccountTab.profile),
+      onGoToAccount: () => _selectAccountTab(_AccountTab.profile),
     ),
     _AccountTab.cloud => const CloudOverviewPage(embeddedInDrawer: true),
     _AccountTab.notices => const NotificationsPage(embeddedInDrawer: true),
@@ -702,6 +722,16 @@ class AppShellState extends State<AppShell> {
       // 键盘不改启动器尺寸：输入法内边距由辅助输入条承接，页面自己不跟着缩
       resizeToAvoidBottomInset: false,
       backgroundColor: colors.pageBackground,
+      onDrawerChanged: (isOpened) {
+        if (_leftDrawerOpen != isOpened) {
+          setState(() => _leftDrawerOpen = isOpened);
+        }
+      },
+      onEndDrawerChanged: (isOpened) {
+        if (_rightDrawerOpen != isOpened) {
+          setState(() => _rightDrawerOpen = isOpened);
+        }
+      },
       drawer: _buildAccountDrawer(),
       endDrawer: Builder(
         builder: (context) {
@@ -721,10 +751,14 @@ class AppShellState extends State<AppShell> {
           );
         },
       ),
-      body: ValueListenableBuilder<bool>(
-        valueListenable: LauncherTray.instance.isWindowHidden,
-        builder: (context, isHidden, _) =>
-            TickerMode(enabled: !isHidden, child: _buildShellBody()),
+      // 用局部 Overlay 承载主壳体：使侧栏拖拽调宽的 OverlayPortal 位于 Scaffold
+      // 左右抽屉之下，抽屉打开时遮罩层与抽屉天然拦截指针，杜绝事件透传。
+      body: Overlay.wrap(
+        child: ValueListenableBuilder<bool>(
+          valueListenable: LauncherTray.instance.isWindowHidden,
+          builder: (context, isHidden, _) =>
+              TickerMode(enabled: !isHidden, child: _buildShellBody()),
+        ),
       ),
     );
 
@@ -751,14 +785,17 @@ class AppShellState extends State<AppShell> {
       MediaQuery.sizeOf(context),
     );
 
-    final rail = NavigationRail(
-      navigatorKey: _navigatorKey,
-      currentRoute: _currentRoute,
-      currentRootRoute: _currentRootRoute,
-      sections: _sections,
-      itemsAtBottom: _items,
+    final rail = IgnorePointer(
+      ignoring: _anyDrawerOpen,
+      child: NavigationRail(
+        navigatorKey: _navigatorKey,
+        currentRoute: _currentRoute,
+        currentRootRoute: _currentRootRoute,
+        sections: _sections,
+        itemsAtBottom: _items,
 
-      onNavigate: _onRootNavigate,
+        onNavigate: _onRootNavigate,
+      ),
     );
 
     // 竖屏内容铺到窗口底部，导航浮岛压在内容之上；
