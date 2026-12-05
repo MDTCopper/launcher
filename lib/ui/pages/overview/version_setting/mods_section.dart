@@ -1375,8 +1375,11 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     required int updatableCount,
   }) {
     final updatableTab = updatableCount > 0 ? '可更新 ($updatableCount)' : '可更新';
+    final compactUpdatableTab = updatableCount > 0
+        ? '更新($updatableCount)'
+        : '更新';
     final tabs = compact
-        ? ['全部', '启用', '禁用', updatableTab]
+        ? ['全部', '启用', '禁用', compactUpdatableTab]
         : [
             '全部 (${_entries.length})',
             '已启用 ($enabledCount)',
@@ -1384,16 +1387,18 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             updatableTab,
           ];
 
+    final copperChip = CuChip(
+      label: 'Copper',
+      icon: Icons.bolt_rounded,
+      selected: _copperOnly,
+      onTap: _toggleCopperOnly,
+    );
+
     final trailingControls = Row(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.tight,
       children: [
-        CuChip(
-          label: 'Copper',
-          icon: Icons.bolt_rounded,
-          selected: _copperOnly,
-          onTap: _toggleCopperOnly,
-        ),
+        copperChip,
         if (!compact)
           HintLayer(
             hint: '刷新模组列表',
@@ -1504,7 +1509,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
           tabs: tabs,
           value: _category.index,
           onTap: (index) => _setCategory(_ModCategory.values[index]),
-          trailing: trailingControls,
+          trailing: compact ? null : trailingControls,
         ),
         if (stackSearchRow)
           Column(
@@ -1513,8 +1518,22 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             children: [
               searchField,
               Row(
-                spacing: AppSpacing.related,
-                children: [viewSwitch, const Spacer(), actionControls],
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: AppSpacing.tight,
+                      runSpacing: AppSpacing.tight,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        viewSwitch,
+                        if (compact) copperChip,
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.tight),
+                  actionControls,
+                ],
               ),
             ],
           )
@@ -1831,7 +1850,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final selected = _selectedIds.contains(entry.mod.internalName);
-    final badges = _buildModBadges(entry);
+    final badges = _buildModBadges(entry, compact: compact);
     final metaLine = _formatMetaLine(entry);
 
     final rowContent = Row(
@@ -1914,7 +1933,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final selected = _selectedIds.contains(entry.mod.internalName);
-    final badges = _buildModBadges(entry);
+    final badges = _buildModBadges(entry, compact: compact);
     final description = removeColorTags(entry.mod.description).trim();
     final authorVersion = [
       removeColorTags(entry.mod.author).trim(),
@@ -2058,7 +2077,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   }
 
   /// 模组语义徽标：核心 / Copper / 插件 / 不兼容 / 冲突
-  List<Widget> _buildModBadges(_ModEntry entry) {
+  List<Widget> _buildModBadges(_ModEntry entry, {bool compact = false}) {
     final badges = <Widget>[];
     if (entry.isCoreMod) {
       badges.add(
@@ -2092,7 +2111,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     if (update != null && update.hasUpdate) {
       badges.add(
         CuBadge(
-          label: '可更新 ${update.latestVersion}',
+          label: compact ? '可更新' : '可更新 ${update.latestVersion}',
           icon: Icons.upgrade_rounded,
           tone: CuBadgeTone.success,
         ),

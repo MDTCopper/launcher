@@ -486,6 +486,19 @@ class _SettingState extends State<_Setting> {
     );
   }
 
+  static const String _advancedNoticeDismissedKey =
+      'version_setting.advanced_notice_dismissed';
+
+  bool get _advancedNoticeDismissed =>
+      config.setting.customSetting[_advancedNoticeDismissedKey] == true;
+
+  void _dismissAdvancedNotice() {
+    setState(() {
+      config.setting.customSetting[_advancedNoticeDismissedKey] = true;
+    });
+    unawaited(config.save());
+  }
+
   @override
   Widget build(BuildContext context) {
     final performanceRows = <Widget>[
@@ -501,20 +514,24 @@ class _SettingState extends State<_Setting> {
       _buildMemoryUsage(),
       _buildGpuRow(),
     ];
+    final noticeVisible = !_advancedNoticeDismissed;
     final advancedChildren = <Widget>[
-      Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.related),
-        child: const CuNotice(
-          tone: CuNoticeTone.note,
-          title: '参数用途与安全说明',
-          text:
-              '用于高级调优（如内存、GC、加载器/桥选项），完全由你自行填写并仅传递给本机 Java 与游戏启动流程，启动器绝不会暗中注入或执行外部指令。请勿随意粘贴来历不明的参数（如未知 -javaagent 或外部指令），不确定含义时留空保持默认即可。',
+      if (noticeVisible)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.related),
+          child: CuNotice(
+            tone: CuNoticeTone.note,
+            title: '参数用途与安全说明',
+            text:
+                '本项用于输入特定参数以调整游戏性能或启动流程，参数全权由您自己指定，启动器除了会使用必要启动参数以外不会添加额外无关参数。无论如何，请不要随意在此处粘贴来历不明的参数，启动器不会对您输入的参数做任何担保，若造成不良后果请自行承担。若您无法理解或不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。',
+            onClose: _dismissAdvancedNotice,
+          ),
         ),
-      ),
       _buildJvmRow(),
       if (_mindustry.isViaLoader) _buildLoaderArgsRow(),
       if (_isAndroidBridge) _buildAndroidBridgeRow(),
     ];
+    final firstDividerIndex = noticeVisible ? 1 : 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -547,7 +564,8 @@ class _SettingState extends State<_Setting> {
           title: '高级选项',
           subtitle: '参数类输入集中在这里：JVM、Copper Loader 与安卓桥',
           dividerAfter: {
-            for (var i = 1; i < advancedChildren.length - 1; i++) i,
+            for (var i = firstDividerIndex; i < advancedChildren.length - 1; i++)
+              i,
           },
           children: advancedChildren,
         ),

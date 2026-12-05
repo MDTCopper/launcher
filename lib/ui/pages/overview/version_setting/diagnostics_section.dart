@@ -320,7 +320,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     }
   }
 
-  /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局一律上下
+  /// 设置行：标题 + 最多两行说明 + 右侧控件；窄屏或可用空间不足时一律上下排布
   Widget _buildRow({
     required String title,
     String description = '',
@@ -331,16 +331,24 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     String? controlKind,
     bool? stretchControl,
   }) {
-    return VersionSettingRow(
-      title: title,
-      description: description,
-      control: control,
-      controlWidth: controlWidth,
-      controlMinWidth: controlMinWidth,
-      stacked: stacked ? true : null,
-      narrow: VersionSettingRow.isNarrowLayout(context),
-      controlKind: controlKind,
-      stretchControl: stretchControl,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow =
+            VersionSettingRow.isNarrowLayout(context) ||
+            constraints.maxWidth < 460 ||
+            constraints.maxWidth < controlMinWidth + 220;
+        return VersionSettingRow(
+          title: title,
+          description: description,
+          control: control,
+          controlWidth: controlWidth,
+          controlMinWidth: controlMinWidth,
+          stacked: stacked ? true : null,
+          narrow: narrow,
+          controlKind: controlKind,
+          stretchControl: stretchControl,
+        );
+      },
     );
   }
 
@@ -894,7 +902,7 @@ class _QuickActionItem {
   final void Function(BuildContext tileContext) onTap;
 }
 
-/// 聚合类快捷操作响应式网格：宽屏/标准屏按 maxColumns（最多 4 列），窄屏自动切 2 列
+/// 聚合类快捷操作响应式网格：宽敞时按 maxColumns（最多 4 列），窄屏或可用宽度 < 460 自动切 2 列，统一使用标准 CuButton
 class _QuickActionGrid extends StatelessWidget {
   const _QuickActionGrid({required this.items, this.maxColumns = 4});
 
@@ -904,14 +912,15 @@ class _QuickActionGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 520
-            ? maxColumns.clamp(1, items.length)
-            : 2.clamp(1, items.length);
+        final useNarrow =
+            VersionSettingRow.isNarrowLayout(context) ||
+            constraints.maxWidth < 460;
+        final columns = useNarrow
+            ? 2.clamp(1, items.length)
+            : maxColumns.clamp(1, items.length);
         final rowCount = (items.length + columns - 1) ~/ columns;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -924,10 +933,17 @@ class _QuickActionGrid extends StatelessWidget {
                   for (var c = 0; c < columns; c++)
                     if (r * columns + c < items.length)
                       Expanded(
-                        child: _buildTile(
-                          items[r * columns + c],
-                          colors,
-                          textTheme,
+                        child: Builder(
+                          builder: (tileContext) {
+                            final item = items[r * columns + c];
+                            return CuButton(
+                              kind: CuButtonKind.plain,
+                              label: item.label,
+                              icon: item.icon,
+                              expanded: true,
+                              onTap: () => item.onTap(tileContext),
+                            );
+                          },
                         ),
                       )
                     else
@@ -937,48 +953,6 @@ class _QuickActionGrid extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-
-  Widget _buildTile(
-    _QuickActionItem item,
-    AppColors colors,
-    TextTheme textTheme,
-  ) {
-    return Builder(
-      builder: (tileContext) => CuPressable(
-        onTap: () => item.onTap(tileContext),
-        borderRadius: AppRadius.controlShape,
-        backgroundColor: colors.lowBackgroundOnCard,
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: colors.border,
-            width: AppBorderWidth.hairline,
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.group,
-          vertical: AppSpacing.related,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: AppSpacing.tight,
-          children: [
-            Icon(item.icon, size: 16, color: colors.itemPrimary),
-            Flexible(
-              child: Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colors.itemPrimary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
