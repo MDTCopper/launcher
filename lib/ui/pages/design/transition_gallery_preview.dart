@@ -216,25 +216,25 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   bool _tabForward = true;
   _GalleryAction _lastAction = _GalleryAction.push;
 
-  // ── 实时调参台参数（退场 / 入场分离，对称调参 + 骨架页来回演示）──
-  double _tuneDurationMs = 560;
+  // ── 实时调参台参数（默认：柔和推入 · 退场弱错峰统一离场，入场强错峰舒展到位）──
+  double _tuneDurationMs = 610;
   _TunerDirection _tuneDirection = _TunerDirection.rightToLeft;
 
   // 退场终末态参数（0% → _tuneExitSpan）
-  double _tuneExitSpan = 0.36;
+  double _tuneExitSpan = 0.45;
   double _tuneExitOffsetPx = 72;
   double _tuneExitScale = 0.90;
-  double _tuneExitStagger = 0.22;
+  double _tuneExitStagger = 0.20;
   double _tuneExitFadeSpan = 0.85;
-  int _tuneExitCurveIndex = 0;
+  int _tuneExitCurveIndex = 0; // 加速离场
 
   // 入场起始态参数（_tuneEnterStart → 100%）
-  double _tuneEnterStart = 0.34;
-  double _tuneEnterOffsetPx = 96;
+  double _tuneEnterStart = 0.25;
+  double _tuneEnterOffsetPx = 128;
   double _tuneEnterScale = 0.86;
-  double _tuneEnterStagger = 0.28;
+  double _tuneEnterStagger = 0.50;
   double _tuneEnterFadeSpan = 0.60;
-  int _tuneEnterCurveIndex = 0;
+  int _tuneEnterCurveIndex = 1; // 标准减速
 
   // 来回演示控制
   int _roundTripToken = 0;
@@ -321,20 +321,20 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
 
   void _resetTunerParams() {
     setState(() {
-      _tuneDurationMs = 560;
+      _tuneDurationMs = 610;
       _tuneDirection = _TunerDirection.rightToLeft;
-      _tuneExitSpan = 0.36;
+      _tuneExitSpan = 0.45;
       _tuneExitOffsetPx = 72;
       _tuneExitScale = 0.90;
-      _tuneExitStagger = 0.22;
+      _tuneExitStagger = 0.20;
       _tuneExitFadeSpan = 0.85;
       _tuneExitCurveIndex = 0;
-      _tuneEnterStart = 0.34;
-      _tuneEnterOffsetPx = 96;
+      _tuneEnterStart = 0.25;
+      _tuneEnterOffsetPx = 128;
       _tuneEnterScale = 0.86;
-      _tuneEnterStagger = 0.28;
+      _tuneEnterStagger = 0.50;
       _tuneEnterFadeSpan = 0.60;
-      _tuneEnterCurveIndex = 0;
+      _tuneEnterCurveIndex = 1;
     });
     _triggerRoundTrip();
   }
