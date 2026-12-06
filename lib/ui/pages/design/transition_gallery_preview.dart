@@ -8,13 +8,13 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
-/// 5 套转场动画方案
+/// 5 套空间语言完全不同的转场原型
 enum TransitionScheme {
-  depthSlide('A 景深推滑'),
-  snappySpring('B 机械弹轨'),
-  parallaxDeck('C 视差压栈'),
-  sharedAxisZ('D 纵深聚焦'),
-  staggerWave('E 舞台波浪');
+  parallaxDeck('A 铜轨滑幕'),
+  sharedAxisZ('B 聚焦景深'),
+  verticalRise('C 升台展卷'),
+  clipCurtain('D 幕布裁切'),
+  staggerChoreography('E 舞台编排');
 
   const TransitionScheme(this.label);
   final String label;
@@ -36,6 +36,7 @@ enum _GalleryAction { push, pop, tab }
 class _TransitionSpec {
   const _TransitionSpec({
     required this.tagline,
+    required this.motionSummary,
     required this.pushMs,
     required this.popMs,
     required this.tabMs,
@@ -48,8 +49,6 @@ class _TransitionSpec {
     required this.narrowDistance,
     required this.enterScaleBegin,
     required this.coverScaleEnd,
-    required this.parallaxRatio,
-    required this.deckShadow,
     required this.slotStart,
     required this.staggerBudget,
     required this.slotSpan,
@@ -57,6 +56,7 @@ class _TransitionSpec {
   });
 
   final String tagline;
+  final String motionSummary;
   final int pushMs;
   final int popMs;
   final int tabMs;
@@ -69,10 +69,6 @@ class _TransitionSpec {
   final double narrowDistance;
   final double enterScaleBegin;
   final double coverScaleEnd;
-
-  /// 旧页被覆盖时横向视差比例（如 C 方案 0.28x 慢速退让）
-  final double parallaxRatio;
-  final bool deckShadow;
   final double slotStart;
   final double staggerBudget;
   final double slotSpan;
@@ -80,114 +76,109 @@ class _TransitionSpec {
 }
 
 const Map<TransitionScheme, _TransitionSpec> _specs = {
-  TransitionScheme.depthSlide: _TransitionSpec(
-    tagline: '当前基线参照：高初速舒展推滑 + 轻景深缩放，稳重耐看。',
-    pushMs: 500,
-    popMs: 380,
-    tabMs: 460,
-    tabExitMs: 260,
-    curveLabel: 'Cubic(0.18, 0.98, 0.28, 1.0)',
-    enterCurve: Cubic(0.18, 0.98, 0.28, 1.0),
-    opacityCurve: Cubic(0.14, 0.86, 0.34, 1.0),
-    exitCurve: Curves.easeInCubic,
-    desktopDistance: 48,
-    narrowDistance: 61,
-    enterScaleBegin: 0.92,
-    coverScaleEnd: 0.95,
-    parallaxRatio: 0.72,
-    deckShadow: false,
-    slotStart: 0.12,
-    staggerBudget: 0.36,
-    slotSpan: 0.44,
-    halfPoint: 2.8,
-  ),
-  TransitionScheme.snappySpring: _TransitionSpec(
-    tagline: '机械滑轨咬合感：旧页干脆抽离，新页极微过冲精准到位（透明度平滑零闪烁）。',
-    pushMs: 460,
-    popMs: 320,
-    tabMs: 420,
-    tabExitMs: 220,
-    curveLabel: 'Cubic(0.16, 1.12, 0.28, 1.0) · 透明度纯平滑',
-    enterCurve: Cubic(0.16, 1.12, 0.28, 1.0),
-    opacityCurve: Cubic(0.10, 0.90, 0.30, 1.0),
-    exitCurve: Curves.easeInQuart,
-    desktopDistance: 52,
-    narrowDistance: 66,
-    enterScaleBegin: 0.95,
-    coverScaleEnd: 0.96,
-    parallaxRatio: 0.80,
-    deckShadow: false,
-    slotStart: 0.08,
-    staggerBudget: 0.26,
-    slotSpan: 0.46,
-    halfPoint: 2.2,
-  ),
   TransitionScheme.parallaxDeck: _TransitionSpec(
-    tagline: '视差压栈：新页大行程推入带左侧层叠阴影，旧页 0.28× 慢速视差微缩退让，窄屏手感极佳。',
-    pushMs: 480,
-    popMs: 380,
-    tabMs: 440,
-    tabExitMs: 260,
-    curveLabel: 'Cubic(0.16, 1.0, 0.30, 1.0)',
-    enterCurve: Cubic(0.16, 1.0, 0.30, 1.0),
-    opacityCurve: Cubic(0.12, 0.88, 0.32, 1.0),
+    tagline: '实心整屏推滑 + 0.26× 视差压暗：零鬼影、不发糊，窄屏像原生滑轨一样跟手利落。',
+    motionSummary: '新页实心 100% 宽度推入带左侧投影；旧页 0.26× 视差左退 + 遮罩压暗',
+    pushMs: 440,
+    popMs: 360,
+    tabMs: 380,
+    tabExitMs: 240,
+    curveLabel: 'Cubic(0.22, 1.0, 0.36, 1.0)',
+    enterCurve: Cubic(0.22, 1.0, 0.36, 1.0),
+    opacityCurve: Cubic(0.16, 0.90, 0.30, 1.0),
     exitCurve: Curves.easeInCubic,
-    desktopDistance: 190,
-    narrowDistance: 270,
-    enterScaleBegin: 0.985,
+    desktopDistance: 720,
+    narrowDistance: 360,
+    enterScaleBegin: 1.0,
     coverScaleEnd: 0.96,
-    parallaxRatio: 0.28,
-    deckShadow: true,
-    slotStart: 0.10,
-    staggerBudget: 0.24,
-    slotSpan: 0.44,
+    slotStart: 0.0,
+    staggerBudget: 0.0,
+    slotSpan: 0.5,
     halfPoint: 3.0,
   ),
   TransitionScheme.sharedAxisZ: _TransitionSpec(
-    tagline: '纵深聚焦（Shared Axis Z）：弱化左右拖拽，新页从深处放大浮现，视觉重心最稳。',
-    pushMs: 480,
+    tagline: '纯前后 Z 轴景深（零左右晃动）：旧页迎面微放穿过，新页从深处浮现聚焦，视觉重心最稳。',
+    motionSummary: '旧页 1.0→1.07 淡出；新页 0.88→1.0 聚焦浮现（水平位移 = 0）',
+    pushMs: 460,
     popMs: 360,
-    tabMs: 440,
-    tabExitMs: 250,
+    tabMs: 380,
+    tabExitMs: 220,
     curveLabel: 'Cubic(0.20, 0.96, 0.28, 1.0)',
     enterCurve: Cubic(0.20, 0.96, 0.28, 1.0),
     opacityCurve: Cubic(0.16, 0.84, 0.36, 1.0),
     exitCurve: Curves.easeInCubic,
-    desktopDistance: 16,
-    narrowDistance: 22,
+    desktopDistance: 0,
+    narrowDistance: 0,
     enterScaleBegin: 0.88,
-    coverScaleEnd: 1.05,
-    parallaxRatio: 0.50,
-    deckShadow: false,
-    slotStart: 0.10,
-    staggerBudget: 0.28,
+    coverScaleEnd: 1.07,
+    slotStart: 0.08,
+    staggerBudget: 0.22,
+    slotSpan: 0.48,
+    halfPoint: 2.5,
+  ),
+  TransitionScheme.verticalRise: _TransitionSpec(
+    tagline: '纵向升台展卷：新页自下而上轻盈升起、旧页原地微缩沉降，与侧栏/底栏方向完全解耦。',
+    motionSummary: '新页下方 +56/76px 升起 + 0.96→1.0；旧页原地 1.0→0.95 沉降淡出',
+    pushMs: 460,
+    popMs: 340,
+    tabMs: 400,
+    tabExitMs: 220,
+    curveLabel: 'Cubic(0.16, 1.0, 0.30, 1.0)',
+    enterCurve: Cubic(0.16, 1.0, 0.30, 1.0),
+    opacityCurve: Cubic(0.12, 0.88, 0.32, 1.0),
+    exitCurve: Curves.easeInCubic,
+    desktopDistance: 56,
+    narrowDistance: 76,
+    enterScaleBegin: 0.96,
+    coverScaleEnd: 0.95,
+    slotStart: 0.08,
+    staggerBudget: 0.26,
     slotSpan: 0.46,
     halfPoint: 2.6,
   ),
-  TransitionScheme.staggerWave: _TransitionSpec(
-    tagline: '舞台波浪：底面轻淡入，页头/分段/卡片按鲜明阶梯错峰 + 大偏移依次飞入退场。',
+  TransitionScheme.clipCurtain: _TransitionSpec(
+    tagline: '铜色光刃幕布裁切：ClipRect 幕布从右向左拉开 + 前沿 2px 主题微光边 + 内容顺势就位。',
+    motionSummary: '幕布 0→100% 裁切展开 + 36px 惯性跟随 + 前沿铜色微光渐隐',
+    pushMs: 480,
+    popMs: 360,
+    tabMs: 400,
+    tabExitMs: 240,
+    curveLabel: 'Cubic(0.19, 1.0, 0.22, 1.0)',
+    enterCurve: Cubic(0.19, 1.0, 0.22, 1.0),
+    opacityCurve: Cubic(0.14, 0.90, 0.30, 1.0),
+    exitCurve: Curves.easeInCubic,
+    desktopDistance: 36,
+    narrowDistance: 44,
+    enterScaleBegin: 1.0,
+    coverScaleEnd: 0.97,
+    slotStart: 0.06,
+    staggerBudget: 0.18,
+    slotSpan: 0.42,
+    halfPoint: 3.0,
+  ),
+  TransitionScheme.staggerChoreography: _TransitionSpec(
+    tagline: '纯舞台波次编排：零整页拖拽，头卡 → 分段 → 卡片按鲜明阶梯错峰与景深缩放依次飞入。',
+    motionSummary: '页面底面静止交接；每块卡片按 55ms 阶梯错峰 + 56/72px 飞入',
     pushMs: 540,
     popMs: 380,
-    tabMs: 500,
-    tabExitMs: 280,
-    curveLabel: 'Cubic(0.16, 1.0, 0.30, 1.0)',
-    enterCurve: Cubic(0.16, 1.0, 0.30, 1.0),
+    tabMs: 480,
+    tabExitMs: 240,
+    curveLabel: 'Cubic(0.16, 1.0, 0.28, 1.0)',
+    enterCurve: Cubic(0.16, 1.0, 0.28, 1.0),
     opacityCurve: Cubic(0.12, 0.86, 0.32, 1.0),
     exitCurve: Curves.easeInCubic,
-    desktopDistance: 64,
-    narrowDistance: 80,
-    enterScaleBegin: 0.90,
-    coverScaleEnd: 0.94,
-    parallaxRatio: 0.70,
-    deckShadow: false,
-    slotStart: 0.08,
-    staggerBudget: 0.48,
+    desktopDistance: 56,
+    narrowDistance: 72,
+    enterScaleBegin: 0.92,
+    coverScaleEnd: 0.96,
+    slotStart: 0.06,
+    staggerBudget: 0.46,
     slotSpan: 0.44,
-    halfPoint: 2.2,
+    halfPoint: 2.0,
   ),
 };
 
-/// 转场动画方案画廊：交互式对比 5 套转场与窄屏/桌面端表现
+/// 转场动画方案画廊：交互式对比 5 套空间语言截然不同的转场原型
 class TransitionGalleryPreview extends StatefulWidget {
   const TransitionGalleryPreview({super.key});
 
@@ -198,7 +189,7 @@ class TransitionGalleryPreview extends StatefulWidget {
 
 class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
     with TickerProviderStateMixin {
-  TransitionScheme _scheme = TransitionScheme.depthSlide;
+  TransitionScheme _scheme = TransitionScheme.parallaxDeck;
   TransitionViewportPreset _viewport = TransitionViewportPreset.narrow;
   bool _slowMotion = false;
   int _tabIndex = 0;
@@ -317,7 +308,6 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
     final colors = AppColors.of(context);
     final spec = _spec;
     final isNarrow = _viewport == TransitionViewportPreset.narrow;
-    final distance = isNarrow ? spec.narrowDistance : spec.desktopDistance;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -444,21 +434,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
                     'Push ${spec.pushMs}ms / Pop ${spec.popMs}ms / Tab ${spec.tabMs}ms',
                   ),
                   _paramChip(colors, '曲线', spec.curveLabel),
-                  _paramChip(
-                    colors,
-                    '位移',
-                    '${distance.toStringAsFixed(0)}px（${isNarrow ? "窄屏" : "桌面"}）',
-                  ),
-                  _paramChip(
-                    colors,
-                    '缩放',
-                    '入 ${spec.enterScaleBegin}→1.0 / 压 ${spec.coverScaleEnd}',
-                  ),
-                  _paramChip(
-                    colors,
-                    '错峰',
-                    'start ${spec.slotStart} · budget ${spec.staggerBudget}',
-                  ),
+                  _paramChip(colors, '机制', spec.motionSummary),
                 ],
               ),
             ],
@@ -568,27 +544,115 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   }) {
     if (disabled || t <= 0.0) return child;
 
-    final progress = isReversing
-        ? 1.0 - _evalInterval(1.0 - t, 0.12, 0.86, spec.enterCurve)
-        : _evalInterval(t, 0.0, 0.55, spec.exitCurve);
-    final op = isReversing
-        ? _evalInterval(1.0 - t, 0.14, 0.78, spec.opacityCurve).clamp(0.0, 1.0)
-        : (1.0 - _evalInterval(t, 0.08, 0.52, spec.exitCurve)).clamp(0.0, 1.0);
+    final viewportWidth = _viewport.size.width;
+    final p = isReversing
+        ? 1.0 - spec.enterCurve.transform(1.0 - t)
+        : spec.enterCurve.transform(t);
 
-    final dx = -distance * spec.parallaxRatio * progress;
-    final scale = 1.0 + (spec.coverScaleEnd - 1.0) * progress;
-    final effectiveOp = spec.deckShadow ? (1.0 - 0.45 * progress) : op;
+    switch (_scheme) {
+      case TransitionScheme.parallaxDeck:
+        // A 铜轨滑幕：旧页以 0.26× 视差慢速左退 + 微缩 + 柔和压暗遮罩（无透明鬼影）
+        final dx = -viewportWidth * 0.26 * p;
+        final scale = 1.0 - 0.04 * p;
+        return IgnorePointer(
+          ignoring: t > 0.01,
+          child: Transform.translate(
+            offset: Offset(dx, 0),
+            child: Transform.scale(
+              scale: scale,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  child,
+                  ColoredBox(
+                    color: colors.barrier.withValues(alpha: 0.35 * p),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
 
-    return IgnorePointer(
-      ignoring: t > 0.01,
-      child: Opacity(
-        opacity: effectiveOp.clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(dx, 0),
-          child: Transform.scale(scale: scale, child: child),
-        ),
-      ),
-    );
+      case TransitionScheme.sharedAxisZ:
+        // B 聚焦景深：纯前后 Z 轴（零左右晃动），Push 时旧页迎面微放穿过、Pop 时退回聚焦
+        final zProgress = isReversing
+            ? 1.0 - _evalInterval(1.0 - t, 0.14, 0.90, spec.enterCurve)
+            : _evalInterval(t, 0.0, 0.56, spec.exitCurve);
+        final op = isReversing
+            ? _evalInterval(1.0 - t, 0.18, 0.80, spec.opacityCurve)
+            : 1.0 - _evalInterval(t, 0.0, 0.48, spec.exitCurve);
+        final scale = 1.0 + 0.07 * zProgress;
+        return IgnorePointer(
+          ignoring: t > 0.01,
+          child: Opacity(
+            opacity: op.clamp(0.0, 1.0),
+            child: Transform.scale(scale: scale, child: child),
+          ),
+        );
+
+      case TransitionScheme.verticalRise:
+        // C 升台展卷：旧页原地微缩沉降淡出（无横向位移）
+        final vProgress = isReversing
+            ? 1.0 - _evalInterval(1.0 - t, 0.12, 0.88, spec.enterCurve)
+            : _evalInterval(t, 0.0, 0.52, spec.exitCurve);
+        final op = isReversing
+            ? _evalInterval(1.0 - t, 0.16, 0.80, spec.opacityCurve)
+            : 1.0 - _evalInterval(t, 0.0, 0.46, spec.exitCurve);
+        final scale = 1.0 - 0.05 * vProgress;
+        final dy = -12.0 * vProgress;
+        return IgnorePointer(
+          ignoring: t > 0.01,
+          child: Opacity(
+            opacity: op.clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(0, dy),
+              child: Transform.scale(scale: scale, child: child),
+            ),
+          ),
+        );
+
+      case TransitionScheme.clipCurtain:
+        // D 幕布裁切：旧页微退 + 轻压暗，等待新页幕布扫过
+        final dx = -24.0 * p;
+        final scale = 1.0 - 0.03 * p;
+        return IgnorePointer(
+          ignoring: t > 0.01,
+          child: Transform.translate(
+            offset: Offset(dx, 0),
+            child: Transform.scale(
+              scale: scale,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  child,
+                  ColoredBox(
+                    color: colors.barrier.withValues(alpha: 0.28 * p),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+      case TransitionScheme.staggerChoreography:
+        // E 舞台编排：旧页快速轻左退淡出，为新页各卡片波次腾出舞台
+        final sProgress = isReversing
+            ? 1.0 - _evalInterval(1.0 - t, 0.18, 0.90, spec.enterCurve)
+            : _evalInterval(t, 0.0, 0.42, spec.exitCurve);
+        final op = isReversing
+            ? _evalInterval(1.0 - t, 0.22, 0.85, spec.opacityCurve)
+            : 1.0 - _evalInterval(t, 0.0, 0.36, spec.exitCurve);
+        return IgnorePointer(
+          ignoring: t > 0.01,
+          child: Opacity(
+            opacity: op.clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(-28.0 * sProgress, 0),
+              child: child,
+            ),
+          ),
+        );
+    }
   }
 
   Widget _buildOverlayPage({
@@ -602,45 +666,118 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   }) {
     if (disabled || t >= 1.0) return child;
 
-    final progress = isReversing
-        ? 1.0 - _evalInterval(1.0 - t, 0.0, 0.72, spec.exitCurve)
-        : _evalInterval(t, 0.04, 0.92, spec.enterCurve);
-    final op = isReversing
-        ? (1.0 - _evalInterval(1.0 - t, 0.06, 0.65, spec.exitCurve))
-              .clamp(0.0, 1.0)
-        : _evalInterval(t, 0.02, 0.48, spec.opacityCurve).clamp(0.0, 1.0);
+    final viewportWidth = _viewport.size.width;
+    final p = isReversing
+        ? 1.0 - spec.enterCurve.transform(1.0 - t)
+        : spec.enterCurve.transform(t);
 
-    // E 方案底面几乎不位移，主要由内部区块错峰飞入
-    final containerRatio = _scheme == TransitionScheme.staggerWave ? 0.15 : 1.0;
-    final dx = distance * containerRatio * (1.0 - progress);
-    final scale =
-        spec.enterScaleBegin + (1.0 - spec.enterScaleBegin) * progress;
-
-    Widget content = Opacity(
-      opacity: op,
-      child: Transform.translate(
-        offset: Offset(dx, 0),
-        child: Transform.scale(scale: scale, child: child),
-      ),
-    );
-
-    if (spec.deckShadow) {
-      content = DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.pageBackground,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.28 * op),
-              blurRadius: 24,
-              offset: const Offset(-6, 0),
+    switch (_scheme) {
+      case TransitionScheme.parallaxDeck:
+        // A 铜轨滑幕：实心整屏从右侧推入 + 左侧层叠柔和投影（绝不半透明）
+        final dx = viewportWidth * (1.0 - p);
+        final shadowAlpha = (1.0 - (p - 0.85).clamp(0.0, 0.15) / 0.15)
+            .clamp(0.0, 1.0);
+        return Transform.translate(
+          offset: Offset(dx, 0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.pageBackground,
+              boxShadow: [
+                BoxShadow(
+                  color: colors.shadow.withValues(alpha: 0.42 * shadowAlpha),
+                  blurRadius: 24,
+                  offset: const Offset(-6, 0),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: content,
-      );
-    }
+            child: child,
+          ),
+        );
 
-    return content;
+      case TransitionScheme.sharedAxisZ:
+        // B 聚焦景深：新页纯前后放大浮现（0.88 → 1.0），无水平晃动
+        final zProgress = isReversing
+            ? 1.0 - _evalInterval(1.0 - t, 0.0, 0.72, spec.exitCurve)
+            : _evalInterval(t, 0.06, 0.94, spec.enterCurve);
+        final op = isReversing
+            ? 1.0 - _evalInterval(1.0 - t, 0.0, 0.62, spec.exitCurve)
+            : _evalInterval(t, 0.06, 0.56, spec.opacityCurve);
+        final scale = 0.88 + 0.12 * zProgress;
+        return Opacity(
+          opacity: op.clamp(0.0, 1.0),
+          child: Transform.scale(scale: scale, child: child),
+        );
+
+      case TransitionScheme.verticalRise:
+        // C 升台展卷：新页自下而上（+56/+76px）轻缩放升起
+        final vProgress = isReversing
+            ? 1.0 - _evalInterval(1.0 - t, 0.0, 0.74, spec.exitCurve)
+            : _evalInterval(t, 0.04, 0.94, spec.enterCurve);
+        final op = isReversing
+            ? 1.0 - _evalInterval(1.0 - t, 0.0, 0.60, spec.exitCurve)
+            : _evalInterval(t, 0.02, 0.48, spec.opacityCurve);
+        final dy = distance * (1.0 - vProgress);
+        final scale = 0.96 + 0.04 * vProgress;
+        return Opacity(
+          opacity: op.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, dy),
+            child: Transform.scale(scale: scale, child: child),
+          ),
+        );
+
+      case TransitionScheme.clipCurtain:
+        // D 幕布裁切：右侧拉开 ClipRect 幕布 + 内部轻惯性跟随 + 前沿 2px 铜色微光边
+        final reveal = p.clamp(0.0, 1.0);
+        final innerDx = distance * (1.0 - reveal);
+        final edgeGlow = math.sin(reveal * math.pi).clamp(0.0, 1.0);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipRect(
+              clipper: _CurtainClipper(progress: reveal, fromRight: true),
+              child: Transform.translate(
+                offset: Offset(innerDx, 0),
+                child: child,
+              ),
+            ),
+            if (edgeGlow > 0.02)
+              Positioned(
+                left: viewportWidth * (1.0 - reveal) - 1,
+                top: 0,
+                bottom: 0,
+                width: 2,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.interactive.withValues(
+                        alpha: 0.75 * edgeGlow,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.interactive.withValues(
+                            alpha: 0.45 * edgeGlow,
+                          ),
+                          blurRadius: 10,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+
+      case TransitionScheme.staggerChoreography:
+        // E 舞台编排：底面纯平滑淡入（零位移），所有动势完全由内部 _stagedSlot 卡片错峰承接
+        final bgOp = isReversing
+            ? 1.0 - _evalInterval(1.0 - t, 0.12, 0.75, spec.exitCurve)
+            : _evalInterval(t, 0.0, 0.35, spec.opacityCurve);
+        return ColoredBox(
+          color: colors.pageBackground.withValues(alpha: bgOp.clamp(0.0, 1.0)),
+          child: child,
+        );
+    }
   }
 
   Widget _stagedSlot({
@@ -653,6 +790,11 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
     required Widget child,
   }) {
     if (disabled || routeT >= 1.0) return child;
+    // A 铜轨滑幕 & D 幕布裁切以整页/幕布空间感为主，内部不做多余二次位移
+    if (_scheme == TransitionScheme.parallaxDeck ||
+        _scheme == TransitionScheme.clipCurtain) {
+      return child;
+    }
 
     final begin = _slotStartFor(slot, spec);
     final end = (begin + spec.slotSpan).clamp(begin + 0.1, 1.0);
@@ -661,34 +803,42 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
         ? 1.0 - _evalInterval(1.0 - routeT, 0.0, 0.65, spec.exitCurve)
         : _evalInterval(routeT, begin, end, spec.enterCurve);
     final op = isReversing
-        ? (1.0 - _evalInterval(1.0 - routeT, 0.0, 0.60, spec.exitCurve))
+        ? (1.0 - _evalInterval(1.0 - routeT, 0.0, 0.58, spec.exitCurve))
               .clamp(0.0, 1.0)
         : _evalInterval(
             routeT,
             begin,
-            (begin + spec.slotSpan * 0.65).clamp(begin + 0.1, 1.0),
+            (begin + spec.slotSpan * 0.62).clamp(begin + 0.1, 1.0),
             spec.opacityCurve,
           ).clamp(0.0, 1.0);
 
-    // 视差方案的内部槽位只做微幅跟随，突出整页压栈感；舞台波浪则放大槽位飞入
-    final slotFactor = switch (_scheme) {
-      TransitionScheme.parallaxDeck => 0.12,
-      TransitionScheme.staggerWave => 0.95,
-      TransitionScheme.sharedAxisZ => 0.45,
-      _ => 0.42,
-    };
-    final dx = distance * slotFactor * (1.0 - progress);
-    final scale = _scheme == TransitionScheme.staggerWave
-        ? (spec.enterScaleBegin + (1.0 - spec.enterScaleBegin) * progress)
-        : 1.0;
-
-    return Opacity(
-      opacity: op,
-      child: Transform.translate(
-        offset: Offset(dx, 0),
-        child: Transform.scale(scale: scale, child: child),
+    return switch (_scheme) {
+      // B 聚焦景深：内部卡片按轻纵深阶梯浮现，零水平位移
+      TransitionScheme.sharedAxisZ => Opacity(
+        opacity: op,
+        child: Transform.scale(scale: 0.94 + 0.06 * progress, child: child),
       ),
-    );
+      // C 升台展卷：内部卡片纵向错峰轻升
+      TransitionScheme.verticalRise => Opacity(
+        opacity: op,
+        child: Transform.translate(
+          offset: Offset(0, 26.0 * (1.0 - progress)),
+          child: child,
+        ),
+      ),
+      // E 舞台编排：大位移 + 景深缩放强错峰飞入
+      TransitionScheme.staggerChoreography => Opacity(
+        opacity: op,
+        child: Transform.translate(
+          offset: Offset(distance * (1.0 - progress), 14.0 * (1.0 - progress)),
+          child: Transform.scale(
+            scale: 0.92 + 0.08 * progress,
+            child: child,
+          ),
+        ),
+      ),
+      _ => child,
+    };
   }
 
   Widget _buildVersionSelectMock(AppColors colors, bool isNarrow) {
@@ -857,64 +1007,129 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
                   final enterT = _tabEnterController.value;
                   final exitT = _tabExitController.value;
                   final dir = _tabForward ? 1.0 : -1.0;
-                  final tabDist = math.min(distance, 72.0);
+                  final showPrev =
+                      exitT < 0.999 && _prevTabIndex != _tabIndex && !disabled;
+                  final prevBody = showPrev
+                      ? _buildTabBody(colors, _prevTabIndex)
+                      : null;
+                  final currBody = _buildTabBody(colors, _tabIndex);
 
-                  return Stack(
-                    children: [
-                      if (exitT < 0.999 &&
-                          _prevTabIndex != _tabIndex &&
-                          !disabled)
+                  if (disabled || enterT >= 0.999 && !showPrev) {
+                    return currBody;
+                  }
+
+                  final eCurve = spec.enterCurve.transform(enterT);
+                  final xCurve = spec.exitCurve.transform(exitT);
+                  final enterOp = _evalInterval(
+                    enterT,
+                    0.04,
+                    0.70,
+                    spec.opacityCurve,
+                  ).clamp(0.0, 1.0);
+                  final exitOp = (1.0 - xCurve).clamp(0.0, 1.0);
+
+                  return switch (_scheme) {
+                    // A 铜轨滑幕：紧凑实心左右推滑
+                    TransitionScheme.parallaxDeck => Stack(
+                      children: [
+                        if (prevBody != null)
+                          Opacity(
+                            opacity: (1.0 - 0.55 * xCurve).clamp(0.0, 1.0),
+                            child: Transform.translate(
+                              offset: Offset(-dir * 32.0 * xCurve, 0),
+                              child: prevBody,
+                            ),
+                          ),
+                        Transform.translate(
+                          offset: Offset(dir * 72.0 * (1.0 - eCurve), 0),
+                          child: Opacity(opacity: enterOp, child: currBody),
+                        ),
+                      ],
+                    ),
+                    // B 聚焦景深：纯前后纵深微缩，零水平位移
+                    TransitionScheme.sharedAxisZ => Stack(
+                      children: [
+                        if (prevBody != null)
+                          Opacity(
+                            opacity: exitOp,
+                            child: Transform.scale(
+                              scale: 1.0 + 0.04 * xCurve,
+                              child: prevBody,
+                            ),
+                          ),
                         Opacity(
-                          opacity: (1.0 -
-                                  spec.exitCurve.transform(exitT))
-                              .clamp(0.0, 1.0),
+                          opacity: enterOp,
+                          child: Transform.scale(
+                            scale: 0.93 + 0.07 * eCurve,
+                            child: currBody,
+                          ),
+                        ),
+                      ],
+                    ),
+                    // C 升台展卷：纵向轻升，无左右横拉
+                    TransitionScheme.verticalRise => Stack(
+                      children: [
+                        if (prevBody != null)
+                          Opacity(
+                            opacity: exitOp,
+                            child: Transform.translate(
+                              offset: Offset(0, -14.0 * xCurve),
+                              child: prevBody,
+                            ),
+                          ),
+                        Opacity(
+                          opacity: enterOp,
+                          child: Transform.translate(
+                            offset: Offset(0, 28.0 * (1.0 - eCurve)),
+                            child: currBody,
+                          ),
+                        ),
+                      ],
+                    ),
+                    // D 幕布裁切：按方向左右裁切展开
+                    TransitionScheme.clipCurtain => Stack(
+                      children: [
+                        if (prevBody != null)
+                          Opacity(opacity: exitOp, child: prevBody),
+                        ClipRect(
+                          clipper: _CurtainClipper(
+                            progress: eCurve.clamp(0.0, 1.0),
+                            fromRight: _tabForward,
+                          ),
+                          child: Transform.translate(
+                            offset: Offset(dir * 24.0 * (1.0 - eCurve), 0),
+                            child: currBody,
+                          ),
+                        ),
+                      ],
+                    ),
+                    // E 舞台编排：大位移 + 景深缩放斜向飞入
+                    TransitionScheme.staggerChoreography => Stack(
+                      children: [
+                        if (prevBody != null)
+                          Opacity(
+                            opacity: exitOp,
+                            child: Transform.translate(
+                              offset: Offset(-dir * 42.0 * xCurve, 0),
+                              child: prevBody,
+                            ),
+                          ),
+                        Opacity(
+                          opacity: enterOp,
                           child: Transform.translate(
                             offset: Offset(
-                              -dir *
-                                  tabDist *
-                                  0.75 *
-                                  spec.exitCurve.transform(exitT),
-                              0,
+                              dir * 54.0 * (1.0 - eCurve),
+                              12.0 * (1.0 - eCurve),
                             ),
-                            child: _buildTabBody(colors, _prevTabIndex),
+                            child: Transform.scale(
+                              scale: 0.93 + 0.07 * eCurve,
+                              child: currBody,
+                            ),
                           ),
                         ),
-                      Opacity(
-                        opacity: disabled
-                            ? 1.0
-                            : _evalInterval(
-                                    enterT,
-                                    0.06,
-                                    0.72,
-                                    spec.opacityCurve,
-                                  )
-                                  .clamp(0.0, 1.0),
-                        child: Transform.translate(
-                          offset: disabled
-                              ? Offset.zero
-                              : Offset(
-                                  dir *
-                                      tabDist *
-                                      (1.0 -
-                                          spec.enterCurve
-                                              .transform(enterT)
-                                              .clamp(-0.15, 1.15)),
-                                  0,
-                                ),
-                          child: Transform.scale(
-                            scale: disabled
-                                ? 1.0
-                                : spec.enterScaleBegin +
-                                      (1.0 - spec.enterScaleBegin) *
-                                          spec.enterCurve
-                                              .transform(enterT)
-                                              .clamp(0.0, 1.05),
-                            child: _buildTabBody(colors, _tabIndex),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
+                      ],
+                    ),
+                  };
                 },
               ),
             ),
@@ -1086,4 +1301,26 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
       ),
     );
   }
+}
+
+/// 幕布裁切器：按方向与进度从右向左（或从左向右）平滑揭开页面
+class _CurtainClipper extends CustomClipper<Rect> {
+  const _CurtainClipper({required this.progress, required this.fromRight});
+
+  final double progress;
+  final bool fromRight;
+
+  @override
+  Rect getClip(Size size) {
+    final p = progress.clamp(0.0, 1.0);
+    if (fromRight) {
+      final left = size.width * (1.0 - p);
+      return Rect.fromLTRB(left, 0, size.width, size.height);
+    }
+    return Rect.fromLTRB(0, 0, size.width * p, size.height);
+  }
+
+  @override
+  bool shouldReclip(covariant _CurtainClipper oldClipper) =>
+      oldClipper.progress != progress || oldClipper.fromRight != fromRight;
 }
