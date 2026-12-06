@@ -64,22 +64,29 @@ class _WindowCloseButtonState extends State<WindowCloseButton>
           animation: controller,
           builder: (_, child) {
             final error = colorT.animate(controller).value;
-            return ReboundButton(
-              hoverColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              padding: const EdgeInsets.all(AppSpacing.inline),
-              backgroundColor: error,
-              child: Icon(
-                Icons.close,
-                size: 20,
-                color: onHover && onTap
-                    ? color.itemPrimary
-                    : color.itemSecondary,
-                fontWeight: onHover && onTap
-                    ? FontWeight.bold
-                    : FontWeight.normal,
+            return SizedBox(
+              width: AppControlHeight.compact,
+              height: AppControlHeight.compact,
+              child: ReboundButton(
+                hoverColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                padding: EdgeInsets.zero,
+                borderRadius: AppRadius.controlShape,
+                backgroundColor: error,
+                child: Center(
+                  child: Icon(
+                    Icons.close,
+                    size: 18,
+                    color: onHover && onTap
+                        ? color.itemPrimary
+                        : color.itemSecondary,
+                    fontWeight: onHover && onTap
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                  ),
+                ),
+                onTap: () => windowManager.close(),
               ),
-              onTap: () => windowManager.close(),
             );
           },
         ),

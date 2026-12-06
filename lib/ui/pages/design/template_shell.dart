@@ -1,5 +1,6 @@
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'template_skin.dart';
@@ -594,7 +595,7 @@ class TemplateIconButton extends StatelessWidget {
     this.onTap,
     this.tooltip,
     this.iconSize = 18,
-    this.size = 32,
+    this.size = AppControlHeight.standard,
     this.selected = false,
     this.enabled = true,
     this.rotationTurns = 0.0,

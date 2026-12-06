@@ -34,23 +34,29 @@ abstract final class AppSpacing {
   static const double page = 32;
 }
 
-/// 圆角刻度：按层级取，嵌套时内层比外层小一档
+/// 圆角刻度：三档收拢（8 / 12 / 16），仅微徽标保留 4 或胶囊
 abstract final class AppRadius {
-  /// 4 控件级：按钮 / 输入框 / 选项 / 徽标
-  static const double control = 4;
+  /// 4 微徽标特例（仅 CuBadge / 状态小标签）
+  static const double badge = 4;
 
-  /// 8 条目级：瓦片 / 菜单项 / 面板模块
+  /// 8 控件级：全仓按钮 / 顶栏窗控 / 输入框 / 下拉 / 分段器 / 可点列表行
+  static const double control = 8;
+
+  /// 8 条目级：瓦片 / 菜单项 / 面板模块（与控件级统一）
   static const double item = 8;
 
-  /// 12 面板级：卡片 / 对话框 / 浮层
+  /// 12 面板级：卡片 / 对话框 / 浮层 / Feedback 提示卡
   static const double panel = 12;
 
-  /// 16 容器级：页面大块 / 图片 / 首屏
+  /// 16 容器级：页面主区外壳 / 底部菜单顶部双角 / 首屏
   static const double container = 16;
 
   /// 胶囊 / 圆形
   static const double pill = 999;
 
+  static const BorderRadius badgeShape = BorderRadius.all(
+    Radius.circular(badge),
+  );
   static const BorderRadius controlShape = BorderRadius.all(
     Radius.circular(control),
   );
@@ -90,16 +96,19 @@ abstract final class AppIconSize {
   static const double hero = 48;
 }
 
-/// 控件高度：同一行的控件取同一档，别各写各的
+/// 控件高度：全仓按钮三档（28 / 36 / 44），同行控件强制同档
 abstract final class AppControlHeight {
-  /// 24 纯图标按钮、顶栏工具
-  static const double iconButton = 24;
+  /// 28 紧凑档：顶栏全部按钮（返回 / 任务入口 / 最小化 / 关闭）、卡片角标小钮、行内次级小钮
+  static const double compact = 28;
 
-  /// 32 小按钮 / 牌子 / 徽标
-  static const double compact = 32;
+  /// 28 纯图标小钮别名（与 compact 统一）
+  static const double iconButton = compact;
 
-  /// 40 标准按钮、输入框、顶栏
-  static const double standard = 40;
+  /// 36 常规默认档：全仓标准按钮、图标按钮、弹窗底栏按钮（与输入框/下拉/分段器齐平）
+  static const double standard = 36;
+
+  /// 44 大主行动档：仅限全页唯一核心主行动（如主页「启动游戏」）
+  static const double large = 44;
 
   /// 48 列表项与触控目标的下限
   static const double item = 48;

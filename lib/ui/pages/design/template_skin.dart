@@ -442,16 +442,14 @@ class TemplateSpace {
 }
 
 class TemplateRadius {
-  /// 控件内件的圆角：分段高亮块 / 菜单项 / 图标按钮
-  static const control = 6.0;
+  /// 控件圆角：全仓按钮 / 图标按钮 / 分段高亮块 / 菜单项统一 8px（对齐 AppRadius.control）
+  static const control = 8.0;
 
-  /// 控件外框的圆角：输入框 / 下拉头部 / 分段的凹槽
-  ///
-  /// 分段的高亮块坐在凹槽里，两者圆角必须差一个内衬（[TemplateSpace.xs]）才同心；
-  /// 输入框与下拉头部的可见外框也用这一档，同一条工具条上三者圆角才齐平
-  static const controlOuter = control + TemplateSpace.xs;
+  /// 控件外框圆角：输入框 / 下拉头部 / 分段凹槽统一 8px，与按钮齐平
+  static const controlOuter = 8.0;
 
-  static const card = 10.0;
+  /// 卡片与浮层圆角：12px（对齐 AppRadius.panel）
+  static const card = 12.0;
   static const pill = 999.0;
 }
 

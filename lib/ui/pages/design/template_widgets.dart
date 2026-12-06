@@ -20,6 +20,9 @@ import 'template_skin.dart';
 /// （用户 2026-11-04：「danger 改为一个标识吧，有就变红；不然对话框里取消有底衬、删除没有，看着怪」）
 enum TemplateButtonKind { solid, plain, quiet }
 
+/// 按钮高度三档（对齐 [AppControlHeight]：28 / 36 / 44）
+enum TemplateButtonSize { compact, standard, large }
+
 /// 分组卡：标题**在卡外**（2026-10-05 用户先问「是否应该把标题再融入 card」、
 /// 试过之后要求「标题还是移出去」⇒ 回到卡外，标题贴左 4、与卡相距 8）
 ///
@@ -369,6 +372,7 @@ class TemplateButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.kind,
+    this.size = TemplateButtonSize.standard,
     this.danger = false,
     this.onTap,
     this.enabled = true,
@@ -379,6 +383,7 @@ class TemplateButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final TemplateButtonKind kind;
+  final TemplateButtonSize size;
 
   /// 危险标识：面不变，底 / 字换成危险的语义色
   final bool danger;
@@ -392,6 +397,26 @@ class TemplateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (height, iconSize, horizontalPadding, gap) = switch (size) {
+      TemplateButtonSize.compact => (
+        AppControlHeight.compact,
+        16.0,
+        10.0,
+        6.0,
+      ),
+      TemplateButtonSize.standard => (
+        AppControlHeight.standard,
+        18.0,
+        14.0,
+        TemplateSpace.sm,
+      ),
+      TemplateButtonSize.large => (
+        AppControlHeight.large,
+        20.0,
+        20.0,
+        TemplateSpace.sm,
+      ),
+    };
     final (background, foreground) = switch (kind) {
       TemplateButtonKind.solid =>
         enabled
@@ -436,28 +461,29 @@ class TemplateButton extends StatelessWidget {
           : skin.pressedOn(background),
       pressedScale: 0.96,
       borderRadius: BorderRadius.circular(TemplateRadius.control),
-      padding: const EdgeInsets.symmetric(
-        horizontal: TemplateSpace.lg,
-        vertical: TemplateSpace.sm + 1,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       // 文字样式走 Text.style 合并环境样式；整层换 DefaultTextStyle 会把字体族一起丢掉
-      child: IconTheme(
-        data: IconThemeData(color: foreground, size: 18),
-        child: Row(
-          mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-          // 内容始终居中：父级用固定宽 / stretch 把按钮撑得比内容宽时不贴左
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: TemplateSpace.sm,
-          children: [
-            Icon(icon),
-            Text(
-              label,
-              style: TemplateType.item.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w600,
+      child: SizedBox(
+        height: height,
+        child: IconTheme(
+          data: IconThemeData(color: foreground, size: iconSize),
+          child: Row(
+            mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+            // 内容始终居中：父级用固定宽 / stretch 把按钮撑得比内容宽时不贴左
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: gap,
+            children: [
+              Icon(icon),
+              Text(
+                label,
+                style: TemplateType.item.copyWith(
+                  fontSize: size == TemplateButtonSize.compact ? 12.5 : null,
+                  color: foreground,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

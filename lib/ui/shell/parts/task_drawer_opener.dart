@@ -152,11 +152,11 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
       key: const ValueKey('task_drawer_opener_process'),
       onTap: _openTaskDrawer,
       child: Container(
-        height: 28,
+        height: AppControlHeight.compact,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: colors.cardBackground,
-          borderRadius: const BorderRadius.all(Radius.circular(4)),
+          borderRadius: AppRadius.controlShape,
           border: Border(right: BorderSide(color: colors.border, width: 2)),
         ),
         child: Row(
@@ -194,11 +194,11 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
       key: const ValueKey('task_drawer_opener_success'),
       onTap: _openTaskDrawer,
       child: Container(
-        height: 28,
+        height: AppControlHeight.compact,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: colors.cardBackground,
-          borderRadius: const BorderRadius.all(Radius.circular(4)),
+          borderRadius: AppRadius.controlShape,
           border: Border(right: BorderSide(color: colors.success, width: 2)),
         ),
         child: Row(
@@ -233,15 +233,22 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
     final Widget child = switch (visualState) {
       _OpenerVisualState.process => _buildProcessBar(),
       _OpenerVisualState.success => _buildSuccessBar(),
-      _OpenerVisualState.idle => ReboundButton(
+      _OpenerVisualState.idle => SizedBox(
         key: const ValueKey('task_drawer_opener_idle'),
-        backgroundColor: Colors.transparent,
-        padding: const EdgeInsets.all(AppSpacing.inline),
-        onTap: _openTaskDrawer,
-        child: Icon(
-          Icons.checklist,
-          size: 20,
-          color: AppColors.of(context).itemSecondary,
+        width: AppControlHeight.compact,
+        height: AppControlHeight.compact,
+        child: ReboundButton(
+          backgroundColor: Colors.transparent,
+          padding: EdgeInsets.zero,
+          borderRadius: AppRadius.controlShape,
+          onTap: _openTaskDrawer,
+          child: Center(
+            child: Icon(
+              Icons.checklist,
+              size: 18,
+              color: AppColors.of(context).itemSecondary,
+            ),
+          ),
         ),
       ),
     };

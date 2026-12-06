@@ -13,7 +13,6 @@ import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -317,12 +316,10 @@ class ShellTopBar extends StatelessWidget {
 
   /// 右侧入口：任务列表 + 桌面端窗控（最小化 / 关闭）
   ///
-  /// [compact] 窄档：省掉末尾呼吸间距与窗控内衬，把宽度让给居中的页名
+  /// 宽窄屏统一按 `AppControlHeight.compact`（28×28）与 `AppRadius.controlShape`（8px）等大等距，
+  /// 不再靠缩窄单个按钮的内衬来省宽度，保证顶栏全部控件尺寸与圆角完全齐平
   Widget _buildTrailing(BuildContext context, {bool compact = false}) {
     final colors = AppColors.of(context);
-    final buttonPadding = compact
-        ? EdgeInsets.zero
-        : const EdgeInsets.all(AppSpacing.inline);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -330,21 +327,25 @@ class ShellTopBar extends StatelessWidget {
         const TaskDrawerOpener(),
         if (isDesktop) ...[
           const SizedBox(width: AppSpacing.tight),
-          ReboundButton(
-            backgroundColor: Colors.transparent,
-            padding: buttonPadding,
-            onTap: () => windowManager.minimize(),
-            child: Icon(
-              Icons.remove,
-              color: colors.itemSecondary,
-              size: AppIconSize.item,
+          SizedBox(
+            width: AppControlHeight.compact,
+            height: AppControlHeight.compact,
+            child: CuPressable(
+              borderRadius: AppRadius.controlShape,
+              onTap: () => windowManager.minimize(),
+              child: Center(
+                child: Icon(
+                  Icons.remove,
+                  color: colors.itemSecondary,
+                  size: 18,
+                ),
+              ),
             ),
           ),
-
           const SizedBox(width: AppSpacing.tight),
           const WindowCloseButton(),
         ],
-        if (!compact) const SizedBox(width: AppSpacing.related),
+        SizedBox(width: compact ? AppSpacing.tight : AppSpacing.related),
       ],
     );
   }
