@@ -110,11 +110,38 @@ class _AppPressableState extends State<CuPressable>
     reverseCurve: Curves.easeOutCubic,
   );
 
+  bool _rawHovered = false;
   bool _hovered = false;
   bool _pressed = false;
+  int _descendantHoverCount = 0;
+  bool _reportedHoverToParent = false;
+  _CuPressableHoverController? _parentHoverController;
+
+  late final _CuPressableHoverController _hoverController =
+      _CuPressableHoverController(_onDescendantHoverDelta);
+
+  bool get _isActive =>
+      widget.enabled && (widget.onTap != null || widget.onLongTap != null);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextParent = _CuPressableHoverScope.maybeOf(context);
+    if (nextParent != _parentHoverController) {
+      if (_reportedHoverToParent) {
+        _parentHoverController?.onDescendantHoverDelta(-1);
+        nextParent?.onDescendantHoverDelta(1);
+      }
+      _parentHoverController = nextParent;
+    }
+  }
 
   @override
   void dispose() {
+    if (_reportedHoverToParent) {
+      _parentHoverController?.onDescendantHoverDelta(-1);
+      _reportedHoverToParent = false;
+    }
     _hover.dispose();
     _press.dispose();
     _selected.dispose();
@@ -125,7 +152,11 @@ class _AppPressableState extends State<CuPressable>
   @override
   void didUpdateWidget(covariant CuPressable oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!_isActive) {
+      _setReportedHoverToParent(false);
+    }
     if (!widget.enabled) {
+      _rawHovered = false;
       _hovered = false;
       _pressed = false;
       _hover.stop();
@@ -145,14 +176,38 @@ class _AppPressableState extends State<CuPressable>
     }
   }
 
-  void _setHovered(bool value) {
-    if (_hovered == value) return;
-    setState(() => _hovered = value);
-    if (value) {
+  void _setReportedHoverToParent(bool value) {
+    if (_reportedHoverToParent == value) return;
+    _reportedHoverToParent = value;
+    _parentHoverController?.onDescendantHoverDelta(value ? 1 : -1);
+  }
+
+  void _onDescendantHoverDelta(int delta) {
+    _descendantHoverCount = (_descendantHoverCount + delta).clamp(0, 9999);
+    // 继续向上冒泡，保证 3 层及以上嵌套的底层交互面同样让出悬停显色
+    _parentHoverController?.onDescendantHoverDelta(delta);
+    if (!mounted) return;
+    _syncEffectiveHover();
+  }
+
+  void _syncEffectiveHover() {
+    final next = _rawHovered && _descendantHoverCount == 0 && _isActive;
+    if (_hovered == next) return;
+    _hovered = next;
+    // _hover 由 AnimatedBuilder 监听驱动，不调用 setState：
+    // 既避免无谓重建，也保证子组件在 finalizeTree/dispose 阶段释放计数时不触发树锁断言
+    if (next) {
       _hover.forward();
     } else {
       _hover.reverse();
     }
+  }
+
+  void _setHovered(bool value) {
+    if (_rawHovered == value) return;
+    _rawHovered = value;
+    _setReportedHoverToParent(value && _isActive);
+    _syncEffectiveHover();
   }
 
   void _setPressed(bool value) {
@@ -296,7 +351,10 @@ class _AppPressableState extends State<CuPressable>
             : Colors.transparent,
         child: Padding(
           padding: widget.padding ?? EdgeInsets.zero,
-          child: widget.child,
+          child: _CuPressableHoverScope(
+            controller: _hoverController,
+            child: widget.child,
+          ),
         ),
       ),
     );
@@ -323,6 +381,101 @@ class _AppPressableState extends State<CuPressable>
         ),
         child: content,
       ),
+    );
+  }
+}
+
+class _CuPressableHoverController {
+  const _CuPressableHoverController(this.onDescendantHoverDelta);
+
+  final void Function(int delta) onDescendantHoverDelta;
+}
+
+class _CuPressableHoverScope extends InheritedWidget {
+  const _CuPressableHoverScope({
+    required this.controller,
+    required super.child,
+  });
+
+  final _CuPressableHoverController controller;
+
+  static _CuPressableHoverController? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<_CuPressableHoverScope>()
+        ?.controller;
+  }
+
+  @override
+  bool updateShouldNotify(covariant _CuPressableHoverScope oldWidget) =>
+      oldWidget.controller != controller;
+}
+
+/// 悬停隔离守卫：供非 [CuPressable] 的交互控件（如 [CuSwitch] / [CuCheckbox]）包裹使用
+///
+/// 当指针悬停在上层交互控件时，通知外层 [CuPressable] 暂时让出悬停显色，
+/// 避免底层悬停色把上层交互反馈盖住。
+class CuPressableHoverGuard extends StatefulWidget {
+  const CuPressableHoverGuard({
+    super.key,
+    required this.child,
+    this.active = true,
+  });
+
+  final Widget child;
+  final bool active;
+
+  @override
+  State<CuPressableHoverGuard> createState() => _CuPressableHoverGuardState();
+}
+
+class _CuPressableHoverGuardState extends State<CuPressableHoverGuard> {
+  bool _reported = false;
+  _CuPressableHoverController? _parent;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = _CuPressableHoverScope.maybeOf(context);
+    if (next != _parent) {
+      if (_reported) {
+        _parent?.onDescendantHoverDelta(-1);
+        next?.onDescendantHoverDelta(1);
+      }
+      _parent = next;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CuPressableHoverGuard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.active && _reported) {
+      _setReported(false);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_reported) {
+      _parent?.onDescendantHoverDelta(-1);
+      _reported = false;
+    }
+    super.dispose();
+  }
+
+  void _setReported(bool value) {
+    if (_reported == value) return;
+    _reported = value;
+    _parent?.onDescendantHoverDelta(value ? 1 : -1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active) return widget.child;
+    return MouseRegion(
+      opaque: false,
+      onEnter: (_) => _setReported(true),
+      onExit: (_) => _setReported(false),
+      child: widget.child,
     );
   }
 }

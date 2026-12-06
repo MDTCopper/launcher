@@ -1,3 +1,4 @@
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:flutter/material.dart';
@@ -24,11 +25,14 @@ class CuSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canTap = enabled && onChanged != null;
-    return TemplateSwitch(
-      skin: cuSkinOf(context),
-      value: value,
-      onTap: () => onChanged?.call(!value),
-      enabled: canTap,
+    return CuPressableHoverGuard(
+      active: canTap,
+      child: TemplateSwitch(
+        skin: cuSkinOf(context),
+        value: value,
+        onTap: () => onChanged?.call(!value),
+        enabled: canTap,
+      ),
     );
   }
 }

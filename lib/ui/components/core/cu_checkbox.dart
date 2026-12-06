@@ -1,3 +1,4 @@
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/pages/design/template_shell.dart';
@@ -66,6 +67,6 @@ class CuCheckbox extends StatelessWidget {
     if (hintText != null) {
       check = HintLayer(hint: hintText, child: check);
     }
-    return check;
+    return CuPressableHoverGuard(active: canTap, child: check);
   }
 }
