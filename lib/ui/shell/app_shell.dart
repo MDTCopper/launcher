@@ -990,25 +990,26 @@ class _CuRouteTransitionLayerState extends State<_CuRouteTransitionLayer> {
   }
 
   void _initCurves() {
+    // 对齐「柔和推入」总时长 610ms：旧页 0~45% 加速离场、新页 25~100% 标准减速入场（60% 早显影）
     _enterOpacityCurve = CurvedAnimation(
       parent: widget.animation,
-      curve: const Interval(0.16, 0.48, curve: Curves.easeOutCubic),
-      reverseCurve: const Interval(0.56, 0.92, curve: Curves.easeOutCubic),
+      curve: const Interval(0.25, 0.55, curve: Curves.easeOutCubic),
+      reverseCurve: const Interval(0.55, 0.94, curve: Curves.easeOutCubic),
     );
     _enterMotionCurve = CurvedAnimation(
       parent: widget.animation,
-      curve: const Interval(0.16, 0.62, curve: Curves.easeOutCubic),
-      reverseCurve: const Interval(0.56, 1.0, curve: Curves.easeOutCubic),
+      curve: const Interval(0.25, 1.0, curve: Curves.easeOutCubic),
+      reverseCurve: const Interval(0.55, 1.0, curve: Curves.easeOutCubic),
     );
     _coverOpacityCurve = CurvedAnimation(
       parent: widget.secondaryAnimation,
-      curve: const Interval(0.10, 0.40, curve: Curves.easeInCubic),
-      reverseCurve: const Interval(0.18, 0.72, curve: Curves.easeInCubic),
+      curve: const Interval(0.0, 0.45, curve: Curves.easeInCubic),
+      reverseCurve: const Interval(0.0, 0.75, curve: Curves.easeInCubic),
     );
     _coverMotionCurve = CurvedAnimation(
       parent: widget.secondaryAnimation,
-      curve: const Interval(0.0, 0.40, curve: Curves.easeInCubic),
-      reverseCurve: const Interval(0.0, 0.76, curve: Curves.easeInCubic),
+      curve: const Interval(0.0, 0.45, curve: Curves.easeInCubic),
+      reverseCurve: const Interval(0.0, 0.75, curve: Curves.easeInCubic),
     );
 
     _enterSlide = Tween<Offset>(

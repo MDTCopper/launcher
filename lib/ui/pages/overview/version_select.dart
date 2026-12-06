@@ -1014,7 +1014,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   void _toggleLikeOnly() {
     setState(() {
       _likeOnly = !_likeOnly;
-      _dataDirection = StageDirection.vertical;
+      _dataDirection = StageDirection.none;
       _dataEpoch++;
     });
   }
@@ -1027,7 +1027,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       final orderAfter = [for (final pair in _visibleEntries()) pair.$1.id];
       // 只有排序结果真的发生变化时才触发舞台重排动画，避免顺序未变却原地重播入场
       if (!listEquals(orderBefore, orderAfter)) {
-        _dataDirection = StageDirection.vertical;
+        _dataDirection = StageDirection.none;
         _dataEpoch++;
       }
     });
@@ -1035,7 +1035,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
   void _setViewMode(VersionViewMode mode) {
     if (mode == _viewMode) return;
-    // 只触发内层视图分项舞台（卡片 ↔ 列表），不惊动中层分类/数据舞台
+    // 只触发内层视图分项舞台（卡片 ↔ 列表，默认中心缩放），不惊动中层分类/数据舞台
     setState(() {
       _viewMode = mode;
     });
@@ -1053,7 +1053,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       _category = 0;
       _likeOnly = false;
       _searchQuery = '';
-      _dataDirection = StageDirection.vertical;
+      _dataDirection = StageDirection.none;
       _dataEpoch++;
     });
   }

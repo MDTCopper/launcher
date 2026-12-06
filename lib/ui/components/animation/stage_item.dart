@@ -378,8 +378,8 @@ typedef StageTransitionBuilder =
 
 /// 页面元素常用舞台动画预设（开箱即用，默认即最常用的 [fadeSlide]）
 abstract final class StageTransitions {
-  static const double _narrowDistanceBoost = 1.28;
-  static const double _narrowSlideBoost = 1.30;
+  static const double _narrowDistanceBoost = 1.0;
+  static const double _narrowSlideBoost = 1.15;
 
   static bool _isNarrowViewport(BuildContext context) {
     final size = MediaQuery.maybeSizeOf(context);
@@ -397,9 +397,7 @@ abstract final class StageTransitions {
   static double _effectiveEnterScale(
     BuildContext context,
     double baseBegin,
-  ) => _isNarrowViewport(context) && baseBegin < 1.0
-      ? (baseBegin - 0.015).clamp(0.86, 0.995)
-      : baseBegin;
+  ) => baseBegin;
 
   static Curve _resolveEnterOpacity(Curve enterCurve, Curve? enterOpacityCurve) {
     if (enterOpacityCurve != null) return enterOpacityCurve;
@@ -408,13 +406,22 @@ abstract final class StageTransitions {
         : enterCurve;
   }
 
-  /// 最常用（默认）：淡入 + 解读舞台 [StageDirection] 像素级轻滑（工具栏 / 页签 / 列表行）
-  ///
-  /// 曲线始终按「时间正向 0 → 1」语义理解：默认高初速舒展衰减入场（[StageCurves.enterMotion]）、
-  /// 干脆加速离场（[StageCurves.exitMotion]），并在窄屏视口自动增强推滑行程；
-  /// 透明度默认使用略早显影的 [StageCurves.enterOpacity]，有特殊需求再传 [enterOpacityCurve] / [exitOpacityCurve]
+  static Curve _resolveExitOpacity(Curve exitCurve, Curve? exitOpacityCurve) {
+    if (exitOpacityCurve != null) return exitOpacityCurve;
+    return exitCurve == StageCurves.exitMotion
+        ? StageCurves.exitOpacity
+        : exitCurve;
+  }
+
+  /// 默认「柔和推入 / 中心缩放」：
+  /// - 舞台下达方向时（`StageDirection.drill` / `fromRight` / `vertical` 等）：
+  ///   128px 入场推入 + 72px 退场让位 + 缩放 `0.86→1.00 / 1.00→0.90` + 早显影 60% / 退淡 85%
+  /// - 舞台无方向时（`StageDirection.none`，如排序 / 视图切换）：
+  ///   自动切换为纯「中心缩放」（零位移 + 同节奏 `0.86→1.00 / 1.00→0.90` 缩放）
   static StageTransitionBuilder fadeSlide({
-    double distance = 44.0,
+    double distance = 128.0,
+    double enterBegin = 0.86,
+    double exitEnd = 0.90,
     Curve enterCurve = StageCurves.enterMotion,
     Curve exitCurve = StageCurves.exitMotion,
     Curve? enterOpacityCurve,
@@ -424,95 +431,55 @@ abstract final class StageTransitions {
       enterCurve,
       enterOpacityCurve,
     );
-    final resolvedExitOpacity = exitOpacityCurve ?? exitCurve;
+    final resolvedExitOpacity = _resolveExitOpacity(
+      exitCurve,
+      exitOpacityCurve,
+    );
     return (context, motion, child) {
       final resolvedDistance = _effectiveDistance(context, distance);
       final isNarrow = _isNarrowViewport(context);
       final hasDirection = motion.layers.any(
         (layer) => !layer.direction.isZero,
       );
-      final moved = hasDirection
-          ? StageTranslateTransition(
-              offset: motion.pixelSlide(
-                distance: resolvedDistance,
-                followScopeDirection: true,
-                enterCurve: enterCurve,
-                exitCurve: exitCurve,
-              ),
-              child: child,
-            )
-          : SlideTransition(
-              position: motion.slide(
-                followScopeDirection: true,
-                directionScale: isNarrow ? _narrowSlideBoost : 1.0,
-                enterCurve: enterCurve,
-                exitCurve: exitCurve,
-              ),
-              child: child,
-            );
-      return FadeTransition(
-        opacity: motion.opacity(
-          enterCurve: resolvedEnterOpacity,
-          exitCurve: resolvedExitOpacity,
-        ),
-        child: moved,
+      final hasLegacySlide = motion.layers.any(
+        (layer) =>
+            layer.slideDirection != Offset.zero ||
+            layer.exitDirection != Offset.zero,
       );
-    };
-  }
-
-  /// 景深浮现：淡入 + 解读舞台 [StageDirection] 像素级轻滑 + 景深缩放
-  ///
-  /// 路由下钻自动左右滑、分类切换自动按 Tab 定向横滑、排序/视图自动纵向轻浮；
-  /// 窄屏下自动增强推滑行程与缩放层次感，适合目录卡、版本卡、看板卡、设置卡
-  static StageTransitionBuilder depthSlide({
-    double distance = 48.0,
-    double enterBegin = 0.92,
-    double exitEnd = 0.95,
-    Curve enterCurve = StageCurves.enterMotion,
-    Curve exitCurve = StageCurves.exitMotion,
-    Curve? enterOpacityCurve,
-    Curve? exitOpacityCurve,
-  }) {
-    final resolvedEnterOpacity = _resolveEnterOpacity(
-      enterCurve,
-      enterOpacityCurve,
-    );
-    final resolvedExitOpacity = exitOpacityCurve ?? exitCurve;
-    return (context, motion, child) {
-      final resolvedDistance = _effectiveDistance(context, distance);
-      final resolvedBegin = _effectiveEnterScale(context, enterBegin);
-      final isNarrow = _isNarrowViewport(context);
       final scaled = ScaleTransition(
         scale: motion.scale(
-          enterBegin: resolvedBegin,
+          enterBegin: _effectiveEnterScale(context, enterBegin),
           exitEnd: exitEnd,
           enterCurve: enterCurve,
           exitCurve: exitCurve,
         ),
         child: child,
       );
-      final hasDirection = motion.layers.any(
-        (layer) => !layer.direction.isZero,
-      );
-      final moved = hasDirection
-          ? StageTranslateTransition(
-              offset: motion.pixelSlide(
-                distance: resolvedDistance,
-                followScopeDirection: true,
-                enterCurve: enterCurve,
-                exitCurve: exitCurve,
-              ),
-              child: scaled,
-            )
-          : SlideTransition(
-              position: motion.slide(
-                followScopeDirection: true,
-                directionScale: isNarrow ? _narrowSlideBoost : 1.0,
-                enterCurve: enterCurve,
-                exitCurve: exitCurve,
-              ),
-              child: scaled,
-            );
+      final Widget moved;
+      if (hasDirection) {
+        moved = StageTranslateTransition(
+          offset: motion.pixelSlide(
+            distance: resolvedDistance,
+            followScopeDirection: true,
+            enterCurve: enterCurve,
+            exitCurve: exitCurve,
+          ),
+          child: scaled,
+        );
+      } else if (hasLegacySlide) {
+        moved = SlideTransition(
+          position: motion.slide(
+            followScopeDirection: true,
+            directionScale: isNarrow ? _narrowSlideBoost : 1.0,
+            enterCurve: enterCurve,
+            exitCurve: exitCurve,
+          ),
+          child: scaled,
+        );
+      } else {
+        // 无方向替换：纯中心缩放（零位移）
+        moved = scaled;
+      }
       return FadeTransition(
         opacity: motion.opacity(
           enterCurve: resolvedEnterOpacity,
@@ -523,10 +490,31 @@ abstract final class StageTransitions {
     };
   }
 
+  /// 景深柔和推入 / 中心缩放（目录卡、版本卡、看板卡、设置卡）：
+  /// 与 [fadeSlide] 统一为「柔和推入」参数（128px/72px + 0.86→1.0 / 1.0→0.90），
+  /// 在 `StageDirection.none` 下自动退化为纯「中心缩放」
+  static StageTransitionBuilder depthSlide({
+    double distance = 128.0,
+    double enterBegin = 0.86,
+    double exitEnd = 0.90,
+    Curve enterCurve = StageCurves.enterMotion,
+    Curve exitCurve = StageCurves.exitMotion,
+    Curve? enterOpacityCurve,
+    Curve? exitOpacityCurve,
+  }) => fadeSlide(
+    distance: distance,
+    enterBegin: enterBegin,
+    exitEnd: exitEnd,
+    enterCurve: enterCurve,
+    exitCurve: exitCurve,
+    enterOpacityCurve: enterOpacityCurve,
+    exitOpacityCurve: exitOpacityCurve,
+  );
+
   /// 纯淡入淡出：无位移，适合提示条、分割区块、骨架屏与静态信息栏
   static StageTransitionBuilder fade({
     Curve enterCurve = StageCurves.enterOpacity,
-    Curve exitCurve = StageCurves.exitMotion,
+    Curve exitCurve = StageCurves.exitOpacity,
   }) {
     return (context, motion, child) => FadeTransition(
       opacity: motion.opacity(enterCurve: enterCurve, exitCurve: exitCurve),
@@ -534,18 +522,19 @@ abstract final class StageTransitions {
     );
   }
 
-  /// 淡入 + 轻缩放（无回弹）：适合网格卡片与弹窗内容
+  /// 纯中心缩放（无位移、无回弹）：适合无方向原地内容替换、网格卡片与弹窗内容
   static StageTransitionBuilder fadeScale({
-    double begin = 0.91,
-    double exitEnd = 0.95,
+    double begin = 0.86,
+    double exitEnd = 0.90,
     Curve enterCurve = StageCurves.enterMotion,
     Curve exitCurve = StageCurves.exitMotion,
   }) {
     final resolvedEnterOpacity = _resolveEnterOpacity(enterCurve, null);
+    final resolvedExitOpacity = _resolveExitOpacity(exitCurve, null);
     return (context, motion, child) => FadeTransition(
       opacity: motion.opacity(
         enterCurve: resolvedEnterOpacity,
-        exitCurve: exitCurve,
+        exitCurve: resolvedExitOpacity,
       ),
       child: ScaleTransition(
         scale: motion.scale(

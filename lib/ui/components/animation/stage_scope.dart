@@ -3,18 +3,29 @@ import 'package:flutter/material.dart';
 /// 路由转场语义：平级入口切换走纵向轻景深，子页下钻走横向克制视差
 enum CuTransitionKind { rootSwitch, pushDrill }
 
-/// 舞台标准动效曲线集：高初速起手、舒展衰减收尾、零过冲回弹
+/// 舞台标准动效曲线集（「柔和推入」：标准减速入场、60% 早显影、加速离场、85% 淡出）
 abstract final class StageCurves {
-  /// 入场位移 / 缩放曲线：保留高初速推势、收尾更舒展有呼吸感
-  static const Curve enterMotion = Cubic(0.18, 0.98, 0.28, 1.0);
+  /// 入场位移 / 缩放曲线：标准减速，舒展稳落
+  static const Curve enterMotion = Curves.easeOutCubic;
 
-  /// 入场显影曲线：比位移略早显影，避免滑行中段半透明发虚
-  static const Curve enterOpacity = Cubic(0.14, 0.86, 0.34, 1.0);
+  /// 入场显影曲线：在槽位前 60% 内完成显影，避免后段半透明发虚
+  static const Curve enterOpacity = Interval(
+    0.0,
+    0.60,
+    curve: Curves.easeOutCubic,
+  );
 
-  /// 退场 / 被覆盖曲线：加速离场、不拖泥带水
+  /// 退场 / 被覆盖位移曲线：加速离场、干脆利落
   static const Curve exitMotion = Curves.easeInCubic;
 
-  /// 上层弹出时下层回露曲线：与入场一致的舒展衰减
+  /// 退场 / 被覆盖淡出曲线：在槽位前 85% 内退清透明度
+  static const Curve exitOpacity = Interval(
+    0.0,
+    0.85,
+    curve: Curves.easeInCubic,
+  );
+
+  /// 上层弹出时下层回露曲线：与入场一致的标准减速
   static const Curve revealMotion = enterMotion;
 }
 
@@ -33,37 +44,37 @@ class StageDirection {
     this.exit = Offset.zero,
   });
 
-  /// 无位移指令（纯原地淡入 / 缩放）
+  /// 无位移指令（原地「中心缩放」：排序 / 视图切换等无明确方向替换）
   static const StageDirection none = StageDirection();
 
-  /// 路由下钻：右侧压入、向左退让；弹出逆向向右退清、返回从左侧回露
+  /// 路由下钻（柔和推入：入场 1.0×=128px、退场 -0.5625×=-72px）
   static const StageDirection drill = StageDirection(
-    enter: Offset(1.25, 0),
-    exit: Offset(-0.90, 0),
+    enter: Offset(1.0, 0),
+    exit: Offset(-0.5625, 0),
   );
 
-  /// 根路由切换 / 纵向轻浮：下方浮入、向上退让（排序 / 视图 / 目录 / 平级切换）
+  /// 根路由切换 / 纵向柔和推入：下方浮入 128px、向上退让 72px
   static const StageDirection vertical = StageDirection(
-    enter: Offset(0, 0.95),
-    exit: Offset(0, -0.80),
+    enter: Offset(0, 1.0),
+    exit: Offset(0, -0.5625),
   );
 
   /// 从上方落入、向下退去
   static const StageDirection fromTop = StageDirection(
-    enter: Offset(0, -0.95),
-    exit: Offset(0, 0.80),
+    enter: Offset(0, -1.0),
+    exit: Offset(0, 0.5625),
   );
 
-  /// 向右推进（如切到右侧分类页签）：新段从右滑入、旧段向左滑出
+  /// 向右推进（如切到右侧分类页签）：新段从右滑入 128px、旧段向左滑出 72px
   static const StageDirection fromRight = StageDirection(
-    enter: Offset(1.35, 0),
-    exit: Offset(-1.10, 0),
+    enter: Offset(1.0, 0),
+    exit: Offset(-0.5625, 0),
   );
 
-  /// 向左回退（如切到左侧分类页签）：新段从左滑入、旧段向右滑出
+  /// 向左回退（如切到左侧分类页签）：新段从左滑入 128px、旧段向右滑出 72px
   static const StageDirection fromLeft = StageDirection(
-    enter: Offset(-1.35, 0),
-    exit: Offset(1.10, 0),
+    enter: Offset(-1.0, 0),
+    exit: Offset(0.5625, 0),
   );
 
   /// 按前进 / 回退布尔值快速取水平切换方向（适合页签 / 步骤切换）
@@ -152,24 +163,33 @@ class StageTimeline {
        _staggerBudget = staggerBudget,
        _halfPoint = halfPoint;
 
-  /// 路由转场预设（渐近错峰，12% 起跑窗灵动响应，首尾层次鲜明、收尾舒展）
+  /// 路由转场预设（「柔和推入」：总时长 610ms｜退场 0~45% 弱错峰 20% 统一离场｜入场 25~100% 强错峰 50% 舒展铺开）
   static const StageTimeline route = StageTimeline.asymptotic(
-    slotStart: 0.12,
-    staggerBudget: 0.36,
-    slotSpan: 0.44,
-    halfPoint: 2.8,
+    slotStart: 0.25,
+    staggerBudget: 0.375,
+    slotSpan: 0.375,
+    halfPoint: 2.2,
+    popExitEndStart: 1.0,
+    popExitStep: 0.09,
+    popExitSpan: 0.36,
+    coverExitStep: 0.09,
+    coverExitSpan: 0.36,
+    coverExitMaxEnd: 0.45,
+    revealEndStart: 0.75,
+    revealStep: 0.375,
+    revealSpan: 0.375,
   );
 
-  /// 页内分项 & 多元素集合预设：
-  /// - 退场由独立 `exitController` 驱动，满程 `[0, 1]` 按槽位错峰水波退清（先让肉眼看清退场位移）
-  /// - 入场留出 0~14% 接力起跑窗，旧段推开后舒展接棒，不发愣也不急促
+  /// 页内分项 & 多元素集合预设（「柔和推入 / 中心缩放」：入 610ms / 退 275ms=45%）
+  /// - 退场由独立 `exitController`（275ms）驱动：20% 弱错峰 + 80% 退清，整体利落不散乱
+  /// - 入场 25% 起跑 + 50% 强错峰预算（0.375）+ 0.375 槽位跨度，与路由转场节奏完全统一
   static const StageTimeline section = StageTimeline.asymptotic(
-    slotStart: 0.14,
-    staggerBudget: 0.28,
-    slotSpan: 0.52,
-    halfPoint: 2.5,
-    coverExitStep: 0.22,
-    coverExitSpan: 0.72,
+    slotStart: 0.25,
+    staggerBudget: 0.375,
+    slotSpan: 0.375,
+    halfPoint: 2.2,
+    coverExitStep: 0.20,
+    coverExitSpan: 0.80,
     coverExitMaxEnd: 1.0,
   );
 
