@@ -115,10 +115,10 @@ class _AppPressableState extends State<CuPressable>
   bool _pressed = false;
   int _descendantHoverCount = 0;
   bool _reportedHoverToParent = false;
-  _CuPressableHoverController? _parentHoverController;
+  CuPressableHoverController? _parentHoverController;
 
-  late final _CuPressableHoverController _hoverController =
-      _CuPressableHoverController(_onDescendantHoverDelta);
+  late final CuPressableHoverController _hoverController =
+      CuPressableHoverController(_onDescendantHoverDelta);
 
   bool get _isActive =>
       widget.enabled && (widget.onTap != null || widget.onLongTap != null);
@@ -126,7 +126,7 @@ class _AppPressableState extends State<CuPressable>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final nextParent = _CuPressableHoverScope.maybeOf(context);
+    final nextParent = CuPressableHoverScope.maybeOf(context);
     if (nextParent != _parentHoverController) {
       if (_reportedHoverToParent) {
         _parentHoverController?.onDescendantHoverDelta(-1);
@@ -351,7 +351,7 @@ class _AppPressableState extends State<CuPressable>
             : Colors.transparent,
         child: Padding(
           padding: widget.padding ?? EdgeInsets.zero,
-          child: _CuPressableHoverScope(
+          child: CuPressableHoverScope(
             controller: _hoverController,
             child: widget.child,
           ),
@@ -385,28 +385,32 @@ class _AppPressableState extends State<CuPressable>
   }
 }
 
-class _CuPressableHoverController {
-  const _CuPressableHoverController(this.onDescendantHoverDelta);
+/// 悬停隔离控制器：由外层交互容器（[CuPressable] / `CuTextField`）提供给后代交互控件，
+/// 用于在指针悬停到上层可点击子控件时暂时让出外层悬停显色。
+class CuPressableHoverController {
+  const CuPressableHoverController(this.onDescendantHoverDelta);
 
   final void Function(int delta) onDescendantHoverDelta;
 }
 
-class _CuPressableHoverScope extends InheritedWidget {
-  const _CuPressableHoverScope({
+/// 悬停隔离作用域：向子树暴露最近的 [CuPressableHoverController]。
+class CuPressableHoverScope extends InheritedWidget {
+  const CuPressableHoverScope({
+    super.key,
     required this.controller,
     required super.child,
   });
 
-  final _CuPressableHoverController controller;
+  final CuPressableHoverController controller;
 
-  static _CuPressableHoverController? maybeOf(BuildContext context) {
+  static CuPressableHoverController? maybeOf(BuildContext context) {
     return context
-        .dependOnInheritedWidgetOfExactType<_CuPressableHoverScope>()
+        .dependOnInheritedWidgetOfExactType<CuPressableHoverScope>()
         ?.controller;
   }
 
   @override
-  bool updateShouldNotify(covariant _CuPressableHoverScope oldWidget) =>
+  bool updateShouldNotify(covariant CuPressableHoverScope oldWidget) =>
       oldWidget.controller != controller;
 }
 
@@ -430,12 +434,12 @@ class CuPressableHoverGuard extends StatefulWidget {
 
 class _CuPressableHoverGuardState extends State<CuPressableHoverGuard> {
   bool _reported = false;
-  _CuPressableHoverController? _parent;
+  CuPressableHoverController? _parent;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final next = _CuPressableHoverScope.maybeOf(context);
+    final next = CuPressableHoverScope.maybeOf(context);
     if (next != _parent) {
       if (_reported) {
         _parent?.onDescendantHoverDelta(-1);

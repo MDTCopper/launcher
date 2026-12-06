@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_optical_center.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
@@ -151,9 +152,14 @@ class _CuTextFieldState extends State<CuTextField>
   Color? _lastFill;
   double? _lastBorderWidth;
 
+  bool _rawHovered = false;
   bool _hovered = false;
   bool _focused = false;
   bool _revealed = false;
+  int _descendantHoverCount = 0;
+
+  late final CuPressableHoverController _hoverController =
+      CuPressableHoverController(_onDescendantHoverDelta);
 
   /// 光学行高乘数（见 [CuOpticalCenter]）：null = 还没量出来，先用设计行高
   double? _opticalFactor;
@@ -238,6 +244,7 @@ class _CuTextFieldState extends State<CuTextField>
       _attach(widget);
     }
     if (!widget.enabled) {
+      _rawHovered = false;
       _hovered = false;
       _hover.stop();
       _hover.value = 0;
@@ -305,14 +312,27 @@ class _CuTextFieldState extends State<CuTextField>
     setState(() {});
   }
 
-  void _setHovered(bool value) {
-    if (!widget.enabled || _hovered == value) return;
-    setState(() => _hovered = value);
-    if (value) {
+  void _onDescendantHoverDelta(int delta) {
+    _descendantHoverCount = (_descendantHoverCount + delta).clamp(0, 9999);
+    if (!mounted) return;
+    _syncEffectiveHover();
+  }
+
+  void _syncEffectiveHover() {
+    final next = _rawHovered && _descendantHoverCount == 0 && widget.enabled;
+    if (_hovered == next) return;
+    _hovered = next;
+    if (next) {
       _hover.forward();
     } else {
       _hover.reverse();
     }
+  }
+
+  void _setHovered(bool value) {
+    if (_rawHovered == value) return;
+    _rawHovered = value;
+    _syncEffectiveHover();
   }
 
   /// 从上一次画出的颜色开始，把描边色 / 聚焦底 / 描边宽度过渡到新目标
@@ -416,7 +436,10 @@ class _CuTextFieldState extends State<CuTextField>
               },
             ),
           ),
-        _buildContent(skin, fieldHeight),
+        CuPressableHoverScope(
+          controller: _hoverController,
+          child: _buildContent(skin, fieldHeight),
+        ),
         // 描边画在最上层：宽度在 1 / 2 之间过渡也不挤动文字
         Positioned.fill(
           child: IgnorePointer(
@@ -481,28 +504,34 @@ class _CuTextFieldState extends State<CuTextField>
 
   /// 前后缀槽：放在 TextField 外面，但不抢输入框焦点
   ///
-  /// - 槽位本身始终是点击面：没有显式动作时，点击回退为「让输入框获得焦点」，
-  ///   避免点放大镜 / 图标区没反应、无光标（仅可编辑且非只读时）
-  /// - 已经自带点击面的子级（如口令显隐按钮）不再套一层，避免内衬翻倍
+  /// - 已经自带点击面的子级（[CuPressable] / [CuIconButton]）不再套外层，避免内衬翻倍与状态覆盖；
+  /// - 传了显式 [onTap] 时套一层 [CuPressable]（提供独立悬停反馈并向输入框让出外框悬停）；
+  /// - 未传 [onTap] 的纯装饰图标仅用 [GestureDetector] 在点击时把焦点送进输入框，不伪造按钮悬停也不抑制外框悬停
   Widget _buildAffixSlot(
     Widget child, {
     required VoidCallback? onTap,
     required bool alignTop,
   }) {
     final canFocus = widget.enabled && !widget.readOnly;
-    final action = widget.enabled
-        ? onTap ?? (canFocus ? () => _focusNode.requestFocus() : null)
-        : null;
     final Widget decorated;
-    if (child is CuPressable) {
+    if (child is CuPressable || child is CuIconButton) {
       decorated = child;
-    } else {
+    } else if (onTap != null) {
       decorated = CuPressable(
-        onTap: action,
+        onTap: widget.enabled ? onTap : null,
         enabled: widget.enabled,
         borderRadius: BorderRadius.circular(TemplateRadius.control),
         padding: const EdgeInsets.all(TemplateSpace.xs),
         child: child,
+      );
+    } else {
+      decorated = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: canFocus ? () => _focusNode.requestFocus() : null,
+        child: Padding(
+          padding: const EdgeInsets.all(TemplateSpace.xs),
+          child: child,
+        ),
       );
     }
     return alignTop
