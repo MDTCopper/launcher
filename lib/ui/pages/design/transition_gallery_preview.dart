@@ -3,13 +3,17 @@ import 'dart:math' as math;
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/core/cu_slider.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-/// 5 套空间语言完全不同的转场原型
+/// 转场动画方案：首项为实时调参台（基于当前舞台动画，自由调偏移/缩放/先退后进交接），后 5 项为原型参照
 enum TransitionScheme {
+  liveTuner('调参台'),
   parallaxDeck('A 铜轨滑幕'),
   sharedAxisZ('B 聚焦景深'),
   verticalRise('C 升台展卷'),
@@ -189,13 +193,30 @@ class TransitionGalleryPreview extends StatefulWidget {
 
 class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
     with TickerProviderStateMixin {
-  TransitionScheme _scheme = TransitionScheme.parallaxDeck;
+  TransitionScheme _scheme = TransitionScheme.liveTuner;
   TransitionViewportPreset _viewport = TransitionViewportPreset.narrow;
   bool _slowMotion = false;
   int _tabIndex = 0;
   int _prevTabIndex = 0;
   bool _tabForward = true;
   _GalleryAction _lastAction = _GalleryAction.push;
+
+  // ── 实时调参台参数（基于当前舞台动画，专注偏移量 / 缩放量 / 先退后进交接）──
+  double _tuneOffsetPx = 68;
+  double _tuneEnterScale = 0.88;
+  double _tuneExitScale = 0.92;
+  double _tuneExitSpan = 0.34;
+  double _tuneEnterStart = 0.30;
+  double _tuneDurationMs = 520;
+  double _tuneStaggerBudget = 0.24;
+  int _tuneCurveIndex = 0; // 0 高初速舒展 / 1 标准减速 / 2 轻回弹咬合
+
+  static const _tuneCurveLabels = ['高初速舒展', '标准减速', '轻回弹咬合'];
+  static const _tuneCurves = <Curve>[
+    Cubic(0.18, 0.98, 0.28, 1.0),
+    Curves.easeOutCubic,
+    Cubic(0.16, 1.08, 0.28, 1.0),
+  ];
 
   // 模拟页面开关状态
   bool _autoMemory = true;
@@ -205,7 +226,67 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   late final AnimationController _tabEnterController;
   late final AnimationController _tabExitController;
 
-  _TransitionSpec get _spec => _specs[_scheme]!;
+  _TransitionSpec get _spec {
+    if (_scheme != TransitionScheme.liveTuner) {
+      return _specs[_scheme]!;
+    }
+    final pushMs = _tuneDurationMs.round();
+    final popMs = (pushMs * 0.82).round();
+    final tabMs = (pushMs * 0.88).round();
+    final tabExitMs = (tabMs * _tuneExitSpan).round().clamp(100, 400);
+    return _TransitionSpec(
+      tagline: '基于当前舞台动画实时调参：拖动下方滑条直接调节偏移量、缩放量与「先退后进」交接节奏。',
+      motionSummary:
+          '旧退 0~${(_tuneExitSpan * 100).round()}% · 新入 ${(_tuneEnterStart * 100).round()}%~100% · 位移 ${_tuneOffsetPx.round()}px · 缩放 ${_tuneEnterScale.toStringAsFixed(2)}→1.0',
+      pushMs: pushMs,
+      popMs: popMs,
+      tabMs: tabMs,
+      tabExitMs: tabExitMs,
+      curveLabel: _tuneCurveLabels[_tuneCurveIndex],
+      enterCurve: _tuneCurves[_tuneCurveIndex],
+      opacityCurve: const Cubic(0.16, 0.88, 0.32, 1.0),
+      exitCurve: Curves.easeInCubic,
+      desktopDistance: _tuneOffsetPx,
+      narrowDistance: _tuneOffsetPx * 1.25,
+      enterScaleBegin: _tuneEnterScale,
+      coverScaleEnd: _tuneExitScale,
+      slotStart: _tuneEnterStart,
+      staggerBudget: _tuneStaggerBudget,
+      slotSpan: (1.0 - _tuneEnterStart - _tuneStaggerBudget).clamp(0.24, 0.65),
+      halfPoint: 2.5,
+    );
+  }
+
+  String _formatTunerParams() {
+    return 'offsetPx=${_tuneOffsetPx.round()}, '
+        'enterScale=${_tuneEnterScale.toStringAsFixed(2)}, '
+        'exitScale=${_tuneExitScale.toStringAsFixed(2)}, '
+        'exitSpan=${_tuneExitSpan.toStringAsFixed(2)}, '
+        'enterStart=${_tuneEnterStart.toStringAsFixed(2)}, '
+        'durationMs=${_tuneDurationMs.round()}, '
+        'staggerBudget=${_tuneStaggerBudget.toStringAsFixed(2)}, '
+        'curve=${_tuneCurveLabels[_tuneCurveIndex]}';
+  }
+
+  void _copyTunerParams() {
+    final text = _formatTunerParams();
+    Clipboard.setData(ClipboardData(text: text));
+    showToast(context: context, text: '已复制当前动效参数，可直接粘贴发给我');
+  }
+
+  void _resetTunerParams() {
+    setState(() {
+      _tuneOffsetPx = 68;
+      _tuneEnterScale = 0.88;
+      _tuneExitScale = 0.92;
+      _tuneExitSpan = 0.34;
+      _tuneEnterStart = 0.30;
+      _tuneDurationMs = 520;
+      _tuneStaggerBudget = 0.24;
+      _tuneCurveIndex = 0;
+    });
+    _replayCurrent();
+  }
 
   double get _speedScale => _slowMotion ? (1.0 / 0.35) : 1.0;
 
@@ -437,8 +518,155 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
                   _paramChip(colors, '机制', spec.motionSummary),
                 ],
               ),
+              if (_scheme == TransitionScheme.liveTuner) ...[
+                const SizedBox(height: 12),
+                Divider(height: 1, color: colors.border),
+                const SizedBox(height: 12),
+                _buildLiveTunerPanel(colors),
+              ],
             ],
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLiveTunerPanel(AppColors colors) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            CuSegment(
+              options: _tuneCurveLabels,
+              value: _tuneCurveIndex,
+              onChanged: (i) {
+                setState(() => _tuneCurveIndex = i);
+                _replayCurrent();
+              },
+            ),
+            CuButton(
+              label: '复制参数',
+              icon: Icons.copy_rounded,
+              kind: CuButtonKind.solid,
+              onTap: _copyTunerParams,
+            ),
+            CuButton(
+              label: '恢复默认',
+              icon: Icons.restart_alt_rounded,
+              kind: CuButtonKind.quiet,
+              onTap: _resetTunerParams,
+            ),
+          ],
+        ),
+        _buildSliderRow(
+          colors,
+          label: '位移偏移量（桌面 / 窄屏×1.25）',
+          valueText: '${_tuneOffsetPx.round()} px',
+          value: _tuneOffsetPx,
+          min: 0,
+          max: 140,
+          onChanged: (v) => setState(() => _tuneOffsetPx = v),
+        ),
+        _buildSliderRow(
+          colors,
+          label: '入场缩放起点（越小张力越强）',
+          valueText: '${_tuneEnterScale.toStringAsFixed(2)} → 1.00',
+          value: _tuneEnterScale,
+          min: 0.78,
+          max: 1.0,
+          onChanged: (v) => setState(() => _tuneEnterScale = v),
+        ),
+        _buildSliderRow(
+          colors,
+          label: '旧组件退场缩放终点',
+          valueText: '1.00 → ${_tuneExitScale.toStringAsFixed(2)}',
+          value: _tuneExitScale,
+          min: 0.80,
+          max: 1.08,
+          onChanged: (v) => setState(() => _tuneExitScale = v),
+        ),
+        _buildSliderRow(
+          colors,
+          label: '旧组件退场占比（exitSpan）',
+          valueText: '${(_tuneExitSpan * 100).round()}%',
+          value: _tuneExitSpan,
+          min: 0.15,
+          max: 0.60,
+          onChanged: (v) => setState(() => _tuneExitSpan = v),
+        ),
+        _buildSliderRow(
+          colors,
+          label: '新组件起跑时机（≥ 退场占比即先退后进）',
+          valueText: '${(_tuneEnterStart * 100).round()}%',
+          value: _tuneEnterStart,
+          min: 0.0,
+          max: 0.60,
+          onChanged: (v) => setState(() => _tuneEnterStart = v),
+        ),
+        _buildSliderRow(
+          colors,
+          label: '转场总时长',
+          valueText: '${_tuneDurationMs.round()} ms',
+          value: _tuneDurationMs,
+          min: 260,
+          max: 800,
+          onChanged: (v) => setState(() => _tuneDurationMs = v),
+        ),
+        _buildSliderRow(
+          colors,
+          label: '元素错峰预算（staggerBudget）',
+          valueText: '${(_tuneStaggerBudget * 100).round()}%',
+          value: _tuneStaggerBudget,
+          min: 0.0,
+          max: 0.45,
+          onChanged: (v) => setState(() => _tuneStaggerBudget = v),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSliderRow(
+    AppColors colors, {
+    required String label,
+    required String valueText,
+    required double value,
+    required double min,
+    required double max,
+    required ValueChanged<double> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 2,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(fontSize: 12, color: colors.itemSecondary),
+              ),
+            ),
+            Text(
+              valueText,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: colors.itemPrimary,
+              ),
+            ),
+          ],
+        ),
+        CuSlider(
+          value: value.clamp(min, max),
+          min: min,
+          max: max,
+          onChanged: onChanged,
+          onChangeEnd: (_) => _replayCurrent(),
         ),
       ],
     );
@@ -550,6 +778,52 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
         : spec.enterCurve.transform(t);
 
     switch (_scheme) {
+      case TransitionScheme.liveTuner:
+        // 调参台：旧页在 0.._tuneExitSpan 先退场（位移 + 缩放 + 淡出）；Pop 时等新页退完再入场
+        if (isReversing) {
+          final revT = 1.0 - t;
+          final reenter = _evalInterval(
+            revT,
+            _tuneEnterStart,
+            1.0,
+            spec.enterCurve,
+          );
+          final opEnd = (_tuneEnterStart + (1.0 - _tuneEnterStart) * 0.60)
+              .clamp(_tuneEnterStart + 0.05, 1.0);
+          final op = _evalInterval(
+            revT,
+            _tuneEnterStart,
+            opEnd,
+            spec.opacityCurve,
+          ).clamp(0.0, 1.0);
+          final dx = -distance * 0.55 * (1.0 - reenter);
+          final scale = _tuneExitScale + (1.0 - _tuneExitScale) * reenter;
+          return IgnorePointer(
+            ignoring: t > 0.01,
+            child: Opacity(
+              opacity: op,
+              child: Transform.translate(
+                offset: Offset(dx, 0),
+                child: Transform.scale(scale: scale, child: child),
+              ),
+            ),
+          );
+        }
+        final exitP = _evalInterval(t, 0.0, _tuneExitSpan, spec.exitCurve);
+        final exitOp = (1.0 - exitP).clamp(0.0, 1.0);
+        final exitDx = -distance * 0.55 * exitP;
+        final exitScale = 1.0 + (_tuneExitScale - 1.0) * exitP;
+        return IgnorePointer(
+          ignoring: t > 0.01,
+          child: Opacity(
+            opacity: exitOp,
+            child: Transform.translate(
+              offset: Offset(exitDx, 0),
+              child: Transform.scale(scale: exitScale, child: child),
+            ),
+          ),
+        );
+
       case TransitionScheme.parallaxDeck:
         // A 铜轨滑幕：旧页以 0.26× 视差慢速左退 + 微缩 + 柔和压暗遮罩（无透明鬼影）
         final dx = -viewportWidth * 0.26 * p;
@@ -672,6 +946,52 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
         : spec.enterCurve.transform(t);
 
     switch (_scheme) {
+      case TransitionScheme.liveTuner:
+        // 调参台：新页等待至 _tuneEnterStart 后再带偏移 + 缩放进场；Pop 时在 0.._tuneExitSpan 先退场
+        if (isReversing) {
+          final revT = 1.0 - t;
+          final exitP = _evalInterval(revT, 0.0, _tuneExitSpan, spec.exitCurve);
+          final exitOp = (1.0 - exitP).clamp(0.0, 1.0);
+          final exitDx = distance * exitP;
+          final exitScale = 1.0 - (1.0 - _tuneEnterScale) * exitP;
+          return IgnorePointer(
+            ignoring: exitOp <= 0.01,
+            child: Opacity(
+              opacity: exitOp,
+              child: Transform.translate(
+                offset: Offset(exitDx, 0),
+                child: Transform.scale(scale: exitScale, child: child),
+              ),
+            ),
+          );
+        }
+        if (t <= _tuneEnterStart) {
+          return IgnorePointer(child: Opacity(opacity: 0.0, child: child));
+        }
+        final enterP = _evalInterval(
+          t,
+          _tuneEnterStart,
+          1.0,
+          spec.enterCurve,
+        );
+        final opEnd = (_tuneEnterStart + (1.0 - _tuneEnterStart) * 0.55)
+            .clamp(_tuneEnterStart + 0.05, 1.0);
+        final enterOp = _evalInterval(
+          t,
+          _tuneEnterStart,
+          opEnd,
+          spec.opacityCurve,
+        ).clamp(0.0, 1.0);
+        final enterDx = distance * (1.0 - enterP);
+        final enterScale = _tuneEnterScale + (1.0 - _tuneEnterScale) * enterP;
+        return Opacity(
+          opacity: enterOp,
+          child: Transform.translate(
+            offset: Offset(enterDx, 0),
+            child: Transform.scale(scale: enterScale, child: child),
+          ),
+        );
+
       case TransitionScheme.parallaxDeck:
         // A 铜轨滑幕：实心整屏从右侧推入 + 左侧层叠柔和投影（绝不半透明）
         final dx = viewportWidth * (1.0 - p);
@@ -813,6 +1133,20 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
           ).clamp(0.0, 1.0);
 
     return switch (_scheme) {
+      // 调参台：仅在错峰预算 > 0 且非 Pop 时叠加柔和层次感
+      TransitionScheme.liveTuner =>
+        (isReversing || _tuneStaggerBudget <= 0.001)
+            ? child
+            : Opacity(
+                opacity: op,
+                child: Transform.translate(
+                  offset: Offset(distance * 0.35 * (1.0 - progress), 0),
+                  child: Transform.scale(
+                    scale: 0.96 + 0.04 * progress,
+                    child: child,
+                  ),
+                ),
+              ),
       // B 聚焦景深：内部卡片按轻纵深阶梯浮现，零水平位移
       TransitionScheme.sharedAxisZ => Opacity(
         opacity: op,
@@ -1029,6 +1363,65 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
                   final exitOp = (1.0 - xCurve).clamp(0.0, 1.0);
 
                   return switch (_scheme) {
+                    // 调参台：同一时间轴下旧 Tab 先退（0..exitSpan），新 Tab 后进（enterStart..1）
+                    TransitionScheme.liveTuner => () {
+                      final tabExitP = _evalInterval(
+                        enterT,
+                        0.0,
+                        _tuneExitSpan,
+                        spec.exitCurve,
+                      );
+                      final tabEnterP = _evalInterval(
+                        enterT,
+                        _tuneEnterStart,
+                        1.0,
+                        spec.enterCurve,
+                      );
+                      final tabOpEnd =
+                          (_tuneEnterStart + (1.0 - _tuneEnterStart) * 0.55)
+                              .clamp(_tuneEnterStart + 0.05, 1.0);
+                      final tabEnterOp = _evalInterval(
+                        enterT,
+                        _tuneEnterStart,
+                        tabOpEnd,
+                        spec.opacityCurve,
+                      ).clamp(0.0, 1.0);
+                      return Stack(
+                        children: [
+                          if (prevBody != null && tabExitP < 0.999)
+                            Opacity(
+                              opacity: (1.0 - tabExitP).clamp(0.0, 1.0),
+                              child: Transform.translate(
+                                offset: Offset(
+                                  -dir * distance * 0.55 * tabExitP,
+                                  0,
+                                ),
+                                child: Transform.scale(
+                                  scale:
+                                      1.0 + (_tuneExitScale - 1.0) * tabExitP,
+                                  child: prevBody,
+                                ),
+                              ),
+                            ),
+                          if (enterT > _tuneEnterStart)
+                            Opacity(
+                              opacity: tabEnterOp,
+                              child: Transform.translate(
+                                offset: Offset(
+                                  dir * distance * (1.0 - tabEnterP),
+                                  0,
+                                ),
+                                child: Transform.scale(
+                                  scale:
+                                      _tuneEnterScale +
+                                      (1.0 - _tuneEnterScale) * tabEnterP,
+                                  child: currBody,
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    }(),
                     // A 铜轨滑幕：紧凑实心左右推滑
                     TransitionScheme.parallaxDeck => Stack(
                       children: [
