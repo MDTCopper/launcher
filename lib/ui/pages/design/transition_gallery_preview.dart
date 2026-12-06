@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
@@ -34,7 +35,21 @@ enum TransitionViewportPreset {
   final Size size;
 }
 
-enum _GalleryAction { push, pop, tab }
+enum _GalleryAction { push, pop, tab, roundTrip }
+
+/// 调参台位移方向预设：入场从 [enterUnit] 方向滑入，退场向反方向滑出
+enum _TunerDirection {
+  rightToLeft('右→左', Offset(1, 0)),
+  leftToRight('左→右', Offset(-1, 0)),
+  bottomToTop('下→上', Offset(0, 1)),
+  topToBottom('上→下', Offset(0, -1)),
+  diagonal('斜向 ↘', Offset(0.85, 0.55)),
+  centerZ('中心缩放', Offset.zero);
+
+  const _TunerDirection(this.label, this.enterUnit);
+  final String label;
+  final Offset enterUnit;
+}
 
 @immutable
 class _TransitionSpec {
@@ -201,21 +216,44 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   bool _tabForward = true;
   _GalleryAction _lastAction = _GalleryAction.push;
 
-  // ── 实时调参台参数（基于当前舞台动画，专注偏移量 / 缩放量 / 先退后进交接）──
-  double _tuneOffsetPx = 68;
-  double _tuneEnterScale = 0.88;
-  double _tuneExitScale = 0.92;
-  double _tuneExitSpan = 0.34;
-  double _tuneEnterStart = 0.30;
-  double _tuneDurationMs = 520;
-  double _tuneStaggerBudget = 0.24;
-  int _tuneCurveIndex = 0; // 0 高初速舒展 / 1 标准减速 / 2 轻回弹咬合
+  // ── 实时调参台参数（退场 / 入场分离，对称调参 + 骨架页来回演示）──
+  double _tuneDurationMs = 560;
+  _TunerDirection _tuneDirection = _TunerDirection.rightToLeft;
 
-  static const _tuneCurveLabels = ['高初速舒展', '标准减速', '轻回弹咬合'];
-  static const _tuneCurves = <Curve>[
+  // 退场终末态参数（0% → _tuneExitSpan）
+  double _tuneExitSpan = 0.36;
+  double _tuneExitOffsetPx = 72;
+  double _tuneExitScale = 0.90;
+  double _tuneExitStagger = 0.22;
+  double _tuneExitFadeSpan = 0.85;
+  int _tuneExitCurveIndex = 0;
+
+  // 入场起始态参数（_tuneEnterStart → 100%）
+  double _tuneEnterStart = 0.34;
+  double _tuneEnterOffsetPx = 96;
+  double _tuneEnterScale = 0.86;
+  double _tuneEnterStagger = 0.28;
+  double _tuneEnterFadeSpan = 0.60;
+  int _tuneEnterCurveIndex = 0;
+
+  // 来回演示控制
+  int _roundTripToken = 0;
+  Timer? _roundTripTimer;
+
+  static const _tuneExitCurveLabels = ['加速离场', '疾停收尾', '线性均速', '柔和减速'];
+  static const _tuneExitCurves = <Curve>[
+    Curves.easeInCubic,
+    Cubic(0.40, 0.0, 0.20, 1.0),
+    Curves.linear,
+    Curves.easeOutCubic,
+  ];
+
+  static const _tuneEnterCurveLabels = ['高初速舒展', '标准减速', '轻回弹咬合', '线性均速'];
+  static const _tuneEnterCurves = <Curve>[
     Cubic(0.18, 0.98, 0.28, 1.0),
     Curves.easeOutCubic,
     Cubic(0.16, 1.08, 0.28, 1.0),
+    Curves.linear,
   ];
 
   // 模拟页面开关状态
@@ -231,61 +269,96 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
       return _specs[_scheme]!;
     }
     final pushMs = _tuneDurationMs.round();
-    final popMs = (pushMs * 0.82).round();
+    final popMs = pushMs;
     final tabMs = (pushMs * 0.88).round();
-    final tabExitMs = (tabMs * _tuneExitSpan).round().clamp(100, 400);
+    final tabExitMs = (tabMs * _tuneExitSpan).round().clamp(80, 1200);
     return _TransitionSpec(
-      tagline: '基于当前舞台动画实时调参：拖动下方滑条直接调节偏移量、缩放量与「先退后进」交接节奏。',
+      tagline: '骨架页实时调参台：左右对照调节退场终末态与入场起始态，调参后自动来回演示 A⇄B。',
       motionSummary:
-          '旧退 0~${(_tuneExitSpan * 100).round()}% · 新入 ${(_tuneEnterStart * 100).round()}%~100% · 位移 ${_tuneOffsetPx.round()}px · 缩放 ${_tuneEnterScale.toStringAsFixed(2)}→1.0',
+          '退场 0~${(_tuneExitSpan * 100).round()}% · 入场 ${(_tuneEnterStart * 100).round()}%~100% · 方向 ${_tuneDirection.label}',
       pushMs: pushMs,
       popMs: popMs,
       tabMs: tabMs,
       tabExitMs: tabExitMs,
-      curveLabel: _tuneCurveLabels[_tuneCurveIndex],
-      enterCurve: _tuneCurves[_tuneCurveIndex],
+      curveLabel:
+          '退 ${_tuneExitCurveLabels[_tuneExitCurveIndex]} / 入 ${_tuneEnterCurveLabels[_tuneEnterCurveIndex]}',
+      enterCurve: _tuneEnterCurves[_tuneEnterCurveIndex],
       opacityCurve: const Cubic(0.16, 0.88, 0.32, 1.0),
-      exitCurve: Curves.easeInCubic,
-      desktopDistance: _tuneOffsetPx,
-      narrowDistance: _tuneOffsetPx * 1.25,
+      exitCurve: _tuneExitCurves[_tuneExitCurveIndex],
+      desktopDistance: _tuneEnterOffsetPx,
+      narrowDistance: _tuneEnterOffsetPx * 1.15,
       enterScaleBegin: _tuneEnterScale,
       coverScaleEnd: _tuneExitScale,
       slotStart: _tuneEnterStart,
-      staggerBudget: _tuneStaggerBudget,
-      slotSpan: (1.0 - _tuneEnterStart - _tuneStaggerBudget).clamp(0.24, 0.65),
+      staggerBudget: _tuneEnterStagger,
+      slotSpan: (1.0 - _tuneEnterStart - _tuneEnterStagger).clamp(0.18, 0.85),
       halfPoint: 2.5,
     );
   }
 
   String _formatTunerParams() {
-    return 'offsetPx=${_tuneOffsetPx.round()}, '
-        'enterScale=${_tuneEnterScale.toStringAsFixed(2)}, '
-        'exitScale=${_tuneExitScale.toStringAsFixed(2)}, '
-        'exitSpan=${_tuneExitSpan.toStringAsFixed(2)}, '
-        'enterStart=${_tuneEnterStart.toStringAsFixed(2)}, '
-        'durationMs=${_tuneDurationMs.round()}, '
-        'staggerBudget=${_tuneStaggerBudget.toStringAsFixed(2)}, '
-        'curve=${_tuneCurveLabels[_tuneCurveIndex]}';
+    return 'durationMs=${_tuneDurationMs.round()}, '
+        'dir=${_tuneDirection.name} | '
+        'exit[span=${(_tuneExitSpan * 100).round()}%, '
+        'offset=${_tuneExitOffsetPx.round()}px, '
+        'scale=${_tuneExitScale.toStringAsFixed(2)}, '
+        'stagger=${(_tuneExitStagger * 100).round()}%, '
+        'fade=${(_tuneExitFadeSpan * 100).round()}%, '
+        'curve=${_tuneExitCurveLabels[_tuneExitCurveIndex]}] | '
+        'enter[start=${(_tuneEnterStart * 100).round()}%, '
+        'offset=${_tuneEnterOffsetPx.round()}px, '
+        'scale=${_tuneEnterScale.toStringAsFixed(2)}, '
+        'stagger=${(_tuneEnterStagger * 100).round()}%, '
+        'fade=${(_tuneEnterFadeSpan * 100).round()}%, '
+        'curve=${_tuneEnterCurveLabels[_tuneEnterCurveIndex]}]';
   }
 
   void _copyTunerParams() {
     final text = _formatTunerParams();
     Clipboard.setData(ClipboardData(text: text));
-    showToast(context: context, text: '已复制当前动效参数，可直接粘贴发给我');
+    showToast(context: context, text: '已复制当前退场/入场参数，可直接粘贴发给我');
   }
 
   void _resetTunerParams() {
     setState(() {
-      _tuneOffsetPx = 68;
-      _tuneEnterScale = 0.88;
-      _tuneExitScale = 0.92;
-      _tuneExitSpan = 0.34;
-      _tuneEnterStart = 0.30;
-      _tuneDurationMs = 520;
-      _tuneStaggerBudget = 0.24;
-      _tuneCurveIndex = 0;
+      _tuneDurationMs = 560;
+      _tuneDirection = _TunerDirection.rightToLeft;
+      _tuneExitSpan = 0.36;
+      _tuneExitOffsetPx = 72;
+      _tuneExitScale = 0.90;
+      _tuneExitStagger = 0.22;
+      _tuneExitFadeSpan = 0.85;
+      _tuneExitCurveIndex = 0;
+      _tuneEnterStart = 0.34;
+      _tuneEnterOffsetPx = 96;
+      _tuneEnterScale = 0.86;
+      _tuneEnterStagger = 0.28;
+      _tuneEnterFadeSpan = 0.60;
+      _tuneEnterCurveIndex = 0;
     });
-    _replayCurrent();
+    _triggerRoundTrip();
+  }
+
+  void _cancelRoundTrip() {
+    _roundTripToken++;
+    _roundTripTimer?.cancel();
+    _roundTripTimer = null;
+  }
+
+  /// 调参后自动来回播一次：A → B（退场+入场）→ 短暂停留 → B → A（退场+入场）
+  void _triggerRoundTrip() {
+    _cancelRoundTrip();
+    _syncDurations();
+    final token = _roundTripToken;
+    setState(() => _lastAction = _GalleryAction.roundTrip);
+    _routeController.forward(from: 0.0).whenComplete(() {
+      if (!mounted || token != _roundTripToken) return;
+      _roundTripTimer = Timer(const Duration(milliseconds: 280), () {
+        if (!mounted || token != _roundTripToken) return;
+        _syncDurations();
+        _routeController.reverse(from: 1.0);
+      });
+    });
   }
 
   double get _speedScale => _slowMotion ? (1.0 / 0.35) : 1.0;
@@ -316,6 +389,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
 
   @override
   void dispose() {
+    _cancelRoundTrip();
     _routeController.dispose();
     _tabEnterController.dispose();
     _tabExitController.dispose();
@@ -330,18 +404,21 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   }
 
   void _triggerPush() {
+    _cancelRoundTrip();
     _syncDurations();
     setState(() => _lastAction = _GalleryAction.push);
     _routeController.forward(from: 0.0);
   }
 
   void _triggerPop() {
+    _cancelRoundTrip();
     _syncDurations();
     setState(() => _lastAction = _GalleryAction.pop);
     _routeController.reverse(from: 1.0);
   }
 
   void _triggerTab(int? targetIndex) {
+    _cancelRoundTrip();
     _syncDurations();
     final next = targetIndex ?? ((_tabIndex + 1) % 3);
     if (next == _tabIndex && _routeController.value >= 0.99) {
@@ -363,7 +440,13 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   }
 
   void _replayCurrent() {
+    if (_scheme == TransitionScheme.liveTuner) {
+      _triggerRoundTrip();
+      return;
+    }
     switch (_lastAction) {
+      case _GalleryAction.roundTrip:
+        _triggerRoundTrip();
       case _GalleryAction.push:
         _triggerPush();
       case _GalleryAction.pop:
@@ -425,10 +508,19 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
           spacing: 8,
           runSpacing: 8,
           children: [
+            if (_scheme == TransitionScheme.liveTuner)
+              CuButton(
+                label: '来回演示 (A⇄B)',
+                icon: Icons.compare_arrows_rounded,
+                kind: CuButtonKind.solid,
+                onTap: _triggerRoundTrip,
+              ),
             CuButton(
               label: '压入下一页 (Push)',
               icon: Icons.arrow_forward_rounded,
-              kind: CuButtonKind.solid,
+              kind: _scheme == TransitionScheme.liveTuner
+                  ? CuButtonKind.plain
+                  : CuButtonKind.solid,
               onTap: _triggerPush,
             ),
             CuButton(
@@ -532,21 +624,26 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   }
 
   Widget _buildLiveTunerPanel(AppColors colors) {
+    final totalMs = _tuneDurationMs.round();
+    final exitMs = (totalMs * _tuneExitSpan).round();
+    final enterMs = (totalMs * (1.0 - _tuneEnterStart)).round();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
+      spacing: 12,
       children: [
+        // 1. 顶部全局条：方向选择 + 复制/重置
         Wrap(
-          spacing: 12,
+          spacing: 10,
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             CuSegment(
-              options: _tuneCurveLabels,
-              value: _tuneCurveIndex,
+              options: _TunerDirection.values.map((d) => d.label).toList(),
+              value: _tuneDirection.index,
               onChanged: (i) {
-                setState(() => _tuneCurveIndex = i);
-                _replayCurrent();
+                setState(() => _tuneDirection = _TunerDirection.values[i]);
+                _triggerRoundTrip();
               },
             ),
             CuButton(
@@ -563,77 +660,455 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
             ),
           ],
         ),
+
+        // 2. 总时长 + 可视时间轴（退场区 / 间隔或重叠 / 入场区 + 实时播放指针）
         _buildSliderRow(
           colors,
-          label: '位移偏移量（桌面 / 窄屏×1.25）',
-          valueText: '${_tuneOffsetPx.round()} px',
-          value: _tuneOffsetPx,
-          min: 0,
-          max: 360,
-          unit: 'px',
-          onChanged: (v) => setState(() => _tuneOffsetPx = v),
-        ),
-        _buildSliderRow(
-          colors,
-          label: '入场缩放起点（<1 放大进场 / >1 缩小进场）',
-          valueText: '${_tuneEnterScale.toStringAsFixed(2)} → 1.00',
-          value: _tuneEnterScale,
-          min: 0.50,
-          max: 1.25,
-          decimalPlaces: 2,
-          onChanged: (v) => setState(() => _tuneEnterScale = v),
-        ),
-        _buildSliderRow(
-          colors,
-          label: '旧组件退场缩放终点',
-          valueText: '1.00 → ${_tuneExitScale.toStringAsFixed(2)}',
-          value: _tuneExitScale,
-          min: 0.50,
-          max: 1.30,
-          decimalPlaces: 2,
-          onChanged: (v) => setState(() => _tuneExitScale = v),
-        ),
-        _buildSliderRow(
-          colors,
-          label: '旧组件退场占比（exitSpan）',
-          valueText: '${(_tuneExitSpan * 100).round()}%',
-          value: _tuneExitSpan * 100,
-          min: 5,
-          max: 100,
-          unit: '%',
-          onChanged: (v) => setState(() => _tuneExitSpan = v / 100),
-        ),
-        _buildSliderRow(
-          colors,
-          label: '新组件起跑时机（≥ 退场占比即先退后进）',
-          valueText: '${(_tuneEnterStart * 100).round()}%',
-          value: _tuneEnterStart * 100,
-          min: 0,
-          max: 90,
-          unit: '%',
-          onChanged: (v) => setState(() => _tuneEnterStart = v / 100),
-        ),
-        _buildSliderRow(
-          colors,
-          label: '转场总时长',
-          valueText: '${_tuneDurationMs.round()} ms',
+          label: '路由总时长（错峰按收敛曲线落在区间内，组件增多不拉长总时长）',
+          valueText: '$totalMs ms',
           value: _tuneDurationMs,
           min: 120,
           max: 1500,
           unit: 'ms',
           onChanged: (v) => setState(() => _tuneDurationMs = v),
         ),
-        _buildSliderRow(
-          colors,
-          label: '元素错峰预算（staggerBudget）',
-          valueText: '${(_tuneStaggerBudget * 100).round()}%',
-          value: _tuneStaggerBudget * 100,
-          min: 0,
-          max: 70,
-          unit: '%',
-          onChanged: (v) => setState(() => _tuneStaggerBudget = v / 100),
+        _buildTimelineBar(colors, totalMs: totalMs),
+
+        // 3. 左右对称两张卡片：退场终末态 vs 入场起始态（逐行同高对应）
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final sideBySide = constraints.maxWidth >= 600;
+            final exitCard = _buildPhaseCard(
+              colors,
+              badge: '退场终末态 · Exit',
+              badgeTone: CuBadgeTone.warning,
+              subtitle: '0% → ${(_tuneExitSpan * 100).round()}%（$exitMs ms）',
+              rows: [
+                _buildSliderRow(
+                  colors,
+                  label: '退场结束点（exitSpan）',
+                  valueText: '${(_tuneExitSpan * 100).round()}%',
+                  value: _tuneExitSpan * 100,
+                  min: 5,
+                  max: 100,
+                  unit: '%',
+                  onChanged: (v) => setState(() => _tuneExitSpan = v / 100),
+                ),
+                _buildSliderRow(
+                  colors,
+                  label: '退场位移终点',
+                  valueText: '${_tuneExitOffsetPx.round()} px',
+                  value: _tuneExitOffsetPx,
+                  min: 0,
+                  max: 360,
+                  unit: 'px',
+                  onChanged: (v) => setState(() => _tuneExitOffsetPx = v),
+                ),
+                _buildSliderRow(
+                  colors,
+                  label: '退场缩放终点',
+                  valueText: '1.00 → ${_tuneExitScale.toStringAsFixed(2)}',
+                  value: _tuneExitScale,
+                  min: 0.50,
+                  max: 1.30,
+                  decimalPlaces: 2,
+                  onChanged: (v) => setState(() => _tuneExitScale = v),
+                ),
+                _buildSliderRow(
+                  colors,
+                  label: '退场错峰预算（逐槽离开）',
+                  valueText: '${(_tuneExitStagger * 100).round()}%',
+                  value: _tuneExitStagger * 100,
+                  min: 0,
+                  max: 70,
+                  unit: '%',
+                  onChanged: (v) => setState(() => _tuneExitStagger = v / 100),
+                ),
+                _buildSliderRow(
+                  colors,
+                  label: '退场淡出占比',
+                  valueText: '${(_tuneExitFadeSpan * 100).round()}%',
+                  value: _tuneExitFadeSpan * 100,
+                  min: 20,
+                  max: 100,
+                  unit: '%',
+                  onChanged: (v) => setState(() => _tuneExitFadeSpan = v / 100),
+                ),
+                _buildCurvePickerRow(
+                  colors,
+                  label: '退场曲线',
+                  options: _tuneExitCurveLabels,
+                  value: _tuneExitCurveIndex,
+                  onChanged: (i) {
+                    setState(() => _tuneExitCurveIndex = i);
+                    _triggerRoundTrip();
+                  },
+                ),
+              ],
+            );
+
+            final enterCard = _buildPhaseCard(
+              colors,
+              badge: '入场起始态 · Enter',
+              badgeTone: CuBadgeTone.accent,
+              subtitle:
+                  '${(_tuneEnterStart * 100).round()}% → 100%（$enterMs ms）',
+              rows: [
+                _buildSliderRow(
+                  colors,
+                  label: '入场起跑点（enterStart）',
+                  valueText: '${(_tuneEnterStart * 100).round()}%',
+                  value: _tuneEnterStart * 100,
+                  min: 0,
+                  max: 90,
+                  unit: '%',
+                  onChanged: (v) => setState(() => _tuneEnterStart = v / 100),
+                ),
+                _buildSliderRow(
+                  colors,
+                  label: '入场位移起点',
+                  valueText: '${_tuneEnterOffsetPx.round()} px',
+                  value: _tuneEnterOffsetPx,
+                  min: 0,
+                  max: 360,
+                  unit: 'px',
+                  onChanged: (v) => setState(() => _tuneEnterOffsetPx = v),
+                ),
+                _buildSliderRow(
+                  colors,
+                  label: '入场缩放起点',
+                  valueText: '${_tuneEnterScale.toStringAsFixed(2)} → 1.00',
+                  value: _tuneEnterScale,
+                  min: 0.50,
+                  max: 1.25,
+                  decimalPlaces: 2,
+                  onChanged: (v) => setState(() => _tuneEnterScale = v),
+                ),
+                _buildSliderRow(
+                  colors,
+                  label: '入场错峰预算（逐槽到达）',
+                  valueText: '${(_tuneEnterStagger * 100).round()}%',
+                  value: _tuneEnterStagger * 100,
+                  min: 0,
+                  max: 70,
+                  unit: '%',
+                  onChanged: (v) => setState(() => _tuneEnterStagger = v / 100),
+                ),
+                _buildSliderRow(
+                  colors,
+                  label: '入场淡入占比',
+                  valueText: '${(_tuneEnterFadeSpan * 100).round()}%',
+                  value: _tuneEnterFadeSpan * 100,
+                  min: 20,
+                  max: 100,
+                  unit: '%',
+                  onChanged: (v) => setState(() => _tuneEnterFadeSpan = v / 100),
+                ),
+                _buildCurvePickerRow(
+                  colors,
+                  label: '入场曲线',
+                  options: _tuneEnterCurveLabels,
+                  value: _tuneEnterCurveIndex,
+                  onChanged: (i) {
+                    setState(() => _tuneEnterCurveIndex = i);
+                    _triggerRoundTrip();
+                  },
+                ),
+              ],
+            );
+
+            if (sideBySide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: exitCard),
+                  const SizedBox(width: 12),
+                  Expanded(child: enterCard),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [exitCard, enterCard],
+            );
+          },
         ),
       ],
+    );
+  }
+
+  Widget _buildPhaseCard(
+    AppColors colors, {
+    required String badge,
+    required CuBadgeTone badgeTone,
+    required String subtitle,
+    required List<Widget> rows,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.pageBackground,
+        borderRadius: BorderRadius.circular(AppRadius.panel),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          Row(
+            children: [
+              CuBadge(label: badge, tone: badgeTone),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  subtitle,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: colors.itemSecondary,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          Divider(height: 1, color: colors.border),
+          ...rows,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCurvePickerRow(
+    AppColors colors, {
+    required String label,
+    required List<String> options,
+    required int value,
+    required ValueChanged<int> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, color: colors.itemSecondary),
+        ),
+        CuSegment(options: options, value: value, onChanged: onChanged),
+      ],
+    );
+  }
+
+  /// 可视时间线：按 0% ~ 100% 划出退场区、空档/重叠区、入场区与实时播放指针
+  Widget _buildTimelineBar(AppColors colors, {required int totalMs}) {
+    final exitEnd = _tuneExitSpan.clamp(0.05, 1.0);
+    final enterStart = _tuneEnterStart.clamp(0.0, 0.95);
+    final gap = enterStart - exitEnd;
+    final relationText = gap > 0.005
+        ? '先退后进 · 空档 ${(gap * totalMs).round()} ms'
+        : gap < -0.005
+        ? '交叉重叠 · ${(-gap * totalMs).round()} ms'
+        : '无缝衔接 · 0 ms';
+
+    return AnimatedBuilder(
+      animation: _routeController,
+      builder: (context, _) {
+        final isReversing = _routeController.status == AnimationStatus.reverse;
+        final playhead = isReversing
+            ? (1.0 - _routeController.value)
+            : _routeController.value;
+
+        return Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            color: colors.pageBackground,
+            borderRadius: BorderRadius.circular(AppRadius.panel),
+            border: Border.all(color: colors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 6,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    '时间轴划分（0 → $totalMs ms）',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: colors.itemPrimary,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    relationText,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: gap >= 0
+                          ? colors.interactive
+                          : colors.itemSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth.clamp(1.0, double.infinity);
+                  final exitW = (w * exitEnd).clamp(4.0, w);
+                  final enterLeft = (w * enterStart).clamp(0.0, w - 4.0);
+                  final enterW = (w - enterLeft).clamp(4.0, w);
+                  final overlapLeft = math.min(exitW, enterLeft);
+                  final overlapW = (exitW - enterLeft).abs();
+                  final playX = (w * playhead).clamp(0.0, w);
+
+                  return SizedBox(
+                    height: 36,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // 底层轨道横线
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 16,
+                          height: 4,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.border,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        // 空档 / 重叠标记带
+                        if (overlapW > 1)
+                          Positioned(
+                            left: overlapLeft,
+                            top: 8,
+                            width: overlapW,
+                            height: 20,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: gap < 0
+                                    ? colors.interactive.withValues(alpha: 0.14)
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: gap < 0
+                                      ? colors.interactive.withValues(
+                                          alpha: 0.45,
+                                        )
+                                      : colors.border,
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ),
+                        // 退场区间色带（上轨）
+                        Positioned(
+                          left: 0,
+                          top: 4,
+                          width: exitW,
+                          height: 12,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.warning.withValues(alpha: 0.78),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                ),
+                                child: Text(
+                                  '退 ${(exitEnd * totalMs).round()}ms',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.clip,
+                                  style: const TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        // 入场区间色带（下轨）
+                        Positioned(
+                          left: enterLeft,
+                          top: 20,
+                          width: enterW,
+                          height: 12,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.interactive.withValues(alpha: 0.85),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                ),
+                                child: Text(
+                                  '入 ${((1.0 - enterStart) * totalMs).round()}ms',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.clip,
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.itemPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        // 实时播放指针
+                        if (_routeController.isAnimating ||
+                            (playhead > 0.001 && playhead < 0.999))
+                          Positioned(
+                            left: (playX - 1).clamp(0.0, w - 2),
+                            top: 0,
+                            bottom: 0,
+                            width: 2,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.itemPrimary,
+                                borderRadius: BorderRadius.circular(1),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              Row(
+                children: [
+                  Text(
+                    '0%',
+                    style: TextStyle(fontSize: 10, color: colors.itemSecondary.withValues(alpha: 0.72)),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '退止 ${(exitEnd * 100).round()}% · 入起 ${(enterStart * 100).round()}%',
+                    style: TextStyle(fontSize: 10, color: colors.itemSecondary),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '100%',
+                    style: TextStyle(fontSize: 10, color: colors.itemSecondary.withValues(alpha: 0.72)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -725,6 +1200,15 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
     final disabled = MediaQuery.disableAnimationsOf(context);
     final distance = isNarrow ? spec.narrowDistance : spec.desktopDistance;
 
+    if (_scheme == TransitionScheme.liveTuner) {
+      return _buildLiveTunerStage(
+        colors: colors,
+        spec: spec,
+        isNarrow: isNarrow,
+        disabled: disabled,
+      );
+    }
+
     return AnimatedBuilder(
       animation: _routeController,
       builder: (context, _) {
@@ -766,6 +1250,465 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
           ],
         );
       },
+    );
+  }
+
+  /// 调参台专用纯骨架舞台：无任何具体文字，A / B 两套抽象骨架页各自带 5 个独立错峰槽位，
+  /// 正向（A→B）与反向（B→A）均完整演示退场错峰 + 入场错峰 + 多方向位移/缩放。
+  Widget _buildLiveTunerStage({
+    required AppColors colors,
+    required _TransitionSpec spec,
+    required bool isNarrow,
+    required bool disabled,
+  }) {
+    final unit = _tuneDirection.enterUnit;
+    final exitCurve = _tuneExitCurves[_tuneExitCurveIndex];
+    final enterCurve = _tuneEnterCurves[_tuneEnterCurveIndex];
+    final narrowBoost = isNarrow ? 1.15 : 1.0;
+
+    return AnimatedBuilder(
+      animation: _routeController,
+      builder: (context, _) {
+        final t = _routeController.value;
+        final isReversing = _routeController.status == AnimationStatus.reverse;
+        // 统一进度 timelineT：正向 0→1（A 退、B 入）；反向 0→1（B 退、A 入）
+        final timelineT = isReversing ? (1.0 - t) : t;
+        final showA = !isReversing ? (t < 0.999) : (t < 0.999 || timelineT > 0);
+        final showB = !isReversing ? (t > 0.001) : (t > 0.001);
+
+        // 正向时：A 向 -unit 退场，B 从 +unit 入场；反向时对称取反
+        final exitDir = isReversing ? unit : -unit;
+        final enterDir = isReversing ? -unit : unit;
+
+        return ColoredBox(
+          color: colors.pageBackground,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (showA)
+                _buildSkeletonPageA(
+                  colors: colors,
+                  isNarrow: isNarrow,
+                  slotWrap: (slot, child) {
+                    if (disabled || (!isReversing && t <= 0.0001)) return child;
+                    if (!isReversing) {
+                      return _applyTunerExitSlot(
+                        slot: slot,
+                        timelineT: timelineT,
+                        dir: exitDir,
+                        offsetPx: _tuneExitOffsetPx * narrowBoost,
+                        exitCurve: exitCurve,
+                        child: child,
+                      );
+                    }
+                    return _applyTunerEnterSlot(
+                      slot: slot,
+                      timelineT: timelineT,
+                      dir: enterDir,
+                      offsetPx: _tuneEnterOffsetPx * narrowBoost,
+                      enterCurve: enterCurve,
+                      opacityCurve: spec.opacityCurve,
+                      child: child,
+                    );
+                  },
+                ),
+              if (showB)
+                _buildSkeletonPageB(
+                  colors: colors,
+                  isNarrow: isNarrow,
+                  slotWrap: (slot, child) {
+                    if (disabled || (!isReversing && t >= 0.9999)) return child;
+                    if (!isReversing) {
+                      return _applyTunerEnterSlot(
+                        slot: slot,
+                        timelineT: timelineT,
+                        dir: enterDir,
+                        offsetPx: _tuneEnterOffsetPx * narrowBoost,
+                        enterCurve: enterCurve,
+                        opacityCurve: spec.opacityCurve,
+                        child: child,
+                      );
+                    }
+                    return _applyTunerExitSlot(
+                      slot: slot,
+                      timelineT: timelineT,
+                      dir: exitDir,
+                      offsetPx: _tuneExitOffsetPx * narrowBoost,
+                      exitCurve: exitCurve,
+                      child: child,
+                    );
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// 单个骨架槽位的退场变换（在 0 .. _tuneExitSpan 内按 _tuneExitStagger 收敛错峰离场）
+  Widget _applyTunerExitSlot({
+    required int slot,
+    required double timelineT,
+    required Offset dir,
+    required double offsetPx,
+    required Curve exitCurve,
+    required Widget child,
+  }) {
+    final totalExit = _tuneExitSpan.clamp(0.05, 1.0);
+    final staggerSpan = totalExit * _tuneExitStagger.clamp(0.0, 0.75);
+    final ratio = slot == 0 ? 0.0 : slot / (slot + 2.2);
+    final slotBegin = (staggerSpan * ratio).clamp(0.0, totalExit - 0.03);
+    final slotEnd = totalExit;
+    final p = _evalInterval(timelineT, slotBegin, slotEnd, exitCurve);
+    final fadeEnd = (slotBegin + (slotEnd - slotBegin) * _tuneExitFadeSpan)
+        .clamp(slotBegin + 0.02, slotEnd);
+    final fadeP = _evalInterval(timelineT, slotBegin, fadeEnd, exitCurve);
+    final op = (1.0 - fadeP).clamp(0.0, 1.0);
+    if (op <= 0.001) {
+      return IgnorePointer(child: Opacity(opacity: 0.0, child: child));
+    }
+    final dx = dir.dx * offsetPx * p;
+    final dy = dir.dy * offsetPx * p;
+    final scale = 1.0 + (_tuneExitScale - 1.0) * p;
+    return IgnorePointer(
+      ignoring: timelineT > 0.01,
+      child: Opacity(
+        opacity: op,
+        child: Transform.translate(
+          offset: Offset(dx, dy),
+          child: Transform.scale(scale: scale, child: child),
+        ),
+      ),
+    );
+  }
+
+  /// 单个骨架槽位的入场变换（等待至 _tuneEnterStart 后按 _tuneEnterStagger 收敛错峰到达）
+  Widget _applyTunerEnterSlot({
+    required int slot,
+    required double timelineT,
+    required Offset dir,
+    required double offsetPx,
+    required Curve enterCurve,
+    required Curve opacityCurve,
+    required Widget child,
+  }) {
+    final start = _tuneEnterStart.clamp(0.0, 0.92);
+    final available = (1.0 - start).clamp(0.08, 1.0);
+    final staggerSpan = available * _tuneEnterStagger.clamp(0.0, 0.75);
+    final ratio = slot == 0 ? 0.0 : slot / (slot + 2.2);
+    final slotBegin = (start + staggerSpan * ratio).clamp(start, 0.96);
+    const slotEnd = 1.0;
+
+    if (timelineT <= slotBegin) {
+      return IgnorePointer(child: Opacity(opacity: 0.0, child: child));
+    }
+    final p = _evalInterval(timelineT, slotBegin, slotEnd, enterCurve);
+    final fadeEnd = (slotBegin + (slotEnd - slotBegin) * _tuneEnterFadeSpan)
+        .clamp(slotBegin + 0.02, 1.0);
+    final op = _evalInterval(
+      timelineT,
+      slotBegin,
+      fadeEnd,
+      opacityCurve,
+    ).clamp(0.0, 1.0);
+    final dx = dir.dx * offsetPx * (1.0 - p);
+    final dy = dir.dy * offsetPx * (1.0 - p);
+    final scale = _tuneEnterScale + (1.0 - _tuneEnterScale) * p;
+    return Opacity(
+      opacity: op,
+      child: Transform.translate(
+        offset: Offset(dx, dy),
+        child: Transform.scale(scale: scale, child: child),
+      ),
+    );
+  }
+
+  Widget _skelBlock(
+    Color color, {
+    double? width,
+    required double height,
+    double radius = 6,
+  }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+
+  Widget _skelCard(
+    AppColors colors, {
+    required Widget child,
+    Color? accentBorder,
+    double padding = 12,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(padding),
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: BorderRadius.circular(AppRadius.panel),
+        border: Border.all(color: accentBorder ?? colors.border),
+      ),
+      child: child,
+    );
+  }
+
+  /// 骨架页 A（无任何文字）：顶栏 + 主横幅 + 双格指标卡 + 两条列表行（共 5 槽）
+  Widget _buildSkeletonPageA({
+    required AppColors colors,
+    required bool isNarrow,
+    required Widget Function(int slot, Widget child) slotWrap,
+  }) {
+    final barPrimary = colors.itemSecondary.withValues(alpha: 0.72).withValues(alpha: 0.42);
+    final barMuted = colors.itemSecondary.withValues(alpha: 0.72).withValues(alpha: 0.22);
+    final accent = colors.interactive.withValues(alpha: 0.72);
+    final pad = isNarrow ? 14.0 : 18.0;
+
+    return Padding(
+      padding: EdgeInsets.all(pad),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          slotWrap(
+            0,
+            _skelCard(
+              colors,
+              padding: 10,
+              child: Row(
+                spacing: 10,
+                children: [
+                  _skelBlock(accent, width: 28, height: 28, radius: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 6,
+                      children: [
+                        _skelBlock(barPrimary, width: 120, height: 10),
+                        _skelBlock(barMuted, width: 76, height: 7),
+                      ],
+                    ),
+                  ),
+                  _skelBlock(barMuted, width: 46, height: 22, radius: 11),
+                ],
+              ),
+            ),
+          ),
+          slotWrap(
+            1,
+            _skelCard(
+              colors,
+              accentBorder: colors.interactive.withValues(alpha: 0.55),
+              child: Row(
+                spacing: 12,
+                children: [
+                  _skelBlock(accent, width: 5, height: 54, radius: 3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        _skelBlock(barPrimary, width: 150, height: 12),
+                        _skelBlock(barMuted, width: double.infinity, height: 8),
+                        _skelBlock(barMuted, width: 110, height: 8),
+                      ],
+                    ),
+                  ),
+                  _skelBlock(accent, width: 58, height: 32, radius: 8),
+                ],
+              ),
+            ),
+          ),
+          slotWrap(
+            2,
+            Row(
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: _skelCard(
+                    colors,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        _skelBlock(barMuted, width: 56, height: 8),
+                        _skelBlock(barPrimary, width: 92, height: 14),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _skelCard(
+                    colors,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        _skelBlock(barMuted, width: 64, height: 8),
+                        _skelBlock(accent, width: 78, height: 14),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          slotWrap(
+            3,
+            _skelCard(
+              colors,
+              padding: 10,
+              child: Row(
+                spacing: 10,
+                children: [
+                  _skelBlock(barMuted, width: 22, height: 22, radius: 6),
+                  Expanded(child: _skelBlock(barPrimary, height: 10)),
+                  _skelBlock(barMuted, width: 42, height: 10),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: slotWrap(
+              4,
+              _skelCard(
+                colors,
+                padding: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 8,
+                  children: [
+                    _skelBlock(barPrimary, width: 140, height: 10),
+                    _skelBlock(barMuted, width: double.infinity, height: 8),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 骨架页 B（无任何文字）：三段胶囊 + 三列瓷砖 + 主内容双栏 + 底部条（共 5 槽）
+  Widget _buildSkeletonPageB({
+    required AppColors colors,
+    required bool isNarrow,
+    required Widget Function(int slot, Widget child) slotWrap,
+  }) {
+    final barPrimary = colors.itemSecondary.withValues(alpha: 0.72).withValues(alpha: 0.42);
+    final barMuted = colors.itemSecondary.withValues(alpha: 0.72).withValues(alpha: 0.22);
+    final accent = colors.warning.withValues(alpha: 0.78);
+    final copper = colors.interactive.withValues(alpha: 0.65);
+    final pad = isNarrow ? 14.0 : 18.0;
+
+    return Padding(
+      padding: EdgeInsets.all(pad),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          slotWrap(
+            0,
+            Row(
+              spacing: 8,
+              children: [
+                _skelBlock(accent, width: 32, height: 28, radius: 8),
+                Expanded(
+                  child: _skelBlock(barPrimary, height: 28, radius: 8),
+                ),
+                _skelBlock(barMuted, width: 64, height: 28, radius: 8),
+              ],
+            ),
+          ),
+          slotWrap(
+            1,
+            Row(
+              spacing: 8,
+              children: [
+                Expanded(child: _skelBlock(copper, height: 26, radius: 13)),
+                Expanded(child: _skelBlock(barMuted, height: 26, radius: 13)),
+                Expanded(child: _skelBlock(barMuted, height: 26, radius: 13)),
+              ],
+            ),
+          ),
+          slotWrap(
+            2,
+            Row(
+              spacing: 10,
+              children: [
+                for (int i = 0; i < 3; i++)
+                  Expanded(
+                    child: _skelCard(
+                      colors,
+                      padding: 10,
+                      accentBorder: i == 1
+                          ? accent.withValues(alpha: 0.6)
+                          : null,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8,
+                        children: [
+                          _skelBlock(
+                            i == 1 ? accent : barMuted,
+                            width: 24,
+                            height: 24,
+                            radius: 6,
+                          ),
+                          _skelBlock(barPrimary, height: 9),
+                          _skelBlock(barMuted, width: 42, height: 7),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: slotWrap(
+              3,
+              _skelCard(
+                colors,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 10,
+                  children: [
+                    Row(
+                      spacing: 10,
+                      children: [
+                        _skelBlock(barPrimary, width: 110, height: 11),
+                        const Spacer(),
+                        _skelBlock(copper, width: 44, height: 18, radius: 9),
+                      ],
+                    ),
+                    _skelBlock(barMuted, width: double.infinity, height: 8),
+                    _skelBlock(barMuted, width: 180, height: 8),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          slotWrap(
+            4,
+            _skelCard(
+              colors,
+              padding: 10,
+              child: Row(
+                spacing: 10,
+                children: [
+                  Expanded(child: _skelBlock(barMuted, height: 10)),
+                  _skelBlock(accent, width: 72, height: 26, radius: 8),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1158,7 +2101,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
     return switch (_scheme) {
       // 调参台：仅在错峰预算 > 0 且非 Pop 时叠加柔和层次感
       TransitionScheme.liveTuner =>
-        (isReversing || _tuneStaggerBudget <= 0.001)
+        (isReversing || _tuneEnterStagger <= 0.001)
             ? child
             : Opacity(
                 opacity: op,
