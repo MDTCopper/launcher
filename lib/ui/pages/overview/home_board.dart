@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -11,22 +13,29 @@ import 'package:flutter/material.dart';
 
 /// 主页看板卡片类型（后续新卡片直接在这里追加，再于 [HomeBoard] 注册模板构建）
 enum HomeBoardCardId {
-  recentPlay('recent_play', '最近游玩', Icons.schedule_rounded),
-  onlineStatus('online_status', '联机状态', Icons.public_outlined),
-  quickSwitch('quick_switch', '快捷切换', Icons.bolt_rounded),
-  instanceDigest('instance_digest', '实例概览', Icons.inventory_2_outlined),
-  cloudSync('cloud_sync', '云存档', Icons.cloud_done_outlined);
+  recentPlay('recent_play', '最近游玩', Icons.schedule_rounded, HomeBoardCardSpan.single),
+  onlineStatus('online_status', '联机状态', Icons.public_outlined, HomeBoardCardSpan.single),
+  quickSwitch('quick_switch', '快捷切换', Icons.bolt_rounded, HomeBoardCardSpan.wide),
+  instanceDigest('instance_digest', '实例概览', Icons.inventory_2_outlined, HomeBoardCardSpan.single),
+  cloudSync('cloud_sync', '云存档', Icons.cloud_done_outlined, HomeBoardCardSpan.wide);
 
-  const HomeBoardCardId(this.storageKey, this.label, this.icon);
+  const HomeBoardCardId(
+    this.storageKey,
+    this.label,
+    this.icon,
+    this.defaultSpan,
+  );
 
   final String storageKey;
   final String label;
   final IconData icon;
+  final HomeBoardCardSpan defaultSpan;
 
   /// 默认启用的首批轻量看板组合（保持主页大面积留白）
   static const List<HomeBoardCardId> defaultEnabled = [
     HomeBoardCardId.recentPlay,
     HomeBoardCardId.onlineStatus,
+    HomeBoardCardId.cloudSync,
   ];
 
   static HomeBoardCardId? fromStorageKey(String key) {
@@ -37,8 +46,23 @@ enum HomeBoardCardId {
   }
 }
 
-/// 看板卡片占用的栅格跨度
-enum HomeBoardCardSpan { single, wide }
+/// 看板卡片占用的栅格跨度：窄卡（1×1）或宽卡（2×1）
+enum HomeBoardCardSpan {
+  single('single'),
+  wide('wide');
+
+  const HomeBoardCardSpan(this.storageKey);
+  final String storageKey;
+
+  HomeBoardCardSpan get toggled =>
+      this == HomeBoardCardSpan.single ? HomeBoardCardSpan.wide : HomeBoardCardSpan.single;
+
+  static HomeBoardCardSpan? fromStorageKey(Object? key) {
+    if (key == 'single') return HomeBoardCardSpan.single;
+    if (key == 'wide') return HomeBoardCardSpan.wide;
+    return null;
+  }
+}
 
 /// 看板单卡的统一模板外壳：定高对齐 + 一致的标题栏与底部元信息结构
 class HomeBoardCardTemplate extends StatelessWidget {
@@ -137,7 +161,8 @@ class HomeBoardCardTemplate extends StatelessWidget {
 
 /// 主页模数栅格看板区
 ///
-/// 统一列宽与行高，让卡片横竖严丝合缝对齐；空列或未启用任何卡片时不占空间
+/// 统一固定列宽与行高，支持窄卡（1×1）与宽卡（2×1）两档形态；
+/// 进入 [editing] 模式后可像手机桌面一样直接拖拽调整卡片顺序、切换窄/宽尺寸或增删卡片。
 class HomeBoard extends StatelessWidget {
   const HomeBoard({
     super.key,
@@ -146,6 +171,14 @@ class HomeBoard extends StatelessWidget {
     required this.recentVersions,
     required this.onSelectVersion,
     required this.onOpenVersionSelect,
+    this.cardSpans = const {},
+    this.cloudCardBuilder,
+    this.editing = false,
+    this.onReorder,
+    this.onToggleSpan,
+    this.onRemoveCard,
+    this.onShowAddCardMenu,
+    this.onExitEdit,
     this.fixedColumns,
   });
 
@@ -155,12 +188,26 @@ class HomeBoard extends StatelessWidget {
   final ValueChanged<Mindustry> onSelectVersion;
   final VoidCallback onOpenVersionSelect;
 
+  /// 各卡片自定义的窄/宽尺寸覆写（未指定时回退到 [HomeBoardCardId.defaultSpan]）
+  final Map<HomeBoardCardId, HomeBoardCardSpan> cardSpans;
+
+  /// 云存档卡片真实构建器（按当前窄/宽跨度渲染，正式收编进看板体系）
+  final Widget Function(HomeBoardCardSpan span)? cloudCardBuilder;
+
+  /// 编辑主页看板模式（拖拽排序 + 切窄/宽 + 移除 + 添加）
+  final bool editing;
+  final void Function(int oldIndex, int newIndex)? onReorder;
+  final ValueChanged<HomeBoardCardId>? onToggleSpan;
+  final ValueChanged<HomeBoardCardId>? onRemoveCard;
+  final void Function(BuildContext buttonContext)? onShowAddCardMenu;
+  final VoidCallback? onExitEdit;
+
   /// 固定列数并铺满可用宽度：竖屏紧凑布局用；为空时按可用宽度自动分列
   final int? fixedColumns;
 
   static const double _cardHeight = 104.0;
   static const double _gap = AppSpacing.group;
-  static const double _singleWidth = 180.0;
+  static const double _singleWidth = 184.0;
 
   /// 按可用宽度决定栅格列数：默认窗口最多 2~3 列，宽屏可到 3 列并保持克制留白
   int _columnCountFor(double maxWidth) {
@@ -181,10 +228,8 @@ class HomeBoard extends StatelessWidget {
   double _filledWidthFor(double maxWidth, int columns) =>
       math.max(0.0, (maxWidth - _gap * (columns - 1)) / columns);
 
-  HomeBoardCardSpan _spanOf(HomeBoardCardId id) => switch (id) {
-    HomeBoardCardId.quickSwitch => HomeBoardCardSpan.wide,
-    _ => HomeBoardCardSpan.single,
-  };
+  HomeBoardCardSpan _spanOf(HomeBoardCardId id) =>
+      cardSpans[id] ?? id.defaultSpan;
 
   double _widthFor(HomeBoardCardId id, double unitWidth, int columns) {
     final span = _spanOf(id) == HomeBoardCardSpan.wide && columns >= 2 ? 2 : 1;
@@ -248,7 +293,7 @@ class HomeBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (enabledCards.isEmpty) return const SizedBox.shrink();
+    if (enabledCards.isEmpty && !editing) return const SizedBox.shrink();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -270,23 +315,25 @@ class HomeBoard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: _gap,
           children: [
+            if (editing) _buildEditBar(context),
+            if (enabledCards.isEmpty && editing)
+              _buildEmptyEditPlaceholder(context),
             for (final row in rows)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: _gap,
                 children: [
                   for (final cardId in row)
-                    SizedBox(
+                    _buildGridCell(
+                      context,
+                      cardId: cardId,
                       width: _widthFor(cardId, unitWidth, columns),
-                      height: _cardHeight,
-                      child: StageItem(
-                        key: ValueKey(cardId),
-                        slot: slotIndexMap[cardId] ?? 1,
-                        offset: const Offset(0, 0.08),
-                        exitOffset: const Offset(0, -0.09),
-                        scale: 0.965,
-                        child: _buildCard(context, cardId),
-                      ),
+                      effectiveSpan:
+                          _spanOf(cardId) == HomeBoardCardSpan.wide &&
+                              columns >= 2
+                          ? HomeBoardCardSpan.wide
+                          : HomeBoardCardSpan.single,
+                      slot: slotIndexMap[cardId] ?? 1,
                     ),
                 ],
               ),
@@ -296,13 +343,224 @@ class HomeBoard extends StatelessWidget {
     );
   }
 
-  Widget _buildCard(BuildContext context, HomeBoardCardId id) {
+  Widget _buildEditBar(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final hasHidden = enabledCards.length < HomeBoardCardId.values.length;
+
+    return CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.group,
+        vertical: AppSpacing.related,
+      ),
+      child: Wrap(
+        spacing: AppSpacing.related,
+        runSpacing: AppSpacing.related,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.tight,
+            children: [
+              Icon(
+                Icons.drag_indicator_rounded,
+                size: AppIconSize.inline,
+                color: colors.accentText,
+              ),
+              Flexible(
+                child: Text(
+                  '编辑主页看板 · 拖动排序 / 切尺寸',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.itemPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (hasHidden && onShowAddCardMenu != null)
+            Builder(
+              builder: (buttonContext) => CuButton(
+                label: '添加卡片',
+                icon: Icons.add_rounded,
+                kind: CuButtonKind.plain,
+                size: CuButtonSize.compact,
+                onTap: () => onShowAddCardMenu!(buttonContext),
+              ),
+            ),
+          CuButton(
+            label: '完成',
+            icon: Icons.check_rounded,
+            kind: CuButtonKind.solid,
+            size: CuButtonSize.compact,
+            onTap: onExitEdit,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyEditPlaceholder(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      padding: const EdgeInsets.all(AppSpacing.section),
+      child: Text(
+        '当前没有启用任何看板卡片，点击上方「添加卡片」加入主页。',
+        style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+      ),
+    );
+  }
+
+  Widget _buildGridCell(
+    BuildContext context, {
+    required HomeBoardCardId cardId,
+    required double width,
+    required HomeBoardCardSpan effectiveSpan,
+    required int slot,
+  }) {
+    final card = _buildCard(context, cardId, effectiveSpan);
+    if (!editing) {
+      return SizedBox(
+        width: width,
+        height: _cardHeight,
+        child: StageItem(
+          key: ValueKey(cardId),
+          slot: slot,
+          offset: const Offset(0, 0.08),
+          exitOffset: const Offset(0, -0.09),
+          scale: 0.965,
+          child: card,
+        ),
+      );
+    }
+
+    final colors = AppColors.of(context);
+    final currentSpan = _spanOf(cardId);
+    final editableTile = _buildEditableCardFrame(
+      context,
+      cardId: cardId,
+      span: currentSpan,
+      width: width,
+      child: IgnorePointer(child: card),
+    );
+
+    return DragTarget<HomeBoardCardId>(
+      key: ValueKey('board-edit-$cardId'),
+      onWillAcceptWithDetails: (details) => details.data != cardId,
+      onAcceptWithDetails: (details) {
+        final from = enabledCards.indexOf(details.data);
+        final to = enabledCards.indexOf(cardId);
+        if (from != -1 && to != -1 && from != to) {
+          onReorder?.call(from, to);
+        }
+      },
+      builder: (context, candidateData, _) {
+        final isTarget = candidateData.isNotEmpty;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: width,
+          height: _cardHeight,
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.panelShape,
+            border: Border.all(
+              color: isTarget
+                  ? colors.interactive
+                  : colors.interactive.withValues(alpha: 0.42),
+              width: isTarget ? 2 : 1,
+            ),
+          ),
+          child: Draggable<HomeBoardCardId>(
+            data: cardId,
+            feedback: Material(
+              color: Colors.transparent,
+              child: Opacity(
+                opacity: 0.90,
+                child: Transform.scale(
+                  scale: 1.03,
+                  child: SizedBox(
+                    width: width,
+                    height: _cardHeight,
+                    child: editableTile,
+                  ),
+                ),
+              ),
+            ),
+            childWhenDragging: Opacity(opacity: 0.30, child: editableTile),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.grab,
+              child: editableTile,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildEditableCardFrame(
+    BuildContext context, {
+    required HomeBoardCardId cardId,
+    required HomeBoardCardSpan span,
+    required double width,
+    required Widget child,
+  }) {
+    final colors = AppColors.of(context);
+    final isWide = span == HomeBoardCardSpan.wide;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Positioned(
+          right: AppSpacing.tight,
+          top: AppSpacing.tight,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.cardBackground.withValues(alpha: 0.92),
+              borderRadius: AppRadius.controlShape,
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CuIconButton.compact(
+                  icon: isWide
+                      ? Icons.width_normal_outlined
+                      : Icons.width_wide_outlined,
+                  iconSize: 16,
+                  hint: isWide ? '切换为窄卡 (1×1)' : '切换为宽卡 (2×1)',
+                  onTap: () => onToggleSpan?.call(cardId),
+                ),
+                CuIconButton.compact(
+                  icon: Icons.close_rounded,
+                  iconSize: 16,
+                  hint: '移除卡片',
+                  onTap: () => onRemoveCard?.call(cardId),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCard(
+    BuildContext context,
+    HomeBoardCardId id,
+    HomeBoardCardSpan span,
+  ) {
     return switch (id) {
       HomeBoardCardId.recentPlay => _buildRecentPlayCard(context),
       HomeBoardCardId.onlineStatus => _buildOnlineStatusCard(context),
       HomeBoardCardId.quickSwitch => _buildQuickSwitchCard(context),
       HomeBoardCardId.instanceDigest => _buildInstanceDigestCard(context),
-      HomeBoardCardId.cloudSync => _buildCloudSyncCard(context),
+      HomeBoardCardId.cloudSync =>
+        cloudCardBuilder?.call(span) ?? _buildCloudSyncCard(context),
     };
   }
 

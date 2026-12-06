@@ -20,6 +20,7 @@ import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.da
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/pages/overview/home_board.dart';
 import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
+import 'package:copper_launcher/ui/pages/overview/home_guide_strip.dart';
 import 'package:copper_launcher/ui/pages/overview/home_launch_dock.dart';
 import 'package:copper_launcher/ui/pages/overview/version_setting.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
@@ -56,6 +57,12 @@ class _LaunchPageState extends State<LaunchPage> {
 
   late HomeDockStyle _dockStyle;
   late List<HomeBoardCardId> _enabledBoardCards;
+  late Map<HomeBoardCardId, HomeBoardCardSpan> _boardCardSpans;
+  bool _editingBoard = false;
+  bool _launching = false;
+  Timer? _launchAnimTimer;
+
+  static const _boardSpansConfigKey = 'home_board_spans';
 
   /// 选中版本来源：config 持有单一事实
   Mindustry? get _selectedVersion => config.versionOptions.selectedVersion;
@@ -71,11 +78,14 @@ class _LaunchPageState extends State<LaunchPage> {
       config.setting.personalizationOptions.homeDockStyle,
     );
     _enabledBoardCards = _readBoardCards();
+    _boardCardSpans = _readBoardSpans();
     HomeDriftingGrid.syncFromConfig();
   }
 
   @override
   void dispose() {
+    _launchAnimTimer?.cancel();
+    _launchAnimTimer = null;
     final toastOwned = _ownedToastReserve;
     final noticeOwned = _ownedNoticeReserve;
     _ownedToastReserve = 0;
@@ -166,6 +176,38 @@ class _LaunchPageState extends State<LaunchPage> {
     return parsed;
   }
 
+  Map<HomeBoardCardId, HomeBoardCardSpan> _readBoardSpans() {
+    final raw = config.setting.customSetting[_boardSpansConfigKey];
+    final result = <HomeBoardCardId, HomeBoardCardSpan>{};
+    if (raw is Map) {
+      for (final entry in raw.entries) {
+        final id = HomeBoardCardId.fromStorageKey('${entry.key}');
+        final span = HomeBoardCardSpan.fromStorageKey(entry.value);
+        if (id != null && span != null) {
+          result[id] = span;
+        }
+      }
+    }
+    return result;
+  }
+
+  void _saveBoardCards(List<HomeBoardCardId> next) {
+    setState(() => _enabledBoardCards = next);
+    config.setting.personalizationOptions.homeBoardCards = next
+        .map((item) => item.storageKey)
+        .toList();
+    config.save();
+  }
+
+  void _saveBoardSpans(Map<HomeBoardCardId, HomeBoardCardSpan> next) {
+    setState(() => _boardCardSpans = next);
+    config.setting.customSetting[_boardSpansConfigKey] = {
+      for (final entry in next.entries)
+        entry.key.storageKey: entry.value.storageKey,
+    };
+    config.save();
+  }
+
   void _setDockStyle(HomeDockStyle next) {
     if (_dockStyle == next) return;
     setState(() => _dockStyle = next);
@@ -178,15 +220,51 @@ class _LaunchPageState extends State<LaunchPage> {
     if (next.contains(id)) {
       next.remove(id);
     } else {
-      // 按枚举定义顺序插入，保证栅格排列顺序稳定
+      // 保留用户拖拽后的自定义顺序，新加入的卡片排在末尾
       next.add(id);
-      next.sort((a, b) => a.index.compareTo(b.index));
     }
-    setState(() => _enabledBoardCards = next);
-    config.setting.personalizationOptions.homeBoardCards = next
-        .map((item) => item.storageKey)
+    _saveBoardCards(next);
+  }
+
+  void _reorderBoardCard(int oldIndex, int newIndex) {
+    if (oldIndex < 0 ||
+        oldIndex >= _enabledBoardCards.length ||
+        newIndex < 0 ||
+        newIndex >= _enabledBoardCards.length ||
+        oldIndex == newIndex) {
+      return;
+    }
+    final next = List<HomeBoardCardId>.of(_enabledBoardCards);
+    final moved = next.removeAt(oldIndex);
+    next.insert(newIndex, moved);
+    _saveBoardCards(next);
+  }
+
+  void _toggleBoardCardSpan(HomeBoardCardId id) {
+    final next = Map<HomeBoardCardId, HomeBoardCardSpan>.of(_boardCardSpans);
+    final current = next[id] ?? id.defaultSpan;
+    next[id] = current.toggled;
+    _saveBoardSpans(next);
+  }
+
+  void _toggleEditBoard() {
+    setState(() => _editingBoard = !_editingBoard);
+  }
+
+  void _showAddCardMenu(BuildContext buttonContext) {
+    final hidden = HomeBoardCardId.values
+        .where((id) => !_enabledBoardCards.contains(id))
         .toList();
-    config.save();
+    if (hidden.isEmpty) return;
+    _showMenuBelow(buttonContext, [
+      const ContextMenuHeader('添加看板卡片'),
+      for (final card in hidden)
+        ContextMenuAction(
+          icon: card.icon,
+          label: card.label,
+          onSelected: () => _toggleBoardCard(card),
+        ),
+    ]);
   }
 
   void _toggleGrid() {
@@ -236,9 +314,20 @@ class _LaunchPageState extends State<LaunchPage> {
     );
   }
 
+  void _openAccountDrawer() {
+    Scaffold.maybeOf(context)?.openDrawer();
+  }
+
   void _launchSelectedVersion() {
     final version = _selectedVersion;
-    if (version == null) return;
+    if (version == null || _launching) return;
+    HomeDriftingGrid.triggerRouteBoost();
+    setState(() => _launching = true);
+    _launchAnimTimer?.cancel();
+    _launchAnimTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (!mounted) return;
+      setState(() => _launching = false);
+    });
     GameInstance.launch(version);
   }
 
@@ -286,6 +375,12 @@ class _LaunchPageState extends State<LaunchPage> {
           checked: _enabledBoardCards.contains(card),
           onSelected: () => _toggleBoardCard(card),
         ),
+      const ContextMenuDivider(),
+      ContextMenuAction(
+        icon: _editingBoard ? Icons.check_rounded : Icons.edit_rounded,
+        label: _editingBoard ? '完成看板编辑' : '编辑主页看板',
+        onSelected: _toggleEditBoard,
+      ),
     ]);
   }
 
@@ -356,18 +451,37 @@ class _LaunchPageState extends State<LaunchPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: AppSpacing.group,
                       children: [
+                        HomeGuideStrip(
+                          hasAnyVersion: _hasAnyVersion,
+                          onOpenVersionSelect: _openVersionSelect,
+                          onOpenAccount: _openAccountDrawer,
+                          onStartEditBoard: () {
+                            if (!_editingBoard) {
+                              setState(() => _editingBoard = true);
+                            }
+                          },
+                        ),
                         HomeBoard(
                           enabledCards: _enabledBoardCards,
+                          cardSpans: _boardCardSpans,
                           selectedVersion: selectedVersion,
                           recentVersions: _recentVersions(),
                           onSelectVersion: _selectVersion,
                           onOpenVersionSelect: _openVersionSelect,
-                        ),
-                        _buildCloudStatusCard(
-                          selectedVersion,
-                          isPortrait: false,
+                          cloudCardBuilder: (span) => _HomeCloudStatusCard(
+                            key: const ValueKey('home-cloud-status-card'),
+                            selectedVersion: selectedVersion,
+                            span: span,
+                            onOpenVersionSelect: _openVersionSelect,
+                            onOpenCloudSetting: _openVersionCloudSetting,
+                          ),
+                          editing: _editingBoard,
+                          onReorder: _reorderBoardCard,
+                          onToggleSpan: _toggleBoardCardSpan,
+                          onRemoveCard: _toggleBoardCard,
+                          onShowAddCardMenu: _showAddCardMenu,
+                          onExitEdit: _toggleEditBoard,
                         ),
                       ],
                     ),
@@ -402,6 +516,7 @@ class _LaunchPageState extends State<LaunchPage> {
                     onSelectVersionTap: _openVersionSelect,
                     onVersionSettingTap: _openVersionSetting,
                     onLaunchTap: _launchSelectedVersion,
+                    launching: _launching,
                   ),
                 ),
               ),
@@ -442,17 +557,39 @@ class _LaunchPageState extends State<LaunchPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.group,
               children: [
+                HomeGuideStrip(
+                  hasAnyVersion: _hasAnyVersion,
+                  onOpenVersionSelect: _openVersionSelect,
+                  onOpenAccount: _openAccountDrawer,
+                  onStartEditBoard: () {
+                    if (!_editingBoard) {
+                      setState(() => _editingBoard = true);
+                    }
+                  },
+                ),
                 HomeBoard(
                   enabledCards: _enabledBoardCards,
+                  cardSpans: _boardCardSpans,
                   selectedVersion: selectedVersion,
                   recentVersions: _recentVersions(),
                   onSelectVersion: _selectVersion,
                   onOpenVersionSelect: _openVersionSelect,
+                  cloudCardBuilder: (span) => _HomeCloudStatusCard(
+                    key: const ValueKey('home-cloud-status-card'),
+                    selectedVersion: selectedVersion,
+                    span: span,
+                    onOpenVersionSelect: _openVersionSelect,
+                    onOpenCloudSetting: _openVersionCloudSetting,
+                  ),
+                  editing: _editingBoard,
+                  onReorder: _reorderBoardCard,
+                  onToggleSpan: _toggleBoardCardSpan,
+                  onRemoveCard: _toggleBoardCard,
+                  onShowAddCardMenu: _showAddCardMenu,
+                  onExitEdit: _toggleEditBoard,
                   fixedColumns: 2,
                 ),
-                _buildCloudStatusCard(selectedVersion, isPortrait: true),
               ],
             ),
           ),
@@ -473,6 +610,7 @@ class _LaunchPageState extends State<LaunchPage> {
               onSelectVersionTap: _openVersionSelect,
               onVersionSettingTap: _openVersionSetting,
               onLaunchTap: _launchSelectedVersion,
+              launching: _launching,
             ),
           ),
         ),
@@ -557,29 +695,6 @@ class _LaunchPageState extends State<LaunchPage> {
     );
   }
 
-  Widget _buildCloudStatusCard(
-    Mindustry? selectedVersion, {
-    required bool isPortrait,
-  }) {
-    final card = StageItem(
-      slot: 3,
-      offset: const Offset(0, 0.08),
-      exitOffset: const Offset(0, -0.09),
-      scale: 0.965,
-      child: _HomeCloudStatusCard(
-        key: const ValueKey('home-cloud-status-card'),
-        selectedVersion: selectedVersion,
-        onOpenVersionSelect: _openVersionSelect,
-        onOpenCloudSetting: _openVersionCloudSetting,
-      ),
-    );
-    if (isPortrait) return card;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 376),
-      child: card,
-    );
-  }
-
   Widget _buildToolChip({
     required IconData icon,
     required String label,
@@ -614,11 +729,13 @@ class _HomeCloudStatusCard extends StatefulWidget {
   const _HomeCloudStatusCard({
     super.key,
     required this.selectedVersion,
+    required this.span,
     required this.onOpenVersionSelect,
     required this.onOpenCloudSetting,
   });
 
   final Mindustry? selectedVersion;
+  final HomeBoardCardSpan span;
   final VoidCallback onOpenVersionSelect;
   final VoidCallback onOpenCloudSetting;
 
@@ -961,57 +1078,45 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final view = _resolveView(widget.selectedVersion);
+    final isWide = widget.span == HomeBoardCardSpan.wide;
 
-    return CuFrostedPanel(
-      style: CuFrostedStyle.subtle,
-      borderRadius: AppRadius.panelShape,
-      padding: const EdgeInsets.all(AppSpacing.group),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (!isWide) {
+      return HomeBoardCardTemplate(
+        icon: HomeBoardCardId.cloudSync.icon,
+        title: '云存档',
+        trailing: CuBadge(label: view.badgeLabel, tone: view.badgeTone),
+        onTap: view.onAction,
+        body: Text(
+          view.summary,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall?.copyWith(color: colors.itemPrimary),
+        ),
+        footer: '点击 · ${view.actionLabel}',
+      );
+    }
+
+    return HomeBoardCardTemplate(
+      icon: HomeBoardCardId.cloudSync.icon,
+      title: '云存档',
+      trailing: CuBadge(label: view.badgeLabel, tone: view.badgeTone),
+      body: Row(
         spacing: AppSpacing.related,
         children: [
-          Row(
-            spacing: AppSpacing.tight,
-            children: [
-              Icon(
-                Icons.cloud_done_outlined,
-                size: AppIconSize.inline,
-                color: colors.accentText,
-              ),
-              Expanded(
-                child: Text(
-                  '云存档状态',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(
-                    color: colors.itemSecondary,
-                  ),
-                ),
-              ),
-              CuBadge(label: view.badgeLabel, tone: view.badgeTone),
-            ],
+          Expanded(
+            child: Text(
+              view.summary,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemPrimary),
+            ),
           ),
-          Row(
-            spacing: AppSpacing.related,
-            children: [
-              Expanded(
-                child: Text(
-                  view.summary,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colors.itemPrimary,
-                  ),
-                ),
-              ),
-              CuButton(
-                label: view.actionLabel,
-                icon: view.actionIcon,
-                kind: view.actionKind,
-                onTap: view.onAction,
-              ),
-            ],
+          CuButton(
+            label: view.actionLabel,
+            icon: view.actionIcon,
+            kind: view.actionKind,
+            size: CuButtonSize.compact,
+            onTap: view.onAction,
           ),
         ],
       ),

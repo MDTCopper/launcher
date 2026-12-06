@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/ui/components/animation/loop/drill_loading.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
@@ -98,6 +99,7 @@ class HomeLaunchDock extends StatefulWidget {
     required this.onSelectVersionTap,
     required this.onVersionSettingTap,
     required this.onLaunchTap,
+    this.launching = false,
     this.compact = false,
   });
 
@@ -110,6 +112,9 @@ class HomeLaunchDock extends StatefulWidget {
   final VoidCallback onVersionSettingTap;
   final VoidCallback onLaunchTap;
 
+  /// 是否处于启动点火动画态（按钮扫光充能 + 迷你铜钻头旋转 + 文案切换）
+  final bool launching;
+
   /// 竖屏紧凑舱：不受 [style] 影响
   final bool compact;
 
@@ -118,7 +123,7 @@ class HomeLaunchDock extends StatefulWidget {
 }
 
 class _HomeLaunchDockState extends State<HomeLaunchDock>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _poseDuration = Duration(milliseconds: 360);
   static const _tileResizeDuration = Duration(milliseconds: 240);
   static const _versionSwitchDuration = Duration(milliseconds: 220);
@@ -138,9 +143,9 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   static const _compactMinTileWidth = 148.0;
   static const _compactMaxTileWidth = 252.0;
 
-  /// 启动按钮合体态与独立态尺寸：随 splitT 连续插值避免高度瞬变
+  /// 启动按钮合体态与独立态尺寸：随 splitT 连续插值（36 → 44，严格对齐三档标准）
   static const _dockedLaunchHeight = AppControlHeight.standard;
-  static const _splitLaunchHeight = AppControlHeight.item;
+  static const _splitLaunchHeight = AppControlHeight.large;
   static const _dockedLaunchPaddingH = AppSpacing.section;
   static const _splitLaunchPaddingH = AppSpacing.block;
 
@@ -156,6 +161,10 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
     vsync: this,
     duration: _poseDuration,
     value: 1.0,
+  );
+  late final AnimationController _launchSweepController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
   );
   late final Animation<double> _poseCurve = CurvedAnimation(
     parent: _poseController,
@@ -181,6 +190,14 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.launching) {
+      _launchSweepController.repeat();
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant HomeLaunchDock oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.style != widget.style) {
@@ -189,11 +206,20 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       _toPose = _DockPose.of(widget.style);
       _poseController.forward(from: 0.0);
     }
+    if (oldWidget.launching != widget.launching) {
+      if (widget.launching) {
+        _launchSweepController.repeat();
+      } else {
+        _launchSweepController.stop();
+        _launchSweepController.reset();
+      }
+    }
   }
 
   @override
   void dispose() {
     _poseController.dispose();
+    _launchSweepController.dispose();
     super.dispose();
   }
 
@@ -611,23 +637,66 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.itemShape,
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow,
-            blurRadius: AppBlur.panel,
-            offset: const Offset(0, AppSpacing.tight),
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final isLaunching = widget.launching;
+
+    return AnimatedBuilder(
+      animation: _launchSweepController,
+      builder: (context, child) {
+        final sweep = disableAnimations ? 0.5 : _launchSweepController.value;
+        final pulse = isLaunching && !disableAnimations
+            ? (0.5 - (sweep - 0.5).abs()) * 2.0
+            : 0.0;
+
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.controlShape,
+            boxShadow: [
+              BoxShadow(
+                color: isLaunching
+                    ? colors.interactive.withValues(alpha: 0.28 + 0.24 * pulse)
+                    : colors.shadow,
+                blurRadius: isLaunching ? 16 + 8 * pulse : AppBlur.panel,
+                offset: const Offset(0, AppSpacing.tight),
+              ),
+            ],
           ),
-        ],
-      ),
+          child: ClipRRect(
+            borderRadius: AppRadius.controlShape,
+            child: Stack(
+              children: [
+                child!,
+                if (isLaunching && !disableAnimations)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: FractionalTranslation(
+                        translation: Offset(-1.2 + 2.4 * sweep, 0),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.white.withValues(alpha: 0.0),
+                                Colors.white.withValues(alpha: 0.24),
+                                Colors.white.withValues(alpha: 0.0),
+                              ],
+                              stops: const [0.0, 0.5, 1.0],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
       child: CuPressable(
-        onTap: widget.onLaunchTap,
+        onTap: isLaunching ? null : widget.onLaunchTap,
         backgroundColor: colors.interactive,
         hoverColor: colors.solidHoverOn(colors.interactive),
         pressedColor: colors.solidPressedOn(colors.interactive),
-        borderRadius: AppRadius.itemShape,
+        borderRadius: AppRadius.controlShape,
         padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
         child: SizedBox(
           height: height,
@@ -639,13 +708,31 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                 : MainAxisAlignment.start,
             spacing: AppSpacing.related,
             children: [
-              Icon(
-                Icons.play_arrow_rounded,
-                size: AppIconSize.item,
-                color: colors.itemOnInteractive,
+              AnimatedSwitcher(
+                duration: disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                child: isLaunching
+                    ? SizedBox(
+                        key: const ValueKey('launch-drill'),
+                        width: AppIconSize.item,
+                        height: AppIconSize.item,
+                        child: DrillLoading(
+                          size: AppIconSize.item,
+                          hubColor: colors.itemOnInteractive,
+                          errorColor: colors.error,
+                          cycle: const Duration(milliseconds: 900),
+                        ),
+                      )
+                    : Icon(
+                        Icons.play_arrow_rounded,
+                        key: const ValueKey('launch-play'),
+                        size: AppIconSize.item,
+                        color: colors.itemOnInteractive,
+                      ),
               ),
               Text(
-                '启动游戏',
+                isLaunching ? '正在启动…' : '启动游戏',
                 style: textTheme.titleMedium?.copyWith(
                   color: colors.itemOnInteractive,
                 ),
