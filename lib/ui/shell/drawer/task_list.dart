@@ -6,12 +6,17 @@ import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_log_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_progress.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 class TaskList extends StatefulWidget {
@@ -106,6 +111,110 @@ class _TaskListState extends State<TaskList> {
     _dismissedTaskIds.remove(task.id);
     task.start();
     _syncTasks(taskManager.currentTasks);
+  }
+
+  CuLogLevel _flowLevel(TaskFlowLogLevel level) => switch (level) {
+    TaskFlowLogLevel.info => CuLogLevel.info,
+    TaskFlowLogLevel.success => CuLogLevel.success,
+    TaskFlowLogLevel.warning => CuLogLevel.warning,
+    TaskFlowLogLevel.error => CuLogLevel.error,
+  };
+
+  String _formatFlowEntry(TaskFlowLogEntry entry) {
+    final time = _timeFormat.format(entry.time);
+    final tag = switch (entry.level) {
+      TaskFlowLogLevel.info => 'INFO',
+      TaskFlowLogLevel.success => 'SUCCESS',
+      TaskFlowLogLevel.warning => 'WARN',
+      TaskFlowLogLevel.error => 'ERROR',
+    };
+    final base = '[$time] [$tag] ${entry.step}';
+    if (entry.detail == null || entry.detail!.isEmpty) return base;
+    return '$base\n${entry.detail}';
+  }
+
+  Future<void> _openTaskFlowLogs(Task task) async {
+    await CuDialog.showPanel<void>(
+      context,
+      title: '${task.displayTitle} · 流程日志',
+      icon: Icons.article_outlined,
+      maxWidth: 460,
+      contentMaxHeight: 360,
+      builder: (dialogContext) => ValueListenableBuilder<List<TaskFlowLogEntry>>(
+        valueListenable: task.flowLogsNotifier,
+        builder: (context, entries, _) {
+          if (entries.isEmpty) {
+            return const CuEmptyState(
+              icon: Icons.article_outlined,
+              title: '暂无流程步骤',
+              message: '该任务尚未记录细粒度流程日志',
+            );
+          }
+          final colors = AppColors.of(context);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.tight,
+            children: [
+              for (final entry in entries)
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.lowBackgroundOnCard,
+                    borderRadius: AppRadius.itemShape,
+                    border: Border.all(
+                      color: colors.border,
+                      width: AppBorderWidth.hairline,
+                    ),
+                  ),
+                  child: CuLogTile(
+                    text: entry.step,
+                    level: _flowLevel(entry.level),
+                    time: _timeFormat.format(entry.time),
+                    detail: entry.detail,
+                    progress: entry.progress,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+      footerBuilder: (dialogContext) => Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        spacing: AppSpacing.tight,
+        children: [
+          CuButton(
+            label: '复制全部',
+            icon: Icons.copy_all_outlined,
+            kind: CuButtonKind.quiet,
+            enabled: task.flowLogs.isNotEmpty,
+            onTap: () async {
+              final text = task.flowLogs.map(_formatFlowEntry).join('\n');
+              await Clipboard.setData(ClipboardData(text: text));
+              if (!mounted) return;
+              showToast(
+                text: '已复制任务流程日志',
+                tone: CuNoticeTone.success,
+                context: context,
+              );
+            },
+          ),
+          if (widget.onViewLogs != null)
+            CuButton(
+              label: '全局日志',
+              icon: Icons.list_alt_outlined,
+              kind: CuButtonKind.plain,
+              onTap: () {
+                Navigator.pop(dialogContext);
+                widget.onViewLogs!.call();
+              },
+            ),
+          CuButton(
+            label: '关闭',
+            kind: CuButtonKind.solid,
+            onTap: () => Navigator.pop(dialogContext),
+          ),
+        ],
+      ),
+    );
   }
 
   (String, CuBadgeTone) _badgeInfo(TaskStatus status) => switch (status) {
@@ -206,14 +315,13 @@ class _TaskListState extends State<TaskList> {
                     iconSize: 16,
                     onTap: () => _retryTask(task),
                   ),
-                if (widget.onViewLogs != null)
-                  CuIconButton(
-                    icon: Icons.article_outlined,
-                    hint: '查看日志',
-                    size: 28,
-                    iconSize: 16,
-                    onTap: widget.onViewLogs,
-                  ),
+                CuIconButton(
+                  icon: Icons.article_outlined,
+                  hint: '查看日志',
+                  size: 28,
+                  iconSize: 16,
+                  onTap: () => _openTaskFlowLogs(task),
+                ),
                 if (finished)
                   CuIconButton(
                     icon: Icons.delete_outline_rounded,

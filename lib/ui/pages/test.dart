@@ -17,6 +17,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/guide/cu_guide.dart'
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/pages/design/input_align_compare.dart';
 import 'package:copper_launcher/ui/pages/design/page_viewport_preview.dart';
+import 'package:copper_launcher/ui/pages/design/task_card_variants_preview.dart';
 import 'package:copper_launcher/ui/pages/design/transition_gallery_preview.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
@@ -138,13 +139,8 @@ class TestState extends State<Test> {
         children: [
           _viewportPreviewSection(),
           _transitionGallerySection(),
-          _drillLoadingSection(),
+          _taskCardVariantsSection(),
           _dotMatrixLoadingSection(),
-          _contextMenuSection(),
-          _p2pSection(),
-          _inputDropdownSection(),
-          _pageRailSection(),
-          _inputAlignSection(),
           _inlineConfirmSection(),
           _bottomSheetSection(),
           _guideSection(),
@@ -182,6 +178,21 @@ class TestState extends State<Test> {
             '对比 A 景深推滑、B 机械弹轨、C 视差压栈、D 纵深聚焦、E 舞台波浪五套转场方案，'
             '可随时切换 360×520 窄屏 / 720×420 标准视口与慢放倍率细看曲线与错峰层次。',
         child: const TransitionGalleryPreview(),
+      ),
+    ],
+  );
+
+  // ════════ 31. 任务卡片重设计对比样例（TaskCardVariantsPreview） ════════
+
+  Widget _taskCardVariantsSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _sectionTitle('31. 任务卡片重设计对比样例（TaskCardVariantsPreview）'),
+      _card(
+        title: '3 套任务卡片重构方案对比（360px 窄抽屉 / 520px 标准抽屉）',
+        desc:
+            '解决旧卡标题行拥挤、缺少步骤摘要与流程日志入口的问题；对比「方案 A 两段信息流」「方案 B 侧条高密度」「方案 C 步骤时间线」供挑样定版。',
+        child: const TaskCardVariantsPreview(),
       ),
     ],
   );
@@ -845,11 +856,8 @@ class TestState extends State<Test> {
   /// 下面是搜索下拉：输入过滤、推荐优先、结果上限、键盘选择
   Widget _inputDropdownSection() {
     final colors = AppColors.of(context);
-    Widget icon(IconData data) => Icon(
-      data,
-      size: AppIconSize.inline,
-      color: colors.itemSecondary,
-    );
+    Widget icon(IconData data) =>
+        Icon(data, size: AppIconSize.inline, color: colors.itemSecondary);
     const searchOptions = [
       CuSearchSelectOption(value: 'stable', label: 'Copper 正式版'),
       CuSearchSelectOption(value: 'snapshot', label: 'Copper 快照版'),
@@ -1038,7 +1046,10 @@ class TestState extends State<Test> {
           children: [
             Text('当前子页：$selected', style: const TextStyle(fontSize: 14)),
             const SizedBox(height: 8),
-            Text(hint, style: TextStyle(color: colors.itemSecondary, fontSize: 12)),
+            Text(
+              hint,
+              style: TextStyle(color: colors.itemSecondary, fontSize: 12),
+            ),
           ],
         ),
       ),
@@ -1085,7 +1096,8 @@ class TestState extends State<Test> {
         ),
         _card(
           title: '三档口径 / 适合接入的页面',
-          desc: '设置页、社区资源页都是「左导航右内容」的多子页结构，最符合手段 1；'
+          desc:
+              '设置页、社区资源页都是「左导航右内容」的多子页结构，最符合手段 1；'
               '它们目前还挂在旧的 PageNavigationRail + 壳层顶栏收起开关上，'
               '接入需和壳层顶栏一起改（另一条线），本轮先以演示页验证组件。',
           child: Text(
@@ -1115,10 +1127,7 @@ class TestState extends State<Test> {
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.section,
-            children: [
-              InputKernelHeightGuard(),
-              InputAlignCompare(),
-            ],
+            children: [InputKernelHeightGuard(), InputAlignCompare()],
           ),
         ),
       ],

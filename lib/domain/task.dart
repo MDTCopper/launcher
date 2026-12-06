@@ -26,6 +26,46 @@ abstract class Task implements Listenable {
   /// 挂在主任务下面的子任务（按 [weight] 折算总体进度由主任务自己算）
   final List<Task> subTasks = [];
 
+  /// 任务级流程日志（仅保存在任务实例内，不写入启动器全局 Log 文件）
+  final List<TaskFlowLogEntry> _flowLogs = <TaskFlowLogEntry>[];
+
+  /// 供 UI 响应式监听该任务的流程日志
+  final ValueNotifier<List<TaskFlowLogEntry>> flowLogsNotifier =
+      ValueNotifier<List<TaskFlowLogEntry>>(const <TaskFlowLogEntry>[]);
+
+  List<TaskFlowLogEntry> get flowLogs => List.unmodifiable(_flowLogs);
+
+  /// 记录一条任务级流程日志（绝不写入启动器全局 Log）
+  ///
+  /// 子任务记录的步骤会同步汇入所属主任务的流程日志，方便在主卡「查看日志」
+  /// 看到完整执行过程。
+  void addFlowLog(
+    String step, {
+    TaskFlowLogLevel level = TaskFlowLogLevel.info,
+    String? detail,
+    double? progress,
+  }) {
+    final normalizedStep = removeNewlines(step).trim();
+    if (normalizedStep.isEmpty) return;
+    final entry = TaskFlowLogEntry(
+      time: DateTime.now(),
+      level: level,
+      step: normalizedStep,
+      detail: detail?.trim().isEmpty == true ? null : detail,
+      progress: progress ?? this.progress,
+    );
+    _flowLogs.add(entry);
+    flowLogsNotifier.value = List.unmodifiable(_flowLogs);
+    if (isSubTask && parent != null) {
+      parent!.addFlowLog(
+        '[$displayTitle] $normalizedStep',
+        level: level,
+        detail: entry.detail,
+        progress: entry.progress,
+      );
+    }
+  }
+
   /// 在总体进度里的权重（主任务自己解释）
   double weight = 1;
 
@@ -144,6 +184,7 @@ abstract class Task implements Listenable {
       return;
     }
     status = TaskStatus.cancel;
+    addFlowLog('任务已取消', level: TaskFlowLogLevel.warning, progress: progress);
     // 子任务跟着一起停：主卡上的 ✕ 要能让正在下的那一份也停
     for (final child in subTasks) {
       child.cancel();
@@ -157,6 +198,7 @@ abstract class Task implements Listenable {
       return;
     }
     status = TaskStatus.paused;
+    addFlowLog('任务已暂停', level: TaskFlowLogLevel.warning, progress: progress);
     updateDisplay();
   }
 
@@ -171,9 +213,31 @@ abstract class Task implements Listenable {
       return;
     }
     status = TaskStatus.process;
+    addFlowLog('开始执行', level: TaskFlowLogLevel.info);
     updateDisplay();
     try {
       await runTask();
+      if (status == TaskStatus.completed) {
+        addFlowLog(
+          '任务完成',
+          level: TaskFlowLogLevel.success,
+          progress: progress,
+        );
+      } else if (status == TaskStatus.failed) {
+        addFlowLog(
+          '任务失败',
+          level: TaskFlowLogLevel.error,
+          progress: progress,
+        );
+      }
+    } catch (error) {
+      addFlowLog(
+        '执行异常',
+        level: TaskFlowLogLevel.error,
+        detail: removeNewlines('$error'),
+        progress: progress,
+      );
+      rethrow;
     } finally {
       updateDisplay();
     }
@@ -187,3 +251,22 @@ abstract class Task implements Listenable {
 }
 
 enum TaskStatus { pending, process, completed, failed, paused, cancel }
+
+enum TaskFlowLogLevel { info, success, warning, error }
+
+/// 单条任务流程日志：记录某个任务内部各阶段步骤，不写入全局日志文件
+class TaskFlowLogEntry {
+  const TaskFlowLogEntry({
+    required this.time,
+    required this.level,
+    required this.step,
+    this.detail,
+    this.progress,
+  });
+
+  final DateTime time;
+  final TaskFlowLogLevel level;
+  final String step;
+  final String? detail;
+  final double? progress;
+}

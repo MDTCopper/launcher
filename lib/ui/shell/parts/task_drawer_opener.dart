@@ -151,30 +151,14 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
     return GestureDetector(
       key: const ValueKey('task_drawer_opener_process'),
       onTap: _openTaskDrawer,
-      child: AnimatedBuilder(
-        animation: _pulseController,
-        builder: (context, child) {
-          final t = _pulseController.value;
-          final pulse = t == 0 || t == 1 ? 0.0 : (1.0 - (t - 0.5).abs() * 2.0);
-          final borderColor = Color.lerp(
-            colors.border,
-            colors.interactive,
-            pulse,
-          )!;
-          return Container(
-            height: 28,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: colors.cardBackground,
-              borderRadius: const BorderRadius.all(Radius.circular(4)),
-              border: Border.all(
-                color: borderColor,
-                width: AppBorderWidth.hairline + pulse,
-              ),
-            ),
-            child: child,
-          );
-        },
+      child: Container(
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: colors.cardBackground,
+          borderRadius: const BorderRadius.all(Radius.circular(4)),
+          border: Border(right: BorderSide(color: colors.border, width: 2)),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -215,10 +199,7 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
         decoration: BoxDecoration(
           color: colors.cardBackground,
           borderRadius: const BorderRadius.all(Radius.circular(4)),
-          border: Border.all(
-            color: colors.success,
-            width: AppBorderWidth.hairline,
-          ),
+          border: Border(right: BorderSide(color: colors.success, width: 2)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
