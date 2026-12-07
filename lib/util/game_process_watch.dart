@@ -54,13 +54,21 @@ class GameProcessWatch {
     return false;
   }
 
-  /// 结束进程
+  /// 结束进程（Windows 下连带结束子进程树，避免壳进程或子 JVM 残留）
   static bool kill(int pid) {
     if (pid <= 0) return false;
     try {
+      if (Platform.isWindows) {
+        final result = Process.runSync('taskkill', ['/PID', '$pid', '/T', '/F']);
+        if (result.exitCode == 0) return true;
+      }
       return Process.killPid(pid);
     } catch (_) {
-      return false;
+      try {
+        return Process.killPid(pid);
+      } catch (_) {
+        return false;
+      }
     }
   }
 

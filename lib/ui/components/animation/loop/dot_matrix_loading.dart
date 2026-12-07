@@ -41,10 +41,10 @@ class DotMatrixLoading extends StatefulWidget {
   /// 光点 / 常亮高亮颜色（默认回退 `AppColors.of(context).interactive`）
   final Color? accentColor;
 
-  /// 底点轨道颜色（默认回退 `AppColors.of(context).border`）
+  /// 底点轨道颜色（默认透明，不绘制背景矩阵底点；显式传入非透明色时才绘制）
   final Color? trackColor;
 
-  /// 是否全部圆点静止常亮（用于错误态红灯全亮矩阵，开启时暂停动画）
+  /// 是否将候选随机光点全部静止常亮（用于错误态红灯矩阵，开启时暂停动画）
   final bool steadyAll;
 
   @override
@@ -70,15 +70,10 @@ class _DotMatrixLoadingState extends State<DotMatrixLoading>
     if (widget.duration != oldWidget.duration) {
       _controller.duration = widget.duration;
     }
-    if (widget.steadyAll != oldWidget.steadyAll) {
-      if (widget.steadyAll) {
-        _controller.stop();
-      } else if (!_controller.isAnimating) {
-        _controller.repeat();
-      }
-    } else if (!widget.steadyAll &&
-        widget.duration != oldWidget.duration &&
-        !_controller.isAnimating) {
+    if (widget.steadyAll) {
+      if (_controller.isAnimating) _controller.stop();
+    } else if (widget.steadyAll != oldWidget.steadyAll ||
+        (widget.duration != oldWidget.duration && !_controller.isAnimating)) {
       _controller.repeat();
     }
   }
@@ -103,7 +98,7 @@ class _DotMatrixLoadingState extends State<DotMatrixLoading>
     final resolvedAccent = widget.accentColor ?? colors.interactive;
     final rawTrack = widget.trackColor;
     final resolvedTrack = rawTrack == null
-        ? colors.border.withAlpha(24)
+        ? Colors.transparent
         : (rawTrack.a < 1.0 ? rawTrack : rawTrack.withAlpha(24));
 
     return SizedBox.square(
@@ -138,10 +133,11 @@ class _Light {
   final double durMs;
 }
 
-/// 整条节奏表
+/// 整条节奏表（含候选随机点池，供 steadyAll 常亮复用）
 class _Schedule {
-  const _Schedule(this.lights, this.loopMs);
+  const _Schedule(this.pool, this.lights, this.loopMs);
 
+  final List<({int col, int row})> pool;
   final List<_Light> lights;
   final double loopMs;
 }
@@ -157,15 +153,14 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     required this.accent,
     required this.track,
     required this.steadyAll,
-  }) : _schedule = steadyAll
-           ? const _Schedule([], 0)
-           : _buildSchedule(
-               dots: dots,
-               count: sparkles,
-               spread: spread,
-               seed: seed,
-               loopMs: loopMs,
-             );
+  }) : _schedule = _buildSchedule(
+         dots: dots,
+         count: sparkles,
+         spread: spread,
+         seed: seed,
+         loopMs: loopMs,
+         steadyAll: steadyAll,
+       );
 
   final double phase;
   final int dots;
@@ -185,6 +180,7 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     required double spread,
     required int seed,
     required double loopMs,
+    bool steadyAll = false,
   }) {
     final random = math.Random(seed);
     final isCompactGrid = dots <= 6;
@@ -212,7 +208,8 @@ class _DotMatrixLoadingPainter extends CustomPainter {
       if (tooClose) continue;
       pool.add((col: col, row: row));
     }
-    if (pool.isEmpty) return const _Schedule([], 0);
+    if (pool.isEmpty) return const _Schedule([], [], 0);
+    if (steadyAll) return _Schedule(pool, const [], loopMs);
 
     const minPerWave = 3;
     const maxPerWave = 5;
@@ -252,7 +249,29 @@ class _DotMatrixLoadingPainter extends CustomPainter {
       timeMs = waveEnd + pauseMs;
       if (timeMs >= loopMs) break;
     }
-    return _Schedule(lights, loopMs);
+    return _Schedule(pool, lights, loopMs);
+  }
+
+  void _stampGlow(
+    Map<int, double> table,
+    int col,
+    int row,
+    double pulse,
+    double sigma,
+    int reach,
+  ) {
+    for (var dy = -reach; dy <= reach; dy++) {
+      for (var dx = -reach; dx <= reach; dx++) {
+        final c = col + dx;
+        final r = row + dy;
+        if (c < 0 || r < 0 || c >= dots || r >= dots) continue;
+        final d2 = (dx * dx + dy * dy) / (sigma * sigma);
+        final falloff = math.exp(-d2 / 2);
+        if (falloff <= 0.02) continue;
+        final key = r * dots + c;
+        table[key] = math.max(table[key] ?? 0, pulse * falloff);
+      }
+    }
   }
 
   @override
@@ -262,25 +281,7 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     final spacing = radius * 2 / dots;
     final baseDot = dots <= 6 ? spacing * 0.34 : spacing * 0.30;
 
-    if (steadyAll) {
-      final steadyPaint = Paint()..color = accent;
-      final steadyRadius = baseDot * 1.35;
-      for (var row = 0; row < dots; row++) {
-        for (var col = 0; col < dots; col++) {
-          final dx = -radius + spacing * (col + 0.5);
-          final dy = -radius + spacing * (row + 0.5);
-          if (dx * dx + dy * dy > radius * radius) continue;
-          canvas.drawCircle(
-            Offset(center.dx + dx, center.dy + dy),
-            steadyRadius,
-            steadyPaint,
-          );
-        }
-      }
-      return;
-    }
-
-    // 底层：统一网格淡点
+    // 底层：仅当显式传入非透明 trackColor 时绘制统一网格淡点
     if (track.a > 0) {
       final trackPaint = Paint()..color = track;
       final trackRadius = dots <= 6 ? baseDot * 0.50 : baseDot * 0.40;
@@ -298,27 +299,24 @@ class _DotMatrixLoadingPainter extends CustomPainter {
       }
     }
 
-    if (_schedule.loopMs <= 0) return;
-    final nowMs = phase * _schedule.loopMs;
     final sigma = dots <= 6 ? 0.95 : 1.25;
     final reach = (sigma * 2.6).ceil();
     final table = <int, double>{};
-    for (final light in _schedule.lights) {
-      final local = (nowMs - light.startMs) / light.durMs;
-      if (local <= 0 || local >= 1) continue;
-      final pulse = math.pow(math.sin(math.pi * local), 1.1).toDouble();
-      if (pulse <= 0.02) continue;
-      for (var dy = -reach; dy <= reach; dy++) {
-        for (var dx = -reach; dx <= reach; dx++) {
-          final c = light.col + dx;
-          final r = light.row + dy;
-          if (c < 0 || r < 0 || c >= dots || r >= dots) continue;
-          final d2 = (dx * dx + dy * dy) / (sigma * sigma);
-          final falloff = math.exp(-d2 / 2);
-          if (falloff <= 0.02) continue;
-          final key = r * dots + c;
-          table[key] = math.max(table[key] ?? 0, pulse * falloff);
-        }
+
+    if (steadyAll) {
+      // 仅将候选随机光点集全部静止点亮（不铺满整张网格）
+      for (final cell in _schedule.pool) {
+        _stampGlow(table, cell.col, cell.row, 1.0, sigma, reach);
+      }
+    } else {
+      if (_schedule.loopMs <= 0) return;
+      final nowMs = phase * _schedule.loopMs;
+      for (final light in _schedule.lights) {
+        final local = (nowMs - light.startMs) / light.durMs;
+        if (local <= 0 || local >= 1) continue;
+        final pulse = math.pow(math.sin(math.pi * local), 1.1).toDouble();
+        if (pulse <= 0.02) continue;
+        _stampGlow(table, light.col, light.row, pulse, sigma, reach);
       }
     }
 

@@ -7,13 +7,39 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
+/// [CuInlineConfirm] 的外部控制器：传入后触发控件保留自身悬停 / 按压 / 波纹反馈，
+/// 由调用方在 `onTap` 中调用 [toggle] / [open] / [dismiss] 控制气泡显隐。
+class CuInlineConfirmController {
+  _CuInlineConfirmState? _state;
+
+  bool get isOpen => _state?._open ?? false;
+
+  void open() => _state?._show();
+
+  void dismiss() => _state?._dismiss();
+
+  void toggle() => _state?._onTriggerTap();
+
+  void _attach(_CuInlineConfirmState state) {
+    _state = state;
+  }
+
+  void _detach(_CuInlineConfirmState state) {
+    if (_state == state) {
+      _state = null;
+    }
+  }
+}
+
 /// 轻量危险动作的二次确认气泡：替代确认对话框，用在比对话框轻的地方
 ///
 /// 桌面与移动端统一为点击触发：单击触发控件弹出气泡，点确认才执行，
 /// 点取消 / 再次点击触发控件 / 点空白 / 按 Esc 收起
 ///
-/// 触发控件自身的点击由本组件接管，只负责开关气泡，不会执行任何动作；
-/// 因此 child 只做视觉展示，不要再挂真实回调
+/// - 传入 [controller] 时：保留 [child] 原生悬停、按压与波纹反馈，由调用方在
+///   `onTap` 中调用 `controller.toggle()`；
+/// - 未传 [controller] 时：触发控件自身的点击由本组件接管，只负责开关气泡，
+///   child 只做视觉展示。
 class CuInlineConfirm extends StatefulWidget {
   const CuInlineConfirm({
     super.key,
@@ -21,6 +47,7 @@ class CuInlineConfirm extends StatefulWidget {
     required this.confirmLabel,
     required this.onConfirm,
     required this.child,
+    this.controller,
   });
 
   /// 气泡进出场时长
@@ -42,6 +69,9 @@ class CuInlineConfirm extends StatefulWidget {
   /// 触发控件（通常是危险色的图标按钮 / 文字按钮）
   final Widget child;
 
+  /// 可选外部控制器：传入后不屏蔽 [child] 指针事件，保留其悬停与波纹反馈
+  final CuInlineConfirmController? controller;
+
   @override
   State<CuInlineConfirm> createState() => _CuInlineConfirmState();
 }
@@ -49,6 +79,27 @@ class CuInlineConfirm extends StatefulWidget {
 class _CuInlineConfirmState extends State<CuInlineConfirm> {
   final PopupOverlayController _controller = PopupOverlayController();
   bool _open = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller?._attach(this);
+  }
+
+  @override
+  void didUpdateWidget(covariant CuInlineConfirm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?._detach(this);
+      widget.controller?._attach(this);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller?._detach(this);
+    super.dispose();
+  }
 
   void _show() {
     if (!mounted || _open) return;
@@ -77,15 +128,17 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
 
   @override
   Widget build(BuildContext context) {
-    // 触发控件只留视觉：指针事件全部由外层接管，点它只开关气泡
-    final Widget trigger = MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _onTriggerTap,
-        child: IgnorePointer(child: widget.child),
-      ),
-    );
+    // 传入 controller 时保留 child 原生悬停与波纹；否则由外层接管点击
+    final Widget trigger = widget.controller != null
+        ? widget.child
+        : MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _onTriggerTap,
+              child: IgnorePointer(child: widget.child),
+            ),
+          );
 
     return PopupOverlay(
       controller: _controller,

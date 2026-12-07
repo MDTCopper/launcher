@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:flutter/gestures.dart' show kPrimaryButton, PointerScrollEvent;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -390,10 +391,13 @@ class _PopupOverlayState extends State<PopupOverlay> {
         if (widget.dismissOnTapOutside)
           Positioned.fill(
             child: widget.consumeTapOutside
-                // 吞外部点击（右击菜单）：左键被 tap 识别器抢先获胜吞掉（不触发下层、
-                // 避免关闭时误触）；右键 / 中键用 onPointerDown 关闭但**不吞**（透传，
-                // 可右击另一处菜单区域打开）；滚动透传
-                ? GestureDetector(
+                // 吞外部点击（右击菜单 / 气泡确认）：左键被 tap 识别器抢先获胜吞掉（不触发下层、
+                // 避免关闭时误触）；dismissOnAnchorTap=false 时将 anchorRect 排除在命中测试之外，
+                // 让落到锚点上的悬停与点击直接透传给底层锚点控件
+                ? _maybeExcludeAnchorHitTest(
+                    anchorRect: anchorRect,
+                    exclude: !widget.dismissOnAnchorTap,
+                    child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     // 左键点击：tap 识别器抢先获胜吞掉 + 关闭
                     onTapUp: (d) {
@@ -430,7 +434,8 @@ class _PopupOverlayState extends State<PopupOverlay> {
                           : null,
                       child: const SizedBox.expand(),
                     ),
-                  )
+                  ),
+                )
                 // 透明关闭层（Dropdown / Hint）：透传，可右击切换、滚动穿透
                 : Listener(
                     behavior: HitTestBehavior.translucent,
@@ -673,5 +678,55 @@ class _PopupOverlayAnimationState extends State<_PopupOverlayAnimation>
         return widget.animation(context, curve, widget.child, placement);
       },
     );
+  }
+}
+
+Widget _maybeExcludeAnchorHitTest({
+  required Rect anchorRect,
+  required bool exclude,
+  required Widget child,
+}) {
+  if (!exclude) return child;
+  return _ExcludeRectHitTest(excludeRect: anchorRect, child: child);
+}
+
+/// 在全屏外部点击关闭层上挖出锚点矩形的命中测试，
+/// 使 `dismissOnAnchorTap: false && consumeTapOutside: true` 时锚点仍可正常接收悬停与点击。
+class _ExcludeRectHitTest extends SingleChildRenderObjectWidget {
+  const _ExcludeRectHitTest({
+    required this.excludeRect,
+    required super.child,
+  });
+
+  final Rect excludeRect;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderExcludeRectHitTest(excludeRect: excludeRect);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderExcludeRectHitTest renderObject,
+  ) {
+    renderObject.excludeRect = excludeRect;
+  }
+}
+
+class _RenderExcludeRectHitTest extends RenderProxyBox {
+  _RenderExcludeRectHitTest({required Rect excludeRect})
+    : _excludeRect = excludeRect;
+
+  Rect _excludeRect;
+  set excludeRect(Rect value) {
+    if (_excludeRect == value) return;
+    _excludeRect = value;
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (_excludeRect.contains(position)) return false;
+    return super.hitTest(result, position: position);
   }
 }

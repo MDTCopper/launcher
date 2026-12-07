@@ -454,12 +454,30 @@ class CloudAutoSync {
   }
 
   /// 游戏**退出后**：把本机这份传上去；关启动器前用 [waitForPending] 等它
+  ///
+  /// 若当前进程已登录且版本启用了带基线的云存档，会**同步**创建并注册 [CloudSyncTask]，
+  /// 避免 `LaunchMindustryTask` 刚结束、`_token()` 还在异步等待期间出现「既无运行任务也无同步任务」的空窗闪屏。
   static Future<void> afterGameExit(Mindustry version) {
     if (_skipAutoSync.remove(_skipKey(version))) {
       addLog(.info, '云存档：本次跳过同步，退出后不上传 [${version.tag}]', tag: 'Cloud');
       return Future<void>.value();
     }
-    final task = _uploadAfterExit(version);
+
+    final accounts = AccountManager.instance;
+    final canSyncRegisterNow =
+        accounts.isConfigured &&
+        accounts.isLoggedIn &&
+        CloudSaveService.isEnabled(version) &&
+        (CloudSaveService.localState(version)?.hasBaseline ?? false);
+
+    CloudSyncTask? preRegisteredTask;
+    if (canSyncRegisterNow) {
+      preRegisteredTask = _createUploadAfterExitTask(version);
+      preRegisteredTask.cancelWhenLoggedOut();
+      addTask(preRegisteredTask);
+    }
+
+    final task = _uploadAfterExit(version, preRegisteredTask: preRegisteredTask);
     _pending = task;
     unawaited(
       task.whenComplete(() {
@@ -469,39 +487,53 @@ class CloudAutoSync {
     return task;
   }
 
-  static Future<void> _uploadAfterExit(Mindustry version) async {
-    try {
-      // 同上：先恢复账号再问开关，否则无界面进程永远判成「没开」
-      final token = await _token();
-      if (token == null) return;
-      if (!CloudSaveService.isEnabled(version)) return;
-      final state = CloudSaveService.localState(version);
-      if (state == null || !state.hasBaseline) {
-        addLog(.info, '云存档还没有同步基线，跳过退出后上传 [${version.tag}]', tag: 'Cloud');
-        return;
-      }
-
-      // 挂成任务：抽屉 / 托盘 / 任务栏都看得见进度，也能当场取消
-      final syncTask = CloudSyncTask(
-        direction: CloudSyncDirection.upload,
-        versionTag: version.tag,
-        onRun: (task) async {
-          final result = await CloudSaveService.upload(
-            accessToken: token,
-            version: version,
-            reason: CloudSaveUploadReason.afterExit,
-            allowCreateSlot: false,
-            onStatus: task.setPhase,
-            onSendProgress: task.acceptBytes,
-            cancelToken: task.cancelToken,
-          );
-          return result.alreadyUpToDate
-              ? '与云端一致，没有重复上传'
-              : '已上传 ${formatBytes(result.archiveBytes)}';
-        },
+  static CloudSyncTask _createUploadAfterExitTask(
+    Mindustry version, {
+    String? preFetchedToken,
+  }) => CloudSyncTask(
+    direction: CloudSyncDirection.upload,
+    versionTag: version.tag,
+    onRun: (task) async {
+      final token = preFetchedToken ?? await _token();
+      if (token == null) return '未登录，跳过退出后上传';
+      final result = await CloudSaveService.upload(
+        accessToken: token,
+        version: version,
+        reason: CloudSaveUploadReason.afterExit,
+        allowCreateSlot: false,
+        onStatus: task.setPhase,
+        onSendProgress: task.acceptBytes,
+        cancelToken: task.cancelToken,
       );
-      syncTask.cancelWhenLoggedOut();
-      addTask(syncTask);
+      return result.alreadyUpToDate
+          ? '与云端一致，没有重复上传'
+          : '已上传 ${formatBytes(result.archiveBytes)}';
+    },
+  );
+
+  static Future<void> _uploadAfterExit(
+    Mindustry version, {
+    CloudSyncTask? preRegisteredTask,
+  }) async {
+    try {
+      final CloudSyncTask syncTask;
+      if (preRegisteredTask != null) {
+        syncTask = preRegisteredTask;
+      } else {
+        // 无界面进程冷启动等尚未恢复账号的场景：先异步拿令牌再判定开关
+        final token = await _token();
+        if (token == null) return;
+        if (!CloudSaveService.isEnabled(version)) return;
+        final state = CloudSaveService.localState(version);
+        if (state == null || !state.hasBaseline) {
+          addLog(.info, '云存档还没有同步基线，跳过退出后上传 [${version.tag}]', tag: 'Cloud');
+          return;
+        }
+        // 挂成任务：抽屉 / 托盘 / 任务栏都看得见进度，也能当场取消
+        syncTask = _createUploadAfterExitTask(version, preFetchedToken: token);
+        syncTask.cancelWhenLoggedOut();
+        addTask(syncTask);
+      }
       await syncTask.done;
 
       if (syncTask.succeeded) {

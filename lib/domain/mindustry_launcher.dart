@@ -563,12 +563,35 @@ class MindustryLauncher {
       return true;
     }
 
-    if (_jarProcess == null) return true;
+    final process = _jarProcess;
+    if (process == null) return true;
 
     try {
       _stoppedByLauncher = true; // 主动停止：退出后清理残留哨兵
-      _jarProcess!.kill(ProcessSignal.sigterm);
-      await _jarProcess!.exitCode;
+      final pid = process.pid;
+      if (Platform.isWindows) {
+        // Windows 上用 taskkill /T /F 连带结束整个进程树，避免子进程残留
+        final result = await Process.run('taskkill', ['/PID', '$pid', '/T', '/F']);
+        if (result.exitCode != 0) {
+          process.kill(ProcessSignal.sigkill);
+        }
+        await process.exitCode.timeout(
+          const Duration(seconds: 3),
+          onTimeout: () => -1,
+        );
+      } else {
+        process.kill(ProcessSignal.sigterm);
+        await process.exitCode.timeout(
+          const Duration(seconds: 2),
+          onTimeout: () async {
+            process.kill(ProcessSignal.sigkill);
+            return process.exitCode.timeout(
+              const Duration(seconds: 2),
+              onTimeout: () => -1,
+            );
+          },
+        );
+      }
       addLogAndPrint(.info, '游戏进程已关闭', tag: 'Launch');
       _logController?.close();
       _jarProcess = null;

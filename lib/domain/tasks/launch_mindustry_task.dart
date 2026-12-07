@@ -239,8 +239,12 @@ class LaunchMindustryTask extends Task {
     showLogFileDialog(context, path: file.path, text: file.readAsStringSync());
   }
 
+  bool _cancelling = false;
+
   @override
   void cancel() async {
+    if (_cancelling) return;
+    _cancelling = true;
     _cancelled = true;
     _restoreShortcutOverlay();
     final adopted = _adoptedPid;
@@ -254,6 +258,7 @@ class LaunchMindustryTask extends Task {
     super.cancel();
     await launcher.stopMindustryJar();
     status = TaskStatus.cancel;
+    updateDisplay();
     launcher.dispose();
   }
 
@@ -573,6 +578,13 @@ class LaunchMindustryTask extends Task {
     if (argInspection.hasRisks) {
       final riskAllowed = await _confirmRiskyLaunchArgs(argInspection);
       if (!riskAllowed) return;
+    }
+
+    if (_cancelled) {
+      _restoreShortcutOverlay();
+      status = TaskStatus.cancel;
+      updateDisplay();
+      return;
     }
 
     final isLaunchStarted = await launcher.start(
@@ -986,7 +998,9 @@ class LaunchMindustryTask extends Task {
 
     // 退出码与诊断结论一起落盘：通知几秒就没了，事后诊断靠这份记录
     final exitCode = parseExitCodeLine(exitLog);
-    final exitKind = classifyExitCode(exitCode);
+    final exitKind = _cancelled
+        ? LaunchExitKind.stopped
+        : classifyExitCode(exitCode);
     final diagnosis = await _diagnoseRun(exitLog);
     _lastDiagnosis = diagnosis;
     if (diagnosis != null && diagnosis.fatal) {
@@ -1064,7 +1078,7 @@ class LaunchMindustryTask extends Task {
     }
     _reportDiagnosis(diagnosis);
     progress = 1.0;
-    status = TaskStatus.completed;
+    status = _cancelled ? TaskStatus.cancel : TaskStatus.completed;
     updateDisplay();
   }
 
