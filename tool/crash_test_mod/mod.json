@@ -1,0 +1,10 @@
+{
+  "name": "copper-crash-lab",
+  "displayName": "Copper 崩溃测试",
+  "author": "Copper",
+  "description": "按 crash-target.txt 故意触发崩溃诊断里的各条规则，用于测试启动器的崩溃通知与归因；不是正常玩法模组。",
+  "version": "1.0.0",
+  "main": "crashlab.CrashLabMod",
+  "minGameVersion": "154",
+  "java": true
+}

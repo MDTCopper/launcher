@@ -84,6 +84,8 @@ tmp/
 /cloud-service/
 .test/
 tool/build_release_state.json
+# 崩溃测试模组的编译产物，用 build.ps1 现编
+tool/crash_test_mod/build/
 /lib/abandon_mystery_code/
 /lib/test/
 analyze_out.txt

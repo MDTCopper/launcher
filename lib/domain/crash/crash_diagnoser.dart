@@ -101,10 +101,15 @@ String _detailOf(CrashRule rule, CrashEvidence evidence) {
 }
 
 String? _namedModOf(CrashRule rule, CrashEvidence evidence) {
-  if (rule.id != 'MOD_GAME_VERSION_MISMATCH' &&
-      rule.id != 'MOD_RUNTIME_ERROR') {
-    return null;
-  }
+  const idsWithNamedMod = {
+    'MOD_GAME_VERSION_MISMATCH',
+    'MOD_RUNTIME_ERROR',
+    'MIXIN_FAILED',
+    'MOD_ASSET_MISSING',
+    'CONTENT_INIT_FAILED',
+    'MOD_ATTRIBUTED_CRASH',
+  };
+  if (!idsWithNamedMod.contains(rule.id)) return null;
   return namedModIn(evidence.diagnosticText);
 }
 

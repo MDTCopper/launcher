@@ -71,6 +71,21 @@ const List<CrashRule> kCrashRules = [
     action: CrashAction.pickJava,
   ),
   CrashRule(
+    id: 'JVM_START_FAILED',
+    title: 'JVM 参数起不来',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 100,
+    reason: 'Java 进程没起来，参数本身不被接受，或者要的内存超过机器能给的上限',
+    suggestions: [
+      '版本设置里把 JVM 参数恢复默认再启动',
+      '内存别超过机器实际可用，自动内存先关掉试一次',
+      '确认选的 Java 与游戏版本匹配',
+    ],
+    matcher: _matchJvmStartFailed,
+    action: CrashAction.openVersionSettings,
+  ),
+  CrashRule(
     id: 'OUT_OF_MEMORY',
     title: '堆内存不足',
     severity: CrashSeverity.fatal,
@@ -94,6 +109,17 @@ const List<CrashRule> kCrashRules = [
     reason: '被点名的模组是按别的游戏版本编的，加载时找不到对应的类或方法',
     suggestions: ['先关掉被点名的模组，确认能进游戏', '换成与当前游戏版本匹配的模组版本', '不确定是哪几个就全关，再逐个打开试'],
     matcher: _matchModVersionMismatch,
+    action: CrashAction.disableMod,
+  ),
+  CrashRule(
+    id: 'MIXIN_FAILED',
+    title: '模组注入失败（Mixin）',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 95,
+    reason: '加载器改游戏字节码时出错，通常是模组与加载器或游戏版本对不上',
+    suggestions: ['关掉最近装的模组再启动', '把模组更新到与加载器兼容的版本', '重装或回退 Copper 加载器'],
+    matcher: _matchMixinFailed,
     action: CrashAction.disableMod,
   ),
   CrashRule(
@@ -160,6 +186,17 @@ const List<CrashRule> kCrashRules = [
     action: CrashAction.reinstallBridge,
   ),
   CrashRule(
+    id: 'CONTENT_INIT_FAILED',
+    title: '游戏内容初始化失败',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 80,
+    reason: '内容初始化阶段抛了异常，常见于模组内容不合法或版本资源不完整',
+    suggestions: ['逐个关模组排查，先关最近装的', '确认游戏本体下载完整，必要时重装', '把 crashes 里的报告发给模组作者'],
+    matcher: _matchContentInitFailed,
+    action: CrashAction.disableMod,
+  ),
+  CrashRule(
     id: 'SETTINGS_OR_SAVE_CORRUPT',
     title: '设置或存档损坏',
     severity: CrashSeverity.fatal,
@@ -173,6 +210,17 @@ const List<CrashRule> kCrashRules = [
     ],
     matcher: _matchSettingsCorrupt,
     action: CrashAction.openVersionSettings,
+  ),
+  CrashRule(
+    id: 'MOD_ASSET_MISSING',
+    title: '模组资源文件缺失',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 72,
+    reason: '被点名的模组缺了贴图、音效或语言文件，读文件直接失败',
+    suggestions: ['重装或更新被点名的模组', '确认模组包下载完整，别用被裁剪过的包', '换成与该游戏版本匹配的模组版本'],
+    matcher: _matchModAssetMissing,
+    action: CrashAction.disableMod,
   ),
   CrashRule(
     id: 'GL_DRIVER',
@@ -235,6 +283,17 @@ const List<CrashRule> kCrashRules = [
     suggestions: ['按提示补齐资源或更新模组'],
     matcher: _matchModNoise,
   ),
+  CrashRule(
+    id: 'MOD_ATTRIBUTED_CRASH',
+    title: '模组让游戏崩了',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 15,
+    reason: '报告把崩溃归到模组身上，但异常类型没归进已知几类',
+    suggestions: ['关掉被点名的模组再启动', '把 crashes 里这份报告发给模组作者', '还能复现就逐个关模组排查'],
+    matcher: _matchModAttributedCrash,
+    action: CrashAction.disableMod,
+  ),
 ];
 
 /// 从崩溃报告里取出被点名的模组名；取不到返回空
@@ -273,15 +332,23 @@ final _outOfMemoryPatterns = [
 /// 拿它判版本不匹配会把模组运行时异常也误判进来
 final _modVersionMismatchPatterns = [
   RegExp(r'mindustry\.net\.Net\.registerPacket'),
-  RegExp(r"NoSuchMethodError: '.*mindustry\."),
+  RegExp(r"NoSuchMethodError: '.*(?:mindustry|arc)\."),
   RegExp(r'NoSuchFieldError: Class '),
   RegExp(r'NoClassDefFoundError: mindustry/'),
-  RegExp(r'NoSuchMethodException: mindustry\.'),
+  RegExp(r'NoSuchMethodException: (?:mindustry|arc)\.'),
   RegExp(r'Error loading mod [\w-]+'),
 ];
 
 /// 游戏把不兼容的模组禁掉而不是崩掉时不再算崩溃
 final _disabledModPatterns = [RegExp(r'has been disabled due to')];
+
+final _mixinPatterns = [
+  RegExp(r'MixinTransformerError'),
+  RegExp(r'Mixin apply failed'),
+  RegExp(r'InvalidInjectionException'),
+  RegExp(r'ClassMetadataNotFoundException'),
+  RegExp(r'MixinTargetContext'),
+];
 
 final _javaVersionMismatchPatterns = [
   RegExp(r'UnsupportedClassVersionError'),
@@ -289,10 +356,22 @@ final _javaVersionMismatchPatterns = [
   RegExp(r'class file version \d+\.\d+'),
 ];
 
+/// JVM 自己没起来时的固定报错；游戏进程还没到，规则只看日志尾部
+final _jvmStartPatterns = [
+  RegExp(r'Error occurred during initialization of VM'),
+  RegExp(r'Invalid maximum heap size'),
+  RegExp(r'Too small maximum heap'),
+  RegExp(r'Could not reserve enough space for object heap'),
+  RegExp(r'Unrecognized VM option'),
+  RegExp(r'Error: Could not create the Java Virtual Machine'),
+];
+
 final _modRuntimePatterns = [
   RegExp(r'NullPointerException'),
   RegExp(r'IndexOutOfBoundsException'),
   RegExp(r"index can't be >= size"),
+  RegExp(r'NoSuchFieldException'),
+  RegExp(r'ClassCastException'),
   RegExp(r'rhino\.EcmaError'),
   RegExp(r'rhino\.EvaluatorException'),
   RegExp(r'rhino\.JavaScriptException'),
@@ -348,18 +427,48 @@ final _bridgeRuntimePatterns = [
   RegExp(r'no matching abi', caseSensitive: false),
 ];
 
+final _contentInitPatterns = [
+  RegExp(r"Couldn't load dependencies of asset"),
+  RegExp(r'Error loading content'),
+  RegExp(r'ContentLoader\.initialize'),
+];
+
 final _settingsCorruptPatterns = [
   RegExp(r'NumberFormatException: For input string'),
   RegExp(r'Error reading file: .*(settings|settings\.bin|saves/)'),
-  RegExp(r'ArcRuntimeException: Error reading file'),
+];
+
+/// 资源文件后缀；命中它说明是模组包里缺文件，而不是数据目录写不进去
+const _assetFileSuffixPattern =
+    r'\.(?:properties|hjson|json|png|jpg|jpeg|ogg|wav|mp3|atlas|frag|vert|glsl|ttf|fnt|zip)';
+
+final _modAssetPatterns = [
+  RegExp(
+    'FileNotFoundException: .*$_assetFileSuffixPattern',
+    caseSensitive: false,
+  ),
+  RegExp(
+    'Error reading file: .*$_assetFileSuffixPattern',
+    caseSensitive: false,
+  ),
+  RegExp(
+    'Error loading file: .*$_assetFileSuffixPattern',
+    caseSensitive: false,
+  ),
+  RegExp(
+    '(?:File not found|No such file|cannot find).*$_assetFileSuffixPattern',
+    caseSensitive: false,
+  ),
 ];
 
 final _glDriverPatterns = [
   RegExp(r'Could not create GL'),
   RegExp(r'Failed to create window'),
+  RegExp(r"Couldn't create window"),
   RegExp(r'GLFW error'),
   RegExp(r'No OpenGL'),
   RegExp(r'Failed to create GL context'),
+  RegExp(r"Frame buffer couldn't be constructed"),
 ];
 
 final _glDisabledPatterns = [
@@ -398,6 +507,12 @@ final _modNoisePatterns = [
   RegExp(r'Audio file not found'),
 ];
 
+/// 报告头把崩溃归到模组身上；只当兜底用，分低于所有非致命规则
+final _modAttributedPatterns = [
+  RegExp(r'has caused Mindustry to crash'),
+  RegExp(r'Likely Cause:'),
+];
+
 /// Java 确定不可用的信号行，判不了时为空
 ///
 /// 桥 / 无界面路径的 Java 由 JRE 提供，启动器拿不到结论；只认两种确定信号：
@@ -417,11 +532,17 @@ String? _matchJavaMissing(CrashEvidence evidence) =>
 String? _matchOutOfMemory(CrashEvidence evidence) =>
     _matchPatterns(evidence.diagnosticText, _outOfMemoryPatterns);
 
+String? _matchJvmStartFailed(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _jvmStartPatterns);
+
 String? _matchModVersionMismatch(CrashEvidence evidence) => _matchPatterns(
   evidence.diagnosticText,
   _modVersionMismatchPatterns,
   suppressors: _disabledModPatterns,
 );
+
+String? _matchMixinFailed(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _mixinPatterns);
 
 String? _matchJavaVersionMismatch(CrashEvidence evidence) {
   final text = evidence.diagnosticText;
@@ -487,6 +608,9 @@ String? _matchBridgeRuntime(CrashEvidence evidence) {
   return _matchPatterns(evidence.diagnosticText, _bridgeRuntimePatterns);
 }
 
+String? _matchContentInitFailed(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _contentInitPatterns);
+
 String? _matchSettingsCorrupt(CrashEvidence evidence) {
   final text = evidence.diagnosticText;
   final hit = _matchPatterns(text, _settingsCorruptPatterns);
@@ -496,6 +620,9 @@ String? _matchSettingsCorrupt(CrashEvidence evidence) {
   if (!_settingsOrSaveMentioned(text)) return null;
   return _lineContaining(text, "index can't be >= size");
 }
+
+String? _matchModAssetMissing(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _modAssetPatterns);
 
 String? _matchGlDriver(CrashEvidence evidence) => _matchPatterns(
   evidence.diagnosticText,
@@ -517,6 +644,9 @@ String? _matchDuplicateSaves(CrashEvidence evidence) =>
 
 String? _matchModNoise(CrashEvidence evidence) =>
     _matchPatterns(evidence.diagnosticText, _modNoisePatterns);
+
+String? _matchModAttributedCrash(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _modAttributedPatterns);
 
 /// 在一份文本里按顺序找第一个命中行
 String? _matchPatterns(
