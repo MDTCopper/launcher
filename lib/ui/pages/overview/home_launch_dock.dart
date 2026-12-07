@@ -131,6 +131,7 @@ class HomeLaunchDock extends StatefulWidget {
   });
 
   static const Key launchButtonKey = ValueKey('homeLaunchDockButton');
+  static const Key launchSurfaceKey = ValueKey('homeLaunchDockSurface');
 
   final HomeDockStyle style;
   final Mindustry? selectedVersion;
@@ -720,19 +721,29 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
     final state = _effectiveLaunchState;
     final isSweeping = _shouldAnimateSweep;
     final greenTheme = _isGreenInteractive(colors);
-    const brightGreenDot = Color(0xFF4ADE80);
-    const brightRedDot = Color(0xFFFF5C5C);
     final transitionDuration = disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 220);
 
-    final Color bgColor = colors.interactive;
-    final Color hoverColor = colors.solidHoverOn(colors.interactive);
-    final Color pressedColor = colors.solidPressedOn(colors.interactive);
-    final Color fgColor = colors.itemOnInteractive;
+    final isIdle = state == HomeLaunchButtonState.idle;
+    final Color bgColor = isIdle
+        ? colors.interactive
+        : colors.highBackgroundOnCard;
+    final Color fgColor = isIdle
+        ? colors.itemOnInteractive
+        : colors.itemPrimary;
+    final Color? borderColor = isIdle ? null : colors.border;
 
-    final (String label, Widget leading, VoidCallback? onTap) = switch (state) {
+    final (
+      Color hoverColor,
+      Color pressedColor,
+      String label,
+      Widget leading,
+      VoidCallback? onTap,
+    ) = switch (state) {
       HomeLaunchButtonState.idle => (
+        colors.solidHoverOn(colors.interactive),
+        colors.solidPressedOn(colors.interactive),
         '启动游戏',
         Icon(
           Icons.play_arrow_rounded,
@@ -743,58 +754,59 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         widget.onLaunchTap,
       ),
       HomeLaunchButtonState.syncing => (
+        colors.hoverOn(colors.highBackgroundOnCard),
+        colors.pressedOn(colors.highBackgroundOnCard),
         '同步中...',
         DotMatrixLoading(
           key: const ValueKey('launch-syncing-dots'),
           size: 18,
-          accentColor: fgColor,
+          accentColor: colors.itemPrimary,
         ),
         _handleSyncingTap,
       ),
       HomeLaunchButtonState.launching => (
+        Colors.transparent,
+        Colors.transparent,
         '启动中...',
         DotMatrixLoading(
           key: const ValueKey('launch-launching-dots'),
           size: 18,
-          accentColor: fgColor,
+          accentColor: colors.itemPrimary,
         ),
         null,
       ),
       HomeLaunchButtonState.launchedSuccess => (
+        Colors.transparent,
+        Colors.transparent,
         '已启动成功',
         DotMatrixLoading(
           key: const ValueKey('launch-success-dots'),
           size: 18,
-          accentColor: greenTheme ? fgColor : brightGreenDot,
+          accentColor: greenTheme ? colors.itemPrimary : colors.success,
           steadyAll: true,
         ),
         null,
       ),
       HomeLaunchButtonState.running => (
+        colors.hoverOn(colors.highBackgroundOnCard),
+        colors.pressedOn(colors.highBackgroundOnCard),
         '运行中...',
         DotMatrixLoading(
           key: const ValueKey('launch-running-dots'),
           size: 18,
-          accentColor: greenTheme ? fgColor : brightGreenDot,
+          accentColor: greenTheme ? colors.itemPrimary : colors.success,
         ),
         _stopConfirmController.toggle,
       ),
       HomeLaunchButtonState.error => (
+        colors.hoverOn(colors.highBackgroundOnCard),
+        colors.pressedOn(colors.highBackgroundOnCard),
         '出了点问题',
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.22),
-            shape: BoxShape.circle,
-          ),
-          child: const Padding(
-            padding: EdgeInsets.all(2),
-            child: DotMatrixLoading(
-              key: ValueKey('launch-error-dots'),
-              size: 18,
-              accentColor: brightRedDot,
-              steadyAll: true,
-            ),
-          ),
+        DotMatrixLoading(
+          key: const ValueKey('launch-error-dots'),
+          size: 18,
+          accentColor: colors.error,
+          steadyAll: true,
         ),
         widget.onErrorTap,
       ),
@@ -849,7 +861,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
 
     final buttonCore = CuPressable(
       onTap: onTap,
-      backgroundColor: bgColor,
+      backgroundColor: Colors.transparent,
+      hoverBase: bgColor,
       hoverColor: hoverColor,
       pressedColor: pressedColor,
       borderRadius: AppRadius.controlShape,
@@ -890,10 +903,18 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
             : 0.0;
 
         return AnimatedContainer(
+          key: HomeLaunchDock.launchSurfaceKey,
           duration: transitionDuration,
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
+            color: bgColor,
             borderRadius: AppRadius.controlShape,
+            border: borderColor == null
+                ? null
+                : Border.all(
+                    color: borderColor,
+                    width: AppBorderWidth.hairline,
+                  ),
             boxShadow: [
               BoxShadow(
                 color: isSweeping
