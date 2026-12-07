@@ -761,8 +761,7 @@ class _StageCompositeAnimation<T> extends Animation<T>
   T get value => _evaluate();
 }
 
-class _StageItemState extends State<StageItem>
-    with SingleTickerProviderStateMixin {
+class _StageItemState extends State<StageItem> with TickerProviderStateMixin {
   // 独立模式状态
   AnimationController? _standaloneController;
   Timer? _standaloneTimer;

@@ -208,6 +208,8 @@ class HomeBoard extends StatelessWidget {
   static const double _cardHeight = 104.0;
   static const double _gap = AppSpacing.group;
   static const double _singleWidth = 184.0;
+  static const Duration _layoutAnimDuration = Duration(milliseconds: 280);
+  static const Duration _editAnimDuration = Duration(milliseconds: 200);
 
   /// 按可用宽度决定栅格列数：默认窗口最多 2~3 列，宽屏可到 3 列并保持克制留白
   int _columnCountFor(double maxWidth) {
@@ -295,6 +297,12 @@ class HomeBoard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (enabledCards.isEmpty && !editing) return const SizedBox.shrink();
 
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final layoutDuration = disableAnimations
+        ? Duration.zero
+        : _layoutAnimDuration;
+    final editDuration = disableAnimations ? Duration.zero : _editAnimDuration;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
@@ -306,36 +314,104 @@ class HomeBoard extends StatelessWidget {
             ? _unitWidthFor(maxWidth, columns)
             : _filledWidthFor(maxWidth, columns);
 
-        final slotIndexMap = <HomeBoardCardId, int>{
-          for (var i = 0; i < enabledCards.length; i++) enabledCards[i]: i + 1,
-        };
+        // 计算每张激活卡片的精确栅格矩形与容器总尺寸，驱动 AnimatedPositioned 平滑重排
+        final cells = <({
+          HomeBoardCardId cardId,
+          double left,
+          double top,
+          double width,
+          HomeBoardCardSpan effectiveSpan,
+          int slot,
+        })>[];
+
+        var top = 0.0;
+        var gridWidth = 0.0;
+        for (final row in rows) {
+          var left = 0.0;
+          for (final cardId in row) {
+            final isWide =
+                _spanOf(cardId) == HomeBoardCardSpan.wide && columns >= 2;
+            final width = _widthFor(cardId, unitWidth, columns);
+            cells.add((
+              cardId: cardId,
+              left: left,
+              top: top,
+              width: width,
+              effectiveSpan: isWide
+                  ? HomeBoardCardSpan.wide
+                  : HomeBoardCardSpan.single,
+              // 使用固定槽位号，避免拖拽排序时改变 slot 触发 StageItem 重绑或重播淡入
+              slot: cardId.index + 1,
+            ));
+            left += width + _gap;
+          }
+          if (row.isNotEmpty) {
+            gridWidth = math.max(gridWidth, left - _gap);
+          }
+          top += _cardHeight + _gap;
+        }
+        final gridHeight = rows.isEmpty ? 0.0 : top - _gap;
 
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: _gap,
           children: [
-            if (editing) _buildEditBar(context),
-            if (enabledCards.isEmpty && editing)
-              _buildEmptyEditPlaceholder(context),
-            for (final row in rows)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: _gap,
-                children: [
-                  for (final cardId in row)
-                    _buildGridCell(
-                      context,
-                      cardId: cardId,
-                      width: _widthFor(cardId, unitWidth, columns),
-                      effectiveSpan:
-                          _spanOf(cardId) == HomeBoardCardSpan.wide &&
-                              columns >= 2
-                          ? HomeBoardCardSpan.wide
-                          : HomeBoardCardSpan.single,
-                      slot: slotIndexMap[cardId] ?? 1,
-                    ),
-                ],
+            AnimatedSize(
+              duration: editDuration,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: editing
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: _gap),
+                      child: AnimatedOpacity(
+                        opacity: editing ? 1.0 : 0.0,
+                        duration: editDuration,
+                        curve: Curves.easeOutCubic,
+                        child: _buildEditBar(context),
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity, height: 0),
+            ),
+            AnimatedSize(
+              duration: editDuration,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: enabledCards.isEmpty && editing
+                  ? Padding(
+                      padding: EdgeInsets.only(bottom: rows.isEmpty ? 0 : _gap),
+                      child: _buildEmptyEditPlaceholder(context),
+                    )
+                  : const SizedBox(width: double.infinity, height: 0),
+            ),
+            if (cells.isNotEmpty)
+              AnimatedContainer(
+                duration: layoutDuration,
+                curve: Curves.easeOutCubic,
+                width: gridWidth,
+                height: gridHeight,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (final cell in cells)
+                      AnimatedPositioned(
+                        key: ValueKey('board-cell-${cell.cardId}'),
+                        duration: layoutDuration,
+                        curve: Curves.easeOutCubic,
+                        left: cell.left,
+                        top: cell.top,
+                        width: cell.width,
+                        height: _cardHeight,
+                        child: _buildGridCell(
+                          context,
+                          cardId: cell.cardId,
+                          width: cell.width,
+                          effectiveSpan: cell.effectiveSpan,
+                          slot: cell.slot,
+                          editDuration: editDuration,
+                        ),
+                      ),
+                  ],
+                ),
               ),
           ],
         );
@@ -423,82 +499,82 @@ class HomeBoard extends StatelessWidget {
     required double width,
     required HomeBoardCardSpan effectiveSpan,
     required int slot,
+    required Duration editDuration,
   }) {
-    final card = _buildCard(context, cardId, effectiveSpan);
-    if (!editing) {
-      return SizedBox(
-        width: width,
-        height: _cardHeight,
-        child: StageItem(
-          key: ValueKey(cardId),
-          slot: slot,
-          offset: const Offset(0, 0.08),
-          exitOffset: const Offset(0, -0.09),
-          scale: 0.965,
-          child: card,
-        ),
-      );
-    }
-
     final colors = AppColors.of(context);
     final currentSpan = _spanOf(cardId);
-    final editableTile = _buildEditableCardFrame(
+    final card = _buildCard(context, cardId, effectiveSpan);
+    final framedTile = _buildEditableCardFrame(
       context,
       cardId: cardId,
       span: currentSpan,
-      width: width,
-      child: IgnorePointer(child: card),
+      editDuration: editDuration,
+      child: IgnorePointer(ignoring: editing, child: card),
     );
 
-    return DragTarget<HomeBoardCardId>(
-      key: ValueKey('board-edit-$cardId'),
-      onWillAcceptWithDetails: (details) => details.data != cardId,
-      onAcceptWithDetails: (details) {
-        final from = enabledCards.indexOf(details.data);
-        final to = enabledCards.indexOf(cardId);
-        if (from != -1 && to != -1 && from != to) {
-          onReorder?.call(from, to);
-        }
-      },
-      builder: (context, candidateData, _) {
-        final isTarget = candidateData.isNotEmpty;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          width: width,
-          height: _cardHeight,
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.panelShape,
-            border: Border.all(
-              color: isTarget
-                  ? colors.interactive
-                  : colors.interactive.withValues(alpha: 0.42),
-              width: isTarget ? 2 : 1,
+    return StageItem(
+      key: ValueKey(cardId),
+      slot: slot,
+      offset: const Offset(0, 0.08),
+      exitOffset: const Offset(0, -0.09),
+      scale: 0.965,
+      child: DragTarget<HomeBoardCardId>(
+        key: ValueKey('board-edit-$cardId'),
+        onWillAcceptWithDetails: (details) =>
+            editing && details.data != cardId,
+        onAcceptWithDetails: (details) {
+          final from = enabledCards.indexOf(details.data);
+          final to = enabledCards.indexOf(cardId);
+          if (from != -1 && to != -1 && from != to) {
+            onReorder?.call(from, to);
+          }
+        },
+        builder: (context, candidateData, _) {
+          final isTarget = editing && candidateData.isNotEmpty;
+          return AnimatedContainer(
+            duration: editDuration,
+            curve: Curves.easeOutCubic,
+            width: width,
+            height: _cardHeight,
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.panelShape,
+              border: Border.all(
+                color: !editing
+                    ? Colors.transparent
+                    : isTarget
+                    ? colors.interactive
+                    : colors.interactive.withValues(alpha: 0.42),
+                width: isTarget ? 2 : 1,
+              ),
             ),
-          ),
-          child: Draggable<HomeBoardCardId>(
-            data: cardId,
-            feedback: Material(
-              color: Colors.transparent,
-              child: Opacity(
-                opacity: 0.90,
-                child: Transform.scale(
-                  scale: 1.03,
-                  child: SizedBox(
-                    width: width,
-                    height: _cardHeight,
-                    child: editableTile,
+            child: Draggable<HomeBoardCardId>(
+              data: cardId,
+              maxSimultaneousDrags: editing ? 1 : 0,
+              feedback: Material(
+                color: Colors.transparent,
+                child: Opacity(
+                  opacity: 0.90,
+                  child: Transform.scale(
+                    scale: 1.03,
+                    child: SizedBox(
+                      width: width,
+                      height: _cardHeight,
+                      child: framedTile,
+                    ),
                   ),
                 ),
               ),
+              childWhenDragging: Opacity(opacity: 0.30, child: framedTile),
+              child: MouseRegion(
+                cursor: editing
+                    ? SystemMouseCursors.grab
+                    : MouseCursor.defer,
+                child: framedTile,
+              ),
             ),
-            childWhenDragging: Opacity(opacity: 0.30, child: editableTile),
-            child: MouseRegion(
-              cursor: SystemMouseCursors.grab,
-              child: editableTile,
-            ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -506,7 +582,7 @@ class HomeBoard extends StatelessWidget {
     BuildContext context, {
     required HomeBoardCardId cardId,
     required HomeBoardCardSpan span,
-    required double width,
+    required Duration editDuration,
     required Widget child,
   }) {
     final colors = AppColors.of(context);
@@ -518,30 +594,43 @@ class HomeBoard extends StatelessWidget {
         Positioned(
           right: AppSpacing.tight,
           top: AppSpacing.tight,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.cardBackground.withValues(alpha: 0.92),
-              borderRadius: AppRadius.controlShape,
-              border: Border.all(color: colors.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CuIconButton.compact(
-                  icon: isWide
-                      ? Icons.width_normal_outlined
-                      : Icons.width_wide_outlined,
-                  iconSize: 16,
-                  hint: isWide ? '切换为窄卡 (1×1)' : '切换为宽卡 (2×1)',
-                  onTap: () => onToggleSpan?.call(cardId),
+          child: IgnorePointer(
+            ignoring: !editing,
+            child: AnimatedOpacity(
+              opacity: editing ? 1.0 : 0.0,
+              duration: editDuration,
+              curve: Curves.easeOutCubic,
+              child: AnimatedScale(
+                scale: editing ? 1.0 : 0.90,
+                duration: editDuration,
+                curve: Curves.easeOutCubic,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.cardBackground.withValues(alpha: 0.92),
+                    borderRadius: AppRadius.controlShape,
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CuIconButton.compact(
+                        icon: isWide
+                            ? Icons.width_normal_outlined
+                            : Icons.width_wide_outlined,
+                        iconSize: 16,
+                        hint: isWide ? '切换为窄卡 (1×1)' : '切换为宽卡 (2×1)',
+                        onTap: () => onToggleSpan?.call(cardId),
+                      ),
+                      CuIconButton.compact(
+                        icon: Icons.close_rounded,
+                        iconSize: 16,
+                        hint: '移除卡片',
+                        onTap: () => onRemoveCard?.call(cardId),
+                      ),
+                    ],
+                  ),
                 ),
-                CuIconButton.compact(
-                  icon: Icons.close_rounded,
-                  iconSize: 16,
-                  hint: '移除卡片',
-                  onTap: () => onRemoveCard?.call(cardId),
-                ),
-              ],
+              ),
             ),
           ),
         ),
