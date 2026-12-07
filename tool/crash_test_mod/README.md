@@ -1,7 +1,10 @@
 # Copper 崩溃测试模组
 
 给启动器的崩溃诊断做真机测试用：按规则 id 故意让游戏在启动后崩掉，启动器读到崩溃报告后
-就会给出对应的通知、归因与建议动作。**这是测试模组，别留在日常玩的版本里。**
+就会给出对应的通知、归因与建议动作。**只模拟模组可能导致的问题**，Java 缺失 / 数据目录
+不可写 / 显卡驱动这类环境问题不是模组能造出来的，不在这里伪造。
+
+**这是测试模组，别留在日常玩的版本里。**
 
 ## 装法
 
@@ -14,7 +17,7 @@ powershell -File tool/crash_test_mod/build.ps1 -InstallTo "data\versions\v8 Buil
 ```
 
 有 PowerShell 7 就把 `powershell` 换成 `pwsh`。`-JdkHome` 指定 JDK 17+，`-MindustryJar`
-指定 v8 游戏本体；都不给时自动找 `data\mindustrys` 里的 jar。编译目标 Java 17，
+指定 v8 游戏本体；都不给时优先找 `data\mindustrys` 里的 v160.3。编译目标 Java 17，
 `minGameVersion` 154，在 v8 各版本通用。
 
 ## 选用例
@@ -24,38 +27,27 @@ powershell -File tool/crash_test_mod/build.ps1 -InstallTo "data\versions\v8 Buil
 
 | 内容 | 行为 |
 | --- | --- |
-| `<规则 id>` | 只跑这一条，比如 `OUT_OF_MEMORY` |
+| `<规则 id>` | 只跑这一条，比如 `MOD_RUNTIME_ERROR` |
 | `cycle` | 每次启动跑下一条，全部跑完就停住并提示；删掉 `cursor.txt` 从头再来 |
 | `selftest` | 把全部用例的报告一次写进 `crashes`，然后正常退出；只用来离线核对规则，别在真实数据目录跑 |
 | `off` | 不触发，正常进游戏 |
 
 ## 用例表
 
-| id | 触发方式 | 备注 |
+| id | 触发方式 | 说明 |
 | --- | --- | --- |
-| `JAVA_MISSING` | 抛「找不到 java 可执行文件」的 IOException | 模拟：进程已经起来了，只能伪造日志行 |
-| `JVM_START_FAILED` | 伪造 JVM 参数报错 | 模拟：真实场景进程起不来，模组没法参与 |
-| `OUT_OF_MEMORY` | 真分配一个堆大小的数组 | 真 OOM；内存大时退化成构造 OutOfMemoryError |
-| `MOD_GAME_VERSION_MISMATCH` | 抛 `NoSuchMethodError: 'mindustry.net.Net registerPacket(...)'` | 真异常类型 + 典型签名 |
-| `MIXIN_FAILED` | 伪造 MixinTransformerError | 模拟：真实 Mixin 类在加载器里，不在游戏 jar |
-| `JAVA_VERSION_MISMATCH` | 抛 `UnsupportedClassVersionError` | 真异常类型 |
+| `MOD_GAME_VERSION_MISMATCH` | 反射调用 v8 已移除的游戏方法 | 真 `NoSuchMethodException`，对应模组按老版本游戏编 |
+| `JAVA_VERSION_MISMATCH` | 抛出 `UnsupportedClassVersionError` | 模拟模组按更高 Java 版本编译 |
 | `MOD_RUNTIME_ERROR` | 模组代码里真解引用 null | 真 NPE，栈里有模组帧 |
-| `ARC_NATIVE_MISSING` | 抛 `NoClassDefFoundError: arc/graphics/GL20` | 真异常类型 |
-| `DATA_DIR_NOT_WRITABLE` | 抛「写 launchid.dat 失败」的 ArcRuntimeException | 模拟写盘失败 |
-| `BRIDGE_RUNTIME_FAILED` | 抛 `UnsatisfiedLinkError`（dlopen / abi） | 模拟桥载荷问题 |
-| `CONTENT_INIT_FAILED` | 伪造内容初始化资源加载失败 | 模拟 |
-| `SETTINGS_OR_SAVE_CORRUPT` | 真解析 `−` 触发 NumberFormatException | 真异常 |
-| `MOD_ASSET_MISSING` | 抛模组语言文件缺失的 FileNotFoundException | 真异常类型 + 典型路径 |
-| `GL_DRIVER` | 伪造建不起 GL 上下文 | 模拟 |
-| `PORT_IN_USE` | 真把 6567 绑定两次 | 真 BindException；端口已被占用时同样命中 |
-| `NON_FATAL_NETWORK` | 抛 `SocketException: Connection reset` | 真异常类型；只应出 info |
-| `NON_FATAL_GL_FALLBACK` | 伪造 OpenGL 2 降级日志行 | 只应出 info |
-| `NON_FATAL_SAVE_DUPLICATE` | 伪造同区块两份存档 | 只应出 info |
-| `NON_FATAL_MOD_NOISE` | 伪造模组不兼容提示 | 只应出 info |
-| `MOD_ATTRIBUTED_CRASH` | 抛没归类的 RuntimeException | 验证报告归因兜底规则 |
+| `MIXIN_FAILED` | 伪造 `MixinTransformerError` | 模拟模组 Mixin 与加载器 / 游戏版本对不上 |
+| `CONTENT_INIT_FAILED` | 伪造 `Couldn't load dependencies of asset: contentinit` | 模拟模组内容初始化失败 |
+| `MOD_ASSET_MISSING` | 真读模组自己缺失的 `assets/definitely-missing.png` | Arc 的读文件异常，自带路径 |
+| `OUT_OF_MEMORY` | 模组真分配一个堆大小的数组 | 真 OOM，对应模组内存泄漏 / 巨量分配 |
+| `MOD_ATTRIBUTED_CRASH` | 抛一个没归类的 RuntimeException | 验证报告归因兜底规则 |
+| `NON_FATAL_MOD_NOISE` | 伪造模组不兼容提示 | 只应出 info，对应模组元数据提示类噪声 |
 
-能真抛的用例都真抛；`JAVA_MISSING`、`JVM_START_FAILED`、`GL_DRIVER` 这类环境错误在游戏
-已经跑起来之后没法真实发生，只能用一个真实异常类型带上典型报错文案，让诊断规则有文本可认。
+能真出的都真出；`JAVA_VERSION_MISMATCH`、`MIXIN_FAILED`、`CONTENT_INIT_FAILED` 这几类要
+特定加载器 / 更高 Java 或损坏内容包才能真实复现，用真实异常类型带上典型报错文案模拟。
 
 ## 验证
 

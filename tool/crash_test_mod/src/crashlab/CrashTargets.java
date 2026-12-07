@@ -1,22 +1,19 @@
 package crashlab;
 
 import arc.Core;
-import arc.util.ArcRuntimeException;
+import arc.files.Fi;
 
-import java.io.FileNotFoundException;
-import java.net.InetSocketAddress;
-import java.net.ServerSocket;
-import java.net.SocketException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/// 全部崩溃用例
+/// 模组可能导致的问题
 ///
-/// 每条用例对应 `lib/domain/crash/crash_rules.dart` 里的一个规则 id；能真实抛出的就
-/// 真抛，环境类错误用真实异常类型带上典型报错文案，只为让诊断规则有文本可认
+/// 每条用例对应 `lib/domain/crash/crash_rules.dart` 里的一个模组相关规则 id；能真出的就真出，
+/// 需要加载器或更高 Java 才能复现的按典型报错文案模拟。环境类崩溃（Java 缺失、数据目录不可写、
+/// 显卡驱动等）不是模组的问题，本模组不伪造
 final class CrashTargets {
     /// 一条用例：id、触发方式说明、构造异常
     static final class Target {
@@ -34,26 +31,15 @@ final class CrashTargets {
     static final Map<String, Target> ALL = new LinkedHashMap<>();
 
     static {
-        put("JAVA_MISSING", "抛出「找不到 java 可执行文件」的 IOException", CrashTargets::javaMissing);
-        put("JVM_START_FAILED", "伪造 JVM 启动参数报错（真实场景进程根本起不来）", CrashTargets::jvmStartFailed);
-        put("OUT_OF_MEMORY", "真分配一个堆大小的数组，拿到真的 Java heap space", CrashTargets::outOfMemory);
-        put("MOD_GAME_VERSION_MISMATCH", "抛出游戏端已不存在的方法 NoSuchMethodError", CrashTargets::modVersionMismatch);
-        put("MIXIN_FAILED", "伪造 Mixin 注入失败报错", CrashTargets::mixinFailed);
-        put("JAVA_VERSION_MISMATCH", "抛出 UnsupportedClassVersionError", CrashTargets::javaVersionMismatch);
-        put("MOD_RUNTIME_ERROR", "在模组代码里真解引用一个 null，拿到真 NPE", CrashTargets::modRuntime);
-        put("ARC_NATIVE_MISSING", "抛出 arc 类找不到的 NoClassDefFoundError", CrashTargets::arcNativeMissing);
-        put("DATA_DIR_NOT_WRITABLE", "抛出「写 launchid.dat 失败」的 ArcRuntimeException", CrashTargets::dataDirNotWritable);
-        put("BRIDGE_RUNTIME_FAILED", "伪造桥原生库 dlopen / ABI 不匹配", CrashTargets::bridgeRuntime);
-        put("CONTENT_INIT_FAILED", "伪造内容初始化资源加载失败", CrashTargets::contentInitFailed);
-        put("SETTINGS_OR_SAVE_CORRUPT", "真解析一个非法数字，拿到真 NumberFormatException", CrashTargets::settingsCorrupt);
-        put("MOD_ASSET_MISSING", "抛出模组语言文件缺失的 FileNotFoundException", CrashTargets::modAssetMissing);
-        put("GL_DRIVER", "伪造建不起 OpenGL 上下文", CrashTargets::glDriver);
-        put("PORT_IN_USE", "真把 6567 端口绑定两次，拿到真 BindException", CrashTargets::portInUse);
-        put("NON_FATAL_NETWORK", "抛出连接被重置的 SocketException", CrashTargets::nonFatalNetwork);
-        put("NON_FATAL_GL_FALLBACK", "伪造走了 OpenGL 2 降级", CrashTargets::nonFatalGlFallback);
-        put("NON_FATAL_SAVE_DUPLICATE", "伪造同区块两份存档", CrashTargets::nonFatalSaveDuplicate);
-        put("NON_FATAL_MOD_NOISE", "伪造模组不兼容提示", CrashTargets::nonFatalModNoise);
-        put("MOD_ATTRIBUTED_CRASH", "抛一个没归类的 RuntimeException，只靠报告归因", CrashTargets::modAttributedCrash);
+        put("MOD_GAME_VERSION_MISMATCH", "反射调用已被移除的游戏方法，真拿 NoSuchMethodException", CrashTargets::modVersionMismatch);
+        put("JAVA_VERSION_MISMATCH", "模拟：模组按更高 Java 版本编译", CrashTargets::javaVersionMismatch);
+        put("MOD_RUNTIME_ERROR", "在模组代码里真解引用 null，拿到真 NPE", CrashTargets::modRuntime);
+        put("MIXIN_FAILED", "模拟：模组 Mixin 注入失败", CrashTargets::mixinFailed);
+        put("CONTENT_INIT_FAILED", "模拟：模组内容初始化失败", CrashTargets::contentInitFailed);
+        put("MOD_ASSET_MISSING", "真读模组自己缺失的资源文件", CrashTargets::modAssetMissing);
+        put("OUT_OF_MEMORY", "模组真吃满堆内存", CrashTargets::outOfMemory);
+        put("MOD_ATTRIBUTED_CRASH", "模组抛一个没归类的 RuntimeException", CrashTargets::modAttributedCrash);
+        put("NON_FATAL_MOD_NOISE", "模拟：模组元数据 / 资源提示类噪声", CrashTargets::nonFatalModNoise);
     }
 
     private static void put(String id, String note, Supplier<Throwable> make) {
@@ -79,35 +65,17 @@ final class CrashTargets {
         return capture(new RuntimeException(message));
     }
 
-    private static Throwable javaMissing() {
-        return capture(new java.io.IOException("Cannot run program \"java\": error=2, No such file or directory"));
-    }
-
-    private static Throwable jvmStartFailed() {
-        return runtime("Error occurred during initialization of VM: Invalid maximum heap size: -Xmx999g");
-    }
-
-    private static Throwable outOfMemory() {
-        try {
-            long max = Runtime.getRuntime().maxMemory();
-            int size = (int) Math.min(max, Integer.MAX_VALUE - 8);
-            byte[] hog = new byte[size];
-            hog[0] = 1;
-        } catch (OutOfMemoryError error) {
-            System.gc();
-            return capture(error);
-        }
-        return runtime("OutOfMemoryError: Java heap space");
-    }
-
+    /// 模组按老版本游戏编的，调了一个这版已经不存在的方法；用反射让它真的失败
     private static Throwable modVersionMismatch() {
-        return capture(new NoSuchMethodError("'mindustry.net.Net registerPacket(arc.struct.Seq)'"));
-    }
-
-    private static Throwable mixinFailed() {
+        try {
+            Class<?> dialogs = Class.forName("mindustry.ui.dialogs.ModsDialog");
+            dialogs.getMethod("githubImportMod", String.class, boolean.class);
+        } catch (Throwable error) {
+            return error;
+        }
         return runtime(
-            "org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: "
-                + "An unexpected critical error was encountered");
+            "java.lang.NoSuchMethodException: "
+                + "mindustry.ui.dialogs.ModsDialog.githubImportMod(java.lang.String,boolean)");
     }
 
     private static Throwable javaVersionMismatch() {
@@ -126,73 +94,49 @@ final class CrashTargets {
         return runtime("unreachable");
     }
 
-    private static Throwable arcNativeMissing() {
-        return capture(new NoClassDefFoundError("arc/graphics/GL20"));
-    }
-
-    private static Throwable dataDirNotWritable() {
-        String path = Core.settings.getDataDirectory().child("launchid.dat").absolutePath();
-        return capture(new ArcRuntimeException("Error writing file: \"" + path + "\" (absolute)"));
-    }
-
-    private static Throwable bridgeRuntime() {
-        return capture(new UnsatisfiedLinkError(
-            "dlopen failed: library \"libcopperbridge.so\" not found: no matching abi"));
+    private static Throwable mixinFailed() {
+        return runtime(
+            "org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: "
+                + "An unexpected critical error was encountered");
     }
 
     private static Throwable contentInitFailed() {
         return runtime("arc.util.ArcRuntimeException: Couldn't load dependencies of asset: contentinit");
     }
 
-    private static Throwable settingsCorrupt() {
-        try {
-            Integer.parseInt("\u2212");
-        } catch (Throwable error) {
-            return error;
-        }
-        return runtime("NumberFormatException: For input string: \"-\"");
-    }
-
+    /// 模组包里少了资源，读的时候真的失败；Arc 的报错行自带文件路径
     private static Throwable modAssetMissing() {
-        return capture(new FileNotFoundException("fcBundle\\en_US.properties"));
-    }
-
-    private static Throwable glDriver() {
-        return runtime("Could not create GL context: GLFW error 65542");
-    }
-
-    private static Throwable portInUse() {
         try {
-            ServerSocket first = new ServerSocket();
-            first.setReuseAddress(false);
-            first.bind(new InetSocketAddress(6567));
-            try (ServerSocket second = new ServerSocket(6567)) {
-                return runtime("Address already in use: bind");
-            }
+            getConfigFolderOfMod().child("assets").child("definitely-missing.png").readString();
         } catch (Throwable error) {
             return error;
         }
+        return runtime("arc.util.ArcRuntimeException: Error reading file: definitely-missing.png");
     }
 
-    private static Throwable nonFatalNetwork() {
-        return capture(new SocketException("Connection reset"));
-    }
-
-    private static Throwable nonFatalGlFallback() {
-        return runtime("Using OpenGL 2 API.");
-    }
-
-    private static Throwable nonFatalSaveDuplicate() {
-        return runtime(
-            "Sector serpulo#170 has two corresponding saves: "
-                + "sector-serpulo-170.msav and -cloud-aeef5428.msav");
-    }
-
-    private static Throwable nonFatalModNoise() {
-        return runtime("Incompatible mods detected: crash-lab");
+    private static Throwable outOfMemory() {
+        try {
+            long max = Runtime.getRuntime().maxMemory();
+            int size = (int) Math.min(max, Integer.MAX_VALUE - 8);
+            byte[] hog = new byte[size];
+            hog[0] = 1;
+        } catch (OutOfMemoryError error) {
+            System.gc();
+            return capture(error);
+        }
+        return runtime("OutOfMemoryError: Java heap space");
     }
 
     private static Throwable modAttributedCrash() {
         return runtime("Cannot find center");
+    }
+
+    private static Throwable nonFatalModNoise() {
+        return runtime("Incompatible mods detected: copper-crash-lab");
+    }
+
+    /// 模组自己的配置目录（`<数据目录>/mods/copper-crash-lab`）
+    private static Fi getConfigFolderOfMod() {
+        return Core.settings.getDataDirectory().child("mods").child("copper-crash-lab");
     }
 }
