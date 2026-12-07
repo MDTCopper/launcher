@@ -498,6 +498,7 @@ class _LaunchPageState extends State<LaunchPage> {
   void _launchSelectedVersion() {
     final version = _selectedVersion;
     if (version == null) return;
+    if (_activeLaunchTaskFor(version) != null) return;
     final failedTask = _latestFailedLaunchTaskFor(version);
     if (failedTask != null) {
       _resetErrorTaskId = failedTask.id;
@@ -521,7 +522,11 @@ class _LaunchPageState extends State<LaunchPage> {
         await syncTask.done;
       } catch (_) {}
     }
-    if (!mounted || _selectedVersion?.id != version.id) return;
+    if (!mounted ||
+        _selectedVersion?.id != version.id ||
+        _activeLaunchTaskFor(version) != null) {
+      return;
+    }
     _launchSelectedVersion();
   }
 
