@@ -2,11 +2,12 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:copper_launcher/data/models.dart';
-import 'package:copper_launcher/ui/components/animation/loop/drill_loading.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -81,6 +82,27 @@ class _DockPose {
   }
 }
 
+/// 主页启动按钮 6 态状态机
+enum HomeLaunchButtonState {
+  /// 空闲：显示「启动游戏」实心主钮
+  idle,
+
+  /// 云存档同步中：中性色闪动点阵 +「同步中...」，单击弹 Toast，双击强启
+  syncing,
+
+  /// 启动中（未进主菜单）：中性色闪动点阵 +「启动中...」
+  launching,
+
+  /// 已启动成功（进入主菜单后停留约 2.5s）：亮色点阵 +「已启动成功」
+  launchedSuccess,
+
+  /// 运行中：亮绿灯闪动点阵（绿色主题切中性高对比）+「运行中...」，点击弹气泡确认中断
+  running,
+
+  /// 出了点问题：红灯全亮静止点阵 +「出了点问题」，点击打开诊断详情
+  error,
+}
+
 /// 主页底部可切换样式的启动区
 ///
 /// 三套布局共享同一套磨砂外壳、版本 tile 与启动按钮实例，由单一姿态动画连续驱动：
@@ -99,9 +121,16 @@ class HomeLaunchDock extends StatefulWidget {
     required this.onSelectVersionTap,
     required this.onVersionSettingTap,
     required this.onLaunchTap,
+    this.launchState = HomeLaunchButtonState.idle,
+    this.onSyncingSingleTap,
+    this.onSyncingDoubleTap,
+    this.onStopRunningConfirm,
+    this.onErrorTap,
     this.launching = false,
     this.compact = false,
   });
+
+  static const Key launchButtonKey = ValueKey('homeLaunchDockButton');
 
   final HomeDockStyle style;
   final Mindustry? selectedVersion;
@@ -111,8 +140,13 @@ class HomeLaunchDock extends StatefulWidget {
   final VoidCallback onSelectVersionTap;
   final VoidCallback onVersionSettingTap;
   final VoidCallback onLaunchTap;
+  final HomeLaunchButtonState launchState;
+  final VoidCallback? onSyncingSingleTap;
+  final VoidCallback? onSyncingDoubleTap;
+  final VoidCallback? onStopRunningConfirm;
+  final VoidCallback? onErrorTap;
 
-  /// 是否处于启动点火动画态（按钮扫光充能 + 迷你铜钻头旋转 + 文案切换）
+  /// 向后兼容参数：当 [launchState] 为 [HomeLaunchButtonState.idle] 且为 true 时视为启动中
   final bool launching;
 
   /// 竖屏紧凑舱：不受 [style] 影响
@@ -173,6 +207,18 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
 
   late _DockPose _fromPose = _DockPose.of(widget.style);
   late _DockPose _toPose = _fromPose;
+  DateTime? _lastSyncTapAt;
+
+  HomeLaunchButtonState get _effectiveLaunchState =>
+      widget.launchState != HomeLaunchButtonState.idle
+          ? widget.launchState
+          : (widget.launching
+                ? HomeLaunchButtonState.launching
+                : HomeLaunchButtonState.idle);
+
+  bool get _shouldAnimateSweep =>
+      _effectiveLaunchState == HomeLaunchButtonState.syncing ||
+      _effectiveLaunchState == HomeLaunchButtonState.launching;
 
   _DockPose get _currentPose =>
       _DockPose.lerp(_fromPose, _toPose, _poseCurve.value);
@@ -192,7 +238,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   @override
   void initState() {
     super.initState();
-    if (widget.launching) {
+    if (_shouldAnimateSweep) {
       _launchSweepController.repeat();
     }
   }
@@ -206,13 +252,22 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       _toPose = _DockPose.of(widget.style);
       _poseController.forward(from: 0.0);
     }
-    if (oldWidget.launching != widget.launching) {
-      if (widget.launching) {
+    final oldShouldAnimate =
+        oldWidget.launchState == HomeLaunchButtonState.syncing ||
+        oldWidget.launchState == HomeLaunchButtonState.launching ||
+        (oldWidget.launchState == HomeLaunchButtonState.idle &&
+            oldWidget.launching);
+    if (oldShouldAnimate != _shouldAnimateSweep) {
+      if (_shouldAnimateSweep) {
         _launchSweepController.repeat();
       } else {
         _launchSweepController.stop();
         _launchSweepController.reset();
       }
+    }
+    if (oldWidget.launchState != widget.launchState &&
+        _effectiveLaunchState != HomeLaunchButtonState.syncing) {
+      _lastSyncTapAt = null;
     }
   }
 
@@ -630,6 +685,23 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
     );
   }
 
+  bool _isGreenInteractive(AppColors colors) {
+    final hsv = HSVColor.fromColor(colors.interactive);
+    return hsv.saturation > 0.15 && hsv.hue >= 85 && hsv.hue <= 165;
+  }
+
+  void _handleSyncingTap() {
+    final now = DateTime.now();
+    final last = _lastSyncTapAt;
+    if (last != null && now.difference(last) <= const Duration(milliseconds: 450)) {
+      _lastSyncTapAt = null;
+      widget.onSyncingDoubleTap?.call();
+      return;
+    }
+    _lastSyncTapAt = now;
+    widget.onSyncingSingleTap?.call();
+  }
+
   Widget _buildLaunchButton({
     required double height,
     required double horizontalPadding,
@@ -638,13 +710,176 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final isLaunching = widget.launching;
+    final state = _effectiveLaunchState;
+    final isSweeping = _shouldAnimateSweep;
+    final greenTheme = _isGreenInteractive(colors);
+    final neutralTrack = colors.itemHint.withValues(alpha: 0.28);
+
+    final (
+      Color bgColor,
+      Color hoverColor,
+      Color pressedColor,
+      Color fgColor,
+      Color? borderColor,
+      String label,
+      Widget leading,
+      VoidCallback? onTap,
+    ) = switch (state) {
+      HomeLaunchButtonState.idle => (
+        colors.interactive,
+        colors.solidHoverOn(colors.interactive),
+        colors.solidPressedOn(colors.interactive),
+        colors.itemOnInteractive,
+        null,
+        '启动游戏',
+        Icon(
+          Icons.play_arrow_rounded,
+          key: const ValueKey('launch-play'),
+          size: AppIconSize.item,
+          color: colors.itemOnInteractive,
+        ),
+        widget.onLaunchTap,
+      ),
+      HomeLaunchButtonState.syncing => (
+        colors.highBackgroundOnCard,
+        colors.hoverOn(colors.highBackgroundOnCard),
+        colors.pressedOn(colors.highBackgroundOnCard),
+        colors.itemPrimary,
+        colors.border,
+        '同步中...',
+        DotMatrixLoading(
+          key: const ValueKey('launch-syncing-dots'),
+          size: 18,
+          accentColor: colors.itemPrimary,
+          trackColor: neutralTrack,
+        ),
+        _handleSyncingTap,
+      ),
+      HomeLaunchButtonState.launching => (
+        colors.highBackgroundOnCard,
+        Colors.transparent,
+        Colors.transparent,
+        colors.itemPrimary,
+        colors.border,
+        '启动中...',
+        DotMatrixLoading(
+          key: const ValueKey('launch-launching-dots'),
+          size: 18,
+          accentColor: colors.itemPrimary,
+          trackColor: neutralTrack,
+        ),
+        null,
+      ),
+      HomeLaunchButtonState.launchedSuccess => (
+        colors.highBackgroundOnCard,
+        Colors.transparent,
+        Colors.transparent,
+        colors.itemPrimary,
+        colors.border,
+        '已启动成功',
+        DotMatrixLoading(
+          key: const ValueKey('launch-success-dots'),
+          size: 18,
+          accentColor: greenTheme ? colors.itemPrimary : colors.success,
+          trackColor: neutralTrack,
+          steadyAll: true,
+        ),
+        null,
+      ),
+      HomeLaunchButtonState.running => (
+        colors.highBackgroundOnCard,
+        colors.hoverOn(colors.highBackgroundOnCard),
+        colors.pressedOn(colors.highBackgroundOnCard),
+        colors.itemPrimary,
+        colors.border,
+        '运行中...',
+        DotMatrixLoading(
+          key: const ValueKey('launch-running-dots'),
+          size: 18,
+          accentColor: greenTheme ? colors.itemPrimary : colors.success,
+          trackColor: neutralTrack,
+        ),
+        null,
+      ),
+      HomeLaunchButtonState.error => (
+        colors.highBackgroundOnCard,
+        colors.hoverOn(colors.highBackgroundOnCard),
+        colors.pressedOn(colors.highBackgroundOnCard),
+        colors.error,
+        colors.error.withValues(alpha: 0.45),
+        '出了点问题',
+        DotMatrixLoading(
+          key: const ValueKey('launch-error-dots'),
+          size: 18,
+          accentColor: colors.error,
+          trackColor: colors.error.withValues(alpha: 0.25),
+          steadyAll: true,
+        ),
+        widget.onErrorTap,
+      ),
+    };
+
+    final buttonCore = CuPressable(
+      onTap: onTap,
+      backgroundColor: bgColor,
+      hoverColor: hoverColor,
+      pressedColor: pressedColor,
+      borderRadius: AppRadius.controlShape,
+      decoration: borderColor == null
+          ? null
+          : BoxDecoration(
+              border: Border.all(
+                color: borderColor,
+                width: AppBorderWidth.hairline,
+              ),
+            ),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+      child: SizedBox(
+        height: height,
+        width: stretch ? double.infinity : null,
+        child: Row(
+          mainAxisSize: stretch ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: stretch
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.start,
+          spacing: AppSpacing.related,
+          children: [
+            AnimatedSwitcher(
+              duration: disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              child: leading,
+            ),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleMedium?.copyWith(color: fgColor),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final interactiveButton = KeyedSubtree(
+      key: HomeLaunchDock.launchButtonKey,
+      child: state == HomeLaunchButtonState.running
+          ? CuInlineConfirm(
+              hint: '确认中断正在运行的游戏？',
+              confirmLabel: '中断游戏',
+              onConfirm: () => widget.onStopRunningConfirm?.call(),
+              child: buttonCore,
+            )
+          : buttonCore,
+    );
 
     return AnimatedBuilder(
       animation: _launchSweepController,
       builder: (context, child) {
         final sweep = disableAnimations ? 0.5 : _launchSweepController.value;
-        final pulse = isLaunching && !disableAnimations
+        final pulse = isSweeping && !disableAnimations
             ? (0.5 - (sweep - 0.5).abs()) * 2.0
             : 0.0;
 
@@ -653,10 +888,10 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
             borderRadius: AppRadius.controlShape,
             boxShadow: [
               BoxShadow(
-                color: isLaunching
-                    ? colors.interactive.withValues(alpha: 0.28 + 0.24 * pulse)
+                color: isSweeping
+                    ? colors.interactive.withValues(alpha: 0.20 + 0.16 * pulse)
                     : colors.shadow,
-                blurRadius: isLaunching ? 16 + 8 * pulse : AppBlur.panel,
+                blurRadius: isSweeping ? 14 + 6 * pulse : AppBlur.panel,
                 offset: const Offset(0, AppSpacing.tight),
               ),
             ],
@@ -666,7 +901,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
             child: Stack(
               children: [
                 child!,
-                if (isLaunching && !disableAnimations)
+                if (isSweeping && !disableAnimations)
                   Positioned.fill(
                     child: IgnorePointer(
                       child: FractionalTranslation(
@@ -676,7 +911,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                             gradient: LinearGradient(
                               colors: [
                                 Colors.white.withValues(alpha: 0.0),
-                                Colors.white.withValues(alpha: 0.24),
+                                Colors.white.withValues(alpha: 0.18),
                                 Colors.white.withValues(alpha: 0.0),
                               ],
                               stops: const [0.0, 0.5, 1.0],
@@ -691,56 +926,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
           ),
         );
       },
-      child: CuPressable(
-        onTap: isLaunching ? null : widget.onLaunchTap,
-        backgroundColor: colors.interactive,
-        hoverColor: colors.solidHoverOn(colors.interactive),
-        pressedColor: colors.solidPressedOn(colors.interactive),
-        borderRadius: AppRadius.controlShape,
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-        child: SizedBox(
-          height: height,
-          width: stretch ? double.infinity : null,
-          child: Row(
-            mainAxisSize: stretch ? MainAxisSize.max : MainAxisSize.min,
-            mainAxisAlignment: stretch
-                ? MainAxisAlignment.center
-                : MainAxisAlignment.start,
-            spacing: AppSpacing.related,
-            children: [
-              AnimatedSwitcher(
-                duration: disableAnimations
-                    ? Duration.zero
-                    : const Duration(milliseconds: 180),
-                child: isLaunching
-                    ? SizedBox(
-                        key: const ValueKey('launch-drill'),
-                        width: AppIconSize.item,
-                        height: AppIconSize.item,
-                        child: DrillLoading(
-                          size: AppIconSize.item,
-                          hubColor: colors.itemOnInteractive,
-                          errorColor: colors.error,
-                          cycle: const Duration(milliseconds: 900),
-                        ),
-                      )
-                    : Icon(
-                        Icons.play_arrow_rounded,
-                        key: const ValueKey('launch-play'),
-                        size: AppIconSize.item,
-                        color: colors.itemOnInteractive,
-                      ),
-              ),
-              Text(
-                isLaunching ? '正在启动…' : '启动游戏',
-                style: textTheme.titleMedium?.copyWith(
-                  color: colors.itemOnInteractive,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: interactiveButton,
     );
   }
 

@@ -5,16 +5,23 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_models.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
+import 'package:copper_launcher/domain/crash/crash_diagnosis.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
+import 'package:copper_launcher/domain/game_session.dart';
+import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
+import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
+import 'package:copper_launcher/domain/tasks/takeover_session_task.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/pages/overview/home_board.dart';
@@ -58,8 +65,16 @@ class _LaunchPageState extends State<LaunchPage> {
   late List<HomeBoardCardId> _enabledBoardCards;
   late Map<HomeBoardCardId, HomeBoardCardSpan> _boardCardSpans;
   bool _editingBoard = false;
-  bool _launching = false;
-  Timer? _launchAnimTimer;
+  StreamSubscription<List<Task>>? _taskSub;
+  LaunchMindustryTask? _observedLaunchTask;
+  String? _lastObservedVersionId;
+  String? _sawLaunchingTaskId;
+  String? _successHoldTaskId;
+  Timer? _successHoldTimer;
+  String? _autoShownErrorTaskId;
+  String? _resetErrorTaskId;
+  bool _hasActiveExternalSession = false;
+  HomeLaunchButtonState _launchButtonState = HomeLaunchButtonState.idle;
 
   static const _boardSpansConfigKey = 'home_board_spans';
 
@@ -78,13 +93,27 @@ class _LaunchPageState extends State<LaunchPage> {
     );
     _enabledBoardCards = _readBoardCards();
     _boardCardSpans = _readBoardSpans();
+    _lastObservedVersionId = _selectedVersion?.id;
+    config.versionOptions.selectedVersionNotifier.addListener(
+      _onSelectedVersionChanged,
+    );
+    _taskSub = taskManager.stream.listen((_) => _syncLaunchState());
+    _syncLaunchState();
+    unawaited(_refreshExternalSession());
     HomeDriftingGrid.syncFromConfig();
   }
 
   @override
   void dispose() {
-    _launchAnimTimer?.cancel();
-    _launchAnimTimer = null;
+    _taskSub?.cancel();
+    _taskSub = null;
+    _successHoldTimer?.cancel();
+    _successHoldTimer = null;
+    _observedLaunchTask?.removeListener(_onObservedLaunchTaskChanged);
+    _observedLaunchTask = null;
+    config.versionOptions.selectedVersionNotifier.removeListener(
+      _onSelectedVersionChanged,
+    );
     final toastOwned = _ownedToastReserve;
     final noticeOwned = _ownedNoticeReserve;
     _ownedToastReserve = 0;
@@ -317,17 +346,345 @@ class _LaunchPageState extends State<LaunchPage> {
     Scaffold.maybeOf(context)?.openDrawer();
   }
 
+  void _onSelectedVersionChanged() {
+    final nextId = _selectedVersion?.id;
+    if (nextId != _lastObservedVersionId) {
+      _lastObservedVersionId = nextId;
+      _sawLaunchingTaskId = null;
+      _successHoldTaskId = null;
+      _successHoldTimer?.cancel();
+      _successHoldTimer = null;
+      _autoShownErrorTaskId = null;
+      _resetErrorTaskId = null;
+      _hasActiveExternalSession = false;
+      unawaited(_refreshExternalSession());
+    }
+    _syncLaunchState();
+  }
+
+  void _onObservedLaunchTaskChanged() {
+    if (!mounted) return;
+    _syncLaunchState();
+  }
+
+  Future<void> _refreshExternalSession() async {
+    final version = _selectedVersion;
+    if (version == null) {
+      if (_hasActiveExternalSession && mounted) {
+        _hasActiveExternalSession = false;
+        _syncLaunchState();
+      }
+      return;
+    }
+    var active = false;
+    try {
+      final sessions = await GameSessionStore.active();
+      active = sessions.any((s) => s.versionId == version.id && s.isActive);
+    } catch (_) {
+      active = false;
+    }
+    if (!mounted || _selectedVersion?.id != version.id) return;
+    if (active != _hasActiveExternalSession) {
+      _hasActiveExternalSession = active;
+      _syncLaunchState();
+    }
+  }
+
+  CloudSyncTask? _activeCloudSyncFor(Mindustry version) {
+    for (final task in taskManager.currentTasks.whereType<CloudSyncTask>()) {
+      if (task.versionTag == version.tag && task.status == TaskStatus.process) {
+        return task;
+      }
+    }
+    return null;
+  }
+
+  LaunchMindustryTask? _activeLaunchTaskFor(Mindustry version) {
+    for (final task
+        in taskManager.currentTasks.whereType<LaunchMindustryTask>()) {
+      if (task.mindustry.id == version.id &&
+          task.status == TaskStatus.process) {
+        return task;
+      }
+    }
+    return null;
+  }
+
+  LaunchMindustryTask? _latestFailedLaunchTaskFor(Mindustry version) {
+    LaunchMindustryTask? latest;
+    for (final task
+        in taskManager.currentTasks.whereType<LaunchMindustryTask>()) {
+      if (task.mindustry.id != version.id) continue;
+      if (task.status == TaskStatus.process) continue;
+      latest = task;
+    }
+    if (latest == null) return null;
+    if (latest.status == TaskStatus.failed ||
+        latest.lastDiagnosis?.fatal == true) {
+      return latest;
+    }
+    return null;
+  }
+
+  void _attachObservedLaunchTask(LaunchMindustryTask? task) {
+    if (identical(_observedLaunchTask, task)) return;
+    _observedLaunchTask?.removeListener(_onObservedLaunchTaskChanged);
+    _observedLaunchTask = task;
+    _observedLaunchTask?.addListener(_onObservedLaunchTaskChanged);
+  }
+
+  void _syncLaunchState() {
+    if (!mounted) return;
+    final version = _selectedVersion;
+    if (version == null) {
+      _attachObservedLaunchTask(null);
+      if (_launchButtonState != HomeLaunchButtonState.idle) {
+        setState(() => _launchButtonState = HomeLaunchButtonState.idle);
+      }
+      return;
+    }
+
+    final activeLaunch = _activeLaunchTaskFor(version);
+    _attachObservedLaunchTask(activeLaunch);
+
+    final syncTask = _activeCloudSyncFor(version);
+    late final HomeLaunchButtonState nextState;
+
+    if (syncTask != null) {
+      nextState = HomeLaunchButtonState.syncing;
+    } else if (activeLaunch != null) {
+      if (activeLaunch is! TakeoverSessionTask &&
+          !activeLaunch.reachedMainMenu) {
+        _sawLaunchingTaskId = activeLaunch.id;
+        nextState = HomeLaunchButtonState.launching;
+      } else if (_sawLaunchingTaskId == activeLaunch.id &&
+          _successHoldTaskId != activeLaunch.id) {
+        _successHoldTaskId = activeLaunch.id;
+        _successHoldTimer?.cancel();
+        _successHoldTimer = Timer(const Duration(milliseconds: 2500), () {
+          if (!mounted) return;
+          _syncLaunchState();
+        });
+        nextState = HomeLaunchButtonState.launchedSuccess;
+      } else if (_successHoldTaskId == activeLaunch.id &&
+          (_successHoldTimer?.isActive ?? false)) {
+        nextState = HomeLaunchButtonState.launchedSuccess;
+      } else {
+        nextState = HomeLaunchButtonState.running;
+      }
+    } else if (_hasActiveExternalSession) {
+      nextState = HomeLaunchButtonState.running;
+    } else {
+      final failedTask = _latestFailedLaunchTaskFor(version);
+      if (failedTask != null && _resetErrorTaskId != failedTask.id) {
+        nextState = HomeLaunchButtonState.error;
+        if (_autoShownErrorTaskId != failedTask.id) {
+          _autoShownErrorTaskId = failedTask.id;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || _selectedVersion?.id != version.id) return;
+            _showLaunchErrorDialog(version, failedTask);
+          });
+        }
+      } else {
+        nextState = HomeLaunchButtonState.idle;
+      }
+    }
+
+    if (nextState != _launchButtonState) {
+      setState(() => _launchButtonState = nextState);
+    }
+  }
+
   void _launchSelectedVersion() {
     final version = _selectedVersion;
-    if (version == null || _launching) return;
+    if (version == null) return;
+    final failedTask = _latestFailedLaunchTaskFor(version);
+    if (failedTask != null) {
+      _resetErrorTaskId = failedTask.id;
+    }
     HomeDriftingGrid.triggerRouteBoost();
-    setState(() => _launching = true);
-    _launchAnimTimer?.cancel();
-    _launchAnimTimer = Timer(const Duration(milliseconds: 1600), () {
-      if (!mounted) return;
-      setState(() => _launching = false);
-    });
     GameInstance.launch(version);
+    _syncLaunchState();
+  }
+
+  void _handleSyncingSingleTap() {
+    showToast(text: '云存档同步中，双击强制启动游戏', icon: Icons.sync_rounded);
+  }
+
+  Future<void> _handleSyncingDoubleTap() async {
+    final version = _selectedVersion;
+    if (version == null) return;
+    final syncTask = _activeCloudSyncFor(version);
+    if (syncTask != null) {
+      syncTask.cancel();
+      try {
+        await syncTask.done;
+      } catch (_) {}
+    }
+    if (!mounted || _selectedVersion?.id != version.id) return;
+    _launchSelectedVersion();
+  }
+
+  Future<void> _handleStopRunningConfirm() async {
+    final version = _selectedVersion;
+    if (version == null) return;
+    final activeLaunch = _activeLaunchTaskFor(version);
+    if (activeLaunch != null) {
+      activeLaunch.cancel();
+      _syncLaunchState();
+      return;
+    }
+    await _refreshExternalSession();
+    if (!mounted) return;
+    showToast(text: '已请求中止当前运行中的游戏会话', icon: Icons.stop_circle_outlined);
+  }
+
+  void _handleErrorTap() {
+    final version = _selectedVersion;
+    if (version == null) return;
+    final failedTask = _latestFailedLaunchTaskFor(version);
+    if (failedTask == null) {
+      setState(() => _launchButtonState = HomeLaunchButtonState.idle);
+      return;
+    }
+    _showLaunchErrorDialog(version, failedTask);
+  }
+
+  Future<void> _showLaunchErrorDialog(
+    Mindustry version,
+    LaunchMindustryTask task,
+  ) async {
+    final diagnosis = task.lastDiagnosis;
+    final title = diagnosis?.title ?? '游戏启动出了点问题';
+    final detail =
+        diagnosis?.detail ?? task.lastErrorMessage ?? '启动失败，请查看运行日志';
+    final suggestions = diagnosis?.suggestions ?? const <String>[];
+    final excerpt = diagnosis?.evidenceExcerpt;
+    final action = diagnosis?.action ?? CrashAction.none;
+
+    final (String primaryLabel, IconData primaryIcon, VoidCallback onPrimary) =
+        switch (action) {
+          CrashAction.pickJava ||
+          CrashAction.raiseMemory ||
+          CrashAction.openVersionSettings ||
+          CrashAction.reinstallBridge => (
+            '打开设置',
+            Icons.settings_outlined,
+            () => Navigator.pushNamed(
+              context,
+              versionSettingPageRouteKey,
+              arguments: {'version': version, 'initialSection': 0},
+            ),
+          ),
+          CrashAction.disableMod => (
+            '管理模组',
+            Icons.extension_outlined,
+            () => Navigator.pushNamed(
+              context,
+              versionSettingPageRouteKey,
+              arguments: {'version': version, 'initialSection': 1},
+            ),
+          ),
+          CrashAction.openGameLog ||
+          CrashAction.openCrashFolder ||
+          CrashAction.exportBundle => (
+            '查看诊断',
+            Icons.article_outlined,
+            () => Navigator.pushNamed(
+              context,
+              versionSettingPageRouteKey,
+              arguments: {'version': version, 'initialSection': 3},
+            ),
+          ),
+          CrashAction.none => (
+            '重新启动',
+            Icons.refresh_rounded,
+            _launchSelectedVersion,
+          ),
+        };
+
+    Widget? body;
+    if (suggestions.isNotEmpty || (excerpt != null && excerpt.isNotEmpty)) {
+      body = Builder(
+        builder: (dialogContext) {
+          final skin = cuSkinOf(dialogContext);
+          final textTheme = Theme.of(dialogContext).textTheme;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              if (suggestions.isNotEmpty)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.inline,
+                  children: [
+                    for (final tip in suggestions)
+                      Text(
+                        '• $tip',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: skin.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              if (excerpt != null && excerpt.isNotEmpty)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: skin.sunken,
+                    borderRadius: AppRadius.controlShape,
+                    border: Border.all(
+                      color: skin.border,
+                      width: AppBorderWidth.hairline,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.related),
+                    child: Text(
+                      excerpt,
+                      maxLines: 6,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        fontFamily: 'monospace',
+                        color: skin.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+    }
+
+    await showCuDialog(
+      context: context,
+      kind: CuDialogKind.warning,
+      title: title,
+      message: detail,
+      content: body,
+      maxWidth: 480,
+      actions: [
+        const CuDialogAction(
+          label: '关闭',
+          iconOnlyOnNarrow: true,
+          hint: '关闭',
+        ),
+        CuDialogAction(
+          label: primaryLabel,
+          icon: primaryIcon,
+          style: CuDialogActionStyle.primary,
+          onTap: () {
+            if (mounted) {
+              setState(() => _resetErrorTaskId = task.id);
+              _syncLaunchState();
+            }
+            onPrimary();
+          },
+        ),
+      ],
+    );
   }
 
   List<ContextMenuEntry> _buildRecentVersionMenu() {
@@ -515,7 +872,11 @@ class _LaunchPageState extends State<LaunchPage> {
                     onSelectVersionTap: _openVersionSelect,
                     onVersionSettingTap: _openVersionSetting,
                     onLaunchTap: _launchSelectedVersion,
-                    launching: _launching,
+                    launchState: _launchButtonState,
+                    onSyncingSingleTap: _handleSyncingSingleTap,
+                    onSyncingDoubleTap: _handleSyncingDoubleTap,
+                    onStopRunningConfirm: _handleStopRunningConfirm,
+                    onErrorTap: _handleErrorTap,
                   ),
                 ),
               ),
@@ -609,7 +970,11 @@ class _LaunchPageState extends State<LaunchPage> {
               onSelectVersionTap: _openVersionSelect,
               onVersionSettingTap: _openVersionSetting,
               onLaunchTap: _launchSelectedVersion,
-              launching: _launching,
+              launchState: _launchButtonState,
+              onSyncingSingleTap: _handleSyncingSingleTap,
+              onSyncingDoubleTap: _handleSyncingDoubleTap,
+              onStopRunningConfirm: _handleStopRunningConfirm,
+              onErrorTap: _handleErrorTap,
             ),
           ),
         ),
