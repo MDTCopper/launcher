@@ -121,8 +121,17 @@ class LaunchMindustryTask extends Task {
   /// 游戏 stdout 尾部，只留最近若干行给诊断
   final _stdoutTail = StdoutTailBuffer();
 
-  /// 这次启动到过主菜单（日志里出现过 `Total time to load`）
+  /// 这次启动到过主菜单（日志里出现过 `Total time to load`，或 Android 桥已成功拉起）
   bool _reachedMainMenu = false;
+  bool get reachedMainMenu => _reachedMainMenu;
+
+  /// 最近一次退出后的崩溃诊断结论
+  CrashDiagnosis? _lastDiagnosis;
+  CrashDiagnosis? get lastDiagnosis => _lastDiagnosis;
+
+  /// 启动失败或异常退出时的兜底可读错误信息
+  String? _lastErrorMessage;
+  String? get lastErrorMessage => _lastErrorMessage;
 
   /// 自更新重启后接管的新进程 PID（null 表示没接管）
   int? _adoptedPid;
@@ -256,8 +265,9 @@ class LaunchMindustryTask extends Task {
       await _launchGame();
     } catch (e) {
       _restoreShortcutOverlay();
-      addTaskLog(LogEntry(LogType.error, '启动失败：${removeNewlines('$e')}'));
-      addLog(.error, '启动失败：${removeNewlines('$e')}', tag: 'Launch');
+      _lastErrorMessage = '启动失败：${removeNewlines('$e')}';
+      addTaskLog(LogEntry(LogType.error, _lastErrorMessage!));
+      addLog(.error, _lastErrorMessage!, tag: 'Launch');
       if (AppRuntime.headless) {
         AppRuntime.markNeedsUi('launch_error');
         status = TaskStatus.failed;
@@ -415,8 +425,9 @@ class LaunchMindustryTask extends Task {
         );
       }
       if (javaPath == null) {
-        addTaskLog(LogEntry(LogType.error, '未找到可用 Java：无法启动'));
-        addLog(.error, '未找到可用 Java：无法启动', tag: 'Launch');
+        _lastErrorMessage = '未找到可用 Java：无法启动';
+        addTaskLog(LogEntry(LogType.error, _lastErrorMessage!));
+        addLog(.error, _lastErrorMessage!, tag: 'Launch');
         if (AppRuntime.headless) {
           // 无界面服务：交给 UI 处理，自己收尾
           AppRuntime.markNeedsUi('java');
@@ -582,6 +593,7 @@ class LaunchMindustryTask extends Task {
           MindustryLauncher.usableLoaderPath(mindustry) == null;
       final reason = isLoaderMissing ? '缺少 Copper 加载器' : 'Java 环境或游戏本体不可用';
       final suggestion = isLoaderMissing ? '到版本设置的模组加载器处补齐' : '详见运行日志';
+      _lastErrorMessage = '$reason：$suggestion';
       addTaskLog(LogEntry(LogType.error, '启动失败：$reason'));
       addLog(.error, '启动失败：$reason', tag: 'Launch');
       if (AppRuntime.headless) {
@@ -643,15 +655,23 @@ class LaunchMindustryTask extends Task {
 
     //监听游戏状态
     addLog(.info, '时间线：游戏进程已创建 +${AppRuntime.elapsedMs}ms', tag: 'Timeline');
+    // Android 桥跑在独立进程 (:mdt_process)，只写 logcat 与 last_log.txt，不回传 stdout；
+    // 交给桥拉起成功后即视为已进入游戏运行态。
+    if (Platform.isAndroid && !_reachedMainMenu) {
+      _reachedMainMenu = true;
+      updateDisplay();
+    }
     launcher.logStream!.listen((log) {
       // 尾部只给退出诊断用；现有通知与日志照旧
       _stdoutTail.add(log);
       if (log.contains('Total time to load')) {
+        final changed = !_reachedMainMenu;
         _reachedMainMenu = true;
         addLog(.info, '时间线：游戏可交互 +${AppRuntime.elapsedMs}ms', tag: 'Timeline');
         final index = log.indexOf(':');
         final time = log.substring(index);
         TaskLogManager.addLog(LogEntry(LogType.success, '游戏启动成功，耗时$time'));
+        if (changed) updateDisplay();
         //托盘模式下收进系统托盘
         LauncherTray.instance.hideIfTrayMode();
       }
@@ -668,6 +688,7 @@ class LaunchMindustryTask extends Task {
   Future<bool> _confirmRiskyLaunchArgs(LaunchArgInspection inspection) async {
     final riskDetails = inspection.formatRisksSummary();
     if (AppRuntime.headless) {
+      _lastErrorMessage = '检测到高危启动参数，无界面模式下已拦截启动';
       addTaskLog(
         LogEntry(
           LogType.error,
@@ -690,6 +711,7 @@ class LaunchMindustryTask extends Task {
         PageKeyProvider.shellKey.currentContext ??
         PageKeyProvider.navigatorKey.currentContext;
     if (targetContext == null || !targetContext.mounted) {
+      _lastErrorMessage = '检测到高危启动参数，当前无可用界面上下文，已安全中止启动';
       addTaskLog(
         LogEntry(
           LogType.error,
@@ -966,6 +988,13 @@ class LaunchMindustryTask extends Task {
     final exitCode = parseExitCodeLine(exitLog);
     final exitKind = classifyExitCode(exitCode);
     final diagnosis = await _diagnoseRun(exitLog);
+    _lastDiagnosis = diagnosis;
+    if (diagnosis != null && diagnosis.fatal) {
+      _lastErrorMessage = diagnosis.title;
+    } else if (exitKind != LaunchExitKind.normal &&
+        exitKind != LaunchExitKind.stopped) {
+      _lastErrorMessage = '游戏异常退出（退出码：$exitLog）';
+    }
     unawaited(
       LaunchRecordStore.recordLaunchEnd(
         exitCode: exitCode,

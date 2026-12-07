@@ -18,9 +18,12 @@ class DotMatrixLoading extends StatefulWidget {
     this.sparkles = 7,
     this.spread = 0.58,
     this.duration = const Duration(milliseconds: 18000),
+    this.accentColor,
+    this.trackColor,
+    this.steadyAll = false,
   });
 
-  /// 边长；网格密度会随尺寸自动取（16 / 20 格）
+  /// 边长；网格密度会随尺寸自动取（5 / 10 / 16 / 20 格）
   final double size;
 
   /// 固定种子：同一个种子每次生成的光点位置 / 节奏一样
@@ -35,6 +38,15 @@ class DotMatrixLoading extends StatefulWidget {
   /// 整圈时长
   final Duration duration;
 
+  /// 光点 / 常亮高亮颜色（默认回退 `AppColors.of(context).interactive`）
+  final Color? accentColor;
+
+  /// 底点轨道颜色（默认回退 `AppColors.of(context).border`）
+  final Color? trackColor;
+
+  /// 是否全部圆点静止常亮（用于错误态红灯全亮矩阵，开启时暂停动画）
+  final bool steadyAll;
+
   @override
   State<DotMatrixLoading> createState() => _DotMatrixLoadingState();
 }
@@ -46,8 +58,10 @@ class _DotMatrixLoadingState extends State<DotMatrixLoading>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration)
-      ..repeat();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+    if (!widget.steadyAll) {
+      _controller.repeat();
+    }
   }
 
   @override
@@ -55,7 +69,17 @@ class _DotMatrixLoadingState extends State<DotMatrixLoading>
     super.didUpdateWidget(oldWidget);
     if (widget.duration != oldWidget.duration) {
       _controller.duration = widget.duration;
-      if (!_controller.isAnimating) _controller.repeat();
+    }
+    if (widget.steadyAll != oldWidget.steadyAll) {
+      if (widget.steadyAll) {
+        _controller.stop();
+      } else if (!_controller.isAnimating) {
+        _controller.repeat();
+      }
+    } else if (!widget.steadyAll &&
+        widget.duration != oldWidget.duration &&
+        !_controller.isAnimating) {
+      _controller.repeat();
     }
   }
 
@@ -68,12 +92,20 @@ class _DotMatrixLoadingState extends State<DotMatrixLoading>
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    // 小尺寸用更稀的网格，否则 16px 上点太小认不出
+    // 18~24px 按钮尺寸用 5×5 稀疏利落矩阵，避免 10×10 缩成一团；大尺寸保持原比例
     final dots = widget.size >= 100
         ? 20
         : widget.size >= 32
         ? 16
-        : 10;
+        : widget.size >= 28
+        ? 10
+        : 5;
+    final resolvedAccent = widget.accentColor ?? colors.interactive;
+    final rawTrack = widget.trackColor;
+    final resolvedTrack = rawTrack == null
+        ? colors.border.withAlpha(24)
+        : (rawTrack.a < 1.0 ? rawTrack : rawTrack.withAlpha(24));
+
     return SizedBox.square(
       dimension: widget.size,
       child: AnimatedBuilder(
@@ -86,8 +118,9 @@ class _DotMatrixLoadingState extends State<DotMatrixLoading>
             sparkles: widget.sparkles,
             spread: widget.spread,
             loopMs: widget.duration.inMilliseconds.toDouble(),
-            accent: colors.interactive,
-            track: colors.border,
+            accent: resolvedAccent,
+            track: resolvedTrack,
+            steadyAll: widget.steadyAll,
           ),
         ),
       ),
@@ -123,13 +156,16 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     required this.loopMs,
     required this.accent,
     required this.track,
-  }) : _schedule = _buildSchedule(
-         dots: dots,
-         count: sparkles,
-         spread: spread,
-         seed: seed,
-         loopMs: loopMs,
-       );
+    required this.steadyAll,
+  }) : _schedule = steadyAll
+           ? const _Schedule([], 0)
+           : _buildSchedule(
+               dots: dots,
+               count: sparkles,
+               spread: spread,
+               seed: seed,
+               loopMs: loopMs,
+             );
 
   final double phase;
   final int dots;
@@ -139,6 +175,7 @@ class _DotMatrixLoadingPainter extends CustomPainter {
   final double loopMs;
   final Color accent;
   final Color track;
+  final bool steadyAll;
 
   final _Schedule _schedule;
 
@@ -150,7 +187,10 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     required double loopMs,
   }) {
     final random = math.Random(seed);
-    // 候选格子：限定范围 + 相互至少隔 2 格
+    final isCompactGrid = dots <= 6;
+    final effectiveSpread = isCompactGrid ? math.max(spread, 0.78) : spread;
+    final minDistSq = isCompactGrid ? 1.5 : 4.0;
+    // 候选格子：限定范围 + 相互保持最小间隔
     final pool = <({int col, int row})>[];
     var guard = 0;
     while (pool.length < count && guard < count * 60) {
@@ -159,12 +199,12 @@ class _DotMatrixLoadingPainter extends CustomPainter {
       final row = random.nextInt(dots);
       final gx = (col + 0.5) / dots * 2 - 1;
       final gy = (row + 0.5) / dots * 2 - 1;
-      if (math.sqrt(gx * gx + gy * gy) > spread) continue;
+      if (math.sqrt(gx * gx + gy * gy) > effectiveSpread) continue;
       var tooClose = false;
       for (final other in pool) {
         final ddx = (other.col - col).toDouble();
         final ddy = (other.row - row).toDouble();
-        if (ddx * ddx + ddy * ddy < 4.0) {
+        if (ddx * ddx + ddy * ddy < minDistSq) {
           tooClose = true;
           break;
         }
@@ -220,32 +260,54 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2 - 1;
     final spacing = radius * 2 / dots;
-    final baseDot = spacing * 0.30;
+    final baseDot = dots <= 6 ? spacing * 0.34 : spacing * 0.30;
+
+    if (steadyAll) {
+      final steadyPaint = Paint()..color = accent;
+      final steadyRadius = baseDot * 1.35;
+      for (var row = 0; row < dots; row++) {
+        for (var col = 0; col < dots; col++) {
+          final dx = -radius + spacing * (col + 0.5);
+          final dy = -radius + spacing * (row + 0.5);
+          if (dx * dx + dy * dy > radius * radius) continue;
+          canvas.drawCircle(
+            Offset(center.dx + dx, center.dy + dy),
+            steadyRadius,
+            steadyPaint,
+          );
+        }
+      }
+      return;
+    }
 
     // 底层：统一网格淡点
-    for (var row = 0; row < dots; row++) {
-      for (var col = 0; col < dots; col++) {
-        final dx = -radius + spacing * (col + 0.5);
-        final dy = -radius + spacing * (row + 0.5);
-        if (dx * dx + dy * dy > radius * radius) continue;
-        canvas.drawCircle(
-          Offset(center.dx + dx, center.dy + dy),
-          baseDot * 0.40,
-          Paint()..color = track.withAlpha(24),
-        );
+    if (track.a > 0) {
+      final trackPaint = Paint()..color = track;
+      final trackRadius = dots <= 6 ? baseDot * 0.50 : baseDot * 0.40;
+      for (var row = 0; row < dots; row++) {
+        for (var col = 0; col < dots; col++) {
+          final dx = -radius + spacing * (col + 0.5);
+          final dy = -radius + spacing * (row + 0.5);
+          if (dx * dx + dy * dy > radius * radius) continue;
+          canvas.drawCircle(
+            Offset(center.dx + dx, center.dy + dy),
+            trackRadius,
+            trackPaint,
+          );
+        }
       }
     }
 
     if (_schedule.loopMs <= 0) return;
     final nowMs = phase * _schedule.loopMs;
+    final sigma = dots <= 6 ? 0.95 : 1.25;
+    final reach = (sigma * 2.6).ceil();
     final table = <int, double>{};
     for (final light in _schedule.lights) {
       final local = (nowMs - light.startMs) / light.durMs;
       if (local <= 0 || local >= 1) continue;
       final pulse = math.pow(math.sin(math.pi * local), 1.1).toDouble();
       if (pulse <= 0.02) continue;
-      const sigma = 1.25;
-      final reach = (sigma * 2.6).ceil();
       for (var dy = -reach; dy <= reach; dy++) {
         for (var dx = -reach; dx <= reach; dx++) {
           final c = light.col + dx;
@@ -266,6 +328,7 @@ class _DotMatrixLoadingPainter extends CustomPainter {
         if (v <= 0.05) continue;
         final dx = -radius + spacing * (col + 0.5);
         final dy = -radius + spacing * (row + 0.5);
+        if (dx * dx + dy * dy > radius * radius) continue;
         canvas.drawCircle(
           Offset(center.dx + dx, center.dy + dy),
           baseDot * (0.55 + 0.85 * v),
@@ -280,6 +343,7 @@ class _DotMatrixLoadingPainter extends CustomPainter {
       old.phase != phase ||
       old.accent != accent ||
       old.track != track ||
+      old.steadyAll != steadyAll ||
       old.dots != dots ||
       old.seed != seed ||
       old.sparkles != sparkles ||
