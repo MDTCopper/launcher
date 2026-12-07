@@ -9,7 +9,6 @@ import 'package:copper_launcher/domain/game_instance.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
-import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
@@ -894,19 +893,22 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
   }
 
   ({
-    String badgeLabel,
-    CuBadgeTone badgeTone,
+    String statusLabel,
+    Color? statusColor,
+    String? trailingText,
     String summary,
     String actionLabel,
     CuButtonKind actionKind,
     IconData actionIcon,
     VoidCallback? onAction,
   })
-  _resolveView(Mindustry? version) {
+  _resolveView(BuildContext context, Mindustry? version) {
+    final colors = AppColors.of(context);
     if (version == null) {
       return (
-        badgeLabel: '未选版本',
-        badgeTone: CuBadgeTone.neutral,
+        statusLabel: '未选版本',
+        statusColor: null,
+        trailingText: null,
         summary: '选择一个游戏版本后查看云存档状态',
         actionLabel: '选择版本',
         actionKind: CuButtonKind.plain,
@@ -916,8 +918,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     }
     if (!_accounts.isLoggedIn) {
       return (
-        badgeLabel: '未登录',
-        badgeTone: CuBadgeTone.neutral,
+        statusLabel: '未登录',
+        statusColor: null,
+        trailingText: null,
         summary: '登录后可自动同步「${version.tag}」的存档',
         actionLabel: '去设置',
         actionKind: CuButtonKind.plain,
@@ -927,8 +930,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     }
     if (CloudSaveService.isLocked(version)) {
       return (
-        badgeLabel: '归属其他账号',
-        badgeTone: CuBadgeTone.warning,
+        statusLabel: '归属其他账号',
+        statusColor: colors.warning,
+        trailingText: '已锁定',
         summary: '当前数据目录归属其他账号，需先接管归属',
         actionLabel: '去设置',
         actionKind: CuButtonKind.plain,
@@ -939,8 +943,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     if (!CloudSaveService.globallyEnabled ||
         !CloudSaveService.isEnabled(version)) {
       return (
-        badgeLabel: '未开启',
-        badgeTone: CuBadgeTone.neutral,
+        statusLabel: '未开启',
+        statusColor: null,
+        trailingText: null,
         summary: !CloudSaveService.globallyEnabled
             ? '全局云存档总开关已关闭'
             : '当前版本未开启云存档',
@@ -955,9 +960,13 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     if (outcome != null) {
       switch (outcome.status) {
         case CloudSyncStatus.conflicted:
+          final remoteAt = outcome.remote?.createdAt;
           return (
-            badgeLabel: '存在冲突',
-            badgeTone: CuBadgeTone.danger,
+            statusLabel: '存在冲突',
+            statusColor: colors.error,
+            trailingText: remoteAt == null
+                ? null
+                : timeSince(remoteAt.toLocal()),
             summary: '本机与云端均有新进度，请对比处理',
             actionLabel: '去处理',
             actionKind: CuButtonKind.solid,
@@ -966,9 +975,13 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
           );
         case CloudSyncStatus.pendingUpload:
           final count = outcome.changedFiles.length;
+          final savedAt = outcome.local.savedAt;
           return (
-            badgeLabel: '待上传',
-            badgeTone: CuBadgeTone.warning,
+            statusLabel: '待上传',
+            statusColor: colors.warning,
+            trailingText: savedAt == null
+                ? null
+                : timeSince(savedAt.toLocal()),
             summary: count > 0 ? '本机有 $count 处新进度待上传' : '本机有新进度待上传',
             actionLabel: '立即上传',
             actionKind: CuButtonKind.solid,
@@ -977,9 +990,13 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
           );
         case CloudSyncStatus.pendingDownload:
           final rev = outcome.remote?.revision;
+          final remoteAt = outcome.remote?.createdAt;
           return (
-            badgeLabel: '云端有更新',
-            badgeTone: CuBadgeTone.accent,
+            statusLabel: '云端有更新',
+            statusColor: colors.accentText,
+            trailingText: remoteAt != null
+                ? timeSince(remoteAt.toLocal())
+                : (rev != null ? '第 $rev 版' : null),
             summary: rev != null ? '云端有第 $rev 版新进度' : '云端有更新进度可同步',
             actionLabel: '去管理',
             actionKind: CuButtonKind.solid,
@@ -988,12 +1005,14 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
           );
         case CloudSyncStatus.upToDate:
           final syncedAt = outcome.remote?.createdAt;
-          final timeText =
-              syncedAt == null ? null : timeSince(syncedAt.toLocal());
+          final timeText = syncedAt == null
+              ? null
+              : timeSince(syncedAt.toLocal());
           return (
-            badgeLabel: '已同步',
-            badgeTone: CuBadgeTone.success,
-            summary: timeText == null ? '本机与云端已同步' : '已同步 · $timeText',
+            statusLabel: '已同步',
+            statusColor: null,
+            trailingText: timeText,
+            summary: '本机与云端已同步',
             actionLabel: '去管理',
             actionKind: CuButtonKind.plain,
             actionIcon: Icons.tune_rounded,
@@ -1001,8 +1020,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
           );
         case CloudSyncStatus.boundUnsynced:
           return (
-            badgeLabel: '待首次同步',
-            badgeTone: CuBadgeTone.warning,
+            statusLabel: '待首次同步',
+            statusColor: colors.warning,
+            trailingText: '已关联',
             summary: '已关联云端存档，请选择首次同步方向',
             actionLabel: '去设置',
             actionKind: CuButtonKind.solid,
@@ -1012,8 +1032,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         case CloudSyncStatus.noSlot:
           final isDefault = CloudSaveService.profileIdOf(version) == 'default';
           return (
-            badgeLabel: isDefault ? '默认存档' : '未关联',
-            badgeTone: CuBadgeTone.neutral,
+            statusLabel: isDefault ? '默认存档' : '未关联',
+            statusColor: null,
+            trailingText: null,
             summary: isDefault ? '使用未隔离默认存档，尚未上传' : '当前版本尚未关联云端存档',
             actionLabel: '去设置',
             actionKind: CuButtonKind.plain,
@@ -1029,8 +1050,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     if (localState != null && localState.hasBaseline) {
       if (localState.stale) {
         return (
-          badgeLabel: '关联失效',
-          badgeTone: CuBadgeTone.warning,
+          statusLabel: '关联失效',
+          statusColor: colors.warning,
+          trailingText: null,
           summary: '关联的云端存档已不存在',
           actionLabel: '去设置',
           actionKind: CuButtonKind.solid,
@@ -1040,10 +1062,11 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
       }
       final slotLabel = localState.slotName;
       return (
-        badgeLabel: _refreshing ? '检查中' : '已同步',
-        badgeTone: CuBadgeTone.success,
+        statusLabel: _refreshing ? '检查中' : '已同步',
+        statusColor: null,
+        trailingText: _refreshing ? '同步中' : null,
         summary: slotLabel != null && slotLabel.isNotEmpty
-            ? '已同步 · $slotLabel'
+            ? slotLabel
             : '已关联云端存档',
         actionLabel: '去管理',
         actionKind: CuButtonKind.plain,
@@ -1053,8 +1076,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     }
     if (localState != null) {
       return (
-        badgeLabel: '待首次同步',
-        badgeTone: CuBadgeTone.warning,
+        statusLabel: '待首次同步',
+        statusColor: colors.warning,
+        trailingText: '已关联',
         summary: '已关联云端，待首次同步',
         actionLabel: '去设置',
         actionKind: CuButtonKind.plain,
@@ -1063,8 +1087,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
       );
     }
     return (
-      badgeLabel: isDefault ? '默认存档' : (_refreshing ? '检查中' : '未关联'),
-      badgeTone: CuBadgeTone.neutral,
+      statusLabel: isDefault ? '默认存档' : (_refreshing ? '检查中' : '未关联'),
+      statusColor: null,
+      trailingText: _refreshing ? '同步中' : null,
       summary: isDefault ? '使用未隔离默认存档' : '尚未关联云端存档',
       actionLabel: '去设置',
       actionKind: CuButtonKind.plain,
@@ -1077,38 +1102,61 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final view = _resolveView(widget.selectedVersion);
+    final view = _resolveView(context, widget.selectedVersion);
     final isWide = widget.span == HomeBoardCardSpan.wide;
+
+    final trailing = view.trailingText == null
+        ? null
+        : Text(
+            view.trailingText!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+          );
+
+    final statusText = Text(
+      view.statusLabel,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.headlineLarge?.copyWith(
+        color: view.statusColor ?? colors.itemPrimary,
+        height: 1.0,
+      ),
+    );
 
     if (!isWide) {
       return HomeBoardCardTemplate(
         icon: HomeBoardCardId.cloudSync.icon,
         title: '云存档',
-        trailing: CuBadge(label: view.badgeLabel, tone: view.badgeTone),
+        trailing: trailing,
         onTap: view.onAction,
-        body: Text(
-          view.summary,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: textTheme.bodySmall?.copyWith(color: colors.itemPrimary),
-        ),
-        footer: '点击 · ${view.actionLabel}',
+        body: statusText,
+        footer: view.summary,
       );
     }
 
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.cloudSync.icon,
       title: '云存档',
-      trailing: CuBadge(label: view.badgeLabel, tone: view.badgeTone),
+      trailing: trailing,
       body: Row(
         spacing: AppSpacing.related,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Text(
-              view.summary,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(color: colors.itemPrimary),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.tight,
+              children: [
+                statusText,
+                Text(
+                  view.summary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+                ),
+              ],
             ),
           ),
           CuButton(
