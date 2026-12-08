@@ -161,10 +161,13 @@ class NavigationRailState extends State<NavigationRail> {
           transitionBuilder: SwitcherBuilders.slideOver(),
           child: Image.asset(icon, key: ValueKey(icon), width: 24, height: 24),
         ),
-        // 折叠档 52 时内容宽只剩 24（图标宽度），文字不参与布局，避免把 Row 挤窄、
-        // 让图标偏离中心；展开档仍按 8 间距接在图标后
-        if (!_contentCollapse)
-          Expanded(
+        // 文字始终保留并淡入淡出；折叠档 Expanded 收到 0 宽自然退场，
+        // 不会像固定占位那样把图标挤出中心
+        Expanded(
+          child: AnimatedOpacity(
+            duration: animationDuration,
+            curve: Curves.ease,
+            opacity: _contentCollapse ? 0.0 : 1.0,
             child: Padding(
               padding: EdgeInsetsGeometry.only(left: 8),
               child: Text(
@@ -177,6 +180,7 @@ class NavigationRailState extends State<NavigationRail> {
               ),
             ),
           ),
+        ),
       ],
     );
   }
@@ -189,29 +193,38 @@ class NavigationRailState extends State<NavigationRail> {
       pressedScale: _contentCollapse ? 0.8 : 0.9,
       borderRadius: BorderRadius.circular(4),
       backgroundColor: Colors.transparent,
-      // 折叠档 52 的内容宽只有图标宽（24），按钮内再加 4 内衬会把图标挤出 8px
-      padding: _contentCollapse ? EdgeInsets.zero : const EdgeInsets.all(4),
+      // 不靠按钮内衬定位：折叠档内容宽只有 24（图标宽），4px 内衬会把图标挤出边界
+      padding: EdgeInsets.zero,
       onTap: () {
         if (canPop) {
           widget.navigatorKey.currentState?.pop();
         }
       },
       child: Row(
-        mainAxisSize: _contentCollapse ? MainAxisSize.min : MainAxisSize.max,
         children: [
+          // 展开档补 4 间距（保持箭头原来所在的第 16 列），折叠档收为 0 让箭头居中
+          AnimatedSize(
+            duration: animationDuration,
+            curve: Curves.ease,
+            child: SizedBox(width: _contentCollapse ? 0 : 4),
+          ),
           Icon(Icons.arrow_back, color: colors.itemSecondary),
-          // 折叠档 52：内容宽 = 图标宽，文字不参与布局（否则 8 间距被压进 0 宽槽位，
-          // 图标中心会左偏）；展开档保留「返回」文案
-          if (!_contentCollapse)
-            Padding(
-              padding: EdgeInsetsGeometry.only(left: 8),
-              child: Text(
-                '返回',
-                style: textTheme.bodyMedium,
-                maxLines: 1,
-                overflow: .ellipsis,
+          Expanded(
+            child: AnimatedOpacity(
+              duration: animationDuration,
+              curve: Curves.ease,
+              opacity: _contentCollapse ? 0.0 : 1.0,
+              child: Padding(
+                padding: EdgeInsetsGeometry.only(left: 8),
+                child: Text(
+                  '返回',
+                  style: textTheme.bodyMedium,
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                ),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -380,21 +393,31 @@ class _SectionHeader extends StatelessWidget {
         endIndent: 8,
       );
     } else {
-      // 折叠档 52 放不下分组标题：只留分组间距，避免文字挤压/溢出
-      if (collapse) return const SizedBox(height: 8);
       final colors = AppColors.of(context);
-      return AnimatedPadding(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.ease,
-        padding: const EdgeInsets.fromLTRB(2, 4, 0, 0),
-        child: Text(
-          section.label!,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: colors.itemHint,
-            letterSpacing: 1.2,
-            overflow: TextOverflow.ellipsis,
+      // 折叠档 52：标题居中（内容宽 36，够放两字），展开档回到左对齐；
+      // 两档之间用 AnimatedAlign / AnimatedPadding 平滑过渡，不是硬切
+      return SizedBox(
+        width: double.infinity,
+        child: AnimatedAlign(
+          duration: animationDuration,
+          curve: Curves.ease,
+          alignment: collapse ? Alignment.center : Alignment.centerLeft,
+          child: AnimatedPadding(
+            duration: animationDuration,
+            curve: Curves.ease,
+            padding: collapse
+                ? const EdgeInsets.only(bottom: 4)
+                : const EdgeInsets.fromLTRB(2, 4, 0, 0),
+            child: Text(
+              section.label!,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: colors.itemHint,
+                letterSpacing: 1.2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
         ),
       );
