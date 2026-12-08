@@ -123,7 +123,9 @@ class NavigationRailState extends State<NavigationRail> {
         ),
         Container(
           height: _windowDragAreaHeight,
-          padding: EdgeInsets.symmetric(horizontal: 12),
+          // 折叠档 52 的顶部内衬：左右各 14，内容宽 24，正好放下 24 图标并让中心落在
+          // rail 中心（26）；展开档维持 12，与导航项图标列保持一致
+          padding: EdgeInsets.symmetric(horizontal: _contentCollapse ? 14 : 12),
           alignment: .centerLeft,
           child: AnimatedSwitcher(
             duration: animationDuration,
@@ -154,21 +156,15 @@ class NavigationRailState extends State<NavigationRail> {
     return Row(
       key: ValueKey('logo'),
       children: [
-        AnimatedSize(
-          duration: animationDuration,
-          curve: Curves.ease,
-          child: SizedBox(width: _contentCollapse ? 4 : 0),
-        ),
         AnimatedSwitcher(
           duration: animationDuration,
           transitionBuilder: SwitcherBuilders.slideOver(),
           child: Image.asset(icon, key: ValueKey(icon), width: 24, height: 24),
         ),
-        Expanded(
-          child: AnimatedOpacity(
-            duration: animationDuration,
-            curve: Curves.ease,
-            opacity: _contentCollapse ? 0.0 : 1.0,
+        // 折叠档 52 时内容宽只剩 24（图标宽度），文字不参与布局，避免把 Row 挤窄、
+        // 让图标偏离中心；展开档仍按 8 间距接在图标后
+        if (!_contentCollapse)
+          Expanded(
             child: Padding(
               padding: EdgeInsetsGeometry.only(left: 8),
               child: Text(
@@ -181,7 +177,6 @@ class NavigationRailState extends State<NavigationRail> {
               ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -194,30 +189,29 @@ class NavigationRailState extends State<NavigationRail> {
       pressedScale: _contentCollapse ? 0.8 : 0.9,
       borderRadius: BorderRadius.circular(4),
       backgroundColor: Colors.transparent,
+      // 折叠档 52 的内容宽只有图标宽（24），按钮内再加 4 内衬会把图标挤出 8px
+      padding: _contentCollapse ? EdgeInsets.zero : const EdgeInsets.all(4),
       onTap: () {
         if (canPop) {
           widget.navigatorKey.currentState?.pop();
         }
       },
       child: Row(
+        mainAxisSize: _contentCollapse ? MainAxisSize.min : MainAxisSize.max,
         children: [
           Icon(Icons.arrow_back, color: colors.itemSecondary),
-          Expanded(
-            child: AnimatedOpacity(
-              duration: animationDuration,
-              curve: Curves.ease,
-              opacity: _contentCollapse ? 0.0 : 1.0,
-              child: Padding(
-                padding: EdgeInsetsGeometry.only(left: 8),
-                child: Text(
-                  '返回',
-                  style: textTheme.bodyMedium,
-                  maxLines: 1,
-                  overflow: .ellipsis,
-                ),
+          // 折叠档 52：内容宽 = 图标宽，文字不参与布局（否则 8 间距被压进 0 宽槽位，
+          // 图标中心会左偏）；展开档保留「返回」文案
+          if (!_contentCollapse)
+            Padding(
+              padding: EdgeInsetsGeometry.only(left: 8),
+              child: Text(
+                '返回',
+                style: textTheme.bodyMedium,
+                maxLines: 1,
+                overflow: .ellipsis,
               ),
             ),
-          ),
         ],
       ),
     );
@@ -386,13 +380,13 @@ class _SectionHeader extends StatelessWidget {
         endIndent: 8,
       );
     } else {
+      // 折叠档 52 放不下分组标题：只留分组间距，避免文字挤压/溢出
+      if (collapse) return const SizedBox(height: 8);
       final colors = AppColors.of(context);
       return AnimatedPadding(
         duration: const Duration(milliseconds: 300),
         curve: Curves.ease,
-        padding: collapse
-            ? const EdgeInsets.fromLTRB(7, 0, 0, 4)
-            : const EdgeInsets.fromLTRB(2, 4, 0, 0),
+        padding: const EdgeInsets.fromLTRB(2, 4, 0, 0),
         child: Text(
           section.label!,
           style: TextStyle(
