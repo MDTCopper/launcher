@@ -163,7 +163,7 @@ class HomeBoardCardTemplate extends StatelessWidget {
 ///
 /// 统一固定列宽与行高，支持窄卡（1×1）与宽卡（2×1）两档形态；
 /// 进入 [editing] 模式后可像手机桌面一样直接拖拽调整卡片顺序、切换窄/宽尺寸或增删卡片。
-class HomeBoard extends StatelessWidget {
+class HomeBoard extends StatefulWidget {
   const HomeBoard({
     super.key,
     required this.enabledCards,
@@ -211,31 +211,147 @@ class HomeBoard extends StatelessWidget {
   static const Duration _layoutAnimDuration = Duration(milliseconds: 280);
   static const Duration _editAnimDuration = Duration(milliseconds: 200);
 
+  @override
+  State<HomeBoard> createState() => _HomeBoardState();
+}
+
+class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
+  late final AnimationController _layoutController;
+  late final AnimationController _editBarController;
+  late final AnimationController _emptyPlaceholderController;
+  late final CurvedAnimation _editBarCurve;
+  late final CurvedAnimation _emptyPlaceholderCurve;
+  bool _suppressLayoutNotify = false;
+  double? _lastMaxWidth;
+  int? _lastFixedColumns;
+
+  Map<HomeBoardCardId, Rect> _fromRects = const {};
+  Map<HomeBoardCardId, Rect> _toRects = const {};
+  Size _fromSize = Size.zero;
+  Size _toSize = Size.zero;
+
+  bool get _showEmptyPlaceholder =>
+      widget.editing && widget.enabledCards.isEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _layoutController = AnimationController(
+      vsync: this,
+      duration: HomeBoard._layoutAnimDuration,
+      value: 1.0,
+    )..addListener(_onLayoutTick);
+    _editBarController = AnimationController(
+      vsync: this,
+      duration: HomeBoard._editAnimDuration,
+      value: widget.editing ? 1.0 : 0.0,
+    );
+    _editBarCurve = CurvedAnimation(
+      parent: _editBarController,
+      curve: Curves.easeOutCubic,
+    );
+    _emptyPlaceholderController = AnimationController(
+      vsync: this,
+      duration: HomeBoard._editAnimDuration,
+      value: _showEmptyPlaceholder ? 1.0 : 0.0,
+    );
+    _emptyPlaceholderCurve = CurvedAnimation(
+      parent: _emptyPlaceholderController,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (oldWidget.editing != widget.editing) {
+      if (disableAnimations) {
+        _editBarController.value = widget.editing ? 1.0 : 0.0;
+      } else if (widget.editing) {
+        _editBarController.forward();
+      } else {
+        _editBarController.reverse();
+      }
+    }
+    final hadEmpty = oldWidget.editing && oldWidget.enabledCards.isEmpty;
+    if (hadEmpty != _showEmptyPlaceholder) {
+      if (disableAnimations) {
+        _emptyPlaceholderController.value = _showEmptyPlaceholder ? 1.0 : 0.0;
+      } else if (_showEmptyPlaceholder) {
+        _emptyPlaceholderController.forward();
+      } else {
+        _emptyPlaceholderController.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _editBarCurve.dispose();
+    _emptyPlaceholderCurve.dispose();
+    _editBarController.dispose();
+    _emptyPlaceholderController.dispose();
+    _layoutController
+      ..removeListener(_onLayoutTick)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onLayoutTick() {
+    if (_suppressLayoutNotify || !mounted) return;
+    setState(() {});
+  }
+
+  double get _easedT => Curves.easeOutCubic.transform(_layoutController.value);
+
+  Size _currentSize() => Size.lerp(_fromSize, _toSize, _easedT) ?? _toSize;
+
+  Rect _currentRectFor(HomeBoardCardId id, Rect fallback) {
+    final from = _fromRects[id];
+    final to = _toRects[id] ?? fallback;
+    if (from == null) return to;
+    return Rect.lerp(from, to, _easedT) ?? to;
+  }
+
+  bool _rectsEqual(
+    Map<HomeBoardCardId, Rect> a,
+    Map<HomeBoardCardId, Rect> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (b[entry.key] != entry.value) return false;
+    }
+    return true;
+  }
+
   /// 按可用宽度决定栅格列数：默认窗口最多 2~3 列，宽屏可到 3 列并保持克制留白
   int _columnCountFor(double maxWidth) {
-    if (maxWidth >= _singleWidth * 3 + _gap * 2) return 3;
-    if (maxWidth >= _singleWidth * 2 + _gap) return 2;
+    if (maxWidth >= HomeBoard._singleWidth * 3 + HomeBoard._gap * 2) return 3;
+    if (maxWidth >= HomeBoard._singleWidth * 2 + HomeBoard._gap) return 2;
     return 1;
   }
 
   double _unitWidthFor(double maxWidth, int columns) {
     final availablePerCol = math.max(
       0.0,
-      (maxWidth - _gap * (columns - 1)) / columns,
+      (maxWidth - HomeBoard._gap * (columns - 1)) / columns,
     );
-    return availablePerCol < _singleWidth ? availablePerCol : _singleWidth;
+    return availablePerCol < HomeBoard._singleWidth
+        ? availablePerCol
+        : HomeBoard._singleWidth;
   }
 
   /// 固定列数时铺满可用宽度：不再把单卡压到 [_singleWidth]，窄屏也左右撑满
   double _filledWidthFor(double maxWidth, int columns) =>
-      math.max(0.0, (maxWidth - _gap * (columns - 1)) / columns);
+      math.max(0.0, (maxWidth - HomeBoard._gap * (columns - 1)) / columns);
 
   HomeBoardCardSpan _spanOf(HomeBoardCardId id) =>
-      cardSpans[id] ?? id.defaultSpan;
+      widget.cardSpans[id] ?? id.defaultSpan;
 
   double _widthFor(HomeBoardCardId id, double unitWidth, int columns) {
     final span = _spanOf(id) == HomeBoardCardSpan.wide && columns >= 2 ? 2 : 1;
-    return math.max(0.0, unitWidth * span + _gap * (span - 1));
+    return math.max(0.0, unitWidth * span + HomeBoard._gap * (span - 1));
   }
 
   /// 按列宽顺序装箱，保证宽卡独占 2 格不破坏竖向列线
@@ -293,136 +409,192 @@ class HomeBoard extends StatelessWidget {
     return '${time.month}/${time.day}';
   }
 
+  Widget _buildCollapsibleSection({
+    required AnimationController controller,
+    required Animation<double> curve,
+    required bool visible,
+    required Widget child,
+  }) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, builtChild) {
+        if (!visible && controller.value == 0.0) {
+          return const SizedBox.shrink();
+        }
+        return SizeTransition(
+          alignment: Alignment.topCenter,
+          sizeFactor: curve,
+          child: FadeTransition(opacity: curve, child: builtChild),
+        );
+      },
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (enabledCards.isEmpty && !editing) return const SizedBox.shrink();
+    if (widget.enabledCards.isEmpty && !widget.editing) {
+      _lastMaxWidth = null;
+      _lastFixedColumns = null;
+      return const SizedBox.shrink();
+    }
 
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final layoutDuration = disableAnimations
+    final editDuration = disableAnimations
         ? Duration.zero
-        : _layoutAnimDuration;
-    final editDuration = disableAnimations ? Duration.zero : _editAnimDuration;
+        : HomeBoard._editAnimDuration;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxWidth = constraints.maxWidth;
-        if (maxWidth <= 0) return const SizedBox.shrink();
-
-        final columns = fixedColumns ?? _columnCountFor(maxWidth);
-        final rows = _packRows(enabledCards, columns);
-        final unitWidth = fixedColumns == null
-            ? _unitWidthFor(maxWidth, columns)
-            : _filledWidthFor(maxWidth, columns);
-
-        // 计算每张激活卡片的精确栅格矩形与容器总尺寸，驱动 AnimatedPositioned 平滑重排
-        final cells = <({
-          HomeBoardCardId cardId,
-          double left,
-          double top,
-          double width,
-          HomeBoardCardSpan effectiveSpan,
-          int slot,
-        })>[];
-
-        var top = 0.0;
-        var gridWidth = 0.0;
-        for (final row in rows) {
-          var left = 0.0;
-          for (final cardId in row) {
-            final isWide =
-                _spanOf(cardId) == HomeBoardCardSpan.wide && columns >= 2;
-            final width = _widthFor(cardId, unitWidth, columns);
-            cells.add((
-              cardId: cardId,
-              left: left,
-              top: top,
-              width: width,
-              effectiveSpan: isWide
-                  ? HomeBoardCardSpan.wide
-                  : HomeBoardCardSpan.single,
-              // 使用固定槽位号，避免拖拽排序时改变 slot 触发 StageItem 重绑或重播淡入
-              slot: cardId.index + 1,
-            ));
-            left += width + _gap;
-          }
-          if (row.isNotEmpty) {
-            gridWidth = math.max(gridWidth, left - _gap);
-          }
-          top += _cardHeight + _gap;
-        }
-        final gridHeight = rows.isEmpty ? 0.0 : top - _gap;
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AnimatedSize(
-              duration: editDuration,
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: editing
-                  ? Padding(
-                      padding: const EdgeInsets.only(bottom: _gap),
-                      child: AnimatedOpacity(
-                        opacity: editing ? 1.0 : 0.0,
-                        duration: editDuration,
-                        curve: Curves.easeOutCubic,
-                        child: _buildEditBar(context),
-                      ),
-                    )
-                  : const SizedBox(width: double.infinity, height: 0),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildCollapsibleSection(
+          controller: _editBarController,
+          curve: _editBarCurve,
+          visible: widget.editing,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: HomeBoard._gap),
+            child: _buildEditBar(context),
+          ),
+        ),
+        _buildCollapsibleSection(
+          controller: _emptyPlaceholderController,
+          curve: _emptyPlaceholderCurve,
+          visible: _showEmptyPlaceholder,
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: widget.enabledCards.isEmpty ? 0 : HomeBoard._gap,
             ),
-            AnimatedSize(
-              duration: editDuration,
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: enabledCards.isEmpty && editing
-                  ? Padding(
-                      padding: EdgeInsets.only(bottom: rows.isEmpty ? 0 : _gap),
-                      child: _buildEmptyEditPlaceholder(context),
-                    )
-                  : const SizedBox(width: double.infinity, height: 0),
-            ),
-            if (cells.isNotEmpty)
-              AnimatedContainer(
-                duration: layoutDuration,
-                curve: Curves.easeOutCubic,
-                width: gridWidth,
-                height: gridHeight,
+            child: _buildEmptyEditPlaceholder(context),
+          ),
+        ),
+        if (widget.enabledCards.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final maxWidth = constraints.maxWidth;
+              if (maxWidth <= 0) return const SizedBox.shrink();
+
+              final columns = widget.fixedColumns ?? _columnCountFor(maxWidth);
+              final rows = _packRows(widget.enabledCards, columns);
+              final unitWidth = widget.fixedColumns == null
+                  ? _unitWidthFor(maxWidth, columns)
+                  : _filledWidthFor(maxWidth, columns);
+
+              // 计算每张激活卡片的精确目标矩形与容器总尺寸
+              final targetRects = <HomeBoardCardId, Rect>{};
+              final spanMap = <HomeBoardCardId, HomeBoardCardSpan>{};
+
+              var top = 0.0;
+              var gridWidth = 0.0;
+              for (final row in rows) {
+                var left = 0.0;
+                for (final cardId in row) {
+                  final isWide =
+                      _spanOf(cardId) == HomeBoardCardSpan.wide && columns >= 2;
+                  final width = _widthFor(cardId, unitWidth, columns);
+                  targetRects[cardId] = Rect.fromLTWH(
+                    left,
+                    top,
+                    width,
+                    HomeBoard._cardHeight,
+                  );
+                  spanMap[cardId] = isWide
+                      ? HomeBoardCardSpan.wide
+                      : HomeBoardCardSpan.single;
+                  left += width + HomeBoard._gap;
+                }
+                if (row.isNotEmpty) {
+                  gridWidth = math.max(gridWidth, left - HomeBoard._gap);
+                }
+                top += HomeBoard._cardHeight + HomeBoard._gap;
+              }
+              final gridHeight = rows.isEmpty ? 0.0 : top - HomeBoard._gap;
+              final targetSize = Size(gridWidth, gridHeight);
+
+              final isFirstLayout = _lastMaxWidth == null;
+              final isResize =
+                  !isFirstLayout &&
+                  ((maxWidth - _lastMaxWidth!).abs() > 0.5 ||
+                      widget.fixedColumns != _lastFixedColumns);
+
+              _suppressLayoutNotify = true;
+              try {
+                if (isFirstLayout || isResize || disableAnimations) {
+                  // 窗口/可用宽度变化或禁用动画时：立即中止任何进行中的重排补间并直达新终态
+                  if (_layoutController.isAnimating) {
+                    _layoutController.stop();
+                  }
+                  _layoutController.value = 1.0;
+                  _fromRects = targetRects;
+                  _toRects = targetRects;
+                  _fromSize = targetSize;
+                  _toSize = targetSize;
+                } else if (!_rectsEqual(_toRects, targetRects) ||
+                    _toSize != targetSize) {
+                  // 可用宽度未变、仅看板自身调整（拖拽排序 / 切宽窄 / 增删）：从当前实时插值起跑 280ms 动画
+                  final snapshot = <HomeBoardCardId, Rect>{};
+                  for (final entry in targetRects.entries) {
+                    snapshot[entry.key] = _toRects.containsKey(entry.key)
+                        ? _currentRectFor(entry.key, entry.value)
+                        : entry.value;
+                  }
+                  _fromRects = snapshot;
+                  _toRects = targetRects;
+                  _fromSize = _currentSize();
+                  _toSize = targetSize;
+                  _layoutController.duration = HomeBoard._layoutAnimDuration;
+                  _layoutController.forward(from: 0.0);
+                }
+              } finally {
+                _suppressLayoutNotify = false;
+              }
+
+              _lastMaxWidth = maxWidth;
+              _lastFixedColumns = widget.fixedColumns;
+
+              final gridSize = _currentSize();
+              return SizedBox(
+                width: gridSize.width,
+                height: gridSize.height,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    for (final cell in cells)
-                      AnimatedPositioned(
-                        key: ValueKey('board-cell-${cell.cardId}'),
-                        duration: layoutDuration,
-                        curve: Curves.easeOutCubic,
-                        left: cell.left,
-                        top: cell.top,
-                        width: cell.width,
-                        height: _cardHeight,
-                        child: _buildGridCell(
-                          context,
-                          cardId: cell.cardId,
-                          width: cell.width,
-                          effectiveSpan: cell.effectiveSpan,
-                          slot: cell.slot,
-                          editDuration: editDuration,
-                        ),
+                    for (final entry in targetRects.entries)
+                      Builder(
+                        builder: (context) {
+                          final cardId = entry.key;
+                          final rect = _currentRectFor(cardId, entry.value);
+                          return Positioned(
+                            key: ValueKey('board-cell-$cardId'),
+                            left: rect.left,
+                            top: rect.top,
+                            width: rect.width,
+                            height: rect.height,
+                            child: _buildGridCell(
+                              context,
+                              cardId: cardId,
+                              width: rect.width,
+                              effectiveSpan: spanMap[cardId]!,
+                              slot: cardId.index + 1,
+                              editDuration: editDuration,
+                            ),
+                          );
+                        },
                       ),
                   ],
                 ),
-              ),
-          ],
-        );
-      },
+              );
+            },
+          ),
+      ],
     );
   }
 
   Widget _buildEditBar(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final hasHidden = enabledCards.length < HomeBoardCardId.values.length;
+    final hasHidden =
+        widget.enabledCards.length < HomeBoardCardId.values.length;
 
     return CuFrostedPanel(
       style: CuFrostedStyle.subtle,
@@ -457,14 +629,14 @@ class HomeBoard extends StatelessWidget {
               ),
             ],
           ),
-          if (hasHidden && onShowAddCardMenu != null)
+          if (hasHidden && widget.onShowAddCardMenu != null)
             Builder(
               builder: (buttonContext) => CuButton(
                 label: '添加卡片',
                 icon: Icons.add_rounded,
                 kind: CuButtonKind.plain,
                 size: CuButtonSize.compact,
-                onTap: () => onShowAddCardMenu!(buttonContext),
+                onTap: () => widget.onShowAddCardMenu!(buttonContext),
               ),
             ),
           CuButton(
@@ -472,7 +644,7 @@ class HomeBoard extends StatelessWidget {
             icon: Icons.check_rounded,
             kind: CuButtonKind.solid,
             size: CuButtonSize.compact,
-            onTap: onExitEdit,
+            onTap: widget.onExitEdit,
           ),
         ],
       ),
@@ -509,7 +681,7 @@ class HomeBoard extends StatelessWidget {
       cardId: cardId,
       span: currentSpan,
       editDuration: editDuration,
-      child: IgnorePointer(ignoring: editing, child: card),
+      child: IgnorePointer(ignoring: widget.editing, child: card),
     );
 
     return StageItem(
@@ -521,25 +693,23 @@ class HomeBoard extends StatelessWidget {
       child: DragTarget<HomeBoardCardId>(
         key: ValueKey('board-edit-$cardId'),
         onWillAcceptWithDetails: (details) =>
-            editing && details.data != cardId,
+            widget.editing && details.data != cardId,
         onAcceptWithDetails: (details) {
-          final from = enabledCards.indexOf(details.data);
-          final to = enabledCards.indexOf(cardId);
+          final from = widget.enabledCards.indexOf(details.data);
+          final to = widget.enabledCards.indexOf(cardId);
           if (from != -1 && to != -1 && from != to) {
-            onReorder?.call(from, to);
+            widget.onReorder?.call(from, to);
           }
         },
         builder: (context, candidateData, _) {
-          final isTarget = editing && candidateData.isNotEmpty;
+          final isTarget = widget.editing && candidateData.isNotEmpty;
           return AnimatedContainer(
             duration: editDuration,
             curve: Curves.easeOutCubic,
-            width: width,
-            height: _cardHeight,
             decoration: BoxDecoration(
               borderRadius: AppRadius.panelShape,
               border: Border.all(
-                color: !editing
+                color: !widget.editing
                     ? Colors.transparent
                     : isTarget
                     ? colors.interactive
@@ -549,7 +719,7 @@ class HomeBoard extends StatelessWidget {
             ),
             child: Draggable<HomeBoardCardId>(
               data: cardId,
-              maxSimultaneousDrags: editing ? 1 : 0,
+              maxSimultaneousDrags: widget.editing ? 1 : 0,
               feedback: Material(
                 color: Colors.transparent,
                 child: Opacity(
@@ -558,7 +728,7 @@ class HomeBoard extends StatelessWidget {
                     scale: 1.03,
                     child: SizedBox(
                       width: width,
-                      height: _cardHeight,
+                      height: HomeBoard._cardHeight,
                       child: framedTile,
                     ),
                   ),
@@ -566,7 +736,7 @@ class HomeBoard extends StatelessWidget {
               ),
               childWhenDragging: Opacity(opacity: 0.30, child: framedTile),
               child: MouseRegion(
-                cursor: editing
+                cursor: widget.editing
                     ? SystemMouseCursors.grab
                     : MouseCursor.defer,
                 child: framedTile,
@@ -595,13 +765,13 @@ class HomeBoard extends StatelessWidget {
           right: AppSpacing.tight,
           top: AppSpacing.tight,
           child: IgnorePointer(
-            ignoring: !editing,
+            ignoring: !widget.editing,
             child: AnimatedOpacity(
-              opacity: editing ? 1.0 : 0.0,
+              opacity: widget.editing ? 1.0 : 0.0,
               duration: editDuration,
               curve: Curves.easeOutCubic,
               child: AnimatedScale(
-                scale: editing ? 1.0 : 0.90,
+                scale: widget.editing ? 1.0 : 0.90,
                 duration: editDuration,
                 curve: Curves.easeOutCubic,
                 child: DecoratedBox(
@@ -619,13 +789,13 @@ class HomeBoard extends StatelessWidget {
                             : Icons.width_wide_outlined,
                         iconSize: 16,
                         hint: isWide ? '切换为窄卡 (1×1)' : '切换为宽卡 (2×1)',
-                        onTap: () => onToggleSpan?.call(cardId),
+                        onTap: () => widget.onToggleSpan?.call(cardId),
                       ),
                       CuIconButton.compact(
                         icon: Icons.close_rounded,
                         iconSize: 16,
                         hint: '移除卡片',
-                        onTap: () => onRemoveCard?.call(cardId),
+                        onTap: () => widget.onRemoveCard?.call(cardId),
                       ),
                     ],
                   ),
@@ -649,7 +819,7 @@ class HomeBoard extends StatelessWidget {
       HomeBoardCardId.quickSwitch => _buildQuickSwitchCard(context),
       HomeBoardCardId.instanceDigest => _buildInstanceDigestCard(context),
       HomeBoardCardId.cloudSync =>
-        cloudCardBuilder?.call(span) ?? _buildCloudSyncCard(context),
+        widget.cloudCardBuilder?.call(span) ?? _buildCloudSyncCard(context),
     };
   }
 
@@ -724,10 +894,10 @@ class HomeBoard extends StatelessWidget {
   Widget _buildQuickSwitchCard(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final current = selectedVersion;
+    final current = widget.selectedVersion;
     final candidates = <Mindustry>[
       ?current,
-      ...recentVersions.take(current == null ? 2 : 1),
+      ...widget.recentVersions.take(current == null ? 2 : 1),
     ];
 
     return HomeBoardCardTemplate(
@@ -759,7 +929,7 @@ class HomeBoard extends StatelessWidget {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     return CuPressable(
-      onTap: onOpenVersionSelect,
+      onTap: widget.onOpenVersionSelect,
       borderRadius: AppRadius.itemShape,
       backgroundColor: colors.lowBackgroundOnCard,
       padding: const EdgeInsets.symmetric(
@@ -801,7 +971,7 @@ class HomeBoard extends StatelessWidget {
         : _formatRelativeTime(version.lastLaunchTime!);
 
     return CuPressable(
-      onTap: active ? null : () => onSelectVersion(version),
+      onTap: active ? null : () => widget.onSelectVersion(version),
       borderRadius: AppRadius.itemShape,
       backgroundColor: active
           ? colors.indicatorBackground
@@ -841,7 +1011,7 @@ class HomeBoard extends StatelessWidget {
   Widget _buildInstanceDigestCard(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final version = selectedVersion;
+    final version = widget.selectedVersion;
     final modeLabel = version == null
         ? '未选择版本'
         : version.steam
