@@ -14,7 +14,7 @@ class DotMatrixLoading extends StatefulWidget {
   const DotMatrixLoading({
     super.key,
     this.size = 40,
-    this.seed = 11,
+    this.seed,
     this.sparkles = 7,
     this.spread = 0.58,
     this.duration = const Duration(milliseconds: 18000),
@@ -26,8 +26,8 @@ class DotMatrixLoading extends StatefulWidget {
   /// 边长；网格密度会随尺寸自动取（5 / 10 / 16 / 20 格）
   final double size;
 
-  /// 固定种子：同一个种子每次生成的光点位置 / 节奏一样
-  final int seed;
+  /// 随机种子：传入时保持确定性分布；留空时每次实例化及切入 `steadyAll` 随机采样
+  final int? seed;
 
   /// 候选光点数量
   final int sparkles;
@@ -77,11 +77,14 @@ class DotMatrixLoading extends StatefulWidget {
 
 class _DotMatrixLoadingState extends State<DotMatrixLoading>
     with SingleTickerProviderStateMixin {
+  static final math.Random _instanceRandom = math.Random();
   late final AnimationController _controller;
+  late int _effectiveSeed;
 
   @override
   void initState() {
     super.initState();
+    _effectiveSeed = widget.seed ?? _instanceRandom.nextInt(1 << 30);
     _controller = AnimationController(vsync: this, duration: widget.duration);
     if (!widget.steadyAll) {
       _controller.repeat();
@@ -91,6 +94,12 @@ class _DotMatrixLoadingState extends State<DotMatrixLoading>
   @override
   void didUpdateWidget(covariant DotMatrixLoading oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.seed != null) {
+      _effectiveSeed = widget.seed!;
+    } else if (oldWidget.seed != null ||
+        (widget.steadyAll && !oldWidget.steadyAll)) {
+      _effectiveSeed = _instanceRandom.nextInt(1 << 30);
+    }
     if (widget.duration != oldWidget.duration) {
       _controller.duration = widget.duration;
     }
@@ -127,7 +136,7 @@ class _DotMatrixLoadingState extends State<DotMatrixLoading>
           painter: _DotMatrixLoadingPainter(
             phase: _controller.value,
             dots: dots,
-            seed: widget.seed,
+            seed: _effectiveSeed,
             sparkles: widget.sparkles,
             spread: widget.spread,
             loopMs: widget.duration.inMilliseconds.toDouble(),
@@ -203,28 +212,29 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     final random = math.Random(seed);
     final isCompactGrid = dots <= 6;
     if (steadyAll) {
-      // 常亮态仅从圆内随机挑少量几颗离散点（允许落入中心区域，避免规律排满四周）
+      // 常亮态从与绘制一致的圆形边界内随机挑 3~4 颗离散散点（覆盖外圈圆内格点，避免固定内圈）
       final candidates = <({int col, int row})>[];
       for (var row = 0; row < dots; row++) {
         for (var col = 0; col < dots; col++) {
           final gx = (col + 0.5) / dots * 2 - 1;
           final gy = (row + 0.5) / dots * 2 - 1;
-          if (gx * gx + gy * gy <= 0.88 * 0.88) {
+          if (gx * gx + gy * gy <= 0.98 * 0.98) {
             candidates.add((col: col, row: row));
           }
         }
       }
       candidates.shuffle(random);
       final targetCount = isCompactGrid
-          ? math.min(count, 3)
+          ? math.min(count, 3 + random.nextInt(2))
           : math.min(count, math.max(4, count ~/ 2));
+      final minSteadyDistSq = isCompactGrid ? 1.1 : 4.0;
       final picked = <({int col, int row})>[];
       for (final cell in candidates) {
         if (picked.length >= targetCount) break;
         final tooClose = picked.any((other) {
           final ddx = (other.col - cell.col).toDouble();
           final ddy = (other.row - cell.row).toDouble();
-          return ddx * ddx + ddy * ddy < (isCompactGrid ? 2.0 : 4.0);
+          return ddx * ddx + ddy * ddy < minSteadyDistSq;
         });
         if (!tooClose) picked.add(cell);
       }
@@ -354,22 +364,22 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     final table = <int, double>{};
 
     if (steadyAll) {
-      // 仅对随机选出的几颗离散点补极克制紧邻余晖（~18%~24% 微光，不连亮四周）
-      // 并在核心亮点底层绘制柔和径向模糊泛光光晕
-      final steadySigma = dots <= 6 ? 0.54 : 0.72;
-      final glowPaint = Paint()
+      // 双层柔泛光（外层大范围散开 + 内层承托辉光）+ 柔和 1 格余晖，压柔中心避免突兀
+      final steadySigma = dots <= 6 ? 0.72 : 0.78;
+      final outerGlowPaint = Paint()
         ..color = accent.withAlpha(115)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, baseDot * 1.35);
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, baseDot * 2.0);
+      final innerGlowPaint = Paint()
+        ..color = accent.withAlpha(175)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, baseDot * 0.95);
       for (final cell in _schedule.pool) {
-        _stampGlow(table, cell.col, cell.row, 1.0, steadySigma, 1);
+        _stampGlow(table, cell.col, cell.row, 0.78, steadySigma, 1);
         final dx = -radius + spacing * (cell.col + 0.5);
         final dy = -radius + spacing * (cell.row + 0.5);
         if (dx * dx + dy * dy > radius * radius) continue;
-        canvas.drawCircle(
-          Offset(center.dx + dx, center.dy + dy),
-          baseDot * 2.45,
-          glowPaint,
-        );
+        final pos = Offset(center.dx + dx, center.dy + dy);
+        canvas.drawCircle(pos, baseDot * 4.0, outerGlowPaint);
+        canvas.drawCircle(pos, baseDot * 2.3, innerGlowPaint);
       }
     } else {
       if (_schedule.loopMs <= 0) return;
@@ -383,6 +393,9 @@ class _DotMatrixLoadingPainter extends CustomPainter {
       }
     }
 
+    final steadyDotBlur = steadyAll
+        ? MaskFilter.blur(BlurStyle.normal, baseDot * 0.28)
+        : null;
     for (var row = 0; row < dots; row++) {
       for (var col = 0; col < dots; col++) {
         final v = table[row * dots + col] ?? 0;
@@ -390,10 +403,18 @@ class _DotMatrixLoadingPainter extends CustomPainter {
         final dx = -radius + spacing * (col + 0.5);
         final dy = -radius + spacing * (row + 0.5);
         if (dx * dx + dy * dy > radius * radius) continue;
+        final dotRadius = steadyAll
+            ? baseDot * (0.45 + 0.65 * v)
+            : baseDot * (0.55 + 0.85 * v);
+        final dotPaint = Paint()
+          ..color = accent.withAlpha((v * (steadyAll ? 235 : 250)).round());
+        if (steadyDotBlur != null) {
+          dotPaint.maskFilter = steadyDotBlur;
+        }
         canvas.drawCircle(
           Offset(center.dx + dx, center.dy + dy),
-          baseDot * (0.55 + 0.85 * v),
-          Paint()..color = accent.withAlpha((v * 250).round()),
+          dotRadius,
+          dotPaint,
         );
       }
     }
