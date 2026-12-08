@@ -27,6 +27,7 @@ class _SettingState extends State<_Setting> {
 
   String? get javaSelect {
     final java = _mindustry.java;
+    if (java == 'auto') return 'auto';
     //比较用解析后的路径：记录里可能是相对、也可能是老的绝对路径
     final javaPath = java == null ? null : AppPaths.resolveStoredPath(java);
     final exist = javas.any((it) => it.resolvedPath == javaPath);
@@ -140,13 +141,6 @@ class _SettingState extends State<_Setting> {
   @override
   void dispose() {
     _getMemoryTimer?.cancel();
-    // 内存滑条拖动后的 1s 防抖保存：离开页面时清掉定时器并立刻补一次落盘，
-    // 否则切页/关窗前的最后一次拖动会丢（也会给测试留下 pending timer）
-    if (saveTimer != null) {
-      saveTimer!.cancel();
-      saveTimer = null;
-      if (widget.live) unawaited(config.save());
-    }
     // 填了没回车就离开页面：JVM / 加载器参数都按「与配置不同才补存」处理；
     // 退场快照不留存（它的输入框是旧快照，回写会覆盖用户刚输入的值）
     if (widget.live) {
@@ -207,14 +201,14 @@ class _SettingState extends State<_Setting> {
     if (_mindustry.steam) {
       return _buildRow(
         title: '游戏存档隔离',
-        description: 'Steam 版的存档位置由 Steam 管理，不能在启动器里改',
-        control: _buildReadOnlyText('由 Steam 管理（固定）'),
+        description: 'Steam 版的存档位置由 Steam 管理',
+        control: _buildReadOnlyText('由 Steam 管理'),
         controlMinWidth: 140,
       );
     }
     return _buildRow(
       title: '游戏存档隔离',
-      description: '给这个版本单独放存档 / 模组 / 地图，和别的版本互不影响',
+      description: '开启后该版本的存档、配置、mod 等数据会独立于其它版本',
       control: CuSwitch(
         value: isolation,
         onChanged: (value) {
@@ -239,8 +233,8 @@ class _SettingState extends State<_Setting> {
     if (_mindustry.steam && !_mindustry.isViaLoader) {
       return _buildRow(
         title: '游戏 Java',
-        description: 'Steam 版原版固定用 Steam 自带的 Java，不能改',
-        control: _buildReadOnlyText('Steam 自带（固定）'),
+        description: 'Steam 版原版固定用 Steam 自带的 Java',
+        control: _buildReadOnlyText('Steam 自带'),
         controlMinWidth: 140,
       );
     }
@@ -252,6 +246,7 @@ class _SettingState extends State<_Setting> {
       });
     final choices = <_JavaChoice>[
       const _JavaChoice.followSystem(),
+      const _JavaChoice.auto(),
       for (final java in sorted)
         if (java.isValid) _JavaChoice.of(java),
     ];
@@ -260,7 +255,7 @@ class _SettingState extends State<_Setting> {
       title: '游戏 Java',
       description: _mindustry.steam
           ? SteamVersion.loaderNeedsFullJdk
-          : '选这个版本启动游戏用的 Java 运行时；默认跟随系统已安装的 Java',
+          : '选这个版本启动游戏用的 Java ',
       controlWidth: 300,
       // Java 路径第二行需要更多实际空间：宽屏（>=1200）加宽到 520，
       // 标准 / 窄屏仍是 300；只有这一行传，其它行不受影响
@@ -286,7 +281,7 @@ class _SettingState extends State<_Setting> {
     final selected = autoMemory == null ? 0 : (autoMemory! ? 1 : 2);
     return _buildRow(
       title: '内存分配',
-      description: '跟随全局用启动器设置里的内存；自动分配按可用内存和已启用模组体积估算',
+      description: '自动分配会按环境和版本状态估算',
       controlWidth: VersionSettingRow.controlWidthWide,
       control: CuSegment(
         options: const ['跟随全局', '自动分配', '自定义'],
@@ -305,8 +300,6 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  Timer? saveTimer;
-
   /// 自定义内存上限：Copper 风格滑条（组件 [CuSlider]）
   Widget _buildMemorySliderBlock() {
     final divisions = _memoryDivisions();
@@ -315,10 +308,8 @@ class _SettingState extends State<_Setting> {
     );
     final memoryValue = (memoryRank / divisions).clamp(0.0, 1.0);
     final selectedRank = (memoryValue * divisions).round().clamp(0, divisions);
-    final selectedGB = memoryRankList[selectedRank.clamp(
-      0,
-      memoryRankList.length - 1,
-    )];
+    final selectedGB =
+        memoryRankList[selectedRank.clamp(0, memoryRankList.length - 1)];
     final valueLabel = selectedGB % 1 == 0
         ? '${selectedGB.toStringAsFixed(0)} GB'
         : '${selectedGB.toStringAsFixed(1)} GB';
@@ -338,10 +329,7 @@ class _SettingState extends State<_Setting> {
             _mindustry.memory = Memory(
               bytes: (memoryRankList[rank] * GB).toInt(),
             );
-            saveTimer?.cancel();
-            saveTimer = Timer(const Duration(seconds: 1), () {
-              config.save();
-            });
+            config.save();
           });
         },
       ),
@@ -392,7 +380,7 @@ class _SettingState extends State<_Setting> {
     final selected = useBetterGPU == null ? 0 : (useBetterGPU! ? 2 : 1);
     return _buildRow(
       title: '使用高性能显卡',
-      description: '让系统用独立显卡跑游戏；跟随全局沿用启动器里的选择',
+      description: '让系统用独立显卡跑游戏',
       controlWidth: VersionSettingRow.controlWidthWide,
       control: CuSegment(
         options: const ['跟随全局', '关闭', '开启'],
@@ -415,11 +403,11 @@ class _SettingState extends State<_Setting> {
   Widget _buildJvmRow() {
     return _buildRow(
       title: 'JVM 参数',
-      description: '额外传给 Java 虚拟机的启动参数；空着就是默认',
+      description: '额外传给 Java 虚拟机的启动参数',
       stacked: true,
       control: CuTextField(
         controller: jvmParameterController,
-        hint: '-Xmx2G 这类参数',
+        hint: '留空使用默认参数',
         maxLines: 3,
         minLines: 3,
         onSubmitted: (_) => _persistJvmParameter(),
@@ -433,11 +421,11 @@ class _SettingState extends State<_Setting> {
   Widget _buildLoaderArgsRow() {
     return _buildRow(
       title: 'Copper Loader 参数',
-      description: '传给 Copper Loader 的额外参数；桌面与安卓桥都会透传',
+      description: '传给 Copper Loader 的额外参数',
       stacked: true,
       control: CuTextField(
         controller: loaderArgsController,
-        hint: '额外参数',
+        hint: '留空使用默认参数',
         maxLines: 3,
         minLines: 3,
         onSubmitted: (_) => _saveLoaderArgs(),
@@ -452,7 +440,7 @@ class _SettingState extends State<_Setting> {
       context,
       title: '安卓桥参数',
       icon: Icons.tune_rounded,
-      message: '只有 Android 启动走桥时生效；参数按版本保存在桥目录里',
+      message: '参数按版本保存在桥目录里',
       maxWidth: 480,
       builder: (_) => _BridgeParamsBody(params: params),
       actions: const [
@@ -475,7 +463,7 @@ class _SettingState extends State<_Setting> {
   Widget _buildAndroidBridgeRow() {
     return _buildRow(
       title: '安卓桥参数',
-      description: '仅 Android：桥的渲染后端、logcat 与附加参数',
+      description: '桥的渲染后端、logcat 与附加参数',
       controlMinWidth: 110,
       control: CuButton(
         kind: CuButtonKind.plain,
@@ -521,9 +509,8 @@ class _SettingState extends State<_Setting> {
           padding: const EdgeInsets.only(bottom: AppSpacing.related),
           child: CuNotice(
             tone: CuNoticeTone.note,
-            title: '参数用途与安全说明',
-            text:
-                '本项用于输入特定参数以调整游戏性能或启动流程，参数全权由您自己指定，启动器除了会使用必要启动参数以外不会添加额外无关参数。无论如何，请不要随意在此处粘贴来历不明的参数，启动器不会对您输入的参数做任何担保，若造成不良后果请自行承担。若您无法理解或不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。',
+            title: '安全提示',
+            text: '若不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。',
             onClose: _dismissAdvancedNotice,
           ),
         ),
@@ -541,7 +528,7 @@ class _SettingState extends State<_Setting> {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '性能',
-          subtitle: '启动时申请多少内存、用哪块显卡，是最高频的两个选择',
+          subtitle: '启动时使用的性能相关设置',
           // 内存一组、显卡单独一组
           dividerAfter: {performanceRows.length - 2},
           children: performanceRows,
@@ -552,7 +539,7 @@ class _SettingState extends State<_Setting> {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '启动选项',
-          subtitle: '存档隔离与 Java 运行时；只影响这个版本',
+          subtitle: '存档隔离与 Java 运行时',
           dividerAfter: const {0},
           children: [_buildIsolationRow(), _buildJavaRow()],
         ),
@@ -562,9 +549,13 @@ class _SettingState extends State<_Setting> {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '高级选项',
-          subtitle: '参数类输入集中在这里：JVM、Copper Loader 与安卓桥',
+          subtitle: '自定义启动参数',
           dividerAfter: {
-            for (var i = firstDividerIndex; i < advancedChildren.length - 1; i++)
+            for (
+              var i = firstDividerIndex;
+              i < advancedChildren.length - 1;
+              i++
+            )
               i,
           },
           children: advancedChildren,
@@ -655,49 +646,53 @@ class _BridgeParamsBodyState extends State<_BridgeParamsBody> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.section,
         children: [
-        Row(
-          spacing: AppSpacing.related,
-          children: [
-            Expanded(
-              child: Text(
-                '渲染后端',
-                style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(
+                child: Text(
+                  '渲染后端',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.itemPrimary,
+                  ),
+                ),
               ),
-            ),
-            SizedBox(
-              width: 160,
-              child: CuSegment(
-                options: const ['GL3', 'GL2'],
-                value: widget.params.gl3 ? 0 : 1,
-                onChanged: (index) =>
-                    setState(() => widget.params.gl3 = index == 0),
+              SizedBox(
+                width: 160,
+                child: CuSegment(
+                  options: const ['GL3', 'GL2'],
+                  value: widget.params.gl3 ? 0 : 1,
+                  onChanged: (index) =>
+                      setState(() => widget.params.gl3 = index == 0),
+                ),
               ),
-            ),
-          ],
-        ),
-        Row(
-          spacing: AppSpacing.related,
-          children: [
-            Expanded(
-              child: Text(
-                'logcat 日志',
-                style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+            ],
+          ),
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(
+                child: Text(
+                  'logcat 日志',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.itemPrimary,
+                  ),
+                ),
               ),
-            ),
-            CuSwitch(
-              value: widget.params.logcat,
-              onChanged: (value) =>
-                  setState(() => widget.params.logcat = value),
-            ),
-          ],
-        ),
-        CuTextField(
-          controller: _extraController,
-          label: '附加参数',
-          hint: '空格分隔的额外桥参数',
-          maxLines: 3,
-          minLines: 3,
-        ),
+              CuSwitch(
+                value: widget.params.logcat,
+                onChanged: (value) =>
+                    setState(() => widget.params.logcat = value),
+              ),
+            ],
+          ),
+          CuTextField(
+            controller: _extraController,
+            label: '附加参数',
+            hint: '额外桥参数',
+            maxLines: 3,
+            minLines: 3,
+          ),
         ],
       ),
     );

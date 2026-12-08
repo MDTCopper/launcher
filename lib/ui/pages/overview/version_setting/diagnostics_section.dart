@@ -103,8 +103,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     }
     showFeedbackNotice(
       context: context,
-      title: '这台桌面不支持创建快捷方式',
-      content: '可以在桌面编辑里手动添加快捷方式，或换一个桌面试试',
+      title: '桌面快捷方式添加失败',
+      content: '设备桌面不支持创建快捷方式',
       tone: CuNoticeTone.warning,
       duration: const Duration(seconds: 10),
     );
@@ -397,7 +397,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     final loaderMissing = _isLoaderMissing;
     return [
       _buildActionRow(
-        title: '版本名称',
+        title: '版本名称   ${_mindustry.tag}',
         description: '改的是这个版本在启动器里的显示名，版本文件夹会一起重命名',
         label: '重命名',
         icon: Icons.drive_file_rename_outline,
@@ -589,7 +589,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     return [
       _buildActionRow(
         title: '自定义图标',
-        description: '选择一张图片作为这个版本在启动器里的图标',
+        description: '选择一张图片作为这个版本在启动器里的图标，新建桌面快捷方式也会用它',
         label: '更换图标',
         icon: Icons.image_outlined,
         onTap: _changeVersionIcon,
@@ -609,14 +609,14 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     return [
       _buildActionRow(
         title: '新建变体',
-        description: '复制版本记录新建一个版本，可分别勾选继承模组 / 存档 / 地图 / 蓝图 / 游戏设置',
+        description: '复制版本记录新建一个版本',
         label: '新建变体',
         icon: Icons.copy_all,
         onTap: _createVariant,
       ),
       _buildRow(
         title: '换启动器新建',
-        description: '以另一种启动方式（原版 / Copper）新建版本，当前版本不变',
+        description: '以另一种启动方式新建版本',
         control: _LauncherVariantButton(
           mindustry: _mindustry,
           onPick: (launcher, loaderPath, pendingLoader) =>
@@ -636,7 +636,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     return [
       _buildRow(
         title: '导入资源',
-        description: '选单个文件，或一次批量导入；支持 jar / zip / msav / msch',
+        description: '支持 jar / zip / msav / msch',
         controlMinWidth: 230,
         control: Row(
           mainAxisSize: MainAxisSize.min,
@@ -719,7 +719,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           '从：$source\n'
           '到：${_mindustry.dataPath}\n\n'
           '会导入$kinds，同名文件直接覆盖；'
-          '这个版本里不同名的旧文件会留着。游戏设置不在其中（按设备各留）。',
+          '这个版本里不同名的旧文件会留着。',
       actions: const [
         CuDialogAction(label: '取消'),
         CuDialogAction(label: '导入', style: CuDialogActionStyle.danger),
@@ -830,7 +830,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '快捷方式',
-          subtitle: '一键打开这个版本的各个数据文件夹；隔离版本还能把本机存档搬进来',
+          subtitle: '一键打开这个版本的各个数据文件夹',
           dividerAfter: {for (var i = 0; i < shortcutRows.length - 1; i++) i},
           children: shortcutRows,
         ),
@@ -841,8 +841,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           enterEpoch: widget.enterEpoch,
           title: '资源导入导出',
           subtitle: importable
-              ? '支持导入游戏地图、蓝图和模组；桌面端也可以把文件直接拖进窗口'
-              : '该版本不支持导入资源：v126 之前的版本无法指定游戏数据目录，资源游戏目前未适配',
+              ? '支持导入游戏地图、蓝图和模组${isDesktop ? '；可以把文件直接拖进窗口导入' : ''}'
+              : '该版本不支持导入资源',
           dividerAfter: importable ? const {0} : const {},
           children: resourceRows,
         ),
@@ -862,7 +862,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '新建变体',
-          subtitle: '游戏本体共用，新版本默认开启存档隔离；继承项在弹窗里勾选',
+          subtitle: '游戏本体共用，新版本默认开启存档隔离',
           dividerAfter: const {0},
           children: _buildVariantRows(),
         ),
@@ -872,7 +872,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '诊断',
-          subtitle: '崩溃日志的查看与导出；日志落在游戏默认数据目录的 crashes 里',
+          subtitle: '崩溃日志的查看与导出',
           children: _buildCrashLogRows(),
         ),
         VersionSettingCard(
@@ -881,7 +881,6 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '版本信息',
-          subtitle: '名称、加载器与收藏状态；删除版本作为危险动作放在最后',
           dividerAfter: const {0, 1, 2, 3},
           children: infoRows,
         ),
@@ -989,21 +988,18 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
       kind: CuButtonKind.plain,
       icon: Icons.extension_outlined,
       label: '换启动器新建',
-      onTap: () => _showAdaptiveMenuBelow(
-        context,
-        [
-          ContextMenuAction(
-            icon: Icons.rocket_launch_outlined,
-            label: '原版',
-            onSelected: () => widget.onPick(LauncherType.mindustry, null, null),
-          ),
-          ContextMenuAction(
-            icon: Icons.extension_outlined,
-            label: 'Copper',
-            onSelected: () => _chooseLoaderAndPick(),
-          ),
-        ],
-      ),
+      onTap: () => _showAdaptiveMenuBelow(context, [
+        ContextMenuAction(
+          icon: Icons.rocket_launch_outlined,
+          label: '原版',
+          onSelected: () => widget.onPick(LauncherType.mindustry, null, null),
+        ),
+        ContextMenuAction(
+          icon: Icons.extension_outlined,
+          label: 'Copper',
+          onSelected: () => _chooseLoaderAndPick(),
+        ),
+      ]),
     );
   }
 

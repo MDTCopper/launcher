@@ -787,13 +787,11 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 页内整块组件的入场：直接挂路由舞台时间轴（slot 0~2），与整页转场共享同一根时钟；
   /// 不再自持 Timer / PageStorage 去重：切档重建时路由动画已完成，元素天然 op = 1
   Widget _sectionEnter(
-    String id,
     int order,
     Widget child, {
     StageTransitionBuilder? transitionBuilder,
   }) {
     return StageItem(
-      key: ValueKey('version-setting-enter-$id'),
       slot: order,
       transitionBuilder: transitionBuilder ?? StageTransitions.fadeSlide(),
       child: child,
@@ -818,7 +816,6 @@ class _VersionSettingState extends State<VersionSettingPage>
         AppSpacing.related,
       ),
       child: Container(
-        key: const ValueKey('version-setting-rail-card'),
         // Row 给非 flex 子项松约束：卡片显式定宽，Column 里的 Expanded 才有确定宽度
         width: _wideRailWidth - AppSpacing.related,
         decoration: BoxDecoration(
@@ -873,7 +870,6 @@ class _VersionSettingState extends State<VersionSettingPage>
       ),
     );
     return _sectionEnter(
-      'rail',
       0,
       rail,
       transitionBuilder: StageTransitions.depthSlide(
@@ -933,7 +929,6 @@ class _VersionSettingState extends State<VersionSettingPage>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _sectionEnter(
-              'identity',
               1,
               _buildIdentityCard(isPortrait),
               transitionBuilder: StageTransitions.depthSlide(
@@ -943,7 +938,6 @@ class _VersionSettingState extends State<VersionSettingPage>
             ),
             // 分项切换的槽位三档固定：宽屏由页内侧栏承载，正文里只留 24 间距；
             // 标准 / 窄屏在身份卡下方用内容区内嵌 CuSegment（不拉顶栏条）。
-            // 槽位数量不变，切档重建时已完成的路由动画让 AppearItem 天然 op = 1、不重播
             if (tier == MainLayoutTier.wide)
               const SizedBox(height: AppSpacing.block)
             else
@@ -985,7 +979,7 @@ class _VersionSettingState extends State<VersionSettingPage>
         onChanged: (index) => _selectSection(index, horizontal: true),
       ),
     );
-    return _sectionEnter('switch', 2, switcher);
+    return _sectionEnter(2, switcher);
   }
 
   /// 分项标签：窄屏 / 侧栏用短名字；模组分项读到条数后在标签上补计数
@@ -1004,40 +998,44 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   // ── 身份卡 ──
 
-  Widget _buildIdentityCard(bool stacked) {
-    return CuFrostedPanel(
-      style: CuFrostedStyle.subtle,
-      borderRadius: AppRadius.panelShape,
-      padding: EdgeInsets.all(stacked ? AppSpacing.group : AppSpacing.section),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          Row(
-            spacing: AppSpacing.group,
+  Widget _buildIdentityCard(bool forceStacked) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked = forceStacked || constraints.maxWidth < 460;
+        final actions = <Widget>[
+          _buildFolderButton(stacked),
+          _buildExportButton(stacked),
+          _buildLikeButton(stacked),
+          if (kDebugMode) _buildMoreButton(stacked),
+        ];
+        return CuFrostedPanel(
+          style: CuFrostedStyle.subtle,
+          borderRadius: AppRadius.panelShape,
+          padding: EdgeInsets.all(
+            stacked ? AppSpacing.group : AppSpacing.section,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
             children: [
-              _buildVersionIcon(stacked),
-              Expanded(child: _buildIdentityText(stacked)),
-              if (!stacked) ...[
-                _buildFolderButton(stacked),
-                _buildExportButton(stacked),
-                _buildLikeButton(stacked),
-                if (kDebugMode) _buildMoreButton(stacked),
-              ],
+              Row(
+                spacing: AppSpacing.group,
+                children: [
+                  _buildVersionIcon(stacked),
+                  Expanded(child: _buildIdentityText(stacked)),
+                  if (!stacked) ...actions,
+                ],
+              ),
+              if (stacked)
+                Wrap(
+                  spacing: AppSpacing.related,
+                  runSpacing: AppSpacing.tight,
+                  children: actions,
+                ),
             ],
           ),
-          if (stacked)
-            Row(
-              spacing: AppSpacing.related,
-              children: [
-                _buildFolderButton(stacked),
-                _buildExportButton(stacked),
-                _buildLikeButton(stacked),
-                if (kDebugMode) _buildMoreButton(stacked),
-              ],
-            ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -1163,22 +1161,33 @@ class _VersionSettingState extends State<VersionSettingPage>
 
   /// 「更多」：铜菜单；资源打包只在调试期保留（打包功能暂不做）
   Widget _buildMoreButton(bool isPortrait) {
-    return CuMenuButton(
-      icon: Icons.more_horiz_rounded,
-      size: AppControlHeight.standard,
-      hint: isPortrait ? null : '版本操作',
-      items: [
-        if (kDebugMode)
-          CuMenuItem(
-            icon: Icons.outbox_outlined,
-            label: '资源打包（调试期）',
-            onSelected: _openPackageTool,
-          ),
-      ],
+    final colors = AppColors.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.controlShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: CuMenuButton(
+        icon: Icons.more_horiz_rounded,
+        size: AppControlHeight.standard,
+        hint: isPortrait ? null : '版本操作',
+        items: [
+          if (kDebugMode)
+            CuMenuItem(
+              icon: Icons.outbox_outlined,
+              label: '资源打包（调试期）',
+              onSelected: _openPackageTool,
+            ),
+        ],
+      ),
     );
   }
 
-  /// 次级动作：横屏带 [HintLayer] 悬停提示，竖屏只留图标位
+  /// 次级动作：统一补充可读底色与描边，保证浅磨砂卡面上窄屏/宽屏均有清晰对比度
   Widget _buildIconAction({
     required bool isPortrait,
     required IconData icon,
@@ -1186,12 +1195,25 @@ class _VersionSettingState extends State<VersionSettingPage>
     VoidCallback? onTap,
     bool selected = false,
   }) {
-    final button = CuIconButton(
-      icon: icon,
-      selected: selected,
-      size: AppControlHeight.standard,
-      iconSize: AppIconSize.item,
-      onTap: onTap,
+    final colors = AppColors.of(context);
+    final button = DecoratedBox(
+      decoration: BoxDecoration(
+        color: selected ? null : colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.controlShape,
+        border: Border.all(
+          color: selected
+              ? colors.interactive.withValues(alpha: 0.45)
+              : colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: CuIconButton(
+        icon: icon,
+        selected: selected,
+        size: AppControlHeight.standard,
+        iconSize: AppIconSize.item,
+        onTap: onTap,
+      ),
     );
     if (isPortrait) return button;
     return HintLayer(hint: hint, child: button);
@@ -1228,11 +1250,7 @@ class _VersionSettingState extends State<VersionSettingPage>
         live: true,
       ),
       3 => _About(animate: true, enterEpoch: _sectionEpoch),
-      _ => _Setting(
-        animate: true,
-        enterEpoch: _sectionEpoch,
-        live: true,
-      ),
+      _ => _Setting(animate: true, enterEpoch: _sectionEpoch, live: true),
     };
   }
 }

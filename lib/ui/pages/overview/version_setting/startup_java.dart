@@ -11,13 +11,13 @@ class _JavaChoice {
     required this.fullPath,
   });
 
-  /// 记录形态路径（与 `_mindustry.java` 同形态）；空串 = 跟随系统
+  /// 记录形态路径（与 `_mindustry.java` 同形态）；空串 = 跟随全局，'auto' = 自动选择
   final String path;
 
-  /// 第一行：`Java 21.0.2` / `跟随系统` / `未知版本`
+  /// 第一行：`Java 21.0.2` / `跟随全局` / `自动选择` / `未知版本`
   final String title;
 
-  /// 类型标签：JDK / JRE / 跟随系统；判断不了为 null
+  /// 类型标签：JDK / JRE / 跟随全局；判断不了为 null
   final String? type;
 
   /// 完整可执行文件路径（悬停 / 下拉条目第二行展示）
@@ -27,7 +27,13 @@ class _JavaChoice {
 
   const _JavaChoice.followSystem()
     : path = '',
-      title = '跟随系统',
+      title = '跟随全局',
+      type = null,
+      fullPath = '';
+
+  const _JavaChoice.auto()
+    : path = 'auto',
+      title = '自动选择',
       type = null,
       fullPath = '';
 
@@ -123,35 +129,32 @@ class _JavaSelectField extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = _selected;
     final showPath = _javaShowPathRow;
-    return KeyedSubtree(
-      key: const ValueKey('version-setting-java-head'),
-      child: CuSelect<String>(
-        expanded: true,
-        value: selected.path,
-        hint: '跟随系统',
-        headTrailing: _badgeOf(selected),
-        headSubtitle: showPath && selected.fullPath.isNotEmpty
-            ? selected.fullPath
-            : null,
-        headHint: showPath && selected.fullPath.isNotEmpty
-            ? selected.fullPath
-            : null,
-        options: [
-          for (final choice in choices)
-            CuSelectOption<String>(
-              value: choice.path,
-              label: choice.title,
-              labelTrailing: _badgeOf(choice),
-              subtitle: showPath && choice.fullPath.isNotEmpty
-                  ? choice.fullPath
-                  : null,
-              hint: showPath && choice.fullPath.isNotEmpty
-                  ? choice.fullPath
-                  : null,
-            ),
-        ],
-        onChanged: (path) => onChanged(path.isEmpty ? null : path),
-      ),
+    return CuSelect<String>(
+      expanded: true,
+      value: selected.path,
+      hint: '跟随全局',
+      headTrailing: _badgeOf(selected),
+      headSubtitle: showPath && selected.fullPath.isNotEmpty
+          ? selected.fullPath
+          : null,
+      headHint: showPath && selected.fullPath.isNotEmpty
+          ? selected.fullPath
+          : null,
+      options: [
+        for (final choice in choices)
+          CuSelectOption<String>(
+            value: choice.path,
+            label: choice.title,
+            labelTrailing: _badgeOf(choice),
+            subtitle: showPath && choice.fullPath.isNotEmpty
+                ? choice.fullPath
+                : null,
+            hint: showPath && choice.fullPath.isNotEmpty
+                ? choice.fullPath
+                : null,
+          ),
+      ],
+      onChanged: (path) => onChanged(path.isEmpty ? null : path),
     );
   }
 }
