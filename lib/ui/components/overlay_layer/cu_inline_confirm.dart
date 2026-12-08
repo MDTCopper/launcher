@@ -192,82 +192,84 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
     final skin = cuSkinOf(context);
     final textTheme = Theme.of(context).textTheme;
     final maxBubbleWidth = math
-        .min(280.0, MediaQuery.sizeOf(context).width - 24)
-        .clamp(160.0, 280.0);
+        .min(312.0, MediaQuery.sizeOf(context).width - 24)
+        .clamp(160.0, 312.0);
 
     return ConstrainedBox(
       key: CuInlineConfirm.bubbleKey,
-      constraints: BoxConstraints(
-        minWidth: math.min(188.0, maxBubbleWidth),
-        maxWidth: maxBubbleWidth,
-      ),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 11),
-        decoration: BoxDecoration(
-          color: colors.cardBackground,
-          borderRadius: BorderRadius.circular(AppRadius.panel),
-          border: Border.all(color: colors.border),
-          boxShadow: [
-            BoxShadow(
-              color: skin.shadow,
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.related + 2,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.tight + 2,
-              children: [
-                SizedBox(
-                  height: 19,
-                  child: Center(
-                    child: Icon(
-                      Icons.warning_amber_rounded,
-                      size: 18,
-                      color: skin.danger,
+      constraints: BoxConstraints(maxWidth: maxBubbleWidth),
+      child: IntrinsicWidth(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 11),
+          decoration: BoxDecoration(
+            color: colors.cardBackground,
+            borderRadius: BorderRadius.circular(AppRadius.panel),
+            border: Border.all(color: colors.border),
+            boxShadow: [
+              BoxShadow(
+                color: skin.shadow,
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related + 2,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                spacing: AppSpacing.tight + 2,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 18,
+                    color: skin.danger,
+                  ),
+                  Flexible(
+                    child: Text(
+                      widget.hint,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: (textTheme.bodyMedium ?? const TextStyle())
+                          .copyWith(
+                            fontSize: 13.5,
+                            color: colors.itemPrimary,
+                            height: 1.4,
+                          ),
                     ),
                   ),
-                ),
-                Expanded(
-                  child: Text(
-                    widget.hint,
-                    style: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
-                      fontSize: 13.5,
-                      color: colors.itemPrimary,
-                      height: 1.4,
-                    ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.end,
+                spacing: AppSpacing.tight,
+                children: [
+                  CuButton(
+                    key: CuInlineConfirm.cancelKey,
+                    label: '取消',
+                    icon: Icons.close_rounded,
+                    kind: CuButtonKind.quiet,
+                    size: CuButtonSize.compact,
+                    onTap: _dismiss,
                   ),
-                ),
-              ],
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              spacing: AppSpacing.tight,
-              children: [
-                CuButton(
-                  key: CuInlineConfirm.cancelKey,
-                  label: '取消',
-                  kind: CuButtonKind.quiet,
-                  size: CuButtonSize.compact,
-                  onTap: _dismiss,
-                ),
-                CuButton(
-                  key: CuInlineConfirm.confirmKey,
-                  label: widget.confirmLabel,
-                  kind: CuButtonKind.solid,
-                  size: CuButtonSize.compact,
-                  danger: true,
-                  onTap: _confirm,
-                ),
-              ],
-            ),
-          ],
+                  CuButton(
+                    key: CuInlineConfirm.confirmKey,
+                    label: widget.confirmLabel,
+                    icon: Icons.circle_outlined,
+                    kind: CuButtonKind.solid,
+                    size: CuButtonSize.compact,
+                    danger: true,
+                    onTap: _confirm,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
