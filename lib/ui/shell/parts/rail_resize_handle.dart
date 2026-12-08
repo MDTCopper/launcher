@@ -12,7 +12,8 @@ import 'package:flutter/material.dart';
 /// 折叠档 = 只剩图标（与侧栏的 `collapseWidth` 默认值一致），展开档 = 常规 140；
 /// 松手时 < [foldThreshold] 吸附折叠，其余一律吸附展开
 abstract final class RailWidths {
-  static const double folded = 56;
+  /// 52 = 导航图标 20 + 滚动区左右内衬 8×2 + tile 左右内衬 8×2，保证图标精确居中
+  static const double folded = 52;
   static const double normal = 140;
 
   static const double foldThreshold = 90;
@@ -69,7 +70,7 @@ const String _foldHint = '松开后将折叠侧边栏';
 ///   [SystemMouseCursors.resizeColumn]，侧栏右边界垂直居中浮出 1×40 的薄条
 /// - 在 `armed` 下按住即拖；或按住 [armDelay] 不动也进 `dragging`：
 ///   薄条 180ms 长到 3×120、颜色转 [AppColors.interactive]，宽度跟随鼠标
-/// - 拖到 [RailWidths.foldThreshold] 以下盖一层提示遮罩，松手吸附 56（折叠）或 140（展开）
+/// - 拖到 [RailWidths.foldThreshold] 以下盖一层提示遮罩，松手吸附 52（折叠）或 140（展开）
 ///
 /// 薄条、提示、遮罩都画在**浮层**（[OverlayPortal]）里而不是侧栏自己的盒子：
 /// 薄条要骑在侧栏与内容区的接缝上、提示要落在侧栏右侧的内容区，
@@ -299,7 +300,7 @@ class _RailResizeHandleState extends State<RailResizeHandle> {
           ),
         // 折叠提示：侧栏本体只压一层底色
         Positioned.fromRect(rect: railRect, child: _buildFoldShade()),
-        // 提示文字落到右侧内容区中央：折叠档侧栏只剩 56 宽，写在里面必被裁
+        // 提示文字落到右侧内容区中央：折叠档侧栏只剩 52 宽，写在里面必被裁
         Positioned.fill(
           child: IgnorePointer(
             child: CustomSingleChildLayout(
@@ -506,7 +507,7 @@ class _RailHintLayout extends SingleChildLayoutDelegate {
 
 /// 内容区居中的提示落点：横向取侧栏右侧到窗口右缘、纵向跟侧栏等高
 ///
-/// 折叠档侧栏只有 56 宽，提示写进侧栏必被裁成两三行；
+/// 折叠档侧栏只有 52 宽，提示写进侧栏必被裁成两三行；
 /// 落在它右侧的整块内容区里，宽度足够、也不会挡住正在看的页面主体
 class _RailCenterHintLayout extends SingleChildLayoutDelegate {
   const _RailCenterHintLayout(this.railRect);
