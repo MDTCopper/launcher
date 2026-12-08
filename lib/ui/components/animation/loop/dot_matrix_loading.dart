@@ -354,9 +354,22 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     final table = <int, double>{};
 
     if (steadyAll) {
-      // 直接点亮随机选出的少量几颗离散点，不调用大半径 _stampGlow 以免连亮四周
+      // 仅对随机选出的几颗离散点补极克制紧邻余晖（~18%~24% 微光，不连亮四周）
+      // 并在核心亮点底层绘制柔和径向模糊泛光光晕
+      final steadySigma = dots <= 6 ? 0.54 : 0.72;
+      final glowPaint = Paint()
+        ..color = accent.withAlpha(115)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, baseDot * 1.35);
       for (final cell in _schedule.pool) {
-        table[cell.row * dots + cell.col] = 1.0;
+        _stampGlow(table, cell.col, cell.row, 1.0, steadySigma, 1);
+        final dx = -radius + spacing * (cell.col + 0.5);
+        final dy = -radius + spacing * (cell.row + 0.5);
+        if (dx * dx + dy * dy > radius * radius) continue;
+        canvas.drawCircle(
+          Offset(center.dx + dx, center.dy + dy),
+          baseDot * 2.45,
+          glowPaint,
+        );
       }
     } else {
       if (_schedule.loopMs <= 0) return;
