@@ -259,8 +259,54 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (mounted) Navigator.pop(context); // 版本设置页关闭，回到版本列表
   }
 
-  /// 查看崩溃日志：打开崩溃日志所在文件夹
+  /// 查看崩溃日志：扫描崩溃日志目录并弹出崩溃日志查看器
   Future<void> _viewCrashLogs() async {
+    final dir = Directory(_crashesPath);
+    if (!(await dir.exists())) {
+      showToast(
+        context: mounted ? context : null,
+        text: '暂无崩溃日志',
+        icon: Icons.info_outline,
+        tone: CuNoticeTone.info,
+      );
+      return;
+    }
+    final crashFiles = <File>[];
+    await for (final entity in dir.list(followLinks: false)) {
+      if (entity is File) {
+        crashFiles.add(entity);
+      }
+    }
+    if (crashFiles.isEmpty) {
+      showToast(
+        context: mounted ? context : null,
+        text: '暂无崩溃日志',
+        icon: Icons.info_outline,
+        tone: CuNoticeTone.info,
+      );
+      return;
+    }
+    DateTime modifiedOrEpoch(File file) {
+      try {
+        return file.lastModifiedSync();
+      } catch (_) {
+        return DateTime.fromMillisecondsSinceEpoch(0);
+      }
+    }
+
+    crashFiles.sort(
+      (a, b) => modifiedOrEpoch(b).compareTo(modifiedOrEpoch(a)),
+    );
+    if (!mounted) return;
+    await showCrashLogsDialog(
+      context,
+      directoryPath: _crashesPath,
+      files: crashFiles,
+    );
+  }
+
+  /// 定位崩溃日志：打开崩溃日志所在文件夹
+  Future<void> _locateCrashLogs() async {
     if (!(await Directory(_crashesPath).exists())) {
       showToast(
         context: mounted ? context : null,
@@ -330,6 +376,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     bool stacked = false,
     String? controlKind,
     bool? stretchControl,
+    bool fullWidthDescription = false,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -347,6 +394,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           narrow: narrow,
           controlKind: controlKind,
           stretchControl: stretchControl,
+          fullWidthDescription: fullWidthDescription,
         );
       },
     );
@@ -392,16 +440,82 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     );
   }
 
-  /// 版本信息卡的设置行：名称 / 添加时间 / 加载器 / 收藏 / 删除
+  /// 模组加载器控件：带 Copper / 原版图标标识，缺失时展示补齐按钮
+  Widget _buildLoaderControl({required bool loaderMissing}) {
+    final iconPath = _mindustry.isViaLoader
+        ? Images.copper
+        : Images.mindustry;
+    final badgeIcon = ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: Image.asset(
+        iconPath,
+        width: 18,
+        height: 18,
+        fit: BoxFit.cover,
+      ),
+    );
+    if (loaderMissing) {
+      return Wrap(
+        spacing: AppSpacing.tight,
+        runSpacing: AppSpacing.tight,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.end,
+        children: [
+          badgeIcon,
+          CuButton(
+            kind: CuButtonKind.plain,
+            label: '补齐加载器',
+            icon: Icons.build_circle_outlined,
+            onTap: _repairLoader,
+          ),
+        ],
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.tight,
+      children: [
+        badgeIcon,
+        Flexible(child: _buildReadOnlyText(_loaderInfoText)),
+      ],
+    );
+  }
+
+  /// 版本信息卡的设置行：名称 / 版本图标 / 添加时间 / 加载器 / 收藏 / 删除
   List<Widget> _buildVersionInfoRows() {
     final loaderMissing = _isLoaderMissing;
     return [
       _buildActionRow(
-        title: '版本名称   ${_mindustry.tag}',
+        title: '版本名称：${_mindustry.tag}',
         description: '改的是这个版本在启动器里的显示名，版本文件夹会一起重命名',
         label: '重命名',
         icon: Icons.drive_file_rename_outline,
         onTap: _changeVersionTag,
+      ),
+      _buildRow(
+        title: '版本图标',
+        description: '启动器内与之后创建的桌面图标都用这张图',
+        controlMinWidth: 210,
+        control: Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          alignment: WrapAlignment.end,
+          children: [
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: '更换图标',
+              icon: Icons.image_outlined,
+              onTap: _changeVersionIcon,
+            ),
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: '恢复默认',
+              icon: Icons.settings_backup_restore,
+              enabled: _mindustry.iconPath != null,
+              onTap: _resetVersionIcon,
+            ),
+          ],
+        ),
       ),
       _buildRow(
         title: '添加时间',
@@ -414,14 +528,9 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         description: loaderMissing
             ? '加载器文件缺失，这个版本暂时起不来；点右侧补齐一个可用版本'
             : '启动时加载 Copper Loader；原版版本不经过加载器',
-        control: loaderMissing
-            ? CuButton(
-                kind: CuButtonKind.plain,
-                label: '补齐加载器',
-                icon: Icons.build_circle_outlined,
-                onTap: _repairLoader,
-              )
-            : _buildReadOnlyText(_loaderInfoText),
+        fullWidthDescription: true,
+        controlMinWidth: loaderMissing ? 150 : 120,
+        control: _buildLoaderControl(loaderMissing: loaderMissing),
       ),
       _buildRow(
         title: '收藏',
@@ -555,22 +664,29 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     );
   }
 
-  /// 诊断卡：崩溃日志的查看与导出
+  /// 诊断卡：崩溃日志的查看、定位与导出
   List<Widget> _buildCrashLogRows() {
     return [
       _buildRow(
         title: '崩溃日志',
         description: '日志在游戏默认数据目录的 crashes 文件夹里',
-        controlMinWidth: 210,
-        control: Row(
-          mainAxisSize: MainAxisSize.min,
+        controlMinWidth: 260,
+        control: Wrap(
           spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          alignment: WrapAlignment.end,
           children: [
             CuButton(
               kind: CuButtonKind.plain,
               label: '查看',
-              icon: Icons.broken_image_outlined,
+              icon: Icons.article_outlined,
               onTap: _viewCrashLogs,
+            ),
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: '定位',
+              icon: Icons.folder_open_outlined,
+              onTap: _locateCrashLogs,
             ),
             CuButton(
               kind: CuButtonKind.plain,
@@ -580,26 +696,6 @@ class _AboutState extends State<_About> with _VersionFolderActions {
             ),
           ],
         ),
-      ),
-    ];
-  }
-
-  /// 版本图标卡：换图 / 回默认
-  List<Widget> _buildIconRows() {
-    return [
-      _buildActionRow(
-        title: '自定义图标',
-        description: '选择一张图片作为这个版本在启动器里的图标，新建桌面快捷方式也会用它',
-        label: '更换图标',
-        icon: Icons.image_outlined,
-        onTap: _changeVersionIcon,
-      ),
-      _buildActionRow(
-        title: '恢复默认',
-        label: '默认图标',
-        icon: Icons.settings_backup_restore,
-        enabled: _mindustry.iconPath != null,
-        onTap: _resetVersionIcon,
       ),
     ];
   }
@@ -636,11 +732,12 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     return [
       _buildRow(
         title: '导入资源',
-        description: '支持 jar / zip / msav / msch',
+        description: '自动识别文件类型并导入到对应位置',
         controlMinWidth: 230,
-        control: Row(
-          mainAxisSize: MainAxisSize.min,
+        control: Wrap(
           spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          alignment: WrapAlignment.end,
           children: [
             CuButton(
               kind: CuButtonKind.plain,
@@ -847,18 +944,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           children: resourceRows,
         ),
         VersionSettingCard(
-          enterKey: 'about-icon',
-          order: 3,
-          animate: widget.animate,
-          enterEpoch: widget.enterEpoch,
-          title: '版本图标',
-          subtitle: '启动器内与之后创建的桌面图标都用这张图',
-          dividerAfter: const {0},
-          children: _buildIconRows(),
-        ),
-        VersionSettingCard(
           enterKey: 'about-variant',
-          order: 4,
+          order: 3,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '新建变体',
@@ -868,20 +955,20 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         ),
         VersionSettingCard(
           enterKey: 'about-diagnostics',
-          order: 5,
+          order: 4,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '诊断',
-          subtitle: '崩溃日志的查看与导出',
+          subtitle: '崩溃日志的查看、定位与导出',
           children: _buildCrashLogRows(),
         ),
         VersionSettingCard(
           enterKey: 'about-info',
-          order: 6,
+          order: 5,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
           title: '版本信息',
-          dividerAfter: const {0, 1, 2, 3},
+          dividerAfter: {for (var i = 0; i < infoRows.length - 1; i++) i},
           children: infoRows,
         ),
       ],
@@ -916,7 +1003,7 @@ class _QuickActionGrid extends StatelessWidget {
       builder: (context, constraints) {
         final useNarrow =
             VersionSettingRow.isNarrowLayout(context) ||
-            constraints.maxWidth < 460;
+            constraints.maxWidth < 540;
         final columns = useNarrow
             ? 2.clamp(1, items.length)
             : maxColumns.clamp(1, items.length);
@@ -989,6 +1076,7 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
       icon: Icons.extension_outlined,
       label: '换启动器新建',
       onTap: () => _showAdaptiveMenuBelow(context, [
+        ContextMenuHeader('选择启动器'),
         ContextMenuAction(
           icon: Icons.rocket_launch_outlined,
           label: '原版',

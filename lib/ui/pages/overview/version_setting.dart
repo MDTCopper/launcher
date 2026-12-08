@@ -61,8 +61,10 @@ import 'package:copper_launcher/ui/components/version/version_setting_card.dart'
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/components/version/version_section_header.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
+import 'package:copper_launcher/ui/dialog/game_log_dialog.dart';
 import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
 import 'package:copper_launcher/ui/dialog/resource_importer.dart';
+import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';

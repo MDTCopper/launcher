@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
@@ -30,6 +32,7 @@ class VersionSettingRow extends StatelessWidget {
     this.narrow = false,
     this.controlKind,
     this.stretchControl,
+    this.fullWidthDescription = false,
   });
 
   /// 说明最多显示的行数（单行 / 上下布局都一样，不靠省略号截断）
@@ -97,6 +100,9 @@ class VersionSettingRow extends StatelessWidget {
   /// 是否「可自然拉伸」覆盖：与 [controlKind] 配套，决定窄屏是否强制上下
   final bool? stretchControl;
 
+  /// 单行模式下说明文字是否占满整行可用宽度（不受右侧控件挤压）
+  final bool fullWidthDescription;
+
   /// 当前是不是窄布局（与三档骨架同一判定：竖屏或桌面宽度 < 600）
   static bool isNarrowLayout(BuildContext context) =>
       AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context));
@@ -153,7 +159,9 @@ class VersionSettingRow extends StatelessWidget {
             effectiveControlWidth ??
             (kind == 'switch' ? 56.0 : controlMinWidth);
         final hasDescription = description.isNotEmpty;
-        final inlineDescWidth = width - gap - effectiveMinControlWidth;
+        final inlineDescWidth = fullWidthDescription
+            ? width
+            : width - gap - effectiveMinControlWidth;
         final inlineLines = hasDescription
             ? descriptionLines(
                 text: description,
@@ -170,8 +178,13 @@ class VersionSettingRow extends StatelessWidget {
                 textScaler: textScaler,
               )
             : 0;
+        final narrowInlineTooTight =
+            narrow &&
+            !stretchControl &&
+            (width < math.max(narrowInlineMinWidth, controlMinWidth + 140) ||
+                width * 0.55 < controlMinWidth);
         // 窄屏只强制「可拉伸控件」上下布局；按钮 / 开关等保持左右布局，
-        // 由说明行数（≤2 行）决定是单行还是转上下
+        // 若空间不足以容纳右侧控件或说明超过 2 行，则自动切上下布局
         final useStacked =
             (narrow && stretchControl) ||
             (stacked ?? false) ||
@@ -181,7 +194,7 @@ class VersionSettingRow extends StatelessWidget {
                       controlWidth: effectiveControlWidth,
                       controlMinWidth: controlMinWidth,
                     )) ||
-            (narrow && !stretchControl && width < narrowInlineMinWidth) ||
+            narrowInlineTooTight ||
             inlineLines > maxDescriptionLines;
 
         debugInfos.add(
@@ -249,6 +262,42 @@ class VersionSettingRow extends StatelessWidget {
       );
     } else {
       controlBox = control;
+    }
+    if (fullWidthDescription && description.isNotEmpty) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: height),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.inline,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: titleStyle,
+                    ),
+                  ),
+                  const SizedBox(width: gap),
+                  controlBox,
+                ],
+              ),
+              Text(
+                description,
+                maxLines: maxDescriptionLines,
+                overflow: TextOverflow.ellipsis,
+                style: descriptionStyle,
+              ),
+            ],
+          ),
+        ),
+      );
     }
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: height),

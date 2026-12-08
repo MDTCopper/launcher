@@ -263,7 +263,8 @@ class Mindustry {
   String get mapsPath => p.join(dataPath, 'maps');
 
   ///无论是否隔离，游戏崩溃日志都存储在默认游戏数据目录下crashes文件夹
-  String get crashesPath => p.join(AppPaths.defaultGameData!, 'crashes');
+  String get crashesPath =>
+      p.join(AppPaths.defaultGameData ?? dataPath, 'crashes');
 
   String get settingPath => p.join(dataPath, 'settings.bin');
 
