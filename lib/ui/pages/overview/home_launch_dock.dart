@@ -819,17 +819,24 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       layoutBuilder: (currentChild, previousChildren) => Stack(
         alignment: stretch ? Alignment.center : Alignment.centerLeft,
         children: [
-          for (final prev in previousChildren) prev,
+          for (final prev in previousChildren)
+            Positioned.fill(
+              child: stretch
+                  ? prev
+                  : ClipRect(
+                      child: OverflowBox(
+                        alignment: Alignment.centerLeft,
+                        minWidth: 0,
+                        maxWidth: double.infinity,
+                        child: prev,
+                      ),
+                    ),
+            ),
           ?currentChild,
         ],
       ),
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.96, end: 1.0).animate(animation),
-          child: child,
-        ),
-      ),
+      transitionBuilder: (child, animation) =>
+          FadeTransition(opacity: animation, child: child),
       child: Row(
         key: ValueKey(state),
         mainAxisSize: stretch ? MainAxisSize.max : MainAxisSize.min,
@@ -883,15 +890,13 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
 
     final interactiveButton = KeyedSubtree(
       key: HomeLaunchDock.launchButtonKey,
-      child: state == HomeLaunchButtonState.running
-          ? CuInlineConfirm(
-              controller: _stopConfirmController,
-              hint: '确认中断正在运行的游戏？',
-              confirmLabel: '中断游戏',
-              onConfirm: () => widget.onStopRunningConfirm?.call(),
-              child: buttonCore,
-            )
-          : buttonCore,
+      child: CuInlineConfirm(
+        controller: _stopConfirmController,
+        hint: '确认中断正在运行的游戏？',
+        confirmLabel: '中断游戏',
+        onConfirm: () => widget.onStopRunningConfirm?.call(),
+        child: buttonCore,
+      ),
     );
 
     return AnimatedBuilder(

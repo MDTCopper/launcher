@@ -74,6 +74,7 @@ class _LaunchPageState extends State<LaunchPage> {
   Timer? _successHoldTimer;
   String? _autoShownErrorTaskId;
   String? _resetErrorTaskId;
+  String? _pendingLaunchVersionId;
   bool _hasActiveExternalSession = false;
   HomeLaunchButtonState _launchButtonState = HomeLaunchButtonState.idle;
 
@@ -357,6 +358,7 @@ class _LaunchPageState extends State<LaunchPage> {
       _successHoldTimer = null;
       _autoShownErrorTaskId = null;
       _resetErrorTaskId = null;
+      _pendingLaunchVersionId = null;
       _hasActiveExternalSession = false;
       unawaited(_refreshExternalSession());
     }
@@ -454,6 +456,9 @@ class _LaunchPageState extends State<LaunchPage> {
     if (syncTask != null) {
       nextState = HomeLaunchButtonState.syncing;
     } else if (activeLaunch != null) {
+      if (_pendingLaunchVersionId == version.id) {
+        _pendingLaunchVersionId = null;
+      }
       if (activeLaunch is! TakeoverSessionTask &&
           !activeLaunch.reachedMainMenu) {
         _sawLaunchingTaskId = activeLaunch.id;
@@ -473,6 +478,8 @@ class _LaunchPageState extends State<LaunchPage> {
       } else {
         nextState = HomeLaunchButtonState.running;
       }
+    } else if (_pendingLaunchVersionId == version.id) {
+      nextState = HomeLaunchButtonState.launching;
     } else if (_hasActiveExternalSession) {
       nextState = HomeLaunchButtonState.running;
     } else {
@@ -504,8 +511,17 @@ class _LaunchPageState extends State<LaunchPage> {
     if (failedTask != null) {
       _resetErrorTaskId = failedTask.id;
     }
+    _pendingLaunchVersionId = version.id;
     HomeDriftingGrid.triggerRouteBoost();
-    GameInstance.launch(version);
+    unawaited(
+      GameInstance.launch(version).whenComplete(() {
+        if (!mounted) return;
+        if (_pendingLaunchVersionId == version.id) {
+          _pendingLaunchVersionId = null;
+          _syncLaunchState();
+        }
+      }),
+    );
     _syncLaunchState();
   }
 
@@ -516,6 +532,8 @@ class _LaunchPageState extends State<LaunchPage> {
   Future<void> _handleSyncingDoubleTap() async {
     final version = _selectedVersion;
     if (version == null) return;
+    _pendingLaunchVersionId = version.id;
+    _syncLaunchState();
     final syncTask = _activeCloudSyncFor(version);
     if (syncTask != null) {
       syncTask.cancel();
@@ -526,6 +544,10 @@ class _LaunchPageState extends State<LaunchPage> {
     if (!mounted ||
         _selectedVersion?.id != version.id ||
         _activeLaunchTaskFor(version) != null) {
+      if (_pendingLaunchVersionId == version.id) {
+        _pendingLaunchVersionId = null;
+        if (mounted) _syncLaunchState();
+      }
       return;
     }
     _launchSelectedVersion();

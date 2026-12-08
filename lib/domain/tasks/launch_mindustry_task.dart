@@ -240,6 +240,7 @@ class LaunchMindustryTask extends Task {
   }
 
   bool _cancelling = false;
+  Future<void>? _finishRunFuture;
 
   @override
   void cancel() async {
@@ -255,10 +256,17 @@ class LaunchMindustryTask extends Task {
       _removeLaunchSentinel();
       addLog(.info, '结束自更新后重启的游戏进程 $adopted', tag: 'BE');
     }
-    super.cancel();
     await launcher.stopMindustryJar();
-    status = TaskStatus.cancel;
-    updateDisplay();
+    // 让刚触发的 _handleExit -> _finishRun 有机会先挂上 CloudAutoSync.afterGameExit 任务，
+    // 避免 status 变为 cancel 后出现 running -> idle -> syncing 的瞬变闪烁
+    await Future<void>.delayed(Duration.zero);
+    final finishFuture = _finishRunFuture;
+    if (finishFuture != null) {
+      try {
+        await finishFuture.timeout(const Duration(seconds: 1));
+      } catch (_) {}
+    }
+    super.cancel();
     launcher.dispose();
   }
 
@@ -929,7 +937,9 @@ class LaunchMindustryTask extends Task {
         !Platform.isAndroid) {
       if (await _tryAdoptRestartedGame()) return;
     }
-    unawaited(_finishRun(exitLog));
+    final finish = _finishRun(exitLog);
+    _finishRunFuture = finish;
+    unawaited(finish);
   }
 
   /// 返回 false 表示不是自更新重启、或者没接上新进程
@@ -976,7 +986,9 @@ class LaunchMindustryTask extends Task {
     _adoptedPid = null;
     _adoptedBuild = null;
     // 被启动器停掉时不会再有 exit 事件，收尾只能在这儿做
-    unawaited(_finishRun(stopped ? 'exit -1' : 'exit 0'));
+    final finish = _finishRun(stopped ? 'exit -1' : 'exit 0');
+    _finishRunFuture = finish;
+    unawaited(finish);
   }
 
   /// 接管的进程不归 [MindustryLauncher] 管，强杀后要自己清启动哨兵
