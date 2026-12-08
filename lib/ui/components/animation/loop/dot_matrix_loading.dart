@@ -44,8 +44,32 @@ class DotMatrixLoading extends StatefulWidget {
   /// 底点轨道颜色（默认透明，不绘制背景矩阵底点；显式传入非透明色时才绘制）
   final Color? trackColor;
 
-  /// 是否将候选随机光点全部静止常亮（用于错误态红灯矩阵，开启时暂停动画）
+  /// 是否将随机挑出的几颗光点静止常亮（用于错误态红灯矩阵，开启时暂停动画）
   final bool steadyAll;
+
+  static int _dotsForSize(double size) => size >= 100
+      ? 20
+      : size >= 32
+      ? 16
+      : size >= 28
+      ? 10
+      : 5;
+
+  /// 仅供测试读取 `steadyAll: true` 实际点亮的随机格点坐标
+  @visibleForTesting
+  static List<({int col, int row})> debugSteadyDotsFor({
+    required double size,
+    int seed = 11,
+    int sparkles = 7,
+    double spread = 0.58,
+  }) => _DotMatrixLoadingPainter._buildSchedule(
+    dots: _dotsForSize(size),
+    count: sparkles,
+    spread: spread,
+    seed: seed,
+    loopMs: 1000,
+    steadyAll: true,
+  ).pool;
 
   @override
   State<DotMatrixLoading> createState() => _DotMatrixLoadingState();
@@ -88,13 +112,7 @@ class _DotMatrixLoadingState extends State<DotMatrixLoading>
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     // 18~24px 按钮尺寸用 5×5 稀疏利落矩阵，避免 10×10 缩成一团；大尺寸保持原比例
-    final dots = widget.size >= 100
-        ? 20
-        : widget.size >= 32
-        ? 16
-        : widget.size >= 28
-        ? 10
-        : 5;
+    final dots = DotMatrixLoading._dotsForSize(widget.size);
     final resolvedAccent = widget.accentColor ?? colors.interactive;
     final rawTrack = widget.trackColor;
     final resolvedTrack = rawTrack == null
@@ -184,6 +202,39 @@ class _DotMatrixLoadingPainter extends CustomPainter {
   }) {
     final random = math.Random(seed);
     final isCompactGrid = dots <= 6;
+    if (steadyAll) {
+      // 常亮态仅从圆内随机挑少量几颗离散点（允许落入中心区域，避免规律排满四周）
+      final candidates = <({int col, int row})>[];
+      for (var row = 0; row < dots; row++) {
+        for (var col = 0; col < dots; col++) {
+          final gx = (col + 0.5) / dots * 2 - 1;
+          final gy = (row + 0.5) / dots * 2 - 1;
+          if (gx * gx + gy * gy <= 0.88 * 0.88) {
+            candidates.add((col: col, row: row));
+          }
+        }
+      }
+      candidates.shuffle(random);
+      final targetCount = isCompactGrid
+          ? math.min(count, 3)
+          : math.min(count, math.max(4, count ~/ 2));
+      final picked = <({int col, int row})>[];
+      for (final cell in candidates) {
+        if (picked.length >= targetCount) break;
+        final tooClose = picked.any((other) {
+          final ddx = (other.col - cell.col).toDouble();
+          final ddy = (other.row - cell.row).toDouble();
+          return ddx * ddx + ddy * ddy < (isCompactGrid ? 2.0 : 4.0);
+        });
+        if (!tooClose) picked.add(cell);
+      }
+      for (final cell in candidates) {
+        if (picked.length >= targetCount) break;
+        if (!picked.contains(cell)) picked.add(cell);
+      }
+      return _Schedule(picked, const [], loopMs);
+    }
+
     final effectiveSpread = isCompactGrid ? math.max(spread, 0.78) : spread;
     final minDistSq = isCompactGrid ? 1.5 : 4.0;
     // 候选格子：限定范围 + 相互保持最小间隔
@@ -209,7 +260,6 @@ class _DotMatrixLoadingPainter extends CustomPainter {
       pool.add((col: col, row: row));
     }
     if (pool.isEmpty) return const _Schedule([], [], 0);
-    if (steadyAll) return _Schedule(pool, const [], loopMs);
 
     const minPerWave = 3;
     const maxPerWave = 5;
@@ -304,9 +354,9 @@ class _DotMatrixLoadingPainter extends CustomPainter {
     final table = <int, double>{};
 
     if (steadyAll) {
-      // 仅将候选随机光点集全部静止点亮（不铺满整张网格）
+      // 直接点亮随机选出的少量几颗离散点，不调用大半径 _stampGlow 以免连亮四周
       for (final cell in _schedule.pool) {
-        _stampGlow(table, cell.col, cell.row, 1.0, sigma, reach);
+        table[cell.row * dots + cell.col] = 1.0;
       }
     } else {
       if (_schedule.loopMs <= 0) return;
