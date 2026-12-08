@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 
 import 'popup_overlay.dart';
 
+/// 提示框底板不透明度 ≈0.92：提示框常浮在花哨 / 高对比内容上，半透明底会混入背景、影响文字可读性，用接近不透明的底板压住下层
+const int _hintPlateAlpha = 235;
+
 // ---------------------------------------------------------------------------
 // HintPosition
 // ---------------------------------------------------------------------------
@@ -317,7 +320,7 @@ class HintLayerState extends State<HintLayer> {
       decoration:
           widget.decoration ??
           BoxDecoration(
-            color: color.cardBackground.withAlpha(185),
+            color: color.cardBackground.withAlpha(_hintPlateAlpha),
             borderRadius: const BorderRadius.all(Radius.circular(4)),
             border: Border.all(color: color.border),
           ),
