@@ -15,14 +15,14 @@ enum CuCollectionViewMode { cards, list }
 /// 统一工具栏搜索框：基于 [CuTextField]，与版本选择页搜索框同高同观感
 ///
 /// 输入为空时尾部显示放大镜图标，有内容时自动切换为可点击清除按钮；
-/// 高度默认 [AppControlHeight.standard]，与 [CuViewModeSwitch] / [CuSelect] / 版本设置分项齐平
+/// 高度默认 `40.0`（与 [CuSegment] / [CuViewModeSwitch] 自然高一致），与工具栏同排齐平
 class CuSearchField extends StatelessWidget {
   const CuSearchField({
     super.key,
     required this.controller,
     this.focusNode,
     this.hintText = '搜索…',
-    this.height = AppControlHeight.standard,
+    this.height = 40.0,
     this.onChanged,
     this.onSubmitted,
     this.onClear,
@@ -69,14 +69,14 @@ class CuSearchField extends StatelessWidget {
   }
 }
 
-/// 视图切换分段：卡片 / 列表，默认高度与 [CuSearchField] / 版本设置分项齐平
+/// 视图切换分段：卡片 / 列表，默认高度 `40.0`（与 [CuSegment] 自然高及 [CuSearchField] 齐平）
 class CuViewModeSwitch extends StatelessWidget {
   const CuViewModeSwitch({
     super.key,
     required this.mode,
     required this.onChanged,
     this.width = 148,
-    this.height = AppControlHeight.standard,
+    this.height = 40.0,
     this.cardsLabel = '卡片',
     this.listLabel = '列表',
   });

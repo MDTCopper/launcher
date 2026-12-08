@@ -1335,7 +1335,7 @@ class _TabItemState extends State<_TabItem> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final skin = widget.skin;
     final enabled = _enabled;
-    // 选中项本来就没有悬停底（保持原观感）；水波对可用标签一律给
+    // 可用标签（含选中态）均保留柔和悬停/按压叠层与水波；禁用态一律不响应
     final hoverColor = skin.hoverOn(skin.page);
     final pressColor = skin.pressedOn(skin.page);
 
@@ -1362,11 +1362,11 @@ class _TabItemState extends State<_TabItem> with TickerProviderStateMixin {
                 return Stack(
                   fit: StackFit.passthrough,
                   children: [
-                    if (enabled && !widget.selected)
+                    if (enabled)
                       Positioned.fill(
                         child: _overlay(hoverColor, _hover.value),
                       ),
-                    if (enabled && !widget.selected)
+                    if (enabled)
                       Positioned.fill(
                         child: _overlay(pressColor, _press.value),
                       ),
