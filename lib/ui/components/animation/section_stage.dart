@@ -148,6 +148,9 @@ class _SectionStageState extends State<SectionStage>
   /// 极端狂点时同时保留的最大退场层数，超出时立刻清理最老一层
   static const int _maxOutgoingEntries = 3;
 
+  /// 纵向切换默认错峰倍率：收敛纵向波浪拖沓感，保持干脆整齐
+  static const double defaultVerticalStaggerScale = 0.60;
+
   /// 极短残影阈值：新段尚未明显浮出即被切走时，用更短时间迅速收掉
   static const double _shortExitThreshold = 0.15;
   static const Duration _shortExitDuration = Duration(milliseconds: 60);
@@ -317,12 +320,15 @@ class _SectionStageState extends State<SectionStage>
 
   /// 条目本体：挂私有 [GlobalKey] + [StageScope]，纯透传时钟与方向指挥，零外层动画组件
   Widget _buildScopedEntry(_SectionEntry entry) {
+    final effectiveIntervals = entry.direction.isVerticalDominant
+        ? widget.intervals.scaledStagger(_SectionStageState.defaultVerticalStaggerScale)
+        : widget.intervals;
     return KeyedSubtree(
       key: entry.contentKey,
       child: StageScope(
         timeline: entry.enterController,
         overlayTimeline: entry.exitController,
-        intervals: widget.intervals,
+        intervals: effectiveIntervals,
         direction: entry.direction,
         parentSlotOffset: widget.parentSlotOffset,
         child: entry.child,

@@ -99,6 +99,10 @@ class StageDirection {
   /// 是否包含有效方向指令
   bool get isZero => enter == Offset.zero && exit == Offset.zero;
 
+  /// 是否以纵向为主轴（如上下切换、目录切换）
+  bool get isVerticalDominant =>
+      enter.dy.abs() > enter.dx.abs() || exit.dy.abs() > exit.dx.abs();
+
   /// 缩放整组方向强度（如微调某层舞台偏轻或偏重）
   StageDirection scaled(double factor) =>
       StageDirection(enter: enter * factor, exit: exit * factor);
@@ -180,18 +184,55 @@ class StageTimeline {
     revealSpan: 0.375,
   );
 
-  /// 页内分项 & 多元素集合预设（「柔和推入 / 中心缩放」：入 610ms / 退 275ms=45%）
-  /// - 退场由独立 `exitController`（275ms）驱动：20% 弱错峰 + 80% 退清，整体利落不散乱
-  /// - 入场 25% 起跑 + 50% 强错峰预算（0.375）+ 0.375 槽位跨度，与路由转场节奏完全统一
+  /// 页内分项 & 多元素集合预设（收敛版：起跑 14%、错峰 20%、跨度 50%，干脆整齐不拖沓）
   static const StageTimeline section = StageTimeline.asymptotic(
-    slotStart: 0.25,
-    staggerBudget: 0.375,
-    slotSpan: 0.375,
-    halfPoint: 2.2,
-    coverExitStep: 0.20,
-    coverExitSpan: 0.80,
+    slotStart: 0.14,
+    staggerBudget: 0.20,
+    slotSpan: 0.50,
+    halfPoint: 2.4,
+    coverExitStep: 0.12,
+    coverExitSpan: 0.82,
     coverExitMaxEnd: 1.0,
   );
+
+  /// 按 [factor] 缩放错峰预算（如纵向场景温和收敛至 `0.60x`）
+  StageTimeline scaledStagger(double factor) {
+    final safeFactor = factor.clamp(0.0, 1.5);
+    if (_staggerBudget == null) {
+      return StageTimeline.linear(
+        slotStart: slotStart,
+        slotStep: _slotStep * safeFactor,
+        slotSpan: slotSpan,
+        maxSlots: _maxSlots,
+        enterCurve: enterCurve,
+        popExitEndStart: popExitEndStart,
+        popExitStep: popExitStep * safeFactor,
+        popExitSpan: popExitSpan,
+        coverExitStep: coverExitStep * safeFactor,
+        coverExitSpan: coverExitSpan,
+        coverExitMaxEnd: coverExitMaxEnd,
+        revealEndStart: revealEndStart,
+        revealStep: revealStep * safeFactor,
+        revealSpan: revealSpan,
+      );
+    }
+    return StageTimeline.asymptotic(
+      slotStart: slotStart,
+      staggerBudget: _staggerBudget * safeFactor,
+      slotSpan: slotSpan,
+      halfPoint: _halfPoint!,
+      enterCurve: enterCurve,
+      popExitEndStart: popExitEndStart,
+      popExitStep: popExitStep * safeFactor,
+      popExitSpan: popExitSpan,
+      coverExitStep: coverExitStep * safeFactor,
+      coverExitSpan: coverExitSpan,
+      coverExitMaxEnd: coverExitMaxEnd,
+      revealEndStart: revealEndStart,
+      revealStep: revealStep * safeFactor,
+      revealSpan: revealSpan,
+    );
+  }
 
   final double slotStart;
   final double slotSpan;

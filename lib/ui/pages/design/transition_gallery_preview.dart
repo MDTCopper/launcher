@@ -219,6 +219,8 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   // ── 实时调参台参数（默认：柔和推入 · 退场弱错峰统一离场，入场强错峰舒展到位）──
   double _tuneDurationMs = 610;
   _TunerDirection _tuneDirection = _TunerDirection.rightToLeft;
+  double _tuneVerticalDistanceScale = 0.42;
+  double _tuneVerticalStaggerScale = 0.60;
 
   // 退场终末态参数（0% → _tuneExitSpan）
   double _tuneExitSpan = 0.45;
@@ -272,10 +274,19 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
     final popMs = pushMs;
     final tabMs = (pushMs * 0.88).round();
     final tabExitMs = (tabMs * _tuneExitSpan).round().clamp(80, 1200);
+    final isVertical =
+        _tuneDirection.enterUnit.dy.abs() > _tuneDirection.enterUnit.dx.abs();
+    final vEnterPx = (_tuneEnterOffsetPx * _tuneVerticalDistanceScale).round();
+    final vExitPx = (_tuneExitOffsetPx * _tuneVerticalDistanceScale).round();
+    final vEnterStagger = (_tuneEnterStagger * _tuneVerticalStaggerScale * 100)
+        .round();
+    final vExitStagger = (_tuneExitStagger * _tuneVerticalStaggerScale * 100)
+        .round();
     return _TransitionSpec(
       tagline: '骨架页实时调参台：左右对照调节退场终末态与入场起始态，调参后自动来回演示 A⇄B。',
       motionSummary:
-          '退场 0~${(_tuneExitSpan * 100).round()}% · 入场 ${(_tuneEnterStart * 100).round()}%~100% · 方向 ${_tuneDirection.label}',
+          '退场 0~${(_tuneExitSpan * 100).round()}% · 入场 ${(_tuneEnterStart * 100).round()}%~100% · '
+          '方向 ${_tuneDirection.label}${isVertical ? "（纵移 入${vEnterPx}px/退${vExitPx}px · 错峰 入$vEnterStagger%/退$vExitStagger%）" : ""}',
       pushMs: pushMs,
       popMs: popMs,
       tabMs: tabMs,
@@ -298,7 +309,9 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
 
   String _formatTunerParams() {
     return 'durationMs=${_tuneDurationMs.round()}, '
-        'dir=${_tuneDirection.name} | '
+        'dir=${_tuneDirection.name}, '
+        'vDistScale=${_tuneVerticalDistanceScale.toStringAsFixed(2)}, '
+        'vStaggerScale=${_tuneVerticalStaggerScale.toStringAsFixed(2)} | '
         'exit[span=${(_tuneExitSpan * 100).round()}%, '
         'offset=${_tuneExitOffsetPx.round()}px, '
         'scale=${_tuneExitScale.toStringAsFixed(2)}, '
@@ -323,6 +336,8 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
     setState(() {
       _tuneDurationMs = 610;
       _tuneDirection = _TunerDirection.rightToLeft;
+      _tuneVerticalDistanceScale = 0.42;
+      _tuneVerticalStaggerScale = 0.60;
       _tuneExitSpan = 0.45;
       _tuneExitOffsetPx = 72;
       _tuneExitScale = 0.90;
@@ -661,7 +676,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
           ],
         ),
 
-        // 2. 总时长 + 可视时间轴（退场区 / 间隔或重叠 / 入场区 + 实时播放指针）
+        // 2. 总时长 + 方向倍率（横向 100% vs 纵向按独立倍率收敛）+ 可视时间轴
         _buildSliderRow(
           colors,
           label: '路由总时长（错峰按收敛曲线落在区间内，组件增多不拉长总时长）',
@@ -671,6 +686,30 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
           max: 1500,
           unit: 'ms',
           onChanged: (v) => setState(() => _tuneDurationMs = v),
+        ),
+        _buildSliderRow(
+          colors,
+          label:
+              '纵向位移倍率（横向 ${_tuneEnterOffsetPx.round()}/${_tuneExitOffsetPx.round()}px → 纵向 ${(_tuneEnterOffsetPx * _tuneVerticalDistanceScale).round()}/${(_tuneExitOffsetPx * _tuneVerticalDistanceScale).round()}px）',
+          valueText: '${(_tuneVerticalDistanceScale * 100).round()}%',
+          value: _tuneVerticalDistanceScale * 100,
+          min: 15,
+          max: 100,
+          unit: '%',
+          onChanged: (v) =>
+              setState(() => _tuneVerticalDistanceScale = v / 100),
+        ),
+        _buildSliderRow(
+          colors,
+          label:
+              '纵向错峰倍率（横向入 ${(_tuneEnterStagger * 100).round()}% / 退 ${(_tuneExitStagger * 100).round()}% → 纵向 ${(_tuneEnterStagger * _tuneVerticalStaggerScale * 100).round()}% / ${(_tuneExitStagger * _tuneVerticalStaggerScale * 100).round()}%）',
+          valueText: '${(_tuneVerticalStaggerScale * 100).round()}%',
+          value: _tuneVerticalStaggerScale * 100,
+          min: 15,
+          max: 100,
+          unit: '%',
+          onChanged: (v) =>
+              setState(() => _tuneVerticalStaggerScale = v / 100),
         ),
         _buildTimelineBar(colors, totalMs: totalMs),
 
@@ -1356,7 +1395,11 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
     required Widget child,
   }) {
     final totalExit = _tuneExitSpan.clamp(0.05, 1.0);
-    final staggerSpan = totalExit * _tuneExitStagger.clamp(0.0, 0.75);
+    final isVertical = dir.dy.abs() > dir.dx.abs();
+    final effectiveStagger = isVertical
+        ? _tuneExitStagger * _tuneVerticalStaggerScale
+        : _tuneExitStagger;
+    final staggerSpan = totalExit * effectiveStagger.clamp(0.0, 0.75);
     final ratio = slot == 0 ? 0.0 : slot / (slot + 2.2);
     final slotBegin = (staggerSpan * ratio).clamp(0.0, totalExit - 0.03);
     final slotEnd = totalExit;
@@ -1369,7 +1412,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
       return IgnorePointer(child: Opacity(opacity: 0.0, child: child));
     }
     final dx = dir.dx * offsetPx * p;
-    final dy = dir.dy * offsetPx * p;
+    final dy = dir.dy * offsetPx * _tuneVerticalDistanceScale * p;
     final scale = 1.0 + (_tuneExitScale - 1.0) * p;
     return IgnorePointer(
       ignoring: timelineT > 0.01,
@@ -1395,7 +1438,11 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
   }) {
     final start = _tuneEnterStart.clamp(0.0, 0.92);
     final available = (1.0 - start).clamp(0.08, 1.0);
-    final staggerSpan = available * _tuneEnterStagger.clamp(0.0, 0.75);
+    final isVertical = dir.dy.abs() > dir.dx.abs();
+    final effectiveStagger = isVertical
+        ? _tuneEnterStagger * _tuneVerticalStaggerScale
+        : _tuneEnterStagger;
+    final staggerSpan = available * effectiveStagger.clamp(0.0, 0.75);
     final ratio = slot == 0 ? 0.0 : slot / (slot + 2.2);
     final slotBegin = (start + staggerSpan * ratio).clamp(start, 0.96);
     const slotEnd = 1.0;
@@ -1413,7 +1460,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
       opacityCurve,
     ).clamp(0.0, 1.0);
     final dx = dir.dx * offsetPx * (1.0 - p);
-    final dy = dir.dy * offsetPx * (1.0 - p);
+    final dy = dir.dy * offsetPx * _tuneVerticalDistanceScale * (1.0 - p);
     final scale = _tuneEnterScale + (1.0 - _tuneEnterScale) * p;
     return Opacity(
       opacity: op,

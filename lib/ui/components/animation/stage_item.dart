@@ -278,12 +278,17 @@ class StageMotion {
     );
   }
 
+  /// 默认纵向位移倍率（相对横向 128px 收敛至 ~54px，避免矮窗口垂直飞跃过强）
+  static const double defaultVerticalDistanceScale = 0.42;
+
   /// 逻辑像素位移合成（配合 [StageTranslateTransition] 使用）：
   /// - 默认解读各层舞台下达的 [StageDirection] 指令，并乘以 Item 自身选择的基准距离 [distance]
+  /// - 纵向分量按 [verticalDistanceScale] 收敛（默认 `0.42x`），纯水平仍保持 `1.0x`
   /// - 跨越宽页头、窄按钮、网格卡片与列表行时保持统一物理动量，不再因控件宽窄割裂
   /// - 也可通过 [enterPixels] / [exitPixels] 显式覆盖固定像素方向（忽略上层指挥）
   Animation<Offset> pixelSlide({
     double distance = 44.0,
+    double verticalDistanceScale = defaultVerticalDistanceScale,
     Offset? enterPixels,
     Offset? exitPixels,
     bool followScopeDirection = true,
@@ -330,12 +335,15 @@ class StageMotion {
               ? exitCurve.transform(1.0 - layer.enter.value)
               : 1.0 - enterCurve.transform(layer.enter.value);
           dx += enterDir.dx * distance * remaining;
-          dy += enterDir.dy * distance * remaining;
+          dy += enterDir.dy * distance * verticalDistanceScale * remaining;
         }
         final exitDir =
             exitPixels ??
             (followScopeDirection
-                ? layer.direction.exit * distance
+                ? Offset(
+                    layer.direction.exit.dx * distance,
+                    layer.direction.exit.dy * distance * verticalDistanceScale,
+                  )
                 : Offset.zero);
         if (exitDir != Offset.zero) {
           final exitRatio = layer.isRevealing
@@ -420,6 +428,7 @@ abstract final class StageTransitions {
   ///   自动切换为纯「中心缩放」（零位移 + 同节奏 `0.86→1.00 / 1.00→0.90` 缩放）
   static StageTransitionBuilder fadeSlide({
     double distance = 128.0,
+    double verticalDistanceScale = StageMotion.defaultVerticalDistanceScale,
     double enterBegin = 0.86,
     double exitEnd = 0.90,
     Curve enterCurve = StageCurves.enterMotion,
@@ -460,6 +469,7 @@ abstract final class StageTransitions {
         moved = StageTranslateTransition(
           offset: motion.pixelSlide(
             distance: resolvedDistance,
+            verticalDistanceScale: verticalDistanceScale,
             followScopeDirection: true,
             enterCurve: enterCurve,
             exitCurve: exitCurve,
@@ -495,6 +505,7 @@ abstract final class StageTransitions {
   /// 在 `StageDirection.none` 下自动退化为纯「中心缩放」
   static StageTransitionBuilder depthSlide({
     double distance = 128.0,
+    double verticalDistanceScale = StageMotion.defaultVerticalDistanceScale,
     double enterBegin = 0.86,
     double exitEnd = 0.90,
     Curve enterCurve = StageCurves.enterMotion,
@@ -503,6 +514,7 @@ abstract final class StageTransitions {
     Curve? exitOpacityCurve,
   }) => fadeSlide(
     distance: distance,
+    verticalDistanceScale: verticalDistanceScale,
     enterBegin: enterBegin,
     exitEnd: exitEnd,
     enterCurve: enterCurve,
