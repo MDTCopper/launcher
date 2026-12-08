@@ -1,8 +1,8 @@
 # Copper 崩溃测试模组
 
-给启动器的崩溃诊断做真机测试用：按规则 id 故意让游戏在启动后崩掉，启动器读到崩溃报告后
-就会给出对应的通知、归因与建议动作。**只模拟模组可能导致的问题**，Java 缺失 / 数据目录
-不可写 / 显卡驱动这类环境问题不是模组能造出来的，不在这里伪造。
+给启动器的崩溃诊断做真机测试用：**默认不触发**，在游戏里点按钮或带启动参数才让游戏崩一次，
+启动器读到崩溃报告后就会给出对应的通知、归因与建议动作。只模拟模组可能导致的问题，Java
+缺失 / 数据目录不可写 / 显卡驱动这类环境问题不是模组能造出来的，不在这里伪造。
 
 **这是测试模组，别留在日常玩的版本里。**
 
@@ -13,24 +13,36 @@
 powershell -File tool/crash_test_mod/build.ps1
 
 # 顺手装进某个版本的数据目录（mods 目录会被创建）
-powershell -File tool/crash_test_mod/build.ps1 -InstallTo "data\versions\v8 Build 160.3\data"
+powershell -File tool/crash_test_mod/build.ps1 -InstallTo "data\versions\v160.7\data"
 ```
 
 有 PowerShell 7 就把 `powershell` 换成 `pwsh`。`-JdkHome` 指定 JDK 17+，`-MindustryJar`
 指定 v8 游戏本体；都不给时优先找 `data\mindustrys` 里的 v160.3。编译目标 Java 17，
 `minGameVersion` 154，在 v8 各版本通用。
 
-## 选用例
+## 用法一：游戏内按钮（默认）
 
-模组第一次运行会在数据目录下建 `mods\copper-crash-lab\crash-target.txt`，默认内容是 `cycle`。
-改第一行（`#` 开头是注释）：
+装好后正常启动游戏，**默认不会崩**。主菜单 → 设置 → 左侧最下面的「崩溃测试」，
+里面每条用例一个按钮；点哪条就先写本局崩溃报告再以退出码 1 退出。
 
-| 内容 | 行为 |
-| --- | --- |
-| `<规则 id>` | 只跑这一条，比如 `MOD_RUNTIME_ERROR` |
-| `cycle` | 每次启动跑下一条，全部跑完就停住并提示；删掉 `cursor.txt` 从头再来 |
-| `selftest` | 把全部用例的报告一次写进 `crashes`，然后正常退出；只用来离线核对规则，别在真实数据目录跑 |
-| `off` | 不触发，正常进游戏 |
+按顺序过一遍：点第一条 → 回启动器看诊断 → 再启动游戏 → 点下一条。
+
+## 用法二：启动参数自动触发
+
+- **JVM 参数（推荐，走启动器）**：版本设置 → 高级 → JVM 参数里加
+  `-Dcrashlab.target=<id>`。优先级最高，每次启动都自动跑那一条。
+- **游戏参数（直接命令行起游戏时）**：`--crashlab=<id>`，例如
+  `java -Xmx2g -Dmindustry.data.dir=... -jar mindustry.jar --crashlab=MOD_RUNTIME_ERROR`。
+  启动器界面目前只透传 JVM 参数，游戏参数用于自己起进程的场合。
+
+批量扫一遍：`-Dcrashlab.target=cycle` 每次启动跑下一条，9 条跑完就停住（删
+`mods\copper-crash-lab\cursor.txt` 可从头再来）。只想生成报告不崩游戏：`selftest`，
+会写进 `crashes` 后正常退出。
+
+## 用法三：配置文件（可选）
+
+`<数据目录>\mods\copper-crash-lab\crash-target.txt`，第一行写 id 即可；默认内容 `off`
+表示不触发。启动参数优先级高于它。
 
 ## 用例表
 
@@ -51,8 +63,9 @@ powershell -File tool/crash_test_mod/build.ps1 -InstallTo "data\versions\v8 Buil
 
 ## 验证
 
-- 跑 `cycle`：每次启动退出后回启动器看通知标题与动作，再启动就换下一条。
-- 跑 `selftest`：用临时数据目录起游戏，再把 `crashes\crash-report-selftest-*.txt` 丢给
+- 点按钮：每次退出后回启动器看通知标题与动作。
+- 批量：`-Dcrashlab.target=cycle` 连续启动；每局报告在 `crashes\crash-report-*.txt`。
+- `selftest`：用临时数据目录起游戏，再把 `crashes\crash-report-selftest-*.txt` 丢给
   `diagnose()` 逐条核对，文件名里的 id 就是期望命中的规则。
 - 模组会在退出前删掉 `launchid.dat`，否则游戏下次启动会进入「上次没正常退出」的跳过模组
   模式，测试没法连续跑；要测哨兵残留这条链路就把它加回来。
