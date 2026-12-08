@@ -87,7 +87,7 @@ enum HomeLaunchButtonState {
   /// 空闲：显示「启动游戏」实心主钮
   idle,
 
-  /// 云存档同步中：中性色闪动点阵 +「同步中...」，单击弹 Toast，双击强启
+  /// 云存档同步中：中性色闪动点阵 +「同步中...」，点击弹气泡确认强制启动
   syncing,
 
   /// 启动中（未进主菜单）：中性色闪动点阵 +「启动中...」
@@ -122,8 +122,7 @@ class HomeLaunchDock extends StatefulWidget {
     required this.onVersionSettingTap,
     required this.onLaunchTap,
     this.launchState = HomeLaunchButtonState.idle,
-    this.onSyncingSingleTap,
-    this.onSyncingDoubleTap,
+    this.onSyncingForceLaunch,
     this.onStopRunningConfirm,
     this.onErrorTap,
     this.launching = false,
@@ -142,8 +141,7 @@ class HomeLaunchDock extends StatefulWidget {
   final VoidCallback onVersionSettingTap;
   final VoidCallback onLaunchTap;
   final HomeLaunchButtonState launchState;
-  final VoidCallback? onSyncingSingleTap;
-  final VoidCallback? onSyncingDoubleTap;
+  final VoidCallback? onSyncingForceLaunch;
   final VoidCallback? onStopRunningConfirm;
   final VoidCallback? onErrorTap;
 
@@ -208,9 +206,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
 
   late _DockPose _fromPose = _DockPose.of(widget.style);
   late _DockPose _toPose = _fromPose;
-  final CuInlineConfirmController _stopConfirmController =
+  final CuInlineConfirmController _actionConfirmController =
       CuInlineConfirmController();
-  DateTime? _lastSyncTapAt;
 
   HomeLaunchButtonState get _effectiveLaunchState =>
       widget.launchState != HomeLaunchButtonState.idle
@@ -268,19 +265,14 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         _launchSweepController.reset();
       }
     }
-    if (oldWidget.launchState != widget.launchState &&
-        _effectiveLaunchState != HomeLaunchButtonState.syncing) {
-      _lastSyncTapAt = null;
-    }
-    if (oldWidget.launchState != widget.launchState &&
-        _effectiveLaunchState != HomeLaunchButtonState.running) {
-      _stopConfirmController.dismiss();
+    if (oldWidget.launchState != widget.launchState) {
+      _actionConfirmController.dismiss();
     }
   }
 
   @override
   void dispose() {
-    _stopConfirmController.dismiss();
+    _actionConfirmController.dismiss();
     _poseController.dispose();
     _launchSweepController.dispose();
     super.dispose();
@@ -698,18 +690,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
     return hsv.saturation > 0.15 && hsv.hue >= 85 && hsv.hue <= 165;
   }
 
-  void _handleSyncingTap() {
-    final now = DateTime.now();
-    final last = _lastSyncTapAt;
-    if (last != null && now.difference(last) <= const Duration(milliseconds: 450)) {
-      _lastSyncTapAt = null;
-      widget.onSyncingDoubleTap?.call();
-      return;
-    }
-    _lastSyncTapAt = now;
-    widget.onSyncingSingleTap?.call();
-  }
-
   Widget _buildLaunchButton({
     required double height,
     required double horizontalPadding,
@@ -762,7 +742,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
           size: 18,
           accentColor: colors.itemPrimary,
         ),
-        _handleSyncingTap,
+        _actionConfirmController.toggle,
       ),
       HomeLaunchButtonState.launching => (
         Colors.transparent,
@@ -796,7 +776,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
           size: 18,
           accentColor: greenTheme ? colors.itemPrimary : colors.success,
         ),
-        _stopConfirmController.toggle,
+        _actionConfirmController.toggle,
       ),
       HomeLaunchButtonState.error => (
         colors.hoverOn(colors.highBackgroundOnCard),
@@ -888,13 +868,19 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       ),
     );
 
+    final isSyncing = state == HomeLaunchButtonState.syncing;
     final interactiveButton = KeyedSubtree(
       key: HomeLaunchDock.launchButtonKey,
       child: CuInlineConfirm(
-        controller: _stopConfirmController,
-        hint: '确认中断正在运行的游戏？',
-        confirmLabel: '中断游戏',
-        onConfirm: () => widget.onStopRunningConfirm?.call(),
+        controller: _actionConfirmController,
+        hint: isSyncing
+            ? '云存档正在同步，强制启动将中断同步？'
+            : '确认中断正在运行的游戏？',
+        confirmLabel: isSyncing ? '强制启动' : '中断游戏',
+        onConfirm: () => (isSyncing
+                ? widget.onSyncingForceLaunch
+                : widget.onStopRunningConfirm)
+            ?.call(),
         child: buttonCore,
       ),
     );

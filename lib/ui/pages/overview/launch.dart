@@ -525,11 +525,7 @@ class _LaunchPageState extends State<LaunchPage> {
     _syncLaunchState();
   }
 
-  void _handleSyncingSingleTap() {
-    showToast(text: '云存档同步中，双击强制启动游戏', icon: Icons.sync_rounded);
-  }
-
-  Future<void> _handleSyncingDoubleTap() async {
+  Future<void> _handleSyncingForceLaunch() async {
     final version = _selectedVersion;
     if (version == null) return;
     _pendingLaunchVersionId = version.id;
@@ -916,8 +912,7 @@ class _LaunchPageState extends State<LaunchPage> {
                     onVersionSettingTap: _openVersionSetting,
                     onLaunchTap: _launchSelectedVersion,
                     launchState: _launchButtonState,
-                    onSyncingSingleTap: _handleSyncingSingleTap,
-                    onSyncingDoubleTap: _handleSyncingDoubleTap,
+                    onSyncingForceLaunch: _handleSyncingForceLaunch,
                     onStopRunningConfirm: _handleStopRunningConfirm,
                     onErrorTap: _handleErrorTap,
                   ),
@@ -1014,8 +1009,7 @@ class _LaunchPageState extends State<LaunchPage> {
               onVersionSettingTap: _openVersionSetting,
               onLaunchTap: _launchSelectedVersion,
               launchState: _launchButtonState,
-              onSyncingSingleTap: _handleSyncingSingleTap,
-              onSyncingDoubleTap: _handleSyncingDoubleTap,
+              onSyncingForceLaunch: _handleSyncingForceLaunch,
               onStopRunningConfirm: _handleStopRunningConfirm,
               onErrorTap: _handleErrorTap,
             ),
