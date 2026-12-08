@@ -173,8 +173,8 @@ abstract class Task implements Listenable {
 
   ///需更新任务呈现信息时调用
   void updateDisplay() {
-    for (var it in listeners) {
-      it.call();
+    for (final it in List<VoidCallback>.of(listeners)) {
+      if (listeners.contains(it)) it.call();
     }
   }
 

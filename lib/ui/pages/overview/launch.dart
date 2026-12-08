@@ -37,6 +37,7 @@ import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/format/time_since.dart';
+import 'package:copper_launcher/util/game_process_watch.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
@@ -539,9 +540,24 @@ class _LaunchPageState extends State<LaunchPage> {
       _syncLaunchState();
       return;
     }
+    var killed = false;
+    try {
+      final sessions = await GameSessionStore.active();
+      for (final session in sessions) {
+        if (session.versionId == version.id &&
+            session.isActive &&
+            session.gamePid != null &&
+            GameProcessWatch.kill(session.gamePid!)) {
+          killed = true;
+        }
+      }
+    } catch (_) {}
     await _refreshExternalSession();
     if (!mounted) return;
-    showToast(text: '已请求中止当前运行中的游戏会话', icon: Icons.stop_circle_outlined);
+    showToast(
+      text: killed ? '已中断运行中的游戏' : '已请求中止当前运行中的游戏会话',
+      icon: Icons.stop_circle_outlined,
+    );
   }
 
   void _handleErrorTap() {
