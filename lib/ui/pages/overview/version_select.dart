@@ -10,6 +10,7 @@ import 'package:copper_launcher/domain/local_game_importer.dart';
 import 'package:copper_launcher/domain/steam_library.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
 import 'package:copper_launcher/domain/version_variant.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
@@ -17,6 +18,7 @@ import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
@@ -238,7 +240,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   int _dataEpoch = 0;
 
   /// 中层数据分项舞台的空间大方向指挥：切分类按页签左右推进，其余走纵向轻浮
-  StageDirection _dataDirection = StageDirection.vertical;
+  StageDirection _dataDirection = StageDirection.none;
 
   /// 进入空态的代数：只在「非空 → 空」那一刻自增。
   /// 输入过滤连续为空时不自增，空态入场不会逐字符重播
@@ -402,10 +404,11 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   void _onSearchChanged() {
     final next = _searchController.text.trim();
     if (next == _searchQuery) return;
-    // 搜索是逐字符即时过滤：只更新结果、不换内容代号 —— 每次输入都重播错峰入场
-    // 会让搜索框和列表不停闪；结果区按「结构变化」（目录 / 分类 / 排序 / 视图）
-    // 才走整段过渡
-    setState(() => _searchQuery = next);
+    // 搜索是逐字符即时过滤：只更新结果、方向保持中心缩放
+    setState(() {
+      _searchQuery = next;
+      _dataDirection = StageDirection.none;
+    });
   }
 
   /// 直接切到目标目录：命中有效缓存秒出；否则立刻显示骨架并后台读取
@@ -453,7 +456,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         _index = safeIndex;
         _read = cached.entries;
         if (sameFold) {
-          _dataDirection = StageDirection.vertical;
+          _dataDirection = StageDirection.none;
           _dataEpoch++;
         }
       });
@@ -469,7 +472,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         _index = safeIndex;
         _read = null;
         if (sameFold) {
-          _dataDirection = StageDirection.vertical;
+          _dataDirection = StageDirection.none;
           _dataEpoch++;
         }
       });
@@ -490,7 +493,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       );
       setState(() {
         _read = entries;
-        _dataDirection = StageDirection.vertical;
+        _dataDirection = StageDirection.none;
         _dataEpoch++;
       });
     }
@@ -1386,12 +1389,17 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 卡片 / 骨架网格的列数：窄屏 1 列，横屏按可用宽 2 / 3 列
-  int _gridColumns({required bool isPortrait, required double availableWidth}) {
-    if (isPortrait) return 1;
-    if (availableWidth >= 780) return 3;
-    if (availableWidth >= 480) return 2;
-    return 1;
+  /// 卡片网格的列数：窄屏 1 列，标准屏最多 2 列，宽屏按可用宽 2 / 3 列
+  int _gridColumns({
+    required MainLayoutTier tier,
+    required double availableWidth,
+  }) {
+    return switch (tier) {
+      MainLayoutTier.narrow => 1,
+      MainLayoutTier.standard => availableWidth >= 480 ? 2 : 1,
+      MainLayoutTier.wide =>
+        availableWidth >= 780 ? 3 : (availableWidth >= 480 ? 2 : 1),
+    };
   }
 
   /// 网格内容高：每行一张 128 高卡片 + 行距（估算用，实际由布局决定）
@@ -1417,7 +1425,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     final isPortrait = tier == MainLayoutTier.narrow;
     final pagePadding = isPortrait ? AppSpacing.group : AppSpacing.section;
     final columns = _gridColumns(
-      isPortrait: isPortrait,
+      tier: tier,
       availableWidth: contentWidth,
     );
 
@@ -1429,12 +1437,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     final double stageHeight;
     final entries = _read == null ? null : _visibleEntries();
     if (entries == null) {
-      final count = _versionFolds.isEmpty
-          ? 3
-          : _versionFolds[_index].versions.length.clamp(1, 6);
-      stageHeight = _viewMode == VersionViewMode.list
-          ? count * _listRowHeight
-          : _estimatedGridHeight(count, columns: columns);
+      stageHeight = isPortrait ? 196 : 210;
     } else if (entries.isEmpty) {
       stageHeight = isPortrait ? 196 : 210;
     } else if (_viewMode == VersionViewMode.list) {
@@ -1866,8 +1869,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  /// 搜索框 / 排序 / 视图切换三者统一高度：对齐版本设置分项（[AppControlHeight.standard]）
-  static const double _toolbarControlHeight = AppControlHeight.standard;
+  /// 搜索框 / 排序 / 视图切换三者统一高度：与 CuSegment / CuViewModeSwitch 默认高 40.0 对齐
+  static const double _toolbarControlHeight = 40.0;
 
   /// 复用公共 [CuSearchField]：与排序下拉、视图分段严格同高
   Widget _buildSearchField() {
@@ -1920,37 +1923,42 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         ? 0
         : _versionFolds[_index].versions.where((v) => v.like).length;
 
-    final toggle = CuPressable(
-      selected: _likeOnly,
-      selectedColor: colors.selectedBackground,
-      onTap: _toggleLikeOnly,
-      borderRadius: AppRadius.controlShape,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.related,
-        vertical: AppSpacing.tight,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tight,
-        children: [
-          Icon(
-            _likeOnly ? Icons.star_rounded : Icons.star_outline_rounded,
-            size: AppIconSize.inline,
-            color: _likeOnly ? colors.interactive : colors.itemSecondary,
-          ),
-          if (!isPortrait)
+    if (isPortrait) {
+      return CuIconButton.compact(
+        icon: _likeOnly ? Icons.star_rounded : Icons.star_outline_rounded,
+        selected: _likeOnly,
+        hint: '只看收藏（$liked 个）',
+        onTap: _toggleLikeOnly,
+      );
+    }
+
+    return SizedBox(
+      height: AppControlHeight.compact,
+      child: CuPressable(
+        selected: _likeOnly,
+        selectedColor: colors.selectedBackground,
+        onTap: _toggleLikeOnly,
+        borderRadius: AppRadius.controlShape,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.tight,
+          children: [
+            Icon(
+              _likeOnly ? Icons.star_rounded : Icons.star_outline_rounded,
+              size: AppIconSize.inline,
+              color: _likeOnly ? colors.interactive : colors.itemSecondary,
+            ),
             Text(
               '收藏 $liked',
               style: textTheme.labelMedium?.copyWith(
                 color: _likeOnly ? colors.itemPrimary : colors.itemSecondary,
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
-
-    if (!isPortrait) return toggle;
-    return HintLayer(hint: '只看收藏（$liked 个）', child: toggle);
   }
 
   /// 版本内容区（三层舞台嵌套：外层路由 → 中层数据/分类分项 → 内层视图形态分项）
@@ -1985,6 +1993,9 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           ? _buildEmptyState(tier == MainLayoutTier.narrow)
           : SectionStage.view(
               stageId: 'version-view-${_viewMode.name}',
+              direction: StageDirection.horizontal(
+                forward: _viewMode == VersionViewMode.list,
+              ),
               child: _buildVersionContent(
                 tier: tier,
                 availableWidth: availableWidth,
@@ -2001,10 +2012,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   }) {
     final isPortrait = tier == MainLayoutTier.narrow;
     if (rows == null) {
-      return _buildSkeleton(
-        isPortrait: isPortrait,
-        availableWidth: availableWidth,
-      );
+      return _buildLoadingState(isPortrait: isPortrait);
     }
 
     if (rows.isEmpty) return _buildEmptyState(isPortrait);
@@ -2014,18 +2022,18 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     }
     return _buildCardGrid(
       rows: rows,
-      isPortrait: isPortrait,
+      tier: tier,
       availableWidth: availableWidth,
     );
   }
 
   Widget _buildCardGrid({
     required List<(Mindustry, _VersionEntry)> rows,
-    required bool isPortrait,
+    required MainLayoutTier tier,
     required double availableWidth,
   }) {
     final columns = _gridColumns(
-      isPortrait: isPortrait,
+      tier: tier,
       availableWidth: availableWidth,
     );
 
@@ -2177,22 +2185,13 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          CuPressable(
+                          CuIconButton.compact(
+                            icon: version.like
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            selected: version.like,
+                            hint: version.like ? '取消收藏' : '收藏版本',
                             onTap: () => _collect(version),
-                            borderRadius: AppRadius.controlShape,
-                            child: SizedBox(
-                              width: 28,
-                              height: 28,
-                              child: Icon(
-                                version.like
-                                    ? Icons.star_rounded
-                                    : Icons.star_outline_rounded,
-                                size: 18,
-                                color: version.like
-                                    ? colors.interactive
-                                    : colors.itemHint,
-                              ),
-                            ),
                           ),
                           CuMenuButton(
                             size: 28,
@@ -2355,39 +2354,35 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
   }
 
-  Widget _buildSkeleton({
-    required bool isPortrait,
-    required double availableWidth,
-  }) {
-    final count = _versionFolds.isEmpty
-        ? 3
-        : _versionFolds[_index].versions.length.clamp(1, 6);
+  Widget _buildLoadingState({required bool isPortrait}) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final panel = Container(
+      decoration: _cardSurfaceDecoration(),
+      child: SizedBox(
+        height: isPortrait ? 196 : 210,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.related,
+            children: [
+              const DotMatrixLoading(size: 36),
+              Text(
+                '正在读取版本列表…',
+                style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
-    final Widget skeleton;
-    if (_viewMode == VersionViewMode.list) {
-      skeleton = Container(
-        decoration: _cardSurfaceDecoration(),
-        clipBehavior: Clip.antiAlias,
-        child: VersionSkeletonList(count: count, showPath: !isPortrait),
-      );
-    } else {
-      final columns = _gridColumns(
-        isPortrait: isPortrait,
-        availableWidth: availableWidth,
-      );
-      skeleton = _VersionCardSkeletonGrid(
-        count: count,
-        columns: columns,
-        cardHeight: _cardHeight,
-      );
-    }
-
-    // 读取骨架：纯淡入（骨架自身已带呼吸脉冲），换目录 / 刷新通过内层舞台平滑交接
+    // 读取加载态：纯淡入，换目录 / 刷新通过内层舞台平滑交接
     return StageItem(
-      key: ValueKey('version-select-skeleton-$_index-$_dataEpoch'),
+      key: ValueKey('version-select-loading-$_index-$_dataEpoch'),
       slot: 0,
       transitionBuilder: StageTransitions.fade(),
-      child: skeleton,
+      child: panel,
     );
   }
 
@@ -2456,144 +2451,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         exitEnd: 0.98,
       ),
       child: empty,
-    );
-  }
-}
-
-/// 卡片网格骨架屏：随单条呼吸动画控制器脉冲，读完后随组件卸载自动释放 ticker
-class _VersionCardSkeletonGrid extends StatefulWidget {
-  const _VersionCardSkeletonGrid({
-    required this.count,
-    required this.columns,
-    required this.cardHeight,
-  });
-
-  final int count;
-  final int columns;
-  final double cardHeight;
-
-  @override
-  State<_VersionCardSkeletonGrid> createState() =>
-      _VersionCardSkeletonGridState();
-}
-
-class _VersionCardSkeletonGridState extends State<_VersionCardSkeletonGrid>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (context, _) {
-        final t = Curves.easeInOut.transform(_pulse.value);
-        final blockColor = colors.highBackgroundOnCard.withValues(
-          alpha: 0.42 + 0.42 * t,
-        );
-        final rows = <Widget>[];
-        for (var i = 0; i < widget.count; i += widget.columns) {
-          rows.add(
-            Row(
-              spacing: AppSpacing.related,
-              children: [
-                for (var j = i; j < i + widget.columns && j < widget.count; j++)
-                  Expanded(child: _buildSkeletonCard(blockColor)),
-                for (
-                  var empty = (widget.count - i).clamp(0, widget.columns);
-                  empty < widget.columns;
-                  empty++
-                )
-                  const Expanded(child: SizedBox.shrink()),
-              ],
-            ),
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.related,
-          children: rows,
-        );
-      },
-    );
-  }
-
-  Widget _buildSkeletonCard(Color blockColor) {
-    final colors = AppColors.of(context);
-    return SizedBox(
-      height: widget.cardHeight,
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.group),
-        decoration: BoxDecoration(
-          color: colors.cardBackground,
-          borderRadius: AppRadius.panelShape,
-          border: Border.all(
-            color: colors.border,
-            width: AppBorderWidth.hairline,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              spacing: AppSpacing.related,
-              children: [
-                _bar(blockColor, width: 36, height: 36, radius: AppRadius.item),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.tight,
-                    children: [
-                      FractionallySizedBox(
-                        widthFactor: 0.65,
-                        child: _bar(blockColor, height: 12),
-                      ),
-                      FractionallySizedBox(
-                        widthFactor: 0.42,
-                        child: _bar(blockColor, height: 10),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            FractionallySizedBox(
-              widthFactor: 0.52,
-              child: _bar(blockColor, height: 12),
-            ),
-            FractionallySizedBox(
-              widthFactor: 0.78,
-              child: _bar(blockColor, height: 10),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _bar(
-    Color color, {
-    double? width,
-    required double height,
-    double radius = AppRadius.control,
-  }) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-      ),
     );
   }
 }

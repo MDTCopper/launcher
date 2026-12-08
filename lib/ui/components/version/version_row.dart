@@ -1,8 +1,8 @@
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
-import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -198,18 +198,11 @@ class VersionRow extends StatelessWidget {
       spacing: AppSpacing.tight,
       children: [
         if (current) _buildCurrentBadge(colors, textTheme),
-        CuPressable(
+        CuIconButton.compact(
+          icon: version.like ? Icons.star_rounded : Icons.star_outline_rounded,
+          selected: version.like,
+          hint: version.like ? '取消收藏' : '收藏版本',
           onTap: onToggleLike,
-          borderRadius: AppRadius.controlShape,
-          child: SizedBox(
-            width: AppControlHeight.iconButton + AppSpacing.tight,
-            height: AppControlHeight.iconButton + AppSpacing.tight,
-            child: Icon(
-              version.like ? Icons.star_rounded : Icons.star_outline_rounded,
-              size: AppIconSize.item,
-              color: version.like ? colors.interactive : colors.itemHint,
-            ),
-          ),
         ),
         if (menuItems.isNotEmpty) CuMenuButton(items: menuItems),
       ],
