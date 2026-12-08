@@ -727,7 +727,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         '启动游戏',
         Icon(
           Icons.play_arrow_rounded,
-          key: const ValueKey('launch-play'),
           size: AppIconSize.item,
           color: fgColor,
         ),
@@ -738,7 +737,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         colors.pressedOn(colors.highBackgroundOnCard),
         '同步中...',
         DotMatrixLoading(
-          key: const ValueKey('launch-syncing-dots'),
           size: 18,
           accentColor: colors.itemPrimary,
         ),
@@ -749,7 +747,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         Colors.transparent,
         '启动中...',
         DotMatrixLoading(
-          key: const ValueKey('launch-launching-dots'),
           size: 18,
           accentColor: colors.itemPrimary,
         ),
@@ -760,7 +757,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         Colors.transparent,
         '已启动成功',
         DotMatrixLoading(
-          key: const ValueKey('launch-success-dots'),
           size: 18,
           accentColor: greenTheme ? colors.itemPrimary : colors.success,
         ),
@@ -771,7 +767,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         colors.pressedOn(colors.highBackgroundOnCard),
         '运行中...',
         DotMatrixLoading(
-          key: const ValueKey('launch-running-dots'),
           size: 18,
           accentColor: greenTheme ? colors.itemPrimary : colors.success,
         ),
@@ -782,7 +777,6 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         colors.pressedOn(colors.highBackgroundOnCard),
         '出了点问题',
         DotMatrixLoading(
-          key: const ValueKey('launch-error-dots'),
           size: 18,
           accentColor: colors.error,
         ),

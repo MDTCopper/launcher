@@ -2271,7 +2271,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
 
     return StageItem(
-      key: ValueKey('version-card-$_index-$_dataEpoch-${version.id}'),
+      key: ValueKey(version.id),
       slot: waveSlot,
       duration: const Duration(milliseconds: 400),
       transitionBuilder: StageTransitions.depthSlide(),
@@ -2289,7 +2289,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       children: [
         Positioned.fill(
           child: StageItem(
-            key: ValueKey('version-list-surface-$_index-$_dataEpoch'),
             slot: 0,
             transitionBuilder: StageTransitions.depthSlide(
               enterBegin: 0.98,
@@ -2347,7 +2346,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     );
 
     return StageItem(
-      key: ValueKey('version-row-$_index-$_dataEpoch-${version.id}'),
+      key: ValueKey(version.id),
       slot: CuCollectionView.waveSlot(index, columns: 1, baseSlot: 1),
       transitionBuilder: StageTransitions.fadeSlide(),
       child: rowWidget,
@@ -2379,7 +2378,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
     // 读取加载态：纯淡入，换目录 / 刷新通过内层舞台平滑交接
     return StageItem(
-      key: ValueKey('version-select-loading-$_index-$_dataEpoch'),
       slot: 0,
       transitionBuilder: StageTransitions.fade(),
       child: panel,
@@ -2441,10 +2439,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       ),
     );
 
-    // 空态入场：旧内容由 SectionStage 淡出退清，空态带轻微景深浮现；
-    // Key 用「进入空态代数」，输入过滤持续为空时不重播
+    // 空态入场：旧内容由 SectionStage 淡出退清，空态带轻微景深浮现
     return StageItem(
-      key: ValueKey('version-select-empty-$_index-$_emptyGeneration'),
       slot: 0,
       transitionBuilder: StageTransitions.depthSlide(
         enterBegin: 0.97,

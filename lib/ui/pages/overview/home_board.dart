@@ -685,13 +685,11 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
     );
 
     return StageItem(
-      key: ValueKey(cardId),
       slot: slot,
       offset: const Offset(0, 0.08),
       exitOffset: const Offset(0, -0.09),
       scale: 0.965,
       child: DragTarget<HomeBoardCardId>(
-        key: ValueKey('board-edit-$cardId'),
         onWillAcceptWithDetails: (details) =>
             widget.editing && details.data != cardId,
         onAcceptWithDetails: (details) {

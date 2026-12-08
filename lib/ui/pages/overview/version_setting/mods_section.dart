@@ -1550,7 +1550,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     );
 
     return StageItem(
-      key: ValueKey('mods-toolbar-${widget.enterEpoch}'),
       slot: 0,
       animate: widget.animate,
       transitionBuilder: StageTransitions.fadeSlide(),
