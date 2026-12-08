@@ -42,7 +42,7 @@ class CuButton extends StatelessWidget {
     final button = TemplateButton(
       skin: cuSkinOf(context),
       label: label,
-      icon: icon ?? Icons.circle_outlined,
+      icon: icon,
       kind: switch (kind) {
         CuButtonKind.solid => TemplateButtonKind.solid,
         CuButtonKind.plain => TemplateButtonKind.plain,

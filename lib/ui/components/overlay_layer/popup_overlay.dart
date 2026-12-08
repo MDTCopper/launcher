@@ -228,6 +228,9 @@ class PopupOverlay extends StatefulWidget {
   /// 默认 true（点击锚点区域即关闭）；设 false 时锚点区域的点击不触发关闭层，
   final bool dismissOnAnchorTap;
 
+  /// 锚点尺寸或位置微调时是否自动关闭；false 时仅明显位移或视图尺寸变化才关闭
+  final bool dismissOnAnchorResize;
+
   /// 是否按 Esc 关闭
   final bool dismissOnEsc;
 
@@ -270,6 +273,7 @@ class PopupOverlay extends StatefulWidget {
     this.positionDelegate,
     this.dismissOnTapOutside = true,
     this.dismissOnAnchorTap = true,
+    this.dismissOnAnchorResize = true,
     this.dismissOnEsc = true,
     this.onClose,
     this.onDismissStart,
@@ -349,7 +353,24 @@ class _PopupOverlayState extends State<PopupOverlay> {
       _overlaySnapshot = overlaySize;
       return;
     }
-    if (anchorRect != _anchorSnapshot || overlaySize != _overlaySnapshot) {
+    if (overlaySize != _overlaySnapshot) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _dismiss();
+      });
+      return;
+    }
+    if (widget.dismissOnAnchorResize) {
+      if (anchorRect != _anchorSnapshot) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _dismiss();
+        });
+      }
+      return;
+    }
+    final movedFar =
+        (anchorRect.top - _anchorSnapshot!.top).abs() > 16 ||
+        (anchorRect.center.dx - _anchorSnapshot!.center.dx).abs() > 64;
+    if (movedFar) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (mounted) _dismiss();
       });

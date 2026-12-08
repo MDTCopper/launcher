@@ -149,8 +149,9 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
       // 点外面只收起气泡，不让点击落到下面的控件上
       dismissOnTapOutside: true,
       consumeTapOutside: true,
-      // 触发控件的点击由 _onTriggerTap 管，支持 Esc 收起
+      // 触发控件的点击由 _onTriggerTap 管，支持 Esc 收起；锚点自身微缩/微扩时不关闭
       dismissOnAnchorTap: false,
+      dismissOnAnchorResize: false,
       dismissOnEsc: true,
       onClose: () {
         if (!mounted) return;
@@ -191,17 +192,17 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
     final skin = cuSkinOf(context);
     final textTheme = Theme.of(context).textTheme;
     final maxBubbleWidth = math
-        .min(300.0, MediaQuery.sizeOf(context).width - 24)
-        .clamp(160.0, 300.0);
+        .min(280.0, MediaQuery.sizeOf(context).width - 24)
+        .clamp(160.0, 280.0);
 
     return ConstrainedBox(
       key: CuInlineConfirm.bubbleKey,
       constraints: BoxConstraints(
-        minWidth: math.min(220.0, maxBubbleWidth),
+        minWidth: math.min(188.0, maxBubbleWidth),
         maxWidth: maxBubbleWidth,
       ),
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.group),
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 11),
         decoration: BoxDecoration(
           color: colors.cardBackground,
           borderRadius: BorderRadius.circular(AppRadius.panel),
@@ -217,26 +218,29 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.related + 4,
+          spacing: AppSpacing.related + 2,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpacing.tight + 2,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Icon(
-                    Icons.warning_amber_rounded,
-                    size: 16,
-                    color: skin.danger,
+                SizedBox(
+                  height: 19,
+                  child: Center(
+                    child: Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: skin.danger,
+                    ),
                   ),
                 ),
                 Expanded(
                   child: Text(
                     widget.hint,
-                    style: textTheme.bodySmall?.copyWith(
+                    style: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+                      fontSize: 13.5,
                       color: colors.itemPrimary,
-                      height: 1.45,
+                      height: 1.4,
                     ),
                   ),
                 ),
@@ -250,12 +254,14 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
                   key: CuInlineConfirm.cancelKey,
                   label: '取消',
                   kind: CuButtonKind.quiet,
+                  size: CuButtonSize.compact,
                   onTap: _dismiss,
                 ),
                 CuButton(
                   key: CuInlineConfirm.confirmKey,
                   label: widget.confirmLabel,
                   kind: CuButtonKind.solid,
+                  size: CuButtonSize.compact,
                   danger: true,
                   onTap: _confirm,
                 ),

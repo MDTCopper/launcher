@@ -370,7 +370,7 @@ class TemplateButton extends StatelessWidget {
     super.key,
     required this.skin,
     required this.label,
-    required this.icon,
+    this.icon,
     required this.kind,
     this.size = TemplateButtonSize.standard,
     this.danger = false,
@@ -381,7 +381,7 @@ class TemplateButton extends StatelessWidget {
 
   final TemplateSkin skin;
   final String label;
-  final IconData icon;
+  final IconData? icon;
   final TemplateButtonKind kind;
   final TemplateButtonSize size;
 
@@ -473,7 +473,7 @@ class TemplateButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: gap,
             children: [
-              Icon(icon),
+              if (icon != null) Icon(icon),
               Text(
                 label,
                 style: TemplateType.item.copyWith(
