@@ -1,54 +1,66 @@
 import 'dart:async';
 
+import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/net/lanlink/lanlink_api.dart';
 import 'package:copper_launcher/data/net/lanlink/lanlink_models.dart';
+import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_api.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_models.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_multiplayer_models.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
+import 'package:copper_launcher/domain/game_instance.dart';
 import 'package:copper_launcher/domain/lanlink/lanlink_service.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_friends_service.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_service.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_state.dart';
-import 'package:copper_launcher/ui/components/animation/animated_expansion.dart';
-import 'package:copper_launcher/ui/components/button/action_button.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
+import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_expand.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_states.dart';
+import 'package:copper_launcher/ui/components/core/cu_switch.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
-import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
-import 'package:copper_launcher/domain/game_instance.dart';
-import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_api.dart';
-import 'package:copper_launcher/core/app_config.dart';
-import 'package:copper_launcher/util/format/string_cleaner.dart';
-import 'package:copper_launcher/util/format/time_since.dart';
-import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
+import 'package:copper_launcher/util/format/string_cleaner.dart';
+import 'package:copper_launcher/util/format/time_since.dart';
+import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 const onlinePageRouteKey = '/online';
 
-/// 页面内的三块，不走路由
-enum _OnlineView { entry, host, guest }
+/// 页面主状态：按登录态与房间状态分流渲染，每个状态只有 1 个清晰主行动
+enum _OnlineStage { signedOut, idle, creating, joining, hosting, guesting }
+
+/// 空闲态下的三种入口：建房 / 凭房间码加入 / LanLink 加入
+enum _OnlineMode { create, join, lanlink }
+
+/// 列表卡里的子列表
+enum _OnlineListTab { members, requests, invites }
 
 const _maxPlayerChoices = [2, 4, 8, 16, 32];
 
 const _roomPresets = [
-  (label: '仅邀请可进', visibility: 'private', joinPolicy: 'invite_only'),
-  (label: '仅好友可进', visibility: 'friends', joinPolicy: 'friends'),
+  (label: '仅邀请', visibility: 'private', joinPolicy: 'invite_only'),
+  (label: '仅好友', visibility: 'friends', joinPolicy: 'friends'),
   (label: '公开', visibility: 'public', joinPolicy: 'public'),
 ];
 
@@ -60,12 +72,28 @@ class OnlinePage extends StatefulWidget {
 }
 
 class _OnlinePageState extends State<OnlinePage> {
-  _OnlineView _view = _OnlineView.entry;
+  _OnlineMode _mode = _OnlineMode.create;
+  _OnlineListTab _listTab = _OnlineListTab.members;
+  bool _advancedExpanded = false;
+  bool _moreExpanded = false;
+
+  /// 子列表切段的方向指令（左右推进）与重播纪元：只有用户主动切段才自增，
+  /// 窗口 resize / 状态变化只换内容不重播
+  StageDirection _listDirection = StageDirection.step(
+    forward: true,
+    horizontal: true,
+  );
+  int _listEpoch = 0;
+
+  /// 建房入口（创建 / 加入 / LanLink）切段同样走左右推进
+  StageDirection _modeDirection = StageDirection.step(
+    forward: true,
+    horizontal: true,
+  );
 
   final _roomNameController = TextEditingController();
   final _joinCodeController = TextEditingController();
   final _joinCodeFocusNode = FocusNode();
-  final _inviteUserIdController = TextEditingController();
   String? _joinCodeError;
 
   int _maxPlayers = 8;
@@ -75,8 +103,13 @@ class _OnlinePageState extends State<OnlinePage> {
   Timer? _retryTicker;
   Timer? _peerTicker;
 
-  /// 上一帧是否在房间里：用来判断「刚退出房间」，退出后回到入口页
-  bool _wasInSession = false;
+  /// 邀请轮询是否已开启：房主不轮询，登录后（房客 / 空闲）都开着
+  bool _invitePolling = false;
+
+  /// 房间里非好友成员的公开资料（按 userId 缓存，取到一次就够）
+  final Map<String, MdtbbsFriendUser> _peerProfiles = {};
+  final Set<String> _peerProfileLoading = {};
+  final Set<String> _friendRequestSent = {};
 
   MdtbbsMultiplayerService get _mp => MdtbbsMultiplayerService.instance;
   MdtbbsFriendsService get _friends => MdtbbsFriendsService.instance;
@@ -87,7 +120,6 @@ class _OnlinePageState extends State<OnlinePage> {
     super.initState();
     _joinCodeController.addListener(_clearJoinCodeError);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
-    _wasInSession = _mp.state.value.inSession;
     _mp.state.addListener(_onMultiplayerStateChanged);
     _retryTicker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
@@ -119,7 +151,6 @@ class _OnlinePageState extends State<OnlinePage> {
     _joinCodeController.removeListener(_clearJoinCodeError);
     _joinCodeController.dispose();
     _joinCodeFocusNode.dispose();
-    _inviteUserIdController.dispose();
     super.dispose();
   }
 
@@ -129,14 +160,23 @@ class _OnlinePageState extends State<OnlinePage> {
     }
   }
 
-  /// 退出 / 被关闭房间后回到入口页，不在房间视图里空着
   void _onMultiplayerStateChanged() {
-    final inSession = _mp.state.value.inSession;
-    final was = _wasInSession;
-    _wasInSession = inSession;
-    if (!was || inSession || _view == _OnlineView.entry) return;
-    if (!mounted) return;
-    setState(() => _view = _OnlineView.entry);
+    _syncInvitePolling();
+  }
+
+  /// 房主不需要收邀请；登录后空闲态与房客态都要收，轮询开关保持幂等
+  void _syncInvitePolling() {
+    final shouldPoll =
+        _accounts.snapshot.value.loggedIn &&
+        _mp.state.value.self?.role != 'owner';
+    if (shouldPoll == _invitePolling) return;
+    _invitePolling = shouldPoll;
+    if (shouldPoll) {
+      _mp.startInvitePolling();
+      unawaited(_mp.refreshInvites());
+    } else {
+      _mp.stopInvitePolling();
+    }
   }
 
   Future<void> _initialize() async {
@@ -160,30 +200,33 @@ class _OnlinePageState extends State<OnlinePage> {
           : '$name 的房间';
     }
     final state = _mp.state.value;
-    if (state.inSession) {
-      _setView(
-        state.self?.role == 'owner' ? _OnlineView.host : _OnlineView.guest,
-      );
-      if (state.self?.role == 'owner') {
-        unawaited(_mp.refreshJoinRequests());
-      }
+    if (state.inSession && state.self?.role == 'owner') {
+      unawaited(_mp.refreshJoinRequests());
     }
-    // LanLink 的桥在服务层活着，重新进页面要把它那条状态画出来
+    _syncInvitePolling();
     setState(() {});
   }
 
-  void _setView(_OnlineView view) {
-    if (!mounted) return;
-    setState(() => _view = view);
-    if (view == _OnlineView.guest) {
-      _mp.startInvitePolling();
-      unawaited(_mp.refreshInvites());
-    } else {
-      _mp.stopInvitePolling();
-      if (view == _OnlineView.host) {
-        unawaited(_mp.refreshJoinRequests());
-      }
+  /// 项目级窄布局判据：窄屏（竖屏）一定用窄布局，可用宽度不足时也自动切窄布局
+  bool _isCompactWidth(
+    BuildContext context,
+    double availableWidth, {
+    double threshold = 540,
+  }) => VersionSettingRow.isNarrowLayout(context) || availableWidth < threshold;
+
+  /// 页面主状态：进行中 / 房间内优先，其次才是登录态与空闲
+  _OnlineStage _resolveStage(MultiplayerState state, bool loggedIn) {
+    if (state.creating || state.resuming || state.waitingForSession) {
+      return _OnlineStage.creating;
     }
+    if (state.joining) return _OnlineStage.joining;
+    if (state.inSession) {
+      return state.self?.role == 'owner'
+          ? _OnlineStage.hosting
+          : _OnlineStage.guesting;
+    }
+    if (!loggedIn) return _OnlineStage.signedOut;
+    return _OnlineStage.idle;
   }
 
   bool _ensureLoggedIn() {
@@ -320,7 +363,6 @@ class _OnlinePageState extends State<OnlinePage> {
     _joinCodeController.text = code;
   }
 
-  /// 房间页左上角那个「退出房间」：房主走关房确认，成员走离房确认
   /// 「启动当前游戏」：用主页选中的版本拉起来，云存档/补全走原本那套
   Future<void> _launchCurrentGame() async {
     final version = config.versionOptions.selectedVersion;
@@ -335,6 +377,7 @@ class _OnlinePageState extends State<OnlinePage> {
     await GameInstance.launch(version);
   }
 
+  /// 房间页的退出：房主走关房确认，成员走离房确认
   Future<void> _leaveRoom() async {
     final state = _mp.state.value;
     if (state.self?.role == 'owner') {
@@ -426,6 +469,14 @@ class _OnlinePageState extends State<OnlinePage> {
     );
   }
 
+  Future<void> _refreshRoom() async {
+    await _mp.refreshPeers();
+    unawaited(_mp.refreshSessionStatus());
+    if (_mp.state.value.self?.role == 'owner') {
+      unawaited(_mp.refreshJoinRequests());
+    }
+  }
+
   String _shareText(MultiplayerState state) {
     final name = state.session?.activityName?.trim();
     return '【Copper 联机】'
@@ -435,1224 +486,156 @@ class _OnlinePageState extends State<OnlinePage> {
         '用 Copper 启动器 → 联机 → 我是客人，输入这个码';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([
-        _mp.state,
-        _accounts.snapshot,
-        _friends.state,
-      ]),
-      builder: (context, _) {
-        final state = _mp.state.value;
-        final loggedIn = _accounts.snapshot.value.loggedIn;
-        final view = switch (_view) {
-          _OnlineView.entry => _buildEntry(state, loggedIn),
-          _OnlineView.host => _buildHost(state, loggedIn),
-          _OnlineView.guest => _buildGuest(state, loggedIn),
-        };
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 240),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          layoutBuilder: (current, previous) =>
-              Stack(fit: StackFit.expand, children: [...previous, ?current]),
-          transitionBuilder: (child, animation) {
-            final curved = CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-            );
-            return FadeTransition(
-              opacity: curved,
-              child: SlideTransition(
-                position: Tween(
-                  begin: const Offset(0.03, 0),
-                  end: Offset.zero,
-                ).animate(curved),
-                child: child,
-              ),
-            );
-          },
-          child: KeyedSubtree(key: ValueKey(_view), child: view),
-        );
-      },
-    );
+  /// 状态主控卡的图标
+  IconData _stageIcon(_OnlineStage stage) => switch (stage) {
+    _OnlineStage.signedOut => Icons.account_circle_outlined,
+    _OnlineStage.idle => Icons.meeting_room_outlined,
+    _OnlineStage.creating => Icons.hourglass_top_rounded,
+    _OnlineStage.joining => Icons.login_rounded,
+    _OnlineStage.hosting => Icons.wifi_tethering_rounded,
+    _OnlineStage.guesting => Icons.group_outlined,
+  };
+
+  /// 状态主控卡的标题：房间中直接用房间名
+  String _stageTitle(MultiplayerState state, _OnlineStage stage) {
+    final roomName = state.session?.activityName?.trim();
+    return switch (stage) {
+      _OnlineStage.signedOut => '还没登录社区账号',
+      _OnlineStage.idle => '还没有开启房间',
+      _OnlineStage.creating =>
+        state.resuming || state.waitingForSession ? '正在恢复房间…' : '正在开启房间…',
+      _OnlineStage.joining => '正在加入房间…',
+      _OnlineStage.hosting || _OnlineStage.guesting =>
+        roomName == null || roomName.isEmpty ? '联机房间' : roomName,
+    };
   }
 
-  // ── 入口 ────────────────────────────────────────────────────
+  String _stageDescription(MultiplayerState state, _OnlineStage stage) =>
+      switch (stage) {
+        _OnlineStage.signedOut => '登录后即可创建房间、用房间码加入好友的房间',
+        _OnlineStage.idle => '创建房间并把房间码发给朋友，或用房间码加入',
+        _OnlineStage.creating => '正在向社区中继申请房间，稍等片刻',
+        _OnlineStage.joining => '正在校验房间码并接入联机通道',
+        _OnlineStage.hosting => '房间已开启，你是房主；把房间码或邀请发给朋友',
+        _OnlineStage.guesting => '你已作为成员加入房间；启动游戏后在「局域网游戏」里找它',
+      };
 
-  Widget _buildEntry(MultiplayerState state, bool loggedIn) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    return CuSingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.block),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 760;
-            final buttons = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.group,
-              children: [
-                if (state.inSession) _buildResumeCard(state),
-                _buildBigModeButton(
-                  icon: Icons.meeting_room_outlined,
-                  title: '我是房主',
-                  subtitle: '创建房间，把房间码发给朋友',
-                  onTap: () => _setView(_OnlineView.host),
-                ),
-                _buildBigModeButton(
-                  icon: Icons.login,
-                  title: '我是客人',
-                  subtitle: '输入房间码加入朋友的房间',
-                  onTap: () => _setView(_OnlineView.guest),
-                ),
-                _buildBigModeButton(
-                  icon: Icons.cable,
-                  title: 'LanLink',
-                  subtitle: '用社区模组的 MDT-XXXXXX 房间码加入',
-                  onTap: _showLanLinkJoin,
-                ),
-                if (LanLinkService.instance.isJoined)
-                  _buildLanLinkPanel(LanLinkService.instance.activeRoom),
-                if (!loggedIn)
-                  Row(
-                    spacing: AppSpacing.related,
-                    children: [
-                      Icon(
-                        Icons.info_outline,
-                        size: AppIconSize.item,
-                        color: colors.itemHint,
-                      ),
-                      Expanded(
-                        child: Text(
-                          '还没登录：创建 / 加入房间需要社区账号',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.itemHint,
-                          ),
-                        ),
-                      ),
-                      IconTextButton(
-                        pressedScale: 0.96,
-                        icon: Icons.account_circle_outlined,
-                        content: '去登录',
-                        onTap: () =>
-                            Navigator.pushNamed(context, accountPageRouteKey),
-                      ),
-                    ],
-                  ),
-              ],
-            );
-            final disclaimer = _buildDisclaimer(state);
-            final side = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.block,
-              children: [buttons],
-            );
-            if (!wide) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.block,
-                children: [disclaimer, side],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.block,
-              children: [
-                Expanded(child: disclaimer),
-                SizedBox(width: 360, child: side),
-              ],
-            );
-          },
-        ),
-      ),
-    );
+  String _roomPhaseLabel(MultiplayerState state) {
+    final retry = _retrySuffix(state);
+    return switch (state.phase) {
+      MultiplayerPhase.restoring => '正在恢复房间…',
+      MultiplayerPhase.creating => '正在开启房间…',
+      MultiplayerPhase.joining => '正在加入房间…',
+      MultiplayerPhase.reconnecting =>
+        '联机断开了，正在重连（${state.reconnectAttempt}/3）…$retry',
+      MultiplayerPhase.preparing => '正在准备联机…',
+      MultiplayerPhase.ready => '可以进游戏了',
+      MultiplayerPhase.failed => '连不上联机服务器$retry',
+      MultiplayerPhase.leaving => '正在离开房间…',
+      MultiplayerPhase.idle => '房间已开启，等待准备联机',
+    };
   }
 
-  Widget _buildBigModeButton({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    return ReboundButton(
-      onTap: onTap,
-      pressedScale: 0.97,
-      borderRadius: BorderRadius.circular(AppRadius.panel),
-      backgroundColor: colors.cardBackground,
-      padding: EdgeInsets.zero,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.block,
-          vertical: AppSpacing.section,
-        ),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.panel),
-          border: Border.all(color: colors.border),
-        ),
-        child: Row(
-          spacing: AppSpacing.section,
-          children: [
-            Icon(icon, size: AppIconSize.large, color: colors.interactive),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  Text(title, style: theme.textTheme.titleMedium),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.itemSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios,
-              size: AppIconSize.inline,
-              color: colors.itemHint,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLanLinkPanel(LanLinkRoom? room) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final name = room == null || room.displayName.isEmpty
-        ? 'LanLink 房间'
-        : room.displayName;
-    return ContentPanelModule(
-      title: 'LanLink 已加入',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          Text('${room?.code ?? ''}  $name', style: theme.textTheme.titleSmall),
-          Text(
-            '本机桥 ${LanLinkService.instance.localAddress}；'
-            '进游戏在「局域网游戏」里找它',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.itemSecondary,
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: IconTextButton(
-              pressedScale: 0.96,
-              icon: Icons.link_off,
-              content: '离开 LanLink 房间',
-              onTap: _leaveLanLink,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDisclaimer(MultiplayerState state) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    return ContentPanelModule(
-      title: '联机',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          Text(
-            '官方的联机功能还在测试。房间码只发给信任的人，不要发到公开场合。',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.itemSecondary,
-            ),
-          ),
-          Text(
-            '可见范围只决定谁能发现房间，加入方式只决定谁有资格；'
-            '房间码、邀请链接、大厅点击都只是入口，不是权限。',
-            style: theme.textTheme.bodySmall?.copyWith(color: colors.itemHint),
-          ),
-          Text(
-            '房间数据由社区中继转发，服务器忙的时候可能要等一会儿才能连上；'
-            '进入游戏后优先在「局域网游戏」里找房间，找不到再直连页面提示的地址。',
-            style: theme.textTheme.bodySmall?.copyWith(color: colors.itemHint),
-          ),
-          Text(
-            'LanLink 走社区模组的房间码（MDT-XXXXXX），与本机官方联机不能同时开：'
-            '两者都占 6567 端口。',
-            style: theme.textTheme.bodySmall?.copyWith(color: colors.itemHint),
-          ),
-          if (state.lastMessage != null)
-            Text(
-              state.lastMessage!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: state.lastMessageIsError
-                    ? theme.colorScheme.error
-                    : colors.itemSecondary,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildResumeCard(MultiplayerState state) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
+  /// 房间里的进游戏提示
+  String _gameHint(MultiplayerState state) {
     final isOwner = state.self?.role == 'owner';
-    return ContentPanelModule(
-      title: '你有一个进行中的房间',
-      child: Row(
-        spacing: AppSpacing.related,
-        children: [
-          Expanded(
-            child: Text(
-              '${state.session?.activityName ?? '联机房间'}'
-              '${state.joinCode == null ? '' : ' · ${state.joinCode}'}',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.itemSecondary,
-              ),
-            ),
-          ),
-          IconTextButton(
-            pressedScale: 0.96,
-            icon: Icons.meeting_room_outlined,
-            content: '回到房间',
-            onTap: () =>
-                _setView(isOwner ? _OnlineView.host : _OnlineView.guest),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── 房主 ────────────────────────────────────────────────────
-
-  Widget _buildHost(MultiplayerState state, bool loggedIn) {
-    return Column(
-      children: [
-        _buildHostHeader(state),
-        Expanded(
-          child: ListContentPanel(
-            items: [_buildHostBody(state, loggedIn)],
-            showBackToTop: false,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHostHeader(MultiplayerState state) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final code = state.joinCode;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.block,
-        AppSpacing.section,
-        AppSpacing.block,
-        AppSpacing.related,
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 600;
-          final codeBlock = Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: [
-                Text(
-                  '房间码 · ${state.self?.role == 'owner' ? '房主' : '成员'}',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colors.itemHint,
-                  ),
-                ),
-                if (code == null)
-                  Text(
-                    state.creating
-                        ? '正在开启房间…'
-                        : state.inSession
-                        ? '没有房间码：这个可见范围只能用邀请进'
-                        : '开启房间后显示房间码（仅公开房间有）',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: colors.itemHint,
-                    ),
-                  )
-                else
-                  InkWell(
-                    onTap: () => _copy(code, '房间码'),
-                    // 悬停 / 聚焦走项目 token 的半透明叠层（默认 InkWell 是 M3 中性灰底）
-                    hoverColor: cuHoverOverlay(context, base: colors.cardBackground),
-                    focusColor: cuHoverOverlay(context, base: colors.cardBackground),
-                    highlightColor: cuPressedOverlay(context, base: colors.cardBackground),
-                    splashColor: cuSplashOverlay(context),
-                    child: Text(
-                      code,
-                      style:
-                          (compact
-                                  ? theme.textTheme.headlineMedium
-                                  : theme.textTheme.displaySmall)
-                              ?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 2,
-                              ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-          final action = _buildHeaderAction(state);
-          final copyShare = <Widget>[
-            if (code != null) ...[
-              IconTextButton(
-                pressedScale: 0.96,
-                icon: Icons.copy,
-                content: '复制',
-                onTap: () => _copy(code, '房间码'),
-              ),
-              IconTextButton(
-                pressedScale: 0.96,
-                icon: Icons.ios_share,
-                content: '分享',
-                onTap: () => _copy(_shareText(state), '房间信息'),
-              ),
-            ],
-          ];
-          if (!compact) {
-            return Row(
-              spacing: AppSpacing.related,
-              children: [
-                IconTextButton(
-                  pressedScale: 0.96,
-                  icon: state.inSession ? Icons.logout : Icons.arrow_back,
-                  content: state.inSession ? '退出房间' : '返回',
-                  onTap: () => state.inSession
-                      ? unawaited(_leaveRoom())
-                      : _setView(_OnlineView.entry),
-                ),
-                const SizedBox(width: AppSpacing.related),
-                codeBlock,
-                ...copyShare,
-                const SizedBox(width: AppSpacing.group),
-                action,
-              ],
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.related,
-            children: [
-              Row(
-                spacing: AppSpacing.related,
-                children: [
-                  IconTextButton(
-                    pressedScale: 0.96,
-                    icon: state.inSession ? Icons.logout : Icons.arrow_back,
-                    content: state.inSession ? '退出房间' : '返回',
-                    onTap: () => state.inSession
-                        ? unawaited(_leaveRoom())
-                        : _setView(_OnlineView.entry),
-                  ),
-                  codeBlock,
-                ],
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                spacing: AppSpacing.related,
-                children: [...copyShare, action],
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildHeaderAction(MultiplayerState state) {
-    if (state.self?.role == 'owner') {
-      return IconTextButton(
-        pressedScale: 0.96,
-        icon: state.inSession
-            ? Icons.stop_circle_outlined
-            : Icons.play_circle_outline,
-        content: state.inSession
-            ? (state.leaving ? '正在关闭…' : '关闭房间')
-            : (state.creating ? '正在开启…' : '开启房间'),
-        onTap: state.inSession
-            ? (state.leaving ? null : _confirmCloseRoom)
-            : (state.creating ? null : _createRoom),
-      );
+    if (!state.proxyRunning) {
+      return state.proxyError != null ? '联机通道没起来，先点上面的「重试」' : '正在准备联机通道…';
     }
-    if (state.inSession) {
-      return IconTextButton(
-        pressedScale: 0.96,
-        icon: Icons.logout,
-        content: state.leaving ? '正在离开…' : '离开房间',
-        onTap: state.leaving ? null : _mp.leave,
-      );
-    }
-    return IconTextButton(
-      pressedScale: 0.96,
-      icon: Icons.play_circle_outline,
-      content: state.creating ? '正在开启…' : '开启房间',
-      onTap: state.creating ? null : _createRoom,
-    );
+    if (isOwner) return '进游戏并开「主机」房间，好友就能进来';
+    return '进游戏 → 加入游戏 → 在「局域网游戏」里找房间'
+        '（没出现就直连 ${state.localAddress ?? '127.0.0.1:6567'}）';
   }
 
-  Widget _buildHostBody(MultiplayerState state, bool loggedIn) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 600;
-        final status = _buildRoomStatusPanel(state);
-        final config = AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          child: KeyedSubtree(
-            key: ValueKey(state.inSession),
-            child: _buildConfigPanel(state, loggedIn),
-          ),
-        );
-        if (!wide) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.group,
-            children: [status, config],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpacing.group,
-          children: [
-            Expanded(child: status),
-            SizedBox(width: 320, child: config),
-          ],
-        );
-      },
-    );
+  int? _retrySeconds(MultiplayerState state) {
+    final at = state.proxyRetryAt;
+    if (at == null) return null;
+    final seconds = at.difference(DateTime.now()).inSeconds;
+    return seconds < 0 ? 0 : seconds;
   }
 
-  Widget _buildConfigPanel(MultiplayerState state, bool loggedIn) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final caps = state.capabilities;
-    final locked = state.inSession || state.creating;
-    final visibility = _effectiveVisibility(caps);
-    final joinPolicy = _effectiveJoinPolicy(caps);
-    final approvalSupported = caps?.requireApprovalSupported ?? true;
-
-    if (state.inSession) return _buildConfigTable(state);
-
-    return ContentPanelModule(
-      title: '房间配置',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          if (state.lastMessage != null && state.lastMessageIsError)
-            Text(
-              state.lastMessage!,
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
-            ),
-          if (!loggedIn)
-            Row(
-              spacing: AppSpacing.related,
-              children: [
-                Expanded(
-                  child: Text(
-                    '登录后才能开启房间',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.error,
-                    ),
-                  ),
-                ),
-                IconTextButton(
-                  pressedScale: 0.96,
-                  icon: Icons.account_circle_outlined,
-                  content: '去登录',
-                  onTap: () =>
-                      Navigator.pushNamed(context, accountPageRouteKey),
-                ),
-              ],
-            ),
-          Text('房间名', style: theme.textTheme.labelMedium),
-          OutlinedTextField(
-            controller: _roomNameController,
-            label: '好友看到的房间名',
-            enable: !locked,
-          ),
-          Text('人数', style: theme.textTheme.labelMedium),
-          Wrap(
-            spacing: AppSpacing.related,
-            runSpacing: AppSpacing.related,
-            children: [
-              for (final count in _maxPlayerChoices)
-                ActionButton(
-                  content: Text('$count 人'),
-                  selected: _maxPlayers == count,
-                  enable: !locked,
-                  onTap: () => setState(() => _maxPlayers = count),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.group,
-                    vertical: AppSpacing.tight,
-                  ),
-                ),
-            ],
-          ),
-          Row(
-            spacing: AppSpacing.related,
-            children: [
-              Expanded(
-                child: Text('进房需我同意', style: theme.textTheme.labelMedium),
-              ),
-              ActionButton(
-                content: Text(_requireApproval ? '开' : '关'),
-                selected: _requireApproval,
-                enable: !locked && approvalSupported,
-                onTap: () =>
-                    setState(() => _requireApproval = !_requireApproval),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.group,
-                  vertical: AppSpacing.tight,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            approvalSupported
-                ? (_requireApproval ? '符合加入条件的人也要我同意才进得来' : '符合条件的人拿到房间码就能直接进')
-                : '服务端暂不支持「需我同意」这一项',
-            style: theme.textTheme.labelSmall?.copyWith(color: colors.itemHint),
-          ),
-          Divider(color: colors.border, height: 1),
-          Text('无脑配置预设', style: theme.textTheme.labelMedium),
-          Wrap(
-            spacing: AppSpacing.related,
-            runSpacing: AppSpacing.related,
-            children: [
-              for (final preset in _roomPresets)
-                ActionButton(
-                  content: Text(preset.label),
-                  hint:
-                      '${_visibilityLabel(preset.visibility)} + '
-                      '${_joinPolicyLabel(preset.joinPolicy)}',
-                  selected:
-                      _visibility == preset.visibility &&
-                      _joinPolicy == preset.joinPolicy,
-                  enable: !locked,
-                  onTap: () => setState(() {
-                    _visibility = preset.visibility;
-                    _joinPolicy = preset.joinPolicy;
-                  }),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.group,
-                    vertical: AppSpacing.tight,
-                  ),
-                ),
-            ],
-          ),
-          AnimatedExpansion(
-            title: const Text('高级选项'),
-            color: colors.cardBackground,
-            children: [
-              if (caps == null)
-                Text(
-                  '正在读取服务端能力…',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
-                  ),
-                )
-              else ...[
-                Text('谁能看到房间', style: theme.textTheme.labelMedium),
-                IgnorePointer(
-                  ignoring: locked,
-                  child: DropdownLayer<String>(
-                    initialValue: visibility,
-                    options: [
-                      for (final value in caps.visibility)
-                        DropdownOption(
-                          value: value,
-                          label: _visibilityLabel(value),
-                        ),
-                    ],
-                    onSelect: (value) {
-                      if (!locked) setState(() => _visibility = value);
-                    },
-                  ),
-                ),
-                Text('谁能加入', style: theme.textTheme.labelMedium),
-                IgnorePointer(
-                  ignoring: locked,
-                  child: DropdownLayer<String>(
-                    initialValue: joinPolicy,
-                    options: [
-                      for (final value in caps.joinPolicies)
-                        DropdownOption(
-                          value: value,
-                          label: _joinPolicyLabel(value),
-                        ),
-                    ],
-                    onSelect: (value) {
-                      if (!locked) setState(() => _joinPolicy = value);
-                    },
-                  ),
-                ),
-                Text(
-                  '官方 1.7.0：可见范围与加入方式是两个正交单选，'
-                  '「需我同意」是独立的 require_approval 布尔。',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
+  String _retrySuffix(MultiplayerState state) {
+    final seconds = _retrySeconds(state);
+    if (seconds == null) return '';
+    return seconds <= 0 ? '（正在重试…）' : '（$seconds 秒后自动重试）';
   }
 
-  Widget _buildConfigTable(MultiplayerState state) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
+  String _diagnostics(MultiplayerState state) {
+    return [
+      'session=${state.session?.id ?? '—'}',
+      'peer=${state.self?.peerId ?? '—'}',
+      'role=${state.self?.role ?? '—'}',
+      // 房间码是加入凭证：保留前缀 / 后缀便于对照，中段打码
+      'joinCode=${state.joinCode == null ? '—' : maskForLog(state.joinCode!)}',
+      'proxy=${state.proxyRunning}',
+      'local=${state.localAddress ?? '—'}',
+      'reconnect=${state.reconnectAttempt}',
+      'heartbeatFailures=${state.heartbeatFailures}',
+      'error=${state.proxyError ?? '—'}',
+    ].join('\n');
+  }
+
+  String _effectiveVisibility(MdtbbsMultiplayerCapabilities? caps) {
+    if (caps == null) return _visibility;
+    if (caps.visibility.contains(_visibility)) return _visibility;
+    return caps.visibility.isNotEmpty ? caps.visibility.first : _visibility;
+  }
+
+  String _effectiveJoinPolicy(MdtbbsMultiplayerCapabilities? caps) {
+    if (caps == null) return _joinPolicy;
+    if (caps.joinPolicies.contains(_joinPolicy)) return _joinPolicy;
+    return caps.joinPolicies.isNotEmpty ? caps.joinPolicies.first : _joinPolicy;
+  }
+
+  String _visibilityLabel(String value) => switch (value) {
+    'private' => '不在列表里出现',
+    'friends' => '仅好友列表可见',
+    'public' => '所有人可见',
+    'unlisted' => '不在列表里出现',
+    _ => value,
+  };
+
+  String _joinPolicyLabel(String value) => switch (value) {
+    'invite_only' => '仅受邀者',
+    'friends' => '仅好友',
+    'public' => '任何入口都可进',
+    'open' => '拿到房间码就能进',
+    'request' => '需我同意',
+    _ => value,
+  };
+
+  String _peerStatusLabel(String status) => switch (status) {
+    'active' => '在线',
+    'joining' => '加入中',
+    'disconnected' => '已断开',
+    'expired' => '已过期',
+    _ => status,
+  };
+
+  /// 房间人数：在线成员数优先，未知时显示「—」
+  String _roomPlayerLabel(MultiplayerState state) {
     final session = state.session;
-    final visibility = session?.visibility ?? _visibility;
-    final joinPolicy = session?.joinPolicy ?? _joinPolicy;
-    final approval = session?.requireApproval ?? _requireApproval;
-    return ContentPanelModule(
-      title: '房间配置',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          _buildInfoRow('房间名', session?.activityName ?? '—'),
-          _buildInfoRow('人数', '${session?.maxPlayers ?? _maxPlayers} 人'),
-          _buildInfoRow('可见范围', _visibilityLabel(visibility)),
-          _buildInfoRow('加入方式', _joinPolicyLabel(joinPolicy)),
-          _buildInfoRow('需我同意', approval ? '是' : '否'),
-          const SizedBox(height: AppSpacing.tight),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: IconTextButton(
-              pressedScale: 0.96,
-              icon: Icons.play_arrow,
-              content: '启动当前游戏',
-              onTap: () => unawaited(_launchCurrentGame()),
-            ),
-          ),
-          Text(
-            '房间已开启，改配置要先关闭房间',
-            style: theme.textTheme.labelSmall?.copyWith(color: colors.itemHint),
-          ),
-        ],
-      ),
-    );
+    if (session == null) return '—';
+    final online = state.onlinePeerCount > 0 ? state.onlinePeerCount : '—';
+    return '$online / ${session.maxPlayers} 人';
   }
 
-  Widget _buildInfoRow(String label, String value) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        spacing: AppSpacing.related,
-        children: [
-          SizedBox(
-            width: 72,
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.itemHint,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.itemSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  /// 列表卡当前可用的子列表：成员 → 加入申请（房主） → 邀请
+  List<_OnlineListTab> _listTabs(MultiplayerState state) => [
+    if (state.inSession) _OnlineListTab.members,
+    if (state.inSession && state.self?.role == 'owner') _OnlineListTab.requests,
+    _OnlineListTab.invites,
+  ];
 
-  // ── 客人 ────────────────────────────────────────────────────
+  String _listTabLabel(_OnlineListTab tab, MultiplayerState state) =>
+      switch (tab) {
+        _OnlineListTab.members => '成员 ${state.peers.length}',
+        _OnlineListTab.requests => '申请 ${state.joinRequests.length}',
+        _OnlineListTab.invites => '邀请 ${state.invites.length}',
+      };
 
-  Widget _buildGuest(MultiplayerState state, bool loggedIn) {
-    final inRoom = state.inSession;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.block,
-            AppSpacing.section,
-            AppSpacing.block,
-            AppSpacing.related,
-          ),
-          child: Row(
-            children: [
-              IconTextButton(
-                pressedScale: 0.96,
-                icon: Icons.arrow_back,
-                content: '返回',
-                onTap: () => _setView(_OnlineView.entry),
-              ),
-              const Spacer(),
-              Text(
-                inRoom ? '房间' : '加入房间',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const Spacer(),
-              if (inRoom)
-                IconTextButton(
-                  pressedScale: 0.96,
-                  icon: Icons.logout,
-                  content: state.leaving ? '正在离开…' : '离开房间',
-                  onTap: state.leaving ? null : _mp.leave,
-                )
-              else
-                const SizedBox(width: 72),
-            ],
-          ),
-        ),
-        Expanded(
-          child: inRoom
-              ? ListContentPanel(
-                  items: [
-                    _buildRoomStatusPanel(state),
-                    _buildJoinRequestsPanel(state),
-                  ],
-                  showBackToTop: false,
-                )
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    // 宽且够高才按 5:4 分区；手机上固定比例会把内容顶出屏幕
-                    final split =
-                        constraints.maxWidth >= 760 &&
-                        constraints.maxHeight >= 560;
-                    if (split) {
-                      return Column(
-                        children: [
-                          Expanded(
-                            flex: 5,
-                            child: Align(
-                              alignment: const Alignment(0, 0.25),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 420,
-                                ),
-                                child: _buildJoinCodePanel(state, loggedIn),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 4,
-                            child: ListContentPanel(
-                              items: [_buildInvitesPanel(state, loggedIn)],
-                              showBackToTop: false,
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-                    return CuSingleChildScrollView(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.block,
-                          0,
-                          AppSpacing.block,
-                          AppSpacing.block,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: AppSpacing.block,
-                          children: [
-                            _buildJoinCodePanel(state, loggedIn),
-                            _buildInvitesPanel(state, loggedIn),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildJoinCodePanel(MultiplayerState state, bool loggedIn) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    return ContentPanelModule(
-      title: '输入房间码',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          if (!loggedIn)
-            Text(
-              '加入房间需要先登录社区账号',
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
-            ),
-          OutlinedTextField(
-            controller: _joinCodeController,
-            focusNode: _joinCodeFocusNode,
-            label: '房间码',
-            error: _joinCodeError,
-            enable: !state.joining,
-            onEditingComplete: _joinByCode,
-          ),
-          OverflowBar(
-            alignment: MainAxisAlignment.start,
-            spacing: AppSpacing.related,
-            overflowSpacing: AppSpacing.related,
-            children: [
-              IconTextButton(
-                pressedScale: 0.96,
-                icon: Icons.login,
-                content: state.joining ? '正在加入…' : '加入房间',
-                onTap: state.joining ? null : _joinByCode,
-              ),
-              IconTextButton(
-                pressedScale: 0.96,
-                icon: Icons.content_paste,
-                content: '粘贴',
-                onTap: state.joining ? null : _pasteJoinCode,
-              ),
-              if (!loggedIn)
-                IconTextButton(
-                  pressedScale: 0.96,
-                  icon: Icons.account_circle_outlined,
-                  content: '去登录',
-                  onTap: () =>
-                      Navigator.pushNamed(context, accountPageRouteKey),
-                ),
-            ],
-          ),
-          Text(
-            '向房主要 6 位房间码。房间码只是入口，能不能进看房主设的加入方式；'
-            '加入后进游戏，在「局域网游戏」里找房间',
-            style: theme.textTheme.labelSmall?.copyWith(color: colors.itemHint),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 收到的房间邀请：好友列表搬去账户抽屉了，联机页只留跟「进这个房间」有关的东西
-  Widget _buildInvitesPanel(MultiplayerState state, bool loggedIn) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final invites = state.invites;
-    return ContentPanelModule(
-      title: '收到的邀请',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          if (!loggedIn)
-            Text(
-              '登录后可以看到好友发来的房间邀请',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.itemHint,
-              ),
-            )
-          else ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    invites.isEmpty ? '还没有收到邀请' : '共  条',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.itemSecondary,
-                    ),
-                  ),
-                ),
-                IconTextButton(
-                  pressedScale: 0.96,
-                  icon: Icons.refresh,
-                  content: state.loadingInvites ? '正在刷新…' : '刷新',
-                  onTap: state.loadingInvites
-                      ? null
-                      : () => _mp.refreshInvites(announce: true),
-                ),
-              ],
-            ),
-            for (final invite in invites) _buildInviteRow(state, invite),
-            if (invites.isEmpty)
-              Text(
-                '好友在「好友」页或房间里点「邀请」；也可以直接把房间码发给朋友',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.itemHint,
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInviteRow(MultiplayerState state, MdtbbsInvite invite) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final busy = state.busyInviteId == invite.inviteId;
-    final name = invite.session?.activityName?.trim();
-    return Row(
-      spacing: AppSpacing.related,
-      children: [
-        Expanded(
-          child: Text(
-            '用户 ${invite.senderUserId} 邀请你加入'
-            '${name == null || name.isEmpty ? '房间' : '「$name」'}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.itemSecondary,
-            ),
-          ),
-        ),
-        IconTextButton(
-          pressedScale: 0.96,
-          icon: Icons.login,
-          content: busy ? '正在加入…' : '加入',
-          onTap: busy ? null : () => _joinInvite(invite),
-        ),
-      ],
-    );
-  }
-
-  /// 房主看到的待处理加入申请；非房主 / 不在房间时不显示
-  Widget _buildJoinRequestsPanel(MultiplayerState state) {
-    if (!state.inSession || state.self?.role != 'owner') {
-      return const SizedBox.shrink();
-    }
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final requests = state.joinRequests;
-    return ContentPanelModule(
-      title: '加入申请',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  requests.isEmpty ? '还没有待处理的加入申请' : '共 ${requests.length} 条',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.itemSecondary,
-                  ),
-                ),
-              ),
-              IconTextButton(
-                pressedScale: 0.96,
-                icon: Icons.refresh,
-                content: state.loadingJoinRequests ? '正在刷新…' : '刷新',
-                onTap: state.loadingJoinRequests
-                    ? null
-                    : () => _mp.refreshJoinRequests(announce: true),
-              ),
-            ],
-          ),
-          for (final request in requests) _buildJoinRequestRow(state, request),
-          if (requests.isEmpty)
-            Text(
-              '有人申请加入时，这里会出现同意 / 拒绝按钮',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.itemHint,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildJoinRequestRow(
-    MultiplayerState state,
-    MdtbbsJoinRequest request,
-  ) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final busy = state.busyJoinRequestId == request.requestId;
-    final createdAt = DateTime.tryParse(request.createdAt ?? '')?.toLocal();
-    return Row(
-      spacing: AppSpacing.related,
-      children: [
-        UserAvatar(
-          url: request.avatarUrl,
-          size: 28,
-          fallbackIcon: Icons.person,
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(request.displayName, style: theme.textTheme.bodyMedium),
-              if (createdAt != null)
-                Text(
-                  '${timeSince(createdAt)}申请',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        IconTextButton(
-          pressedScale: 0.96,
-          icon: Icons.check,
-          content: busy ? '处理中…' : '同意',
-          onTap: busy ? null : () => _mp.approveJoinRequest(request.requestId),
-        ),
-        IconTextButton(
-          pressedScale: 0.96,
-          icon: Icons.close,
-          content: '拒绝',
-          onTap: busy ? null : () => _mp.rejectJoinRequest(request.requestId),
-        ),
-      ],
-    );
-  }
-
-  // ── 房间状态（房主 / 客人都用） ─────────────────────────────
-
-  Widget _buildRoomStatusPanel(MultiplayerState state) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final session = state.session;
-    final peers = state.peers;
-    return ContentPanelModule(
-      title: '房间玩家',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.related,
-        children: [
-          if (session == null)
-            Text(
-              state.resuming ? '正在恢复房间…' : '还没有开启房间',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.itemHint,
-              ),
-            )
-          else ...[
-            Row(
-              spacing: AppSpacing.related,
-              children: [
-                Expanded(
-                  child: Text(
-                    session.activityName?.trim().isNotEmpty == true
-                        ? session.activityName!
-                        : '联机房间',
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                Text(
-                  '${state.onlinePeerCount > 0 ? state.onlinePeerCount : '—'}'
-                  ' / ${session.maxPlayers} 人',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.itemSecondary,
-                  ),
-                ),
-              ],
-            ),
-            if (session.status == 'closing' || session.status == 'expired')
-              Text(
-                session.status == 'closing' ? '房间正在关闭' : '房间已过期',
-                style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
-              ),
-            Text(
-              _roomPhaseLabel(state),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: state.proxyError != null
-                    ? colors.error
-                    : state.proxyRunning
-                    ? theme.colorScheme.primary
-                    : colors.itemSecondary,
-              ),
-            ),
-            if (peers.isEmpty)
-              Text(
-                '还没有成员加入',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.itemHint,
-                ),
-              )
-            else
-              for (final peer in peers) _buildPeerRow(state, peer),
-            if (state.heartbeatFailures > 0)
-              Text(
-                '网络不稳定（心跳失败 ${state.heartbeatFailures} 次）',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.error,
-                ),
-              ),
-            if (state.proxyError != null) ...[
-              Text(
-                state.proxyError!,
-                style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
-              ),
-              if (state.proxyRetryAt != null)
-                Text(
-                  _retrySuffix(state).replaceAll(RegExp(r'[（）]'), ''),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
-                  ),
-                ),
-              Wrap(
-                spacing: AppSpacing.related,
-                runSpacing: AppSpacing.related,
-                children: [
-                  IconTextButton(
-                    pressedScale: 0.96,
-                    icon: Icons.refresh,
-                    content: (() {
-                      final seconds = _retrySeconds(state);
-                      return seconds != null && seconds > 0
-                          ? '$seconds 秒后可重试'
-                          : '重试';
-                    })(),
-                    onTap:
-                        state.startingProxy || (_retrySeconds(state) ?? 0) > 0
-                        ? null
-                        : _mp.retryProxy,
-                  ),
-                  if (state.self?.role == 'owner')
-                    IconTextButton(
-                      pressedScale: 0.96,
-                      icon: Icons.restart_alt,
-                      content: '重建房间',
-                      onTap: state.leaving ? null : _rebuildRoom,
-                    ),
-                  IconTextButton(
-                    pressedScale: 0.96,
-                    icon: Icons.copy_all_outlined,
-                    content: '复制诊断',
-                    onTap: () => _copy(_diagnostics(state), '诊断信息'),
-                  ),
-                ],
-              ),
-            ],
-            _buildGameHint(state),
-          ],
-          if (state.inSession) ...[
-            const SizedBox(height: AppSpacing.tight),
-            if (state.self?.role == 'owner') _buildInviteTile(state),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// 房间里非好友成员的公开资料（按 userId 缓存，取到一次就够）
-  final Map<String, MdtbbsFriendUser> _peerProfiles = {};
-  final Set<String> _peerProfileLoading = {};
-  final Set<String> _friendRequestSent = {};
+  String _presetDescription() =>
+      '当前：${_visibilityLabel(_visibility)} · ${_joinPolicyLabel(_joinPolicy)}';
 
   /// 成员头像：自己用账号头像，好友用好友资料，陌生人用拉到的公开资料
   String? _peerAvatarUrl(String userId, {required bool isSelf}) {
@@ -1739,9 +722,1126 @@ class _OnlinePageState extends State<OnlinePage> {
     }
   }
 
-  Widget _buildPeerRow(MultiplayerState state, MdtbbsPeer peer) {
-    final theme = Theme.of(context);
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        _mp.state,
+        _accounts.snapshot,
+        _friends.state,
+      ]),
+      builder: (context, _) {
+        final state = _mp.state.value;
+        final loggedIn = _accounts.snapshot.value.loggedIn;
+        final stage = _resolveStage(state, loggedIn);
+        final notices = _buildTopNotices(state, loggedIn);
+        return CuSingleChildScrollView(
+          key: const PageStorageKey<String>('online-page-scroll'),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.section,
+            AppSpacing.section,
+            AppSpacing.section,
+            AppSpacing.block,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ① 顶部提示区：页面四段的第 0 槽
+              if (notices.isNotEmpty)
+                StageItem(
+                  key: const ValueKey('online-section-notices'),
+                  slot: 0,
+                  transitionBuilder: StageTransitions.depthSlide(
+                    enterBegin: 0.98,
+                    exitEnd: 0.985,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.section),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.related,
+                      children: notices,
+                    ),
+                  ),
+                ),
+              _buildMasterCard(state, stage),
+              _buildListCard(state, loggedIn),
+              _buildMoreCard(),
+              const ShellBottomNavSpacer(),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ── ① 顶部阻断 / 进行中提示区 ───────────────────────────────
+
+  List<Widget> _buildTopNotices(MultiplayerState state, bool loggedIn) {
+    final caps = state.capabilities;
+    final retrySeconds = _retrySeconds(state);
+    final canRetry =
+        !state.startingProxy && (retrySeconds == null || retrySeconds <= 0);
+    final session = state.session;
+    final notices = <Widget>[
+      if (!loggedIn)
+        const CuNotice(
+          tone: CuNoticeTone.info,
+          title: '需要社区账号',
+          text: '创建 / 加入房间需要先登录社区账号；LanLink 用社区模组房间码，不登录也能加入',
+        ),
+      if (caps != null && (!caps.usable || !caps.relayEnabled))
+        CuNotice(
+          tone: CuNoticeTone.warning,
+          title: '联机服务暂不可用',
+          text: caps.usable ? '联机中继当前不可用，开房后可能连不上' : '联机功能当前未开放',
+        ),
+      if (state.reconnecting)
+        CuNotice(
+          tone: CuNoticeTone.warning,
+          title: '联机断开，正在重连',
+          text: '第 ${state.reconnectAttempt}/3 次${_retrySuffix(state)}',
+        ),
+      if (state.proxyError != null)
+        CuNotice(
+          tone: CuNoticeTone.danger,
+          title: '联机通道异常',
+          text: '${state.proxyError!}${_retrySuffix(state)}',
+          action: CuButton(
+            kind: CuButtonKind.quiet,
+            icon: Icons.refresh_rounded,
+            label: retrySeconds != null && retrySeconds > 0
+                ? '$retrySeconds 秒后可重试'
+                : '重试',
+            enabled: canRetry,
+            onTap: canRetry ? () => unawaited(_mp.retryProxy()) : null,
+          ),
+        )
+      else if (state.heartbeatFailures > 0)
+        CuNotice(
+          tone: CuNoticeTone.warning,
+          title: '网络不稳定',
+          text: '心跳失败 ${state.heartbeatFailures} 次，游戏里可能卡顿',
+        ),
+      if (session?.status == 'closing' || session?.status == 'expired')
+        CuNotice(
+          tone: CuNoticeTone.warning,
+          title: session!.status == 'closing' ? '房间正在关闭' : '房间已过期',
+          text: '房间关闭后房间码会失效，需要重新开房',
+        ),
+      if (state.lastMessage != null)
+        CuNotice(
+          tone: state.lastMessageIsError
+              ? CuNoticeTone.danger
+              : CuNoticeTone.info,
+          text: state.lastMessage!,
+          onClose: _mp.clearMessage,
+        ),
+      if (LanLinkService.instance.isJoined)
+        CuNotice(
+          tone: CuNoticeTone.note,
+          icon: Icons.cable_rounded,
+          title: 'LanLink 已加入',
+          text: _lanLinkSummary(),
+          action: CuButton(
+            kind: CuButtonKind.plain,
+            icon: Icons.link_off,
+            label: '离开 LanLink 房间',
+            onTap: () => unawaited(_leaveLanLink()),
+          ),
+        ),
+    ];
+    return notices;
+  }
+
+  String _lanLinkSummary() {
+    final room = LanLinkService.instance.activeRoom;
+    final name = room == null || room.displayName.isEmpty
+        ? 'LanLink 房间'
+        : room.displayName;
+    return '${room?.code ?? ''}  $name · 本机桥 ${LanLinkService.instance.localAddress}；'
+        '进游戏在「局域网游戏」里找它';
+  }
+
+  // ── ② 核心状态主控卡 ──────────────────────────────────────
+
+  Widget _buildMasterCard(MultiplayerState state, _OnlineStage stage) {
+    return _buildSectionCard(
+      slot: 1,
+      enterKey: 'status',
+      title: '联机状态',
+      subtitle: '创建房间、加入房间与房间运行状态都在这里',
+      children: [_buildStatusBlock(state, stage)],
+    );
+  }
+
+  /// 页面分段的统一卡壳：与 `VersionSettingCard` 同一套视觉（标题在卡外、卡面底 +
+  /// 12 圆角 + 1px 描边 + 卡内分割线内衬），区别只在页面自己控制 [StageItem]
+  /// 的槽位与 Key，让四段走路由舞台的 0/1/2/3 错峰
+  Widget _buildSectionCard({
+    required int slot,
+    required String enterKey,
+    required String title,
+    String? subtitle,
+    required List<Widget> children,
+    Set<int>? dividerAfter,
+  }) {
+    final decorated = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      // 与 VersionSettingCard 相同：只在这些下标之后补一条带内衬的 1px 线
+      if (i > 0 && (dividerAfter?.contains(i - 1) ?? false)) {
+        decorated.add(_buildCardDivider());
+      }
+      decorated.add(children[i]);
+    }
+    final card = CuContentPanel(
+      title: title,
+      subtitle: subtitle,
+      margin: EdgeInsets.zero,
+      children: decorated,
+    );
+    return StageItem(
+      key: ValueKey('online-section-$enterKey'),
+      slot: slot,
+      transitionBuilder: StageTransitions.depthSlide(
+        enterBegin: 0.98,
+        exitEnd: 0.985,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.block),
+        child: card,
+      ),
+    );
+  }
+
+  /// 卡内语义分割线：1px 线 + 上下各 4 内衬（与 VersionSettingCard 的卡内线同参）
+  Widget _buildCardDivider() {
     final colors = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.tight),
+      child: SizedBox(
+        height: AppBorderWidth.hairline,
+        width: double.infinity,
+        child: ColoredBox(color: colors.border),
+      ),
+    );
+  }
+
+  /// 状态主控卡内层的凹槽块：状态头 + 该状态唯一的主行动
+  ///
+  /// 整块（头 + 体）包在状态段的 [SectionStage] 里：状态切换只在这里播轻量过渡，
+  /// 页面其它三段与路由入场不受影响
+  Widget _buildStatusBlock(MultiplayerState state, _OnlineStage stage) {
+    final colors = AppColors.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.group),
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = _isCompactWidth(
+            context,
+            constraints.maxWidth,
+            threshold: 620,
+          );
+          final content = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.group,
+            children: [
+              _buildStatusHeader(state, stage),
+              switch (stage) {
+                _OnlineStage.signedOut => _buildSignedOutBody(compact),
+                _OnlineStage.idle => _buildIdleBody(state, compact),
+                _OnlineStage.creating => _buildLoadingBox(
+                  state.resuming || state.waitingForSession
+                      ? '正在恢复房间…'
+                      : '正在开启房间…',
+                ),
+                _OnlineStage.joining => _buildLoadingBox('正在加入房间…'),
+                _OnlineStage.hosting ||
+                _OnlineStage.guesting => _buildRoomBody(state, compact),
+              },
+            ],
+          );
+          return SectionStage.section(
+            key: const ValueKey('online-stage-section'),
+            stageId: 'online-stage-${stage.name}',
+            direction: StageDirection.none,
+            parentSlotOffset: 1,
+            animateHeight: true,
+            clipContent: true,
+            child: StageItem(
+              slot: 0,
+              transitionBuilder: StageTransitions.fadeScale(
+                begin: 0.98,
+                exitEnd: 0.99,
+              ),
+              child: content,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildStatusHeader(MultiplayerState state, _OnlineStage stage) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final inRoom =
+        stage == _OnlineStage.hosting || stage == _OnlineStage.guesting;
+    final refreshing = state.refreshingPeers;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.group,
+      children: [
+        Container(
+          width: AppControlHeight.standard,
+          height: AppControlHeight.standard,
+          decoration: BoxDecoration(
+            color: colors.cardBackground,
+            borderRadius: AppRadius.itemShape,
+            border: Border.all(
+              color: colors.border,
+              width: AppBorderWidth.hairline,
+            ),
+          ),
+          child: Icon(
+            _stageIcon(stage),
+            size: AppIconSize.item,
+            color: stage == _OnlineStage.signedOut
+                ? colors.itemSecondary
+                : colors.accentText,
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.tight,
+            children: [
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.related,
+                runSpacing: AppSpacing.tight,
+                children: [
+                  Text(
+                    _stageTitle(state, stage),
+                    style: textTheme.titleSmall?.copyWith(
+                      color: colors.itemPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  ..._buildStatusBadges(state, stage),
+                ],
+              ),
+              Text(
+                _stageDescription(state, stage),
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.itemSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (inRoom)
+          CuIconButton(
+            icon: Icons.refresh_rounded,
+            iconSize: AppIconSize.item,
+            hint: '刷新房间状态',
+            enabled: !refreshing,
+            onTap: refreshing ? null : () => unawaited(_refreshRoom()),
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _buildStatusBadges(MultiplayerState state, _OnlineStage stage) {
+    final status = state.session?.status;
+    return [
+      if (stage == _OnlineStage.hosting)
+        const CuBadge(label: '房主', tone: CuBadgeTone.accent),
+      if (stage == _OnlineStage.guesting)
+        const CuBadge(label: '成员', tone: CuBadgeTone.neutral),
+      if (stage == _OnlineStage.creating || stage == _OnlineStage.joining)
+        const CuBadge(label: '进行中', tone: CuBadgeTone.note),
+      if (status == 'closing' || status == 'expired')
+        CuBadge(
+          label: status == 'closing' ? '正在关闭' : '已过期',
+          tone: CuBadgeTone.danger,
+        ),
+    ];
+  }
+
+  Widget _buildLoadingBox(String message) {
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.section),
+        child: CuLoadingState(message: message),
+      );
+    }
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      spacing: AppSpacing.related,
+      children: [
+        SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            value: 0.72,
+            strokeWidth: 2,
+            color: colors.interactive,
+          ),
+        ),
+        Expanded(
+          child: Text(
+            message,
+            style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── ②-未登录 ──────────────────────────────────────────────
+
+  Widget _buildSignedOutBody(bool compact) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
+      children: [
+        Text(
+          '创建或加入房间需要先登录社区账号；LanLink 用社区模组的房间码，不登录也能加入。',
+          style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+        ),
+        _buildActionArea(
+          compact: compact,
+          primary: CuButton(
+            kind: CuButtonKind.solid,
+            size: CuButtonSize.large,
+            icon: Icons.account_circle_outlined,
+            label: '去登录',
+            expanded: compact,
+            onTap: () => Navigator.pushNamed(context, accountPageRouteKey),
+          ),
+          secondary: [
+            CuButton(
+              kind: CuButtonKind.plain,
+              icon: Icons.cable_rounded,
+              label: 'LanLink 加入',
+              onTap: () => unawaited(_showLanLinkJoin()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ── ②-空闲（建房 / 加入 / LanLink） ───────────────────────
+
+  Widget _buildIdleBody(MultiplayerState state, bool compact) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
+      children: [
+        // 入口分段是页内主分段，但宽布局下不拉满整张卡
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: compact ? double.infinity : 480,
+            ),
+            child: CuSegment(
+              options: const ['创建房间', '加入房间', 'LanLink'],
+              value: _mode.index,
+              onChanged: (index) {
+                if (index == _mode.index) return;
+                final forward = index > _mode.index;
+                setState(() {
+                  _modeDirection = StageDirection.step(
+                    forward: forward,
+                    horizontal: true,
+                  );
+                  _mode = _OnlineMode.values[index];
+                });
+              },
+            ),
+          ),
+        ),
+        SectionStage.section(
+          key: const ValueKey('online-mode-section'),
+          stageId: 'online-mode-${_mode.name}',
+          direction: _modeDirection,
+          animateHeight: false,
+          clipContent: true,
+          child: StageItem(
+            slot: 0,
+            transitionBuilder: StageTransitions.fadeSlide(),
+            child: switch (_mode) {
+              _OnlineMode.create => _buildCreateForm(state, compact),
+              _OnlineMode.join => _buildJoinForm(state, compact),
+              _OnlineMode.lanlink => _buildLanLinkForm(compact),
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCreateForm(MultiplayerState state, bool compact) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final caps = state.capabilities;
+    final approvalSupported = caps?.requireApprovalSupported ?? true;
+    final presetIndex = _roomPresets.indexWhere(
+      (preset) =>
+          preset.visibility == _visibility && preset.joinPolicy == _joinPolicy,
+    );
+    final presetLabels = [
+      for (final preset in _roomPresets) preset.label,
+      if (presetIndex < 0) '自定义',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
+      children: [
+        CuTextField(
+          controller: _roomNameController,
+          label: '房间名',
+          hint: '好友在邀请里看到的房间名',
+        ),
+        _buildSettingRow(
+          title: '人数',
+          description: '房间最多容纳的玩家数',
+          controlWidth: 220,
+          control: CuSelect<int>(
+            expanded: true,
+            options: [
+              for (final count in _maxPlayerChoices)
+                CuSelectOption(value: count, label: '$count 人'),
+            ],
+            value: _maxPlayers,
+            onChanged: (value) => setState(() => _maxPlayers = value),
+          ),
+        ),
+        _buildSettingRow(
+          title: '进房需我同意',
+          description: approvalSupported
+              ? (_requireApproval
+                    ? '符合加入条件的人也要我同意才进得来'
+                    : '符合条件的人拿到房间码就能直接进')
+              : '服务端暂不支持「需我同意」这一项',
+          control: CuSwitch(
+            value: _requireApproval,
+            enabled: approvalSupported,
+            onChanged: approvalSupported
+                ? (value) => setState(() => _requireApproval = value)
+                : null,
+          ),
+        ),
+        Text(
+          '加入方式预设',
+          style: textTheme.labelMedium?.copyWith(color: colors.itemSecondary),
+        ),
+        // 宽布局给表单分段固定占宽，别让三格预设拉满整张卡
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: compact ? double.infinity : 380,
+            ),
+            child: CuSegment(
+              options: presetLabels,
+              value: presetIndex < 0 ? _roomPresets.length : presetIndex,
+              onChanged: (index) {
+                if (index >= _roomPresets.length) return;
+                final preset = _roomPresets[index];
+                setState(() {
+                  _visibility = preset.visibility;
+                  _joinPolicy = preset.joinPolicy;
+                });
+              },
+            ),
+          ),
+        ),
+        Text(
+          _presetDescription(),
+          style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+        ),
+        _buildAdvancedBlock(caps),
+        _buildActionArea(
+          compact: compact,
+          primary: CuButton(
+            kind: CuButtonKind.solid,
+            size: CuButtonSize.large,
+            icon: Icons.add_rounded,
+            label: '创建房间',
+            expanded: compact,
+            onTap: () => unawaited(_createRoom()),
+          ),
+          secondary: [
+            CuButton(
+              kind: CuButtonKind.quiet,
+              icon: Icons.refresh_rounded,
+              label: '重新读取联机能力',
+              onTap: () => unawaited(_mp.loadCapabilities(force: true)),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildJoinForm(MultiplayerState state, bool compact) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
+      children: [
+        CuTextField(
+          controller: _joinCodeController,
+          focusNode: _joinCodeFocusNode,
+          label: '房间码',
+          hint: '6~12 位房间码，可粘贴整段分享文本',
+          error: _joinCodeError,
+          enabled: !state.joining,
+          onSubmitted: (_) => unawaited(_joinByCode()),
+        ),
+        Text(
+          '向房主要 6 位房间码；房间码只是入口，能不能进看房主设的加入方式。'
+          '加入后启动游戏，在「局域网游戏」里找房间。',
+          style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+        ),
+        _buildActionArea(
+          compact: compact,
+          primary: CuButton(
+            kind: CuButtonKind.solid,
+            size: CuButtonSize.large,
+            icon: Icons.login_rounded,
+            label: '加入房间',
+            expanded: compact,
+            enabled: !state.joining,
+            onTap: state.joining ? null : () => unawaited(_joinByCode()),
+          ),
+          secondary: [
+            CuButton(
+              kind: CuButtonKind.plain,
+              icon: Icons.content_paste_rounded,
+              label: '粘贴房间码',
+              enabled: !state.joining,
+              onTap: state.joining ? null : () => unawaited(_pasteJoinCode()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLanLinkForm(bool compact) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
+      children: [
+        Text(
+          'LanLink 用社区模组的 MDT-XXXXXX 房间码加入；它和官方联机都占本机 6567 端口，'
+          '两者不能同时开。加入后进游戏，在「局域网游戏」里找房间。',
+          style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+        ),
+        _buildActionArea(
+          compact: compact,
+          primary: CuButton(
+            kind: CuButtonKind.solid,
+            size: CuButtonSize.large,
+            icon: Icons.cable_rounded,
+            label: 'LanLink 加入',
+            expanded: compact,
+            onTap: () => unawaited(_showLanLinkJoin()),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 高级选项：默认收起，展开后是可见范围与加入方式两个正交下拉
+  Widget _buildAdvancedBlock(MdtbbsMultiplayerCapabilities? caps) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildExpandHeader(
+          icon: Icons.tune_rounded,
+          label: _advancedExpanded ? '收起高级选项' : '展开高级选项',
+          expanded: _advancedExpanded,
+          onTap: () => setState(() => _advancedExpanded = !_advancedExpanded),
+        ),
+        CuExpand(
+          expanded: _advancedExpanded,
+          child: Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.related),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.group,
+              children: [
+                if (caps == null)
+                  Text(
+                    '正在读取服务端能力…',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.itemHint,
+                    ),
+                  )
+                else ...[
+                  _buildSettingRow(
+                    title: '谁能看到房间',
+                    description: '只决定房间会不会出现在大厅列表里',
+                    controlWidth: 220,
+                    control: CuSelect<String>(
+                      expanded: true,
+                      options: [
+                        for (final value in caps.visibility)
+                          CuSelectOption(
+                            value: value,
+                            label: _visibilityLabel(value),
+                          ),
+                      ],
+                      value: _effectiveVisibility(caps),
+                      onChanged: (value) =>
+                          setState(() => _visibility = value),
+                    ),
+                  ),
+                  _buildSettingRow(
+                    title: '谁能加入',
+                    description: '只决定谁有资格进这个房间',
+                    controlWidth: 220,
+                    control: CuSelect<String>(
+                      expanded: true,
+                      options: [
+                        for (final value in caps.joinPolicies)
+                          CuSelectOption(
+                            value: value,
+                            label: _joinPolicyLabel(value),
+                          ),
+                      ],
+                      value: _effectiveJoinPolicy(caps),
+                      onChanged: (value) =>
+                          setState(() => _joinPolicy = value),
+                    ),
+                  ),
+                  Text(
+                    '可见范围与加入方式是两个正交选项；「需我同意」是独立的开关。',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.itemHint,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── ②-房间中（房主 / 房客） ───────────────────────────────
+
+  Widget _buildRoomBody(MultiplayerState state, bool compact) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final session = state.session!;
+    final isOwner = state.self?.role == 'owner';
+    final code = state.joinCode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.group,
+      children: [
+        _buildJoinCodeBlock(state, compact),
+        Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          children: [
+            CuBadge(
+              label: _roomPlayerLabel(state),
+              tone: CuBadgeTone.neutral,
+            ),
+            CuBadge(
+              label: _visibilityLabel(session.visibility),
+              tone: CuBadgeTone.neutral,
+            ),
+            CuBadge(
+              label: _joinPolicyLabel(session.joinPolicy),
+              tone: CuBadgeTone.note,
+            ),
+            if (session.requireApproval == true)
+              const CuBadge(label: '需我同意', tone: CuBadgeTone.note),
+          ],
+        ),
+        Text(
+          _roomPhaseLabel(state),
+          style: textTheme.bodySmall?.copyWith(
+            color: state.proxyError != null
+                ? colors.error
+                : state.proxyRunning
+                ? colors.accentText
+                : colors.itemSecondary,
+          ),
+        ),
+        Text(
+          _gameHint(state),
+          style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+        ),
+        _buildActionArea(
+          compact: compact,
+          primary: CuButton(
+            kind: CuButtonKind.solid,
+            size: CuButtonSize.large,
+            icon: Icons.play_arrow_rounded,
+            label: '启动当前游戏',
+            expanded: compact,
+            onTap: () => unawaited(_launchCurrentGame()),
+          ),
+          secondary: [
+            if (isOwner)
+              CuButton(
+                kind: CuButtonKind.plain,
+                icon: Icons.person_add_alt_1_outlined,
+                label: '邀请好友',
+                onTap: () => unawaited(_showInviteDialog()),
+              ),
+            if (code != null)
+              CuButton(
+                kind: CuButtonKind.plain,
+                icon: Icons.ios_share_rounded,
+                label: '分享房间信息',
+                onTap: () => unawaited(_copy(_shareText(state), '房间信息')),
+              ),
+            if (state.proxyError != null)
+              CuButton(
+                kind: CuButtonKind.quiet,
+                icon: Icons.copy_all_outlined,
+                label: '复制诊断',
+                onTap: () =>
+                    unawaited(_copy(_diagnostics(state), '诊断信息')),
+              ),
+            if (isOwner && state.proxyError != null)
+              CuButton(
+                kind: CuButtonKind.quiet,
+                icon: Icons.restart_alt,
+                label: '重建房间',
+                enabled: !state.leaving,
+                onTap: state.leaving
+                    ? null
+                    : () => unawaited(_rebuildRoom()),
+              ),
+            CuButton(
+              kind: CuButtonKind.solid,
+              danger: true,
+              icon: isOwner
+                  ? Icons.stop_circle_outlined
+                  : Icons.logout_rounded,
+              label: isOwner
+                  ? (state.leaving ? '正在关闭…' : '关闭房间')
+                  : (state.leaving ? '正在离开…' : '离开房间'),
+              enabled: !state.leaving,
+              onTap: state.leaving
+                  ? null
+                  : () => unawaited(
+                      isOwner ? _confirmCloseRoom() : _leaveRoom(),
+                    ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildJoinCodeBlock(MultiplayerState state, bool compact) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final code = state.joinCode;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.group,
+        vertical: AppSpacing.related,
+      ),
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.controlShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: Row(
+        spacing: AppSpacing.related,
+        children: [
+          Icon(
+            Icons.vpn_key_outlined,
+            size: AppIconSize.item,
+            color: colors.itemHint,
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.inline,
+              children: [
+                Text(
+                  '房间码',
+                  style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+                ),
+                if (code == null)
+                  Text(
+                    state.inSession
+                        ? '这个可见范围没有房间码，只能靠邀请进入'
+                        : '开启房间后显示房间码',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.itemSecondary,
+                    ),
+                  )
+                else
+                  CuPressable(
+                    onTap: () => unawaited(_copy(code, '房间码')),
+                    borderRadius: AppRadius.itemShape,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.tight,
+                      vertical: AppSpacing.inline,
+                    ),
+                    child: Text(
+                      code,
+                      style:
+                          (compact
+                                  ? textTheme.headlineSmall
+                                  : textTheme.displaySmall)
+                              ?.copyWith(
+                                color: colors.accentText,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2,
+                              ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (code != null)
+            CuButton(
+              kind: CuButtonKind.quiet,
+              size: CuButtonSize.compact,
+              icon: Icons.copy_rounded,
+              label: '复制',
+              onTap: () => unawaited(_copy(code, '房间码')),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ── ③ 成员 / 加入申请 / 邀请列表卡 ─────────────────────────
+
+  Widget _buildListCard(MultiplayerState state, bool loggedIn) {
+    final tabs = _listTabs(state);
+    final resolvedIndex = tabs.indexOf(_listTab);
+    final tabIndex = resolvedIndex >= 0 ? resolvedIndex : 0;
+    return _buildSectionCard(
+      slot: 2,
+      enterKey: 'list',
+      title: state.inSession ? '房间成员与邀请' : '收到的邀请',
+      subtitle: state.inSession ? '成员、待处理的加入申请与房间邀请' : '好友发来的房间邀请 5 分钟内有效',
+      dividerAfter: const {0},
+      children: [
+        _buildListHeader(state, loggedIn, tabs, tabIndex),
+        // 子列表切段舞台：只有用户主动切段才换 stageId（epoch 自增），
+        // 窗口 resize / 状态变化不重播
+        SectionStage.section(
+          key: const ValueKey('online-list-section'),
+          stageId: 'online-list-$_listEpoch',
+          direction: _listDirection,
+          parentSlotOffset: 2,
+          animateInitial: true,
+          animateHeight: true,
+          clipContent: true,
+          child: _buildListBody(state, loggedIn, tabs[tabIndex]),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildListHeader(
+    MultiplayerState state,
+    bool loggedIn,
+    List<_OnlineListTab> tabs,
+    int tabIndex,
+  ) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final tab = tabs[tabIndex];
+    final loading = switch (tab) {
+      _OnlineListTab.members => state.refreshingPeers,
+      _OnlineListTab.requests => state.loadingJoinRequests,
+      _OnlineListTab.invites => state.loadingInvites,
+    };
+    final onRefresh = switch (tab) {
+      _OnlineListTab.members => () => unawaited(_refreshRoom()),
+      _OnlineListTab.requests => () =>
+          unawaited(_mp.refreshJoinRequests(announce: true)),
+      _OnlineListTab.invites => () =>
+          unawaited(_mp.refreshInvites(announce: true)),
+    };
+    final segmentOrLabel = tabs.length > 1
+        ? CuSegment(
+            options: [for (final item in tabs) _listTabLabel(item, state)],
+            value: tabIndex,
+            onChanged: (index) {
+              if (tabs[index] == _listTab) return;
+              final forward = index > tabIndex;
+              setState(() {
+                _listDirection = StageDirection.step(
+                  forward: forward,
+                  horizontal: true,
+                );
+                _listTab = tabs[index];
+                _listEpoch++;
+              });
+            },
+          )
+        : Text(
+            _listTabLabel(tab, state),
+            style: textTheme.bodyMedium?.copyWith(
+              color: colors.itemSecondary,
+            ),
+          );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = _isCompactWidth(
+          context,
+          constraints.maxWidth,
+          threshold: 540,
+        );
+        return Row(
+          spacing: AppSpacing.related,
+          children: [
+            // 窄布局分段撑满剩余宽度；宽布局给固定占宽，别让三格分段拉满整张卡
+            if (compact)
+              Expanded(child: segmentOrLabel)
+            else ...[
+              SizedBox(width: 300, child: segmentOrLabel),
+              const Spacer(),
+            ],
+            CuIconButton(
+              icon: Icons.refresh_rounded,
+              iconSize: AppIconSize.item,
+              hint: '刷新列表',
+              enabled: loggedIn && !loading,
+              onTap: loggedIn && !loading ? onRefresh : null,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildListBody(
+    MultiplayerState state,
+    bool loggedIn,
+    _OnlineListTab tab,
+  ) {
+    if (!loggedIn) {
+      return _buildEmpty(
+        icon: Icons.mark_email_unread_outlined,
+        title: '登录后查看房间邀请',
+        message: '好友在房间里点「邀请」后，这里会出现可加入的房间',
+      );
+    }
+    return switch (tab) {
+      _OnlineListTab.members => _buildMemberList(state),
+      _OnlineListTab.requests => _buildJoinRequestList(state),
+      _OnlineListTab.invites => _buildInviteList(state),
+    };
+  }
+
+  Widget _buildEmpty({
+    required IconData icon,
+    required String title,
+    String? message,
+  }) {
+    return StageItem(
+      slot: 0,
+      transitionBuilder: StageTransitions.fadeSlide(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.section),
+        child: CuEmptyState(icon: icon, title: title, message: message),
+      ),
+    );
+  }
+
+  Widget _buildMemberList(MultiplayerState state) {
+    if (state.peers.isEmpty) {
+      return _buildEmpty(
+        icon: Icons.group_outlined,
+        title: '还没有成员加入',
+        message: '把房间码发给朋友，或点上方「邀请好友」',
+      );
+    }
+    return CuCollectionView<MdtbbsPeer>(
+      items: state.peers,
+      mode: CuCollectionViewMode.list,
+      listWrappedInCard: false,
+      lazy: false,
+      stageKey: const ValueKey('online-members'),
+      cardBuilder: (context, peer, index) => _buildPeerRow(state, peer),
+      rowBuilder: (context, peer, index) => _buildPeerRow(state, peer),
+    );
+  }
+
+  Widget _buildJoinRequestList(MultiplayerState state) {
+    if (state.joinRequests.isEmpty) {
+      return _buildEmpty(
+        icon: Icons.how_to_reg_outlined,
+        title: '还没有待处理的加入申请',
+        message: '有人申请加入时，这里会出现同意 / 拒绝按钮',
+      );
+    }
+    return CuCollectionView<MdtbbsJoinRequest>(
+      items: state.joinRequests,
+      mode: CuCollectionViewMode.list,
+      listWrappedInCard: false,
+      lazy: false,
+      stageKey: const ValueKey('online-join-requests'),
+      cardBuilder: (context, request, index) =>
+          _buildJoinRequestRow(state, request),
+      rowBuilder: (context, request, index) =>
+          _buildJoinRequestRow(state, request),
+    );
+  }
+
+  Widget _buildInviteList(MultiplayerState state) {
+    if (state.invites.isEmpty) {
+      return _buildEmpty(
+        icon: Icons.mark_email_unread_outlined,
+        title: '还没有收到邀请',
+        message: '好友在「好友」页或房间里点「邀请」；也可以直接把房间码发给朋友',
+      );
+    }
+    return CuCollectionView<MdtbbsInvite>(
+      items: state.invites,
+      mode: CuCollectionViewMode.list,
+      listWrappedInCard: false,
+      lazy: false,
+      stageKey: const ValueKey('online-invites'),
+      cardBuilder: (context, invite, index) => _buildInviteRow(state, invite),
+      rowBuilder: (context, invite, index) => _buildInviteRow(state, invite),
+    );
+  }
+
+  Widget _buildPeerRow(MultiplayerState state, MdtbbsPeer peer) {
     final isSelf = state.self?.peerId == peer.peerId;
     final active = peer.status == 'active';
     final friend = _isFriend(peer.userId);
@@ -1749,186 +1849,296 @@ class _OnlinePageState extends State<OnlinePage> {
     if (!isSelf && !friend) _ensurePeerProfile(peer.userId);
     final known = _peerName(peer.userId);
     final name = isSelf ? '我' : (known ?? '用户 ${peer.userId}');
-    return Row(
-      spacing: AppSpacing.related,
-      children: [
-        UserAvatar(
-          url: _peerAvatarUrl(peer.userId, isSelf: isSelf),
-          size: 24,
-          fallbackIcon: active ? Icons.person : Icons.person_off_outlined,
-        ),
-        Expanded(
-          child: Text(
-            '$name（${peer.role == 'owner' ? '房主' : '成员'}）',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.itemSecondary,
+    final requested = _friendRequestSent.contains(peer.userId);
+    return CuListTile(
+      leading: UserAvatar(
+        url: _peerAvatarUrl(peer.userId, isSelf: isSelf),
+        size: 28,
+        fallbackIcon: active ? Icons.person : Icons.person_off_outlined,
+      ),
+      title: Text(name),
+      subtitle: Text(peer.role == 'owner' ? '房主' : '成员'),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.related,
+        children: [
+          if (!isSelf && !friend)
+            CuButton(
+              kind: CuButtonKind.plain,
+              size: CuButtonSize.compact,
+              icon: Icons.person_add_alt_1_outlined,
+              label: requested ? '已发送' : '加好友',
+              enabled: !requested,
+              onTap: requested
+                  ? null
+                  : () => unawaited(_addPeerAsFriend(peer.userId)),
             ),
+          CuBadge(
+            label: _peerStatusLabel(peer.status),
+            tone: active ? CuBadgeTone.success : CuBadgeTone.neutral,
           ),
-        ),
-        if (!isSelf && !friend)
-          IconTextButton(
-            pressedScale: 0.96,
-            icon: Icons.person_add_alt,
-            content: _friendRequestSent.contains(peer.userId) ? '已发送' : '加好友',
-            onTap: _friendRequestSent.contains(peer.userId)
+        ],
+      ),
+    );
+  }
+
+  Widget _buildJoinRequestRow(
+    MultiplayerState state,
+    MdtbbsJoinRequest request,
+  ) {
+    final busy = state.busyJoinRequestId == request.requestId;
+    final createdAt = DateTime.tryParse(request.createdAt ?? '')?.toLocal();
+    return CuListTile(
+      leading: UserAvatar(
+        url: request.avatarUrl,
+        size: 28,
+        fallbackIcon: Icons.person,
+      ),
+      title: Text(request.displayName),
+      subtitle: Text(
+        createdAt == null ? '申请加入房间' : '${timeSince(createdAt)}申请',
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.related,
+        children: [
+          CuButton(
+            kind: CuButtonKind.plain,
+            size: CuButtonSize.compact,
+            label: '拒绝',
+            enabled: !busy,
+            onTap: busy
                 ? null
-                : () => unawaited(_addPeerAsFriend(peer.userId)),
+                : () => unawaited(_mp.rejectJoinRequest(request.requestId)),
           ),
-        Text(
-          _peerStatusLabel(peer.status),
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: active ? colors.itemSecondary : colors.itemHint,
+          CuButton(
+            kind: CuButtonKind.solid,
+            size: CuButtonSize.compact,
+            label: busy ? '处理中…' : '同意',
+            enabled: !busy,
+            onTap: busy
+                ? null
+                : () => unawaited(_mp.approveJoinRequest(request.requestId)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInviteRow(MultiplayerState state, MdtbbsInvite invite) {
+    final busy = state.busyInviteId == invite.inviteId;
+    final name = invite.session?.activityName?.trim();
+    final roomLabel = name == null || name.isEmpty ? '房间' : '「$name」';
+    return CuListTile(
+      leading: Icon(
+        Icons.mark_email_unread_outlined,
+        size: AppIconSize.item,
+      ),
+      title: Text('用户 ${invite.senderUserId} 邀请你加入$roomLabel'),
+      subtitle: const Text('邀请 5 分钟内有效，加入后会占用房间名额'),
+      trailing: CuButton(
+        kind: CuButtonKind.plain,
+        size: CuButtonSize.compact,
+        icon: Icons.login_rounded,
+        label: busy ? '正在加入…' : '加入',
+        enabled: !busy,
+        onTap: busy ? null : () => unawaited(_joinInvite(invite)),
+      ),
+    );
+  }
+
+  // ── ④ 低频说明与规则折叠卡 ─────────────────────────────────
+
+  Widget _buildMoreCard() {
+    return _buildSectionCard(
+      slot: 3,
+      enterKey: 'rules',
+      title: '联机说明与规则',
+      subtitle: '房间码、可见范围与端口占用的说明',
+      dividerAfter: const {0},
+      children: [
+        _buildExpandHeader(
+          icon: Icons.help_outline_rounded,
+          label: _moreExpanded ? '收起说明与规则' : '展开说明与规则',
+          expanded: _moreExpanded,
+          onTap: () => setState(() => _moreExpanded = !_moreExpanded),
+        ),
+        CuExpand(
+          expanded: _moreExpanded,
+          child: Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.related),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.group,
+              children: [
+                _buildRuleItem(
+                  Icons.key_rounded,
+                  '房间码只发给信任的人，不要发到公开场合；房间码只是入口，'
+                      '能不能进看房间的加入方式。',
+                ),
+                _buildRuleItem(
+                  Icons.visibility_outlined,
+                  '可见范围只决定谁能发现房间，加入方式只决定谁有资格；'
+                      '大厅点击、邀请链接同样只是入口。',
+                ),
+                _buildRuleItem(
+                  Icons.dns_outlined,
+                  '房间数据由社区中继转发，服务器忙的时候要等一会儿才能连上；'
+                      '进游戏后在「局域网游戏」里找房间，找不到再直连页面提示的地址。',
+                ),
+                _buildRuleItem(
+                  Icons.tune_rounded,
+                  '房间开启后，房间名 / 人数 / 可见范围 / 加入方式都不能改；'
+                      '要改先关闭房间再重新开房，房间码会跟着换。',
+                ),
+                _buildRuleItem(
+                  Icons.cable_rounded,
+                  'LanLink 走社区模组的房间码（MDT-XXXXXX），与官方联机不能同时开：'
+                      '两者都占本机 6567 端口。',
+                ),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildInviteTile(MultiplayerState state) {
-    final theme = Theme.of(context);
+  Widget _buildRuleItem(IconData icon, String text) {
     final colors = AppColors.of(context);
-    return ReboundButton(
-      onTap: _showInviteDialog,
-      pressedScale: 0.98,
-      borderRadius: BorderRadius.circular(AppRadius.item),
-      backgroundColor: colors.highBackgroundOnCard,
-      padding: EdgeInsets.zero,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.related,
-          vertical: AppSpacing.related,
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.related,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.inline),
+          child: Icon(icon, size: AppIconSize.inline, color: colors.itemHint),
         ),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.item),
-          border: Border.all(color: colors.border),
+        Expanded(
+          child: Text(
+            text,
+            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+          ),
         ),
-        child: Row(
-          spacing: AppSpacing.related,
-          children: [
-            Icon(
-              Icons.person_add_alt,
-              size: AppIconSize.item,
-              color: colors.interactive,
-            ),
-            Expanded(
-              child: Text(
-                '邀请好友加入',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.itemSecondary,
-                ),
+      ],
+    );
+  }
+
+  // ── 通用构建件 ────────────────────────────────────────────
+
+  /// 设置行封装：按真实可用宽度与屏幕档位自适应窄布局
+  ///
+  /// 下拉 / 分段这类可拉伸控件在单行布局下必须给定占宽，否则 Row 会把无界宽度传给控件
+  Widget _buildSettingRow({
+    required String title,
+    String description = '',
+    required Widget control,
+    double? controlWidth,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = _isCompactWidth(
+          context,
+          constraints.maxWidth,
+          threshold: 500,
+        );
+        return VersionSettingRow(
+          title: title,
+          description: description,
+          control: control,
+          controlWidth: controlWidth,
+          narrow: compact,
+        );
+      },
+    );
+  }
+
+  /// 折叠区标题行：整行可点，箭头跟随展开态旋转
+  Widget _buildExpandHeader({
+    required IconData icon,
+    required String label,
+    required bool expanded,
+    required VoidCallback onTap,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+    return CuPressable(
+      borderRadius: AppRadius.itemShape,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.tight,
+        vertical: AppSpacing.related,
+      ),
+      onTap: onTap,
+      child: Row(
+        spacing: AppSpacing.related,
+        children: [
+          Icon(icon, size: AppIconSize.inline + 2, color: colors.itemSecondary),
+          Expanded(
+            child: Text(
+              label,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.itemPrimary,
+                fontWeight: FontWeight.w500,
               ),
             ),
-            Icon(
-              Icons.chevron_right,
+          ),
+          AnimatedRotation(
+            turns: expanded ? 0.5 : 0,
+            duration: duration,
+            child: Icon(
+              Icons.expand_more_rounded,
               size: AppIconSize.item,
               color: colors.itemHint,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildGameHint(MultiplayerState state) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-    final isOwner = state.self?.role == 'owner';
-    final String hint;
-    if (!state.proxyRunning) {
-      hint = state.proxyError != null ? '联机通道没起来，先点上面的「重试」' : '正在准备联机通道…';
-    } else if (isOwner) {
-      hint = '进游戏并开「主机」房间，好友就能进来';
-    } else {
-      hint =
-          '进游戏 → 加入游戏 → 在「局域网游戏」里找房间'
-          '（没出现就直连 ${state.localAddress ?? '127.0.0.1:6567'}）';
+  /// 主行动 + 次要按钮：窄布局主行动撑满整行、次要折到下方；
+  /// 宽布局整组右对齐（与云存档页的状态卡动作簇同一口径）
+  Widget _buildActionArea({
+    required bool compact,
+    required Widget primary,
+    List<Widget> secondary = const [],
+  }) {
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          primary,
+          if (secondary.isNotEmpty)
+            Wrap(
+              spacing: AppSpacing.related,
+              runSpacing: AppSpacing.related,
+              children: secondary,
+            ),
+        ],
+      );
     }
-    return Text(
-      hint,
-      style: theme.textTheme.labelSmall?.copyWith(color: colors.itemHint),
+    if (secondary.isEmpty) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: primary,
+        ),
+      );
+    }
+    return Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.related,
+      runSpacing: AppSpacing.related,
+      children: [primary, ...secondary],
     );
   }
-
-  String _roomPhaseLabel(MultiplayerState state) {
-    final retry = _retrySuffix(state);
-    return switch (state.phase) {
-      MultiplayerPhase.restoring => '正在恢复房间…',
-      MultiplayerPhase.creating => '正在开启房间…',
-      MultiplayerPhase.joining => '正在加入房间…',
-      MultiplayerPhase.reconnecting =>
-        '联机断开了，正在重连（${state.reconnectAttempt}/3）…$retry',
-      MultiplayerPhase.preparing => '正在准备联机…',
-      MultiplayerPhase.ready => '可以进游戏了',
-      MultiplayerPhase.failed => '连不上联机服务器$retry',
-      MultiplayerPhase.leaving => '正在离开房间…',
-      MultiplayerPhase.idle => '房间已开启，等待准备联机',
-    };
-  }
-
-  int? _retrySeconds(MultiplayerState state) {
-    final at = state.proxyRetryAt;
-    if (at == null) return null;
-    final seconds = at.difference(DateTime.now()).inSeconds;
-    return seconds < 0 ? 0 : seconds;
-  }
-
-  String _retrySuffix(MultiplayerState state) {
-    final seconds = _retrySeconds(state);
-    if (seconds == null) return '';
-    return seconds <= 0 ? '（正在重试…）' : '（$seconds 秒后自动重试）';
-  }
-
-  String _diagnostics(MultiplayerState state) {
-    return [
-      'session=${state.session?.id ?? '—'}',
-      'peer=${state.self?.peerId ?? '—'}',
-      'role=${state.self?.role ?? '—'}',
-      // 房间码是加入凭证：保留前缀 / 后缀便于对照，中段打码
-      'joinCode=${state.joinCode == null ? '—' : maskForLog(state.joinCode!)}',
-      'proxy=${state.proxyRunning}',
-      'local=${state.localAddress ?? '—'}',
-      'reconnect=${state.reconnectAttempt}',
-      'heartbeatFailures=${state.heartbeatFailures}',
-      'error=${state.proxyError ?? '—'}',
-    ].join('\n');
-  }
-
-  String _effectiveVisibility(MdtbbsMultiplayerCapabilities? caps) {
-    if (caps == null) return _visibility;
-    if (caps.visibility.contains(_visibility)) return _visibility;
-    return caps.visibility.isNotEmpty ? caps.visibility.first : _visibility;
-  }
-
-  String _effectiveJoinPolicy(MdtbbsMultiplayerCapabilities? caps) {
-    if (caps == null) return _joinPolicy;
-    if (caps.joinPolicies.contains(_joinPolicy)) return _joinPolicy;
-    return caps.joinPolicies.isNotEmpty ? caps.joinPolicies.first : _joinPolicy;
-  }
-
-  String _visibilityLabel(String value) => switch (value) {
-    'private' => '不在列表里出现',
-    'friends' => '仅好友列表可见',
-    'public' => '所有人可见',
-    'unlisted' => '不在列表里出现',
-    _ => value,
-  };
-
-  String _joinPolicyLabel(String value) => switch (value) {
-    'invite_only' => '仅受邀者',
-    'friends' => '仅好友',
-    'public' => '任何入口都可进',
-    'open' => '拿到房间码就能进',
-    'request' => '需我同意',
-    _ => value,
-  };
-
-  String _peerStatusLabel(String status) => switch (status) {
-    'active' => '在线',
-    'joining' => '加入中',
-    'disconnected' => '已断开',
-    'expired' => '已过期',
-    _ => status,
-  };
 }
 
 /// 邀请好友：从好友列表里点，或者手填用户 ID 兜底
@@ -2074,7 +2284,7 @@ class _InviteFriendBodyState extends State<_InviteFriendBody> {
                 ),
               ),
               for (final entry in friends.sortedFriends)
-                _buildFriendTile(context, entry, mpState),
+                _buildFriendTile(entry, mpState),
               CuTextField(
                 controller: _controller,
                 label: '好友用户 ID（数字）',
@@ -2090,13 +2300,8 @@ class _InviteFriendBodyState extends State<_InviteFriendBody> {
     );
   }
 
-  Widget _buildFriendTile(
-    BuildContext context,
-    MdtbbsFriendEntry entry,
-    MultiplayerState mpState,
-  ) {
+  Widget _buildFriendTile(MdtbbsFriendEntry entry, MultiplayerState mpState) {
     final theme = Theme.of(context);
-    final colors = AppColors.of(context);
     final userId = entry.user.userId;
     final inRoom = mpState.peers.any((peer) => peer.userId == '$userId');
     final invited = mpState.sentInvites.any(
@@ -2114,13 +2319,9 @@ class _InviteFriendBodyState extends State<_InviteFriendBody> {
       spacing: AppSpacing.related,
       children: [
         UserAvatar(url: entry.user.avatarUrl, size: 24),
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: entry.isOnline ? colors.success : colors.itemHint,
-          ),
+        CuStatusDot(
+          tone: entry.isOnline ? CuStatusTone.online : CuStatusTone.offline,
+          size: 8,
         ),
         Expanded(
           child: Text(
@@ -2133,6 +2334,7 @@ class _InviteFriendBodyState extends State<_InviteFriendBody> {
           label: label,
           icon: Icons.send,
           kind: CuButtonKind.plain,
+          size: CuButtonSize.compact,
           enabled: !(widget.state.busy || invited || inRoom),
           onTap: () =>
               unawaited(widget.state.send(widget.dialogContext, userId)),
@@ -2162,8 +2364,8 @@ class _InviteFriendFooter extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
+            spacing: AppSpacing.related,
+            runSpacing: AppSpacing.related,
             children: [
               CuButton(
                 label: '复制房间码',
@@ -2343,8 +2545,8 @@ class _LanLinkJoinFooter extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
+            spacing: AppSpacing.related,
+            runSpacing: AppSpacing.related,
             children: [
               CuButton(
                 label: '取消',
