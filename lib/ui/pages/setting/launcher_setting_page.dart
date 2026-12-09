@@ -3,37 +3,38 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
-import 'package:copper_launcher/ui/util/toast.dart';
-import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
-
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
-import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
-import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_switch.dart';
+import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
+import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/game_log_dialog.dart';
-import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
-
-import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/components/setting_bar/option_setting_bar.dart';
-import 'package:copper_launcher/ui/components/setting_bar/switch_setting_bar.dart';
-import 'package:copper_launcher/ui/vars.dart';
-import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
+import 'package:copper_launcher/ui/util/toast.dart';
+import 'package:copper_launcher/util/desktop_renderer.dart';
+import 'package:copper_launcher/util/display_rate_probe.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:copper_launcher/util/share_out.dart';
-import 'package:copper_launcher/util/display_rate_probe.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:material_symbols_icons/symbols.dart';
-
+/// 启动器设置页
+///
+/// 版面按「多分组设置页」：启动器行为、快捷方式启动、主题、日志、显示（Android）
+/// 各一张卡；日志这类聚合快捷操作统一用标准按钮网格
 class LauncherSettingPage extends StatefulWidget {
   const LauncherSettingPage({super.key});
 
@@ -42,6 +43,10 @@ class LauncherSettingPage extends StatefulWidget {
 }
 
 class _LauncherSettingPageState extends State<LauncherSettingPage> {
+  /// 分项内切换代号：本页没有段内切换，恒为 0；显式传给卡片，
+  /// 让「换段重播、窗口换档不重播」的语义与模板一致
+  final int _enterEpoch = 0;
+
   /// 系统支持的显示模式（第一项是「自动」）；null = 还没取到
   List<DisplayMode>? _displayModes;
   DisplayMode? _preferredDisplayMode;
@@ -93,244 +98,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     LauncherTray.instance.applyMode();
   }
 
-  /// 启动器行为：关窗 / 游戏运行时关窗 / 游戏启动后
-  Widget _buildLauncherBehaviorModule() {
-    return ContentPanelModule(
-      title: '启动器行为',
-      child: Column(
-        spacing: 8,
-        children: [
-          OptionSettingBar<WindowCloseAction>(
-            title: '关闭窗口时',
-            hintText: '没有游戏运行时，点击主窗口关闭按钮的行为',
-            initialValue: personalizationOptions.windowCloseAction,
-            options: const [
-              DropdownOption(value: WindowCloseAction.exit, label: '关闭启动器'),
-              DropdownOption(
-                value: WindowCloseAction.minimizeToTray,
-                label: '最小化到托盘',
-              ),
-            ],
-            onSelect: (value) => _saveLauncherBehavior(() {
-              personalizationOptions.windowCloseAction = value;
-            }),
-          ),
-          const SizedBox(),
-          OptionSettingBar<GameRunningCloseAction>(
-            title: '游戏运行时关闭窗口',
-            hintText: '运行中的游戏会先交接给云服务，再按这里的选择处理启动器',
-            initialValue: personalizationOptions.gameRunningCloseAction,
-            options: const [
-              DropdownOption(
-                value: GameRunningCloseAction.closeKeepService,
-                label: '关闭启动器（保留云服务）',
-              ),
-              DropdownOption(
-                value: GameRunningCloseAction.minimizeToTray,
-                label: '最小化到托盘',
-              ),
-            ],
-            onSelect: (value) => _saveLauncherBehavior(() {
-              personalizationOptions.gameRunningCloseAction = value;
-            }),
-          ),
-          const SizedBox(),
-          OptionSettingBar<LauncherPostLaunchBehavior>(
-            title: '游戏启动后',
-            hintText: '游戏启动成功后，启动器自己做什么',
-            initialValue: personalizationOptions.launcherPostLaunchBehavior,
-            options: const [
-              DropdownOption(
-                value: LauncherPostLaunchBehavior.closeKeepService,
-                label: '关闭启动器（保留云服务）',
-              ),
-              DropdownOption(
-                value: LauncherPostLaunchBehavior.minimizeToTray,
-                label: '最小化到托盘（游戏退出后恢复窗口）',
-              ),
-              DropdownOption(
-                value: LauncherPostLaunchBehavior.none,
-                label: '无行为',
-              ),
-            ],
-            onSelect: (value) => _saveLauncherBehavior(() {
-              personalizationOptions.launcherPostLaunchBehavior = value;
-            }),
-          ),
-          const SizedBox(),
-          SwitchSettingBar(
-            title: '菜单跟随移动',
-            wide: 200,
-            value: personalizationOptions.menuRelocate,
-            onChanged: (value) {
-              setState(() {
-                personalizationOptions.menuRelocate = value;
-              });
-              config.save();
-            },
-          ),
-          // 窗口尺寸相关属于桌面窗口行为，移动端不显示
-          if (!Platform.isAndroid) ...[
-
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// 从桌面快捷方式启动的游戏，退出后去哪（安卓 / 桌面文案不同）
-  Widget _buildShortcutLaunchModule() {
-    final isAndroid = Platform.isAndroid;
-    return ContentPanelModule(
-      title: '快捷方式启动',
-      child: Column(
-        spacing: 8,
-        children: [
-          OptionSettingBar<ShortcutExitAction>(
-            title: '退出游戏后',
-            hintText: isAndroid
-                ? '从桌面快捷方式启动的游戏，退出时去哪'
-                : '从桌面快捷方式启动的游戏，退出时去哪（云存档上传完才退出）',
-            initialValue: personalizationOptions.shortcutExitAction,
-            options: [
-              DropdownOption(
-                value: ShortcutExitAction.backToHome,
-                label: isAndroid ? '直接回桌面' : '直接退出',
-              ),
-              DropdownOption(
-                value: ShortcutExitAction.backToLauncher,
-                label: isAndroid ? '回到启动器' : '唤起启动器',
-              ),
-            ],
-            onSelect: (value) {
-              setState(() {
-                personalizationOptions.shortcutExitAction = value;
-              });
-              config.save();
-            },
-          ),
-          SwitchSettingBar(
-            title: '快速启动云同步',
-            value: personalizationOptions.quickLaunchCloudSync,
-            onChanged: (value) {
-              setState(() {
-                personalizationOptions.quickLaunchCloudSync = value;
-              });
-              config.save();
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildThemeColorOptions() {
-    final style = Theme.of(context).textTheme.bodyLarge;
-    return Row(
-      children: [
-        Expanded(
-          flex: 10,
-          child: _ThemeOptionWidget<ThemeColor>(
-            spacing: 4,
-            padding: const EdgeInsets.all(8),
-            selected: themeColor == .copper,
-            mode: .copper,
-            onTap: () => setState(() => themeSwitchTo(themeMode, .copper)),
-            icon: Image.asset(Images.copper, height: 24),
-            label: '黄铜',
-            style: style,
-          ),
-        ),
-        Expanded(child: SizedBox()),
-        Expanded(
-          flex: 10,
-          child: _ThemeOptionWidget<ThemeColor>(
-            spacing: 4,
-            padding: const EdgeInsets.all(8),
-            selected: themeColor == .titanium,
-            mode: .titanium,
-            onTap: () => setState(() => themeSwitchTo(themeMode, .titanium)),
-            icon: Image.asset(Images.titanium, height: 24),
-            label: '钛蓝',
-            style: style,
-          ),
-        ),
-        Expanded(child: SizedBox()),
-        Expanded(
-          flex: 10,
-          child: _ThemeOptionWidget<ThemeColor>(
-            spacing: 4,
-            padding: const EdgeInsets.all(8),
-            selected: themeColor == .thorium,
-            mode: .thorium,
-            onTap: () => setState(() => themeSwitchTo(themeMode, .thorium)),
-            icon: Image.asset(Images.thorium, height: 24),
-            label: '钍粉',
-            style: style,
-          ),
-        ),
-        Expanded(child: SizedBox()),
-        Expanded(
-          flex: 10,
-          child: _ThemeOptionWidget<ThemeColor>(
-            spacing: 4,
-            padding: const EdgeInsets.all(8),
-            selected: themeColor == .plastanium,
-            mode: .plastanium,
-            onTap: () => setState(() => themeSwitchTo(themeMode, .plastanium)),
-            icon: Image.asset(Images.plastanium, height: 24),
-            label: '塑钢绿',
-            style: style,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildThemeModeOptions() {
-    return Row(
-      children: [
-        Expanded(
-          flex: 10,
-          child: _ThemeOptionWidget(
-            spacing: 8,
-            padding: const EdgeInsets.all(20),
-            selected: themeMode == .dark,
-            mode: ThemeMode.dark,
-            onTap: () => setState(() => themeSwitchTo(.dark, themeColor)),
-            icon: Icon(Icons.dark_mode),
-            label: '深色模式',
-          ),
-        ),
-        Expanded(child: SizedBox()),
-        Expanded(
-          flex: 10,
-          child: _ThemeOptionWidget(
-            spacing: 8,
-            padding: const EdgeInsets.all(20),
-            selected: themeMode == .system,
-            mode: ThemeMode.system,
-            onTap: () => setState(() => themeSwitchTo(.system, themeColor)),
-            icon: Icon(Symbols.routine),
-            label: '跟随系统',
-          ),
-        ),
-        Expanded(child: SizedBox()),
-        Expanded(
-          flex: 10,
-          child: _ThemeOptionWidget(
-            spacing: 8,
-            padding: const EdgeInsets.all(20),
-            selected: themeMode == .light,
-            mode: ThemeMode.light,
-            onTap: () => setState(() => themeSwitchTo(.light, themeColor)),
-            icon: Icon(Icons.light_mode),
-            label: '浅色模式',
-          ),
-        ),
-      ],
-    );
-  }
+  // ── 数据处理 ──
 
   /// 最近一份启动器日志，按修改时间取最新
   File? _latestLogFile() {
@@ -548,87 +316,426 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     }
   }
 
+  // ── 构建 ──
+
+  /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局按控件类型自动转上下
+  Widget _buildRow({
+    required String title,
+    String description = '',
+    required Widget control,
+    double? controlWidth,
+    double controlMinWidth = 110,
+    bool? stacked,
+    String? controlKind,
+    bool? stretchControl,
+  }) {
+    return VersionSettingRow(
+      title: title,
+      description: description,
+      control: control,
+      controlWidth: controlWidth,
+      controlMinWidth: controlMinWidth,
+      stacked: stacked,
+      narrow: VersionSettingRow.isNarrowLayout(context),
+      controlKind: controlKind,
+      stretchControl: stretchControl,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ListContentPanel(
-      items: [
+    final isNarrow = VersionSettingRow.isNarrowLayout(context);
+    final pagePadding = isNarrow ? AppSpacing.group : AppSpacing.section;
+
+    return CuListView(
+      key: const PageStorageKey<String>('launcher-setting-scroll'),
+      showScrollbar: true,
+      padding: EdgeInsets.fromLTRB(
+        pagePadding,
+        pagePadding,
+        pagePadding,
+        AppSpacing.section,
+      ),
+      children: [
         //关窗行为与托盘相关，移动端没有这些概念；托盘不可用的桌面（比如没有状态栏宿主的 Linux）也不显示
-        if (LauncherTray.traySupported) _buildLauncherBehaviorModule(),
+        if (LauncherTray.traySupported) _buildLauncherBehaviorCard(),
         //快捷方式启动：安卓与 Windows 有桌面快捷方式，退出后的去处单独一块
         if (Platform.isAndroid || Platform.isWindows)
-          _buildShortcutLaunchModule(),
-        ContentPanelModule(
-          title: '主题',
-          child: Column(
-            spacing: 8,
-            children: [
-              _buildThemeColorOptions(),
-              Divider(indent: 40, endIndent: 40),
-              _buildThemeModeOptions(),
-              SwitchSettingBar(
-                title: '多彩背景',
-                value: personalizationOptions.colorfulBackground,
-                onChanged: (value) {
-                  setState(() {
-                    personalizationOptions.colorfulBackground = value;
-                  });
-                  //根组件重建，背景层立即生效
-                  PageKeyProvider.themeKey.currentState?.updateTheme();
-                  config.save();
-                },
+          _buildShortcutLaunchCard(),
+        _buildThemeCard(),
+        _buildLogCard(),
+        if (Platform.isAndroid) _buildDisplayCard(),
+        if (kDebugMode) _buildBackgroundTodoCard(),
+        if (kDebugMode) _buildLayoutTodoCard(),
+      ],
+    );
+  }
+
+  /// 启动器行为：关窗 / 游戏运行时关窗 / 游戏启动后 / 菜单跟随移动
+  Widget _buildLauncherBehaviorCard() {
+    return VersionSettingCard(
+      enterKey: 'launcher-setting-behavior',
+      order: 1,
+      enterEpoch: _enterEpoch,
+      title: '启动器行为',
+      subtitle: '关闭窗口、游戏启动与退出时启动器自己做什么',
+      children: [
+        _buildRow(
+          title: '关闭窗口时',
+          description: '没有游戏运行时，点击主窗口关闭按钮的行为',
+          controlWidth: 260,
+          controlKind: 'select',
+          stretchControl: true,
+          control: CuSelect<WindowCloseAction>(
+            options: const [
+              CuSelectOption(value: WindowCloseAction.exit, label: '关闭启动器'),
+              CuSelectOption(
+                value: WindowCloseAction.minimizeToTray,
+                label: '最小化到托盘',
               ),
-              if (kDebugMode)
-                SwitchSettingBar(
-                  title: '特殊主题',
-                  value: false,
-                  onChanged: (_) {},
-                ),
             ],
+            value: personalizationOptions.windowCloseAction,
+            hint: '关闭启动器',
+            onChanged: (value) => _saveLauncherBehavior(() {
+              personalizationOptions.windowCloseAction = value;
+            }),
           ),
         ),
-        _buildLogModule(),
-        if (Platform.isAndroid) _buildDisplayModule(),
-        if (kDebugMode)
-          ContentPanelModule(
-            title: '背景',
-            child: Column(children: [Text('todo背景图片预设与自定义'), Text('背景图片不透明度')]),
+        _buildRow(
+          title: '游戏运行时关闭窗口',
+          description: '运行中的游戏会先交接给云服务，再按这里的选择处理启动器',
+          controlWidth: 260,
+          controlKind: 'select',
+          stretchControl: true,
+          control: CuSelect<GameRunningCloseAction>(
+            options: const [
+              CuSelectOption(
+                value: GameRunningCloseAction.closeKeepService,
+                label: '关闭启动器（保留云服务）',
+              ),
+              CuSelectOption(
+                value: GameRunningCloseAction.minimizeToTray,
+                label: '最小化到托盘',
+              ),
+            ],
+            value: personalizationOptions.gameRunningCloseAction,
+            hint: '关闭启动器（保留云服务）',
+            onChanged: (value) => _saveLauncherBehavior(() {
+              personalizationOptions.gameRunningCloseAction = value;
+            }),
           ),
-        if (kDebugMode)
-          ContentPanelModule(
-            title: '布局',
-            child: Column(children: [Text('todo 软件UI显示'), Text('主页小工具布局设置')]),
+        ),
+        _buildRow(
+          title: '游戏启动后',
+          description: '游戏启动成功后，启动器自己做什么；最小化到托盘时游戏退出后恢复窗口',
+          controlWidth: 260,
+          controlKind: 'select',
+          stretchControl: true,
+          control: CuSelect<LauncherPostLaunchBehavior>(
+            options: const [
+              CuSelectOption(
+                value: LauncherPostLaunchBehavior.closeKeepService,
+                label: '关闭启动器（保留云服务）',
+              ),
+              CuSelectOption(
+                value: LauncherPostLaunchBehavior.minimizeToTray,
+                label: '最小化到托盘',
+              ),
+              CuSelectOption(
+                value: LauncherPostLaunchBehavior.none,
+                label: '无行为',
+              ),
+            ],
+            value: personalizationOptions.launcherPostLaunchBehavior,
+            hint: '无行为',
+            onChanged: (value) => _saveLauncherBehavior(() {
+              personalizationOptions.launcherPostLaunchBehavior = value;
+            }),
+          ),
+        ),
+        _buildRow(
+          title: '菜单跟随移动',
+          description: '同级菜单出现时，原菜单平移到新位置并换内容',
+          controlMinWidth: 52,
+          control: CuSwitch(
+            value: personalizationOptions.menuRelocate,
+            onChanged: (value) {
+              setState(() => personalizationOptions.menuRelocate = value);
+              config.save();
+            },
+          ),
+        ),
+        if (Platform.isWindows || Platform.isLinux)
+          _buildRow(
+            title: '渲染后端',
+            description: '默认 Skia 在桌面大窗口下更流畅；修改后重启启动器生效',
+            controlWidth: 220,
+            controlKind: 'select',
+            stretchControl: true,
+            control: CuSelect<DesktopRendererBackend>(
+              options: const [
+                CuSelectOption(
+                  value: DesktopRendererBackend.skia,
+                  label: 'Skia（默认）',
+                ),
+                CuSelectOption(
+                  value: DesktopRendererBackend.impeller,
+                  label: 'Impeller（实验）',
+                ),
+              ],
+              value: DesktopRendererStore.read(),
+              hint: 'Skia（默认）',
+              onChanged: (value) {
+                setState(() => DesktopRendererStore.write(value));
+                showToast(
+                  context: context,
+                  text: '已切换为 ${value.label}，重启启动器后生效',
+                  icon: Icons.restart_alt_rounded,
+                  tone: CuNoticeTone.info,
+                );
+              },
+            ),
           ),
       ],
     );
   }
 
-  /// 屏幕帧率：选项直接列系统**实际支持**的模式，控制交给 `flutter_displaymode`
-  /// （和 Kazumi 的「屏幕帧率」设置完全同一条路）；「自动」= 不请求，交给系统
-  Widget _buildDisplayModule() {
+  /// 快捷方式启动：从桌面快捷方式启动的游戏退出后去哪
+  Widget _buildShortcutLaunchCard() {
+    final isAndroid = Platform.isAndroid;
+    return VersionSettingCard(
+      enterKey: 'launcher-setting-shortcut',
+      order: 2,
+      enterEpoch: _enterEpoch,
+      title: '快捷方式启动',
+      subtitle: '从桌面快捷方式启动的游戏，退出后回到哪里',
+      children: [
+        _buildRow(
+          title: '退出游戏后',
+          description: isAndroid
+              ? '从桌面快捷方式启动的游戏，退出时去哪'
+              : '从桌面快捷方式启动的游戏，退出时去哪（云存档上传完才退出）',
+          controlWidth: 240,
+          controlKind: 'select',
+          stretchControl: true,
+          control: CuSelect<ShortcutExitAction>(
+            options: [
+              CuSelectOption(
+                value: ShortcutExitAction.backToHome,
+                label: isAndroid ? '直接回桌面' : '直接退出',
+              ),
+              CuSelectOption(
+                value: ShortcutExitAction.backToLauncher,
+                label: isAndroid ? '回到启动器' : '唤起启动器',
+              ),
+            ],
+            value: personalizationOptions.shortcutExitAction,
+            hint: isAndroid ? '回到启动器' : '唤起启动器',
+            onChanged: (value) {
+              setState(() {
+                personalizationOptions.shortcutExitAction = value;
+              });
+              config.save();
+            },
+          ),
+        ),
+        _buildRow(
+          title: '快速启动云同步',
+          description: '快速启动时先等云同步完成，退出后也自动上传',
+          controlMinWidth: 52,
+          control: CuSwitch(
+            value: personalizationOptions.quickLaunchCloudSync,
+            onChanged: (value) {
+              setState(() {
+                personalizationOptions.quickLaunchCloudSync = value;
+              });
+              config.save();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 主题：主题色 / 明暗模式 / 多彩背景
+  Widget _buildThemeCard() {
+    const modes = [ThemeMode.dark, ThemeMode.system, ThemeMode.light];
+    const modeLabels = ['深色模式', '跟随系统', '浅色模式'];
+    final modeIndex = modes.indexOf(themeMode).clamp(0, modes.length - 1);
+
+    return VersionSettingCard(
+      enterKey: 'launcher-setting-theme',
+      order: 3,
+      enterEpoch: _enterEpoch,
+      title: '主题',
+      subtitle: '主题色、明暗模式与背景动效',
+      children: [
+        _buildRow(
+          title: '主题色',
+          description: '整套界面的强调色与卡片配色都跟着换',
+          stacked: true,
+          control: _buildThemeColorChoices(),
+        ),
+        _buildRow(
+          title: '明暗模式',
+          description: '跟随系统时随系统设置自动切换',
+          controlWidth: 300,
+          control: CuSegment(
+            options: modeLabels,
+            value: modeIndex,
+            onChanged: (position) {
+              setState(() => themeSwitchTo(modes[position], themeColor));
+            },
+          ),
+        ),
+        _buildRow(
+          title: '多彩背景',
+          description: '关闭后不渲染流光背景层，只留底色；低配设备更省性能',
+          controlMinWidth: 52,
+          control: CuSwitch(
+            value: personalizationOptions.colorfulBackground,
+            onChanged: (value) {
+              setState(() {
+                personalizationOptions.colorfulBackground = value;
+              });
+              //根组件重建，背景层立即生效
+              PageKeyProvider.themeKey.currentState?.updateTheme();
+              config.save();
+            },
+          ),
+        ),
+        if (kDebugMode)
+          _buildRow(
+            title: '特殊主题',
+            description: '调试期占位，暂未接入',
+            controlMinWidth: 52,
+            control: CuSwitch(value: false, onChanged: (_) {}),
+          ),
+      ],
+    );
+  }
+
+  /// 主题色选择：带真实强调色色环的小卡；宽屏一行四枚、窄屏 2×2
+  Widget _buildThemeColorChoices() {
+    const choices = <(ThemeColor, String)>[
+      (ThemeColor.copper, '黄铜'),
+      (ThemeColor.titanium, '钛蓝'),
+      (ThemeColor.thorium, '钍粉'),
+      (ThemeColor.plastanium, '塑钢绿'),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final twoColumns =
+            VersionSettingRow.isNarrowLayout(context) ||
+            constraints.maxWidth < 460;
+        final available = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 320.0;
+        final itemWidth = (available - AppSpacing.related) / 2;
+        final items = <Widget>[
+          for (final (color, label) in choices)
+            _ThemeColorChoice(
+              label: label,
+              color: color,
+              selected: themeColor == color,
+              onTap: () => setState(() => themeSwitchTo(themeMode, color)),
+            ),
+        ];
+        if (!twoColumns) {
+          return Row(
+            spacing: AppSpacing.related,
+            children: [for (final item in items) Expanded(child: item)],
+          );
+        }
+        return Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.related,
+          children: [
+            for (final item in items) SizedBox(width: itemWidth, child: item),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 日志：说明 + 查看 / 导出 / 分享日志的快捷操作
+  Widget _buildLogCard() {
+    return VersionSettingCard(
+      enterKey: 'launcher-setting-log',
+      order: 4,
+      enterEpoch: _enterEpoch,
+      title: '日志',
+      subtitle: Platform.isAndroid
+          ? '运行日志保留最近 7 天，反馈问题时直接分享当前日志'
+          : '运行日志保留最近 7 天，反馈问题时请附上导出的日志',
+      showDividers: false,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
+          child: _QuickActionGrid(
+            items: [
+              _QuickAction(
+                label: '查看日志',
+                icon: Icons.description_outlined,
+                onTap: _viewLog,
+              ),
+              _QuickAction(
+                label: '导出日志',
+                icon: Icons.download_outlined,
+                onTap: _exportLogs,
+              ),
+              if (Platform.isAndroid)
+                _QuickAction(
+                  label: '分享日志',
+                  icon: Icons.share,
+                  onTap: _shareLatestLog,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 显示（仅 Android）：屏幕帧率与全屏
+  Widget _buildDisplayCard() {
     final modes = _displayModes;
-    final label = Theme.of(context).textTheme.labelMedium;
-    return ContentPanelModule(
+    return VersionSettingCard(
+      enterKey: 'launcher-setting-display',
+      order: 5,
+      enterEpoch: _enterEpoch,
       title: '显示',
-      child: Column(
-        crossAxisAlignment: .start,
-        spacing: 8,
-        children: [
-          if (modes == null)
-            Text('读取显示模式…', style: label)
-          else
-            OptionSettingBar<DisplayMode>(
-              title: '屏幕帧率',
-              hintText: '跟随系统',
-              menuHeight: 240,
+      subtitle: '屏幕帧率与系统栏；自动 = 不向系统请求帧率（跟随系统）',
+      children: [
+        if (modes == null)
+          _buildRow(
+            title: '屏幕帧率',
+            description: '正在读取系统支持的显示模式…',
+            controlMinWidth: 120,
+            control: const SizedBox.shrink(),
+          )
+        else
+          _buildRow(
+            title: '屏幕帧率',
+            description: '其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置',
+            controlWidth: 280,
+            controlKind: 'select',
+            stretchControl: true,
+            control: CuSelect<DisplayMode>(
               options: [
                 for (final mode in modes)
-                  DropdownOption(value: mode, label: _displayModeLabel(mode)),
+                  CuSelectOption(value: mode, label: _displayModeLabel(mode)),
               ],
-              initialValue: _preferredDisplayMode,
-              onSelect: (mode) => unawaited(_applyDisplayMode(mode)),
+              value: _preferredDisplayMode,
+              hint: '跟随系统',
+              onChanged: (mode) => unawaited(_applyDisplayMode(mode)),
             ),
-          SwitchSettingBar(
-            title: '全屏（隐藏状态栏）',
+          ),
+        _buildRow(
+          title: '全屏（隐藏状态栏）',
+          description: '全屏显示启动器，隐藏状态栏与导航栏',
+          controlMinWidth: 52,
+          control: CuSwitch(
             value: personalizationOptions.fullscreen,
             onChanged: (value) {
               setState(() => personalizationOptions.fullscreen = value);
@@ -642,13 +749,8 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
               );
             },
           ),
-          Text(
-            '自动 = 不向系统请求帧率（跟随系统）；其余档位是系统支持的显示模式，'
-            '由 flutter_displaymode 直接设置',
-            style: label,
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -656,155 +758,193 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       ? '自动'
       : '${mode.width}×${mode.height} · ${mode.refreshRate.round()}Hz';
 
-  Widget _buildLogModule() {
-    return ContentPanelModule(
-      title: '日志',
-      child: Column(
-        crossAxisAlignment: .start,
-        spacing: 8,
+  /// 背景（调试期占位）
+  Widget _buildBackgroundTodoCard() {
+    return VersionSettingCard(
+      enterKey: 'launcher-setting-background',
+      order: 6,
+      enterEpoch: _enterEpoch,
+      title: '背景',
+      subtitle: '背景图片预设与自定义',
+      showDividers: false,
+      children: const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.related),
+          child: Text('todo 背景图片预设与自定义'),
+        ),
+      ],
+    );
+  }
+
+  /// 布局（调试期占位）
+  Widget _buildLayoutTodoCard() {
+    return VersionSettingCard(
+      enterKey: 'launcher-setting-layout',
+      order: 7,
+      enterEpoch: _enterEpoch,
+      title: '布局',
+      subtitle: '软件 UI 显示与主页小工具布局设置',
+      showDividers: false,
+      children: const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.related),
+          child: Text('todo 软件UI显示 / 主页小工具布局设置'),
+        ),
+      ],
+    );
+  }
+}
+
+/// 主题色选项：色环（该主题的真实强调色）+ 文案 + 选中勾；选中态强调描边
+///
+/// 页面内私有小控件：不引公共组件，视觉贴 CuSegment 的凹槽/卡面口径
+class _ThemeColorChoice extends StatelessWidget {
+  const _ThemeColorChoice({
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  /// 各主题强调色缓存：按明暗 + 主题色取一次，避免每次 build 重建 ThemeData
+  static final Map<(Brightness, ThemeColor), Color> _accentCache = {};
+
+  final String label;
+  final ThemeColor color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final brightness = Theme.of(context).brightness;
+    final accent = _accentCache.putIfAbsent(
+      (brightness, color),
+      () =>
+          buildTheme(brightness, color).extension<AppColors>()?.interactive ??
+          colors.interactive,
+    );
+
+    return CuPressable(
+      onTap: onTap,
+      selected: selected,
+      borderRadius: AppRadius.controlShape,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.related,
+        vertical: AppSpacing.tight,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.controlShape,
+        border: Border.all(
+          color: selected ? colors.interactive : colors.border,
+          width: selected ? AppBorderWidth.emphasis : AppBorderWidth.hairline,
+        ),
+        color: selected ? colors.highBackgroundOnCard : colors.cardBackground,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.related,
         children: [
-          Text(
-            Platform.isAndroid
-                ? '启动器运行日志，最多保留最近 7 天；反馈问题时点「分享日志」，直接发当前这次运行的日志'
-                : '启动器运行日志，最多保留最近 7 天；反馈问题时请附上导出的日志',
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              IconTextButton(
-                icon: Icons.description_outlined,
-                content: '查看日志',
-                onTap: _viewLog,
+          Container(
+            width: AppIconSize.item,
+            height: AppIconSize.item,
+            padding: const EdgeInsets.all(AppSpacing.inline + 1),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: colors.border,
+                width: AppBorderWidth.hairline,
               ),
-              IconTextButton(
-                icon: Icons.download_outlined,
-                content: '导出日志',
-                onTap: _exportLogs,
-              ),
-              if (Platform.isAndroid)
-                IconTextButton(
-                  icon: Icons.share,
-                  content: '分享日志',
-                  onTap: _shareLatestLog,
-                ),
-            ],
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
+            ),
           ),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodyMedium?.copyWith(
+                color: selected ? colors.interactive : colors.itemPrimary,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ),
+          if (selected)
+            Icon(
+              Icons.check_rounded,
+              size: AppIconSize.inline,
+              color: colors.interactive,
+            ),
         ],
       ),
     );
   }
 }
 
-class _ThemeOptionWidget<T> extends StatefulWidget {
-  const _ThemeOptionWidget({
-    required this.selected,
-    required this.mode,
-    required this.onTap,
-    required this.icon,
+/// 聚合快捷操作条目
+class _QuickAction {
+  const _QuickAction({
     required this.label,
-    required this.padding,
-    required this.spacing,
-    this.style,
+    required this.icon,
+    required this.onTap,
   });
 
-  final bool selected;
-  final T mode;
-  final VoidCallback onTap;
-  final Widget icon;
-  final double spacing;
   final String label;
-  final EdgeInsets padding;
-  final TextStyle? style;
-
-  @override
-  State<StatefulWidget> createState() => _ThemeOptionWidgetState();
+  final IconData icon;
+  final VoidCallback onTap;
 }
 
-class _ThemeOptionWidgetState extends State<_ThemeOptionWidget>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController controller;
+/// 聚合类快捷操作响应式网格：窄屏或可用宽度 < 460 切 2 列，宽敞最多 4 列
+class _QuickActionGrid extends StatelessWidget {
+  const _QuickActionGrid({required this.items});
 
-  @override
-  void initState() {
-    super.initState();
-    controller = AnimationController(vsync: this, duration: animationDuration);
-    if (widget.selected) controller.value = 1.0;
-  }
+  /// 宽敞时最多排几列
+  static const int _maxColumns = 4;
 
-  @override
-  void didUpdateWidget(covariant _ThemeOptionWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.selected) {
-      controller.forward();
-    } else {
-      controller.reverse();
-    }
-  }
-
-  @override
-  void dispose() {
-    // 动画控制器绑着 vsync：不释放会随切页一直留到最后
-    controller.dispose();
-    super.dispose();
-  }
+  final List<_QuickAction> items;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
+    if (items.isEmpty) return const SizedBox.shrink();
 
-    final style = widget.style ?? theme.textTheme.headlineMedium;
-
-    Widget child;
-
-    final backgroundColorA = ColorTween(
-      begin: colors.interactive.withAlpha(0),
-      end: colors.interactive.withAlpha(40),
-    ).animate(controller);
-    final itemColorA = ColorTween(
-      begin: colors.itemPrimary,
-      end: colors.interactive,
-    ).animate(controller);
-
-    child = AnimatedBuilder(
-      animation: controller,
-      builder: (_, _) {
-        return ReboundContainer(
-          pressedScale: 0.95,
-          backgroundColor: backgroundColorA.value,
-          borderRadius: BorderRadius.circular(16),
-          padding: const EdgeInsets.all(0),
-          onTap: widget.onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.border),
-            ),
-            child: Padding(
-              padding: widget.padding,
-              child: Column(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useNarrow =
+            VersionSettingRow.isNarrowLayout(context) ||
+            constraints.maxWidth < 460;
+        final columns = useNarrow
+            ? 2.clamp(1, items.length)
+            : _maxColumns.clamp(1, items.length);
+        final rowCount = (items.length + columns - 1) ~/ columns;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            for (var r = 0; r < rowCount; r++)
+              Row(
+                spacing: AppSpacing.related,
                 children: [
-                  IconTheme(
-                    data: IconTheme.of(
-                      context,
-                    ).copyWith(size: 32, color: itemColorA.value),
-                    child: widget.icon,
-                  ),
-                  SizedBox(height: widget.spacing),
-                  Text(
-                    widget.label,
-                    style: style?.copyWith(color: itemColorA.value),
-                  ),
+                  for (var c = 0; c < columns; c++)
+                    if (r * columns + c < items.length)
+                      Expanded(
+                        child: CuButton(
+                          kind: CuButtonKind.plain,
+                          label: items[r * columns + c].label,
+                          icon: items[r * columns + c].icon,
+                          expanded: true,
+                          onTap: items[r * columns + c].onTap,
+                        ),
+                      )
+                    else
+                      const Expanded(child: SizedBox.shrink()),
                 ],
               ),
-            ),
-          ),
+          ],
         );
       },
     );
-
-    return child;
   }
 }

@@ -1,18 +1,21 @@
 import 'package:copper_launcher/core/app_config.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_expand.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
-import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
-import 'package:copper_launcher/ui/components/setting_bar/input_setting_bar.dart';
-import 'package:copper_launcher/ui/components/setting_bar/option_setting_bar.dart';
-import 'package:copper_launcher/ui/components/setting_bar/slider_setting_bar.dart';
-import 'package:copper_launcher/ui/components/setting_bar/switch_setting_bar.dart';
-import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
-import 'package:copper_launcher/ui/util/animation/animated_opacity_size.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_slider.dart';
+import 'package:copper_launcher/ui/components/core/cu_states.dart';
+import 'package:copper_launcher/ui/components/core/cu_switch.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
+import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
+import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
@@ -20,6 +23,10 @@ import 'package:copper_launcher/util/io/github_mirror.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 
+/// 下载设置：下载参数、HTTP 代理与 GitHub 镜像加速
+///
+/// 版面按「多分组设置页」模板：每个主题分组一张卡，独立设置项之间用 1px
+/// 分割线，强相关联动组（代理方式 + 自定义表单）不加线；聚合操作走标准按钮网格
 class DownloadSettingPage extends StatefulWidget {
   const DownloadSettingPage({super.key});
 
@@ -28,6 +35,10 @@ class DownloadSettingPage extends StatefulWidget {
 }
 
 class _DownloadSettingPageState extends State<DownloadSettingPage> {
+  /// 分项内切换代号：本页没有段内切换，恒为 0；显式传给卡片，
+  /// 让「换段重播、窗口换档不重播」的语义与模板一致
+  final int _enterEpoch = 0;
+
   Setting get setting => config.setting;
 
   DownloadOptions get downloadOptions => setting.downloadOptions;
@@ -61,6 +72,9 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     15.0,
     20.0,
   ];
+
+  /// 节点列表固定高度：节点多时在卡内滚动，不把页面撑长
+  static const double _nodeListHeight = 300;
 
   late final TextEditingController githubTokenController;
   late final TextEditingController proxyHostController;
@@ -151,170 +165,6 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     });
     _persistAndSync();
   }
-
-  Widget _buildDownloadModule() {
-    final rankIndex = _speedRankIndex();
-    final divisions = speedRankMBList.length - 1;
-
-    final downloadSpeed = rankIndex == 0
-        ? '不限速'
-        : '${speedRankMBList[rankIndex].toStringAsFixed(1)} MB/s';
-
-    return ContentPanelModule(
-      title: '下载',
-      child: Column(
-        spacing: 8,
-        children: [
-          SliderSettingBar(
-            title: '限速      $downloadSpeed',
-            label: downloadSpeed,
-            value: rankIndex / divisions,
-            divisions: divisions,
-            onChanged: (value) {
-              final rank = (value * divisions).round().clamp(0, divisions);
-              setState(() {
-                downloadOptions.speedLimitBytes = (speedRankMBList[rank] * MB)
-                    .round();
-              });
-              _persistAndSync();
-            },
-          ),
-          SliderSettingBar(
-            title: '线程数   ${downloadOptions.maxTread.toString()}',
-            label: downloadOptions.maxTread.toString(),
-            value: downloadOptions.maxTread.toDouble(),
-            min: 1,
-            max: 16,
-            divisions: 15,
-            onChanged: (value) {
-              setState(() {
-                downloadOptions.maxTread = value.round();
-              });
-              _persistAndSync();
-            },
-          ),
-          OptionSettingBar<BodySourceStrategy>(
-            title: '本体下载来源',
-            hintText:
-                '游戏本体从哪下：国内源支持分块与 sha256 校验，通常更快；'
-                '选「只用」时版本列表也只列那边有的版本',
-            initialValue: downloadOptions.bodySource,
-            options: const [
-              DropdownOption(
-                value: BodySourceStrategy.domesticFirst,
-                label: '优先国内源',
-              ),
-              DropdownOption(
-                value: BodySourceStrategy.githubFirst,
-                label: '优先官方源',
-              ),
-              DropdownOption(
-                value: BodySourceStrategy.domesticOnly,
-                label: '只用国内源',
-              ),
-              DropdownOption(
-                value: BodySourceStrategy.githubOnly,
-                label: '只用官方源',
-              ),
-            ],
-            onSelect: (value) {
-              setState(() {
-                downloadOptions.bodySource = value;
-              });
-              _persistAndSync();
-            },
-          ),
-          InputSettingBar(
-            title: 'github访问Token',
-
-            controller: githubTokenController,
-            onEditingComplete: () {
-              setState(() {
-                setting.githubToken = githubTokenController.text.trim();
-              });
-              _persistAndSync();
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget? _buildProxyCustomModule() {
-    //非自定义代理模式不展示地址表单
-    if (proxyOptions.mode != ProxyMode.custom) return null;
-
-    return Column(
-      spacing: 8,
-      children: [
-        InputSettingBar(
-          title: '代理地址*',
-          controller: proxyHostController,
-          onEditingComplete: _saveProxyCustom,
-        ),
-        InputSettingBar(
-          title: '端口*',
-          controller: proxyPortController,
-          onEditingComplete: _saveProxyCustom,
-        ),
-        InputSettingBar(
-          title: '用户名（可选）',
-          controller: proxyUsernameController,
-          onEditingComplete: _saveProxyCustom,
-        ),
-        InputSettingBar(
-          title: '密码（可选）',
-          controller: proxyPasswordController,
-          onEditingComplete: _saveProxyCustom,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProxyModule() {
-    return ContentPanelModule(
-      title: 'HTTP 代理',
-      child: Column(
-        spacing: 8,
-        children: [
-          OptionSettingBar<ProxyMode>(
-            title: '代理方式',
-            initialValue: proxyOptions.mode,
-            onSelect: (mode) {
-              setState(() {
-                proxyOptions.mode = mode;
-                //切到自定义且没填地址时给常用默认值，避免留下空表单
-                if (mode == ProxyMode.custom) {
-                  if (proxyOptions.host.isEmpty) {
-                    proxyOptions.host = '127.0.0.1';
-                    proxyHostController.text = proxyOptions.host;
-                  }
-                  if (proxyOptions.port <= 0) {
-                    proxyOptions.port = 7890;
-                    proxyPortController.text = '${proxyOptions.port}';
-                  }
-                }
-              });
-              _persistAndSync();
-            },
-            options: [
-              DropdownOption(value: ProxyMode.system, label: '跟随系统'),
-              DropdownOption(value: ProxyMode.custom, label: '自定义'),
-              DropdownOption(value: ProxyMode.off, label: '关闭'),
-            ],
-          ),
-          AnimatedOpacitySize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.ease,
-            alignment: Alignment.topCenter,
-            child: _buildProxyCustomModule(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ---- GitHub 镜像 ----
 
   Future<void> _crawlNodes() async {
     setState(() => _crawling = true);
@@ -411,42 +261,284 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     return '$ms ms';
   }
 
-  Widget _buildNodeTile(String node, {required bool isCustom}) {
-    return ReboundListTile(
-      hoverElevation: 2.0,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      leading: Icon(isCustom ? Icons.star_outline : Icons.public, size: 32),
-      title: Text(node, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(_latencyText(node)),
-      trailing: isCustom
-          ? ReboundButton(
-              padding: EdgeInsets.zero,
-              onTap: () => _removeCustomNode(node),
-              child: Icon(Icons.delete_outline, size: 18),
-            )
-          : null,
-      onTap: () => _testNode(node),
+  /// 设置行：标题 + 最多两行说明 + 右侧控件；空间不够时上下排布
+  Widget _buildRow({
+    required String title,
+    String description = '',
+    required Widget control,
+    double? controlWidth,
+    double controlMinWidth = 110,
+    bool stacked = false,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow =
+            VersionSettingRow.isNarrowLayout(context) ||
+            constraints.maxWidth < 460 ||
+            constraints.maxWidth < controlMinWidth + 220;
+        return VersionSettingRow(
+          title: title,
+          description: description,
+          control: control,
+          controlWidth: controlWidth,
+          controlMinWidth: controlMinWidth,
+          stacked: stacked ? true : null,
+          narrow: narrow,
+        );
+      },
     );
   }
 
-  Widget _buildMirrorModule() {
+  /// 卡内说明文字：不占控件的灰字
+  Widget _buildCaption(String text) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Text(
+      text,
+      style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context));
+    final padding = narrow ? AppSpacing.group : AppSpacing.section;
+
+    return CuListView(
+      padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
+      children: [
+        _buildDownloadCard(context),
+        _buildProxyCard(context),
+        _buildMirrorCard(context),
+        const ShellBottomNavSpacer(),
+      ],
+    );
+  }
+
+  /// 下载卡：限速 / 线程 / 本体来源 / GitHub Token
+  Widget _buildDownloadCard(BuildContext context) {
+    final rankIndex = _speedRankIndex();
+    final divisions = speedRankMBList.length - 1;
+    final downloadSpeed = rankIndex == 0
+        ? '不限速'
+        : '${speedRankMBList[rankIndex].toStringAsFixed(1)} MB/s';
+
+    return VersionSettingCard(
+      enterKey: 'download-setting-download',
+      order: 1,
+      enterEpoch: _enterEpoch,
+      title: '下载',
+      subtitle: '速度、线程与本体下载来源',
+      dividerAfter: const {0, 1, 2},
+      children: [
+        CuSlider(
+          title: '限速',
+          value: rankIndex / divisions,
+          divisions: divisions,
+          valueLabel: downloadSpeed,
+          minLabel: '不限速',
+          maxLabel: '${speedRankMBList.last.toStringAsFixed(0)} MB/s',
+          onChanged: (value) {
+            final rank = (value * divisions).round().clamp(0, divisions);
+            setState(() {
+              downloadOptions.speedLimitBytes = (speedRankMBList[rank] * MB)
+                  .round();
+            });
+            _persistAndSync();
+          },
+        ),
+        CuSlider(
+          title: '下载线程数',
+          value: downloadOptions.maxTread.toDouble(),
+          min: 1,
+          max: 16,
+          divisions: 15,
+          valueLabel: '${downloadOptions.maxTread} 线程',
+          minLabel: '1',
+          maxLabel: '16',
+          onChanged: (value) {
+            setState(() {
+              downloadOptions.maxTread = value.round();
+            });
+            _persistAndSync();
+          },
+        ),
+        _buildRow(
+          title: '本体下载来源',
+          description:
+              '国内源支持分块与 sha256 校验，通常更快；'
+              '选「只用」时版本列表也只列那边有的版本',
+          controlWidth: 300,
+          control: CuSelect<BodySourceStrategy>(
+            value: downloadOptions.bodySource,
+            expanded: true,
+            onChanged: (value) {
+              setState(() {
+                downloadOptions.bodySource = value;
+              });
+              _persistAndSync();
+            },
+            options: const [
+              CuSelectOption(
+                value: BodySourceStrategy.domesticFirst,
+                label: '优先国内源',
+              ),
+              CuSelectOption(
+                value: BodySourceStrategy.githubFirst,
+                label: '优先官方源',
+              ),
+              CuSelectOption(
+                value: BodySourceStrategy.domesticOnly,
+                label: '只用国内源',
+              ),
+              CuSelectOption(
+                value: BodySourceStrategy.githubOnly,
+                label: '只用官方源',
+              ),
+            ],
+          ),
+        ),
+        _buildRow(
+          title: 'GitHub 访问 Token',
+          description: '可选；填了可以提高 GitHub API 的请求限额',
+          stacked: true,
+          control: CuTextField(
+            controller: githubTokenController,
+            label: 'Token',
+            hint: '不填则匿名请求',
+            onSubmitted: (_) {
+              setState(() {
+                setting.githubToken = githubTokenController.text.trim();
+              });
+              _persistAndSync();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 代理卡：代理方式与自定义表单是强相关联动组，组内不放分割线
+  Widget _buildProxyCard(BuildContext context) {
+    return VersionSettingCard(
+      enterKey: 'download-setting-proxy',
+      order: 2,
+      enterEpoch: _enterEpoch,
+      title: 'HTTP 代理',
+      subtitle: '下载与 GitHub 请求走的代理',
+      dividerAfter: const {},
+      children: [
+        _buildRow(
+          title: '代理方式',
+          description: '自定义时填地址与端口，留空按系统代理处理',
+          controlWidth: 300,
+          control: CuSegment(
+            options: const ['跟随系统', '自定义', '关闭'],
+            value: switch (proxyOptions.mode) {
+              ProxyMode.system => 0,
+              ProxyMode.custom => 1,
+              ProxyMode.off => 2,
+            },
+            onChanged: (index) {
+              final mode = switch (index) {
+                0 => ProxyMode.system,
+                1 => ProxyMode.custom,
+                _ => ProxyMode.off,
+              };
+              setState(() {
+                proxyOptions.mode = mode;
+                //切到自定义且没填地址时给常用默认值，避免留下空表单
+                if (mode == ProxyMode.custom) {
+                  if (proxyOptions.host.isEmpty) {
+                    proxyOptions.host = '127.0.0.1';
+                    proxyHostController.text = proxyOptions.host;
+                  }
+                  if (proxyOptions.port <= 0) {
+                    proxyOptions.port = 7890;
+                    proxyPortController.text = '${proxyOptions.port}';
+                  }
+                }
+              });
+              _persistAndSync();
+            },
+          ),
+        ),
+        CuExpand(
+          expanded: proxyOptions.mode == ProxyMode.custom,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildRow(
+                title: '代理地址',
+                description: '自定义代理的主机名或 IP',
+                stacked: true,
+                control: CuTextField(
+                  controller: proxyHostController,
+                  hint: '127.0.0.1',
+                  onSubmitted: (_) => _saveProxyCustom(),
+                ),
+              ),
+              _buildRow(
+                title: '端口',
+                description: '自定义代理的端口号',
+                stacked: true,
+                control: CuTextField(
+                  controller: proxyPortController,
+                  hint: '7890',
+                  keyboardType: TextInputType.number,
+                  onSubmitted: (_) => _saveProxyCustom(),
+                ),
+              ),
+              _buildRow(
+                title: '用户名',
+                description: '可选，代理需要认证时填',
+                stacked: true,
+                control: CuTextField(
+                  controller: proxyUsernameController,
+                  onSubmitted: (_) => _saveProxyCustom(),
+                ),
+              ),
+              _buildRow(
+                title: '密码',
+                description: '可选，代理需要认证时填',
+                stacked: true,
+                control: CuTextField(
+                  controller: proxyPasswordController,
+                  obscure: true,
+                  onSubmitted: (_) => _saveProxyCustom(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// GitHub 镜像加速卡：开关 / 策略 / 快捷操作 / 自定义节点 / 节点列表
+  Widget _buildMirrorCard(BuildContext context) {
     final mirror = GithubMirror.instance;
     final customs = config.setting.mirrorOptions.customNodes;
     final presetCount = mirror.presetNodes.length + mirror.crawledNodes.length;
-
     final nodes = <({String node, bool custom})>[
       for (final node in mirror.presetNodes) (node: node, custom: false),
       for (final node in mirror.crawledNodes) (node: node, custom: false),
       for (final node in customs) (node: node, custom: true),
     ];
 
-    return ContentPanelModule(
+    return VersionSettingCard(
+      enterKey: 'download-setting-mirror',
+      order: 3,
+      enterEpoch: _enterEpoch,
       title: 'GitHub 镜像加速',
-      child: Column(
-        spacing: 8,
-        children: [
-          SwitchSettingBar(
-            title: '启用镜像加速',
+      subtitle: 'GitHub 请求优先走哪条路',
+      dividerAfter: const {1},
+      children: [
+        _buildRow(
+          title: '启用镜像加速',
+          description: '关闭后所有 GitHub 请求直连官方源',
+          controlMinWidth: 52,
+          control: CuSwitch(
             value: mirror.enabled,
             onChanged: (value) {
               setState(() {
@@ -455,88 +547,185 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
               _persistAndSync();
             },
           ),
-          OptionSettingBar<MirrorStrategy>(
-            title: '镜像策略',
-            hintText: 'GitHub 请求优先走哪条路',
-            initialValue: config.setting.mirrorOptions.strategy,
-            options: const [
-              DropdownOption(value: MirrorStrategy.githubFirst, label: '优先官方源'),
-              DropdownOption(value: MirrorStrategy.mirrorFirst, label: '优先镜像'),
-              DropdownOption(value: MirrorStrategy.githubOnly, label: '只用官方源'),
-            ],
-            onSelect: (value) {
+        ),
+        _buildRow(
+          title: '镜像策略',
+          description: '优先镜像时先试节点，失败回退官方源',
+          controlWidth: 300,
+          control: CuSelect<MirrorStrategy>(
+            value: config.setting.mirrorOptions.strategy,
+            expanded: true,
+            onChanged: (value) {
               setState(() {
                 config.setting.mirrorOptions.strategy = value;
               });
               _persistAndSync();
             },
-          ),
-          Text(
-            '预设节点 $presetCount 个，自定义节点 ${customs.length} 个',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          Row(
-            spacing: 8,
-            children: [
-              IconTextButton(
-                icon: Icons.cloud_download_outlined,
-                content: _crawling ? '拉取中...' : '拉取节点',
-                onTap: _crawling ? null : _crawlNodes,
-              ),
-              IconTextButton(
-                icon: Icons.speed,
-                content: _testingAll ? '测速中...' : '全部测速',
-                onTap: _testingAll ? null : _testAllNodes,
-              ),
+            options: const [
+              CuSelectOption(value: MirrorStrategy.githubFirst, label: '优先官方源'),
+              CuSelectOption(value: MirrorStrategy.mirrorFirst, label: '优先镜像'),
+              CuSelectOption(value: MirrorStrategy.githubOnly, label: '只用官方源'),
             ],
           ),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedTextField(
-                  controller: customNodeController,
-                  focusNode: _customNodeFocusNode,
-                  label: '节点前缀',
-                  error: _customNodeError,
-                  onEditingComplete: _addCustomNode,
+        ),
+        _buildCaption('预设节点 $presetCount 个，自定义节点 ${customs.length} 个'),
+        _buildActionGrid([
+          (
+            icon: Icons.cloud_download_outlined,
+            label: _crawling ? '拉取中...' : '拉取节点',
+            enabled: !_crawling,
+            onTap: _crawlNodes,
+          ),
+          (
+            icon: Icons.speed,
+            label: _testingAll ? '测速中...' : '全部测速',
+            enabled: !_testingAll,
+            onTap: _testAllNodes,
+          ),
+        ]),
+        _buildAddNodeRow(),
+        _buildNodeList(nodes),
+      ],
+    );
+  }
+
+  /// 聚合快捷操作：可用宽 < 460 切 2 列，标准 CuButton 平铺
+  Widget _buildActionGrid(
+    List<({IconData icon, String label, bool enabled, VoidCallback onTap})>
+    actions,
+  ) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = AppSpacing.related;
+        final columns = constraints.maxWidth < 460 ? 2 : actions.length;
+        final itemWidth =
+            ((constraints.maxWidth - gap * (columns - 1)) / columns)
+                .floorToDouble();
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final action in actions)
+              SizedBox(
+                width: itemWidth,
+                child: CuButton(
+                  label: action.label,
+                  icon: action.icon,
+                  kind: CuButtonKind.plain,
+                  expanded: true,
+                  enabled: action.enabled,
+                  onTap: action.onTap,
                 ),
               ),
-              const SizedBox(width: 8),
-              IconTextButton(
-                icon: Icons.add,
-                content: '添加自定义',
-                onTap: _addCustomNode,
-              ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 添加自定义节点：空间不够时输入框与按钮上下排
+  Widget _buildAddNodeRow() {
+    final field = CuTextField(
+      controller: customNodeController,
+      focusNode: _customNodeFocusNode,
+      label: '节点前缀',
+      hint: 'https://example.com/',
+      error: _customNodeError,
+      onSubmitted: (_) => _addCustomNode(),
+    );
+    final button = CuButton(
+      label: '添加自定义',
+      icon: Icons.add,
+      kind: CuButtonKind.plain,
+      onTap: _addCustomNode,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 460) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              field,
+              Align(alignment: Alignment.centerRight, child: button),
             ],
-          ),
-          SizedBox(
-            height: 300,
-            child: nodes.isEmpty
-                ? const Center(child: Text('暂无节点，可点击「拉取节点」或添加自定义节点'))
-                : CuSingleChildScrollView(
-                    padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: Column(
-                      spacing: 4,
-                      children: [
-                        for (final entry in nodes)
-                          _buildNodeTile(entry.node, isCustom: entry.custom),
-                      ],
-                    ),
-                  ),
-          ),
-        ],
+          );
+        }
+        return Row(
+          spacing: AppSpacing.related,
+          children: [
+            Expanded(child: field),
+            button,
+          ],
+        );
+      },
+    );
+  }
+
+  /// 节点列表：卡内定高滚动，一行一个节点，点行测速、自定义节点可移除
+  Widget _buildNodeList(List<({String node, bool custom})> nodes) {
+    if (nodes.isEmpty) {
+      return const SizedBox(
+        height: _nodeListHeight,
+        child: CuEmptyState(
+          icon: Icons.dns_outlined,
+          title: '暂无节点',
+          message: '可点击「拉取节点」或添加自定义节点',
+        ),
+      );
+    }
+    return SizedBox(
+      height: _nodeListHeight,
+      child: CuListView.builder(
+        padding: EdgeInsets.zero,
+        itemCount: nodes.length,
+        itemBuilder: (context, index) {
+          final entry = nodes[index];
+          return _buildNodeTile(
+            entry.node,
+            isCustom: entry.custom,
+            showDivider: index != nodes.length - 1,
+          );
+        },
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ListContentPanel(
-      items: [
-        _buildDownloadModule(),
-        _buildProxyModule(),
-        _buildMirrorModule(),
-      ],
+  Widget _buildNodeTile(
+    String node, {
+    required bool isCustom,
+    required bool showDivider,
+  }) {
+    final colors = AppColors.of(context);
+    return CuListTile(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.related,
+        vertical: AppSpacing.tight,
+      ),
+      leading: Icon(
+        isCustom ? Icons.star_outline : Icons.public,
+        size: AppIconSize.item,
+      ),
+      title: Text(node, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(_latencyText(node)),
+      trailing: isCustom
+          ? CuIconButton.compact(
+              icon: Icons.delete_outline,
+              hint: '移除节点',
+              onTap: () => _removeCustomNode(node),
+            )
+          : null,
+      onTap: () => _testNode(node),
+      decoration: showDivider
+          ? BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: colors.border,
+                  width: AppBorderWidth.hairline,
+                ),
+              ),
+            )
+          : null,
     );
   }
 }

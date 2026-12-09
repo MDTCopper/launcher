@@ -1,10 +1,13 @@
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/ui/pages/setting/about_page.dart';
 import 'package:copper_launcher/ui/pages/setting/help_page.dart';
-import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -25,6 +28,11 @@ const aboutPageRouteKey = '/setting/about';
 class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
 
+  /// 测试探针：把当前分项复位到指定下标（分项下标是静态状态，用例之间需要复位）
+  @visibleForTesting
+  static void debugResetSection([int index = 0]) =>
+      _SettingPageState._index = index;
+
   @override
   State<StatefulWidget> createState() => _SettingPageState();
 }
@@ -37,6 +45,9 @@ class _SettingPageState extends State<SettingPage> {
 
   static const _sectionLabels = ['启动项', '游戏内设置', '启动器设置', '下载设置', '帮助', '关于'];
 
+  /// 分项切换的舞台方向：窄屏随顶部分段左右推入，标准 / 宽屏随左侧侧栏上下推入
+  StageDirection _sectionDirection = StageDirection.vertical;
+
   late final List<Widget> pages = const [
     LaunchSettingPage(),
     GameSettingPage(),
@@ -47,8 +58,18 @@ class _SettingPageState extends State<SettingPage> {
   ];
 
   void moveTo(int i) {
-    if (!mounted) return;
-    setState(() => _index = i);
+    if (!mounted || i == _index) return;
+    final forward = i > _index;
+    final horizontal = AppBreakpoints.isPortraitLayout(
+      MediaQuery.sizeOf(context),
+    );
+    setState(() {
+      _sectionDirection = StageDirection.step(
+        forward: forward,
+        horizontal: horizontal,
+      );
+      _index = i;
+    });
     _reportSection();
   }
 
@@ -82,14 +103,7 @@ class _SettingPageState extends State<SettingPage> {
   }
 
   /// 当前版本真正可见的分项（帮助页是 TODO，仅 debug 显示）
-  List<int> get _visibleIndices => [
-    0,
-    1,
-    2,
-    3,
-    if (kDebugMode) 4,
-    5,
-  ];
+  List<int> get _visibleIndices => [0, 1, 2, 3, if (kDebugMode) 4, 5];
 
   CuPageRailItem _railItem({
     required IconData icon,
@@ -117,6 +131,8 @@ class _SettingPageState extends State<SettingPage> {
   Widget _narrowSwitcher() {
     final indices = _visibleIndices;
     final value = indices.indexOf(_index).clamp(0, indices.length - 1);
+    // 每格至少容纳「游戏内设置」5 个字，放不下时整条横向滚动
+    const itemWidth = 104.0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.related,
@@ -127,7 +143,7 @@ class _SettingPageState extends State<SettingPage> {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: SizedBox(
-          width: indices.length * 88,
+          width: indices.length * itemWidth,
           child: CuSegment(
             options: [for (final i in indices) _sectionLabels[i]],
             value: value,
@@ -138,9 +154,27 @@ class _SettingPageState extends State<SettingPage> {
     );
   }
 
+  /// 分项内容舞台：跨档位结构固定（槽位数量与类型都不变），只换尺寸，
+  /// 页面 State、滚动位置与已载入数据都不随窗口档位重建
+  Widget _buildSectionStage() {
+    return LayoutBuilder(
+      builder: (context, constraints) => SectionStage.section(
+        stageId: _index,
+        direction: _sectionDirection,
+        child: SizedBox(
+          width: constraints.maxWidth,
+          height: constraints.maxHeight,
+          child: pages[_index],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // 单一控制源：侧栏展开态 / 宽度只由 CuPageRail 自己的持久化决定
+    final colors = AppColors.of(context);
+    // 三档外壳自己搭：侧栏 / 顶部分项槽位数量恒定，只有尺寸与内容随档位换，
+    // 这样 880 ↔ 1280 ↔ 360 跨档时正文子树不会被重建（旧的“调整窗口无端刷新”根因）
     return LayoutBuilder(
       builder: (context, constraints) {
         final tier = mainLayoutTierOf(
@@ -149,21 +183,39 @@ class _SettingPageState extends State<SettingPage> {
           wideBreakpoint: _wideBreakpoint,
         );
         final isNarrow = tier == MainLayoutTier.narrow;
-        return MainPageLayout(
-          wideBreakpoint: _wideBreakpoint,
-          railSide: MainRailSide.left,
-          pageBuilder: (context, tier) => pages[_index],
-          navigationRail: isNarrow
-              ? null
-              : Padding(
-                  padding: const EdgeInsets.all(AppSpacing.related),
-                  child: CuPageRail(
-                    tier: tier,
-                    persistenceKey: 'page-rail.setting',
-                    items: _railItems(),
-                  ),
+        return Row(
+          children: [
+            // 侧栏槽位：窄屏零尺寸，标准折叠 / 宽屏展开，展开态由 CuPageRail 自己持久化
+            if (isNarrow)
+              const SizedBox.shrink()
+            else
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.related),
+                child: CuPageRail(
+                  tier: tier,
+                  persistenceKey: 'page-rail.setting',
+                  items: _railItems(),
                 ),
-          narrowTopBar: isNarrow ? _narrowSwitcher() : null,
+              ),
+            if (isNarrow)
+              const SizedBox.shrink()
+            else
+              VerticalDivider(
+                width: AppBorderWidth.hairline,
+                thickness: AppBorderWidth.hairline,
+                color: colors.border,
+              ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 顶部分项槽位：窄屏出内嵌分段，其余档零高占位（保持子节点数量恒定）
+                  if (isNarrow) _narrowSwitcher() else const SizedBox.shrink(),
+                  Expanded(child: _buildSectionStage()),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );

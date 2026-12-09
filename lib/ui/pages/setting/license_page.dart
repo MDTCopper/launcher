@@ -1,8 +1,15 @@
 import 'package:copper_launcher/core/app_constant.dart';
-import 'package:copper_launcher/ui/components/animation/animated_expansion.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
-import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_expand.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
+import 'package:copper_launcher/ui/components/core/cu_states.dart';
+import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,6 +22,9 @@ const licensePageRouteKey = '/setting/license';
 /// 对应 Material 的 `showLicensePage`，但用项目自己的面板 / 展开组件渲染；
 /// 数据仍来自 [LicenseRegistry]（Flutter 把各依赖的 LICENSE 汇总注册进去，
 /// 见构建产物 NOTICES），所以依赖增减后不用手改
+///
+/// 版面按「多分组设置页」模板：本项目与第三方许可各成一张卡，包条目是
+/// 卡内懒加载列表，一条一行、展开看正文
 ///
 /// 类名用 [OpenSourceLicensePage] 而非 `LicensePage`，避开 Material 同名 widget
 class OpenSourceLicensePage extends StatefulWidget {
@@ -62,76 +72,229 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return FutureBuilder<Map<String, List<LicenseEntry>>>(
       future: _grouped,
       builder: (context, snapshot) {
         final grouped = snapshot.data;
         if (grouped == null) {
-          // 载入态不套 ListContentPanel：它和下面的惰性列表是两套滚动容器，
-          // 同一个 State 里来回换会让 ScrollController 短暂挂两个 position
-          return const Center(child: Text('载入中…'));
+          return const Center(child: CuLoadingState(message: '正在读取开源许可…'));
         }
 
-        return ListContentPanel(
-          // 包很多，给预测总长走惰性模块：只构建可见条目
-          estimatedMaxScrollExtent: _estimatedExtent(context, grouped.length),
-          items: [
-            ContentPanelModule(
-              title: '本项目',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [
-                  Text('Copper Launcher 基于 MIT 许可证开源'),
-                  IconTextButton(
-                    icon: Icons.open_in_new,
-                    content: '查看 LICENSE',
-                    onTap: () async {
-                      await launchUrl(
-                        Uri.parse('$launcherRepoUrl/blob/main/LICENSE'),
-                        mode: LaunchMode.inAppWebView,
-                      );
-                    },
-                  ),
-                ],
+        final narrow = AppBreakpoints.isPortraitLayout(
+          MediaQuery.sizeOf(context),
+        );
+        final padding = narrow ? AppSpacing.group : AppSpacing.section;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 页内块级入场：两张说明卡与包列表各占一个 slot，与路由舞台共用时间轴
+              _stagedBlock(1, _buildProjectCard(context)),
+              _stagedBlock(2, _buildSummaryCard(context, grouped.length)),
+              Expanded(
+                child: _stagedBlock(3, _buildPackageCard(context, grouped)),
               ),
-            ),
-            ContentPanelModule(
-              title: '第三方开源许可（${grouped.length} 个包）',
-              child: Text('展开条目查看各包的许可正文'),
-            ),
-            for (final item in grouped.entries)
-              AnimatedExpansion(
-                title: Text(
-                  item.value.length > 1
-                      ? '${item.key}（${item.value.length} 份）'
-                      : item.key,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                child: Text(
-                  _packagesText(item.value),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
 
-  /// 惰性列表的滚动条预测总长（内容高 − 视口高）：条目高只是估值，
-  /// 滚动条到达边界会重校为真实值，估个量级即可
-  static double _estimatedExtent(BuildContext context, int packageCount) {
-    const moduleHeight = 140.0;
-    const rowHeight = 56.0;
-    const itemSpacing = 12.0;
-    final content = moduleHeight * 2 + packageCount * (rowHeight + itemSpacing);
-    return (content - MediaQuery.sizeOf(context).height).clamp(
-      0.0,
-      double.infinity,
+  /// 页内块级入场：与卡片共用同一条舞台时间轴，slot 按页面顺序排
+  Widget _stagedBlock(int slot, Widget child) {
+    return StageItem(
+      slot: slot,
+      transitionBuilder: StageTransitions.depthSlide(
+        enterBegin: 0.98,
+        exitEnd: 0.985,
+      ),
+      child: child,
+    );
+  }
+
+  /// 本项目：协议与 LICENSE 原文入口
+  Widget _buildProjectCard(BuildContext context) {
+    return CuContentPanel(
+      title: '本项目',
+      subtitle: 'Copper Launcher 的开源协议',
+      children: [
+        Text('Copper Launcher 基于 MIT 许可证开源', style: _hintStyle(context)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CuButton(
+            label: '查看 LICENSE',
+            icon: Icons.open_in_new,
+            kind: CuButtonKind.plain,
+            onTap: () async {
+              await launchUrl(
+                Uri.parse('$launcherRepoUrl/blob/main/LICENSE'),
+                mode: LaunchMode.inAppWebView,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 第三方许可概览：包数量与展开提示
+  Widget _buildSummaryCard(BuildContext context, int packageCount) {
+    return CuContentPanel(
+      title: '第三方开源许可',
+      subtitle: '$packageCount 个包',
+      children: [
+        const CuNotice(
+          tone: CuNoticeTone.note,
+          text: '展开条目查看各包的许可正文；同一份许可文本的多个包已合并成一行',
+        ),
+      ],
+    );
+  }
+
+  /// 包列表卡：卡内是懒加载列表，包多时只构建可见条目
+  Widget _buildPackageCard(
+    BuildContext context,
+    Map<String, List<LicenseEntry>> grouped,
+  ) {
+    final colors = AppColors.of(context);
+    final packages = grouped.entries.toList();
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.section),
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.panelShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: packages.isEmpty
+          ? const SizedBox(
+              height: 180,
+              child: CuEmptyState(
+                icon: Icons.inbox_outlined,
+                title: '没有可展示的许可条目',
+                message: '构建产物里没有注册任何许可文本',
+              ),
+            )
+          : CuListView.builder(
+              padding: EdgeInsets.zero,
+              itemCount: packages.length,
+              itemBuilder: (context, index) {
+                final item = packages[index];
+                return _LicensePackageTile(
+                  name: item.key,
+                  text: _packagesText(item.value),
+                  count: item.value.length,
+                  showDivider: index != packages.length - 1,
+                );
+              },
+            ),
+    );
+  }
+
+  TextStyle? _hintStyle(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: colors.itemHint);
+  }
+}
+
+/// 一个包的许可条目：标题行点击展开正文
+class _LicensePackageTile extends StatefulWidget {
+  const _LicensePackageTile({
+    required this.name,
+    required this.text,
+    required this.count,
+    required this.showDivider,
+  });
+
+  final String name;
+  final String text;
+  final int count;
+  final bool showDivider;
+
+  @override
+  State<_LicensePackageTile> createState() => _LicensePackageTileState();
+}
+
+class _LicensePackageTileState extends State<_LicensePackageTile> {
+  bool _expanded = false;
+
+  void _toggle() {
+    setState(() => _expanded = !_expanded);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final count = widget.count;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CuListTile(
+          onTap: _toggle,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.group,
+            vertical: AppSpacing.related,
+          ),
+          title: Text(
+            widget.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: count > 1 ? Text('$count 份许可') : null,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.related,
+            children: [
+              if (count > 1)
+                CuBadge(label: '$count', tone: CuBadgeTone.neutral),
+              AnimatedRotation(
+                turns: _expanded ? 0.5 : 0,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                child: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: AppIconSize.item,
+                  color: colors.itemHint,
+                ),
+              ),
+            ],
+          ),
+          decoration: widget.showDivider
+              ? BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: colors.border,
+                      width: AppBorderWidth.hairline,
+                    ),
+                  ),
+                )
+              : null,
+        ),
+        CuExpand(
+          expanded: _expanded,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.group,
+              0,
+              AppSpacing.group,
+              AppSpacing.group,
+            ),
+            child: Text(
+              widget.text,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

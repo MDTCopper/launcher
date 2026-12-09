@@ -5,15 +5,18 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/mindustry/settings/adapter.dart';
 import 'package:copper_launcher/data/mindustry/settings/keybind_metadata.dart';
 import 'package:copper_launcher/data/mindustry/settings/setting_metadata.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
-import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
-import 'package:copper_launcher/ui/components/rebound/rebound_checkbox.dart';
-import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
-import 'package:copper_launcher/ui/components/setting_bar/switch_setting_bar.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
-import 'package:copper_launcher/ui/util/animation/switcher_builder.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
+import 'package:copper_launcher/ui/components/core/cu_expand.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_slider.dart';
+import 'package:copper_launcher/ui/components/core/cu_switch.dart';
+import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
+import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/print_on_debug.dart';
 import 'package:flutter/material.dart';
 
@@ -24,14 +27,24 @@ import 'keybind_panel.dart';
 /// 顶部选版本（自动=当前选中版本）+ 分类导航；按选中版本的 build 读
 /// `setting_adapter/<min>-<max>.json` 决定显示哪些设置，分类点击切换显示，
 /// 避免列表过长；值读写统一走 [MindustrySettingsPatch.getValue/setValue]
+///
+/// 版面按「多分组设置页」：版本与覆盖一张卡、分类切换一条分段、当前分类的设置
+/// 再一张卡；分类切换走页内分项舞台（左右柔和推入）
 class GameSettingPage extends StatefulWidget {
   const GameSettingPage({super.key});
 
-  /// 分类切换的滑动方向（[SwitcherBuilders.fadeSlide] 的参数）：
-  /// 目标在右侧（往右切）→ -1，内容向左滑入、整体右移；在左侧 → +1，整体左移
+  /// 测试探针：页面创建次数与设置适配数据加载次数（窗口换档不应增长）
   @visibleForTesting
-  static Offset slideOffsetFor(int fromIndex, int toIndex) =>
-      Offset(toIndex >= fromIndex ? -1 : 1, 0);
+  static int debugInitCount = 0;
+
+  @visibleForTesting
+  static int debugAdapterLoadCount = 0;
+
+  @visibleForTesting
+  static void resetTestingHooks() {
+    debugInitCount = 0;
+    debugAdapterLoadCount = 0;
+  }
 
   @override
   State<StatefulWidget> createState() => _GameSettingPageState();
@@ -56,9 +69,8 @@ class _GameSettingPageState extends State<GameSettingPage> {
 
   SettingCategory _category = SettingCategory.common;
 
-  /// 分类切换的滑动方向（[SwitcherBuilders.fadeSlide] 的参数）；
-  /// 初值无实际作用，每次切换由 [slideOffsetFor] 计算
-  Offset _slideOffset = const Offset(-1, 0);
+  /// 分类切换的舞台方向：按目标分类在左侧还是右侧决定左 / 右推入
+  StageDirection _categoryDirection = StageDirection.none;
 
   /// 编辑版本下拉的可选列表：无适配数据的版本（低版本）自动剔除
   List<Mindustry> _editableVersions = const [];
@@ -69,14 +81,23 @@ class _GameSettingPageState extends State<GameSettingPage> {
   /// 整数滑块在「未覆盖」时展示的缓存值
   final Map<String, int> _intCache = {};
 
+  /// 载入代号：连续切编辑版本时，迟到的旧回包直接丢弃，避免串显上一个版本的结果
+  int _loadEpoch = 0;
+
+  /// 分类切换代号：自增即重播分类内容卡入场；窗口换档不增，卡片不重播
+  int _sectionEpoch = 0;
+
   @override
   void initState() {
     super.initState();
+    GameSettingPage.debugInitCount++;
     _load();
   }
 
   /// 按当前版本的 build 加载适配设置；无适配文件则用完整目录
   Future<void> _load() async {
+    GameSettingPage.debugAdapterLoadCount++;
+    final epoch = ++_loadEpoch;
     final version = _version ?? config.versionOptions.selectedVersion;
     final build = version?.releaseInt;
     List<SettingSpec>? specs;
@@ -85,7 +106,8 @@ class _GameSettingPageState extends State<GameSettingPage> {
     }
     _supportedMinBuild = await SettingAdapter.minSupportedBuild();
 
-    if (!mounted) return;
+    // 期间又切了编辑版本：这份结果已经过期
+    if (!mounted || epoch != _loadEpoch) return;
     setState(() {
       //只保留适用于当前平台（或全平台）的设置项
       _specs = (specs ?? mindustrySettingCatalog).where(_appliesHere).toList();
@@ -131,17 +153,17 @@ class _GameSettingPageState extends State<GameSettingPage> {
     return spec.platforms.contains(SettingPlatform.desktop);
   }
 
-  /// 切换分类：按目标分类与当前分类的先后决定滑动方向，
-  /// 让内容顺着切换方向平移（往右切内容右移、往左切左移）
+  /// 切换分类：按目标分类与当前分类的先后决定舞台推入方向，
+  /// 让内容顺着切换方向平移（往右切内容从右进、往左切从左进）
   void _selectCategory(SettingCategory category) {
     if (category == _category) return;
     final categories = _presentCategories;
+    final from = categories.indexOf(_category);
+    final to = categories.indexOf(category);
     setState(() {
-      _slideOffset = GameSettingPage.slideOffsetFor(
-        categories.indexOf(_category),
-        categories.indexOf(category),
-      );
+      _categoryDirection = StageDirection.horizontal(forward: to >= from);
       _category = category;
+      _sectionEpoch++;
     });
   }
 
@@ -174,57 +196,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
     config.save();
   }
 
-  // ── 控件 ──
-
-  Widget _specTitle(SettingSpec spec) {
-    final text = Text(spec.title);
-    if (spec.description.isEmpty) return text;
-    return HintLayer(hint: spec.description, child: text);
-  }
-
-  Widget _buildBoolBar(SettingSpec spec) {
-    final value = settings.getValue(spec.key) as bool?;
-    return Row(
-      spacing: 8,
-      children: [
-        _specTitle(spec),
-        Expanded(child: SizedBox()),
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            border: Border.fromBorderSide(
-              Theme.of(context).inputDecorationTheme.border?.borderSide ??
-                  BorderSide(),
-            ),
-          ),
-          child: Row(
-            spacing: 4,
-            children: [
-              ReboundCheckbox(
-                padding: const EdgeInsets.all(6),
-                icon: Icons.close,
-                value: value == false,
-                onChange: (_) => _setValue(spec, false),
-              ),
-              ReboundCheckbox(
-                padding: const EdgeInsets.all(6),
-                icon: Icons.check,
-                value: value == true,
-                onChange: (_) => _setValue(spec, true),
-              ),
-              ReboundCheckbox(
-                padding: const EdgeInsets.all(6),
-                icon: Icons.settings,
-                value: value == null,
-                onChange: (_) => _setValue(spec, null),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  // ── 数据处理 ──
 
   String _formatIntDisplay(int value, SettingSpec spec) {
     final shown = value * spec.displayRatio;
@@ -234,247 +206,342 @@ class _GameSettingPageState extends State<GameSettingPage> {
     return spec.unit.isEmpty ? text : '$text${spec.unit}';
   }
 
-  Widget _buildIntBar(SettingSpec spec) {
+  /// 整数滑块的档位数：按 [SettingSpec.step] 换算
+  int _divisionsOf(SettingSpec spec) {
     final min = spec.min!;
     final max = spec.max!;
     final step = spec.step ?? 1;
-    final divisions = ((max - min) / step).round();
-
-    final field = settings.getValue(spec.key) as int?;
-    if (field != null) _intCache[spec.key] = field;
-    final display = field ?? _intCache[spec.key] ?? min;
-    final override = field != null;
-    final sliderValue = ((display - min) / (max - min)).clamp(0.0, 1.0);
-
-    return Row(
-      children: [
-        SizedBox(width: 170, child: _specTitle(spec)),
-        SizedBox(
-          width: 90,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: Text(
-              key: ValueKey(override),
-              override ? _formatIntDisplay(display, spec) : '不变',
-            ),
-          ),
-        ),
-        Expanded(
-          child: Slider(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            value: sliderValue,
-            divisions: divisions,
-            min: 0.0,
-            label: _formatIntDisplay(display, spec),
-            onChanged: override
-                ? (v) => setState(() {
-                    final raw = v * (max - min) + min;
-                    final stepped = ((raw - min) / step).round() * step + min;
-                    final newVal = stepped.clamp(min, max);
-                    _intCache[spec.key] = newVal;
-                    settings.setValue(spec.key, newVal);
-                    config.save();
-                  })
-                : null,
-          ),
-        ),
-        SizedBox(width: 8),
-        _buildOverrideIcon(
-          !override,
-          (v) => setState(() {
-            if (v) {
-              settings.setValue(spec.key, null);
-            } else {
-              settings.setValue(spec.key, _intCache[spec.key] ?? min);
-            }
-            config.save();
-          }),
-        ),
-        const SizedBox(width: 5),
-      ],
-    );
+    return ((max - min) / step).round();
   }
 
-  Widget _buildOptionsBar(SettingSpec spec) {
-    final value = settings.getValue(spec.key) as String?;
-    final override = value != null;
-    return Row(
-      spacing: 8,
-      children: [
-        _specTitle(spec),
-        Expanded(child: SizedBox()),
-        DropdownButton<String>(
-          value: value ?? 'default',
-          underline: const SizedBox(),
-          items: [
-            const DropdownMenuItem(value: 'default', child: Text('游戏默认')),
-            //数据里的 options 若含 default 会与上面的「游戏默认」同值，
-            //DropdownButton 断言同值只能有一项，这里过滤掉
-            for (final option in spec.options ?? const <String>[])
-              if (option != 'default')
-                DropdownMenuItem(value: option, child: Text(option)),
-          ],
-          onChanged: override ? (v) => _setValue(spec, v) : null,
-        ),
-        SizedBox(width: 8),
-        _buildOverrideIcon(
-          !override,
-          (v) => setState(() {
-            settings.setValue(spec.key, v ? null : 'default');
-            config.save();
-          }),
-        ),
-        const SizedBox(width: 4),
-      ],
-    );
-  }
+  // ── 构建 ──
 
-  Widget _buildOverrideIcon(bool value, void Function(bool)? onChange) {
-    return ReboundCheckbox(
-      value: value,
-      padding: const EdgeInsets.all(6),
-      icon: Icons.settings,
-      onChange: onChange,
-    );
-  }
-
-  Widget _buildSpecBar(SettingSpec spec) {
-    switch (spec.type) {
-      case SettingType.bool:
-        return _buildBoolBar(spec);
-      case SettingType.int:
-        return _buildIntBar(spec);
-      case SettingType.options:
-        return _buildOptionsBar(spec);
-    }
-  }
-
-  // ── 头部：版本选择 + 分类导航 ──
-
-  Widget _buildHeader() {
-    final colors = AppColors.of(context);
-    final versions = _editableVersions;
-
-    return Column(
-      spacing: 8,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          spacing: 8,
-          children: [
-            Text('编辑版本 '),
-            DropdownLayer<Mindustry?>(
-              width: 220,
-              initialValue: _version,
-              hintText: '跟随选中版本',
-              onSelect: (v) {
-                setState(() => _version = v);
-                _load();
-              },
-              options: [
-                const DropdownOption<Mindustry?>(value: null, label: '跟随选中版本'),
-                for (final v in versions)
-                  DropdownOption<Mindustry?>(value: v, label: v.tag),
-              ],
-            ),
-          ],
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final category in _presentCategories)
-              ReboundContainer(
-                borderRadius: BorderRadius.circular(16),
-                backgroundColor: _category == category
-                    ? colors.interactive.withAlpha(40)
-                    : null,
-                onTap: () => _selectCategory(category),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Text(
-                      category.title,
-                      style: TextStyle(
-                        color: _category == category
-                            ? colors.interactive
-                            : colors.itemPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
+  /// 设置行：标题 + 最多两行说明 + 右侧控件；窄布局按控件类型自动转上下
+  Widget _buildRow({
+    required String title,
+    String description = '',
+    required Widget control,
+    double? controlWidth,
+    double controlMinWidth = 110,
+    bool? stacked,
+    String? controlKind,
+    bool? stretchControl,
+    bool fullWidthDescription = false,
+  }) {
+    return VersionSettingRow(
+      title: title,
+      description: description,
+      control: control,
+      controlWidth: controlWidth,
+      controlMinWidth: controlMinWidth,
+      stacked: stacked,
+      narrow: VersionSettingRow.isNarrowLayout(context),
+      controlKind: controlKind,
+      stretchControl: stretchControl,
+      fullWidthDescription: fullWidthDescription,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListContentPanel(
-      items: [
-        ContentPanelModule(
-          title: _category == SettingCategory.keybind ? '版本' : '覆盖',
-          child: Column(
-            spacing: 8,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_category != SettingCategory.keybind)
-                SwitchSettingBar(
-                  wide: 220,
-                  title: '启动时覆盖游戏内部设置',
-                  value: settingsOverride,
-                  onChanged: (v) => setState(() {
-                    config.setting.mindustrySettingsOverride = v;
-                    config.save();
-                  }),
-                ),
-              _buildHeader(),
-            ],
-          ),
-        ),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 400),
-          transitionBuilder: SwitcherBuilders.fadeSlide(_slideOffset),
-          layoutBuilder: (currentChild, previousChildren) => Stack(
-            alignment: .topCenter,
-            children: [...previousChildren, ?currentChild],
-          ),
-          child: KeyedSubtree(
-            key: ValueKey(_category.title),
+    final isNarrow = VersionSettingRow.isNarrowLayout(context);
+    final pagePadding = isNarrow ? AppSpacing.group : AppSpacing.section;
+    final categories = _presentCategories;
+    final categoryIndex = categories.isEmpty
+        ? 0
+        : categories.indexOf(_category).clamp(0, categories.length - 1);
+
+    return CuListView(
+      key: const PageStorageKey<String>('game-setting-scroll'),
+      showScrollbar: true,
+      padding: EdgeInsets.fromLTRB(
+        pagePadding,
+        pagePadding,
+        pagePadding,
+        AppSpacing.section,
+      ),
+      children: [
+        _buildBaseCard(),
+        if (categories.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.section),
+          _stagedBlock(2, _buildCategorySwitcher(categories, categoryIndex)),
+          const SizedBox(height: AppSpacing.block),
+          SectionStage.section(
+            stageId: _category,
+            direction: _categoryDirection,
+            parentSlotOffset: 3,
             child: _buildCategoryContent(),
           ),
-        ),
+        ],
       ],
     );
   }
 
-  /// 分类内容：键位分类渲染键位面板，其余分类照旧按设置项搭控件
+  /// 页内块级入场：与卡片共用同一条舞台时间轴，slot 按页面顺序排
+  Widget _stagedBlock(int slot, Widget child) {
+    return StageItem(
+      slot: slot,
+      transitionBuilder: StageTransitions.depthSlide(
+        enterBegin: 0.98,
+        exitEnd: 0.985,
+      ),
+      child: child,
+    );
+  }
+
+  /// 覆盖开关 + 编辑版本：两张信息合成一张卡
+  Widget _buildBaseCard() {
+    final isKeybind = _category == SettingCategory.keybind;
+    final rows = <Widget>[
+      if (!isKeybind)
+        _buildRow(
+          title: '启动时覆盖游戏内部设置',
+          description: '开启后启动游戏时会把这里的设置写进游戏；关闭则完全用游戏自己的设置',
+          controlMinWidth: 52,
+          control: CuSwitch(
+            value: settingsOverride,
+            onChanged: (value) {
+              setState(() {
+                config.setting.mindustrySettingsOverride = value;
+                config.save();
+              });
+            },
+          ),
+        ),
+      _buildRow(
+        title: '编辑版本',
+        description: '设置按版本保存；默认跟随启动器当前选中的版本',
+        controlWidth: 280,
+        control: CuSelect<Mindustry?>(
+          options: [
+            const CuSelectOption<Mindustry?>(value: null, label: '跟随选中版本'),
+            for (final version in _editableVersions)
+              CuSelectOption<Mindustry?>(
+                value: version,
+                label: version.tag,
+                hint: version.tag,
+              ),
+          ],
+          value: _version,
+          hint: '跟随选中版本',
+          onChanged: (value) {
+            setState(() => _version = value);
+            _load();
+          },
+        ),
+      ),
+    ];
+    return VersionSettingCard(
+      enterKey: 'game-setting-base',
+      order: 1,
+      title: isKeybind ? '版本' : '覆盖',
+      subtitle: isKeybind ? '键位直接写进这个版本的游戏设置文件' : '游戏内设置由启动器统一接管，按版本保存',
+      dividerAfter: rows.length > 1 ? const {0} : const {},
+      children: rows,
+    );
+  }
+
+  /// 分类切换：内容区内嵌分段，条目多到放不下时横向滚动（不拉通栏分割线）
+  Widget _buildCategorySwitcher(
+    List<SettingCategory> categories,
+    int categoryIndex,
+  ) {
+    const itemWidth = 80.0;
+    final segment = CuSegment(
+      options: [for (final category in categories) category.title],
+      value: categoryIndex,
+      onChanged: (position) => _selectCategory(categories[position]),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final needed = categories.length * itemWidth;
+        if (needed <= constraints.maxWidth) return segment;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(width: needed, child: segment),
+        );
+      },
+    );
+  }
+
+  /// 当前分类内容：键位分类渲染键位面板，其余分类按设置项搭卡片
   Widget _buildCategoryContent() {
     if (_category == SettingCategory.keybind) {
       final version = _resolvedVersion;
       final keybinds = _keybinds;
-      return ContentPanelModule(
-        title: _category.title,
-        child: version == null || keybinds == null
-            ? const Text('当前版本不支持键位编辑')
-            : KeybindPanel(version: version, specs: keybinds),
+      return VersionSettingCard(
+        enterKey: 'game-setting-keybind',
+        order: 1,
+        enterEpoch: _sectionEpoch,
+        title: '键位',
+        subtitle: '改动直接写入这个数据目录的 settings.bin，游戏下次启动生效',
+        showDividers: false,
+        children: [
+          if (version == null || keybinds == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
+              child: Text('当前版本不支持键位编辑'),
+            )
+          else
+            KeybindPanel(version: version, specs: keybinds),
+        ],
       );
     }
 
-    return ContentPanelModule(
+    final specs = _categorySpecs;
+    if (specs.isEmpty) {
+      return VersionSettingCard(
+        enterKey: 'game-setting-${_category.name}',
+        order: 1,
+        enterEpoch: _sectionEpoch,
+        title: _category.title,
+        subtitle: '这个分类下没有可设置的项',
+        showDividers: false,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
+            child: Text('换个分类看看，或先选择一个支持适配数据的版本'),
+          ),
+        ],
+      );
+    }
+
+    // 每个设置项自成一组：整数项的行 + 滑条强相关，组内不放分割线
+    final groups = [for (final spec in specs) _buildSpecGroup(spec)];
+    final children = <Widget>[];
+    final dividerAfter = <int>{};
+    for (var i = 0; i < groups.length; i++) {
+      children.addAll(groups[i]);
+      if (i < groups.length - 1) dividerAfter.add(children.length - 1);
+    }
+
+    return VersionSettingCard(
+      enterKey: 'game-setting-${_category.name}',
+      order: 1,
+      enterEpoch: _sectionEpoch,
       title: _category.title,
-      child: Column(
-        spacing: 8,
-        children: [for (final spec in _categorySpecs) _buildSpecBar(spec)],
+      subtitle: '${specs.length} 项设置，改动会在游戏下次启动时生效',
+      dividerAfter: dividerAfter,
+      children: children,
+    );
+  }
+
+  /// 单个设置项的控件组：整数项是「覆盖分段 + 展开的滑条」
+  List<Widget> _buildSpecGroup(SettingSpec spec) {
+    return switch (spec.type) {
+      SettingType.bool => [_buildBoolRow(spec)],
+      SettingType.options => [_buildOptionsRow(spec)],
+      SettingType.int => [_buildIntRow(spec), _buildIntSlider(spec)],
+    };
+  }
+
+  /// 开关类设置：游戏默认 / 开 / 关 三态互斥
+  Widget _buildBoolRow(SettingSpec spec) {
+    final value = settings.getValue(spec.key) as bool?;
+    final selected = value == null ? 0 : (value ? 1 : 2);
+    return _buildRow(
+      title: spec.title,
+      description: spec.description,
+      controlWidth: 240,
+      control: CuSegment(
+        options: const ['默认', '开', '关'],
+        value: selected,
+        onChanged: (index) {
+          _setValue(spec, switch (index) {
+            0 => null,
+            1 => true,
+            _ => false,
+          });
+        },
+      ),
+    );
+  }
+
+  /// 选项类设置：下拉里「游戏默认」对应不覆盖，其余对应写回值
+  Widget _buildOptionsRow(SettingSpec spec) {
+    final value = settings.getValue(spec.key) as String?;
+    final choices = <String>[
+      for (final option in spec.options ?? const <String>[])
+        if (option != 'default') option,
+    ];
+    // 存档里的值可能不在候选表里（换过版本 / 手改过文件）：补一项显示当前值
+    if (value != null && value != 'default' && !choices.contains(value)) {
+      choices.add(value);
+    }
+    return _buildRow(
+      title: spec.title,
+      description: spec.description,
+      controlWidth: 260,
+      control: CuSelect<String>(
+        options: [
+          const CuSelectOption<String>(value: 'default', label: '游戏默认'),
+          for (final choice in choices)
+            CuSelectOption<String>(value: choice, label: choice),
+        ],
+        value: value ?? 'default',
+        hint: '游戏默认',
+        onChanged: (choice) =>
+            _setValue(spec, choice == 'default' ? null : choice),
+      ),
+    );
+  }
+
+  /// 整数类设置：先选是否覆盖，覆盖时才展开滑条
+  Widget _buildIntRow(SettingSpec spec) {
+    final override = settings.getValue(spec.key) != null;
+    return _buildRow(
+      title: spec.title,
+      description: spec.description,
+      controlWidth: 220,
+      control: CuSegment(
+        options: const ['不覆盖', '覆盖'],
+        value: override ? 1 : 0,
+        onChanged: (index) {
+          setState(() {
+            settings.setValue(
+              spec.key,
+              index == 0 ? null : (_intCache[spec.key] ?? spec.min!),
+            );
+          });
+          config.save();
+        },
+      ),
+    );
+  }
+
+  /// 整数滑条：强相关联动组，收起后完全不占位
+  Widget _buildIntSlider(SettingSpec spec) {
+    final min = spec.min!;
+    final max = spec.max!;
+    final step = spec.step ?? 1;
+
+    final field = settings.getValue(spec.key) as int?;
+    if (field != null) _intCache[spec.key] = field;
+    final display = field ?? _intCache[spec.key] ?? min;
+    final sliderValue = ((display - min) / (max - min)).clamp(0.0, 1.0);
+    final divisions = _divisionsOf(spec);
+
+    return CuExpand(
+      expanded: field != null,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.related),
+        child: CuSlider(
+          value: sliderValue,
+          divisions: divisions,
+          valueLabel: _formatIntDisplay(display, spec),
+          minLabel: _formatIntDisplay(min, spec),
+          maxLabel: _formatIntDisplay(max, spec),
+          onChanged: (value) {
+            setState(() {
+              final raw = value * (max - min) + min;
+              final stepped = ((raw - min) / step).round() * step + min;
+              final next = stepped.clamp(min, max);
+              _intCache[spec.key] = next;
+              settings.setValue(spec.key, next);
+            });
+            config.save();
+          },
+        ),
       ),
     );
   }
