@@ -78,8 +78,19 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
   /// 触控板惯性模拟控制器（离手速度 → 减速滑行）
   late final AnimationController _inertiaController;
 
-  // 仅用于保持鼠标相对滑块位置
-  double _dragStartOffset = 0.0;
+  /// 仅驱动右侧 / 底部滚动条局部重建，滚动期间不对整个容器树调用 setState
+  final ValueNotifier<int> _scrollbarTick = ValueNotifier<int>(0);
+  bool _scrollbarMounted = false;
+
+  void _notifyScrollbar() {
+    if (!mounted) return;
+    _scrollbarTick.value++;
+  }
+
+  // 拖拽起点快照；只在点下那一刻锁定鼠标与滚动的换算比例，避免内容总高变化时滑块乱跳
+  double _dragStartLocalPos = 0.0;
+  double _dragStartScrollPixels = 0.0;
+  double _dragScrollPerTrackPx = 0.0;
 
   // 目标滚动位置
   double _targetOffset = 0.0;
@@ -172,45 +183,49 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     WidgetsBinding.instance.addPostFrameCallback(_listenLayoutChanges);
   }
 
-  late double _lastMaxScrollExtent = _position?.maxScrollExtent ?? 0;
+  double _lastMaxScrollExtent = -1;
   void _updateScrollMetrics() {
     final position = _position;
     if (position == null) return;
     final currentMaxExtent = position.maxScrollExtent;
-    if (currentMaxExtent == _lastMaxScrollExtent) return;
+    final needsMount = !_scrollbarMounted && widget.showScrollbar;
+    if (currentMaxExtent == _lastMaxScrollExtent && !needsMount) return;
 
-    setState(() {
-      // 最大偏移变化（如切页换内容）：失效已校准的 _effectiveMax，
-      // 让 _scrollMax 回落重新计算，否则沿用冻结旧值会算出错误的 thumb
-      // （旧值偏小 → thumb 撑满槽 + 交互异常），直到回到边界才恢复
-      _effectiveMax = null;
-      _lastMaxScrollExtent = currentMaxExtent;
-      final offset = position.pixels;
-      if (currentMaxExtent <= 0.0 || offset > currentMaxExtent) {
-        _controller.jumpTo(currentMaxExtent);
-      }
-      // 内容变化（刷新 / 切页）：同步 _targetOffset 到实际位置，
-      // 否则停留在最大偏移时刷新，_targetOffset 残留旧最大值，
-      // 后续滚轮判定（isMin/isMax、needReverse）错位 → 无法滑动
-      _targetOffset = position.pixels;
-    });
+    // 最大偏移变化（如切页换内容）：失效已校准的 _effectiveMax，
+    // 让 _scrollMax 回落重新计算，否则沿用冻结旧值会算出错误的 thumb
+    _effectiveMax = null;
+    _lastMaxScrollExtent = currentMaxExtent;
+    final offset = position.pixels;
+    if (currentMaxExtent <= 0.0 || offset > currentMaxExtent) {
+      _controller.jumpTo(currentMaxExtent);
+    }
+    // 内容变化（刷新 / 切页）：同步 _targetOffset 到实际位置，
+    // 否则停留在最大偏移时刷新，_targetOffset 残留旧最大值，
+    // 后续滚轮判定（isMin/isMax、needReverse）错位 → 无法滑动
+    _targetOffset = position.pixels;
+
+    if (needsMount) {
+      setState(() => _scrollbarMounted = true);
+    } else {
+      _notifyScrollbar();
+    }
   }
 
   void _stateUpdate() {
     if (!mounted) return;
-    setState(() {
-      if (isDisabled) {
-        _fadeController.reverse();
-        return;
-      }
-      if (isDragged || isScrolledUnder || isHovered) {
-        _showScrollBar();
-      }
-      _resetHideTimer(); //状态更新后更新一次计时器，这样能保证非显示状态1秒后条能消失
-    });
+    if (isDisabled) {
+      _fadeController.reverse();
+      _notifyScrollbar();
+      return;
+    }
+    if (isDragged || isScrolledUnder || isHovered) {
+      _showScrollBar();
+    }
+    _resetHideTimer();
+    _notifyScrollbar();
   }
 
-  //只要滚动就会更新UI
+  // 滚动时仅局部刷新滚动条，不触发整棵内容容器重建
   void _onScroll() {
     if (!mounted) return;
     final position = _position;
@@ -228,7 +243,8 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
         }
       }
     }
-    setState(_handleOutScroll);
+    _handleOutScroll();
+    _notifyScrollbar();
   }
 
   @override
@@ -261,10 +277,8 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     if (_isInnerScroll) return; //不响应内部滚动
     _targetOffset = _position?.pixels ?? _targetOffset;
     if (!isScrolledUnder) {
-      setState(() {
-        _showScrollBar();
-        _resetHideTimer();
-      });
+      _showScrollBar();
+      _resetHideTimer();
     }
   }
 
@@ -383,10 +397,9 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     if (_recentPan.length > 5) _recentPan.removeAt(0);
 
     if (!isScrolledUnder) {
-      setState(() {
-        _showScrollBar();
-        _resetHideTimer();
-      });
+      _showScrollBar();
+      _resetHideTimer();
+      _notifyScrollbar();
     }
   }
 
@@ -462,61 +475,90 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     _controller.jumpTo(_inertiaController.value.clamp(min, max));
   }
 
+  void _handleTrackTap(
+    TapUpDetails details,
+    double thumbOffset,
+    double thumbHeight,
+    double trackHeight,
+  ) {
+    final position = _position;
+    if (position == null) return;
+    final localPos = _axisLocal(details.localPosition);
+    if (localPos >= thumbOffset && localPos <= thumbOffset + thumbHeight) {
+      return;
+    }
+    final maxThumb = trackHeight - thumbHeight;
+    if (maxThumb <= 0) return;
+    _stopInertia();
+    final ratio = ((localPos - thumbHeight / 2) / maxThumb).clamp(0.0, 1.0);
+    final target = (ratio * _scrollMax).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    _targetOffset = target;
+    _controller.animateTo(
+      target,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.fastEaseInToSlowEaseOut,
+    );
+  }
+
   void _handleDragStart(
     DragStartDetails details,
     double thumbOffset,
     double thumbHeight,
     double trackHeight,
   ) {
+    final position = _position;
+    if (position == null) return;
+    final maxThumb = trackHeight - thumbHeight;
+    final maxScroll = _scrollMax;
+    if (maxThumb <= 0 || maxScroll <= 0) return;
+
+    _stopInertia();
     final localPos = _axisLocal(details.localPosition);
     final thumbTop = thumbOffset;
     final thumbBottom = thumbTop + thumbHeight;
 
+    statesController.update(WidgetState.dragged, true);
+    _dragStartLocalPos = localPos;
+    _dragScrollPerTrackPx = maxScroll / maxThumb;
+
     if (localPos >= thumbTop && localPos <= thumbBottom) {
-      // 点击在滑块上 → 开始拖拽
-      statesController.update(WidgetState.dragged, true);
-      _dragStartOffset = localPos - thumbTop;
-    } else {
-      // 点击轨道快速跳转（用预测 _scrollMax，稳定不跳；clamp 实际边界）
-      final position = _position;
-      if (position == null) return;
-      final ratio = (localPos - thumbHeight / 2) / (trackHeight - thumbHeight);
-      _targetOffset = (ratio.clamp(0.0, 1.0)) * _scrollMax;
-      final minExtent = position.minScrollExtent;
-      final maxExtent = position.maxScrollExtent;
-      _controller.animateTo(
-        _targetOffset.clamp(minExtent, maxExtent),
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.fastEaseInToSlowEaseOut,
-      );
+      _dragStartScrollPixels = position.pixels;
+      return;
     }
+
+    // 在轨道空白处按下并直接拖动时，先跳到落点再以当前锁定比例跟拖
+    final ratio = ((localPos - thumbHeight / 2) / maxThumb).clamp(0.0, 1.0);
+    final target = (ratio * maxScroll).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    _dragStartScrollPixels = target;
+    _targetOffset = target;
+    _controller.jumpTo(target);
   }
 
-  //拖拽更新滑块
-  void _handleDragUpdate(
-    DragUpdateDetails details,
-    double thumbHeight,
-    double trackHeight,
-  ) {
-    if (!isDragged || _position == null) return;
-    final maxScroll = _scrollMax;
-
-    if (maxScroll <= 0) return;
+  // 按拖拽起点锁定的比例跟随鼠标偏移滚动，不受途中 maxScrollExtent 跳变干扰
+  void _handleDragUpdate(DragUpdateDetails details) {
+    final position = _position;
+    if (!isDragged || position == null || _dragScrollPerTrackPx <= 0) return;
 
     final localPos = _axisLocal(details.localPosition);
-
-    // 计算滑块新顶部位置（鼠标相对偏移）
-    final newThumbTop = (localPos - _dragStartOffset).clamp(
-      0.0,
-      trackHeight - thumbHeight,
+    final mouseDelta = localPos - _dragStartLocalPos;
+    final rawTarget =
+        _dragStartScrollPixels + mouseDelta * _dragScrollPerTrackPx;
+    _targetOffset = rawTarget.clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
     );
-    final ratio = newThumbTop / (trackHeight - thumbHeight);
-    _targetOffset = ratio * maxScroll;
     _controller.jumpTo(_targetOffset);
   }
 
   void _handleDragEnd() {
     statesController.update(WidgetState.dragged, false);
+    _dragScrollPerTrackPx = 0.0;
   }
 
   Widget _buildListView() {
@@ -624,26 +666,35 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
           final thumbMain = max(thumbRatio * mainSize, _kMinThumbHeight);
 
           final currentScroll = position.pixels;
-          final scrollRatio = currentScroll / maxScroll;
+          final scrollRatio = (currentScroll / maxScroll).clamp(0.0, 1.0);
 
           // 滑块主轴位置
-          final maxThumbOffset = mainSize - thumbMain;
+          final maxThumbOffset = max(0.0, mainSize - thumbMain);
           final thumbOffset = scrollRatio * maxThumbOffset;
 
-          // 拖拽手势按轴选择；用 RawGestureDetector 限定只接受鼠标设备，
-          // 触控板双指（trackpad）不触发拖拽（走 PanZoom 滚动分支），
-          // 避免"轨道跳转 + 反向拖动"的误触
+          // 拖拽与点击均只接受鼠标设备，触控板双指不触发拖拽（走 PanZoom 滚动分支）
           final Widget dragArea = RawGestureDetector(
             behavior: HitTestBehavior.translucent,
             gestures: {
+              TapGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                    () => TapGestureRecognizer(
+                      supportedDevices: const {PointerDeviceKind.mouse},
+                    ),
+                    (instance) {
+                      instance.onTapUp = (details) {
+                        _handleTrackTap(details, thumbOffset, thumbMain, mainSize);
+                      };
+                    },
+                  ),
               if (isVertical)
                 VerticalDragGestureRecognizer:
                     GestureRecognizerFactoryWithHandlers<
                       VerticalDragGestureRecognizer
                     >(
-                      () =>
-                          VerticalDragGestureRecognizer()
-                            ..supportedDevices = {PointerDeviceKind.mouse},
+                      () => VerticalDragGestureRecognizer()
+                        ..dragStartBehavior = DragStartBehavior.down
+                        ..supportedDevices = {PointerDeviceKind.mouse},
                       (instance) {
                         instance
                           ..onStart = (details) {
@@ -654,9 +705,7 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
                               mainSize,
                             );
                           }
-                          ..onUpdate = (details) {
-                            _handleDragUpdate(details, thumbMain, mainSize);
-                          }
+                          ..onUpdate = _handleDragUpdate
                           ..onEnd = (_) {
                             _handleDragEnd();
                           }
@@ -668,9 +717,9 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
                     GestureRecognizerFactoryWithHandlers<
                       HorizontalDragGestureRecognizer
                     >(
-                      () =>
-                          HorizontalDragGestureRecognizer()
-                            ..supportedDevices = {PointerDeviceKind.mouse},
+                      () => HorizontalDragGestureRecognizer()
+                        ..dragStartBehavior = DragStartBehavior.down
+                        ..supportedDevices = {PointerDeviceKind.mouse},
                       (instance) {
                         instance
                           ..onStart = (details) {
@@ -681,9 +730,7 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
                               mainSize,
                             );
                           }
-                          ..onUpdate = (details) {
-                            _handleDragUpdate(details, thumbMain, mainSize);
-                          }
+                          ..onUpdate = _handleDragUpdate
                           ..onEnd = (_) {
                             _handleDragEnd();
                           }
@@ -761,7 +808,12 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
         // maxHeight 封顶 200）→ 把整个 Stack 撑成 200、菜单莫名变高；
         // 页面级紧约束下两者结果一致，行为不变
         if (_position != null && widget.showScrollbar)
-          Positioned.fill(child: _buildScrollBar()),
+          Positioned.fill(
+            child: ListenableBuilder(
+              listenable: _scrollbarTick,
+              builder: (context, _) => _buildScrollBar(),
+            ),
+          ),
       ],
     );
   }
@@ -776,6 +828,7 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     _innerScrollTimer?.cancel();
     _fadeController.dispose();
     _inertiaController.dispose();
+    _scrollbarTick.dispose();
     super.dispose();
   }
 }
@@ -814,7 +867,9 @@ class _CuDesktopScrollbarState extends State<CuDesktopScrollbar>
     duration: _kFadeDuration,
   );
   Timer? _autoHideTimer;
-  double _dragStartOffset = 0;
+  double _dragStartLocalPos = 0;
+  double _dragStartScrollPixels = 0;
+  double _dragScrollPerTrackPx = 0;
 
   bool get _isVertical => widget.scrollDirection == Axis.vertical;
 
@@ -874,6 +929,32 @@ class _CuDesktopScrollbarState extends State<CuDesktopScrollbar>
     });
   }
 
+  void _handleTrackTap(
+    TapUpDetails details,
+    double thumbOffset,
+    double thumbMain,
+    double mainSize,
+  ) {
+    final position = _position;
+    if (position == null || position.maxScrollExtent <= 0) return;
+    final local = _isVertical
+        ? details.localPosition.dy
+        : details.localPosition.dx;
+    if (local >= thumbOffset && local <= thumbOffset + thumbMain) return;
+    final maxThumb = mainSize - thumbMain;
+    if (maxThumb <= 0) return;
+    final ratio = ((local - thumbMain / 2) / maxThumb).clamp(0.0, 1.0);
+    final target = (ratio * position.maxScrollExtent).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    widget.controller.animateTo(
+      target,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.fastEaseInToSlowEaseOut,
+    );
+  }
+
   void _handleDragStart(
     DragStartDetails details,
     double thumbOffset,
@@ -882,39 +963,42 @@ class _CuDesktopScrollbarState extends State<CuDesktopScrollbar>
   ) {
     final position = _position;
     if (position == null || position.maxScrollExtent <= 0) return;
+    final maxThumb = mainSize - thumbMain;
+    if (maxThumb <= 0) return;
     statesController.update(WidgetState.dragged, true);
     final local = _isVertical
         ? details.localPosition.dy
         : details.localPosition.dx;
+    _dragStartLocalPos = local;
+    _dragScrollPerTrackPx = position.maxScrollExtent / maxThumb;
     if (local >= thumbOffset && local <= thumbOffset + thumbMain) {
-      _dragStartOffset = local - thumbOffset;
+      _dragStartScrollPixels = position.pixels;
       return;
     }
-    final maxThumb = mainSize - thumbMain;
-    if (maxThumb <= 0) return;
     final ratio = ((local - thumbMain / 2) / maxThumb).clamp(0.0, 1.0);
-    widget.controller.jumpTo(ratio * position.maxScrollExtent);
-    _dragStartOffset = thumbMain / 2;
+    final target = (ratio * position.maxScrollExtent).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    _dragStartScrollPixels = target;
+    widget.controller.jumpTo(target);
   }
 
-  void _handleDragUpdate(
-    DragUpdateDetails details,
-    double thumbMain,
-    double mainSize,
-  ) {
+  void _handleDragUpdate(DragUpdateDetails details) {
     final position = _position;
-    if (position == null || position.maxScrollExtent <= 0) return;
-    final maxThumb = mainSize - thumbMain;
-    if (maxThumb <= 0) return;
+    if (!isDragged || position == null || _dragScrollPerTrackPx <= 0) return;
     final local = _isVertical
         ? details.localPosition.dy
         : details.localPosition.dx;
-    final ratio = ((local - _dragStartOffset) / maxThumb).clamp(0.0, 1.0);
-    widget.controller.jumpTo(ratio * position.maxScrollExtent);
+    final mouseDelta = local - _dragStartLocalPos;
+    final target = (_dragStartScrollPixels + mouseDelta * _dragScrollPerTrackPx)
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    widget.controller.jumpTo(target);
   }
 
   void _handleDragEnd() {
     statesController.update(WidgetState.dragged, false);
+    _dragScrollPerTrackPx = 0;
   }
 
   void _handleWheel(PointerScrollEvent event) {
@@ -974,14 +1058,25 @@ class _CuDesktopScrollbarState extends State<CuDesktopScrollbar>
           final dragArea = RawGestureDetector(
             behavior: HitTestBehavior.translucent,
             gestures: {
+              TapGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                    () => TapGestureRecognizer(
+                      supportedDevices: const {PointerDeviceKind.mouse},
+                    ),
+                    (instance) {
+                      instance.onTapUp = (details) {
+                        _handleTrackTap(details, thumbOffset, thumbMain, mainSize);
+                      };
+                    },
+                  ),
               if (_isVertical)
                 VerticalDragGestureRecognizer:
                     GestureRecognizerFactoryWithHandlers<
                       VerticalDragGestureRecognizer
                     >(
-                      () =>
-                          VerticalDragGestureRecognizer()
-                            ..supportedDevices = {PointerDeviceKind.mouse},
+                      () => VerticalDragGestureRecognizer()
+                        ..dragStartBehavior = DragStartBehavior.down
+                        ..supportedDevices = {PointerDeviceKind.mouse},
                       (instance) {
                         instance
                           ..onStart = (details) {
@@ -992,9 +1087,7 @@ class _CuDesktopScrollbarState extends State<CuDesktopScrollbar>
                               mainSize,
                             );
                           }
-                          ..onUpdate = (details) {
-                            _handleDragUpdate(details, thumbMain, mainSize);
-                          }
+                          ..onUpdate = _handleDragUpdate
                           ..onEnd = (_) {
                             _handleDragEnd();
                           }
@@ -1006,9 +1099,9 @@ class _CuDesktopScrollbarState extends State<CuDesktopScrollbar>
                     GestureRecognizerFactoryWithHandlers<
                       HorizontalDragGestureRecognizer
                     >(
-                      () =>
-                          HorizontalDragGestureRecognizer()
-                            ..supportedDevices = {PointerDeviceKind.mouse},
+                      () => HorizontalDragGestureRecognizer()
+                        ..dragStartBehavior = DragStartBehavior.down
+                        ..supportedDevices = {PointerDeviceKind.mouse},
                       (instance) {
                         instance
                           ..onStart = (details) {
@@ -1019,9 +1112,7 @@ class _CuDesktopScrollbarState extends State<CuDesktopScrollbar>
                               mainSize,
                             );
                           }
-                          ..onUpdate = (details) {
-                            _handleDragUpdate(details, thumbMain, mainSize);
-                          }
+                          ..onUpdate = _handleDragUpdate
                           ..onEnd = (_) {
                             _handleDragEnd();
                           }

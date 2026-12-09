@@ -1,20 +1,45 @@
+import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// 滚动渐变遮罩：内容滚动时在起始/结束端沿线淡化（垂直：顶部/底部，
-/// 水平：左侧/右侧），模拟内容"沉入/浮出"的效果
+/// 滚动渐隐所在面底色作用域；为子树内的 [ScrollFadeMask] 自动提供边缘渐变色
 ///
-/// 用 shader 遮罩按不透明度淡化组件自身，不铺任何颜色 —— 淡出后露出的是
-/// 真实背景，落在卡片、弹层、页面哪种底色上都对
+/// 未注入时默认取 [AppColors.pageBackground]；卡片、侧栏或弹层等非页面底容器
+/// 注入自身底色即可复用零离屏的边缘渐变条，传 [Colors.transparent] 则退回透明遮罩
+class ScrollFadeSurface extends InheritedWidget {
+  const ScrollFadeSurface({
+    super.key,
+    required this.color,
+    required super.child,
+  });
+
+  final Color color;
+
+  static Color? maybeColorOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<ScrollFadeSurface>()
+        ?.color;
+  }
+
+  @override
+  bool updateShouldNotify(covariant ScrollFadeSurface oldWidget) =>
+      oldWidget.color != color;
+}
+
+/// 滚动渐变遮罩：内容滚动时在起始 / 结束端沿线淡化
 ///
-/// 遮罩一直挂在树上，到边界那一端把不透明度置 1；淡化随滚动重绘直接切过来，
-/// 不做补间
+/// 所在面为纯色时仅在两端绘制 [fadeSize] 厚的边缘渐变条，避免整视口离屏合成；
+/// 若显式传 [Colors.transparent] 或无主题底色时，自动回退到 [ShaderMaskLayer]
 class ScrollFadeMask extends StatefulWidget {
   final Widget child;
   final ScrollController controller;
   final Axis scrollDirection;
+
   /// 遮罩厚度：垂直方向是高度，水平方向是宽度
   final double fadeSize;
+
+  /// 可选底色覆盖；不传时按 [ScrollFadeSurface] → [AppColors.pageBackground] 推导
+  final Color? fadeColor;
 
   /// 遮罩厚度默认值
   static const double kDefaultFadeSize = 20;
@@ -25,6 +50,7 @@ class ScrollFadeMask extends StatefulWidget {
     required this.controller,
     this.scrollDirection = Axis.vertical,
     this.fadeSize = kDefaultFadeSize,
+    this.fadeColor,
   });
 
   @override
@@ -121,6 +147,15 @@ class _ScrollFadeMaskState extends State<ScrollFadeMask>
 
   @override
   Widget build(BuildContext context) {
+    final effectiveColor =
+        widget.fadeColor ??
+        ScrollFadeSurface.maybeColorOf(context) ??
+        Theme.of(context).extension<AppColors>()?.pageBackground;
+
+    if (effectiveColor != null && effectiveColor.a > 0) {
+      return _buildEdgeOverlay(effectiveColor);
+    }
+
     return _FadeMask(
       isVertical: _isVertical,
       fadeSize: widget.fadeSize,
@@ -128,6 +163,64 @@ class _ScrollFadeMaskState extends State<ScrollFadeMask>
       showEndFade: showEndFade,
       gradientBuilder: _buildFadeGradient,
       child: widget.child,
+    );
+  }
+
+  /// 纯色面零离屏边缘渐变条：只覆盖起止端 [fadeSize] 像素，不触发整视口 saveLayer
+  Widget _buildEdgeOverlay(Color surfaceColor) {
+    if ((!showStartFade && !showEndFade) || widget.fadeSize <= 0) {
+      return widget.child;
+    }
+    final transparent = surfaceColor.withAlpha(0);
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        widget.child,
+        if (showStartFade)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: _isVertical ? 0 : null,
+            bottom: _isVertical ? null : 0,
+            width: _isVertical ? null : widget.fadeSize,
+            height: _isVertical ? widget.fadeSize : null,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: _isVertical
+                        ? Alignment.bottomLeft
+                        : Alignment.topRight,
+                    colors: [surfaceColor, transparent],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (showEndFade)
+          Positioned(
+            top: _isVertical ? null : 0,
+            left: _isVertical ? 0 : null,
+            right: 0,
+            bottom: 0,
+            width: _isVertical ? null : widget.fadeSize,
+            height: _isVertical ? widget.fadeSize : null,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: _isVertical
+                        ? Alignment.bottomLeft
+                        : Alignment.topRight,
+                    colors: [transparent, surfaceColor],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -199,6 +292,7 @@ class _RenderFadeMask extends RenderProxyBox {
   set fadeSize(double value) {
     if (_fadeSize == value) return;
     _fadeSize = value;
+    markNeedsCompositingBitsUpdate();
     markNeedsPaint();
   }
 
@@ -206,6 +300,7 @@ class _RenderFadeMask extends RenderProxyBox {
   set showStartFade(bool value) {
     if (_showStartFade == value) return;
     _showStartFade = value;
+    markNeedsCompositingBitsUpdate();
     markNeedsPaint();
   }
 
@@ -213,6 +308,7 @@ class _RenderFadeMask extends RenderProxyBox {
   set showEndFade(bool value) {
     if (_showEndFade == value) return;
     _showEndFade = value;
+    markNeedsCompositingBitsUpdate();
     markNeedsPaint();
   }
 
@@ -227,7 +323,8 @@ class _RenderFadeMask extends RenderProxyBox {
   ShaderMaskLayer? get layer => super.layer as ShaderMaskLayer?;
 
   @override
-  bool get alwaysNeedsCompositing => child != null;
+  bool get alwaysNeedsCompositing =>
+      child != null && (_showStartFade || _showEndFade) && _fadeSize > 0;
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -235,7 +332,7 @@ class _RenderFadeMask extends RenderProxyBox {
       layer = null;
       return;
     }
-    if (size.isEmpty) {
+    if (size.isEmpty || (!_showStartFade && !_showEndFade) || _fadeSize <= 0) {
       layer = null;
       super.paint(context, offset);
       return;

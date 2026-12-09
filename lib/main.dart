@@ -109,6 +109,10 @@ class _StartupFailureApp extends StatelessWidget {
 void main(List<String> args) async {
   AppRuntime.startedAt = DateTime.now();
   WidgetsFlutterBinding.ensureInitialized();
+  // 收紧默认 100MB / 1000 张图片缓存上限，降低长时间浏览资源后的常驻内存
+  PaintingBinding.instance.imageCache
+    ..maximumSize = 200
+    ..maximumSizeBytes = 40 << 20;
   final cli = LaunchArgs.parse(args);
   _checkPlatform();
 

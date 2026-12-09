@@ -29,6 +29,7 @@ import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
+import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_action_tile.dart';
@@ -1409,9 +1410,6 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     return rows * _cardHeight + (rows - 1) * AppSpacing.related;
   }
 
-  /// 列表模式单行高（含行内上下内衬的估值，估算用）
-  static const double _listRowHeight = 56;
-
   /// 估计整页内容总高 → 估计最大滚动偏移，仅用于滚动条 thumb 长度
   ///
   /// 这里全部用页面已知的固定高度预算（卡高 / 行高 / 行数 / 工具条高），
@@ -1441,7 +1439,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
     } else if (entries.isEmpty) {
       stageHeight = isPortrait ? 196 : 210;
     } else if (_viewMode == VersionViewMode.list) {
-      stageHeight = entries.length * _listRowHeight;
+      stageHeight = entries.length * kVersionRowHeight;
     } else {
       stageHeight = _estimatedGridHeight(entries.length, columns: columns);
     }
@@ -2036,40 +2034,32 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       tier: tier,
       availableWidth: availableWidth,
     );
+    final rowCount = (rows.length + columns - 1) ~/ columns;
 
-    final groups = <List<(int, Mindustry, _VersionEntry)>>[];
-    for (var i = 0; i < rows.length; i += columns) {
-      groups.add([
-        for (var j = i; j < i + columns && j < rows.length; j++)
-          (j, rows[j].$1, rows[j].$2),
-      ]);
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return CuLazyColumn(
+      itemCount: rowCount,
+      itemExtent: _cardHeight,
       spacing: AppSpacing.related,
-      children: [
-        for (final group in groups)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.related,
-            children: [
-              for (final item in group)
-                Expanded(
-                  child: _buildVersionCard(
-                    waveSlot: CuCollectionView.waveSlot(
-                      item.$1,
-                      columns: columns,
-                    ),
-                    version: item.$2,
-                    entry: item.$3,
-                  ),
+      itemBuilder: (context, rowIndex) {
+        final start = rowIndex * columns;
+        final end = (start + columns).clamp(0, rows.length);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.related,
+          children: [
+            for (var index = start; index < end; index++)
+              Expanded(
+                child: _buildVersionCard(
+                  waveSlot: CuCollectionView.waveSlot(index, columns: columns),
+                  version: rows[index].$1,
+                  entry: rows[index].$2,
                 ),
-              for (var empty = group.length; empty < columns; empty++)
-                const Expanded(child: SizedBox.shrink()),
-            ],
-          ),
-      ],
+              ),
+            for (var pad = end - start; pad < columns; pad++)
+              const Expanded(child: SizedBox.shrink()),
+          ],
+        );
+      },
     );
   }
 
@@ -2290,26 +2280,26 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         Positioned.fill(
           child: StageItem(
             slot: 0,
-            transitionBuilder: StageTransitions.depthSlide(
+            transitionBuilder: StageTransitions.decoratedDepthSlide(
+              decoration: _cardSurfaceDecoration(),
               enterBegin: 0.98,
               exitEnd: 0.985,
             ),
-            child: DecoratedBox(decoration: _cardSurfaceDecoration()),
+            child: const SizedBox.expand(),
           ),
         ),
         ClipRRect(
           borderRadius: AppRadius.panelShape,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < rows.length; i++)
-                _buildListRow(
-                  index: i,
-                  last: i == rows.length - 1,
-                  isPortrait: isPortrait,
-                  row: rows[i],
-                ),
-            ],
+          child: CuLazyColumn(
+            itemCount: rows.length,
+            itemExtent: kVersionRowHeight,
+            itemKeyBuilder: (index) => ValueKey(rows[index].$1.id),
+            itemBuilder: (context, index) => _buildListRow(
+              index: index,
+              last: index == rows.length - 1,
+              isPortrait: isPortrait,
+              row: rows[index],
+            ),
           ),
         ),
       ],

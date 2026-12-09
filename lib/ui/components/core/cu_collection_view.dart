@@ -3,6 +3,7 @@ import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
+import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -129,6 +130,12 @@ class CuCollectionView<T> extends StatelessWidget {
     this.cardSpacing = AppSpacing.related,
     this.listWrappedInCard = true,
     this.showListDividers = true,
+    this.lazy = true,
+    this.listItemExtent,
+    this.estimatedListItemExtent = 64.0,
+    this.cardRowExtent,
+    this.estimatedCardRowExtent = 140.0,
+    this.cacheExtent = 300.0,
     this.stageKey,
     this.stageDirection = StageDirection.vertical,
     this.stageDuration = const Duration(milliseconds: 460),
@@ -172,6 +179,24 @@ class CuCollectionView<T> extends StatelessWidget {
 
   /// 列表模式行间是否绘制细分隔线
   final bool showListDividers;
+
+  /// 是否启用视口懒加载；量少且不规则的列表可设为 false 走全量渲染
+  final bool lazy;
+
+  /// 列表模式固定行高；不传时按 [estimatedListItemExtent] 实测缓存
+  final double? listItemExtent;
+
+  /// 列表模式不定高时的预估行高
+  final double estimatedListItemExtent;
+
+  /// 卡片模式固定行高；不传时按 [estimatedCardRowExtent] 实测缓存
+  final double? cardRowExtent;
+
+  /// 卡片模式不定高时的预估行高
+  final double estimatedCardRowExtent;
+
+  /// 懒加载视口上下缓冲像素
+  final double cacheExtent;
 
   /// 视图切换动画 Key；不传时默认按 [mode] + 加载/空态生成
   final Key? stageKey;
@@ -276,44 +301,53 @@ class CuCollectionView<T> extends StatelessWidget {
   }
 
   Widget _buildCardGrid(BuildContext context, {required int columns}) {
-    final rows = <List<int>>[];
-    for (var start = 0; start < items.length; start += columns) {
-      rows.add([
-        for (var idx = start; idx < start + columns && idx < items.length; idx++)
-          idx,
-      ]);
+    final snapshot = List<T>.unmodifiable(items);
+    final rowCount = (snapshot.length + columns - 1) ~/ columns;
+    final baseSlot = header != null ? 1 : 0;
+
+    Widget buildGridRow(BuildContext rowContext, int rowIndex) {
+      final start = rowIndex * columns;
+      final end = (start + columns).clamp(0, snapshot.length);
+      final row = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: cardSpacing,
+        children: [
+          for (var itemIndex = start; itemIndex < end; itemIndex++)
+            Expanded(
+              child: StageItem(
+                slot: waveSlot(itemIndex, columns: columns, baseSlot: baseSlot),
+                transitionBuilder: StageTransitions.depthSlide(),
+                child: cardBuilder(rowContext, snapshot[itemIndex], itemIndex),
+              ),
+            ),
+          for (var pad = end - start; pad < columns; pad++)
+            const Expanded(child: SizedBox.shrink()),
+        ],
+      );
+      if (cardRowExtent != null) {
+        return SizedBox(height: cardRowExtent, child: row);
+      }
+      return IntrinsicHeight(child: row);
     }
 
-    final baseSlot = header != null ? 1 : 0;
-    final grid = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: cardSpacing,
-      children: [
-        for (final rowIndices in rows)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: cardSpacing,
-              children: [
-                for (final itemIndex in rowIndices)
-                  Expanded(
-                    child: StageItem(
-                      slot: waveSlot(
-                        itemIndex,
-                        columns: columns,
-                        baseSlot: baseSlot,
-                      ),
-                      transitionBuilder: StageTransitions.depthSlide(),
-                      child: cardBuilder(context, items[itemIndex], itemIndex),
-                    ),
-                  ),
-                for (var pad = rowIndices.length; pad < columns; pad++)
-                  const Expanded(child: SizedBox.shrink()),
-              ],
-            ),
-          ),
-      ],
-    );
+    final Widget grid = lazy
+        ? CuLazyColumn(
+            itemCount: rowCount,
+            itemExtent: cardRowExtent,
+            estimatedItemExtent: estimatedCardRowExtent,
+            spacing: cardSpacing,
+            cacheExtent: cacheExtent,
+            cacheKey: Object.hash(stageKey, columns, snapshot.length),
+            itemBuilder: buildGridRow,
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: cardSpacing,
+            children: [
+              for (var rowIndex = 0; rowIndex < rowCount; rowIndex++)
+                buildGridRow(context, rowIndex),
+            ],
+          );
 
     if (header == null) return grid;
     return Column(
@@ -332,29 +366,44 @@ class CuCollectionView<T> extends StatelessWidget {
 
   Widget _buildListView(BuildContext context) {
     final colors = AppColors.of(context);
+    final snapshot = List<T>.unmodifiable(items);
     final baseSlot = (listWrappedInCard || header != null) ? 1 : 0;
-    final rows = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var index = 0; index < items.length; index++)
-          StageItem(
-            slot: waveSlot(index, columns: 1, baseSlot: baseSlot),
-            transitionBuilder: StageTransitions.fadeSlide(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                rowBuilder(context, items[index], index),
-                if (showListDividers && index < items.length - 1)
-                  Divider(
-                    height: AppBorderWidth.hairline,
-                    thickness: AppBorderWidth.hairline,
-                    color: colors.border,
-                  ),
-              ],
-            ),
-          ),
-      ],
+
+    Widget buildListItem(BuildContext rowContext, int index) {
+      return StageItem(
+        slot: waveSlot(index, columns: 1, baseSlot: baseSlot),
+        transitionBuilder: StageTransitions.fadeSlide(),
+        child: rowBuilder(rowContext, snapshot[index], index),
+      );
+    }
+
+    Widget buildDivider(BuildContext _, int _) => Divider(
+      height: AppBorderWidth.hairline,
+      thickness: AppBorderWidth.hairline,
+      color: colors.border,
     );
+
+    final Widget rows = lazy
+        ? CuLazyColumn(
+            itemCount: snapshot.length,
+            itemExtent: listItemExtent,
+            estimatedItemExtent: estimatedListItemExtent,
+            spacing: showListDividers ? AppBorderWidth.hairline : 0.0,
+            cacheExtent: cacheExtent,
+            cacheKey: Object.hash(stageKey, snapshot.length),
+            dividerBuilder: showListDividers ? buildDivider : null,
+            itemBuilder: buildListItem,
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var index = 0; index < snapshot.length; index++) ...[
+                buildListItem(context, index),
+                if (showListDividers && index < snapshot.length - 1)
+                  buildDivider(context, index),
+              ],
+            ],
+          );
 
     if (!listWrappedInCard) {
       if (header == null) return rows;
@@ -378,11 +427,12 @@ class CuCollectionView<T> extends StatelessWidget {
         Positioned.fill(
           child: StageItem(
             slot: 0,
-            transitionBuilder: StageTransitions.depthSlide(
+            transitionBuilder: StageTransitions.decoratedDepthSlide(
+              decoration: _cardShellDecoration(colors),
               enterBegin: 0.98,
               exitEnd: 0.985,
             ),
-            child: DecoratedBox(decoration: _cardShellDecoration(colors)),
+            child: const SizedBox.expand(),
           ),
         ),
         ClipRRect(

@@ -28,6 +28,8 @@ class VersionIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolvedWidth = width ?? height;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cacheWidth = (resolvedWidth * dpr).round().clamp(1, 512);
     final iconPath = version.resolvedIconPath;
     final file = iconPath == null ? null : File(iconPath);
 
@@ -37,6 +39,7 @@ class VersionIcon extends StatelessWidget {
         file,
         height: height,
         width: resolvedWidth,
+        cacheWidth: cacheWidth,
         fit: fit,
         errorBuilder: (_, _, _) => _brandIcon(resolvedWidth),
       );

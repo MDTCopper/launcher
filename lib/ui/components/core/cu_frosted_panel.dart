@@ -1,10 +1,8 @@
-import 'dart:ui' as ui;
-
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
-/// 磨砂浮层强度档位
+/// 浮层面板强度档位
 enum CuFrostedStyle {
   /// 标准浮层：底部启动浮岛与启动舱
   standard,
@@ -13,10 +11,9 @@ enum CuFrostedStyle {
   subtle,
 }
 
-/// 磨砂浮层面板：在流光或自定义背景之上保持稳定可读性
+/// 半透明浮层面板：通过半透明底色、1px 描边与外阴影区分层次
 ///
-/// 仅对自身圆角范围启用 [BackdropFilter]，避免全屏高斯模糊带来开销；
-/// 颜色与描边全部取自 [AppColors]，圆角与模糊半径取自 `design_system.dart`
+/// 不启用 [BackdropFilter] 实时高斯模糊，避免全屏大面积读回与离屏重绘开销
 class CuFrostedPanel extends StatelessWidget {
   const CuFrostedPanel({
     super.key,
@@ -32,6 +29,8 @@ class CuFrostedPanel extends StatelessWidget {
   final CuFrostedStyle style;
   final BorderRadius? borderRadius;
   final EdgeInsetsGeometry padding;
+
+  /// 保留参数以兼容既有调用方；当前版本使用纯半透明底色，不做实时高斯模糊
   final double? blur;
   final bool shadow;
 
@@ -39,12 +38,6 @@ class CuFrostedPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final effectiveRadius = borderRadius ?? AppRadius.panelShape;
-    final effectiveBlur =
-        blur ??
-        switch (style) {
-          CuFrostedStyle.standard => AppBlur.overlay,
-          CuFrostedStyle.subtle => AppBlur.panel,
-        };
     final fillColor = switch (style) {
       CuFrostedStyle.standard => colors.frostedBackground,
       CuFrostedStyle.subtle => colors.frostedSubtleBackground,
@@ -63,20 +56,10 @@ class CuFrostedPanel extends StatelessWidget {
       child: child,
     );
 
-    if (effectiveBlur > 0) {
-      panel = BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: effectiveBlur,
-          sigmaY: effectiveBlur,
-        ),
-        child: panel,
-      );
-    }
-
     panel = ClipRRect(borderRadius: effectiveRadius, child: panel);
 
     if (!shadow) return panel;
-    // 用 CustomPaint 绘制 outer-only 阴影，避免透明磨砂玻璃下方透出实心投影底灰
+    // 用 CustomPaint 绘制 outer-only 阴影，避免半透明面板下方透出实心投影底灰
     return CustomPaint(
       painter: _FrostedOuterShadowPainter(
         color: colors.shadow,

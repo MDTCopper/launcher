@@ -1,4 +1,6 @@
+import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
 
 import 'package:copper_launcher/ui/vars.dart';
 
@@ -31,13 +33,17 @@ class PageNavigationRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget top = CuSingleChildScrollView(
-      padding: EdgeInsets.all(8),
-      child: Column(
-        spacing: 4,
-        crossAxisAlignment: .start,
-        mainAxisSize: .min,
-        children: items,
+    final colors = AppColors.of(context);
+    Widget top = ScrollFadeSurface(
+      color: colors.cardBackground,
+      child: CuSingleChildScrollView(
+        padding: EdgeInsets.all(8),
+        child: Column(
+          spacing: 4,
+          crossAxisAlignment: .start,
+          mainAxisSize: .min,
+          children: items,
+        ),
       ),
     );
 

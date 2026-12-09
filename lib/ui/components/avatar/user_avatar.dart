@@ -102,6 +102,9 @@ class _UserAvatarState extends State<UserAvatar> {
           child: ClipOval(
             child: Image.file(
               file,
+              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                  .round()
+                  .clamp(1, 512),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => fallback,
             ),

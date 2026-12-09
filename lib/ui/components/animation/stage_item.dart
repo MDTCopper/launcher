@@ -500,6 +500,110 @@ abstract final class StageTransitions {
     };
   }
 
+  /// 纯色卡面外饰过渡：将透明度直接乘进 [BoxDecoration] 的底色 / 边框 / 阴影，
+  /// 不使用 [FadeTransition]（[OpacityLayer]），避免超长列表背景卡在动画期间分配巨型离屏纹理
+  static StageTransitionBuilder decoratedDepthSlide({
+    required BoxDecoration decoration,
+    double distance = 128.0,
+    double verticalDistanceScale = StageMotion.defaultVerticalDistanceScale,
+    double enterBegin = 0.98,
+    double exitEnd = 0.985,
+    Curve enterCurve = StageCurves.enterMotion,
+    Curve exitCurve = StageCurves.exitMotion,
+  }) {
+    final resolvedEnterOpacity = _resolveEnterOpacity(enterCurve, null);
+    final resolvedExitOpacity = _resolveExitOpacity(exitCurve, null);
+    return (context, motion, child) {
+      final hasPixelSlide = motion.layers.any((layer) => !layer.direction.isZero);
+      final opacity = motion.opacity(
+        enterCurve: resolvedEnterOpacity,
+        exitCurve: resolvedExitOpacity,
+      );
+
+      Widget surface = AnimatedBuilder(
+        animation: opacity,
+        builder: (_, inner) => DecoratedBox(
+          decoration: _scaleDecorationAlpha(decoration, opacity.value),
+          child: inner,
+        ),
+        child: child,
+      );
+
+      final effectiveScaleBegin = _effectiveEnterScale(context, enterBegin);
+      if (effectiveScaleBegin != 1.0 || exitEnd != 1.0) {
+        surface = ScaleTransition(
+          scale: motion.scale(
+            enterBegin: effectiveScaleBegin,
+            exitEnd: exitEnd,
+            enterCurve: enterCurve,
+            exitCurve: exitCurve,
+          ),
+          child: surface,
+        );
+      }
+
+      if (hasPixelSlide) {
+        surface = StageTranslateTransition(
+          offset: motion.pixelSlide(
+            distance: _effectiveDistance(context, distance),
+            verticalDistanceScale: verticalDistanceScale,
+            followScopeDirection: true,
+            enterCurve: enterCurve,
+            exitCurve: exitCurve,
+          ),
+          child: surface,
+        );
+      }
+      return surface;
+    };
+  }
+
+  static BoxDecoration _scaleDecorationAlpha(
+    BoxDecoration decoration,
+    double factor,
+  ) {
+    final clamped = factor.clamp(0.0, 1.0);
+    if (clamped >= 0.999) return decoration;
+    final border = decoration.border;
+    BoxBorder? scaledBorder;
+    if (border is Border) {
+      scaledBorder = Border(
+        top: _scaleBorderSide(border.top, clamped),
+        right: _scaleBorderSide(border.right, clamped),
+        bottom: _scaleBorderSide(border.bottom, clamped),
+        left: _scaleBorderSide(border.left, clamped),
+      );
+    } else {
+      scaledBorder = border;
+    }
+    return decoration.copyWith(
+      color: decoration.color?.withValues(
+        alpha: (decoration.color!.a * clamped).clamp(0.0, 1.0),
+      ),
+      border: scaledBorder,
+      boxShadow: decoration.boxShadow
+          ?.map(
+            (shadow) => BoxShadow(
+              color: shadow.color.withValues(
+                alpha: (shadow.color.a * clamped).clamp(0.0, 1.0),
+              ),
+              offset: shadow.offset,
+              blurRadius: shadow.blurRadius,
+              spreadRadius: shadow.spreadRadius,
+              blurStyle: shadow.blurStyle,
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  static BorderSide _scaleBorderSide(BorderSide side, double factor) {
+    if (side == BorderSide.none) return side;
+    return side.copyWith(
+      color: side.color.withValues(alpha: (side.color.a * factor).clamp(0.0, 1.0)),
+    );
+  }
+
   /// 景深柔和推入 / 中心缩放（目录卡、版本卡、看板卡、设置卡）：
   /// 与 [fadeSlide] 统一为「柔和推入」参数（128px/72px + 0.86→1.0 / 1.0→0.90），
   /// 在 `StageDirection.none` 下自动退化为纯「中心缩放」

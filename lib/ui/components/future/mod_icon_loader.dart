@@ -158,10 +158,13 @@ class _ModNetworkIconState extends State<ModNetworkIcon> {
         final result = s.data;
         switch (result?.type) {
           case ModIconResultType.found:
+            final dpr = MediaQuery.devicePixelRatioOf(context);
+            final cacheWidth = (widget.size * dpr).round().clamp(1, 512);
             return Image.memory(
               result!.bytes!,
               height: widget.size,
               width: widget.size,
+              cacheWidth: cacheWidth,
               // 列表滚动时同一位置的 element 会复用，避免闪现上一张的图
               gaplessPlayback: true,
               errorBuilder: (_, _, _) => onNetworkError,

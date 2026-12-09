@@ -5,7 +5,90 @@
 #include <gdk/gdkx.h>
 #endif
 
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <optional>
+#include <string>
+#include <vector>
+
 #include "flutter/generated_plugin_registrant.h"
+
+namespace {
+
+std::optional<std::string> ReadTrimmedFile(const std::filesystem::path& path) {
+  std::error_code ec;
+  if (!std::filesystem::is_regular_file(path, ec)) {
+    return std::nullopt;
+  }
+  std::ifstream in(path);
+  if (!in.is_open()) {
+    return std::nullopt;
+  }
+  std::string content;
+  std::getline(in, content);
+  content.erase(
+      content.begin(),
+      std::find_if(content.begin(), content.end(),
+                   [](unsigned char ch) { return !std::isspace(ch); }));
+  content.erase(
+      std::find_if(content.rbegin(), content.rend(),
+                   [](unsigned char ch) { return !std::isspace(ch); })
+          .base(),
+      content.end());
+  std::transform(content.begin(), content.end(), content.begin(),
+                 [](unsigned char ch) {
+                   return static_cast<char>(std::tolower(ch));
+                 });
+  return content;
+}
+
+/// 按与 AppPaths 一致的顺序探测 renderer.txt；默认返回 FALSE（Skia），
+/// 仅当标记显式为 "impeller" 时启用 Impeller
+gboolean ResolveEnableImpeller() {
+  std::error_code ec;
+  const auto exe_path = std::filesystem::read_symlink("/proc/self/exe", ec);
+  const auto exe_dir =
+      ec ? std::filesystem::current_path() : exe_path.parent_path();
+
+  std::vector<std::filesystem::path> candidates;
+  candidates.push_back(exe_dir / "renderer.txt");
+
+  std::filesystem::path cursor = exe_dir;
+  for (int depth = 0; depth < 8; ++depth) {
+    if (std::filesystem::is_regular_file(cursor / "pubspec.yaml", ec)) {
+      candidates.push_back(cursor / "data" / "renderer.txt");
+      break;
+    }
+    const auto parent = cursor.parent_path();
+    if (parent == cursor) break;
+    cursor = parent;
+  }
+
+  const char* xdg_data_home = std::getenv("XDG_DATA_HOME");
+  if (xdg_data_home != nullptr && xdg_data_home[0] != '\0') {
+    candidates.push_back(std::filesystem::path(xdg_data_home) /
+                         "io.github.copper" / "Copper" / "renderer.txt");
+  } else {
+    const char* home = std::getenv("HOME");
+    if (home != nullptr && home[0] != '\0') {
+      candidates.push_back(std::filesystem::path(home) / ".local" / "share" /
+                           "io.github.copper" / "Copper" / "renderer.txt");
+    }
+  }
+
+  for (const auto& candidate : candidates) {
+    const auto value = ReadTrimmedFile(candidate);
+    if (value.has_value()) {
+      return (*value == "impeller") ? TRUE : FALSE;
+    }
+  }
+  return FALSE;
+}
+
+}  // namespace
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -56,6 +139,7 @@ static void my_application_activate(GApplication* application) {
   }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+  fl_dart_project_set_enable_impeller(project, ResolveEnableImpeller());
   fl_dart_project_set_dart_entrypoint_arguments(project, self->dart_entrypoint_arguments);
 
   FlView* view = fl_view_new(project);
