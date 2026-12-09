@@ -3,29 +3,40 @@ import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/mod_download_task.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
+import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
-import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_states.dart';
+import 'package:copper_launcher/ui/components/future/mod_icon_loader.dart';
+import 'package:copper_launcher/ui/components/future/readme_loader.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/action_slide_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
-import 'package:copper_launcher/ui/util/route/route_trail.dart';
-import 'package:copper_launcher/util/io/print_on_debug.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
+import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
-
-import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
-import 'package:copper_launcher/ui/components/future/readme_loader.dart';
-import 'package:copper_launcher/ui/components/pager.dart';
+import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/page_view_mode.dart';
+import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
+import 'package:copper_launcher/util/io/print_on_debug.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:hjson_dart/hjson_dart.dart';
@@ -33,11 +44,8 @@ import 'package:line_icons/line_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/app_constant.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
-import '../../components/future/mod_icon_loader.dart';
-import '../../components/row/priority_row.dart';
-import '../setting/setting.dart';
 import '../../vars.dart';
+import '../setting/setting.dart';
 
 /// 版本列表拉取结果
 ///
@@ -45,20 +53,41 @@ import '../../vars.dart';
 /// 模组的问题（[ModMetaFetchStatus.networkError] 尤其常见于代理刚变动时）
 enum ModMetaFetchStatus { ok, networkError, apiError }
 
+/// 模组下载 / 版本详情页：单个模组的身份卡 + 版本集合（列表 / 卡片）
 class ModDownloadPage extends StatefulWidget {
   const ModDownloadPage({super.key});
+
+  /// 测试注入：预填版本缓存与最低游戏版本，避免用例里发真实网络请求
+  @visibleForTesting
+  static void debugSeedForTesting({
+    required ModOfficialListEntry mod,
+    required List<ModRelease> releases,
+    Map<String, String?> minGameVersions = const {},
+  }) {
+    _ModDownloadPageState.modMetasMapCache
+      ..clear()
+      ..[mod.repo] = releases;
+    _ModDownloadPageState.minGameVersionsCache.clear();
+    for (final entry in minGameVersions.entries) {
+      _ModDownloadPageState.minGameVersionsCache[entry.key] =
+          Future<String?>.value(entry.value);
+    }
+  }
 
   @override
   State<StatefulWidget> createState() => _ModDownloadPageState();
 }
 
 class _ModDownloadPageState extends State<ModDownloadPage> {
+  /// 视图模式（卡片 / 列表）持久化键
+  static const String _viewModePageKey = 'resource_mod_releases';
+
+  static const int _perPage = 25;
+
   late ModOfficialListEntry modListMeta;
   final selectedVersion = config.versionOptions.selectedVersion;
 
   int index = 1;
-
-  int perPage = 25;
 
   static final Map<String, List<ModRelease>> modMetasMapCache = {};
 
@@ -68,6 +97,8 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
 
   /// 最近一次版本列表拉取的结果（详情弹窗据此区分「没发布」与「获取失败」）
   ModMetaFetchStatus _lastFetchStatus = ModMetaFetchStatus.ok;
+
+  CuCollectionViewMode _viewMode = CuCollectionViewMode.list;
 
   ModMetaFetchStatus _status(ModMetaFetchStatus status) =>
       _lastFetchStatus = status;
@@ -91,6 +122,15 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     }
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _viewMode = PageViewModeStore.read(
+      _viewModePageKey,
+      defaultMode: CuCollectionViewMode.list,
+    );
+  }
+
   Future<ModMetaFetchStatus> get _fetchFutureOfCurrentPage {
     if (_fetchFuture == null || _fetchFuturePage != index) {
       _fetchFuturePage = index;
@@ -103,36 +143,6 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   void _retryFetch() => setState(() {
     _fetchFuture = null;
   });
-
-  Widget _buildFetchFailedPanel(ModMetaFetchStatus status) {
-    final theme = Theme.of(context);
-    final network = status == ModMetaFetchStatus.networkError;
-
-    return ContentPanelModule(
-      child: Column(
-        spacing: 8,
-        children: [
-          Text(
-            network ? '(*´･д･)?' : '(・_・;)',
-            style: theme.textTheme.titleLarge,
-          ),
-          Text(
-            network
-                ? '网络连接失败，没能获取版本列表\n'
-                      '如果是刚关闭/开启代理，等几秒让网络恢复后点「重试」'
-                : 'GitHub 接口请求失败，可能触发了访问频率限制（匿名 60 次/小时）',
-            style: theme.textTheme.bodyLarge,
-            textAlign: .center,
-          ),
-          IconTextButton(
-            icon: Icons.refresh,
-            content: '重试',
-            onTap: _retryFetch,
-          ),
-        ],
-      ),
-    );
-  }
 
   Future<ModMetaFetchStatus> _fetchModMetas({int page = 1}) async {
     final length = modMetasMapCache[modListMeta.repo]?.length ?? 0;
@@ -223,114 +233,637 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     return min == null ? null : 'v$min';
   }
 
-  Widget _buildVersionTile(ModRelease mod) {
-    Widget buildOverView(IconData icon, String data) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon),
-          SizedBox(width: 2),
-          Expanded(
-            child: Text(data, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-        ],
+  void _move(int to) => setState(() {
+    index = to;
+  });
+
+  void _setViewMode(CuCollectionViewMode mode) {
+    if (mode == _viewMode) return;
+    setState(() => _viewMode = mode);
+  }
+
+  void _goToUrl(String url) async {
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.inAppWebView);
+  }
+
+  /// 模组详情
+  void _showDetail() => CuDialog.showPanel<void>(
+    context,
+    title: modListMeta.name,
+    icon: Icons.extension_outlined,
+    maxWidth: 640,
+    contentMaxHeight: 480,
+    builder: (dialogContext) => buildModDetailPanel(dialogContext),
+    actions: const [
+      CuDialogAction<void>(label: '关闭', style: CuDialogActionStyle.primary),
+    ],
+  );
+
+  void _showReadme() => CuDialog.showPanel<void>(
+    context,
+    title: '${modListMeta.name} README',
+    icon: Icons.description_outlined,
+    maxWidth: 720,
+    contentMaxHeight: 540,
+    builder: (_) => ModNetReadmeLoader(mod: modListMeta),
+    actions: const [
+      CuDialogAction<void>(label: '关闭', style: CuDialogActionStyle.primary),
+    ],
+  );
+
+  /// 下载最新版本：Java 有 release → 选 asset；否则下载最新源码
+  void _downloadLatest() {
+    final latest = metas.firstOrNull;
+    if (modListMeta.hasJava && latest != null) {
+      _buildDownloadPopup(latest);
+    } else {
+      _buildDownloadPopup(null, downloadSource: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is! Map || args['mod'] is! ModOfficialListEntry) {
+      return const Center(
+        child: CuEmptyState(
+          icon: Icons.link_off_rounded,
+          title: '缺少模组信息',
+          message: '请从模组列表重新进入该页面',
+        ),
       );
     }
+    modListMeta = args['mod'] as ModOfficialListEntry;
 
-    final minGameVersion = minGameVersionsCache[mod.tag] ??= _getMinGameVersion(
-      mod,
-    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = AppBreakpoints.isPortraitLayout(
+          MediaQuery.sizeOf(context),
+        );
+        final compact = narrow || constraints.maxWidth < 640;
+        final pagePadding = narrow ? AppSpacing.group : AppSpacing.section;
+        final availableWidth = constraints.maxWidth - pagePadding * 2;
 
-    Widget buildSupportInfo() => FutureBuilder(
-      future: minGameVersion,
-      builder: (_, s) {
-        if (s.connectionState == ConnectionState.waiting) {
-          return buildOverView(Icons.source_outlined, '...');
-        }
-        if (s.hasData) {
-          final version = selectedVersion;
-          if (version == null) {
-            return buildOverView(Icons.source_outlined, s.data!);
-          }
-
-          // 读不出数字的版本号一律按「未知」处理：官方 mod.json 里真出现过 `157.1，`
-          final modMin = double.tryParse(s.data!.substring(1));
-          if (modMin == null) {
-            return buildOverView(Icons.info_outlined, s.data!);
-          }
-
-          bool support;
-          if (modListMeta.hasJava) {
-            final minGameVersion = ModVersionGate.instance.java.resultOf(
-              version.releaseDouble,
-            );
-            support =
-                modMin >= minGameVersion && modMin <= version.releaseDouble;
-          } else {
-            final minGameVersion = ModVersionGate.instance.mod.resultOf(
-              version.releaseDouble,
-            );
-            support =
-                modMin >= minGameVersion && modMin <= version.releaseDouble;
-          }
-
-          if (support) {
-            return buildOverView(Icons.check_outlined, '支持 (${s.data!})');
-          } else if (support == false) {
-            return buildOverView(Icons.close_outlined, '可能不支持 (${s.data!})');
-          } else {
-            return buildOverView(Icons.info_outlined, s.data!);
-          }
-        } else {
-          return buildOverView(Icons.source_outlined, 'XXX');
-        }
+        return CuListView(
+          key: const PageStorageKey<String>('mod-download-scroll'),
+          padding: EdgeInsets.fromLTRB(
+            pagePadding,
+            pagePadding,
+            pagePadding,
+            AppSpacing.section,
+          ),
+          children: [
+            _sectionEnter(0, _buildIdentityCard(compact: compact)),
+            _buildWarningBar(),
+            const SizedBox(height: AppSpacing.group),
+            _sectionEnter(1, _buildToolbar()),
+            const SizedBox(height: AppSpacing.group),
+            _sectionEnter(
+              2,
+              _buildVersionStage(
+                compact: compact,
+                availableWidth: availableWidth,
+              ),
+            ),
+            const ShellBottomNavSpacer(),
+          ],
+        );
       },
     );
+  }
 
-    final tile = ReboundListTile(
-      borderRadius: BorderRadius.circular(4),
-      onTap: () => _buildDownloadPopup(mod),
-      title: Text(mod.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Row(
-        children: [
-          SizedBox(
-            width: 120,
-            child: buildOverView(Icons.folder_outlined, mod.tag),
-          ),
+  /// 页内块级入场：身份卡 / 工具栏 / 版本集合各自的舞台槽位
+  Widget _sectionEnter(int slot, Widget child) => StageItem(
+    slot: slot,
+    transitionBuilder: StageTransitions.fadeSlide(),
+    child: child,
+  );
 
-          Expanded(
-            child: PriorityRow(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              items: [
-                PriorityRowItem(
-                  priority: 3,
-                  width: 140,
-                  child: buildSupportInfo(),
-                ),
+  /// 顶部身份卡：图标 + 名称 / 类型 / 作者 / 简介 + 链接菜单 + 底部统计与主行动
+  Widget _buildIdentityCard({required bool compact}) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final description = removeColorTags(
+      removeNewlines(generalizeText(modListMeta.description)),
+    ).trim();
 
-                PriorityRowItem(
-                  priority: 2,
-                  width: 100,
-                  child: buildOverView(
-                    Icons.update,
-                    mod.releaseDate.split('T').first,
-                  ),
-                ),
-
-                if (mod.assets.firstOrNull != null)
-                  PriorityRowItem(
-                    priority: 1,
-                    width: 110,
-                    child: buildOverView(
-                      Icons.arrow_downward,
-                      mod.assets.first.downloadCount.toString(),
+    final header = Builder(
+      builder: (anchorContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.tight,
+          AppSpacing.tight,
+          AppSpacing.tight,
+          0,
+        ),
+        child: CuPressable(
+          onTap: () => _openLinksMenu(anchorContext),
+          borderRadius: AppRadius.itemShape,
+          padding: const EdgeInsets.all(AppSpacing.related),
+          child: Row(
+            spacing: AppSpacing.group,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildModIcon(size: compact ? 44 : 52),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.tight,
+                  children: [
+                    Row(
+                      spacing: AppSpacing.related,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            modListMeta.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleLarge?.copyWith(
+                              color: colors.itemPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (modListMeta.hasJava)
+                          const CuBadge(
+                            label: 'Java',
+                            tone: CuBadgeTone.accent,
+                          ),
+                        if (modListMeta.hasScripts)
+                          const CuBadge(
+                            label: '脚本',
+                            tone: CuBadgeTone.note,
+                          ),
+                      ],
                     ),
-                  ),
+                    Row(
+                      spacing: AppSpacing.related,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            generalizeText(modListMeta.author),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.itemSecondary,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.star_border_rounded,
+                          size: AppIconSize.inline,
+                          color: colors.itemHint,
+                        ),
+                        Text(
+                          '${modListMeta.stars}',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.itemHint,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (description.isNotEmpty)
+                      Text(
+                        description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.itemHint,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: AppIconSize.item,
+                color: colors.itemSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final latest = metas.firstOrNull;
+    final stats = Text(
+      '最低 ${modListMeta.minGameVersion} · '
+      '${latest == null ? '未获取版本' : '最新 ${latest.tag}'} · '
+      '更新于 ${timeSince(modListMeta.lastUpdated)}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+    );
+
+    return CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.group,
+              AppSpacing.tight,
+              AppSpacing.group,
+              AppSpacing.group,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.related,
+              children: [
+                stats,
+                Wrap(
+                  spacing: AppSpacing.tight,
+                  runSpacing: AppSpacing.tight,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    CuButton(
+                      label: (modListMeta.hasJava && latest == null)
+                          ? '下载源码'
+                          : '下载最新版本',
+                      icon: Icons.download_rounded,
+                      kind: CuButtonKind.solid,
+                      size: compact ? CuButtonSize.compact : CuButtonSize.standard,
+                      onTap: _downloadLatest,
+                    ),
+                    CuButton(
+                      label: '模组详情',
+                      icon: Icons.info_outline_rounded,
+                      kind: CuButtonKind.plain,
+                      size: compact
+                          ? CuButtonSize.compact
+                          : CuButtonSize.standard,
+                      onTap: _showDetail,
+                    ),
+                    CuButton(
+                      label: 'README',
+                      icon: LineIcons.readme,
+                      kind: CuButtonKind.plain,
+                      size: compact
+                          ? CuButtonSize.compact
+                          : CuButtonSize.standard,
+                      onTap: _showReadme,
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildModIcon({required double size}) {
+    final colors = AppColors.of(context);
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: ModNetworkIcon(
+        modMeta: modListMeta,
+        size: size,
+        onMissing: Icon(
+          Icons.extension_outlined,
+          size: size * 0.5,
+          color: colors.itemHint,
+        ),
+        onNetworkError: Icon(
+          Icons.extension_outlined,
+          size: size * 0.5,
+          color: colors.itemHint,
+        ),
+      ),
+    );
+  }
+
+  /// 打开模组外链菜单：窄屏走底部菜单，桌面走正下方上下文菜单
+  void _openLinksMenu(BuildContext anchorContext) {
+    final repo = modListMeta.repo;
+    final entries = <ContextMenuEntry>[
+      const ContextMenuHeader('模组链接'),
+      const ContextMenuDivider(),
+      ContextMenuAction(
+        icon: Icons.file_open_outlined,
+        label: '源码仓库',
+        onSelected: () => _goToUrl('https://github.com/$repo'),
+      ),
+      ContextMenuAction(
+        icon: FontAwesomeIcons.github.data,
+        label: '作者主页',
+        onSelected: () => _goToUrl('https://github.com/${repo.split('/').first}'),
+      ),
+      ContextMenuAction(
+        icon: Icons.rocket_launch_outlined,
+        label: '在 GitHub 查看发布',
+        onSelected: () => _goToUrl('https://github.com/$repo/releases'),
+      ),
+    ];
+    if (AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context))) {
+      CuBottomSheetMenu.showFromContextEntries(context, entries: entries);
+      return;
+    }
+    ContextMenu.showBelow(
+      context: anchorContext,
+      entries: entries,
+      relocateOnReopen: true,
+    );
+  }
+
+  static const _kWarningSettingKey = 'warning bar of mod download page enable';
+
+  /// GitHub API 匿名限额提示条（可关闭并持久化）
+  Widget _buildWarningBar() {
+    final visible =
+        config.setting.getCustomSetting(_kWarningSettingKey, true) != false;
+    return CuExpand(
+      expanded: visible,
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.related),
+        child: CuNotice(
+          tone: CuNoticeTone.note,
+          text:
+              '由于githubAPI对匿名访问有 60次/小时 的限制，请不要短时间访问多个模组，访问过的模组已经缓存；'
+              '如有条件，可以到设置中添加github访问token',
+          action: CuButton(
+            label: '前往设置',
+            icon: Icons.arrow_outward_outlined,
+            kind: CuButtonKind.quiet,
+            size: CuButtonSize.compact,
+            onTap: () => Navigator.pushNamed(context, otherSettingPageRouteKey),
+          ),
+          onClose: () {
+            config.setting.customSetting[_kWarningSettingKey] = false;
+            config.save();
+            setState(() {});
+          },
+        ),
+      ),
+    );
+  }
+
+  /// 版本集合工具栏：视图切换 + 刷新版本列表（标题与统计在集合卡头里，避免重复）
+  Widget _buildToolbar() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      spacing: AppSpacing.related,
+      children: [
+        CuButton(
+          label: '刷新',
+          icon: Icons.refresh_rounded,
+          kind: CuButtonKind.plain,
+          size: CuButtonSize.compact,
+          onTap: _retryFetch,
+        ),
+        CuViewModeSwitch(mode: _viewMode, onChanged: _setViewMode),
+      ],
+    );
+  }
+
+  /// 版本集合：加载 / 失败 / 空 / 列表与卡片 + 翻页
+  Widget _buildVersionStage({
+    required bool compact,
+    required double availableWidth,
+  }) {
+    return FutureBuilder<ModMetaFetchStatus>(
+      future: _fetchFutureOfCurrentPage,
+      builder: (context, snapshot) {
+        final loading = snapshot.connectionState == ConnectionState.waiting;
+        final status = snapshot.data;
+
+        if (loading) {
+          return _buildLoadingState();
+        }
+        if (metas.isEmpty && status != null && status != ModMetaFetchStatus.ok) {
+          return _buildFetchFailedState(status);
+        }
+        if (metas.isEmpty) {
+          return _buildNoReleaseState();
+        }
+
+        final begin = (index - 1) * _perPage;
+        final end = metas.length < index * _perPage
+            ? metas.length
+            : index * _perPage;
+        final pageRows = begin >= metas.length
+            ? const <ModRelease>[]
+            : metas.sublist(begin, end);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            CuCollectionView<ModRelease>(
+              items: pageRows,
+              mode: _viewMode,
+              cardMinWidth: 300,
+              maxColumns: 3,
+              stageKey: ValueKey('mod-releases-${_viewMode.name}'),
+              stageDirection: StageDirection.vertical,
+              parentSlotOffset: 2,
+              header: _buildCollectionHeader(
+                compact: compact,
+                availableWidth: availableWidth,
+              ),
+              rowBuilder: (context, mod, rowIndex) =>
+                  _buildVersionRow(mod: mod, compact: compact),
+              cardBuilder: (context, mod, cardIndex) =>
+                  _buildVersionCard(mod: mod, compact: compact),
+            ),
+            if (metas.length > _perPage || index > 1) _buildPager(),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildLoadingState() {
+    final colors = AppColors.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.panelShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
+      child: const Center(child: DotMatrixLoading(size: 36)),
+    );
+  }
+
+  Widget _buildFetchFailedState(ModMetaFetchStatus status) {
+    final colors = AppColors.of(context);
+    final network = status == ModMetaFetchStatus.networkError;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.panelShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.section,
+        vertical: AppSpacing.page,
+      ),
+      child: CuErrorState(
+        title: network ? '网络连接失败' : 'GitHub 接口请求失败',
+        message: network
+            ? '没能获取版本列表；如果是刚关闭 / 开启代理，等几秒后点「重试」'
+            : '可能触发了访问频率限制（匿名 60 次/小时），稍后重试或到设置添加 token',
+        action: CuButton(
+          label: '重试',
+          icon: Icons.refresh_rounded,
+          onTap: _retryFetch,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoReleaseState() {
+    final colors = AppColors.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.panelShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.section,
+        vertical: AppSpacing.page,
+      ),
+      child: CuEmptyState(
+        icon: Icons.inventory_2_outlined,
+        title: '该模组没有发布任何版本',
+        message: modListMeta.hasJava
+            ? '请等待作者正式发布版本；Java 模组需要编译后的 jar 才能载入'
+            : '可以点「下载最新版本」获取仓库源码；开发中的模组可能无法正常载入',
+        action: CuButton(
+          label: '下载源码',
+          icon: Icons.download_rounded,
+          onTap: () => _buildDownloadPopup(null, downloadSource: true),
+        ),
+      ),
+    );
+  }
+
+  /// 集合顶栏：版本数量统计 + 交互提示
+  Widget _buildCollectionHeader({
+    required bool compact,
+    required double availableWidth,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final inListCard = _viewMode == CuCollectionViewMode.list;
+    // 说明行只在真正宽屏出现，标准 / 窄屏把宽度留给统计文案，避免挤压
+    final showHint = !compact && availableWidth >= 900;
+
+    return Padding(
+      padding: inListCard
+          ? const EdgeInsets.symmetric(
+              horizontal: AppSpacing.section,
+              vertical: AppSpacing.group,
+            )
+          : const EdgeInsets.symmetric(
+              horizontal: AppSpacing.inline,
+              vertical: AppSpacing.inline,
+            ),
+      child: Row(
+        spacing: AppSpacing.related,
+        children: [
+          Text(
+            '发布版本',
+            style: textTheme.titleSmall?.copyWith(
+              color: colors.itemPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              '共 ${metas.length} 个 · 第 $index 页',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+            ),
+          ),
+          if (showHint)
+            Flexible(
+              child: Text(
+                '单击选择下载文件 · 右键更多操作',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 版本列表行：标签 / 版本名 + 支持情况 + 日期与下载量，行尾下载
+  Widget _buildVersionRow({required ModRelease mod, required bool compact}) {
+    final tile = CuListTile(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? AppSpacing.group : AppSpacing.section,
+        vertical: AppSpacing.group,
+      ),
+      leading: const _VersionIcon(size: AppControlHeight.standard),
+      title: Row(
+        spacing: AppSpacing.tight,
+        children: [
+          Flexible(
+            child: Text(
+              mod.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          _buildSupportBadge(mod),
+        ],
+      ),
+      subtitle: Wrap(
+        spacing: AppSpacing.related,
+        runSpacing: AppSpacing.inline,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          _buildMetaText(Icons.sell_outlined, mod.tag),
+          _buildMetaText(Icons.update_rounded, mod.releaseDate.split('T').first),
+          if (mod.assets.firstOrNull != null)
+            _buildMetaText(
+              Icons.arrow_downward_rounded,
+              '${mod.assets.first.downloadCount} 次',
+            ),
+        ],
+      ),
+      trailing: CuButton(
+        label: '下载',
+        icon: Icons.download_rounded,
+        kind: CuButtonKind.plain,
+        size: compact ? CuButtonSize.compact : CuButtonSize.standard,
+        onTap: () => _buildDownloadPopup(mod),
+      ),
+      onTap: () => _buildDownloadPopup(mod),
     );
 
     // 组合菜单：右键 / 长按（铜菜单）+ 左滑（ActionSlideLayer）
@@ -338,6 +871,201 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       menuBuilder: (context) => _buildMenuItems(mod),
       actions: _buildSwipeActions(mod),
       child: tile,
+    );
+  }
+
+  /// 版本卡片：标签 / 版本名 + 支持情况 + 日期 / 下载量，底部下载
+  Widget _buildVersionCard({required ModRelease mod, required bool compact}) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return ContextMenuActionField(
+      menuBuilder: (context) => _buildMenuItems(mod),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: colors.cardBackground,
+          borderRadius: AppRadius.panelShape,
+          border: Border.all(
+            color: colors.border,
+            width: AppBorderWidth.hairline,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow,
+              blurRadius: 12,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: CuPressable(
+          onTap: () => _buildDownloadPopup(mod),
+          borderRadius: AppRadius.panelShape,
+          padding: const EdgeInsets.all(AppSpacing.group),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.related,
+            children: [
+              Row(
+                spacing: AppSpacing.related,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _VersionIcon(size: 40),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: AppSpacing.inline,
+                      children: [
+                        Text(
+                          mod.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall?.copyWith(
+                            color: colors.itemPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          mod.tag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.itemHint,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _buildSupportBadge(mod),
+                ],
+              ),
+              Row(
+                spacing: AppSpacing.related,
+                children: [
+                  _buildMetaText(
+                    Icons.update_rounded,
+                    mod.releaseDate.split('T').first,
+                  ),
+                  if (mod.assets.firstOrNull != null)
+                    _buildMetaText(
+                      Icons.arrow_downward_rounded,
+                      '${mod.assets.first.downloadCount} 次',
+                    ),
+                  const Spacer(),
+                  CuButton(
+                    label: '下载',
+                    icon: Icons.download_rounded,
+                    kind: CuButtonKind.plain,
+                    size: CuButtonSize.compact,
+                    onTap: () => _buildDownloadPopup(mod),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 版本兼容性徽标：最低游戏版本能否在当前选中版本上跑（异步取最低版本）
+  Widget _buildSupportBadge(ModRelease mod) {
+    final minGameVersion = minGameVersionsCache[mod.tag] ??= _getMinGameVersion(
+      mod,
+    );
+    return FutureBuilder<String?>(
+      future: minGameVersion,
+      builder: (_, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const CuBadge(label: '检查中', tone: CuBadgeTone.neutral);
+        }
+        final raw = snapshot.data;
+        if (raw == null) {
+          return const CuBadge(label: '版本未知', tone: CuBadgeTone.neutral);
+        }
+
+        final version = selectedVersion;
+        if (version == null) {
+          return CuBadge(label: raw, tone: CuBadgeTone.note);
+        }
+
+        // 读不出数字的版本号一律按「未知」处理：官方 mod.json 里真出现过 `157.1，`
+        final modMin = double.tryParse(raw.substring(1));
+        if (modMin == null) {
+          return CuBadge(label: raw, tone: CuBadgeTone.warning);
+        }
+
+        final bool support;
+        if (modListMeta.hasJava) {
+          final minGameVersion = ModVersionGate.instance.java.resultOf(
+            version.releaseDouble,
+          );
+          support = modMin >= minGameVersion && modMin <= version.releaseDouble;
+        } else {
+          final minGameVersion = ModVersionGate.instance.mod.resultOf(
+            version.releaseDouble,
+          );
+          support = modMin >= minGameVersion && modMin <= version.releaseDouble;
+        }
+
+        return support
+            ? CuBadge(label: '支持 $raw', tone: CuBadgeTone.success)
+            : CuBadge(label: '可能不支持', tone: CuBadgeTone.danger);
+      },
+    );
+  }
+
+  Widget _buildMetaText(IconData icon, String text) {
+    final colors = AppColors.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.inline,
+      children: [
+        Icon(icon, size: AppIconSize.inline, color: colors.itemHint),
+        Text(
+          text,
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: colors.itemHint),
+        ),
+      ],
+    );
+  }
+
+  /// 翻页条：上一页 / 页码 / 下一页，样式统一走 CuIconButton
+  Widget _buildPager() {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: AppSpacing.tight,
+      children: [
+        CuIconButton(
+          icon: Icons.keyboard_arrow_left_rounded,
+          size: AppControlHeight.compact,
+          iconSize: AppIconSize.inline,
+          hint: '上一页',
+          enabled: index > 1,
+          onTap: index > 1 ? () => _move(index - 1) : null,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
+          child: Text(
+            '第 $index 页',
+            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+          ),
+        ),
+        CuIconButton(
+          icon: Icons.keyboard_arrow_right_rounded,
+          size: AppControlHeight.compact,
+          iconSize: AppIconSize.inline,
+          hint: '下一页',
+          enabled: !endPage,
+          onTap: !endPage ? () => _move(index + 1) : null,
+        ),
+      ],
     );
   }
 
@@ -365,13 +1093,13 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     return [
       const SizedBox(width: 4),
       SlideActionButton(
-        icon: Icon(Icons.folder_outlined),
+        icon: const Icon(Icons.folder_outlined),
         label: '下载源码',
         onTap: () => _buildDownloadPopup(mod, downloadSource: true),
       ),
       const SizedBox(width: 4),
       SlideActionButton(
-        icon: Icon(Icons.outbond_outlined),
+        icon: const Icon(Icons.outbond_outlined),
         label: '版本详情',
         onTap: () => _goToUrl(
           'https://github.com/${modListMeta.repo}/releases/tag/${mod.tag}',
@@ -379,61 +1107,6 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       ),
     ];
   }
-
-  static const _kWarningSettingKey = 'warning bar of mod download page enable';
-
-  Widget _buildWarningBar() {
-    final visible =
-        config.setting.getCustomSetting(_kWarningSettingKey, true) != false;
-    return CuExpand(
-      expanded: visible,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: CuNotice(
-          tone: CuNoticeTone.note,
-          text:
-              '由于githubAPI对匿名访问有 60次/小时 的限制，请不要短时间访问多个模组，访问过的模组已经缓存；'
-              '如有条件，可以到设置中添加github访问token',
-          action: CuButton(
-            label: '前往设置',
-            icon: Icons.arrow_outward_outlined,
-            kind: CuButtonKind.quiet,
-            onTap: () => Navigator.pushNamed(context, otherSettingPageRouteKey),
-          ),
-          onClose: () {
-            config.setting.customSetting[_kWarningSettingKey] = false;
-            config.save();
-            setState(() {});
-          },
-        ),
-      ),
-    );
-  }
-
-  void _showReadme() => CuDialog.showPanel<void>(
-    context,
-    title: '${modListMeta.name} README',
-    icon: Icons.description_outlined,
-    maxWidth: 720,
-    contentMaxHeight: 540,
-    builder: (_) => ModNetReadmeLoader(mod: modListMeta),
-    actions: const [
-      CuDialogAction<void>(label: '关闭', style: CuDialogActionStyle.primary),
-    ],
-  );
-
-  /// 模组详情
-  void _showDetail() => CuDialog.showPanel<void>(
-    context,
-    title: modListMeta.name,
-    icon: Icons.extension_outlined,
-    maxWidth: 640,
-    contentMaxHeight: 480,
-    builder: (dialogContext) => buildModDetailPanel(dialogContext),
-    actions: const [
-      CuDialogAction<void>(label: '关闭', style: CuDialogActionStyle.primary),
-    ],
-  );
 
   /// [dialogContext] 必须是弹窗自己的 context：主题 / MediaQuery 依赖要落在
   /// 弹窗元素上——若借用页面的 context，关闭弹窗后页面仍带着 MediaQuery 依赖，
@@ -493,28 +1166,15 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     Widget buildCompatBadge(ThemeData theme) {
       final support = compatForSelectedVersion();
       final version = selectedVersion;
-      final (text, color) = switch (support) {
-        true => ('支持', theme.colorScheme.primary),
-        false => ('不支持', theme.colorScheme.error),
-        null => ('未选择版本', theme.colorScheme.outline),
-      };
-
       return Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 6,
+        spacing: AppSpacing.tight,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              color: color.withAlpha(30),
-              border: Border.all(color: color),
-            ),
-            child: Text(
-              text,
-              style: theme.textTheme.labelMedium?.copyWith(color: color),
-            ),
-          ),
+          switch (support) {
+            true => const CuBadge(label: '支持', tone: CuBadgeTone.success),
+            false => const CuBadge(label: '不支持', tone: CuBadgeTone.danger),
+            null => const CuBadge(label: '未选择版本', tone: CuBadgeTone.neutral),
+          },
           if (support != null && version != null)
             Text('当前版本 ${version.release}', style: theme.textTheme.labelMedium),
         ],
@@ -705,264 +1365,33 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       state.dispose();
     }
   }
+}
 
-  void _move(int to) => setState(() {
-    index = to;
-  });
+/// 版本行图标：GitHub release 的版本占位
+class _VersionIcon extends StatelessWidget {
+  const _VersionIcon({required this.size});
 
-  void _goToUrl(String url) async {
-    final uri = Uri.parse(url);
-    await launchUrl(uri, mode: LaunchMode.inAppWebView);
-  }
-
-  Widget _buildHead() {
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    modListMeta = args!['mod']!;
-    final theme = Theme.of(context);
-
-    final title = LayoutBuilder(
-      builder: (_, c) {
-        final nameP = TextPainter(
-          text: TextSpan(
-            text: modListMeta.name,
-            style: theme.textTheme.displayMedium,
-          ),
-          textDirection: TextDirection.ltr,
-          maxLines: 1,
-        )..layout();
-
-        final starsP = TextPainter(
-          text: TextSpan(
-            text: modListMeta.stars.toString(),
-            style: theme.textTheme.headlineMedium,
-          ),
-          textDirection: TextDirection.ltr,
-          maxLines: 1,
-        )..layout();
-
-        final enough =
-            c.maxWidth - nameP.width - 16 - 32 - 4 - starsP.width - 16 > 100;
-
-        Widget name = Text(
-          modListMeta.name,
-          style: theme.textTheme.displayMedium,
-          overflow: TextOverflow.ellipsis,
-          maxLines: 1,
-        );
-        Widget author = Text(
-          generalizeText(modListMeta.author),
-          overflow: TextOverflow.ellipsis,
-          maxLines: 1,
-        );
-
-        if (!enough) {
-          name = Flexible(child: name);
-        } else {
-          author = Expanded(child: author);
-        }
-
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            name,
-            SizedBox(width: 16),
-            Icon(Icons.star),
-            SizedBox(width: 4),
-            Text(
-              modListMeta.stars.toString(),
-              style: theme.textTheme.headlineMedium,
-            ),
-            SizedBox(width: 16),
-            author,
-          ],
-        );
-      },
-    );
-
-    return ContentPanelModule(
-      child: Row(
-        children: [
-          SizedBox(
-            height: 96,
-            width: 96,
-            child: ModNetworkIcon(modMeta: modListMeta, size: 96),
-          ),
-          SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              spacing: 4,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                title,
-                Text(
-                  generalizeText(modListMeta.description),
-                  style: TextStyle(height: 1.25),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    IconTextButton(
-                      icon: Icons.info_outline,
-                      content: '模组详情',
-                      onTap: _showDetail,
-                    ),
-                    IconTextButton(
-                      icon: LineIcons.readme,
-                      content: 'README',
-                      onTap: _showReadme,
-                    ),
-                    IconTextButton(
-                      icon: Icons.file_open_outlined,
-                      content: '源码仓库',
-                      onTap: () =>
-                          _goToUrl('https://github.com/${modListMeta.repo}'),
-                    ),
-                    IconTextButton(
-                      icon: FontAwesomeIcons.github.data,
-                      content: '作者主页',
-                      onTap: () => _goToUrl(
-                        'https://github.com/${modListMeta.repo.split('/').first}',
-                      ),
-                    ),
-                    IconTextButton(
-                      icon: Icons.download,
-                      content: (modListMeta.hasJava && metas.isEmpty)
-                          ? '下载源码'
-                          : '最新版本',
-                      onTap: () {
-                        final latest = metas.firstOrNull;
-                        // 非java：最新版本行为=下载最新源码（tag 常过时）；
-                        // java 有 release → 版本详情选 asset；无 release → 源码下载
-                        if (modListMeta.hasJava && latest != null) {
-                          _buildDownloadPopup(latest);
-                        } else {
-                          _buildDownloadPopup(null, downloadSource: true);
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    modListMeta = args!['mod']!;
-    final theme = Theme.of(context);
-    return ListContentPanel(
-      items: [
-        _buildHead(),
-
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Text(
-                '如果有条件，请到github给模组们stars!',
-                style: theme.textTheme.labelMedium,
-              ),
-            ),
-            _buildWarningBar(),
-          ],
+    final colors = AppColors.of(context);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
         ),
-        FutureBuilder<ModMetaFetchStatus>(
-          future: _fetchFutureOfCurrentPage,
-          builder: (_, s) {
-            Widget child;
-
-            if (s.connectionState == ConnectionState.waiting) {
-              child = CircularProgressIndicator();
-            } else if (metas.isEmpty &&
-                s.data != null &&
-                s.data != ModMetaFetchStatus.ok) {
-              child = _buildFetchFailedPanel(s.data!);
-            } else if (metas.isEmpty) {
-              child = ContentPanelModule(
-                child: Column(
-                  spacing: 8,
-                  children: [
-                    Text('(*´･д･)?', style: theme.textTheme.titleLarge),
-                    Text(
-                      modListMeta.hasJava
-                          ? '该模组没有发布任何版本，请等待作者正式发布版本'
-                          : '该模组没有发布任何版本，可以点击最新版本下载源码',
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    if (!modListMeta.hasJava)
-                      Text(
-                        '!!!  注意：模组可能因处于开发阶段，没有发布任何版本，存在不能正常载入的情况  !!!',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                  ],
-                ),
-              );
-            } else {
-              int begin = (index - 1) * perPage;
-              int end;
-              if (metas.length < index * perPage) {
-                end = metas.length;
-              } else {
-                end = index * perPage;
-              }
-              child = ContentPanelModule(
-                title: '版本列表',
-                child: Column(
-                  spacing: 8,
-                  children: [
-                    for (int i = begin; i < end; i++)
-                      _buildVersionTile(metas[i]),
-                    Pager(
-                      index,
-                      endPage: endPage,
-                      onDown: () => _move(--index),
-                      onUp: () => _move(++index),
-                      goHome: () => _move(1),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            return AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              switchOutCurve: Curves.ease,
-              switchInCurve: Curves.ease,
-              transitionBuilder: (child, animation) {
-                final opacity = CurvedAnimation(
-                  parent: animation,
-                  curve: Interval(0.4, 1.0),
-                );
-
-                final scale = Tween(begin: 0.6, end: 1.0).animate(
-                  CurvedAnimation(parent: animation, curve: Interval(0.0, 1.0)),
-                );
-
-                return FadeTransition(
-                  opacity: opacity,
-                  child: ScaleTransition(
-                    alignment: Alignment.topCenter,
-                    scale: scale,
-                    child: child,
-                  ),
-                );
-              },
-              layoutBuilder: (child, animation) {
-                return Align(alignment: Alignment.topCenter, child: child);
-              },
-              child: child,
-            );
-          },
-        ),
-      ],
+      ),
+      child: Icon(
+        Icons.sell_outlined,
+        size: size * 0.5,
+        color: colors.itemSecondary,
+      ),
     );
   }
 }

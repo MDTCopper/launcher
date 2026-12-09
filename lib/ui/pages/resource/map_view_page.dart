@@ -1,24 +1,36 @@
-import 'dart:typed_data';
-
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/data/net/mindustry_top/mindustry_top_map_api.dart';
 import 'package:copper_launcher/data/net/mindustry_top/mindustry_top_map_meta.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/map_download_task.dart';
-import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
+import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_states.dart';
+import 'package:copper_launcher/ui/components/core/cu_tab_bar.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
-import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
-import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
-import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
+import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/ui/util/page_view_mode.dart';
+import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
-import 'package:copper_launcher/data/net/mindustry_top/mindustry_top_map_api.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -30,11 +42,27 @@ import 'package:path/path.dart' as p;
 class MapViewPage extends StatefulWidget {
   const MapViewPage({super.key});
 
+  /// 测试注入：预填地图缓存与缩略图占位，避免用例里发真实网络请求
+  @visibleForTesting
+  static void debugSeedMapsForTesting(
+    List<MindustryTopMapMeta> maps, {
+    bool hasMore = false,
+  }) {
+    _MapListCache.maps
+      ..clear()
+      ..addAll(maps);
+    _MapListCache.hasMore = hasMore;
+    for (final map in maps) {
+      _MapPreviewImageState._futureCache[map.previewUrl] =
+          Future<Uint8List?>.value();
+    }
+  }
+
   @override
   State<MapViewPage> createState() => _MapViewPageState();
 }
 
-/// 玩法模式的中文名（筛选按钮与瓦片共用）
+/// 玩法模式的中文名（页签与瓦片共用）
 String _modeLabel(MindustryTopMapMode mode) => switch (mode) {
   MindustryTopMapMode.survive => '生存',
   MindustryTopMapMode.pvp => 'PVP',
@@ -53,23 +81,36 @@ class _MapListCache {
 }
 
 class _MapViewPageState extends State<MapViewPage> {
+  /// 视图模式（卡片 / 列表）持久化键
+  static const String _viewModePageKey = 'resource_maps';
+
+  /// 页签顺序：全部 + 四种玩法（未知玩法不占页签，仍可在列表里看到）
+  static const List<MindustryTopMapMode> _tabModes = [
+    MindustryTopMapMode.survive,
+    MindustryTopMapMode.pvp,
+    MindustryTopMapMode.sandbox,
+    MindustryTopMapMode.attack,
+  ];
+
   /// 已加载的地图（跨页累积，翻页在此基础上继续取）
   final List<MindustryTopMapMeta> _maps = [];
 
   final TextEditingController _searchController = TextEditingController();
 
-  /// 选中的玩法模式（null = 不限）；与版本同为单选胶囊
+  /// 选中的玩法模式（null = 不限）
   MindustryTopMapMode? _modeFilter;
 
   /// 选中的游戏版本（null = 不限）；选项取自已加载条目
   String? _versionFilter;
+
+  CuCollectionViewMode _viewMode = CuCollectionViewMode.list;
 
   bool _loading = false;
 
   /// 还能继续翻页：上一页拿满了 [MindustryTopMapApi.pageSize] 条
   bool _hasMore = true;
 
-  /// 网络类失败；与"没有更多"分开，好给重试入口
+  /// 网络类失败；与「没有更多」分开，好给重试入口
   String? _error;
 
   /// 请求序号：搜索 / 刷新之后，旧请求回来不许覆盖新结果
@@ -78,6 +119,10 @@ class _MapViewPageState extends State<MapViewPage> {
   @override
   void initState() {
     super.initState();
+    _viewMode = PageViewModeStore.read(
+      _viewModePageKey,
+      defaultMode: CuCollectionViewMode.list,
+    );
     // 有缓存就复用，不再从头拉；要重来点「刷新」
     if (_MapListCache.maps.isEmpty) {
       _loadMore(reset: true);
@@ -138,6 +183,25 @@ class _MapViewPageState extends State<MapViewPage> {
     _MapListCache.hasMore = _hasMore;
   }
 
+  /// 清空筛选并重新拉默认列表
+  void _refresh() {
+    _searchController.clear();
+    setState(() {
+      _modeFilter = null;
+      _versionFilter = null;
+    });
+    _loadMore(reset: true);
+  }
+
+  void _setModeFilter(MindustryTopMapMode? mode) {
+    setState(() => _modeFilter = mode);
+  }
+
+  void _setViewMode(CuCollectionViewMode mode) {
+    if (mode == _viewMode) return;
+    setState(() => _viewMode = mode);
+  }
+
   /// 已加载条目里出现过的游戏版本（去重；版本号高的在前）
   List<String> get _availableVersions {
     final versions = <String>{};
@@ -159,173 +223,665 @@ class _MapViewPageState extends State<MapViewPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListContentPanel(items: [_buildHeadBar(), _buildList()]);
-  }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = AppBreakpoints.isPortraitLayout(
+          MediaQuery.sizeOf(context),
+        );
+        final compact = narrow || constraints.maxWidth < 640;
+        final stackToolbar = narrow || constraints.maxWidth < 560;
+        final pagePadding = narrow ? AppSpacing.group : AppSpacing.section;
+        final availableWidth = constraints.maxWidth - pagePadding * 2;
 
-  Widget _buildHeadBar() {
-    final versions = _availableVersions;
-
-    return ContentPanelModule(
-      title: '搜索与筛选',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: OutlinedTextField(
-                  label: '地图名称或简介',
-                  controller: _searchController,
+        return CuListView(
+          key: const PageStorageKey<String>('map-view-scroll'),
+          padding: EdgeInsets.fromLTRB(
+            pagePadding,
+            pagePadding,
+            pagePadding,
+            AppSpacing.section,
+          ),
+          children: [
+            _sectionEnter(0, _buildIdentityCard(compact: compact)),
+            const SizedBox(height: AppSpacing.group),
+            _sectionEnter(
+              1,
+              _buildToolbar(compact: compact, stackToolbar: stackToolbar),
+            ),
+            const SizedBox(height: AppSpacing.group),
+            if (_error != null && _visibleMaps.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.group),
+                child: CuNotice(
+                  tone: CuNoticeTone.danger,
+                  icon: Icons.cloud_off_outlined,
+                  text: _error!,
+                  action: CuButton(
+                    label: '重试',
+                    icon: Icons.refresh_rounded,
+                    kind: CuButtonKind.quiet,
+                    size: CuButtonSize.compact,
+                    onTap: _loadMore,
+                  ),
                 ),
               ),
-              IconTextButton(
-                icon: Icons.search,
-                content: '搜索',
-                onTap: () => _loadMore(reset: true),
-              ),
-              IconTextButton(
-                icon: Icons.refresh,
-                content: '刷新',
-                onTap: () {
-                  _searchController.clear();
-                  setState(() {
-                    _modeFilter = null;
-                    _versionFilter = null;
-                  });
-                  _loadMore(reset: true);
-                },
-              ),
-            ],
-          ),
-          _buildFilterRow(
-            '玩法',
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final mode in MindustryTopMapMode.values)
-                  _buildFilterChip(
-                    label: _modeLabel(mode),
-                    selected: _modeFilter == mode,
-                    onTap: () => setState(
-                      () => _modeFilter = _modeFilter == mode ? null : mode,
-                    ),
-                  ),
-              ],
+            _sectionEnter(
+              2,
+              _buildCollection(compact: compact, availableWidth: availableWidth),
             ),
-          ),
-          // 版本选项取自已加载条目：站点按最新发布排序，翻到后面才见老版本
-          if (versions.isNotEmpty)
-            _buildFilterRow(
-              '版本',
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final version in versions)
-                    _buildFilterChip(
-                      label: version,
-                      selected: _versionFilter == version,
-                      onTap: () => setState(
-                        () => _versionFilter = _versionFilter == version
-                            ? null
-                            : version,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+            const SizedBox(height: AppSpacing.group),
+            _buildFooter(),
+            const ShellBottomNavSpacer(),
+          ],
+        );
+      },
     );
   }
 
-  /// 一行筛选：左侧定宽标签 + 右侧控件
-  Widget _buildFilterRow(String label, Widget control) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        SizedBox(
-          width: 44,
-          child: Text(label, style: theme.textTheme.bodyMedium),
+  /// 页内块级入场：身份卡 / 工具栏 / 集合各自的舞台槽位
+  Widget _sectionEnter(int slot, Widget child) => StageItem(
+    slot: slot,
+    transitionBuilder: StageTransitions.fadeSlide(),
+    child: child,
+  );
+
+  /// 顶部身份 / 数据来源卡：可点瓦片开菜单，底部统计行 + 刷新
+  Widget _buildIdentityCard({required bool compact}) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final target = config.versionOptions.selectedVersion;
+
+    final header = Builder(
+      builder: (anchorContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.tight,
+          AppSpacing.tight,
+          AppSpacing.tight,
+          0,
         ),
-        Expanded(child: control),
+        child: CuPressable(
+          onTap: () => _openSourceMenu(anchorContext),
+          borderRadius: AppRadius.itemShape,
+          padding: const EdgeInsets.all(AppSpacing.related),
+          child: Row(
+            spacing: AppSpacing.group,
+            children: [
+              Container(
+                width: AppControlHeight.standard,
+                height: AppControlHeight.standard,
+                decoration: BoxDecoration(
+                  color: colors.lowBackgroundOnCard,
+                  borderRadius: AppRadius.itemShape,
+                  border: Border.all(
+                    color: colors.border,
+                    width: AppBorderWidth.hairline,
+                  ),
+                ),
+                child: Icon(
+                  Icons.travel_explore_rounded,
+                  size: AppIconSize.item,
+                  color: colors.itemSecondary,
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.inline,
+                  children: [
+                    Row(
+                      spacing: AppSpacing.related,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'mindustry.top 地图站',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleLarge?.copyWith(
+                              color: colors.itemPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const CuBadge(
+                          label: '社区源',
+                          tone: CuBadgeTone.accent,
+                        ),
+                      ],
+                    ),
+                    Text(
+                      compact
+                          ? '社区地图 · 按发布时间排序'
+                          : '社区地图 · 按最新发布排序 · 点标题切换数据来源',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.itemHint,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: AppIconSize.item,
+                color: colors.itemSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final stats = Text(
+      '已加载 ${_maps.length} 张 · 显示 ${_visibleMaps.length} 张'
+      '${target == null ? ' · 未选下载版本' : ' · 下载至 ${target.tag}'}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+    );
+
+    final card = CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.group,
+              AppSpacing.tight,
+              AppSpacing.related,
+              AppSpacing.related,
+            ),
+            child: Row(
+              spacing: AppSpacing.related,
+              children: [
+                Expanded(child: stats),
+                CuIconButton(
+                  icon: Icons.refresh_rounded,
+                  size: AppControlHeight.compact,
+                  iconSize: AppIconSize.inline,
+                  hint: '刷新地图列表',
+                  onTap: _loading ? null : _refresh,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return card;
+  }
+
+  /// 打开数据来源菜单：窄屏走底部菜单，桌面走正下方上下文菜单
+  void _openSourceMenu(BuildContext anchorContext) {
+    final entries = <ContextMenuEntry>[
+      const ContextMenuHeader('数据来源 · mindustry.top 社区地图站'),
+      const ContextMenuDivider(),
+      ContextMenuAction(
+        icon: Icons.refresh_rounded,
+        label: '刷新地图列表',
+        onSelected: _refresh,
+      ),
+      ContextMenuAction(
+        icon: Icons.filter_alt_off_outlined,
+        label: '清空筛选并刷新',
+        onSelected: _refresh,
+      ),
+    ];
+    if (AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context))) {
+      CuBottomSheetMenu.showFromContextEntries(context, entries: entries);
+      return;
+    }
+    ContextMenu.showBelow(
+      context: anchorContext,
+      entries: entries,
+      relocateOnReopen: true,
+    );
+  }
+
+  /// 分类页签 + 搜索 / 版本筛选 / 视图切换工具栏
+  Widget _buildToolbar({
+    required bool compact,
+    required bool stackToolbar,
+  }) {
+    final selectedTab = _modeFilter == null
+        ? 0
+        : _tabModes.indexOf(_modeFilter!) + 1;
+    final tabs = CuTabBar(
+      tabs: ['全部', for (final mode in _tabModes) _modeLabel(mode)],
+      value: selectedTab.clamp(0, _tabModes.length),
+      onTap: (index) =>
+          _setModeFilter(index == 0 ? null : _tabModes[index - 1]),
+    );
+
+    final searchField = CuSearchField(
+      controller: _searchController,
+      hintText: compact ? '搜索地图…' : '搜索地图名称或简介…',
+      onSubmitted: (_) => _loadMore(reset: true),
+    );
+
+    final versionSelect = CuSelect<String>(
+      value: _versionFilter ?? '',
+      expanded: stackToolbar,
+      width: stackToolbar ? null : 168,
+      hint: '游戏版本',
+      options: [
+        const CuSelectOption(value: '', label: '全部版本', icon: Icons.layers_outlined),
+        for (final version in _availableVersions)
+          CuSelectOption(value: version, label: version, icon: Icons.memory_outlined),
+      ],
+      onChanged: (value) =>
+          setState(() => _versionFilter = value.isEmpty ? null : value),
+    );
+
+    final viewSwitch = CuViewModeSwitch(
+      mode: _viewMode,
+      onChanged: _setViewMode,
+    );
+
+    final searchAction = CuIconButton(
+      icon: Icons.search_rounded,
+      size: AppControlHeight.standard,
+      hint: '按关键词搜索地图',
+      onTap: () => _loadMore(reset: true),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.related,
+      children: [
+        tabs,
+        if (stackToolbar) ...[
+          searchField,
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(child: versionSelect),
+              viewSwitch,
+              searchAction,
+            ],
+          ),
+        ] else
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(child: searchField),
+              versionSelect,
+              viewSwitch,
+              searchAction,
+            ],
+          ),
       ],
     );
   }
 
-  /// 筛选胶囊：样式与交互对齐 gameSettingPage 的分类 chips（单选、圆角 16）
-  Widget _buildFilterChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
+  /// 地图集合：错峰入场 + 卡片 / 列表双视图 + 骨架 / 空态 / 错误态
+  Widget _buildCollection({
+    required bool compact,
+    required double availableWidth,
+  }) {
+    final visible = _visibleMaps;
+    final loadingSkeleton = _loading && _maps.isEmpty;
+
+    return CuCollectionView<MindustryTopMapMeta>(
+      items: visible,
+      mode: _viewMode,
+      loading: loadingSkeleton,
+      cardMinWidth: 260,
+      maxColumns: 3,
+      stageKey: ValueKey('map-view-${_viewMode.name}-$loadingSkeleton'),
+      stageDirection: StageDirection.vertical,
+      parentSlotOffset: 2,
+      header: _buildCollectionHeader(
+        compact: compact,
+        availableWidth: availableWidth,
+      ),
+      empty: _error != null
+          ? CuErrorState(
+              title: '地图列表获取失败',
+              message: _error!,
+              action: CuButton(
+                label: '重试',
+                icon: Icons.refresh_rounded,
+                onTap: _loadMore,
+              ),
+            )
+          : CuEmptyState(
+              icon: Icons.map_outlined,
+              title: _maps.isEmpty ? '还没有加载到地图' : '没有匹配的地图',
+              message: _maps.isEmpty
+                  ? '点上方「刷新」重新拉取社区地图列表'
+                  : '换个关键词或清空玩法 / 版本筛选试试',
+              action: CuButton(
+                kind: CuButtonKind.plain,
+                label: '清空筛选',
+                icon: Icons.filter_alt_off_outlined,
+                onTap: _refresh,
+              ),
+            ),
+      skeletonBuilder: (context, mode, columns) =>
+          _buildSkeleton(mode: mode, columns: columns),
+      rowBuilder: (context, map, index) =>
+          _buildMapRow(map: map, compact: compact),
+      cardBuilder: (context, map, index) =>
+          _buildMapCard(map: map, compact: compact),
+    );
+  }
+
+  /// 集合顶栏：数量统计 + 交互提示（列表模式嵌在卡头内，卡片模式平铺在网格上方）
+  Widget _buildCollectionHeader({
+    required bool compact,
+    required double availableWidth,
   }) {
     final colors = AppColors.of(context);
-    return ReboundContainer(
-      borderRadius: BorderRadius.circular(16),
-      backgroundColor: selected ? colors.interactive.withAlpha(40) : null,
-      onTap: onTap,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.border),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? colors.interactive : colors.itemPrimary,
+    final textTheme = Theme.of(context).textTheme;
+    final inListCard =
+        _viewMode == CuCollectionViewMode.list || _visibleMaps.isEmpty;
+    // 说明行只在真正宽屏出现，标准 / 窄屏把宽度留给统计文案，避免挤压
+    final showHint = !compact && availableWidth >= 900;
+
+    return Padding(
+      padding: inListCard
+          ? const EdgeInsets.symmetric(
+              horizontal: AppSpacing.section,
+              vertical: AppSpacing.group,
+            )
+          : const EdgeInsets.symmetric(
+              horizontal: AppSpacing.inline,
+              vertical: AppSpacing.inline,
+            ),
+      child: Row(
+        spacing: AppSpacing.related,
+        children: [
+          Text(
+            '地图列表',
+            style: textTheme.titleSmall?.copyWith(
+              color: colors.itemPrimary,
+              fontWeight: FontWeight.w600,
             ),
           ),
+          Expanded(
+            child: Text(
+              _loading
+                  ? '正在加载…'
+                  : '已加载 ${_maps.length} 张，显示 ${_visibleMaps.length} 张',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+            ),
+          ),
+          if (showHint)
+            Flexible(
+              child: Text(
+                '单击查详情 · 行尾直接下载',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 加载骨架：与真实行 / 卡片同高，避免载入完成时跳动
+  Widget _buildSkeleton({
+    required CuCollectionViewMode mode,
+    required int columns,
+  }) {
+    final colors = AppColors.of(context);
+    final cardHeight = mode == CuCollectionViewMode.cards ? 196.0 : 64.0;
+
+    Widget block() => DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+      ),
+    );
+
+    if (mode == CuCollectionViewMode.cards) {
+      final rows = <Widget>[];
+      for (var start = 0; start < 4; start += columns) {
+        rows.add(
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              for (var i = 0; i < columns; i++)
+                Expanded(
+                  child: SizedBox(height: cardHeight, child: block()),
+                ),
+            ],
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: rows,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < 5; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
+            child: SizedBox(height: cardHeight, child: block()),
+          ),
+      ],
+    );
+  }
+
+  /// 列表行：缩略图 + 名称 / 玩法 / 版本 + 简介，行尾直接下载
+  Widget _buildMapRow({
+    required MindustryTopMapMeta map,
+    required bool compact,
+  }) {
+    final description = removeColorTags(map.description).trim();
+
+    return CuListTile(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? AppSpacing.group : AppSpacing.section,
+        vertical: AppSpacing.related,
+      ),
+      leading: _MapPreviewImage(
+        url: map.previewUrl,
+        width: compact ? 64 : 92,
+        height: compact ? 44 : 58,
+        borderRadius: AppRadius.item,
+      ),
+      title: Row(
+        spacing: AppSpacing.tight,
+        children: [
+          Flexible(
+            child: Text(
+              map.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          CuBadge(label: _modeLabel(map.mode), tone: CuBadgeTone.neutral),
+          if (map.gameVersionTag case final versionTag?)
+            CuBadge(label: versionTag.label, tone: CuBadgeTone.note),
+        ],
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.inline,
+        children: [
+          Text(
+            description.isEmpty ? '暂无简介' : description,
+            maxLines: compact ? 1 : 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            map.sizeText,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.of(context).itemHint,
+            ),
+          ),
+        ],
+      ),
+      trailing: CuButton(
+        label: '下载',
+        icon: Icons.download_rounded,
+        kind: CuButtonKind.plain,
+        size: compact ? CuButtonSize.compact : CuButtonSize.standard,
+        onTap: () => _downloadMap(map),
+      ),
+      onTap: () => _showMapDetail(map),
+    );
+  }
+
+  /// 卡片视图：预览图 + 名称 / 标签 + 简介 + 下载
+  Widget _buildMapCard({
+    required MindustryTopMapMeta map,
+    required bool compact,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final description = removeColorTags(map.description).trim();
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.panelShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow,
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: CuPressable(
+        onTap: () => _showMapDetail(map),
+        borderRadius: AppRadius.panelShape,
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              color: colors.lowBackgroundOnCard,
+              child: _MapPreviewImage(
+                url: map.previewUrl,
+                width: double.infinity,
+                height: 116,
+                borderRadius: 0,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.group),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpacing.related,
+                children: [
+                  Row(
+                    spacing: AppSpacing.tight,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          map.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall?.copyWith(
+                            color: colors.itemPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      CuBadge(
+                        label: _modeLabel(map.mode),
+                        tone: CuBadgeTone.neutral,
+                      ),
+                    ],
+                  ),
+                  Text(
+                    description.isEmpty ? '暂无简介' : description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.itemHint,
+                    ),
+                  ),
+                  Row(
+                    spacing: AppSpacing.tight,
+                    children: [
+                      if (map.gameVersionTag case final versionTag?)
+                        CuBadge(
+                          label: versionTag.label,
+                          tone: CuBadgeTone.note,
+                        ),
+                      Expanded(
+                        child: Text(
+                          map.sizeText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.itemHint,
+                          ),
+                        ),
+                      ),
+                      CuButton(
+                        label: '下载',
+                        icon: Icons.download_rounded,
+                        kind: CuButtonKind.plain,
+                        size: CuButtonSize.compact,
+                        onTap: () => _downloadMap(map),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildList() {
-    final theme = Theme.of(context);
-    final visible = _visibleMaps;
+  /// 列表尾部：加载中 / 加载更多 / 已经到底
+  Widget _buildFooter() {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
-    return ContentPanelModule(
-      title: '地图（已加载 ${_maps.length}，显示 ${visible.length}）',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          if (_error != null)
-            Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: Text(_error!, style: theme.textTheme.bodyMedium),
-                ),
-                IconTextButton(
-                  icon: Icons.refresh,
-                  content: '重试',
-                  onTap: _loadMore,
-                ),
-              ],
-            ),
-          if (visible.isEmpty && !_loading && _error == null)
-            Text('没有匹配的地图', style: theme.textTheme.bodyMedium),
-          for (final map in visible) _buildMapTile(map),
-          if (_loading) Text('加载中…', style: theme.textTheme.bodySmall),
-          if (!_loading && _error == null && _hasMore)
-            Center(
-              child: IconTextButton(
-                icon: Icons.expand_more,
-                content: '加载更多',
-                onTap: _loadMore,
-              ),
-            ),
-          if (!_loading && !_hasMore && _maps.isNotEmpty)
-            Center(child: Text('已经到底了', style: theme.textTheme.labelMedium)),
-        ],
-      ),
-    );
+    if (_maps.isEmpty) return const SizedBox.shrink();
+    if (_loading) {
+      return const Center(child: DotMatrixLoading(size: 28));
+    }
+    if (_error == null && _hasMore) {
+      return Center(
+        child: CuButton(
+          kind: CuButtonKind.plain,
+          label: '加载更多',
+          icon: Icons.expand_more_rounded,
+          onTap: _loadMore,
+        ),
+      );
+    }
+    if (!_hasMore) {
+      return Center(
+        child: Text(
+          '已经到底了',
+          style: textTheme.labelMedium?.copyWith(color: colors.itemHint),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
 
   /// 点瓦片看详情：列表里只有站点给的摘要，作者 / 保存时间 / 波次 / 依赖 mod
@@ -397,30 +953,6 @@ class _MapViewPageState extends State<MapViewPage> {
     );
     addTask(MapDownloadTask(map: map, version: version, savePath: savePath));
   }
-
-  Widget _buildMapTile(MindustryTopMapMeta map) {
-    final versionTag = map.gameVersionTag?.label;
-
-    return ReboundListTile(
-      onTap: () => _showMapDetail(map),
-      leading: _MapPreviewImage(url: map.previewUrl),
-      trailing: IconTextButton(
-        icon: Icons.download,
-        content: '下载',
-        onTap: () => _downloadMap(map),
-      ),
-      title: Text(map.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text([_modeLabel(map.mode), map.sizeText, ?versionTag].join('  |  ')),
-          if (map.description.isNotEmpty)
-            Text(map.description, maxLines: 2, overflow: TextOverflow.ellipsis),
-        ],
-      ),
-    );
-  }
 }
 
 /// 地图预览图：走 [cio] 拉字节（跟随代理设置），带进程内缓存
@@ -432,13 +964,15 @@ class _MapPreviewImage extends StatefulWidget {
     required this.url,
     this.width = 96,
     this.height = 60,
+    this.borderRadius = 4,
   });
 
   final String url;
 
-  ///显示尺寸：列表里是小缩略图，详情弹窗里放大用（字节缓存共用，不会重复下载）
+  ///显示尺寸：列表里是小缩略图，卡片与详情弹窗里放大用（字节缓存共用，不会重复下载）
   final double width;
   final double height;
+  final double borderRadius;
 
   @override
   State<_MapPreviewImage> createState() => _MapPreviewImageState();
@@ -450,7 +984,7 @@ class _MapPreviewImageState extends State<_MapPreviewImage> {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(widget.borderRadius),
       child: SizedBox(
         width: widget.width,
         height: widget.height,
@@ -459,19 +993,22 @@ class _MapPreviewImageState extends State<_MapPreviewImage> {
           builder: (context, snapshot) {
             final bytes = snapshot.data;
             if (bytes == null || bytes.isEmpty) {
-              return Icon(
-                Icons.map_outlined,
-                size: 24,
-                color: AppColors.of(context).itemHint,
+              return Center(
+                child: Icon(
+                  Icons.map_outlined,
+                  size: 24,
+                  color: AppColors.of(context).itemHint,
+                ),
               );
             }
+            final dpr = MediaQuery.devicePixelRatioOf(context);
             return Image.memory(
               bytes,
               fit: BoxFit.cover,
               //按显示尺寸解码：列表里几十张缩略图，按原图分辨率解一遍太浪费
-              cacheWidth:
-                  (MediaQuery.devicePixelRatioOf(context) * widget.width)
-                      .round(),
+              cacheWidth: widget.width.isFinite
+                  ? (dpr * widget.width).round()
+                  : null,
             );
           },
         ),
@@ -525,6 +1062,7 @@ class _MapDetailBodyState extends State<_MapDetailBody> {
               url: map.previewUrl,
               width: 360,
               height: 200,
+              borderRadius: AppRadius.item,
             ),
           ),
         ),
