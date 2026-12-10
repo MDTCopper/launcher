@@ -5,5 +5,5 @@ output-class: AppLocalizations
 preferred-supported-locales:
   - zh
 nullable-getter: false
-untranslated-messages-file: tmp/l10n_untranslated.json
+untranslated-messages-file: lib/l10n/untranslated.json
 format: true

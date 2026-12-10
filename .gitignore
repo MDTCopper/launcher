@@ -63,6 +63,8 @@ opencode.json
 /data/
 # 会话临时区：调试截图 / 日志 / 构建中间产物（也覆盖数据根里的 tmp）
 tmp/
+# gen-l10n 的未翻译清单：输出在 lib/l10n 下（克隆后必然存在该目录），文件本身不入库
+lib/l10n/untranslated.json
 # 过渡兜底：未 init 时数据根仍回落仓库根（用例 / 老 checkout），这些还可能出现根上；
 # 一律带前导斜杠只匹配仓库根，免得连 lib/util/io/java、android 的 java 源码目录一起忽略
 /config.json
