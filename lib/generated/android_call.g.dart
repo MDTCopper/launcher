@@ -117,6 +117,11 @@ class AndroidCall {
     await _channel.invokeMethod<void>('setHeadlessSilent');
   }
 
+  static Future<void> setLandscapeLock(bool locked) async {
+    if (!_isAndroid) return;
+    await _channel.invokeMethod<void>('setLandscapeLock', <Object?>[locked]);
+  }
+
   static Future<void> setLauncherIcon(String theme) async {
     if (!_isAndroid) return;
     await _channel.invokeMethod<void>('setLauncherIcon', <Object?>[theme]);

@@ -37,6 +37,7 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/token_encryptor.dart';
 import 'package:copper_launcher/util/launcher_icon.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
+import 'package:copper_launcher/util/screen_orientation.dart';
 import 'package:copper_launcher/util/share_in.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -297,6 +298,10 @@ Future<void> _runLauncherUi(LaunchArgs cli) async {
   await _initializeUi(launchRequest, fromService: fromService);
   // 桌面图标跟配置里的主题对齐；headless 形态没有桌面入口，不调
   unawaited(applyLauncherIcon(config.setting.personalizationOptions.themeColor));
+  // 横屏锁定：与 Activity 里启动早期的应用保持一致（用户在外部改过偏好时也以配置为准）
+  unawaited(
+    applyLandscapeLock(config.setting.personalizationOptions.landscapeLock),
+  );
   runCopperLauncher();
 }
 

@@ -20,6 +20,7 @@ import io.github.copper.launcher.shortcut.LauncherIcon
 import io.github.copper.launcher.system.DisplayFrameRateInfo
 import io.github.copper.launcher.system.HeapLimits
 import io.github.copper.launcher.system.MemorySnapshot
+import io.github.copper.launcher.system.ScreenOrientation
 import io.github.copper.launcher.system.SystemInfo
 import io.github.copper.launcher.ui.LauncherWindow
 import io.github.copper.launcher.ui.SilentLaunchOverlay
@@ -180,6 +181,14 @@ object AndroidCall {
                 "setHeadlessSilent" -> {
                     try {
                         SilentLaunchOverlay.setHeadlessSilent()
+                        result.success(null)
+                    } catch (error: Throwable) {
+                        result.error("call_failed", error.message, null)
+                    }
+                }
+                "setLandscapeLock" -> {
+                    try {
+                        ScreenOrientation.setLandscapeLock(activity, args[0] as Boolean)
                         result.success(null)
                     } catch (error: Throwable) {
                         result.error("call_failed", error.message, null)

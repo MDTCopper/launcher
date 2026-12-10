@@ -46,8 +46,10 @@
 
         <!-- 输入法只做叠加、不改窗口尺寸：启动器尺寸不受输入法影响，
              输入交给 Dart 侧的全局辅助输入条（浮在键盘上方）承接 -->
-        <!-- sensor：启动器跟随系统自动旋转，横屏 / 竖屏布局均已支持；
-             游戏 activity 仍锁定 sensorLandscape，不受影响 -->
+        <!-- user：有系统旋转锁时遵循系统锁，系统没锁时跟随传感器自动旋转
+             （sensor 会无视系统旋转锁，锁了横屏启动器照样转）；
+             横屏 / 竖屏布局均已支持，游戏 activity 仍锁定 sensorLandscape，不受影响；
+             设置里的「横屏锁定」开启时由 ScreenOrientation 在运行时覆盖成 constant_landscape -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -56,7 +58,7 @@
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
-            android:screenOrientation="sensor"
+            android:screenOrientation="user"
             android:windowSoftInputMode="adjustNothing">
             <!-- Specifies an Android theme to apply to this Activity as soon as
                  the Android process has started. This theme is visible to the user
@@ -210,8 +212,9 @@
                 android:resource="@xml/game_widget_info" />
         </receiver>
 
-        <!-- 静默启动入口：和 MainActivity 同一套行为（方向同样为 sensor，跟随系统旋转），
-             但用深色启动主题、不闪白屏；桌面快捷方式指向这里，普通启动不受影响 -->
+        <!-- 静默启动入口：和 MainActivity 同一套行为（方向同样为 user，有系统旋转锁时遵循锁），
+             但用深色启动主题、不闪白屏；桌面快捷方式指向这里，普通启动不受影响。
+             横屏锁定的运行时覆盖走 MainActivity.onCreate 里的 ScreenOrientation.applyTo -->
         <activity
             android:name=".SilentLaunchActivity"
             android:exported="true"
@@ -220,7 +223,7 @@
             android:theme="@style/SilentLaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
-            android:screenOrientation="sensor"
+            android:screenOrientation="user"
             android:windowSoftInputMode="adjustNothing">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"

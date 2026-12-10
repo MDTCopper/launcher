@@ -24,6 +24,7 @@ import 'package:copper_launcher/util/desktop_renderer.dart';
 import 'package:copper_launcher/util/display_rate_probe.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
+import 'package:copper_launcher/util/screen_orientation.dart';
 import 'package:copper_launcher/util/share_out.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -697,7 +698,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     );
   }
 
-  /// 显示（仅 Android）：屏幕帧率与全屏
+  /// 显示（仅 Android）：屏幕帧率、全屏与横屏锁定
   Widget _buildDisplayCard() {
     final modes = _displayModes;
     return VersionSettingCard(
@@ -705,7 +706,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       order: 5,
       enterEpoch: _enterEpoch,
       title: '显示',
-      subtitle: '屏幕帧率与系统栏；自动 = 不向系统请求帧率（跟随系统）',
+      subtitle: '屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）',
       children: [
         if (modes == null)
           _buildRow(
@@ -747,6 +748,19 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
                       : SystemUiMode.edgeToEdge,
                 ),
               );
+            },
+          ),
+        ),
+        _buildRow(
+          title: '横屏锁定',
+          description: '开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁（游戏同步跟随）',
+          controlMinWidth: 52,
+          control: CuSwitch(
+            value: personalizationOptions.landscapeLock,
+            onChanged: (value) {
+              setState(() => personalizationOptions.landscapeLock = value);
+              config.save();
+              unawaited(applyLandscapeLock(value));
             },
           ),
         ),

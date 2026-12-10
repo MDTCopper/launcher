@@ -15,6 +15,7 @@ import io.github.copper.launcher.intent.IncomingIntake
 import io.github.copper.launcher.shortcut.DebugPinHandler
 import io.github.copper.launcher.shortcut.GameShortcut
 import io.github.copper.launcher.system.LanDiscoveryLock
+import io.github.copper.launcher.system.ScreenOrientation
 import io.github.copper.launcher.ui.SilentLaunchOverlay
 
 /**
@@ -50,6 +51,10 @@ open class MainActivity : FlutterActivity() {
         IncomingIntake.attach(applicationContext)
 
         super.onCreate(savedInstanceState)
+
+        // 方向先于 Flutter 应用：从 SharedPreferences 读「横屏锁定」，
+        // 避免 Dart 起来前先按系统方向转一下、再被纠正（SilentLaunchActivity 继承本类）
+        ScreenOrientation.applyTo(this)
 
         if (silentRequest) {
             SilentLaunchOverlay.show(this)

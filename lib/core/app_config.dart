@@ -700,6 +700,14 @@ class PersonalizationOptions {
   @JsonKey(defaultValue: true)
   bool fullscreen;
 
+  ///横屏锁定（仅 Android）：开启后启动器固定横屏，游戏侧也同步锁定横屏
+  ///
+  /// 关闭时方向是 `user` —— 有系统旋转锁就遵循系统锁，没锁时跟随传感器；
+  /// 原生侧把同一个开关存在 SharedPreferences 里，启动早期就能生效
+  /// （契约见 `android/.../system/ScreenOrientation.kt`，游戏侧也读同一份）。
+  @JsonKey(defaultValue: false)
+  bool landscapeLock;
+
   ///主页背景的动态漂移网格是否显示
   @JsonKey(defaultValue: true)
   bool homeDriftingGrid;
@@ -733,6 +741,7 @@ class PersonalizationOptions {
     this.quickLaunchCloudSync = true,
     this.displayModeKey = '',
     this.fullscreen = true,
+    this.landscapeLock = false,
     this.homeDriftingGrid = true,
     this.homeDockStyle = 'island',
     this.localeCode = '',
