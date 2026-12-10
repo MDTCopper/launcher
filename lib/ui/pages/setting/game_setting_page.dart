@@ -16,6 +16,7 @@ import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/print_on_debug.dart';
 import 'package:flutter/material.dart';
@@ -273,6 +274,8 @@ class _GameSettingPageState extends State<GameSettingPage> {
             child: _buildCategoryContent(),
           ),
         ],
+        // 竖屏底部浮岛占位：滚到底时最后一张卡不会被导航岛压住
+        const ShellBottomNavSpacer(),
       ],
     );
   }

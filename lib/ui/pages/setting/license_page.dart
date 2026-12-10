@@ -8,6 +8,7 @@ import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
@@ -182,8 +183,12 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
             )
           : CuListView.builder(
               padding: EdgeInsets.zero,
-              itemCount: packages.length,
+              // 末尾多一项竖屏底部浮岛占位：滚到底时最后一个包不会被导航岛压住
+              itemCount: packages.length + 1,
               itemBuilder: (context, index) {
+                if (index == packages.length) {
+                  return const ShellBottomNavSpacer();
+                }
                 final item = packages[index];
                 return _LicensePackageTile(
                   name: item.key,

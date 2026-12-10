@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/pages/online/online_page.dart';
@@ -93,7 +94,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
         return CuSingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.block),
-            child: panel,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                panel,
+                // 独立页在竖屏滚到底时给底部浮岛让位
+                const ShellBottomNavSpacer(),
+              ],
+            ),
           ),
         );
       },

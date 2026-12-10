@@ -18,6 +18,7 @@ import 'package:copper_launcher/ui/components/version/memory_usage.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/java_download_dialog.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
@@ -379,6 +380,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
         _buildAdvancedCard(isDesktop: isDesktop),
         if (config.versionOptions.selectedVersion != null)
           _buildVersionSettingCard(),
+        // 竖屏底部浮岛占位：滚到底时最后一张卡不会被导航岛压住
+        const ShellBottomNavSpacer(),
       ],
     );
   }

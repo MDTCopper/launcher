@@ -18,6 +18,7 @@ import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/pages/online/online_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
@@ -152,7 +153,15 @@ class _FriendsPageState extends State<FriendsPage> {
                     AppSpacing.block,
                     AppSpacing.block,
                   ),
-                  child: body,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      body,
+                      // 独立页在竖屏滚到底时给底部浮岛让位
+                      const ShellBottomNavSpacer(),
+                    ],
+                  ),
                 ),
               ),
             ),

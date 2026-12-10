@@ -24,6 +24,7 @@ import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.da
 import 'package:copper_launcher/ui/dialog/cloud_tag_conflict_dialog.dart';
 import 'package:copper_launcher/ui/pages/overview/version_setting.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
@@ -491,6 +492,8 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         _buildSwitchPanel(),
         _buildQuotaPanel(loggedIn: loggedIn),
         _buildSlotsPanel(loggedIn: loggedIn),
+        // 独立页（非抽屉内嵌）在竖屏滚到底时给底部浮岛让位
+        if (!widget.embeddedInDrawer) const ShellBottomNavSpacer(),
       ],
     );
     if (widget.embeddedInDrawer) {
