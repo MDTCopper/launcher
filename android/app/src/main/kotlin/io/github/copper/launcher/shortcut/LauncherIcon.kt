@@ -29,13 +29,20 @@ object LauncherIcon {
         val target = themeAliases.firstOrNull { it.first == theme } ?: themeAliases.first()
         val manager = applicationContext.packageManager
 
-        // 先启用目标再禁用其余：中间不出现「桌面没有启动入口」的时刻
-        setEnabled(manager, packageName, target.second, true)
-        for ((_, alias) in themeAliases) {
-            if (alias == target.second) continue
-            setEnabled(manager, packageName, alias, false)
+        // debug / profile 的清单移除了这 4 个 alias（见 android/app/src/debug|profile/
+        // AndroidManifest.xml），Dart 侧也只在 release 调用；这里仍兜一层：对不存在的组件
+        // 调用 setComponentEnabledSetting 会抛 IllegalArgumentException，不让它打断主题切换。
+        try {
+            // 先启用目标再禁用其余：中间不出现「桌面没有启动入口」的时刻
+            setEnabled(manager, packageName, target.second, true)
+            for ((_, alias) in themeAliases) {
+                if (alias == target.second) continue
+                setEnabled(manager, packageName, alias, false)
+            }
+            Log.i(TAG, "桌面图标切到 ${target.first}")
+        } catch (error: IllegalArgumentException) {
+            Log.w(TAG, "图标 alias 不存在（debug/profile 构建），跳过桌面图标切换", error)
         }
-        Log.i(TAG, "桌面图标切到 ${target.first}")
     }
 
     private fun setEnabled(

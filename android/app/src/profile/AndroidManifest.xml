@@ -1,7 +1,35 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- The INTERNET permission is required for development. Specifically,
          the Flutter tool needs it to communicate with the running application
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <application>
+        <!-- profile 专用固定启动入口：与 debug 相同，把 .MainActivity 直接挂成
+             MAIN/LAUNCHER，并移除 4 个桌面图标 activity-alias（release 清单里才有它们，
+             由 LauncherIcon.kt 按主题切换）。这样 flutter run 的 profile 模式启动组件
+             永远是 MainActivity，不受设备上 alias 的残留启用状态影响；release 清单
+             不含本 overlay，行为不变。 -->
+        <activity android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <!-- 只移除桌面图标 alias，share 用的 .ShareJar / .ShareFile 保持不动 -->
+        <activity-alias
+            android:name=".IconCopper"
+            tools:node="remove" />
+        <activity-alias
+            android:name=".IconTitanium"
+            tools:node="remove" />
+        <activity-alias
+            android:name=".IconThorium"
+            tools:node="remove" />
+        <activity-alias
+            android:name=".IconPlastanium"
+            tools:node="remove" />
+    </application>
 </manifest>

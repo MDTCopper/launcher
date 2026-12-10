@@ -1,6 +1,38 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- The INTERNET permission is required for development. Specifically,
          the Flutter tool needs it to communicate with the running application
          to allow setting breakpoints, to provide hot reload, etc.
     -->
+    <application>
+        <!-- debug 专用固定启动入口：把 .MainActivity 直接挂成 MAIN/LAUNCHER，并移除 4 个
+             桌面图标 activity-alias（release 清单里才有它们，由 LauncherIcon.kt 按主题切换）。
+
+             原因：alias 的存在使 `flutter run` 把 APK 清单里第一个默认启用的 MAIN/LAUNCHER
+             组件（`.IconCopper`，flutter_tools 用 `aapt dump xmltree` 解析清单）当作启动组件，
+             而它的 enabled 状态会被 setComponentEnabledSetting 跨覆盖安装保留 —— 设备上主题
+             不是铜时它处于 DISABLED，`am start` 就报 `Error type 3 ... does not exist`。
+             debug / profile 构建固定入口后，启动组件永远是 MainActivity，不再受设备残留
+             状态影响；release 清单不含本 overlay，行为不变。 -->
+        <activity android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <!-- 只移除桌面图标 alias，share 用的 .ShareJar / .ShareFile 保持不动 -->
+        <activity-alias
+            android:name=".IconCopper"
+            tools:node="remove" />
+        <activity-alias
+            android:name=".IconTitanium"
+            tools:node="remove" />
+        <activity-alias
+            android:name=".IconThorium"
+            tools:node="remove" />
+        <activity-alias
+            android:name=".IconPlastanium"
+            tools:node="remove" />
+    </application>
 </manifest>
