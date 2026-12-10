@@ -1,6 +1,7 @@
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/mod_download_task.dart';
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
@@ -34,17 +35,13 @@ import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/format/time_since.dart';
-import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/io/print_on_debug.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:hjson_dart/hjson_dart.dart';
 import 'package:line_icons/line_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/app_constant.dart';
-import '../../vars.dart';
 import '../setting/setting.dart';
 
 /// 版本列表拉取结果
@@ -53,25 +50,40 @@ import '../setting/setting.dart';
 /// 模组的问题（[ModMetaFetchStatus.networkError] 尤其常见于代理刚变动时）
 enum ModMetaFetchStatus { ok, networkError, apiError }
 
+/// 版本号文本 → 数字：兼容 `154` / `v154` / `v154.2`；读不出返回 null
+double? _parseGameVersionNumber(String? raw) {
+  final text = (raw ?? '').trim();
+  if (text.isEmpty) return null;
+  return double.tryParse(text.replaceFirst(RegExp('^[vV]'), ''));
+}
+
 /// 模组下载 / 版本详情页：单个模组的身份卡 + 版本集合（列表 / 卡片）
 class ModDownloadPage extends StatefulWidget {
   const ModDownloadPage({super.key});
 
-  /// 测试注入：预填版本缓存与最低游戏版本，避免用例里发真实网络请求
+  /// 版本列表拉取入口调用次数（探针用）
+  @visibleForTesting
+  static int debugReleasesFetchCalls = 0;
+
+  /// 版本行 / 卡片构建次数（探针用）
+  @visibleForTesting
+  static int debugRowBuilds = 0;
+
+  @visibleForTesting
+  static void debugResetCounters() {
+    debugReleasesFetchCalls = 0;
+    debugRowBuilds = 0;
+  }
+
+  /// 测试注入：预填版本缓存，避免用例里发真实网络请求
   @visibleForTesting
   static void debugSeedForTesting({
     required ModOfficialListEntry mod,
     required List<ModRelease> releases,
-    Map<String, String?> minGameVersions = const {},
   }) {
     _ModDownloadPageState.modMetasMapCache
       ..clear()
       ..[mod.repo] = releases;
-    _ModDownloadPageState.minGameVersionsCache.clear();
-    for (final entry in minGameVersions.entries) {
-      _ModDownloadPageState.minGameVersionsCache[entry.key] =
-          Future<String?>.value(entry.value);
-    }
   }
 
   @override
@@ -93,7 +105,9 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
 
   List<ModRelease> get metas => modMetasMapCache[modListMeta.repo] ?? [];
 
-  bool endPage = false;
+  /// 版本文件路径为空：说明索引里这个模组没有版本数据
+  bool get _hasReleasesPath =>
+      (modListMeta.releasesPath ?? '').isNotEmpty;
 
   /// 最近一次版本列表拉取的结果（详情弹窗据此区分「没发布」与「获取失败」）
   ModMetaFetchStatus _lastFetchStatus = ModMetaFetchStatus.ok;
@@ -103,12 +117,8 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   ModMetaFetchStatus _status(ModMetaFetchStatus status) =>
       _lastFetchStatus = status;
 
-  /// 当前页的加载 Future，按页缓存
-  ///
-  /// 若在 build 里直接 `_fetchModMetas(page: index)`，每次重建都会新建 Future，
-  /// FutureBuilder 会退回 waiting 再完成——列表闪烁、动画重复触发
+  /// 版本列表 Future：字段化，只在重试时替换（build 里新建会闪加载态）
   Future<ModMetaFetchStatus>? _fetchFuture;
-  int _fetchFuturePage = -1;
 
   /// 本页路由段后缀是模组名
   @override
@@ -131,106 +141,48 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  Future<ModMetaFetchStatus> get _fetchFutureOfCurrentPage {
-    if (_fetchFuture == null || _fetchFuturePage != index) {
-      _fetchFuturePage = index;
-      _fetchFuture = _fetchModMetas(page: index);
-    }
-    return _fetchFuture!;
-  }
+  Future<ModMetaFetchStatus> get _fetchFutureOfCurrentPage =>
+      _fetchFuture ??= _fetchReleases();
 
-  /// 重试当前页的版本列表拉取
+  /// 重试版本列表拉取（强制刷新索引缓存）
   void _retryFetch() => setState(() {
-    _fetchFuture = null;
+    _fetchFuture = _fetchReleases(refresh: true);
   });
 
-  Future<ModMetaFetchStatus> _fetchModMetas({int page = 1}) async {
-    final length = modMetasMapCache[modListMeta.repo]?.length ?? 0;
-    if (length >= page * 25) return _status(ModMetaFetchStatus.ok);
-    if (length % 100 != 0) endPage = true;
-    if (endPage) return _status(ModMetaFetchStatus.ok);
+  /// 拉该模组的版本文件：走公共数据索引（自带 TTL 缓存与镜像 / 离线回退），
+  /// 不再逐版本请求 GitHub release / raw 元数据文件
+  Future<ModMetaFetchStatus> _fetchReleases({bool refresh = false}) async {
+    ModDownloadPage.debugReleasesFetchCalls++;
+    final cached = modMetasMapCache[modListMeta.repo];
+    // 已有缓存（刚进过这页 / 测试注入）：不重复拉，返回上一份结果
+    if (!refresh && cached != null && cached.isNotEmpty) {
+      return _status(ModMetaFetchStatus.ok);
+    }
+    final releasesPath = modListMeta.releasesPath ?? '';
+    if (releasesPath.trim().isEmpty) {
+      modMetasMapCache[modListMeta.repo] = const [];
+      return _status(ModMetaFetchStatus.ok);
+    }
 
-    var repo = 'https://api.github.com/repos/${modListMeta.repo}/releases';
     try {
-      final res = await cio.get<List>(
-        '$repo?page=${page ~/ 4 + 1}&per_page=100',
-        headers: modDownloadHeaders,
+      final releases = await DataIndexClient.loadModReleases(
+        releasesPath,
+        refresh: refresh,
       );
-      final modMetas = res.data!
-          .map<ModRelease>((it) => ModRelease.fromJson(it))
-          .toList();
-      if (modMetas.length < 100) endPage = true;
-      if (modMetas.isEmpty && index > 1) index--; //发现没有新的内容添加就直接减1
-      if (modMetasMapCache[modListMeta.repo] == null) {
-        modMetasMapCache[modListMeta.repo] = modMetas;
-      } else {
-        modMetasMapCache[modListMeta.repo]!.addAll(modMetas);
+      if (releases == null) {
+        return _status(ModMetaFetchStatus.networkError);
       }
+      final list = ModRelease.listFromDataIndexVersions(
+        releases.versions,
+        isJava: modListMeta.hasJava,
+      );
+      modMetasMapCache[modListMeta.repo] = list;
       if (mounted) setState(() {});
       return _status(ModMetaFetchStatus.ok);
-    } on DioException catch (e) {
-      printOnDebug(e);
-      //连接类失败（断网 / 代理不可用）与接口失败（限流、5xx）分开，
-      //前者会随 cio 的系统代理保鲜期自愈，后者要看 API 配额
-      return _status(
-        isNetworkFailure(e)
-            ? ModMetaFetchStatus.networkError
-            : ModMetaFetchStatus.apiError,
-      );
-    } catch (e) {
-      printOnDebug(e);
-      return _status(ModMetaFetchStatus.apiError);
+    } catch (error) {
+      printOnDebug(error);
+      return _status(ModMetaFetchStatus.networkError);
     }
-  }
-
-  //https://raw.githubusercontent.com/ {Yuria-Shikibe/NewHorizonMod} / {main/tag_name} / {mod.hjson/.json}
-  //用这个可以访问不同版本的json文件，这样就可以统计各个版本最小游戏版本了，然后可以本地存储一下
-
-  static final Map<String, Future<String?>> minGameVersionsCache = {};
-
-  Future<String?> _getMinGameVersion(ModRelease mod) async {
-    final url = '$githubRAW/${modListMeta.repo}/${mod.tag}';
-    List<String> jsons;
-    if (modListMeta.hasJava) {
-      jsons = ['hjson', 'json'];
-    } else {
-      jsons = ['json', 'hjson'];
-    }
-    Map<String, dynamic> map = {};
-    for (final json in jsons) {
-      try {
-        final res = await cio.get('$url/mod.$json');
-        if (res.statusCode != 200) continue;
-        final content = res.data as String;
-        map.addAll(hjsonDecode(content, strict: false) as Map<String, dynamic>);
-        if (map.isNotEmpty) break;
-      } catch (e) {
-        printOnDebug(e);
-        continue;
-      }
-    }
-
-    if (map.isEmpty) {
-      for (final json in jsons) {
-        try {
-          printOnDebug('$url/assets/mod.$json');
-          final res = await cio.get('$url/assets/mod.$json');
-
-          if (res.statusCode != 200) continue;
-          final content = res.data as String;
-          map.addAll(
-            hjsonDecode(content, strict: false) as Map<String, dynamic>,
-          );
-          if (map.isNotEmpty) break;
-        } catch (e) {
-          printOnDebug(e);
-          continue;
-        }
-      }
-    }
-
-    final min = map['minGameVersion'];
-    return min == null ? null : 'v$min';
   }
 
   void _move(int to) => setState(() {
@@ -583,7 +535,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
 
   static const _kWarningSettingKey = 'warning bar of mod download page enable';
 
-  /// GitHub API 匿名限额提示条（可关闭并持久化）
+  /// 数据索引访问提示条（可关闭并持久化）
   Widget _buildWarningBar() {
     final visible =
         config.setting.getCustomSetting(_kWarningSettingKey, true) != false;
@@ -593,9 +545,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         padding: const EdgeInsets.only(top: AppSpacing.related),
         child: CuNotice(
           tone: CuNoticeTone.note,
-          text:
-              '由于githubAPI对匿名访问有 60次/小时 的限制，请不要短时间访问多个模组，访问过的模组已经缓存；'
-              '如有条件，可以到设置中添加github访问token',
+          text: '模组版本数据来自公共数据索引（GitHub raw），国内访问受限时可去设置调整 GitHub 镜像策略',
           action: CuButton(
             label: '前往设置',
             icon: Icons.arrow_outward_outlined,
@@ -631,27 +581,32 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  /// 版本集合：加载 / 失败 / 空 / 列表与卡片 + 翻页
+  /// 版本集合：加载 / 失败 / 空 / 列表与卡片 + 本地翻页
   Widget _buildVersionStage({
     required bool compact,
     required double availableWidth,
   }) {
+    final cached = modMetasMapCache[modListMeta.repo];
     return FutureBuilder<ModMetaFetchStatus>(
       future: _fetchFutureOfCurrentPage,
       builder: (context, snapshot) {
-        final loading = snapshot.connectionState == ConnectionState.waiting;
         final status = snapshot.data;
+        final loading =
+            snapshot.connectionState == ConnectionState.waiting &&
+            cached == null;
 
         if (loading) {
           return _buildLoadingState();
         }
-        if (metas.isEmpty && status != null && status != ModMetaFetchStatus.ok) {
+        if (cached == null && status != null && status != ModMetaFetchStatus.ok) {
           return _buildFetchFailedState(status);
         }
         if (metas.isEmpty) {
           return _buildNoReleaseState();
         }
 
+        // data-index 版本文件一次最多 200 条，这里按 25/页本地翻页
+        final totalPages = (metas.length + _perPage - 1) ~/ _perPage;
         final begin = (index - 1) * _perPage;
         final end = metas.length < index * _perPage
             ? metas.length
@@ -676,12 +631,16 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                 compact: compact,
                 availableWidth: availableWidth,
               ),
-              rowBuilder: (context, mod, rowIndex) =>
-                  _buildVersionRow(mod: mod, compact: compact),
-              cardBuilder: (context, mod, cardIndex) =>
-                  _buildVersionCard(mod: mod, compact: compact),
+              rowBuilder: (context, mod, rowIndex) => KeyedSubtree(
+                key: ValueKey('mod-release-${modListMeta.repo}-${mod.tag}'),
+                child: _buildVersionRow(mod: mod, compact: compact),
+              ),
+              cardBuilder: (context, mod, cardIndex) => KeyedSubtree(
+                key: ValueKey('mod-release-card-${modListMeta.repo}-${mod.tag}'),
+                child: _buildVersionCard(mod: mod, compact: compact),
+              ),
             ),
-            if (metas.length > _perPage || index > 1) _buildPager(),
+            if (totalPages > 1) _buildPager(totalPages: totalPages),
           ],
         );
       },
@@ -706,7 +665,6 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
 
   Widget _buildFetchFailedState(ModMetaFetchStatus status) {
     final colors = AppColors.of(context);
-    final network = status == ModMetaFetchStatus.networkError;
     return Container(
       decoration: BoxDecoration(
         color: colors.cardBackground,
@@ -721,10 +679,8 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         vertical: AppSpacing.page,
       ),
       child: CuErrorState(
-        title: network ? '网络连接失败' : 'GitHub 接口请求失败',
-        message: network
-            ? '没能获取版本列表；如果是刚关闭 / 开启代理，等几秒后点「重试」'
-            : '可能触发了访问频率限制（匿名 60 次/小时），稍后重试或到设置添加 token',
+        title: '版本数据获取失败',
+        message: '没能从公共数据索引取到该模组的版本文件；检查网络 / 代理后点「重试」',
         action: CuButton(
           label: '重试',
           icon: Icons.refresh_rounded,
@@ -736,6 +692,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
 
   Widget _buildNoReleaseState() {
     final colors = AppColors.of(context);
+    final hasPath = _hasReleasesPath;
     return Container(
       decoration: BoxDecoration(
         color: colors.cardBackground,
@@ -751,9 +708,11 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       ),
       child: CuEmptyState(
         icon: Icons.inventory_2_outlined,
-        title: '该模组没有发布任何版本',
-        message: modListMeta.hasJava
-            ? '请等待作者正式发布版本；Java 模组需要编译后的 jar 才能载入'
+        title: hasPath ? '该模组没有可用的发布版本' : '索引里没有该模组的版本数据',
+        message: !hasPath
+            ? '公共数据索引还没收录这个模组的版本，稍后再试或从 GitHub 查看'
+            : modListMeta.hasJava
+            ? '版本文件里只有已删除的留档版本；Java 模组需要编译后的 jar 才能载入'
             : '可以点「下载最新版本」获取仓库源码；开发中的模组可能无法正常载入',
         action: CuButton(
           label: '下载源码',
@@ -820,6 +779,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
 
   /// 版本列表行：标签 / 版本名 + 支持情况 + 日期与下载量，行尾下载
   Widget _buildVersionRow({required ModRelease mod, required bool compact}) {
+    ModDownloadPage.debugRowBuilds++;
     final tile = CuListTile(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? AppSpacing.group : AppSpacing.section,
@@ -876,6 +836,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
 
   /// 版本卡片：标签 / 版本名 + 支持情况 + 日期 / 下载量，底部下载
   Widget _buildVersionCard({required ModRelease mod, required bool compact}) {
+    ModDownloadPage.debugRowBuilds++;
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
 
@@ -969,51 +930,45 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  /// 版本兼容性徽标：最低游戏版本能否在当前选中版本上跑（异步取最低版本）
+  /// 版本兼容性徽标：直接用数据索引给该版本的 minGameVersion / 适配区间判断，
+  /// 不再逐版本请求 raw 元数据文件
   Widget _buildSupportBadge(ModRelease mod) {
-    final minGameVersion = minGameVersionsCache[mod.tag] ??= _getMinGameVersion(
-      mod,
-    );
-    return FutureBuilder<String?>(
-      future: minGameVersion,
-      builder: (_, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const CuBadge(label: '检查中', tone: CuBadgeTone.neutral);
-        }
-        final raw = snapshot.data;
-        if (raw == null) {
-          return const CuBadge(label: '版本未知', tone: CuBadgeTone.neutral);
-        }
+    final raw = mod.minGameVersion?.trim() ?? '';
+    final label = raw.isEmpty
+        ? ''
+        : (raw.toLowerCase().startsWith('v') ? raw : 'v$raw');
+    final version = selectedVersion;
 
-        final version = selectedVersion;
-        if (version == null) {
-          return CuBadge(label: raw, tone: CuBadgeTone.note);
-        }
+    if (label.isEmpty) {
+      return const CuBadge(label: '版本未知', tone: CuBadgeTone.neutral);
+    }
+    if (version == null) {
+      return CuBadge(label: label, tone: CuBadgeTone.note);
+    }
 
-        // 读不出数字的版本号一律按「未知」处理：官方 mod.json 里真出现过 `157.1，`
-        final modMin = double.tryParse(raw.substring(1));
-        if (modMin == null) {
-          return CuBadge(label: raw, tone: CuBadgeTone.warning);
-        }
+    // 与旧行为等价：用该 tag 的最低游戏版本 + 版本门禁判断；
+    // 读不出数字时退到索引算好的适配区间
+    final modMin = _parseGameVersionNumber(raw);
+    final bool? support;
+    if (modMin != null) {
+      final threshold = modListMeta.hasJava
+          ? ModVersionGate.instance.java.resultOf(version.releaseDouble)
+          : ModVersionGate.instance.mod.resultOf(version.releaseDouble);
+      support = modMin >= threshold && modMin <= version.releaseDouble;
+    } else if (mod.gameVersionRanges.isNotEmpty) {
+      support = mod.gameVersionRanges.any(
+        (range) => range.contains(version.release),
+      );
+    } else {
+      support = null;
+    }
 
-        final bool support;
-        if (modListMeta.hasJava) {
-          final minGameVersion = ModVersionGate.instance.java.resultOf(
-            version.releaseDouble,
-          );
-          support = modMin >= minGameVersion && modMin <= version.releaseDouble;
-        } else {
-          final minGameVersion = ModVersionGate.instance.mod.resultOf(
-            version.releaseDouble,
-          );
-          support = modMin >= minGameVersion && modMin <= version.releaseDouble;
-        }
-
-        return support
-            ? CuBadge(label: '支持 $raw', tone: CuBadgeTone.success)
-            : CuBadge(label: '可能不支持', tone: CuBadgeTone.danger);
-      },
-    );
+    if (support == null) {
+      return CuBadge(label: label, tone: CuBadgeTone.warning);
+    }
+    return support
+        ? CuBadge(label: '支持 $label', tone: CuBadgeTone.success)
+        : CuBadge(label: '可能不支持', tone: CuBadgeTone.danger);
   }
 
   Widget _buildMetaText(IconData icon, String text) {
@@ -1034,7 +989,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   }
 
   /// 翻页条：上一页 / 页码 / 下一页，样式统一走 CuIconButton
-  Widget _buildPager() {
+  Widget _buildPager({required int totalPages}) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
 
@@ -1053,7 +1008,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
           child: Text(
-            '第 $index 页',
+            '第 $index / $totalPages 页',
             style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
           ),
         ),
@@ -1062,8 +1017,8 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
           hint: '下一页',
-          enabled: !endPage,
-          onTap: !endPage ? () => _move(index + 1) : null,
+          enabled: index < totalPages,
+          onTap: index < totalPages ? () => _move(index + 1) : null,
         ),
       ],
     );
@@ -1153,7 +1108,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     bool? compatForSelectedVersion() {
       final version = selectedVersion;
       if (version == null) return null;
-      final modMin = double.tryParse(modListMeta.minGameVersion);
+      final modMin = _parseGameVersionNumber(modListMeta.minGameVersion);
       if (modMin == null) return null;
 
       final threshold = modListMeta.hasJava
@@ -1302,9 +1257,11 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
               '最新版本',
               Text(
                 latest == null
-                    ? (_lastFetchStatus == ModMetaFetchStatus.ok
-                          ? '未发布任何版本'
-                          : '获取失败（网络或接口问题）')
+                    ? (!_hasReleasesPath
+                          ? '索引未收录版本数据'
+                          : (_lastFetchStatus == ModMetaFetchStatus.ok
+                                ? '没有可用的发布版本'
+                                : '获取失败（网络或数据索引问题）'))
                     : [
                         latest.tag,
                         //没有附件的版本不显示体积

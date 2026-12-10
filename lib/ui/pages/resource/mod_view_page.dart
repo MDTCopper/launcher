@@ -1,11 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
-import 'package:copper_launcher/core/app_constant.dart';
-import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
@@ -34,7 +31,6 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:line_icons/line_icons.dart';
-import 'package:path/path.dart' as p;
 import 'package:string_similarity/string_similarity.dart';
 
 import '../../../core/app_config.dart';
@@ -75,18 +71,14 @@ class ModViewPage extends StatefulWidget {
     _ModIconBytesCache.reset();
   }
 
-  /// 测试注入：预填官方列表与热度基线，避免用例里发真实网络请求
+  /// 测试注入：预填模组索引结果，避免用例里发真实网络请求
   @visibleForTesting
   static void debugSeedModsForTesting({
     required List<ModOfficialListEntry> mods,
-    Map<String, ModOfficialListEntry> previous = const {},
   }) {
     _ModViewPageState.modMetas
       ..clear()
       ..addAll(mods);
-    _ModViewPageState.previousModMetaMap
-      ..clear()
-      ..addAll(previous);
     _ModViewPageState.index = 1;
     _ModViewPageState.order = true;
     _ModViewPageState.sort = 'default';
@@ -95,14 +87,21 @@ class ModViewPage extends StatefulWidget {
     _ModViewPageState.modTypeSet.clear();
   }
 
-  /// 测试注入：预填模组图标字节，避免用例里发真实图标请求
+  /// 测试注入：预填模组图标字节（key 为 iconHash，缺失时用 repo），避免真实图标请求
   @visibleForTesting
-  static void debugSeedIconBytesForTesting(Map<String, Uint8List> iconsByRepo) {
-    _ModIconBytesCache.seed(iconsByRepo);
+  static void debugSeedIconBytesForTesting(Map<String, Uint8List> iconsByKey) {
+    _ModIconBytesCache.seed(iconsByKey);
   }
 
   @override
   State<StatefulWidget> createState() => _ModViewPageState();
+}
+
+/// 版本号文本 → 数字：兼容 `154` / `v154` / `v154.2`；读不出返回 null
+double? _parseGameVersionNumber(String? raw) {
+  final text = (raw ?? '').trim();
+  if (text.isEmpty) return null;
+  return double.tryParse(text.replaceFirst(RegExp('^[vV]'), ''));
 }
 
 /// 单个模组条目在列表 / 卡片里的类型（Java / JavaScript / Json）
@@ -117,7 +116,6 @@ enum _ModType {
 }
 
 class _ModViewPageState extends State<ModViewPage> {
-  static Map<String, ModOfficialListEntry> previousModMetaMap = {};
   static List<ModOfficialListEntry> modMetas = [];
   static int index = 1;
   static bool order = true;
@@ -137,10 +135,6 @@ class _ModViewPageState extends State<ModViewPage> {
   /// 视图模式（卡片 / 列表）持久化键
   static const String _viewModePageKey = PageViewModeKeys.resourceMods;
 
-  /// 官方列表磁盘快照：复用数据索引缓存目录，TTL 内直接用快照
-  static const Duration _snapshotMaxAge = Duration(hours: 6);
-  static const String _snapshotFileName = 'mods_official_list.json';
-
   /// 游戏版本筛选项（CuSelect 选项值）
   static const List<int> _versionOptions = [-1, -2, 154, 147];
 
@@ -159,8 +153,6 @@ class _ModViewPageState extends State<ModViewPage> {
   /// 显式刷新在途标记：避免连点刷新并发拉取
   bool _refreshing = false;
 
-  bool _baselineLoading = false;
-
   @override
   void initState() {
     super.initState();
@@ -177,8 +169,6 @@ class _ModViewPageState extends State<ModViewPage> {
     }
 
     _metasFuture = _fetchModMetas();
-    //热度（上升榜）得有基线才算得出来，先把这条拉起来，别挡列表
-    unawaited(_loadPreviousModMetaMap());
   }
 
   @override
@@ -259,7 +249,7 @@ class _ModViewPageState extends State<ModViewPage> {
     required int minGameVersion,
     required int minJavaGameVersion,
   }) {
-    final modMin = double.tryParse(mod.minGameVersion);
+    final modMin = _parseGameVersionNumber(mod.minGameVersion);
     final bool support;
     //不限版本 / 没选到版本，不过滤
     if (v == null) {
@@ -331,27 +321,11 @@ class _ModViewPageState extends State<ModViewPage> {
 
       final random = randomWeight == 0 ? 0 : mod.hashCode % 10 / 10;
 
-      double hot = mod.starsDifferenceCache == null
-          ? 0.0
-          : mod.starsDifferenceCache! / (mod.starsDifferenceCache! + 10);
-      if (hotWeight != 0.0 && hot == 0.0) {
-        final previousMeta = previousModMetaMap[mod.repo];
-        if (previousMeta != null) {
-          final starsD = mod.stars - previousMeta.stars;
-          hot = starsD / (starsD + 20);
-          mod.starsDifferenceCache = starsD;
-        } else {
-          //新模组奖励算法(?)
-          if (timeD < 24 * 94) {
-            hot = mod.stars / (mod.stars + 10);
-            mod.starsDifferenceCache = mod.stars;
-          } else {
-            //长期(不更新+star不涨)惩罚
-            hot = 0;
-            mod.starsDifferenceCache = 0;
-          }
-        }
-      }
+      //热度：数据索引预计算排名（越小越热）；旧上游没有排名时退到星星占比
+      final heatRank = mod.heatRank;
+      final hot = heatRank == null || heatRank <= 0
+          ? mod.stars / (mod.stars + 10)
+          : 1 / (1 + (heatRank - 1) / 20);
 
       return stars * starsWeight +
           updateTime * updateWeight +
@@ -366,126 +340,33 @@ class _ModViewPageState extends State<ModViewPage> {
     return order ? rows.reversed.toList() : rows;
   }
 
-  /// 拉官方列表：TTL 内的磁盘快照直接命中；网络失败回退旧快照
+  /// 拉模组索引：走公共数据索引（[DataIndexClient] 自带磁盘 TTL 缓存 / 镜像与离线回退）
   ///
   /// 只在首次加载 / 显式刷新时调用（结果 future 字段化保存），resize 不重新拉
   Future<bool> _fetchModMetas({bool forceRefresh = false}) async {
     ModViewPage.debugListFetchCalls++;
     if (!forceRefresh && modMetas.isNotEmpty) return true;
 
-    if (!forceRefresh) {
-      final snapshot = await _readSnapshot();
-      if (snapshot != null && snapshot.isNotEmpty) {
-        _applyMods(snapshot);
-        return true;
-      }
-    }
-
     try {
-      final content = await _fetchModListText();
-      final list = _parseMods(content);
-      if (list == null || list.isEmpty) throw Exception('官方列表内容为空或无法解析');
-      _applyMods(list);
-      await _writeSnapshot(content);
+      ModViewPage.debugNetworkListRequests++;
+      // 全量索引（index-full.json）：界面不做 recommendVisible 隐藏
+      final index = await DataIndexClient.loadModIndex(
+        full: true,
+        refresh: forceRefresh,
+      );
+      final entries = index?.mods ?? const <DataIndexModEntry>[];
+      if (entries.isEmpty) throw Exception('模组索引为空或无法解析');
+      _applyMods([
+        for (final entry in entries) ModOfficialListEntry.fromDataIndex(entry),
+      ]);
       return true;
     } catch (error) {
-      //网络失败回退旧快照，至少让页面有缓存可看
-      final stale = await _readSnapshot(ignoreAge: true);
-      if (stale != null && stale.isNotEmpty) {
-        _applyMods(stale);
-        return true;
-      }
       addLog(
         .warning,
-        '模组列表获取失败：${removeNewlines('$error')}',
+        '模组索引获取失败：${removeNewlines('$error')}',
         tag: 'ModDownload',
       );
       rethrow;
-    }
-  }
-
-  /// 真实网络拉取：最多重试 5 次；已有旧快照时首败即返回，不空等重试
-  Future<String> _fetchModListText() async {
-    Object? lastError;
-    for (var attempt = 0; attempt < 5; attempt++) {
-      try {
-        ModViewPage.debugNetworkListRequests++;
-        final res = await cio.get(githubModMetaUrl);
-        if (res.statusCode != 200) throw Exception('链接失败');
-        return res.data;
-      } catch (error) {
-        lastError = error;
-        if (attempt == 0 && await _hasStaleSnapshot()) rethrow;
-        if (attempt < 4) await Future.delayed(const Duration(seconds: 1));
-      }
-    }
-    throw lastError!;
-  }
-
-  /// 官方列表快照文件：复用数据索引缓存目录（与其它远端缓存同一处，带 TTL 判断）
-  File _snapshotFile() =>
-      File(p.join(AppPaths.dataIndexCache, _snapshotFileName));
-
-  Future<bool> _hasStaleSnapshot() async {
-    try {
-      return await _snapshotFile().exists();
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<List<ModOfficialListEntry>?> _readSnapshot({
-    bool ignoreAge = false,
-  }) async {
-    try {
-      final file = _snapshotFile();
-      if (!await file.exists()) return null;
-      if (!ignoreAge) {
-        final modified = (await file.stat()).modified;
-        if (DateTime.now().difference(modified) > _snapshotMaxAge) return null;
-      }
-      return _parseMods(await file.readAsString());
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> _writeSnapshot(String content) async {
-    try {
-      final file = _snapshotFile();
-      await file.parent.create(recursive: true);
-      final tempFile = File('${file.path}.$pid.tmp');
-      await tempFile.writeAsString(content, flush: true);
-      await tempFile.rename(file.path);
-    } catch (error) {
-      addLog(
-        .warning,
-        '写模组列表快照失败：${removeNewlines('$error')}',
-        tag: 'ModDownload',
-      );
-    }
-  }
-
-  /// 解析官方列表 JSON；单条坏掉跳过，不拖垮整份列表
-  List<ModOfficialListEntry>? _parseMods(String? content) {
-    if (content == null || content.trim().isEmpty) return null;
-    try {
-      final decoded = jsonDecode(content);
-      if (decoded is! List) return null;
-      final list = <ModOfficialListEntry>[];
-      for (final item in decoded) {
-        if (item is! Map) continue;
-        try {
-          list.add(
-            ModOfficialListEntry.fromJson(Map<String, dynamic>.from(item)),
-          );
-        } catch (_) {
-          // 单条坏了跳过
-        }
-      }
-      return list;
-    } catch (_) {
-      return null;
     }
   }
 
@@ -499,32 +380,6 @@ class _ModViewPageState extends State<ModViewPage> {
           if (seen.add(mod.repo)) mod,
       ]);
     _rowCache.clear();
-  }
-
-  /// 热度（上升榜）的基线：约 3 个月前的 mods.json
-  ///
-  /// 官方仓库没有 tag，走 GitHub 的相对时间 ref（见 `github3MonthsModMetaUrl` 的编码说明）；
-  /// 失败只当没有基线，记一条日志就算了，绝不牵连列表本身
-  Future<void> _loadPreviousModMetaMap() async {
-    if (_baselineLoading || previousModMetaMap.isNotEmpty) return;
-    _baselineLoading = true;
-    try {
-      final res = await cio.get(github3MonthsModMetaUrl);
-      if (res.statusCode != 200) throw Exception('链接失败');
-      final jsons = jsonDecode(res.data) as List<dynamic>;
-      final list = jsons
-          .map<ModOfficialListEntry>((it) => ModOfficialListEntry.fromJson(it))
-          .toList();
-      previousModMetaMap = {for (final it in list) it.repo: it};
-
-      if (!mounted) return;
-      //基线到手，热度的 star 差要重算
-      setState(_rowCache.clear);
-    } catch (e) {
-      addLog(.warning, '模组热度基线取不到：${removeNewlines('$e')}', tag: 'ModDownload');
-    } finally {
-      _baselineLoading = false;
-    }
   }
 
   /// 显式刷新：替换 future 并保留旧列表（不清空、不闪骨架）
@@ -720,15 +575,15 @@ class _ModViewPageState extends State<ModViewPage> {
                           ),
                         ),
                         const CuBadge(
-                          label: 'GitHub 源',
+                          label: 'data-index',
                           tone: CuBadgeTone.accent,
                         ),
                       ],
                     ),
                     Text(
                       compact
-                          ? 'Anuken/MindustryMods · 官方列表'
-                          : 'Anuken/MindustryMods · GitHub 官方列表 · 点标题切换数据来源',
+                          ? 'MDTCopper/mindustry-data-index · 公共索引'
+                          : 'MDTCopper/mindustry-data-index · 公共数据索引 · 点标题切换数据来源',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
@@ -803,7 +658,7 @@ class _ModViewPageState extends State<ModViewPage> {
   /// 打开数据来源菜单：窄屏走底部菜单，桌面走正下方上下文菜单
   void _openSourceMenu(BuildContext anchorContext) {
     final entries = <ContextMenuEntry>[
-      const ContextMenuHeader('数据来源 · GitHub 官方模组列表'),
+      const ContextMenuHeader('数据来源 · MDTCopper/mindustry-data-index'),
       const ContextMenuDivider(),
       ContextMenuAction(
         icon: Icons.refresh_rounded,
@@ -1516,13 +1371,20 @@ class _ModIconTile extends StatelessWidget {
   }
 }
 
-/// 图标字节缓存：key 用 repo；命中后不再发网络请求（含筛选切换 / 换位）
+/// 图标字节缓存：key 优先用数据索引的 iconHash，缺失时退 repo；
+/// 命中后不再发网络请求（含筛选切换 / 换位）
 class _ModIconBytesCache {
   static final Map<String, Future<Uint8List?>> _futures = {};
 
+  /// 缓存键：数据索引给了内容 hash 就用 hash（换地址但内容不变也能命中），否则用 repo
+  static String cacheKeyOf(ModOfficialListEntry mod) {
+    final hash = mod.iconHash;
+    return hash == null || hash.isEmpty ? mod.repo : hash;
+  }
+
   @visibleForTesting
-  static void seed(Map<String, Uint8List> iconsByRepo) {
-    for (final entry in iconsByRepo.entries) {
+  static void seed(Map<String, Uint8List> iconsByKey) {
+    for (final entry in iconsByKey.entries) {
       _futures[entry.key] = Future<Uint8List?>.value(entry.value);
     }
   }
@@ -1536,10 +1398,11 @@ class _ModIconBytesCache {
       mod.iconMissingCache = true;
       return Future<Uint8List?>.value();
     }
-    final cached = _futures[mod.repo];
+    final key = cacheKeyOf(mod);
+    final cached = _futures[key];
     if (cached != null) return cached;
     final future = _fetch(mod);
-    _futures[mod.repo] = future;
+    _futures[key] = future;
     return future;
   }
 
@@ -1583,7 +1446,8 @@ class _CachedModIconState extends State<_CachedModIcon> {
   void didUpdateWidget(covariant _CachedModIcon oldWidget) {
     super.didUpdateWidget(oldWidget);
     // 同一位置换成别的模组时，从缓存取新的（命中缓存不会发请求）
-    if (oldWidget.mod.repo != widget.mod.repo) {
+    if (_ModIconBytesCache.cacheKeyOf(oldWidget.mod) !=
+        _ModIconBytesCache.cacheKeyOf(widget.mod)) {
       _future = _ModIconBytesCache.load(widget.mod);
     }
   }
