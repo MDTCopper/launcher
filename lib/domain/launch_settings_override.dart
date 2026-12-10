@@ -180,6 +180,10 @@ String settingsReadFailureHint(String? reason) {
 /// 覆盖顺序与旧实现一致：窗口模式（fullscreen）→ 玩家覆盖补丁 → 游戏内身份 →
 /// 联机时关闭失焦暂停（后者优先）
 ///
+/// [landscape] 是「横竖屏行为与启动器同步」的专用通道，与上面的「启动时覆盖游戏内部
+/// 设置」开关解耦：只要非 null 就写进 `settings.landscape`（Mindustry 移动端「锁定横屏」），
+/// 不受 [overrideEnabled] 影响 —— 否则玩家关掉设置覆写时横竖屏就不同步了
+///
 /// 任何一步失败都不抛异常：设置覆写失败不该挡住启动，返回结果让调用方记日志 / 提示
 Future<LaunchSettingsOverrideResult> applyLaunchSettingsOverride({
   required String settingPath,
@@ -187,6 +191,7 @@ Future<LaunchSettingsOverrideResult> applyLaunchSettingsOverride({
   required bool overrideEnabled,
   required MindustrySettingsPatch settingsPatch,
   required bool fullscreen,
+  required bool? landscape,
   required String? identityName,
   required int? identityColor,
   required bool forceBackgroundPauseOff,
@@ -232,6 +237,7 @@ Future<LaunchSettingsOverrideResult> applyLaunchSettingsOverride({
       overrideEnabled: overrideEnabled,
       settingsPatch: settingsPatch,
       fullscreen: fullscreen,
+      landscape: landscape,
       identityName: identityName,
       identityColor: identityColor,
       forceBackgroundPauseOff: forceBackgroundPauseOff,
@@ -295,6 +301,7 @@ Future<LaunchSettingsOverrideResult> applyLaunchSettingsOverride({
         overrideEnabled: overrideEnabled,
         settingsPatch: settingsPatch,
         fullscreen: fullscreen,
+        landscape: landscape,
         identityName: identityName,
         identityColor: identityColor,
         forceBackgroundPauseOff: forceBackgroundPauseOff,
@@ -405,6 +412,7 @@ List<String> _applyOverrides(
   required bool overrideEnabled,
   required MindustrySettingsPatch settingsPatch,
   required bool fullscreen,
+  required bool? landscape,
   required String? identityName,
   required int? identityColor,
   required bool forceBackgroundPauseOff,
@@ -413,6 +421,9 @@ List<String> _applyOverrides(
 
   settings.fullscreen = fullscreen;
   if (overrideEnabled) settings.applyPatch(settingsPatch);
+  // 横竖屏同步是独立通道：不受 overrideEnabled 影响，放在补丁之后 —— 玩家在启动器
+  // 明确选了「横屏锁定 / 跟随系统」，就该覆盖掉游戏内设置覆写里可能带的旧 landscape
+  if (landscape != null) settings.landscape = landscape;
   if (identityName != null) {
     settings.name = identityName;
     if (identityColor != null) settings.color0 = identityColor;

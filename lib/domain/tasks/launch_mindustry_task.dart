@@ -517,17 +517,45 @@ class LaunchMindustryTask extends Task {
     final overrideRequested =
         config.setting.mindustrySettingsOverride ||
         (overrideIdentity && user != null);
+    // 横竖屏行为与启动器同步：Android 上把启动器「横屏锁定」开关落到游戏
+    // settings.bin 的 landscape（Mindustry 移动端「锁定横屏」），和启动器侧共用
+    // SharedPreferences 契约（copper_launcher_orientation / landscape_lock），游戏
+    // Activity 也会读同一份决定 requestedOrientation。桌面没有这个行为，传 null
+    // 保持游戏自己的 landscape 值不动 —— 它不受「启动时覆盖游戏内部设置」开关影响
+    final landscapeLock = Platform.isAndroid
+        ? config.setting.personalizationOptions.landscapeLock
+        : null;
     final overrideResult = await applyLaunchSettingsOverride(
       settingPath: mindustry.settingPath,
       supportsOverride: supportsSettingsOverride,
       overrideEnabled: config.setting.mindustrySettingsOverride,
       settingsPatch: config.setting.mindustrySettings,
       fullscreen: fullscreen,
+      landscape: landscapeLock,
       identityName: overrideIdentity ? user?.name : null,
       identityColor: overrideIdentity ? user?.color : null,
       forceBackgroundPauseOff: multiplayer.inSession,
     );
     _reportSettingsOverride(overrideResult, requested: overrideRequested);
+    if (Platform.isAndroid) {
+      // 用户明确要求「横竖屏行为与启动器同步」：每次启动都留一条能回答
+      // 「这次锁没锁、写没写进 settings.bin」的诊断行
+      final state = landscapeLock! ? '锁定横屏' : '跟随系统旋转锁';
+      final write = !overrideResult.supported
+          ? '该版本不支持 settings 覆写，未写入'
+          : !overrideResult.readable
+          ? 'settings.bin 读不出来，未写入'
+          : overrideResult.writeError != null
+          ? '写入失败'
+          : overrideResult.changedKeys.contains('landscape')
+          ? '已写入 settings.bin'
+          : '与现有文件一致，无需写入';
+      addLog(
+        .info,
+        '横竖屏同步：$state；settings.bin landscape：$write [${mindustry.tag}]',
+        tag: 'Launch',
+      );
+    }
     if (supportsSettingsOverride &&
         multiplayer.inSession &&
         overrideResult.readable) {

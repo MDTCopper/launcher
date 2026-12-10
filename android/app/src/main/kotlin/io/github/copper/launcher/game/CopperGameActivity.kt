@@ -6,6 +6,7 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -50,7 +51,30 @@ class CopperGameActivity : BridgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 在遮罩和桥的视图起来之前先定方向，避免先按清单的 sensorLandscape 转一下再被纠正
+        applyLauncherOrientation()
         buildVeil()
+    }
+
+    /**
+     * 横竖屏行为与启动器同步：按启动器「横屏锁定」开关决定游戏方向。
+     *
+     * 与启动器侧共用同一份 SharedPreferences 契约（另一 lane 在写，不能改）：
+     * 文件名 [ORIENTATION_PREFS]，键 [ORIENTATION_LANDSCAPE_KEY]（Boolean）。
+     * 锁定 → 固定横屏；不锁 → [ActivityInfo.SCREEN_ORIENTATION_USER]，跟随手机系统旋转锁
+     * （清单里的 sensorLandscape 只是桥没走到这里时的兜底，这里要显式覆盖掉）。
+     *
+     * 游戏跑在 :mdt_process 里，读的是启动器主进程写在同一个应用私有目录下的偏好；
+     * 没写过 = 关，退化成「跟随系统旋转锁」。
+     */
+    private fun applyLauncherOrientation() {
+        val locked = getSharedPreferences(ORIENTATION_PREFS, Context.MODE_PRIVATE)
+            .getBoolean(ORIENTATION_LANDSCAPE_KEY, false)
+        requestedOrientation = if (locked) {
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_USER
+        }
     }
 
     /** 桥在游戏交出首帧时调这里：撤掉遮罩，让画面接上。 */
@@ -502,5 +526,11 @@ class CopperGameActivity : BridgeActivity() {
         const val HINT_VISIBLE_MS = 1000L
         const val RING_FULL_MS = 2500L
         const val STATUS_AFTER_MS = 3000L
+
+        /** 与启动器侧共享的横竖屏契约：文件名，两边必须一致。 */
+        const val ORIENTATION_PREFS = "copper_launcher_orientation"
+
+        /** 与启动器侧共享的横竖屏契约：横屏锁定布尔键，两边必须一致。 */
+        const val ORIENTATION_LANDSCAPE_KEY = "landscape_lock"
     }
 }
