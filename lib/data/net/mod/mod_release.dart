@@ -1,6 +1,7 @@
 import 'package:copper_launcher/core/app_constant.dart';
 import 'package:json_annotation/json_annotation.dart';
 
+import '../../../util/version_strings.dart' as version_strings;
 import '../data_index/data_index_models.dart';
 import '../github_release.dart';
 
@@ -141,6 +142,58 @@ String? resolveDataIndexUrl(String? raw) {
     return value;
   }
   return '$dataIndexRawBase${value.startsWith('/') ? value.substring(1) : value}';
+}
+
+/// 版本号文本去掉 `v` / `V` 前缀：`v160.7` → `160.7`
+String normalizeGameVersion(String? raw) {
+  return (raw ?? '').trim().replaceFirst(RegExp('^[vV]'), '');
+}
+
+/// 版本号文本 → 数字：兼容 `154` / `v154` / `v154.2`；读不出返回 null
+double? parseGameVersionNumber(String? raw) {
+  final text = normalizeGameVersion(raw);
+  if (text.isEmpty) return null;
+  return double.tryParse(text);
+}
+
+/// 统一的「该模组 / 该版本是否支持目标游戏版本」判断
+///
+/// 口径：**区间优先** —— `gameVersionRanges` 非空时，用任意区间是否包含
+/// [targetVersion]（真实游戏版本字符串，如 `160.7`）判定；没有区间时回落到
+/// 旧口径（`minGameVersion` 落在 [legacyThreshold]~[targetVersionNumber] 区间内）。
+/// 返回 null 表示无法判断（没给目标版本 / 版本号读不出）。
+bool? resolveGameVersionSupport({
+  required List<GameVersionRange> ranges,
+  required String targetVersion,
+  required double? targetVersionNumber,
+  required int legacyThreshold,
+  required String? minGameVersion,
+}) {
+  final normalizedTarget = normalizeGameVersion(targetVersion);
+  if (ranges.isNotEmpty && normalizedTarget.isNotEmpty) {
+    return ranges.any((range) => range.contains(normalizedTarget));
+  }
+
+  final modMin = parseGameVersionNumber(minGameVersion);
+  if (modMin == null || targetVersionNumber == null) return null;
+  return modMin >= legacyThreshold && modMin <= targetVersionNumber;
+}
+
+/// 适配区间 → 可读文案：`v146–v160.7`；多区间按版本升序用 ` / ` 连接，
+/// 超过 [maxSegments] 段时以「等 N 段」收尾
+String formatGameVersionRanges(
+  List<GameVersionRange> ranges, {
+  int maxSegments = 2,
+}) {
+  if (ranges.isEmpty) return '';
+  final sorted = List<GameVersionRange>.of(ranges)
+    ..sort((a, b) => version_strings.compareVersion(a.from, b.from));
+  final shown = [
+    for (final range in sorted.take(maxSegments))
+      'v${normalizeGameVersion(range.from)}–v${normalizeGameVersion(range.to)}',
+  ].join(' / ');
+  if (sorted.length <= maxSegments) return shown;
+  return '$shown 等 ${sorted.length} 段';
 }
 
 ///模组githubAPI,版本元数据

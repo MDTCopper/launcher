@@ -97,13 +97,6 @@ class ModViewPage extends StatefulWidget {
   State<StatefulWidget> createState() => _ModViewPageState();
 }
 
-/// 版本号文本 → 数字：兼容 `154` / `v154` / `v154.2`；读不出返回 null
-double? _parseGameVersionNumber(String? raw) {
-  final text = (raw ?? '').trim();
-  if (text.isEmpty) return null;
-  return double.tryParse(text.replaceFirst(RegExp('^[vV]'), ''));
-}
-
 /// 单个模组条目在列表 / 卡片里的类型（Java / JavaScript / Json）
 enum _ModType {
   java('Java'),
@@ -214,28 +207,37 @@ class _ModViewPageState extends State<ModViewPage> {
   }
 
   /// 当前选中版本下的兼容过滤 + 类型多选过滤
+  ///
+  /// 目标版本同时给出「真实版本字符串」（区间判断用）与「版本数值」（无区间时
+  /// 的旧口径上用）；`-2` 的旧口径历史上只取主版本号，这里保持一致
   List<ModOfficialListEntry> _filterMods() {
-    //version -2 = 跟随所选版本；一个版本都没选到时没有比较基准，按「不限版本」处理
-    final double? v = switch (version) {
+    final selected = config.versionOptions.selectedVersion;
+    final targetVersion = switch (version) {
+      -2 => normalizeGameVersion(selected?.release),
+      -1 => '',
+      _ => '$version',
+    };
+    final double? legacyVersion = switch (version) {
       -2 => double.tryParse(
-        config.versionOptions.selectedVersion?.release
-                .replaceFirst('v', '')
-                .split('.')
-                .first ??
-            '',
+        selected?.release.replaceFirst('v', '').split('.').first ?? '',
       ),
       -1 => null,
       _ => version.toDouble(),
     };
 
-    final minGameVersion = ModVersionGate.instance.mod.resultOf(v ?? 0);
-    final minJavaGameVersion = ModVersionGate.instance.java.resultOf(v ?? 0);
+    final minGameVersion = ModVersionGate.instance.mod.resultOf(
+      legacyVersion ?? 0,
+    );
+    final minJavaGameVersion = ModVersionGate.instance.java.resultOf(
+      legacyVersion ?? 0,
+    );
 
     return [
       for (final mod in modMetas)
         if (_matchesFilters(
           mod,
-          v: v,
+          targetVersion: targetVersion,
+          legacyVersion: legacyVersion,
           minGameVersion: minGameVersion,
           minJavaGameVersion: minJavaGameVersion,
         ))
@@ -245,22 +247,25 @@ class _ModViewPageState extends State<ModViewPage> {
 
   bool _matchesFilters(
     ModOfficialListEntry mod, {
-    required double? v,
+    required String targetVersion,
+    required double? legacyVersion,
     required int minGameVersion,
     required int minJavaGameVersion,
   }) {
-    final modMin = _parseGameVersionNumber(mod.minGameVersion);
-    final bool support;
     //不限版本 / 没选到版本，不过滤
-    if (v == null) {
+    final bool support;
+    if (legacyVersion == null && targetVersion.isEmpty) {
       support = true;
-    } else if (modMin == null) {
-      //官方列表里出现过读不成数字的 minGameVersion（例如 "157.1，"），按版本未知排除
-      support = false;
-    } else if (mod.hasJava) {
-      support = modMin >= minJavaGameVersion && modMin <= v;
     } else {
-      support = modMin >= minGameVersion && modMin <= v;
+      //区间优先，无区间回落旧口径；无法判断（版本号读不出）按不支持处理
+      final resolved = resolveGameVersionSupport(
+        ranges: mod.gameVersionRanges,
+        targetVersion: targetVersion,
+        targetVersionNumber: legacyVersion,
+        legacyThreshold: mod.hasJava ? minJavaGameVersion : minGameVersion,
+        minGameVersion: mod.minGameVersion,
+      );
+      support = resolved ?? false;
     }
     if (!support) return false;
 
@@ -1138,7 +1143,7 @@ class _ModViewPageState extends State<ModViewPage> {
               ),
               _buildMetaText(
                 Icons.source_outlined,
-                '最低 v${mod.minGameVersion}',
+                _versionSupportLabel(mod),
               ),
             ],
           ),
@@ -1234,8 +1239,13 @@ class _ModViewPageState extends State<ModViewPage> {
               spacing: AppSpacing.related,
               children: [
                 _buildMetaText(Icons.star_border_rounded, '${mod.stars}'),
-                _buildMetaText(Icons.source_outlined, 'v${mod.minGameVersion}+'),
-                const Spacer(),
+                Expanded(
+                  child: _buildMetaText(
+                    Icons.source_outlined,
+                    _versionSupportLabel(mod, maxSegments: 1),
+                    flexible: true,
+                  ),
+                ),
                 CuButton(
                   label: '查看',
                   icon: Icons.arrow_forward_rounded,
@@ -1312,21 +1322,46 @@ class _ModViewPageState extends State<ModViewPage> {
     return CuBadge(label: type.label, tone: tone);
   }
 
-  Widget _buildMetaText(IconData icon, String text) {
+  /// 行内小字元信息：图标 + 单行文本；[flexible] 时文本可省略（卡片底部窄空间用）
+  Widget _buildMetaText(
+    IconData icon,
+    String text, {
+    bool flexible = false,
+  }) {
     final colors = AppColors.of(context);
+    final style = Theme.of(
+      context,
+    ).textTheme.labelSmall?.copyWith(color: colors.itemHint);
+    final label = flexible
+        ? Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
+          )
+        : Text(text, style: style);
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.inline,
       children: [
         Icon(icon, size: AppIconSize.inline, color: colors.itemHint),
-        Text(
-          text,
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: colors.itemHint),
-        ),
+        label,
       ],
     );
+  }
+
+  /// 行信息里的「版本支持」文案：有区间显示区间，否则回落旧「最低 vX」
+  String _versionSupportLabel(
+    ModOfficialListEntry mod, {
+    int maxSegments = 2,
+  }) {
+    final ranges = mod.gameVersionRanges;
+    if (ranges.isNotEmpty) {
+      return '支持 ${formatGameVersionRanges(ranges, maxSegments: maxSegments)}';
+    }
+    return '最低 v${mod.minGameVersion}';
   }
 
   _ModType _modTypeOf(ModOfficialListEntry mod) {
