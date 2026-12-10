@@ -171,14 +171,23 @@
 
              singleTop, not Mindustry's singleTask: the game shares the host's task, and its own
              moveTaskToBack has to move the whole app. configChanges covers everything that would
-             recreate an activity holding a running JVM. -->
+             recreate an activity holding a running JVM.
+
+             方向用 locked（API 18+）= 按**当前 display 方向**创建：竖屏启动器 → 游戏直接
+             竖屏创建；启动器「横屏锁定」已把 display 转成横屏 → 游戏直接横屏创建。两种情况
+             都不再出现「启动遮罩先转一次」的翻转（这正是用户报的 竖屏启动器 → 横屏遮罩 →
+             竖屏游戏 多一次翻转）。最终策略仍由 CopperGameActivity.onCreate 的
+             applyLauncherOrientation() 决定（锁定 → LANDSCAPE；未锁 → USER 跟随系统旋转锁），
+             此时与创建方向一致、不会额外触发旋转。
+             不要改回 sensorLandscape：它让 Activity 一创建就横屏，竖屏启动时会先横屏闪一下
+             遮罩再转回竖屏。 -->
         <activity
             android:name="io.github.copper.launcher.game.MindustryActivity"
             android:exported="false"
             android:label="@string/mdt_title"
             android:theme="@style/ArcTheme"
             android:launchMode="singleTop"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="locked"
             android:process=":mdt_process"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|density|smallestScreenSize">
         </activity>

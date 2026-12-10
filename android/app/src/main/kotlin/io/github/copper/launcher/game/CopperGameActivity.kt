@@ -51,7 +51,9 @@ class CopperGameActivity : BridgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 在遮罩和桥的视图起来之前先定方向，避免先按清单的 sensorLandscape 转一下再被纠正
+        // 清单是 locked：Activity 已按当前 display 方向创建好（竖屏启动器 → 竖屏创建），
+        // 这里只是把最终策略补上（锁定 → 横屏 / 未锁 → 跟随系统旋转锁），创建方向与策略
+        // 一致时不会触发旋转，启动遮罩不再出现「先横屏再转回竖屏」的翻转
         applyLauncherOrientation()
         buildVeil()
     }
@@ -61,8 +63,9 @@ class CopperGameActivity : BridgeActivity() {
      *
      * 与启动器侧共用同一份 SharedPreferences 契约（另一 lane 在写，不能改）：
      * 文件名 [ORIENTATION_PREFS]，键 [ORIENTATION_LANDSCAPE_KEY]（Boolean）。
-     * 锁定 → 固定横屏；不锁 → [ActivityInfo.SCREEN_ORIENTATION_USER]，跟随手机系统旋转锁
-     * （清单里的 sensorLandscape 只是桥没走到这里时的兜底，这里要显式覆盖掉）。
+     * 锁定 → 固定横屏；不锁 → [ActivityInfo.SCREEN_ORIENTATION_USER]，跟随手机系统旋转锁。
+     * 清单里的 `locked` 保证 Activity 创建时按当前 display 方向来（启动遮罩方向不翻转），
+     * 这里的覆盖负责之后跟随系统旋转锁 / 锁定横屏。
      *
      * 游戏跑在 :mdt_process 里，读的是启动器主进程写在同一个应用私有目录下的偏好；
      * 没写过 = 关，退化成「跟随系统旋转锁」。
