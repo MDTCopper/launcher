@@ -52,6 +52,11 @@ class ModOfficialListEntry {
   @JsonKey(includeFromJson: false, includeToJson: false)
   final int? heatRank;
 
+  /// 数据索引预计算的全部分区排名（key 与索引 `sortOptions` 一一对应，数值越小越靠前）；
+  /// 旧上游为空 map
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final Map<String, int> ranks;
+
   /// 图标地址：数据索引给了绝对地址就用它，否则回落到旧上游的官方图标位置
   String get officialIconUrl {
     final dataIndexIcon = iconUrl;
@@ -87,6 +92,7 @@ class ModOfficialListEntry {
     this.totalDownloads,
     this.gameVersionRanges = const [],
     this.heatRank,
+    this.ranks = const {},
   });
 
   /// 数据索引条目 → 列表模型
@@ -120,6 +126,7 @@ class ModOfficialListEntry {
       totalDownloads: entry.totalDownloads,
       gameVersionRanges: entry.gameVersionRanges,
       heatRank: entry.ranks['heat'],
+      ranks: entry.ranks,
     );
   }
 

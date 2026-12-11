@@ -76,16 +76,22 @@ class ModViewPage extends StatefulWidget {
   static String? debugSelectedVersionOverride;
 
   /// 测试注入：预填模组索引结果，避免用例里发真实网络请求
+  ///
+  /// [sortOptions] / [defaultSort] 模拟索引顶层的排序项；空表示索引不可用（回落硬编码）
   @visibleForTesting
   static void debugSeedModsForTesting({
     required List<ModOfficialListEntry> mods,
+    List<DataIndexSortOption> sortOptions = const [],
+    String defaultSort = 'recommended',
   }) {
     _ModViewPageState.modMetas
       ..clear()
       ..addAll(mods);
+    _ModViewPageState.sortOptionList = sortOptions;
+    _ModViewPageState.defaultSort = defaultSort;
     _ModViewPageState.index = 1;
     _ModViewPageState.order = true;
-    _ModViewPageState.sort = 'default';
+    _ModViewPageState.sort = defaultSort;
     _ModViewPageState.searchString = '';
     _ModViewPageState.version = -1;
     _ModViewPageState.modTypeSet.clear();
@@ -116,7 +122,22 @@ class _ModViewPageState extends State<ModViewPage> {
   static List<ModOfficialListEntry> modMetas = [];
   static int index = 1;
   static bool order = true;
-  static String sort = 'default';
+
+  /// 当前排序 key：索引 sortOptions 的 key（recommended/heat/updated/downloads/
+  /// stars/newest）；索引不可用时回落到旧硬编码 key（recommended/stars/updateTime/hot）
+  static String sort = 'recommended';
+
+  /// 索引给的排序项与默认排序（空 / 默认值 = 索引不可用，回落硬编码）
+  static List<DataIndexSortOption> sortOptionList = const [];
+  static String defaultSort = 'recommended';
+
+  /// 索引不可用时的回落排序项（保持旧口径：默认 / 星星 / 更新时间 / 热度）
+  static const List<DataIndexSortOption> _fallbackSortOptions = [
+    DataIndexSortOption(key: 'recommended', label: '默认排序'),
+    DataIndexSortOption(key: 'stars', label: '星星'),
+    DataIndexSortOption(key: 'updateTime', label: '更新时间'),
+    DataIndexSortOption(key: 'hot', label: '热度'),
+  ];
 
   /// 搜索串（翻页 / 切 tab 后仍保留）
   static String searchString = '';
@@ -281,8 +302,65 @@ class _ModViewPageState extends State<ModViewPage> {
     return modTypeSet.isEmpty || modTypeSet.contains(type);
   }
 
-  /// 按当前排序方式算分并排序；分数先统一算一遍，避免比较器里反复算分
+  /// 当前排序菜单项：索引给了就用索引的，否则回落硬编码
+  List<DataIndexSortOption> get _sortMenuOptions =>
+      sortOptionList.isNotEmpty ? sortOptionList : _fallbackSortOptions;
+
+  /// 按当前排序方式排序：索引可用时按 `ranks[key]`（越小越靠前），
+  /// 索引不可用时回落旧的加权评分
   List<ModOfficialListEntry> _sortMods(List<ModOfficialListEntry> input) {
+    if (sortOptionList.isNotEmpty) return _sortByIndexRanks(input);
+    return _sortByLegacyScore(input);
+  }
+
+  /// 按索引预计算排名排序
+  ///
+  /// - 排名缺失的排最后；同排名 / 都缺失时 stars 降序、名字升序兜底
+  /// - 有搜索词时先按相关度分组（保留搜索效果），组内仍按索引排名
+  /// - [order] 为 true 表示「按排名从好到差」（rank 升序），false 反向
+  List<ModOfficialListEntry> _sortByIndexRanks(
+    List<ModOfficialListEntry> input,
+  ) {
+    final key = sort;
+    final query = searchString.trim().toLowerCase();
+    final matches = <ModOfficialListEntry, double>{};
+    if (query.isNotEmpty) {
+      for (final mod in input) {
+        final name = mod.name.toLowerCase().similarityTo(query) * 0.8;
+        final match = name < 0.2
+            ? removeColorTags(mod.author.toLowerCase()).similarityTo(query) * 0.8
+            : name;
+        matches[mod] = match + generalizeText(mod.name.toLowerCase()).similarityTo(query) * 0.2;
+      }
+    }
+
+    int tieBreak(ModOfficialListEntry a, ModOfficialListEntry b) {
+      final stars = b.stars.compareTo(a.stars);
+      return stars != 0 ? stars : a.name.compareTo(b.name);
+    }
+
+    int compare(ModOfficialListEntry a, ModOfficialListEntry b) {
+      if (matches.isNotEmpty) {
+        final matchDiff = matches[b]!.compareTo(matches[a]!);
+        if (matchDiff != 0) return matchDiff;
+      }
+      final rankA = a.ranks[key];
+      final rankB = b.ranks[key];
+      if (rankA == null && rankB == null) return tieBreak(a, b);
+      if (rankA == null) return 1;
+      if (rankB == null) return -1;
+      final rankDiff = rankA.compareTo(rankB);
+      return rankDiff != 0 ? rankDiff : tieBreak(a, b);
+    }
+
+    final rows = List<ModOfficialListEntry>.of(input)..sort(compare);
+    return order ? rows : rows.reversed.toList();
+  }
+
+  /// 旧口径：按当前排序方式算权重分并排序（索引不可用时的回落）
+  List<ModOfficialListEntry> _sortByLegacyScore(
+    List<ModOfficialListEntry> input,
+  ) {
     var starsWeight = 0.06;
     var matchWeight = 0.7;
     var updateWeight = 0.10;
@@ -365,6 +443,14 @@ class _ModViewPageState extends State<ModViewPage> {
       );
       final entries = index?.mods ?? const <DataIndexModEntry>[];
       if (entries.isEmpty) throw Exception('模组索引为空或无法解析');
+      // 排序菜单跟着索引走；索引没给（旧缓存 / 解析失败）就回落硬编码
+      sortOptionList = index?.sortOptions ?? const [];
+      if (index case final data? when data.defaultSort.isNotEmpty) {
+        defaultSort = data.defaultSort;
+      }
+      if (!_sortMenuOptions.any((option) => option.key == sort)) {
+        sort = defaultSort;
+      }
       _applyMods([
         for (final entry in entries) ModOfficialListEntry.fromDataIndex(entry),
       ]);
@@ -425,6 +511,10 @@ class _ModViewPageState extends State<ModViewPage> {
     setState(() {});
   }
 
+  /// 探针用：按 key 切换排序（等价于 UI 下拉选择）
+  @visibleForTesting
+  void debugSetSortForTesting(String value) => _setSort(value);
+
   void _toggleOrder() {
     order = !order;
     _rowsForFilters();
@@ -450,7 +540,7 @@ class _ModViewPageState extends State<ModViewPage> {
   void _resetFilters() {
     searchTextController.clear();
     searchString = '';
-    sort = 'default';
+    sort = defaultSort;
     version = -1;
     modTypeSet.clear();
     _rowsForFilters();
@@ -459,7 +549,7 @@ class _ModViewPageState extends State<ModViewPage> {
 
   bool get _hasActiveFilters =>
       searchString.isNotEmpty ||
-      sort != 'default' ||
+      sort != defaultSort ||
       version != -1 ||
       modTypeSet.isNotEmpty;
 
@@ -741,20 +831,30 @@ class _ModViewPageState extends State<ModViewPage> {
       onClear: () => setState(() {}),
     );
 
+    final sortMenu = _sortMenuOptions;
+    IconData sortIconOf(String key) => switch (key) {
+      'recommended' => Icons.sort_rounded,
+      'heat' => Icons.local_fire_department_outlined,
+      'updated' => Icons.update_rounded,
+      'downloads' => Icons.arrow_downward_rounded,
+      'stars' => Icons.star_outline_rounded,
+      'newest' => Icons.fiber_new_outlined,
+      _ => Icons.sort_rounded,
+    };
     final sortSelect = CuSelect<String>(
-      value: sort,
+      value: sortMenu.any((option) => option.key == sort)
+          ? sort
+          : sortMenu.first.key,
       expanded: stackToolbar,
       width: stackToolbar ? null : 148,
       hint: '排序',
-      options: const [
-        CuSelectOption(value: 'default', label: '默认排序', icon: Icons.sort_rounded),
-        CuSelectOption(value: 'stars', label: '星星', icon: Icons.star_outline_rounded),
-        CuSelectOption(
-          value: 'updateTime',
-          label: '更新时间',
-          icon: Icons.update_rounded,
-        ),
-        CuSelectOption(value: 'hot', label: '热度', icon: Icons.local_fire_department_outlined),
+      options: [
+        for (final option in sortMenu)
+          CuSelectOption(
+            value: option.key,
+            label: option.label,
+            icon: sortIconOf(option.key),
+          ),
       ],
       onChanged: _setSort,
     );
