@@ -179,7 +179,7 @@ bool? resolveGameVersionSupport({
   return modMin >= legacyThreshold && modMin <= targetVersionNumber;
 }
 
-/// 适配区间 → 可读文案：`v146–v160.7`；多区间按版本升序用 ` / ` 连接，
+/// 适配区间 → 可读文案：纯区间 `146-160.7`；多区间按版本升序用 ` / ` 连接，
 /// 超过 [maxSegments] 段时以「等 N 段」收尾
 String formatGameVersionRanges(
   List<GameVersionRange> ranges, {
@@ -190,10 +190,32 @@ String formatGameVersionRanges(
     ..sort((a, b) => version_strings.compareVersion(a.from, b.from));
   final shown = [
     for (final range in sorted.take(maxSegments))
-      'v${normalizeGameVersion(range.from)}–v${normalizeGameVersion(range.to)}',
+      '${normalizeGameVersion(range.from)}-${normalizeGameVersion(range.to)}',
   ].join(' / ');
   if (sorted.length <= maxSegments) return shown;
   return '$shown 等 ${sorted.length} 段';
+}
+
+/// 没有适配区间时的最简回落文案：`minGameVersion` → `154+`；读不出返回空串
+String formatFallbackMinGameVersion(String? minGameVersion) {
+  final min = normalizeGameVersion(minGameVersion);
+  return min.isEmpty ? '' : '$min+';
+}
+
+/// 下载量 → 紧凑文案：`999` / `1.2k` / `12.3k` / `1.2m`；空或负数按 0
+String formatDownloadCount(int? value) {
+  final count = value == null || value < 0 ? 0 : value;
+  if (count < 1000) return '$count';
+  if (count < 1000000) {
+    return '${_trimZero(count / 1000)}k';
+  }
+  return '${_trimZero(count / 1000000)}m';
+}
+
+/// 除以单位后最多留 1 位小数，并去掉无意义的 `.0`
+String _trimZero(double value) {
+  final text = value.toStringAsFixed(1);
+  return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
 }
 
 ///模组githubAPI,版本元数据

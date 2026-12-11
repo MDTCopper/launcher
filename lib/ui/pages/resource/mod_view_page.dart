@@ -71,6 +71,10 @@ class ModViewPage extends StatefulWidget {
     _ModIconBytesCache.reset();
   }
 
+  /// 测试注入：模拟当前选中游戏版本（没有真实版本配置时用于验证不兼容红色）
+  @visibleForTesting
+  static String? debugSelectedVersionOverride;
+
   /// 测试注入：预填模组索引结果，避免用例里发真实网络请求
   @visibleForTesting
   static void debugSeedModsForTesting({
@@ -1141,10 +1145,14 @@ class _ModViewPageState extends State<ModViewPage> {
                 Icons.update_rounded,
                 '更新于 ${timeSince(mod.lastUpdated)}',
               ),
-              _buildMetaText(
-                Icons.source_outlined,
-                _versionSupportLabel(mod),
-              ),
+              ?_downloadCountMeta(mod),
+              if (_versionSupportLabel(mod) case final versionLabel
+                  when versionLabel.isNotEmpty)
+                _buildMetaText(
+                  Icons.source_outlined,
+                  versionLabel,
+                  color: _versionMetaColor(mod),
+                ),
             ],
           ),
         ],
@@ -1239,12 +1247,16 @@ class _ModViewPageState extends State<ModViewPage> {
               spacing: AppSpacing.related,
               children: [
                 _buildMetaText(Icons.star_border_rounded, '${mod.stars}'),
+                ?_downloadCountMeta(mod),
                 Expanded(
-                  child: _buildMetaText(
-                    Icons.source_outlined,
-                    _versionSupportLabel(mod, maxSegments: 1),
-                    flexible: true,
-                  ),
+                  child: _versionSupportLabel(mod, maxSegments: 1).isEmpty
+                      ? const SizedBox.shrink()
+                      : _buildMetaText(
+                          Icons.source_outlined,
+                          _versionSupportLabel(mod, maxSegments: 1),
+                          flexible: true,
+                          color: _versionMetaColor(mod),
+                        ),
                 ),
                 CuButton(
                   label: '查看',
@@ -1322,16 +1334,19 @@ class _ModViewPageState extends State<ModViewPage> {
     return CuBadge(label: type.label, tone: tone);
   }
 
-  /// 行内小字元信息：图标 + 单行文本；[flexible] 时文本可省略（卡片底部窄空间用）
+  /// 行内小字元信息：图标 + 单行文本；[flexible] 时文本可省略（卡片底部窄空间用），
+  /// [color] 用于「不兼容」时整条文字标红
   Widget _buildMetaText(
     IconData icon,
     String text, {
     bool flexible = false,
+    Color? color,
   }) {
     final colors = AppColors.of(context);
+    final effectiveColor = color ?? colors.itemHint;
     final style = Theme.of(
       context,
-    ).textTheme.labelSmall?.copyWith(color: colors.itemHint);
+    ).textTheme.labelSmall?.copyWith(color: effectiveColor);
     final label = flexible
         ? Flexible(
             child: Text(
@@ -1346,22 +1361,65 @@ class _ModViewPageState extends State<ModViewPage> {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.inline,
       children: [
-        Icon(icon, size: AppIconSize.inline, color: colors.itemHint),
+        Icon(icon, size: AppIconSize.inline, color: effectiveColor),
         label,
       ],
     );
   }
 
-  /// 行信息里的「版本支持」文案：有区间显示区间，否则回落旧「最低 vX」
+  /// 版本文案：有适配区间显示纯区间 `146-160.7`（多段 ` / `），
+  /// 无区间回落 `154+`；两样都没有返回空串（不显示）
   String _versionSupportLabel(
     ModOfficialListEntry mod, {
     int maxSegments = 2,
   }) {
     final ranges = mod.gameVersionRanges;
     if (ranges.isNotEmpty) {
-      return '支持 ${formatGameVersionRanges(ranges, maxSegments: maxSegments)}';
+      return formatGameVersionRanges(ranges, maxSegments: maxSegments);
     }
-    return '最低 v${mod.minGameVersion}';
+    return formatFallbackMinGameVersion(mod.minGameVersion);
+  }
+
+  /// 当前用于判断兼容性的目标游戏版本（真实版本字符串）；null 表示无法判断
+  String? get _compatTargetVersion {
+    final selected =
+        ModViewPage.debugSelectedVersionOverride ??
+        config.versionOptions.selectedVersion?.release;
+    if (selected != null && selected.trim().isNotEmpty) return selected;
+    if (version == -1 || version == -2) return null;
+    return '$version';
+  }
+
+  /// 该模组在当前目标游戏版本下是否兼容；null = 无法判断
+  bool? _versionSupportOf(ModOfficialListEntry mod) {
+    final target = _compatTargetVersion;
+    if (target == null) return null;
+    final targetNumber = parseGameVersionNumber(target);
+    final threshold = mod.hasJava
+        ? ModVersionGate.instance.java.resultOf(targetNumber ?? 0)
+        : ModVersionGate.instance.mod.resultOf(targetNumber ?? 0);
+    return resolveGameVersionSupport(
+      ranges: mod.gameVersionRanges,
+      targetVersion: target,
+      targetVersionNumber: targetNumber,
+      legacyThreshold: threshold,
+      minGameVersion: mod.minGameVersion,
+    );
+  }
+
+  /// 不兼容时返回错误色（版本文案标红）；兼容 / 无法判断返回 null（保持中性色）
+  Color? _versionMetaColor(ModOfficialListEntry mod) {
+    return _versionSupportOf(mod) == false ? AppColors.of(context).error : null;
+  }
+
+  /// 下载量 meta：没有下载量数据时不显示
+  Widget? _downloadCountMeta(ModOfficialListEntry mod) {
+    final downloads = mod.totalDownloads;
+    if (downloads == null) return null;
+    return _buildMetaText(
+      Icons.arrow_downward_rounded,
+      formatDownloadCount(downloads),
+    );
   }
 
   _ModType _modTypeOf(ModOfficialListEntry mod) {

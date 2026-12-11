@@ -54,6 +54,10 @@ enum ModMetaFetchStatus { ok, networkError, apiError }
 class ModDownloadPage extends StatefulWidget {
   const ModDownloadPage({super.key});
 
+  /// 测试注入：模拟当前选中游戏版本（没有真实版本配置时用于验证不兼容红色）
+  @visibleForTesting
+  static String? debugSelectedVersionOverride;
+
   /// 版本列表拉取入口调用次数（探针用）
   @visibleForTesting
   static int debugReleasesFetchCalls = 0;
@@ -391,16 +395,26 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
 
     final latest = metas.firstOrNull;
-    final supportSummary = modListMeta.gameVersionRanges.isNotEmpty
-        ? '支持 ${formatGameVersionRanges(modListMeta.gameVersionRanges)}'
-        : '最低 ${modListMeta.minGameVersion}';
+    final rangeSummary = _versionRangeLabel(
+      ranges: modListMeta.gameVersionRanges,
+      minGameVersion: modListMeta.minGameVersion,
+      maxSegments: 2,
+    );
+    final downloads = modListMeta.totalDownloads;
+    final downloadsText = downloads == null
+        ? ''
+        : ' · ↓ ${formatDownloadCount(downloads)}';
+    final incompatible = _metaVersionSupport() == false;
     final stats = Text(
-      '$supportSummary · '
-      '${latest == null ? '未获取版本' : '最新 ${latest.tag}'} · '
+      '${rangeSummary.isEmpty ? '' : '$rangeSummary · '}'
+      '${latest == null ? '未获取版本' : '最新 ${latest.tag}'}'
+      '$downloadsText · '
       '更新于 ${timeSince(modListMeta.lastUpdated)}',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
+      style: textTheme.bodyMedium?.copyWith(
+        color: incompatible ? colors.error : colors.itemPrimary,
+      ),
     );
 
     return CuFrostedPanel(
@@ -926,44 +940,78 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  /// 版本兼容性徽标：区间优先（数据索引给该 tag 的适配区间），
-  /// 无区间才回落旧口径（minGameVersion + 版本门禁）；不再逐版本请求 raw 元数据
+  /// 版本兼容性徽标：只显示版本区间文本（`146-160.7`，无区间回落 `154+`）；
+  /// 不兼容红色、兼容成功色、无法判断中性色；只保留区间与颜色，不输出兼容性文字
   Widget _buildSupportBadge(ModRelease mod) {
-    final ranges = mod.gameVersionRanges;
-    final raw = normalizeGameVersion(mod.minGameVersion);
-    final rangeLabel = ranges.isEmpty
-        ? ''
-        : formatGameVersionRanges(ranges, maxSegments: 1);
-    final minLabel = raw.isEmpty ? '' : 'v$raw';
-    final label = rangeLabel.isNotEmpty ? rangeLabel : minLabel;
-    final version = selectedVersion;
-
-    if (version == null) {
-      return label.isEmpty
-          ? const CuBadge(label: '版本未知', tone: CuBadgeTone.neutral)
-          : CuBadge(label: label, tone: CuBadgeTone.note);
-    }
-
-    final threshold = modListMeta.hasJava
-        ? ModVersionGate.instance.java.resultOf(version.releaseDouble)
-        : ModVersionGate.instance.mod.resultOf(version.releaseDouble);
-    final support = resolveGameVersionSupport(
-      ranges: ranges,
-      targetVersion: version.release,
-      targetVersionNumber: version.releaseDouble,
-      legacyThreshold: threshold,
-      minGameVersion: raw,
+    final label = _versionRangeLabel(
+      ranges: mod.gameVersionRanges,
+      minGameVersion: mod.minGameVersion,
     );
+    if (label.isEmpty) return const SizedBox.shrink();
 
-    if (support == null) {
-      return CuBadge(
-        label: label.isEmpty ? '版本未知' : label,
-        tone: CuBadgeTone.warning,
-      );
+    final target = _targetGameVersion;
+    if (target.isEmpty) {
+      return CuBadge(label: label, tone: CuBadgeTone.neutral);
     }
-    return support
-        ? CuBadge(label: '支持 $label', tone: CuBadgeTone.success)
-        : const CuBadge(label: '可能不支持', tone: CuBadgeTone.danger);
+    final targetNumber = _targetGameVersionNumber;
+    final threshold = modListMeta.hasJava
+        ? ModVersionGate.instance.java.resultOf(targetNumber ?? 0)
+        : ModVersionGate.instance.mod.resultOf(targetNumber ?? 0);
+    final support = resolveGameVersionSupport(
+      ranges: mod.gameVersionRanges,
+      targetVersion: target,
+      targetVersionNumber: targetNumber,
+      legacyThreshold: threshold,
+      minGameVersion: mod.minGameVersion,
+    );
+    if (support == null) {
+      return CuBadge(label: label, tone: CuBadgeTone.neutral);
+    }
+    return CuBadge(
+      label: label,
+      tone: support ? CuBadgeTone.success : CuBadgeTone.danger,
+    );
+  }
+
+  /// 版本区间文本：有区间用纯区间（多段 ` / `），无区间回落 `154+`；都没有为空
+  String _versionRangeLabel({
+    required List<GameVersionRange> ranges,
+    required String? minGameVersion,
+    int maxSegments = 1,
+  }) {
+    if (ranges.isNotEmpty) {
+      return formatGameVersionRanges(ranges, maxSegments: maxSegments);
+    }
+    return formatFallbackMinGameVersion(minGameVersion);
+  }
+
+  /// 当前用于判断兼容性的目标游戏版本（真实版本字符串）；空串表示无法判断
+  String get _targetGameVersion {
+    final override = ModDownloadPage.debugSelectedVersionOverride;
+    final selected = selectedVersion;
+    final raw = override ?? selected?.release ?? '';
+    return raw.trim();
+  }
+
+  /// 当前目标游戏版本数值（旧口径回落用）
+  double? get _targetGameVersionNumber =>
+      parseGameVersionNumber(_targetGameVersion);
+
+  /// 该模组在当前目标版本下是否兼容；null = 无法判断
+  bool? _metaVersionSupport() {
+    final target = _targetGameVersion;
+    if (target.isEmpty) return null;
+    final targetNumber = _targetGameVersionNumber;
+    final threshold = modListMeta.hasJava
+        ? ModVersionGate.instance.java.resultOf(targetNumber ?? 0)
+        : ModVersionGate.instance.mod.resultOf(targetNumber ?? 0);
+    return resolveGameVersionSupport(
+      ranges: modListMeta.gameVersionRanges,
+      targetVersion: target,
+      targetVersionNumber: targetNumber,
+      legacyThreshold: threshold,
+      minGameVersion: modListMeta.minGameVersion,
+    );
   }
 
   Widget _buildMetaText(IconData icon, String text) {
@@ -1065,6 +1113,12 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     final theme = Theme.of(dialogContext);
     final colors = AppColors.of(dialogContext);
     final latest = metas.firstOrNull;
+    final rangeText = _versionRangeLabel(
+      ranges: modListMeta.gameVersionRanges,
+      minGameVersion: modListMeta.minGameVersion,
+      maxSegments: 2,
+    );
+    final incompatible = _metaVersionSupport() == false;
 
     /// 类型文本：只用官方列表声明的 hasScripts / hasJava
     ///
@@ -1096,43 +1150,6 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         Expanded(child: value),
       ],
     );
-
-    /// 该模组在当前选中版本下是否可用；未选版本 / 无法判断时返回 null
-    ///
-    /// 判定与版本列表一致：区间优先，无区间才回落「最低版本 + 门禁」
-    bool? compatForSelectedVersion() {
-      final version = selectedVersion;
-      if (version == null) return null;
-      final threshold = modListMeta.hasJava
-          ? ModVersionGate.instance.java.resultOf(version.releaseDouble)
-          : ModVersionGate.instance.mod.resultOf(version.releaseDouble);
-      return resolveGameVersionSupport(
-        ranges: modListMeta.gameVersionRanges,
-        targetVersion: version.release,
-        targetVersionNumber: version.releaseDouble,
-        legacyThreshold: threshold,
-        minGameVersion: modListMeta.minGameVersion,
-      );
-    }
-
-    /// 兼容性徽标：该模组声明的最低游戏版本能否在当前选中版本上跑
-    Widget buildCompatBadge(ThemeData theme) {
-      final support = compatForSelectedVersion();
-      final version = selectedVersion;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tight,
-        children: [
-          switch (support) {
-            true => const CuBadge(label: '支持', tone: CuBadgeTone.success),
-            false => const CuBadge(label: '不支持', tone: CuBadgeTone.danger),
-            null => const CuBadge(label: '未选择版本', tone: CuBadgeTone.neutral),
-          },
-          if (support != null && version != null)
-            Text('当前版本 ${version.release}', style: theme.textTheme.labelMedium),
-        ],
-      );
-    }
 
     /// release 中最大附件的体积（一般为模组本体）
     int largestAssetSize(ModRelease meta) => meta.assets.fold(
@@ -1220,7 +1237,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           ],
         ),
 
-        //最低游戏版本 + 兼容性、类型、最新版本
+        //版本范围 + 下载量、类型、最新版本
         Column(
           spacing: 8,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1228,22 +1245,24 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
             buildDetailRow(
               theme,
               colors,
-              modListMeta.gameVersionRanges.isNotEmpty ? '支持版本范围' : '最低游戏版本',
-              Wrap(
-                spacing: 10,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    modListMeta.gameVersionRanges.isNotEmpty
-                        ? formatGameVersionRanges(modListMeta.gameVersionRanges)
-                        : modListMeta.minGameVersion,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  buildCompatBadge(theme),
-                ],
+              '版本范围',
+              Text(
+                rangeText.isEmpty ? '—' : rangeText,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: incompatible ? colors.error : colors.itemPrimary,
+                ),
               ),
             ),
+            if (modListMeta.totalDownloads != null)
+              buildDetailRow(
+                theme,
+                colors,
+                '总下载量',
+                Text(
+                  formatDownloadCount(modListMeta.totalDownloads),
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ),
             if (typesOfMeta() case final type?)
               buildDetailRow(
                 theme,
