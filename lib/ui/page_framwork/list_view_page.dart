@@ -1,5 +1,4 @@
 import 'package:copper_launcher/ui/page_framwork/page_switcher.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -102,21 +101,15 @@ class MainPageLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     if (!_hasAdaptiveSlots) {
       final rail = navigationRail;
       final side = railSide ?? MainRailSide.right;
       return Row(
         children: [
-          if (rail != null && side == MainRailSide.left) ...[
-            rail,
-            VerticalDivider(width: 1, thickness: 1, color: colors.border),
-          ],
+          // 侧栏与内容之间不再画分隔竖线：侧栏卡自己的描边足够分界
+          if (rail != null && side == MainRailSide.left) rail,
           Expanded(child: _wrapBody(page!)),
-          if (rail != null && side == MainRailSide.right) ...[
-            VerticalDivider(width: 1, thickness: 1, color: colors.border),
-            rail,
-          ],
+          if (rail != null && side == MainRailSide.right) rail,
         ],
       );
     }
@@ -154,15 +147,10 @@ class MainPageLayout extends StatelessWidget {
 
         Widget layout = Row(
           children: [
-            if (rail != null && side == MainRailSide.left) ...[
-              rail,
-              VerticalDivider(width: 1, thickness: 1, color: colors.border),
-            ],
+            // 侧栏与内容之间不再画分隔竖线：侧栏卡自己的描边足够分界
+            if (rail != null && side == MainRailSide.left) rail,
             Expanded(child: mainPane),
-            if (rail != null && side == MainRailSide.right) ...[
-              VerticalDivider(width: 1, thickness: 1, color: colors.border),
-              rail,
-            ],
+            if (rail != null && side == MainRailSide.right) rail,
           ],
         );
 

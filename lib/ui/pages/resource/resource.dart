@@ -3,7 +3,6 @@ import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:flutter/foundation.dart';
@@ -169,7 +168,6 @@ class _ResourcePageState extends State<ResourcePage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     // 三档外壳自己搭：侧栏 / 顶部分项槽位数量恒定，只有尺寸与内容随档位换；
     // 不依赖 MainPageLayout 的条件槽位，跨档时正文子树（页面 State）不会被重建
     return LayoutBuilder(
@@ -194,14 +192,7 @@ class _ResourcePageState extends State<ResourcePage> {
                   items: _railItems(),
                 ),
               ),
-            if (isNarrow)
-              const SizedBox.shrink()
-            else
-              VerticalDivider(
-                width: AppBorderWidth.hairline,
-                thickness: AppBorderWidth.hairline,
-                color: colors.border,
-              ),
+            // 侧栏与内容之间不再画分隔竖线：侧栏卡自己的描边足够分界
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
