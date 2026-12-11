@@ -82,7 +82,7 @@ class ModViewPage extends StatefulWidget {
   static void debugSeedModsForTesting({
     required List<ModOfficialListEntry> mods,
     List<DataIndexSortOption> sortOptions = const [],
-    String defaultSort = 'recommended',
+    String defaultSort = 'heat',
   }) {
     _ModViewPageState.modMetas
       ..clear()
@@ -123,20 +123,23 @@ class _ModViewPageState extends State<ModViewPage> {
   static int index = 1;
   static bool order = true;
 
-  /// 当前排序 key：索引 sortOptions 的 key（recommended/heat/updated/downloads/
-  /// stars/newest）；索引不可用时回落到旧硬编码 key（recommended/stars/updateTime/hot）
-  static String sort = 'recommended';
+  /// 当前排序 key：索引 `sortOptions` 的 key（2026-12 起为
+  /// heat/explore/updated/downloads/stars/newest，默认 heat）；
+  /// 索引不可用时回落到旧硬编码 key（stars/updateTime/hot）
+  static String sort = 'heat';
 
   /// 索引给的排序项与默认排序（空 / 默认值 = 索引不可用，回落硬编码）
   static List<DataIndexSortOption> sortOptionList = const [];
-  static String defaultSort = 'recommended';
+  static String defaultSort = 'heat';
 
-  /// 索引不可用时的回落排序项（保持旧口径：默认 / 星星 / 更新时间 / 热度）
+  /// 索引不可用时的回落排序项（与当前索引口径一致，按 ranks 缺失时走旧的加权评分）
   static const List<DataIndexSortOption> _fallbackSortOptions = [
-    DataIndexSortOption(key: 'recommended', label: '默认排序'),
-    DataIndexSortOption(key: 'stars', label: '星星'),
-    DataIndexSortOption(key: 'updateTime', label: '更新时间'),
-    DataIndexSortOption(key: 'hot', label: '热度'),
+    DataIndexSortOption(key: 'heat', label: '热度'),
+    DataIndexSortOption(key: 'explore', label: '探索'),
+    DataIndexSortOption(key: 'updated', label: '最近更新'),
+    DataIndexSortOption(key: 'downloads', label: '下载量'),
+    DataIndexSortOption(key: 'stars', label: '星标'),
+    DataIndexSortOption(key: 'newest', label: '最新发布'),
   ];
 
   /// 搜索串（翻页 / 切 tab 后仍保留）
@@ -366,6 +369,7 @@ class _ModViewPageState extends State<ModViewPage> {
     var updateWeight = 0.10;
     var randomWeight = 0.14;
     var hotWeight = 0.0;
+    var downloadsWeight = 0.0;
 
     switch (sort) {
       case 'stars':
@@ -373,16 +377,27 @@ class _ModViewPageState extends State<ModViewPage> {
         updateWeight = 0.001;
         randomWeight = 0.0;
         break;
+      case 'updated':
+      case 'newest':
       case 'updateTime':
         starsWeight = 0.001;
         updateWeight = 0.299;
         randomWeight = 0.0;
         break;
+      case 'heat':
+      case 'explore':
       case 'hot':
         starsWeight = 0.005;
         updateWeight = 0.035;
         randomWeight = 0.0;
         hotWeight = 0.26;
+        break;
+      case 'downloads':
+        // 索引不可用时按总下载量给权重（不参与索引口径，仅回落）
+        starsWeight = 0.001;
+        updateWeight = 0.001;
+        randomWeight = 0.0;
+        downloadsWeight = 0.3;
         break;
     }
 
@@ -414,11 +429,16 @@ class _ModViewPageState extends State<ModViewPage> {
           ? mod.stars / (mod.stars + 10)
           : 1 / (1 + (heatRank - 1) / 20);
 
+      //下载量：索引不可用时才用（总下载量归一化）
+      final downloads = mod.totalDownloads ?? 0;
+      final downloadsScore = downloads / (downloads + 1000);
+
       return stars * starsWeight +
           updateTime * updateWeight +
           match * matchWeight +
           random * randomWeight +
-          hot * hotWeight;
+          hot * hotWeight +
+          downloadsScore * downloadsWeight;
     }
 
     final scored = [for (final mod in input) (mod, scoreOf(mod))];
@@ -833,8 +853,8 @@ class _ModViewPageState extends State<ModViewPage> {
 
     final sortMenu = _sortMenuOptions;
     IconData sortIconOf(String key) => switch (key) {
-      'recommended' => Icons.sort_rounded,
       'heat' => Icons.local_fire_department_outlined,
+      'explore' => Icons.explore_outlined,
       'updated' => Icons.update_rounded,
       'downloads' => Icons.arrow_downward_rounded,
       'stars' => Icons.star_outline_rounded,

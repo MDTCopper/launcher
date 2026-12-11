@@ -39,6 +39,9 @@ class GameVersionRange {
 }
 
 /// 索引列表顶层的排序项（`{key, label}`）：排序列与界面上能点的排序一一对应
+///
+/// 2026-12 起索引口径为 `heat / explore / updated / downloads / stars / newest`
+/// （`recommended` 已移除，默认排序为 `heat`）
 class DataIndexSortOption {
   const DataIndexSortOption({required this.key, required this.label});
 
@@ -183,8 +186,9 @@ class DataIndexModEntry {
   /// 预计算的分数组件；旧索引没有该字段时为 null
   final DataIndexModScore? score;
 
-  /// 列表预计算好的排名（`recommended` / `heat` / `updated` / `downloads` / `stars` / `newest`），
-  /// 按排序项点的时候直接取，不再自己算
+  /// 列表预计算好的排名，键与顶层 `sortOptions` 一一对应：
+  /// 2026-12 起为 `heat / explore / updated / downloads / stars / newest`
+  /// （`recommended` 已移除；旧索引可能还有 recommended，按 key 取即可）
   final Map<String, int> ranks;
 
   /// 模组依赖的内部名列表（不含 mindustry/loader）
@@ -311,18 +315,22 @@ class DataIndexModVersion {
   /// 下载地址：Java 取编译好的 jar，其余取源码归档；删除留档的版本可能为空
   final String? downloadUrl;
 
+  /// 资产体积；**2026-12 起版本文件不再提供** → null 表示未知，不要当 0
   final int? sizeBytes;
 
+  /// 该版本下载量；**2026-12 起版本文件不再提供** → null 表示未知，不要当 0
   final int? downloadCount;
 
+  /// 预发布标记；新版本文件没有该字段时为 false
   final bool prerelease;
 
-  /// 这个 tag 已从仓库删除，只留档不参与下载
+  /// 这个 tag 已从仓库删除，只留档不参与下载；新版本文件没有该字段时为 false
   final bool removed;
 
   /// 删除留档的时间
   final String? removedAt;
 
+  /// 发布（Release）时间；新版本文件没有该字段时为空，可回退 [committedAt]
   final String? releasedAt;
 
   final String? committedAt;
@@ -370,6 +378,11 @@ class DataIndexModVersion {
 }
 
 /// per-mod 版本文件（`releases/<owner>/<repo>.json` 或其中一页）
+///
+/// 2026-12 起单文件 schema 只保证：`formatVersion / repo / generatedAt / modType /
+/// meta / versions`；顶层 `count / pages / gameVersionRanges` 可能整体缺失，
+/// 每个 version 也可能缺 `sizeBytes / downloadCount / prerelease / removed /
+/// removedAt / releasedAt`——解析时全部按「未知」容忍，不伪造 0
 class DataIndexModReleases {
   const DataIndexModReleases({
     required this.formatVersion,
@@ -436,13 +449,16 @@ class DataIndexModReleases {
   }
 }
 
-/// 模组索引（`index.json` / `community/index.json`）
+/// 模组索引（`index.json` / `index-full.json` / `community/index.json`）
 class DataIndexModIndex {
   DataIndexModIndex({
     required this.formatVersion,
     required this.mods,
     required this.sortOptions,
     required this.defaultSort,
+    this.generatedAt,
+    this.source = '',
+    this.skipped,
   });
 
   final String formatVersion;
@@ -451,8 +467,17 @@ class DataIndexModIndex {
 
   final List<DataIndexSortOption> sortOptions;
 
-  /// 默认排序列（排序项的 key）
+  /// 默认排序列（排序项的 key）；2026-12 起为 `heat`
   final String defaultSort;
+
+  /// 索引生成时间（新 schema 顶层字段，旧索引可能没有）
+  final DateTime? generatedAt;
+
+  /// 索引来源标记（新 schema 顶层字段，旧索引为空串）
+  final String source;
+
+  /// 生成时跳过的条目数（新 schema 顶层字段，旧索引为 null）
+  final int? skipped;
 
   Map<String, List<DataIndexModEntry>>? _byInternalName;
 
@@ -496,6 +521,9 @@ class DataIndexModIndex {
             ?DataIndexSortOption.fromJson(item),
       ],
       defaultSort: _text(decoded['defaultSort']),
+      generatedAt: _dateOf(decoded['generatedAt']),
+      source: _text(decoded['source']),
+      skipped: _nullableIntOf(decoded['skipped']),
     );
   }
 }

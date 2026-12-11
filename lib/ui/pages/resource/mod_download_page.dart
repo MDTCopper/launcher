@@ -819,11 +819,9 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         children: [
           _buildMetaText(Icons.sell_outlined, mod.tag),
           _buildMetaText(Icons.update_rounded, mod.releaseDate.split('T').first),
-          if (mod.assets.firstOrNull != null)
-            _buildMetaText(
-              Icons.arrow_downward_rounded,
-              '${mod.assets.first.downloadCount} 次',
-            ),
+          // 新 index 版本文件不再给 downloadCount：缺失时整段省略，不显示 0
+          if (mod.downloadCount case final count? when count > 0)
+            _buildMetaText(Icons.arrow_downward_rounded, '$count 次'),
         ],
       ),
       trailing: CuButton(
@@ -918,11 +916,9 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                     Icons.update_rounded,
                     mod.releaseDate.split('T').first,
                   ),
-                  if (mod.assets.firstOrNull != null)
-                    _buildMetaText(
-                      Icons.arrow_downward_rounded,
-                      '${mod.assets.first.downloadCount} 次',
-                    ),
+                  // 下载量缺失时整段省略（新 index 版本文件不再提供）
+                  if (mod.downloadCount case final count? when count > 0)
+                    _buildMetaText(Icons.arrow_downward_rounded, '$count 次'),
                   const Spacer(),
                   CuButton(
                     label: '下载',
@@ -1151,12 +1147,6 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       ],
     );
 
-    /// release 中最大附件的体积（一般为模组本体）
-    int largestAssetSize(ModRelease meta) => meta.assets.fold(
-      0,
-      (max, asset) => asset.size > max ? asset.size : max,
-    );
-
     String sizeText(int bytes) {
       if (bytes >= GB) return '${(bytes / GB).toStringAsFixed(2)} GB';
       if (bytes >= MB) return '${(bytes / MB).toStringAsFixed(1)} MB';
@@ -1283,9 +1273,9 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                                 : '获取失败（网络或数据索引问题）'))
                     : [
                         latest.tag,
-                        //没有附件的版本不显示体积
-                        if (largestAssetSize(latest) > 0)
-                          sizeText(largestAssetSize(latest)),
+                        // 体积缺失（新 index 版本文件不再提供）时省略，不显示 0 B
+                        if (latest.sizeBytes case final size? when size > 0)
+                          sizeText(size),
                         latest.releaseDate.split('T').first,
                       ].join('   ·   '),
                 style: theme.textTheme.bodyLarge,
@@ -1623,6 +1613,8 @@ class _ModDownloadBody extends StatelessWidget {
   }
 
   String _formatAssetSize(int bytes) {
+    // 新 index 版本文件不带 sizeBytes：占位 0 是「未知」，不能显示成 0 B
+    if (bytes <= 0) return '大小未知';
     const kb = 1024;
     const mb = kb * 1024;
     const gb = mb * 1024;

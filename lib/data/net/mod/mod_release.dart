@@ -52,7 +52,8 @@ class ModOfficialListEntry {
   @JsonKey(includeFromJson: false, includeToJson: false)
   final int? heatRank;
 
-  /// 数据索引预计算的全部分区排名（key 与索引 `sortOptions` 一一对应，数值越小越靠前）；
+  /// 数据索引预计算的全部分区排名（key 与索引 `sortOptions` 一一对应，
+  /// 2026-12 起为 heat/explore/updated/downloads/stars/newest；数值越小越靠前）；
   /// 旧上游为空 map
   @JsonKey(includeFromJson: false, includeToJson: false)
   final Map<String, int> ranks;
@@ -239,6 +240,14 @@ class ModRelease extends GithubApiRelease {
   @JsonKey(includeFromJson: false, includeToJson: false)
   final List<GameVersionRange> gameVersionRanges;
 
+  /// 该版本下载量；数据索引新 schema 已不提供 → null = 未知（不要显示成 0）
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final int? downloadCount;
+
+  /// 该版本资产体积；数据索引新 schema 已不提供 → null = 未知（不要显示成 0）
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final int? sizeBytes;
+
   ModRelease({
     required super.name,
     required super.tag,
@@ -247,10 +256,16 @@ class ModRelease extends GithubApiRelease {
     required super.describe,
     this.minGameVersion,
     this.gameVersionRanges = const [],
+    this.downloadCount,
+    this.sizeBytes,
   });
 
   /// 数据索引版本 → 版本模型；下载地址按类型补成 `.jar` / `.zip` 文件名，
   /// 让下载任务里「按后缀选资产」的逻辑继续成立
+  ///
+  /// 新 schema 的版本文件不再给 `sizeBytes / downloadCount`（也没有
+  /// `removed / prerelease / releasedAt`）：缺失时保留 null = 未知，
+  /// assets 上的 0 只是模型硬性字段的占位，UI 一律读这两个可空字段
   factory ModRelease.fromDataIndexVersion(
     DataIndexModVersion version, {
     required bool isJava,
@@ -274,6 +289,8 @@ class ModRelease extends GithubApiRelease {
       describe: version.modVersion,
       minGameVersion: version.minGameVersion,
       gameVersionRanges: version.gameVersionRanges,
+      downloadCount: version.downloadCount,
+      sizeBytes: version.sizeBytes,
     );
   }
 
