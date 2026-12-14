@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 菜单排布方向
 ///
@@ -588,7 +589,7 @@ class _ContextMenuPanelState extends State<ContextMenuPanel>
       color: entry.color,
       danger: entry.danger,
       enabled: entry.isEnabled,
-      trailing: entry.checked ? Icons.check : null,
+      trailing: entry.checked ? CuIcons.check : null,
       accentTrailing: entry.checked,
       horizontal: widget.style.layout == ContextMenuLayout.horizontal,
       height: widget.style.resolvedRowHeight,
@@ -607,7 +608,7 @@ class _ContextMenuPanelState extends State<ContextMenuPanel>
       iconSize: widget.style.iconSize,
       color: entry.color,
       enabled: entry.enabled,
-      trailing: Icons.chevron_right,
+      trailing: CuIcons.chevronRight,
       active: widget.activeIndex == index,
       horizontal: widget.style.layout == ContextMenuLayout.horizontal,
       height: widget.style.resolvedRowHeight,

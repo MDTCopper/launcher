@@ -17,6 +17,7 @@ import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 enum _StoredPeerAdoption { adopted, absent, unknown }
 
@@ -167,7 +168,7 @@ class MdtbbsMultiplayerService {
       tag: 'Multiplayer',
     );
     addNotice(
-      icon: isError ? Icons.error_outline : Icons.check_circle_outline,
+      icon: isError ? CuIcons.error : CuIcons.checkCircle,
       title: title ?? (isError ? '联机操作失败' : '联机'),
       content: text,
       duration: const Duration(seconds: 8),

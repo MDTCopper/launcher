@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 任务卡片重构对比样例（仅预览实验室用，供用户挑样定版）
 class TaskCardVariantsPreview extends StatefulWidget {
@@ -67,7 +68,7 @@ class _PreviewTaskSample {
 const _samples = <_PreviewTaskSample>[
   _PreviewTaskSample(
     title: '启动 Mindustry v160.5 · 生存主档',
-    icon: Icons.rocket_launch_outlined,
+    icon: CuIcons.rocket,
     status: TaskStatus.process,
     progress: 0.64,
     timeText: '10:32:18',
@@ -112,7 +113,7 @@ const _samples = <_PreviewTaskSample>[
   ),
   _PreviewTaskSample(
     title: '上传云端存档快照 · v160.5',
-    icon: Icons.cloud_upload_outlined,
+    icon: CuIcons.cloudUpload,
     status: TaskStatus.completed,
     progress: 1.0,
     timeText: '10:29:40',
@@ -126,7 +127,7 @@ const _samples = <_PreviewTaskSample>[
   ),
   _PreviewTaskSample(
     title: '下载 NeoLoader 模组加载器',
-    icon: Icons.extension_outlined,
+    icon: CuIcons.mod,
     status: TaskStatus.failed,
     progress: 0.35,
     timeText: '10:25:11',
@@ -320,9 +321,9 @@ class _VariantACard extends StatelessWidget {
                       children: [
                         Icon(
                           switch (sub.status) {
-                            TaskStatus.completed => Icons.check_circle_outline,
+                            TaskStatus.completed => CuIcons.checkCircle,
                             TaskStatus.process => Icons.timelapse_rounded,
-                            TaskStatus.failed => Icons.error_outline,
+                            TaskStatus.failed => CuIcons.error,
                             _ => Icons.radio_button_unchecked,
                           },
                           size: 13,
@@ -374,13 +375,13 @@ class _VariantACard extends StatelessWidget {
               ),
               CuButton(
                 label: '流程 (${sample.flowCount})',
-                icon: Icons.article_outlined,
+                icon: CuIcons.article,
                 kind: CuButtonKind.quiet,
                 onTap: () {},
               ),
               if (sample.status == TaskStatus.process)
                 CuIconButton(
-                  icon: Icons.close_rounded,
+                  icon: CuIcons.close,
                   hint: '取消任务',
                   size: 28,
                   iconSize: 16,
@@ -388,7 +389,7 @@ class _VariantACard extends StatelessWidget {
                 ),
               if (sample.status == TaskStatus.failed)
                 CuIconButton(
-                  icon: Icons.refresh_rounded,
+                  icon: CuIcons.refresh,
                   hint: '重试任务',
                   size: 28,
                   iconSize: 16,
@@ -396,7 +397,7 @@ class _VariantACard extends StatelessWidget {
                 ),
               if (finished)
                 CuIconButton(
-                  icon: Icons.delete_outline_rounded,
+                  icon: CuIcons.trash,
                   hint: '清除任务',
                   size: 28,
                   iconSize: 16,
@@ -497,7 +498,7 @@ class _VariantBCard extends StatelessWidget {
                           ),
                         ),
                         CuIconButton(
-                          icon: Icons.article_outlined,
+                          icon: CuIcons.article,
                           hint: '查看流程日志 (${sample.flowCount})',
                           size: 26,
                           iconSize: 15,
@@ -505,7 +506,7 @@ class _VariantBCard extends StatelessWidget {
                         ),
                         if (sample.status == TaskStatus.process)
                           CuIconButton(
-                            icon: Icons.close_rounded,
+                            icon: CuIcons.close,
                             hint: '取消任务',
                             size: 26,
                             iconSize: 15,
@@ -513,7 +514,7 @@ class _VariantBCard extends StatelessWidget {
                           )
                         else if (sample.status == TaskStatus.failed)
                           CuIconButton(
-                            icon: Icons.refresh_rounded,
+                            icon: CuIcons.refresh,
                             hint: '重试任务',
                             size: 26,
                             iconSize: 15,
@@ -521,7 +522,7 @@ class _VariantBCard extends StatelessWidget {
                           )
                         else if (sample.status == TaskStatus.completed)
                           CuIconButton(
-                            icon: Icons.delete_outline_rounded,
+                            icon: CuIcons.trash,
                             hint: '清除任务',
                             size: 26,
                             iconSize: 15,
@@ -663,13 +664,13 @@ class _VariantCCard extends StatelessWidget {
               if (sample.status == TaskStatus.failed)
                 CuButton(
                   label: '重试',
-                  icon: Icons.refresh_rounded,
+                  icon: CuIcons.refresh,
                   kind: CuButtonKind.quiet,
                   onTap: () {},
                 ),
               if (sample.status == TaskStatus.process)
                 CuIconButton(
-                  icon: Icons.close_rounded,
+                  icon: CuIcons.close,
                   hint: '取消任务',
                   size: 28,
                   iconSize: 16,

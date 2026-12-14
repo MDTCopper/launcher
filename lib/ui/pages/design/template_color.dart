@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'template_skin.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 预设色点（16 个）：与现有 App 的颜色选择弹窗同一批
 const templatePresetColors = <Color>[
@@ -58,7 +59,7 @@ class TemplateColorSwatch extends StatelessWidget {
           ),
         ),
         child: selected
-            ? Icon(Icons.check, size: size * 0.6, color: checkColor)
+            ? Icon(CuIcons.check, size: size * 0.6, color: checkColor)
             : null,
       ),
     );

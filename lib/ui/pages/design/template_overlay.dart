@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'template_skin.dart';
 import 'template_widgets.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 对话框壳：标题（可选图标）+ 正文 + 底部动作
 ///
@@ -146,14 +147,14 @@ Future<bool> showTemplateConfirm(
           TemplateButton(
             skin: skin,
             label: cancelLabel,
-            icon: Icons.close,
+            icon: CuIcons.close,
             kind: TemplateButtonKind.plain,
             onTap: () => Navigator.of(dialogContext).pop(false),
           ),
           TemplateButton(
             skin: skin,
             label: confirmLabel,
-            icon: danger ? Icons.delete_outline : Icons.check,
+            icon: danger ? CuIcons.trash : CuIcons.check,
             // 危险只是标识：面跟「取消」一样是标准面，只把颜色变红
             kind: danger ? TemplateButtonKind.plain : TemplateButtonKind.solid,
             danger: danger,
@@ -175,7 +176,7 @@ class TemplateToast extends StatelessWidget {
     super.key,
     required this.skin,
     required this.message,
-    this.icon = Icons.info_outline,
+    this.icon = CuIcons.info,
     this.tone = TemplateToastTone.info,
   });
 
@@ -260,7 +261,7 @@ class TemplateToastHost {
     BuildContext context, {
     required TemplateSkin skin,
     required String message,
-    IconData icon = Icons.info_outline,
+    IconData icon = CuIcons.info,
     TemplateToastTone tone = TemplateToastTone.info,
     Duration duration = const Duration(seconds: 5),
   }) {

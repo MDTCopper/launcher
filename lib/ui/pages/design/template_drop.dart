@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'template_skin.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 虚线框画笔：沿圆角矩形画一段段短线
 class _DashedBorderPainter extends CustomPainter {
@@ -48,7 +49,7 @@ class TemplateDropZone extends StatelessWidget {
     required this.skin,
     required this.title,
     this.hint,
-    this.icon = Icons.file_download_outlined,
+    this.icon = CuIcons.download,
     this.active = false,
     this.height = 132,
     this.onTap,

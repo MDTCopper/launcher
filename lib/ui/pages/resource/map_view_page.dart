@@ -33,6 +33,7 @@ import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// mindustry.top 社区地图站
 ///
@@ -254,11 +255,11 @@ class _MapViewPageState extends State<MapViewPage> {
                 padding: const EdgeInsets.only(bottom: AppSpacing.group),
                 child: CuNotice(
                   tone: CuNoticeTone.danger,
-                  icon: Icons.cloud_off_outlined,
+                  icon: CuIcons.cloudOff,
                   text: _error!,
                   action: CuButton(
                     label: '重试',
-                    icon: Icons.refresh_rounded,
+                    icon: CuIcons.refresh,
                     kind: CuButtonKind.quiet,
                     size: CuButtonSize.compact,
                     onTap: _loadMore,
@@ -362,7 +363,7 @@ class _MapViewPageState extends State<MapViewPage> {
                 ),
               ),
               Icon(
-                Icons.keyboard_arrow_down_rounded,
+                CuIcons.chevronDown,
                 size: AppIconSize.item,
                 color: colors.itemSecondary,
               ),
@@ -400,7 +401,7 @@ class _MapViewPageState extends State<MapViewPage> {
               children: [
                 Expanded(child: stats),
                 CuIconButton(
-                  icon: Icons.refresh_rounded,
+                  icon: CuIcons.refresh,
                   size: AppControlHeight.compact,
                   iconSize: AppIconSize.inline,
                   hint: '刷新地图列表',
@@ -421,12 +422,12 @@ class _MapViewPageState extends State<MapViewPage> {
       const ContextMenuHeader('数据来源 · mindustry.top 社区地图站'),
       const ContextMenuDivider(),
       ContextMenuAction(
-        icon: Icons.refresh_rounded,
+        icon: CuIcons.refresh,
         label: '刷新地图列表',
         onSelected: _refresh,
       ),
       ContextMenuAction(
-        icon: Icons.filter_alt_off_outlined,
+        icon: CuIcons.filterOff,
         label: '清空筛选并刷新',
         onSelected: _refresh,
       ),
@@ -469,9 +470,9 @@ class _MapViewPageState extends State<MapViewPage> {
       width: stackToolbar ? null : 168,
       hint: '游戏版本',
       options: [
-        const CuSelectOption(value: '', label: '全部版本', icon: Icons.layers_outlined),
+        const CuSelectOption(value: '', label: '全部版本', icon: CuIcons.layers),
         for (final version in _availableVersions)
-          CuSelectOption(value: version, label: version, icon: Icons.memory_outlined),
+          CuSelectOption(value: version, label: version, icon: CuIcons.memoryChip),
       ],
       onChanged: (value) =>
           setState(() => _versionFilter = value.isEmpty ? null : value),
@@ -483,7 +484,7 @@ class _MapViewPageState extends State<MapViewPage> {
     );
 
     final searchAction = CuIconButton(
-      icon: Icons.search_rounded,
+      icon: CuIcons.search,
       size: AppControlHeight.standard,
       hint: '按关键词搜索地图',
       onTap: () => _loadMore(reset: true),
@@ -545,12 +546,12 @@ class _MapViewPageState extends State<MapViewPage> {
               message: _error!,
               action: CuButton(
                 label: '重试',
-                icon: Icons.refresh_rounded,
+                icon: CuIcons.refresh,
                 onTap: _loadMore,
               ),
             )
           : CuEmptyState(
-              icon: Icons.map_outlined,
+              icon: CuIcons.map,
               title: _maps.isEmpty ? '还没有加载到地图' : '没有匹配的地图',
               message: _maps.isEmpty
                   ? '点上方「刷新」重新拉取社区地图列表'
@@ -558,7 +559,7 @@ class _MapViewPageState extends State<MapViewPage> {
               action: CuButton(
                 kind: CuButtonKind.plain,
                 label: '清空筛选',
-                icon: Icons.filter_alt_off_outlined,
+                icon: CuIcons.filterOff,
                 onTap: _refresh,
               ),
             ),
@@ -732,7 +733,7 @@ class _MapViewPageState extends State<MapViewPage> {
       ),
       trailing: CuButton(
         label: '下载',
-        icon: Icons.download_rounded,
+        icon: CuIcons.download,
         kind: CuButtonKind.plain,
         size: compact ? CuButtonSize.compact : CuButtonSize.standard,
         onTap: () => _downloadMap(map),
@@ -838,7 +839,7 @@ class _MapViewPageState extends State<MapViewPage> {
                       ),
                       CuButton(
                         label: '下载',
-                        icon: Icons.download_rounded,
+                        icon: CuIcons.download,
                         kind: CuButtonKind.plain,
                         size: CuButtonSize.compact,
                         onTap: () => _downloadMap(map),
@@ -868,7 +869,7 @@ class _MapViewPageState extends State<MapViewPage> {
         child: CuButton(
           kind: CuButtonKind.plain,
           label: '加载更多',
-          icon: Icons.expand_more_rounded,
+          icon: CuIcons.chevronDown,
           onTap: _loadMore,
         ),
       );
@@ -889,7 +890,7 @@ class _MapViewPageState extends State<MapViewPage> {
   Future<void> _showMapDetail(MindustryTopMapMeta map) => CuDialog.showPanel<void>(
     context,
     title: map.name,
-    icon: Icons.map_outlined,
+    icon: CuIcons.map,
     maxWidth: 540,
     contentMaxHeight: 460,
     builder: (_) => _MapDetailBody(map: map),
@@ -902,13 +903,13 @@ class _MapViewPageState extends State<MapViewPage> {
         children: [
           CuButton(
             label: '关闭',
-            icon: Icons.close_rounded,
+            icon: CuIcons.close,
             kind: CuButtonKind.plain,
             onTap: () => Navigator.pop(dialogContext),
           ),
           CuButton(
             label: '下载到当前版本',
-            icon: Icons.download,
+            icon: CuIcons.download,
             kind: CuButtonKind.solid,
             onTap: () {
               Navigator.pop(dialogContext);
@@ -929,7 +930,7 @@ class _MapViewPageState extends State<MapViewPage> {
     if (version == null) {
       showFeedbackNotice(
         tone: CuNoticeTone.warning,
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         title: '先选一个版本',
         content: '地图要放进某个版本的地图目录，先在主页选一个版本',
         groupKey: 'map_download_gate',
@@ -939,7 +940,7 @@ class _MapViewPageState extends State<MapViewPage> {
     if (!version.supportsResourceImport) {
       showFeedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '该版本不支持',
         content: '[${version.tag}] 是 v126 之前的版本，无法指定游戏数据目录，放进去游戏读不到',
         groupKey: 'map_download_gate',
@@ -995,7 +996,7 @@ class _MapPreviewImageState extends State<_MapPreviewImage> {
             if (bytes == null || bytes.isEmpty) {
               return Center(
                 child: Icon(
-                  Icons.map_outlined,
+                  CuIcons.map,
                   size: 24,
                   color: AppColors.of(context).itemHint,
                 ),

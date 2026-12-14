@@ -220,7 +220,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     showToast(
       context: context,
       text: '正在搜索 Java…',
-      icon: Icons.search,
+      icon: CuIcons.search,
       tone: CuNoticeTone.info,
     );
 
@@ -244,7 +244,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       showToast(
         context: context,
         text: '共找到可用 Java：${list.length} 个',
-        icon: Icons.check,
+        icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
     }
@@ -275,7 +275,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
         showToast(
           context: context,
           text: '已添加 Java $version',
-          icon: Icons.check,
+          icon: CuIcons.check,
           tone: CuNoticeTone.success,
         );
         setState(() {});
@@ -526,7 +526,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
                   kind: CuButtonKind.plain,
                   size: CuButtonSize.compact,
                   label: '保存',
-                  icon: Icons.check,
+                  icon: CuIcons.check,
                   enabled: _customWindowDirty,
                   onTap: _saveCustomWindowSize,
                 ),
@@ -597,7 +597,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
         icon: Icons.folder_copy_outlined,
         onTap: _addJava,
       ),
-      _QuickAction(label: '自动搜索', icon: Icons.search, onTap: _searchJava),
+      _QuickAction(label: '自动搜索', icon: CuIcons.search, onTap: _searchJava),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
@@ -790,7 +790,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           control: CuButton(
             kind: CuButtonKind.plain,
             label: '打开',
-            icon: Icons.open_in_new_rounded,
+            icon: CuIcons.openInNew,
             onTap: () {
               Navigator.pushNamed(context, mobileRuntimePageRouteKey);
             },
@@ -819,7 +819,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           control: CuButton(
             kind: CuButtonKind.plain,
             label: '打开',
-            icon: Icons.tune_rounded,
+            icon: CuIcons.tune,
             onTap: _routeToVersionSetting,
           ),
           controlMinWidth: 96,

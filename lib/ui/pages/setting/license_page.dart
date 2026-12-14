@@ -14,6 +14,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 开源许可子路由（从「关于」页进入）
 const licensePageRouteKey = '/setting/license';
@@ -126,7 +127,7 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
           alignment: Alignment.centerLeft,
           child: CuButton(
             label: '查看 LICENSE',
-            icon: Icons.open_in_new,
+            icon: CuIcons.openInNew,
             kind: CuButtonKind.plain,
             onTap: () async {
               await launchUrl(
@@ -176,7 +177,7 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
           ? const SizedBox(
               height: 180,
               child: CuEmptyState(
-                icon: Icons.inbox_outlined,
+                icon: CuIcons.inbox,
                 title: '没有可展示的许可条目',
                 message: '构建产物里没有注册任何许可文本',
               ),
@@ -266,7 +267,7 @@ class _LicensePackageTileState extends State<_LicensePackageTile> {
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
                 child: Icon(
-                  Icons.keyboard_arrow_down_rounded,
+                  CuIcons.chevronDown,
                   size: AppIconSize.item,
                   color: colors.itemHint,
                 ),

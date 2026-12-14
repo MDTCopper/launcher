@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'template_overlay.dart';
 import 'template_skin.dart';
 import 'template_widgets.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 键帽：一个小圆角方块显示一个键名（Esc / Ctrl / F5 …）
 class TemplateKeycap extends StatelessWidget {
@@ -219,7 +220,7 @@ class _TemplateKeyCaptureState extends State<TemplateKeyCapture> {
               TemplateButton(
                 skin: skin,
                 label: _listening ? '取消' : '开始捕获',
-                icon: _listening ? Icons.close : Icons.keyboard,
+                icon: _listening ? CuIcons.close : Icons.keyboard,
                 kind: TemplateButtonKind.plain,
                 onTap: () {
                   setState(() {
@@ -271,7 +272,7 @@ Future<List<String>?> showTemplateKeyCapture(
           TemplateButton(
             skin: skin,
             label: '关闭',
-            icon: Icons.close,
+            icon: CuIcons.close,
             kind: TemplateButtonKind.quiet,
             onTap: () => Navigator.of(dialogContext).pop(captured),
           ),

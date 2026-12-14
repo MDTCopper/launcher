@@ -55,6 +55,7 @@ import '../../../domain/task_manager.dart';
 import '../../../domain/tasks/mindustry_download_task.dart';
 
 import '../../vars.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 版本列表排序方式
 enum _ReleaseSortMode {
@@ -582,7 +583,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
     showToast(
       context: context,
       text: '已复制 ${release.tag}',
-      icon: Icons.check,
+      icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
   }
@@ -593,7 +594,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
       await CuDialog.showPanel<void>(
         context,
         title: '下载 ${mindustry.name}',
-        icon: Icons.file_download_outlined,
+        icon: CuIcons.download,
         maxWidth: 460,
         builder: (dialogContext) => _DownloadMindustryBody(
           dialogContext: dialogContext,
@@ -707,7 +708,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
               title: '版本分类',
               trailing: [
                 CuIconButton.compact(
-                  icon: Icons.refresh_rounded,
+                  icon: CuIcons.refresh,
                   hint: '刷新版本列表',
                   onTap: _refreshVersions,
                 ),
@@ -746,7 +747,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
       ),
       for (var i = 0; i < _categories.length; i++)
         NavigationTile(
-          icon: const Icon(Icons.layers_outlined, size: AppIconSize.item),
+          icon: const Icon(CuIcons.layers, size: AppIconSize.item),
           content: _categories[i].major.label,
           lable: '${_categories[i].count} 个版本',
           hint: '${_categories[i].major.label}（${_categories[i].count}）',
@@ -768,7 +769,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
       if (config.setting.downloadOptions.bodySource !=
           BodySourceStrategy.domesticOnly)
         VersionActionTile(
-          icon: Icons.tag,
+          icon: CuIcons.tag,
           label: '下载指定 build',
           onTap: _openBeBuildDownload,
         ),
@@ -1016,7 +1017,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
         final actions = <Widget>[
           CuButton(
             label: '刷新',
-            icon: Icons.refresh_rounded,
+            icon: CuIcons.refresh,
             kind: CuButtonKind.plain,
             size: CuButtonSize.compact,
             onTap: _refreshVersions,
@@ -1025,7 +1026,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
               BodySourceStrategy.domesticOnly)
             CuButton(
               label: '下载指定 build',
-              icon: Icons.tag,
+              icon: CuIcons.tag,
               kind: CuButtonKind.plain,
               size: CuButtonSize.compact,
               onTap: _openBeBuildDownload,
@@ -1099,7 +1100,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
       children: [
         if (latest != null)
           _buildLatestTile(
-            icon: Icons.rocket_launch_outlined,
+            icon: CuIcons.rocket,
             label: '最新正式版',
             release: latest,
           ),
@@ -1134,7 +1135,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
       ),
       trailing: CuButton(
         label: '下载',
-        icon: Icons.file_download_outlined,
+        icon: CuIcons.download,
         kind: CuButtonKind.plain,
         size: CuButtonSize.compact,
         onTap: () => _buildDownloadPopup(release),
@@ -1280,7 +1281,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
           message: '网络错误，请检查网络环境后再重试',
           action: CuButton(
             label: '重试',
-            icon: Icons.refresh_rounded,
+            icon: CuIcons.refresh,
             kind: CuButtonKind.plain,
             onTap: _refreshVersions,
           ),
@@ -1305,14 +1306,14 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
         child: CuEmptyState(
           icon: _searchQuery.isNotEmpty
               ? Icons.search_off_rounded
-              : Icons.inbox_outlined,
+              : CuIcons.inbox,
           title: title,
           message: message,
           action: CuButton(
             label: hasFilters ? '清空筛选' : '刷新版本列表',
             icon: hasFilters
-                ? Icons.filter_alt_off_outlined
-                : Icons.refresh_rounded,
+                ? CuIcons.filterOff
+                : CuIcons.refresh,
             kind: CuButtonKind.plain,
             onTap: hasFilters ? _clearFilters : _refreshVersions,
           ),
@@ -1458,12 +1459,12 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
     return [
       ContextMenuHeader(release.name),
       ContextMenuAction(
-        icon: Icons.file_download_outlined,
+        icon: CuIcons.download,
         label: '下载此版本',
         onSelected: () => _buildDownloadPopup(release),
       ),
       ContextMenuAction(
-        icon: Icons.copy_rounded,
+        icon: CuIcons.copy,
         label: '复制版本号',
         onSelected: () => _copyTag(release),
       ),
@@ -1867,8 +1868,8 @@ class _DownloadMindustryBodyState extends State<_DownloadMindustryBody> {
                   ),
                   CuButton(
                     icon: (widget.state.loaderChoice?.useNone ?? true)
-                        ? Icons.rocket_launch_outlined
-                        : Icons.extension_outlined,
+                        ? CuIcons.rocket
+                        : CuIcons.mod,
                     label: widget.state.loaderChoice?.describe ?? '原版 Jar',
                     kind: CuButtonKind.plain,
                     onTap: () => unawaited(
@@ -1916,13 +1917,13 @@ class _DownloadMindustryFooter extends StatelessWidget {
             children: [
               CuButton(
                 label: '取消',
-                icon: Icons.close_rounded,
+                icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
                 label: '开始下载',
-                icon: Icons.file_download_outlined,
+                icon: CuIcons.download,
                 kind: CuButtonKind.solid,
                 enabled: state.error == null,
                 onTap: () => state.startDownload(dialogContext),
@@ -2083,7 +2084,7 @@ class _BeBuildFooter extends StatelessWidget {
             children: [
               CuButton(
                 label: '取消',
-                icon: Icons.close_rounded,
+                icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 enabled: !state.isLoading,
                 onTap: () => Navigator.of(dialogContext).pop(),

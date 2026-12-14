@@ -1036,7 +1036,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
                         RotationTransition(
                           turns: turns,
                           child: Icon(
-                            Icons.keyboard_arrow_down,
+                            CuIcons.chevronDown,
                             color: skin.textSecondary,
                             size: AppIconSize.item,
                           ),

@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/vars.dart';
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class WindowCloseButton extends StatefulWidget {
   const WindowCloseButton({super.key});
@@ -75,7 +76,7 @@ class _WindowCloseButtonState extends State<WindowCloseButton>
                 backgroundColor: error,
                 child: Center(
                   child: Icon(
-                    Icons.close,
+                    CuIcons.close,
                     size: 18,
                     color: onHover && onTap
                         ? color.itemPrimary

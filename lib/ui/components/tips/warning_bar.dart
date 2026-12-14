@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/app_config.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 ///页内警告条：一句话提示 + 跳转按钮 + 关闭按钮
 ///
@@ -37,7 +38,7 @@ Widget? buildWarningBar(
             pressedScale: 0.75,
             borderRadius: BorderRadius.circular(4),
             onTap: onNavigate,
-            child: Icon(Icons.arrow_outward_outlined),
+            child: Icon(CuIcons.openInNew),
           ),
           SizedBox(width: 4),
         ],
@@ -50,7 +51,7 @@ Widget? buildWarningBar(
             config.save();
             onTap?.call();
           },
-          child: Icon(Icons.close),
+          child: Icon(CuIcons.close),
         ),
       ],
     ),

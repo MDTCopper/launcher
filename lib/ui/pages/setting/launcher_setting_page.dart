@@ -32,6 +32,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:path/path.dart' as p;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 启动器设置页
 ///
@@ -127,7 +128,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       showToast(
         context: context,
         text: '暂无日志，启动器还没有写过日志',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -150,7 +151,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       showToast(
         context: context,
         text: '暂无日志，启动器还没有写过日志',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -200,7 +201,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
         showToast(
           context: context,
           text: '暂无日志，启动器还没有写过日志',
-          icon: Icons.info_outline,
+          icon: CuIcons.info,
           tone: CuNoticeTone.info,
         );
         return;
@@ -284,7 +285,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       showToast(
         context: context,
         text: '暂无日志，启动器还没有写过日志',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -680,18 +681,18 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
             items: [
               _QuickAction(
                 label: '查看日志',
-                icon: Icons.description_outlined,
+                icon: CuIcons.article,
                 onTap: _viewLog,
               ),
               _QuickAction(
                 label: '导出日志',
-                icon: Icons.download_outlined,
+                icon: CuIcons.download,
                 onTap: _exportLogs,
               ),
               if (Platform.isAndroid)
                 _QuickAction(
                   label: '分享日志',
-                  icon: Icons.share,
+                  icon: CuIcons.share,
                   onTap: _shareLatestLog,
                 ),
             ],
@@ -891,7 +892,7 @@ class _ThemeColorChoice extends StatelessWidget {
           ),
           if (selected)
             Icon(
-              Icons.check_rounded,
+              CuIcons.check,
               size: AppIconSize.inline,
               color: colors.interactive,
             ),

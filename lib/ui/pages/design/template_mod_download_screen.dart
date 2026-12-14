@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/pages/design/template_state.dart';
 import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 模组下载页（设计层版本，App 内可打开：`/template_mod_download`，仅 debug 可见）
 ///
@@ -141,7 +142,7 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
         borderRadius: BorderRadius.circular(TemplateRadius.card),
       ),
       child: Icon(
-        Icons.extension_outlined,
+        CuIcons.mod,
         size: logoSize * 0.36,
         color: skin.onAccentTint,
       ),
@@ -163,13 +164,13 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
         ),
         if (!stacked) ...[
           const Spacer(),
-          Icon(Icons.download, size: 18, color: skin.textSecondary),
+          Icon(CuIcons.download, size: 18, color: skin.textSecondary),
           Text(
             '126.9M',
             style: TemplateType.caption.copyWith(color: skin.textSecondary),
           ),
           const SizedBox(width: TemplateSpace.sm),
-          Icon(Icons.star, size: 18, color: skin.textSecondary),
+          Icon(CuIcons.starFilled, size: 18, color: skin.textSecondary),
           Text(
             '1.2k',
             style: TemplateType.caption.copyWith(color: skin.textSecondary),
@@ -184,7 +185,7 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
       children: [
         TemplateBadge(
           skin: skin,
-          icon: Icons.coffee_outlined,
+          icon: CuIcons.java,
           label: 'Java 模组',
           tone: TemplateBadgeTone.danger,
         ),
@@ -212,7 +213,7 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
     Widget download() => TemplateButton(
       skin: skin,
       label: '下载',
-      icon: Icons.download,
+      icon: CuIcons.download,
       kind: TemplateButtonKind.solid,
       expanded: stacked,
       onTap: _downloadLatestCompatible,
@@ -222,7 +223,7 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
       builder: (moreContext) => TemplateButton(
         skin: skin,
         label: '更多',
-        icon: Icons.more_horiz,
+        icon: CuIcons.moreHoriz,
         kind: TemplateButtonKind.quiet,
         onTap: () => _openMore(moreContext),
       ),
@@ -320,22 +321,22 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
       context: buttonContext,
       entries: [
         ContextMenuAction(
-          icon: Icons.info_outline,
+          icon: CuIcons.info,
           label: '模组详情',
           onSelected: () {},
         ),
         ContextMenuAction(
-          icon: Icons.description_outlined,
+          icon: CuIcons.article,
           label: 'README',
           onSelected: () => setState(() => _tab = 2),
         ),
         ContextMenuAction(
-          icon: Icons.folder_open,
+          icon: CuIcons.folder,
           label: '源码仓库',
           onSelected: () {},
         ),
         ContextMenuAction(
-          icon: Icons.person_outline,
+          icon: CuIcons.person,
           label: '作者主页',
           onSelected: () {},
         ),
@@ -384,7 +385,7 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
                     TemplateButton(
                       skin: skin,
                       label: '刷新',
-                      icon: Icons.refresh,
+                      icon: CuIcons.refresh,
                       kind: TemplateButtonKind.quiet,
                       onTap: () {},
                     ),
@@ -444,11 +445,11 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
         spacing: TemplateSpace.md,
         children: [
           // 列宽按「窗口 760 − 左导航 180」的内容宽定，留出卡片与页面内边距
-          cell(80, '版本', Icons.info_outline),
+          cell(80, '版本', CuIcons.info),
           cell(100, '发布时间', Icons.calendar_today),
-          cell(130, '支持版本', Icons.check_circle),
+          cell(130, '支持版本', CuIcons.checkCircle),
           cell(70, '体积', Icons.storage),
-          cell(60, '下载量', Icons.download),
+          cell(60, '下载量', CuIcons.download),
         ],
       ),
     );
@@ -589,7 +590,7 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
         TemplateButton(
           skin: skin,
           label: '上一页',
-          icon: Icons.chevron_left,
+          icon: CuIcons.chevronLeft,
           kind: TemplateButtonKind.quiet,
           enabled: _page > 1,
           onTap: () => setState(() => _page--),
@@ -597,7 +598,7 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
         TemplateButton(
           skin: skin,
           label: '下一页',
-          icon: Icons.chevron_right,
+          icon: CuIcons.chevronRight,
           kind: TemplateButtonKind.quiet,
           onTap: () => setState(() => _page = _page < 3 ? _page + 1 : 3),
         ),
@@ -648,7 +649,7 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
             action: TemplateButton(
               skin: skin,
               label: '去社区补充',
-              icon: Icons.edit_outlined,
+              icon: CuIcons.edit,
               kind: TemplateButtonKind.plain,
               onTap: () {},
             ),
@@ -679,7 +680,7 @@ class _TemplateModDownloadScreenState extends State<TemplateModDownloadScreen> {
               TemplateButton(
                 skin: skin,
                 label: '在 GitHub 打开',
-                icon: Icons.open_in_new,
+                icon: CuIcons.openInNew,
                 kind: TemplateButtonKind.quiet,
                 onTap: () {},
               ),

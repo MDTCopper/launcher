@@ -1,6 +1,7 @@
 import 'package:copper_launcher/ui/components/core/cu_checkbox.dart';
 import 'package:copper_launcher/ui/components/button/action_button.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// copper 风格复选：兼容外壳，内部是 [CuCheckbox]（方框 + 勾）
 ///
@@ -76,8 +77,8 @@ class ReboundCheckChangeBox extends StatefulWidget {
 class _ReboundCheckChangeBoxState extends State<ReboundCheckChangeBox> {
   @override
   Widget build(BuildContext context) {
-    final icon = widget.icon ?? const Icon(Icons.close, size: 16);
-    final activeIcon = widget.activeIcon ?? const Icon(Icons.check, size: 16);
+    final icon = widget.icon ?? const Icon(CuIcons.close, size: 16);
+    final activeIcon = widget.activeIcon ?? const Icon(CuIcons.check, size: 16);
 
     final switcherIcon = AnimatedSwitcher(
       duration: const Duration(milliseconds: 300),

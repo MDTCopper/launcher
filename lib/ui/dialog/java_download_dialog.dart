@@ -11,6 +11,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/util/io/java/java_downloader.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 打开 Java 版本选择对话框，选中后创建 [JavaDownloadTask] 下载
 ///
@@ -25,7 +26,7 @@ Future<void> showJavaDownloadDialog(
     await CuDialog.showPanel<void>(
       context,
       title: '下载Java',
-      icon: Icons.download_rounded,
+      icon: CuIcons.download,
       maxWidth: 480,
       builder: (_) => _JavaDownloadBody(state: state),
       footerBuilder: (dialogContext) =>
@@ -164,13 +165,13 @@ class _JavaDownloadFooter extends StatelessWidget {
             children: [
               CuButton(
                 label: '取消',
-                icon: Icons.close_rounded,
+                icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
                 label: '开始下载',
-                icon: Icons.file_download_outlined,
+                icon: CuIcons.download,
                 kind: CuButtonKind.solid,
                 enabled: state.selectedVersion != null,
                 onTap: _startDownload,

@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 版本行高度：图标槽 + 两行文字 + 上下内衬，取 48（触控下限）+ 12
 ///
@@ -199,7 +200,7 @@ class VersionRow extends StatelessWidget {
       children: [
         if (current) _buildCurrentBadge(colors, textTheme),
         CuIconButton.compact(
-          icon: version.like ? Icons.star_rounded : Icons.star_outline_rounded,
+          icon: version.like ? CuIcons.starFilled : CuIcons.star,
           selected: version.like,
           hint: version.like ? '取消收藏' : '收藏版本',
           onTap: onToggleLike,

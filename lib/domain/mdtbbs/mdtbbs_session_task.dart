@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/format/date_time_format.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 联机会话的任务卡片：会话在，卡片就在（抽屉里可见、可取消）
 ///
@@ -29,7 +30,7 @@ class MultiplayerSessionTask extends Task {
   String get id => 'multiplayer_session';
 
   @override
-  IconData get displayIcon => Icons.lan_outlined;
+  IconData get displayIcon => CuIcons.lanLink;
 
   @override
   String get displayTitle => '联机';
@@ -155,7 +156,7 @@ class MultiplayerSessionTask extends Task {
               child: ActionButton(
                 alignment: MainAxisAlignment.center,
                 backgroundColor: colors.highBackgroundOnCard,
-                icon: const Icon(Icons.logout),
+                icon: const Icon(CuIcons.logout),
                 content: Text(busy ? '正在退出…' : '退出房间'),
                 enable: session != null && !busy,
                 onTap: () => _confirmLeave(context),

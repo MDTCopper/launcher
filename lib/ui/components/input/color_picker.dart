@@ -3,6 +3,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// HSV 取色器：饱和/明度二维面板 + 色相渐变条 + 透明度渐变条（可关）
 ///
@@ -176,13 +177,13 @@ Future<Color?> showColorPickerDialog({
           children: [
             CuButton(
               label: '取消',
-              icon: Icons.close_rounded,
+              icon: CuIcons.close,
               kind: CuButtonKind.plain,
               onTap: () => Navigator.of(dialogContext).pop(),
             ),
             CuButton(
               label: '确定',
-              icon: Icons.check_rounded,
+              icon: CuIcons.check,
               kind: CuButtonKind.solid,
               onTap: () => Navigator.of(dialogContext).pop(selected.value),
             ),

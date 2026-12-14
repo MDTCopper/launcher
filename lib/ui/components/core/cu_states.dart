@@ -1,6 +1,7 @@
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/pages/design/template_state.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 空态（搬运自 `TemplateEmptyState`）
 class CuEmptyState extends StatelessWidget {
@@ -8,7 +9,7 @@ class CuEmptyState extends StatelessWidget {
     super.key,
     required this.title,
     this.message,
-    this.icon = Icons.inbox_outlined,
+    this.icon = CuIcons.inbox,
     this.action,
   });
 
@@ -33,7 +34,7 @@ class CuErrorState extends StatelessWidget {
     super.key,
     required this.title,
     this.message,
-    this.icon = Icons.error_outline,
+    this.icon = CuIcons.error,
     this.action,
   });
 

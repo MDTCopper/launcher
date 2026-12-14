@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:copper_launcher/ui/dialog/resource_importer.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class DragFileField extends StatefulWidget {
   const DragFileField({
@@ -128,7 +129,7 @@ class _DragFileFilterState extends State<_DragFileFilter>
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.file_download_outlined,
+                CuIcons.download,
                 size: 64,
                 color: theme.colorScheme.onSurface,
               ),

@@ -1,6 +1,7 @@
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 滚动回顶浮层：监听 [ScrollController]，滚动超过 [showThreshold] 时浮现
 /// 回顶按钮，低于 [hideThreshold] 时隐藏；点击滚动到顶部
@@ -85,7 +86,7 @@ class _BackToTopLayerState extends State<BackToTopLayer> {
                       curve: Curves.easeInOut,
                     );
                   },
-                  child: const Icon(Icons.arrow_upward),
+                  child: const Icon(CuIcons.arrowUp),
                 ),
               ),
             ),

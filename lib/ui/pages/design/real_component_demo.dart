@@ -24,6 +24,7 @@ import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 原组件（`lib/ui/components/` 里的真实组件）对照区
 ///
@@ -188,36 +189,36 @@ class _RealComponentDemoState extends State<RealComponentDemo> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           ActionButton(
-            icon: const Icon(Icons.play_arrow),
+            icon: const Icon(CuIcons.play),
             content: const Text('ActionButton'),
             onTap: () {},
           ),
           ActionButton(
-            icon: const Icon(Icons.push_pin_outlined),
+            icon: const Icon(CuIcons.pin),
             content: const Text('选中态'),
             selected: true,
             onTap: () {},
           ),
           ActionButton(
-            icon: const Icon(Icons.block),
+            icon: const Icon(CuIcons.block),
             content: const Text('禁用'),
             enable: false,
             onTap: () {},
           ),
           IconTextButton(
-            icon: Icons.folder_open,
+            icon: CuIcons.folder,
             content: '主按钮',
             weight: ActionWeight.primary,
             onTap: () {},
           ),
           IconTextButton(
-            icon: Icons.copy,
+            icon: CuIcons.copy,
             content: '次按钮',
             weight: ActionWeight.secondary,
             onTap: () {},
           ),
           IconTextButton(
-            icon: Icons.delete_outline,
+            icon: CuIcons.trash,
             content: '危险',
             weight: ActionWeight.danger,
             onTap: () {},
@@ -245,7 +246,7 @@ class _RealComponentDemoState extends State<RealComponentDemo> {
           ),
           ReboundCheckbox(
             value: !_checkbox,
-            icon: Icons.star_outline,
+            icon: CuIcons.star,
             hint: '带图标',
             onChange: (value) => setState(() => _checkbox = !value),
           ),
@@ -407,7 +408,7 @@ class _RealComponentDemoState extends State<RealComponentDemo> {
           ),
           // 行间带分隔线：按压只变色不缩放，所以线不会被挤出缝
           ReboundListTile(
-            leading: Icon(Icons.extension_outlined, color: skin.textSecondary),
+            leading: Icon(CuIcons.mod, color: skin.textSecondary),
             title: Text(
               'ReboundListTile',
               style: TemplateType.item.copyWith(color: skin.textPrimary),
@@ -416,7 +417,7 @@ class _RealComponentDemoState extends State<RealComponentDemo> {
               '按压 = 变色（不再是整体缩放），行底可加分隔线',
               style: TemplateType.caption.copyWith(color: skin.textTertiary),
             ),
-            trailing: Icon(Icons.chevron_right, color: skin.textTertiary),
+            trailing: Icon(CuIcons.chevronRight, color: skin.textTertiary),
             onTap: () {},
             onLongTap: () {},
             decoration: BoxDecoration(
@@ -424,7 +425,7 @@ class _RealComponentDemoState extends State<RealComponentDemo> {
             ),
           ),
           ReboundListTile(
-            leading: Icon(Icons.push_pin_outlined, color: skin.textSecondary),
+            leading: Icon(CuIcons.pin, color: skin.textSecondary),
             title: Text(
               '选中态行',
               style: TemplateType.item.copyWith(color: skin.textPrimary),
@@ -433,7 +434,7 @@ class _RealComponentDemoState extends State<RealComponentDemo> {
               'selected 走强调色淡底',
               style: TemplateType.caption.copyWith(color: skin.textTertiary),
             ),
-            trailing: Icon(Icons.check, color: skin.textTertiary),
+            trailing: Icon(CuIcons.check, color: skin.textTertiary),
             selected: true,
             onTap: () {},
             decoration: BoxDecoration(
@@ -477,7 +478,7 @@ class _RealComponentDemoState extends State<RealComponentDemo> {
       SizedBox(
         width: 180,
         child: NavigationTile(
-          icon: const Icon(Icons.home_outlined, size: 20),
+          icon: const Icon(CuIcons.home, size: 20),
           content: '主页',
           selected: true,
           onTap: () {},
@@ -541,7 +542,7 @@ class _RealComponentDemoState extends State<RealComponentDemo> {
           HintLayer(
             hint: '自动选方位的气泡提示',
             child: ActionButton(
-              icon: const Icon(Icons.info_outline),
+              icon: const Icon(CuIcons.info),
               content: const Text('悬停看提示'),
               onTap: () {},
             ),
@@ -568,9 +569,9 @@ class _RealComponentDemoState extends State<RealComponentDemo> {
           width: 48,
           child: CapsuleActionBar(
             actions: const [
-              CapsuleAction(icon: Icons.search, hint: '搜索', onTap: _noop),
-              CapsuleAction(icon: Icons.tune, hint: '筛选', onTap: _noop),
-              CapsuleAction(icon: Icons.refresh, hint: '刷新', onTap: _noop),
+              CapsuleAction(icon: CuIcons.search, hint: '搜索', onTap: _noop),
+              CapsuleAction(icon: CuIcons.tune, hint: '筛选', onTap: _noop),
+              CapsuleAction(icon: CuIcons.refresh, hint: '刷新', onTap: _noop),
             ],
           ),
         ),

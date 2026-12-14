@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 输入框的右键 / 长按菜单：替掉框架那份 Material 灰条，走铜的 [ContextMenu]
 ///
@@ -161,13 +162,13 @@ class _CuTextContextMenuBridgeState
 
   IconData? _iconOf(ContextMenuButtonType type) => switch (type) {
     ContextMenuButtonType.cut => Icons.content_cut,
-    ContextMenuButtonType.copy => Icons.content_copy,
+    ContextMenuButtonType.copy => CuIcons.copy,
     ContextMenuButtonType.paste => Icons.content_paste,
     ContextMenuButtonType.selectAll => Icons.select_all,
     ContextMenuButtonType.delete => Icons.backspace_outlined,
-    ContextMenuButtonType.lookUp => Icons.search,
+    ContextMenuButtonType.lookUp => CuIcons.search,
     ContextMenuButtonType.searchWeb => Icons.travel_explore,
-    ContextMenuButtonType.share => Icons.share_outlined,
+    ContextMenuButtonType.share => CuIcons.share,
     ContextMenuButtonType.liveTextInput => Icons.text_fields,
     ContextMenuButtonType.custom => null,
   };

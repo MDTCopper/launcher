@@ -6,6 +6,7 @@ import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 图标加载结果：把「确认没有图标」和「网络失败」分开
 ///
@@ -143,11 +144,11 @@ class _ModNetworkIconState extends State<ModNetworkIcon> {
         CircularProgressIndicator(padding: EdgeInsets.all(widget.size * 0.25));
     //没有图标：中性（该模组就是没放图标）
     final onMissing =
-        widget.onMissing ?? _defaultPlaceholder(Icons.extension_outlined);
+        widget.onMissing ?? _defaultPlaceholder(CuIcons.mod);
     //网络失败：警示色，与「没有图标」拉开差距
     final onNetworkError =
         widget.onNetworkError ??
-        _defaultPlaceholder(Icons.cloud_off_outlined, color: scheme.error);
+        _defaultPlaceholder(CuIcons.cloudOff, color: scheme.error);
 
     return FutureBuilder<ModIconResult>(
       future: _iconFuture,

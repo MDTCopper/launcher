@@ -113,7 +113,7 @@ class _ResourcePageState extends State<ResourcePage> {
     //TODO 蓝图站还没接，预览版先隐藏
     if (kDebugMode)
       _railItem(icon: Icons.paste_outlined, label: '蓝图', index: 2),
-    _railItem(icon: Icons.map_outlined, label: '地图', index: 3),
+    _railItem(icon: CuIcons.map, label: '地图', index: 3),
   ];
 
   /// 窄屏：侧栏隐藏，分项切换由「内容区内嵌切换」接管（页内导航规范手段 2）

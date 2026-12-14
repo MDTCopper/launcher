@@ -11,6 +11,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 滑动条调整浮窗控制器
 ///
@@ -1049,7 +1050,7 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
           children: [
             _buildPopupStepButton(
               context,
-              icon: Icons.remove_rounded,
+              icon: CuIcons.remove,
               enabled: canDecrease,
               onTap: () => _stepBy(-1),
             ),
@@ -1082,7 +1083,7 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
               ),
             _buildPopupStepButton(
               context,
-              icon: Icons.add_rounded,
+              icon: CuIcons.add,
               enabled: canIncrease,
               onTap: () => _stepBy(1),
             ),

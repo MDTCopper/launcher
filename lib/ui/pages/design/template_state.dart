@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'template_skin.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 空 / 错误 / 加载三态的公共排版：图标 + 标题 + 说明 + 可选动作，整体居中
 class _StateBody extends StatelessWidget {
@@ -68,7 +69,7 @@ class TemplateEmptyState extends StatelessWidget {
     required this.skin,
     required this.title,
     this.message,
-    this.icon = Icons.inbox_outlined,
+    this.icon = CuIcons.inbox,
     this.action,
   });
 
@@ -98,7 +99,7 @@ class TemplateErrorState extends StatelessWidget {
     required this.skin,
     required this.title,
     this.message,
-    this.icon = Icons.error_outline,
+    this.icon = CuIcons.error,
     this.action,
   });
 

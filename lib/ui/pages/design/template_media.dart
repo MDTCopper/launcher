@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 图片位：固定尺寸的圆角方框，图没到 / 加载失败时退回图标
 ///
@@ -13,7 +14,7 @@ class TemplateImageBox extends StatelessWidget {
     required this.skin,
     required this.size,
     this.image,
-    this.icon = Icons.image_outlined,
+    this.icon = CuIcons.image,
     this.radius,
     this.padding = 0,
   });
@@ -75,7 +76,7 @@ class TemplateAvatar extends StatelessWidget {
     required this.size,
     this.image,
     this.name,
-    this.icon = Icons.person_outline,
+    this.icon = CuIcons.person,
   });
 
   final TemplateSkin skin;

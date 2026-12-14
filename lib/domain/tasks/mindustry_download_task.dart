@@ -16,6 +16,7 @@ import '../../util/io/file_reader.dart';
 import '../loader_library.dart';
 import '../task.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 加载器没配好（下载失败 / 收进库失败）
 ///
@@ -267,7 +268,7 @@ class MindustryDownloadTask extends Task {
       addTaskLog(LogEntry(LogType.error, '$e'));
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.close,
+        icon: CuIcons.close,
         title: '加载器没配好',
         content: '$e',
         groupKey: 'mindustry_download_err',
@@ -279,7 +280,7 @@ class MindustryDownloadTask extends Task {
       addTaskLog(LogEntry(LogType.error, '$e'));
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '创建版本失败',
         content: '$e',
         groupKey: 'mindustry_download_err',
@@ -305,7 +306,7 @@ class MindustryDownloadTask extends Task {
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
           tone: CuNoticeTone.danger,
-          icon: Icons.error_outline,
+          icon: CuIcons.error,
           title: '游戏下载失败',
           content: '网络错误：$e',
           groupKey: 'mindustry_download_err',
@@ -319,7 +320,7 @@ class MindustryDownloadTask extends Task {
       addTaskLog(LogEntry(LogType.error, '未知错误：$e'));
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '游戏下载失败',
         content: '$e',
         groupKey: 'mindustry_download_err',
@@ -563,7 +564,7 @@ class MindustryDownloadTask extends Task {
             if (statusLabel != null)
               Text(statusLabel!, style: theme.textTheme.bodySmall),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
           ],
         ),
         // 总量未知（镜像 chunked 回包不带 content-length）时用不确定态：条子在动，

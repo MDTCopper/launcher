@@ -24,6 +24,7 @@ import 'package:copper_launcher/ui/pages/online/online_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 const friendsPageRouteKey = '/friends';
 
@@ -185,13 +186,13 @@ class _FriendsPageState extends State<FriendsPage> {
               key: const ValueKey('friends-search-field'),
               controller: _searchController,
               hint: '搜索好友',
-              prefix: const Icon(Icons.search, size: 16),
+              prefix: const Icon(CuIcons.search, size: 16),
               enabled: loggedIn,
             ),
           ),
           CuIconButton(
             key: const ValueKey('friends-add-button'),
-            icon: Icons.person_add_outlined,
+            icon: CuIcons.personAdd,
             plain: true,
             size: 36,
             iconSize: 18,
@@ -209,13 +210,13 @@ class _FriendsPageState extends State<FriendsPage> {
       title: '好友',
       margin: EdgeInsets.zero,
       child: CuEmptyState(
-        icon: Icons.people_outline,
+        icon: CuIcons.community,
         title: '登录后查看好友',
         message: '登录社区账号后才能加好友、看到谁在线',
         action: CuButton(
           key: const ValueKey('friends-go-login'),
           label: '去登录',
-          icon: Icons.login,
+          icon: CuIcons.login,
           onTap:
               widget.onGoToAccount ??
               () => AppNavigation.push(accountPageRouteKey),
@@ -266,7 +267,7 @@ class _FriendsPageState extends State<FriendsPage> {
           trailing: CuButton(
             key: const ValueKey('friends-refresh-button'),
             label: friends.loading ? '刷新中…' : '刷新',
-            icon: Icons.refresh_rounded,
+            icon: CuIcons.refresh,
             kind: CuButtonKind.quiet,
             enabled: !friends.loading,
             onTap: () {
@@ -288,7 +289,7 @@ class _FriendsPageState extends State<FriendsPage> {
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.group),
                 child: CuEmptyState(
-                  icon: Icons.people_outline,
+                  icon: CuIcons.community,
                   title: _query.isEmpty ? '还没有好友' : '没有匹配的好友',
                   message: _query.isEmpty
                       ? '点右上角按用户名或数字 ID 添加好友'
@@ -344,14 +345,14 @@ class _FriendsPageState extends State<FriendsPage> {
         ),
         CuButton(
           label: '接受',
-          icon: Icons.check,
+          icon: CuIcons.check,
           kind: CuButtonKind.plain,
           enabled: !busy,
           onTap: () => _friends.acceptRequest(request.requestId),
         ),
         CuButton(
           label: '拒绝',
-          icon: Icons.close,
+          icon: CuIcons.close,
           kind: CuButtonKind.quiet,
           danger: true,
           enabled: !busy,
@@ -485,7 +486,7 @@ Future<int?> showAddFriendDialogForTest(BuildContext context) =>
     CuDialog.showPanel<int>(
       context,
       title: '添加好友',
-      icon: Icons.person_add_alt_1_outlined,
+      icon: CuIcons.personAdd,
       message: '按用户名搜人；搜不到也可以直接填对方的数字用户 ID',
       maxWidth: 420,
       builder: (_) => const _AddFriendBody(),
@@ -590,7 +591,7 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
             ),
             CuButton(
               label: _searching ? '搜索中…' : '搜索',
-              icon: Icons.search,
+              icon: CuIcons.search,
               kind: CuButtonKind.plain,
               enabled: !_searching,
               onTap: () => unawaited(_search()),
@@ -612,7 +613,7 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
               ),
               CuButton(
                 label: '添加',
-                icon: Icons.person_add_alt,
+                icon: CuIcons.personAdd,
                 kind: CuButtonKind.plain,
                 onTap: () => _pick(user.userId),
               ),
@@ -632,7 +633,7 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
               ),
               CuButton(
                 label: '添加',
-                icon: Icons.person_add_alt,
+                icon: CuIcons.personAdd,
                 kind: CuButtonKind.plain,
                 onTap: () => _pick(_asUserId!),
               ),

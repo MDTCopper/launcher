@@ -60,6 +60,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 ////version_select
 const versionSelectPageRouteKey = '/version_select';
@@ -743,7 +744,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       text: scanned.isNotEmpty
           ? '已添加目录，找到 ${scanned.length} 个游戏版本'
           : '已添加目录',
-      icon: Icons.check,
+      icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
     _versionFolds.add(
@@ -1088,18 +1089,18 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   List<ContextMenuEntry> _versionContextEntries(Mindustry version) {
     return [
       ContextMenuAction(
-        icon: Icons.settings_outlined,
+        icon: CuIcons.settings,
         label: '版本设置',
         onSelected: () => _popToSettingOf(version),
       ),
       ContextMenuAction(
-        icon: Icons.copy_all,
+        icon: CuIcons.copy,
         label: '新建变体',
         onSelected: () => _createVariant(version),
       ),
       const ContextMenuDivider(),
       ContextMenuAction(
-        icon: Icons.delete_outline,
+        icon: CuIcons.trash,
         label: '删除版本',
         danger: true,
         onSelected: () => _delete(version),
@@ -1110,17 +1111,17 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
   List<CuMenuItem> _versionMenuItems(Mindustry version) {
     return [
       CuMenuItem(
-        icon: Icons.settings_outlined,
+        icon: CuIcons.settings,
         label: '版本设置',
         onSelected: () => _popToSettingOf(version),
       ),
       CuMenuItem(
-        icon: Icons.copy_all,
+        icon: CuIcons.copy,
         label: '新建变体',
         onSelected: () => _createVariant(version),
       ),
       CuMenuItem(
-        icon: Icons.delete_outline,
+        icon: CuIcons.trash,
         label: '删除版本',
         danger: true,
         onSelected: () => _delete(version),
@@ -1304,7 +1305,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       ),
       if (isDesktop) ...[
         VersionActionTile(
-          icon: Icons.file_upload_outlined,
+          icon: CuIcons.upload,
           label: '导入本地游戏',
           onTap: _importLocalGame,
         ),
@@ -1322,7 +1323,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       for (var i = 0; i < _versionFolds.length; i++)
         NavigationTile(
           icon: Icon(
-            i == _index ? Icons.folder_rounded : Icons.folder_outlined,
+            i == _index ? CuIcons.folder : CuIcons.folder,
             size: AppIconSize.item,
           ),
           content: _versionFolds[i].tag,
@@ -1515,7 +1516,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
                     _buildFoldIcon(),
                     Expanded(child: _buildFoldIdentity(fold)),
                     Icon(
-                      Icons.keyboard_arrow_down_rounded,
+                      CuIcons.chevronDown,
                       size: AppIconSize.item,
                       color: colors.itemSecondary,
                     ),
@@ -1608,7 +1609,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         ),
       ),
       child: Icon(
-        Icons.folder_outlined,
+        CuIcons.folder,
         size: AppIconSize.item,
         color: colors.itemSecondary,
       ),
@@ -1700,7 +1701,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           width: size,
           height: size,
           child: Icon(
-            Icons.refresh_rounded,
+            CuIcons.refresh,
             size: AppIconSize.inline,
             color: colors.itemSecondary,
           ),
@@ -1737,7 +1738,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           // 与普通条目同一套图标渲染：图标槽边长 = ContextMenuStyle.iconSize
           // （AppIconSize.inline），选中行保留强调色 + 行尾打勾
           leading: Icon(
-            i == _index ? Icons.folder_rounded : Icons.folder_outlined,
+            i == _index ? CuIcons.folder : CuIcons.folder,
             size: AppIconSize.inline,
             color: i == _index ? colors.interactive : colors.itemSecondary,
           ),
@@ -1754,7 +1755,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       ),
       if (isDesktop) ...[
         ContextMenuAction(
-          icon: Icons.file_upload_outlined,
+          icon: CuIcons.upload,
           label: '导入本地游戏',
           onSelected: _importLocalGame,
         ),
@@ -1774,7 +1775,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       spacing: AppSpacing.inline,
       children: [
         _buildCardAction(
-          icon: Icons.refresh_rounded,
+          icon: CuIcons.refresh,
           hint: '刷新目录',
           onTap: () => _updateView(forceRefresh: true),
         ),
@@ -1796,7 +1797,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         ),
         if (_index != 0)
           CuMenuItem(
-            icon: Icons.delete_outline,
+            icon: CuIcons.trash,
             label: '删除目录',
             danger: true,
             onSelected: () => _deleteFold(_index),
@@ -1923,7 +1924,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
 
     if (isPortrait) {
       return CuIconButton.compact(
-        icon: _likeOnly ? Icons.star_rounded : Icons.star_outline_rounded,
+        icon: _likeOnly ? CuIcons.starFilled : CuIcons.star,
         selected: _likeOnly,
         hint: '只看收藏（$liked 个）',
         onTap: _toggleLikeOnly,
@@ -1943,7 +1944,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
           spacing: AppSpacing.tight,
           children: [
             Icon(
-              _likeOnly ? Icons.star_rounded : Icons.star_outline_rounded,
+              _likeOnly ? CuIcons.starFilled : CuIcons.star,
               size: AppIconSize.inline,
               color: _likeOnly ? colors.interactive : colors.itemSecondary,
             ),
@@ -2177,8 +2178,8 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
                         children: [
                           CuIconButton.compact(
                             icon: version.like
-                                ? Icons.star_rounded
-                                : Icons.star_outline_rounded,
+                                ? CuIcons.starFilled
+                                : CuIcons.star,
                             selected: version.like,
                             hint: version.like ? '取消收藏' : '收藏版本',
                             onTap: () => _collect(version),
@@ -2396,7 +2397,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         child: CuEmptyState(
           icon: _searchQuery.isNotEmpty
               ? Icons.search_off_rounded
-              : Icons.inbox_outlined,
+              : CuIcons.inbox,
           title: title,
           message: message,
           action: Wrap(
@@ -2407,13 +2408,13 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
               if (hasFilters)
                 CuButton(
                   label: '清空筛选',
-                  icon: Icons.filter_alt_off_outlined,
+                  icon: CuIcons.filterOff,
                   onTap: _clearFilters,
                 ),
               if (!hasFilters && isDesktop)
                 CuButton(
                   label: '导入本地游戏',
-                  icon: Icons.file_upload_outlined,
+                  icon: CuIcons.upload,
                   onTap: _importLocalGame,
                 ),
               if (!hasFilters)

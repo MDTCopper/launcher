@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'template_skin.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 顶栏「路由线路」上的一段
 ///
@@ -308,7 +309,7 @@ class _TemplateBreadcrumbBarState extends State<TemplateBreadcrumbBar> {
         hasExplicitCurrent ? crumbs[index].current : index == crumbs.length - 1;
 
     Widget separator() =>
-        Icon(Icons.chevron_right, size: 14, color: skin.textTertiary);
+        Icon(CuIcons.chevronRight, size: 14, color: skin.textTertiary);
 
     // 根路由不参与动画：切页 / 压栈时它保持不动
     final root = _BreadcrumbItem(
@@ -570,7 +571,7 @@ class _TemplateScrollViewState extends State<TemplateScrollView> {
             bottom: TemplateSpace.lg,
             child: TemplateIconButton(
               skin: skin,
-              icon: Icons.arrow_upward,
+              icon: CuIcons.arrowUp,
               tooltip: '回到顶部',
               onTap: () => _controller.animateTo(
                 0,
@@ -901,7 +902,7 @@ class TemplateChip extends StatelessWidget {
             if (onClose != null)
               GestureDetector(
                 onTap: onClose,
-                child: Icon(Icons.close, size: 12, color: foreground),
+                child: Icon(CuIcons.close, size: 12, color: foreground),
               ),
           ],
         ),
@@ -973,11 +974,11 @@ class TemplateCheckbox extends StatelessWidget {
               curve: Curves.easeOutCubic,
               child: value == null
                   ? Icon(
-                      Icons.remove,
+                      CuIcons.remove,
                       size: size * 0.66,
                       color: skin.onAccentTint,
                     )
-                  : Icon(Icons.check, size: size * 0.72, color: skin.onAccent),
+                  : Icon(CuIcons.check, size: size * 0.72, color: skin.onAccent),
             ),
           ),
         ),
@@ -1103,7 +1104,7 @@ class TemplateRailBrand extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(
-                  Icons.play_arrow_rounded,
+                  CuIcons.play,
                   size: 16,
                   color: skin.onAccent,
                 ),
@@ -1157,7 +1158,7 @@ class TemplateRailBack extends StatelessWidget {
         child: Row(
           spacing: TemplateSpace.sm,
           children: [
-            Icon(Icons.arrow_back, size: 20, color: skin.textSecondary),
+            Icon(CuIcons.arrowBack, size: 20, color: skin.textSecondary),
             if (!collapsed)
               Flexible(
                 child: Text(
@@ -1465,7 +1466,7 @@ class TemplateWindowControls extends StatelessWidget {
         if (onMinimize != null)
           _TemplateWindowButton(
             skin: skin,
-            icon: Icons.remove,
+            icon: CuIcons.remove,
             tooltip: '最小化',
             size: size,
             iconSize: iconSize,
@@ -1483,7 +1484,7 @@ class TemplateWindowControls extends StatelessWidget {
         if (onClose != null)
           _TemplateWindowButton(
             skin: skin,
-            icon: Icons.close,
+            icon: CuIcons.close,
             tooltip: '关闭',
             size: size,
             iconSize: iconSize,

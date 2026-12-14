@@ -199,7 +199,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   void _showDetail() => CuDialog.showPanel<void>(
     context,
     title: modListMeta.name,
-    icon: Icons.extension_outlined,
+    icon: CuIcons.mod,
     maxWidth: 640,
     contentMaxHeight: 480,
     builder: (dialogContext) => buildModDetailPanel(dialogContext),
@@ -211,7 +211,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   void _showReadme() => CuDialog.showPanel<void>(
     context,
     title: '${modListMeta.name} README',
-    icon: Icons.description_outlined,
+    icon: CuIcons.article,
     maxWidth: 720,
     contentMaxHeight: 540,
     builder: (_) => ModNetReadmeLoader(mod: modListMeta),
@@ -236,7 +236,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     if (args is! Map || args['mod'] is! ModOfficialListEntry) {
       return const Center(
         child: CuEmptyState(
-          icon: Icons.link_off_rounded,
+          icon: CuIcons.linkOff,
           title: '缺少模组信息',
           message: '请从模组列表重新进入该页面',
         ),
@@ -358,7 +358,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                           ),
                         ),
                         Icon(
-                          Icons.star_border_rounded,
+                          CuIcons.star,
                           size: AppIconSize.inline,
                           color: colors.itemHint,
                         ),
@@ -383,7 +383,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                 ),
               ),
               Icon(
-                Icons.keyboard_arrow_down_rounded,
+                CuIcons.chevronDown,
                 size: AppIconSize.item,
                 color: colors.itemSecondary,
               ),
@@ -445,7 +445,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                       label: (modListMeta.hasJava && latest == null)
                           ? '下载源码'
                           : '下载最新版本',
-                      icon: Icons.download_rounded,
+                      icon: CuIcons.download,
                       kind: CuButtonKind.solid,
                       size: compact ? CuButtonSize.compact : CuButtonSize.standard,
                       onTap: _downloadLatest,
@@ -496,12 +496,12 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         modMeta: modListMeta,
         size: size,
         onMissing: Icon(
-          Icons.extension_outlined,
+          CuIcons.mod,
           size: size * 0.5,
           color: colors.itemHint,
         ),
         onNetworkError: Icon(
-          Icons.extension_outlined,
+          CuIcons.mod,
           size: size * 0.5,
           color: colors.itemHint,
         ),
@@ -526,7 +526,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         onSelected: () => _goToUrl('https://github.com/${repo.split('/').first}'),
       ),
       ContextMenuAction(
-        icon: Icons.rocket_launch_outlined,
+        icon: CuIcons.rocket,
         label: '在 GitHub 查看发布',
         onSelected: () => _goToUrl('https://github.com/$repo/releases'),
       ),
@@ -557,7 +557,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           text: '模组版本数据来自公共数据索引（GitHub raw），国内访问受限时可去设置调整 GitHub 镜像策略',
           action: CuButton(
             label: '前往设置',
-            icon: Icons.arrow_outward_outlined,
+            icon: CuIcons.openInNew,
             kind: CuButtonKind.quiet,
             size: CuButtonSize.compact,
             onTap: () => Navigator.pushNamed(context, otherSettingPageRouteKey),
@@ -580,7 +580,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       children: [
         CuButton(
           label: '刷新',
-          icon: Icons.refresh_rounded,
+          icon: CuIcons.refresh,
           kind: CuButtonKind.plain,
           size: CuButtonSize.compact,
           onTap: _retryFetch,
@@ -692,7 +692,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         message: '没能从公共数据索引取到该模组的版本文件；检查网络 / 代理后点「重试」',
         action: CuButton(
           label: '重试',
-          icon: Icons.refresh_rounded,
+          icon: CuIcons.refresh,
           onTap: _retryFetch,
         ),
       ),
@@ -725,7 +725,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
             : '可以点「下载最新版本」获取仓库源码；开发中的模组可能无法正常载入',
         action: CuButton(
           label: '下载源码',
-          icon: Icons.download_rounded,
+          icon: CuIcons.download,
           onTap: () => _buildDownloadPopup(null, downloadSource: true),
         ),
       ),
@@ -816,16 +816,16 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         runSpacing: AppSpacing.inline,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          _buildMetaText(Icons.sell_outlined, mod.tag),
+          _buildMetaText(CuIcons.tag, mod.tag),
           _buildMetaText(Icons.update_rounded, mod.releaseDate.split('T').first),
           // 新 index 版本文件不再给 downloadCount：缺失时整段省略，不显示 0
           if (mod.downloadCount case final count? when count > 0)
-            _buildMetaText(Icons.arrow_downward_rounded, '$count 次'),
+            _buildMetaText(CuIcons.arrowDown, '$count 次'),
         ],
       ),
       trailing: CuButton(
         label: '下载',
-        icon: Icons.download_rounded,
+        icon: CuIcons.download,
         kind: CuButtonKind.plain,
         size: compact ? CuButtonSize.compact : CuButtonSize.standard,
         onTap: () => _buildDownloadPopup(mod),
@@ -917,11 +917,11 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                   ),
                   // 下载量缺失时整段省略（新 index 版本文件不再提供）
                   if (mod.downloadCount case final count? when count > 0)
-                    _buildMetaText(Icons.arrow_downward_rounded, '$count 次'),
+                    _buildMetaText(CuIcons.arrowDown, '$count 次'),
                   const Spacer(),
                   CuButton(
                     label: '下载',
-                    icon: Icons.download_rounded,
+                    icon: CuIcons.download,
                     kind: CuButtonKind.plain,
                     size: CuButtonSize.compact,
                     onTap: () => _buildDownloadPopup(mod),
@@ -1036,7 +1036,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       spacing: AppSpacing.tight,
       children: [
         CuIconButton(
-          icon: Icons.keyboard_arrow_left_rounded,
+          icon: CuIcons.chevronLeft,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
           hint: '上一页',
@@ -1051,7 +1051,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           ),
         ),
         CuIconButton(
-          icon: Icons.keyboard_arrow_right_rounded,
+          icon: CuIcons.chevronRight,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
           hint: '下一页',
@@ -1066,7 +1066,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   List<ContextMenuEntry> _buildMenuItems(ModRelease mod) {
     return [
       ContextMenuAction(
-        icon: Icons.folder_outlined,
+        icon: CuIcons.folder,
         label: '下载源码',
         onSelected: () => _buildDownloadPopup(mod, downloadSource: true),
       ),
@@ -1086,7 +1086,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     return [
       const SizedBox(width: 4),
       SlideActionButton(
-        icon: const Icon(Icons.folder_outlined),
+        icon: const Icon(CuIcons.folder),
         label: '下载源码',
         onTap: () => _buildDownloadPopup(mod, downloadSource: true),
       ),
@@ -1318,8 +1318,8 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
             ? '警告！'
             : '下载${downloadSource ? '源码' : ''} : ${modListMeta.name} ${mod?.tag ?? ''}',
         icon: state.javaDownloadBan
-            ? Icons.warning_amber_rounded
-            : Icons.file_download_outlined,
+            ? CuIcons.warning
+            : CuIcons.download,
         maxWidth: 480,
         contentMaxHeight: 460,
         builder: (_) => _ModDownloadBody(state: state),
@@ -1353,7 +1353,7 @@ class _VersionIcon extends StatelessWidget {
         ),
       ),
       child: Icon(
-        Icons.sell_outlined,
+        CuIcons.tag,
         size: size * 0.5,
         color: colors.itemSecondary,
       ),
@@ -1551,7 +1551,7 @@ class _ModDownloadBody extends StatelessWidget {
       return Row(
         spacing: 4,
         children: [
-          Icon(Icons.description_outlined, color: colors.itemSecondary),
+          Icon(CuIcons.article, color: colors.itemSecondary),
           Expanded(
             child: Text(
               candidates.first.name,
@@ -1583,7 +1583,7 @@ class _ModDownloadBody extends StatelessWidget {
               DropdownOption(
                 value: i,
                 leading: Icon(
-                  Icons.description_outlined,
+                  CuIcons.article,
                   size: 18,
                   color: colors.itemSecondary,
                 ),
@@ -1660,7 +1660,7 @@ class _ModDownloadBody extends StatelessWidget {
               if (state.otherSavePath != null)
                 CuButton(
                   label: '清除',
-                  icon: Icons.delete_outline,
+                  icon: CuIcons.trash,
                   kind: CuButtonKind.quiet,
                   onTap: state.clearOtherSavePath,
                 ),
@@ -1750,14 +1750,14 @@ class _ModDownloadFooter extends StatelessWidget {
             children: [
               CuButton(
                 label: '取消',
-                icon: Icons.close_rounded,
+                icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               if (state.canDownload)
                 CuButton(
                   label: '开始下载',
-                  icon: Icons.file_download_outlined,
+                  icon: CuIcons.download,
                   kind: CuButtonKind.solid,
                   onTap: () => state.download(dialogContext),
                 ),

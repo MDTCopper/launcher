@@ -7,6 +7,7 @@ import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/date_time_format.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 列本机「覆盖前自备份」，玩家点哪份就把本机覆盖回哪份
 ///
@@ -27,7 +28,7 @@ Future<CloudBackupFile?> showCloudBackupPrompt({
   return CuDialog.showPanel<CloudBackupFile>(
     resolvedContext,
     kind: CuDialogKind.content,
-    icon: Icons.history_rounded,
+    icon: CuIcons.history,
     title: '本机自备份',
     maxWidth: 480,
     message:
@@ -122,7 +123,7 @@ class _CloudBackupList extends StatelessWidget {
             ),
             CuButton(
               kind: CuButtonKind.plain,
-              icon: Icons.settings_backup_restore_rounded,
+              icon: CuIcons.history,
               label: '还原',
               onTap: () => onSelect(backup),
             ),

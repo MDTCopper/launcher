@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/task.dart';
 import '../../../domain/task_manager.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 enum _OpenerVisualState { idle, process, success }
 
@@ -205,7 +206,7 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.check_circle_outline,
+              CuIcons.checkCircle,
               size: AppIconSize.inline,
               color: colors.success,
             ),

@@ -21,6 +21,7 @@ import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 内核组件（`lib/ui/components/core/`）样张：只吃 AppColors + 几何令牌
 ///
@@ -73,29 +74,29 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
             runSpacing: TemplateSpace.sm,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              CuButton(label: '主按钮', icon: Icons.play_arrow, onTap: () {}),
+              CuButton(label: '主按钮', icon: CuIcons.play, onTap: () {}),
               CuButton(
                 label: '次按钮',
-                icon: Icons.folder_open,
+                icon: CuIcons.folder,
                 kind: CuButtonKind.plain,
                 onTap: () {},
               ),
               CuButton(
                 label: '静音',
-                icon: Icons.copy,
+                icon: CuIcons.copy,
                 kind: CuButtonKind.quiet,
                 onTap: () {},
               ),
               CuButton(
                 label: '危险',
-                icon: Icons.delete_outline,
+                icon: CuIcons.trash,
                 danger: true,
                 onTap: () {},
               ),
-              const CuButton(label: '禁用', icon: Icons.block, enabled: false),
+              const CuButton(label: '禁用', icon: CuIcons.block, enabled: false),
               CuButton(
                 label: '禁用次按钮',
-                icon: Icons.block,
+                icon: CuIcons.block,
                 kind: CuButtonKind.plain,
                 enabled: false,
               ),
@@ -110,7 +111,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
               Expanded(
                 child: CuButton(
                   label: '启动',
-                  icon: Icons.play_arrow,
+                  icon: CuIcons.play,
                   expanded: true,
                   onTap: () {},
                 ),
@@ -118,7 +119,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
               Expanded(
                 child: CuButton(
                   label: '取消',
-                  icon: Icons.close,
+                  icon: CuIcons.close,
                   kind: CuButtonKind.plain,
                   expanded: true,
                   onTap: () {},
@@ -134,11 +135,11 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
             runSpacing: TemplateSpace.sm,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              CuIconButton(icon: Icons.search, hint: '搜索', onTap: () {}),
-              CuIconButton(icon: Icons.tune, plain: true, onTap: () {}),
-              CuIconButton(icon: Icons.refresh, selected: true, onTap: () {}),
-              const CuIconButton(icon: Icons.block, enabled: false),
-              const CuIconButton(icon: Icons.more_horiz, size: 24),
+              CuIconButton(icon: CuIcons.search, hint: '搜索', onTap: () {}),
+              CuIconButton(icon: CuIcons.tune, plain: true, onTap: () {}),
+              CuIconButton(icon: CuIcons.refresh, selected: true, onTap: () {}),
+              const CuIconButton(icon: CuIcons.block, enabled: false),
+              const CuIconButton(icon: CuIcons.moreHoriz, size: 24),
             ],
           ),
         ),
@@ -219,10 +220,10 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
             children: [
               CuButton(
                 label: '卡片通知',
-                icon: Icons.notifications_outlined,
+                icon: CuIcons.bell,
                 kind: CuButtonKind.plain,
                 onTap: () => addNotice(
-                  icon: Icons.check_circle_outline,
+                  icon: CuIcons.checkCircle,
                   title: '已保存游戏内身份',
                   content: 'Cubik65536',
                 ),
@@ -232,7 +233,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
                 icon: Icons.campaign_outlined,
                 kind: CuButtonKind.plain,
                 onTap: () => addNotice(
-                  icon: Icons.info_outline,
+                  icon: CuIcons.info,
                   title: '有新版本可用',
                   content: '当前 v160.7，最新 v161.2',
                   style: NoticeStyle.banner,
@@ -249,16 +250,16 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
             children: [
               CuButton(
                 label: '轻提示',
-                icon: Icons.copy,
+                icon: CuIcons.copy,
                 kind: CuButtonKind.plain,
-                onTap: () => showToast(icon: Icons.copy, text: '房间码已复制'),
+                onTap: () => showToast(icon: CuIcons.copy, text: '房间码已复制'),
               ),
               CuButton(
                 label: '长一点',
-                icon: Icons.info_outline,
+                icon: CuIcons.info,
                 kind: CuButtonKind.plain,
                 onTap: () => showToast(
-                  icon: Icons.info_outline,
+                  icon: CuIcons.info,
                   text: '已开始下载 Mindustry 6.0，可在任务里查看进度',
                   duration: const Duration(seconds: 4),
                 ),
@@ -280,7 +281,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
                 subtitle: '修改后下次启动生效',
                 trailing: CuButton(
                   label: '重置',
-                  icon: Icons.refresh,
+                  icon: CuIcons.refresh,
                   kind: CuButtonKind.quiet,
                   onTap: () {},
                 ),
@@ -315,7 +316,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
                     CuListTile(
                       title: const Text('v160.7 Copper'),
                       subtitle: const Text('v160.7'),
-                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      trailing: const Icon(CuIcons.chevronRight, size: 18),
                       decoration: BoxDecoration(
                         border: Border(bottom: BorderSide(color: skin.border)),
                       ),
@@ -324,7 +325,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
                     CuListTile(
                       title: const Text('6.0 Build 123'),
                       subtitle: const Text('v123'),
-                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      trailing: const Icon(CuIcons.chevronRight, size: 18),
                       onTap: () {},
                     ),
                   ],
@@ -341,29 +342,29 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
             children: [
               const CuNotice(
                 text: '普通说明：这里有新的版本可以下载',
-                icon: Icons.info_outline,
+                icon: CuIcons.info,
               ),
               const CuNotice(
                 title: '下载完成',
                 text: 'Mindustry 6.0 已就绪',
                 tone: CuNoticeTone.success,
-                icon: Icons.check_circle_outline,
+                icon: CuIcons.checkCircle,
               ),
               const CuNotice(
                 title: '存储空间不足',
                 text: '至少还需要 1.2 GB 空间',
                 tone: CuNoticeTone.warning,
-                icon: Icons.warning_amber_outlined,
+                icon: CuIcons.warning,
               ),
               CuNotice(
                 title: '启动失败',
                 text: '游戏进程异常退出，查看日志',
                 tone: CuNoticeTone.danger,
-                icon: Icons.error_outline,
+                icon: CuIcons.error,
                 onClose: () {},
                 action: CuButton(
                   label: '日志',
-                  icon: Icons.description_outlined,
+                  icon: CuIcons.article,
                   kind: CuButtonKind.quiet,
                   onTap: () {},
                 ),
@@ -426,17 +427,17 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
                 leading: const Icon(Icons.view_in_ar, size: 20),
                 title: const Text('Mindustry 6.0'),
                 subtitle: const Text('build 123 · 78.4 MB'),
-                trailing: const Icon(Icons.chevron_right, size: 18),
+                trailing: const Icon(CuIcons.chevronRight, size: 18),
                 decoration: BoxDecoration(
                   border: Border(bottom: BorderSide(color: skin.border)),
                 ),
                 onTap: () {},
               ),
               CuListTile(
-                leading: const Icon(Icons.push_pin_outlined, size: 20),
+                leading: const Icon(CuIcons.pin, size: 20),
                 title: const Text('选中行'),
                 subtitle: const Text('selected 走强调色淡底'),
-                trailing: const Icon(Icons.check, size: 18),
+                trailing: const Icon(CuIcons.check, size: 18),
                 selected: true,
                 decoration: BoxDecoration(
                   border: Border(bottom: BorderSide(color: skin.border)),
@@ -444,7 +445,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
                 onTap: () {},
               ),
               const CuListTile(
-                leading: Icon(Icons.block, size: 20),
+                leading: Icon(CuIcons.block, size: 20),
                 title: Text('禁用行'),
                 subtitle: Text('enable = false'),
                 enabled: false,
@@ -569,7 +570,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
               ),
               CuCheckbox(
                 value: !_checked,
-                icon: Icons.star_outline,
+                icon: CuIcons.star,
                 onChanged: (value) => setState(() => _checked = !value),
               ),
               const CuCheckbox(value: false, label: '禁用', enabled: false),
@@ -607,7 +608,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
                 child: Row(
                   spacing: TemplateSpace.sm,
                   children: [
-                    const Icon(Icons.folder_outlined, size: 18),
+                    const Icon(CuIcons.folder, size: 18),
                     const Expanded(child: Text('CuRow：可点行')),
                     CuBadge(label: '默认', tone: CuBadgeTone.accent),
                   ],
@@ -630,11 +631,11 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
                 runSpacing: TemplateSpace.sm,
                 children: [
                   CuShortcut(
-                    icon: Icons.download,
+                    icon: CuIcons.download,
                     label: 'CuShortcut',
                     onTap: () {},
                   ),
-                  CuShortcut(icon: Icons.extension, label: '模组', onTap: () {}),
+                  CuShortcut(icon: CuIcons.mod, label: '模组', onTap: () {}),
                 ],
               ),
               const CuSelectRow(title: 'CuSelectRow', value: '列表'),
@@ -661,7 +662,7 @@ class _CoreComponentDemoState extends State<CoreComponentDemo> {
           CuListCard(
             title: 'CuListCard',
             subtitle: '行内卡片：图标 + 标题 + 副标题 + 徽标',
-            icon: Icons.extension_outlined,
+            icon: CuIcons.mod,
             badge: const CuBadge(label: 'Java'),
             onTap: () {},
           ),

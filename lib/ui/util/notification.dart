@@ -11,6 +11,7 @@ import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 壳层系统通知动作按钮样式
 enum CuNoticeActionStyle { quiet, plain }
@@ -156,8 +157,8 @@ class NotificationManager {
 
   static CuNoticeTone _inferToneFromIcon(IconData? icon) {
     if (icon == null) return CuNoticeTone.info;
-    if (icon == Icons.error ||
-        icon == Icons.error_outline ||
+    if (icon == CuIcons.error ||
+        icon == CuIcons.error ||
         icon == Icons.dangerous ||
         icon == Icons.dangerous_outlined ||
         icon == Icons.report_problem ||
@@ -165,16 +166,16 @@ class NotificationManager {
         icon == Icons.gpp_bad_outlined) {
       return CuNoticeTone.danger;
     }
-    if (icon == Icons.warning ||
-        icon == Icons.warning_amber ||
-        icon == Icons.warning_amber_outlined ||
-        icon == Icons.warning_amber_rounded ||
-        icon == Icons.warning_outlined) {
+    if (icon == CuIcons.warning ||
+        icon == CuIcons.warning ||
+        icon == CuIcons.warning ||
+        icon == CuIcons.warning ||
+        icon == CuIcons.warning) {
       return CuNoticeTone.warning;
     }
-    if (icon == Icons.check ||
-        icon == Icons.check_circle ||
-        icon == Icons.check_circle_outline ||
+    if (icon == CuIcons.check ||
+        icon == CuIcons.checkCircle ||
+        icon == CuIcons.checkCircle ||
         icon == Icons.done) {
       return CuNoticeTone.success;
     }
@@ -696,11 +697,11 @@ class _NoticeItemState extends State<_NoticeItem>
     AppColors colors,
     CuNoticeTone tone,
   ) => switch (tone) {
-    CuNoticeTone.info => (colors.interactive, Icons.info_outline),
-    CuNoticeTone.success => (colors.success, Icons.check_circle_outline),
-    CuNoticeTone.warning => (colors.warning, Icons.warning_amber_outlined),
-    CuNoticeTone.danger => (colors.error, Icons.error_outline),
-    CuNoticeTone.note => (colors.itemSecondary, Icons.lightbulb_outline),
+    CuNoticeTone.info => (colors.interactive, CuIcons.info),
+    CuNoticeTone.success => (colors.success, CuIcons.checkCircle),
+    CuNoticeTone.warning => (colors.warning, CuIcons.warning),
+    CuNoticeTone.danger => (colors.error, CuIcons.error),
+    CuNoticeTone.note => (colors.itemSecondary, CuIcons.lightbulb),
   };
 
   @override
@@ -895,7 +896,7 @@ class _NoticeItemState extends State<_NoticeItem>
               ),
             ),
             CuIconButton(
-              icon: Icons.close,
+              icon: CuIcons.close,
               size: 24,
               iconSize: 14,
               hint: '关闭',

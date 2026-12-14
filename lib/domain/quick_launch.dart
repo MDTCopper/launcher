@@ -7,7 +7,7 @@ import 'package:copper_launcher/domain/shortcut_session.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
-import 'package:flutter/material.dart' show Icons;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 一条待启动的请求
 class QuickLaunchItem {
@@ -93,7 +93,7 @@ class QuickLaunch {
       addLog(.warning, '快捷启动：找不到版本 ${item.versionId}', tag: 'QuickLaunch');
       await LauncherTray.instance.showMainWindow();
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '快捷启动失败',
         content: '启动器里已经找不到这个版本；可能已经被删除，重新创建一个快捷方式',
       );

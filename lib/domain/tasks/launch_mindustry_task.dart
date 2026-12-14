@@ -49,10 +49,11 @@ import '../../ui/dialog/game_log_dialog.dart';
 import '../../ui/shell/drawer/log_list.dart';
 import '../../ui/util/notification.dart';
 import '../../ui/util/route/page_key_provider.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class LaunchMindustryTask extends Task {
   @override
-  IconData get displayIcon => Icons.rocket_launch;
+  IconData get displayIcon => CuIcons.rocket;
 
   @override
   String get displayTitle => '启动';
@@ -158,7 +159,7 @@ class LaunchMindustryTask extends Task {
       children: [
         Row(
           children: [
-            Icon(Icons.rocket_launch, size: 24, color: colors.interactive),
+            Icon(CuIcons.rocket, size: 24, color: colors.interactive),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -197,7 +198,7 @@ class LaunchMindustryTask extends Task {
                 child: ActionButton(
                   alignment: .center,
                   backgroundColor: colors.highBackgroundOnCard,
-                  icon: Icon(Icons.terminal),
+                  icon: Icon(CuIcons.terminal),
                   content: Text('进程日志'),
                   onTap: () => _showGameLog(context),
                 ),
@@ -230,7 +231,7 @@ class LaunchMindustryTask extends Task {
     if (file == null) {
       showFeedbackNotice(
         tone: CuNoticeTone.info,
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         title: '没有日志',
         content: '这个版本的数据目录下没有 last_log.txt',
       );
@@ -289,7 +290,7 @@ class LaunchMindustryTask extends Task {
       }
       showFeedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '启动失败',
         content: '详见运行日志',
         groupKey: 'launch_error',
@@ -654,7 +655,7 @@ class LaunchMindustryTask extends Task {
       await LauncherTray.instance.ensureVisibleForPrompt();
       showFeedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '启动失败',
         content: '$reason：$suggestion',
         groupKey: 'launch_error',
@@ -775,7 +776,7 @@ class LaunchMindustryTask extends Task {
     final confirmed = await showCuDialog(
       context: targetContext,
       kind: CuDialogKind.warning,
-      icon: Icons.warning_amber_rounded,
+      icon: CuIcons.warning,
       title: '检测到高危启动参数',
       message:
           '以下启动参数存在安全风险，可能加载外部代码或执行系统命令：\n\n'
@@ -860,7 +861,7 @@ class LaunchMindustryTask extends Task {
         if (requested) {
           showFeedbackNotice(
             tone: CuNoticeTone.warning,
-            icon: Icons.warning_amber_rounded,
+            icon: CuIcons.warning,
             title: '游戏设置覆盖没生效',
             content: '${mindustry.tag} 的 settings.bin 读不出来（$hint），本次启动没有覆盖设置',
             groupKey: 'launch_settings_override',
@@ -880,7 +881,7 @@ class LaunchMindustryTask extends Task {
         if (requested) {
           showFeedbackNotice(
             tone: CuNoticeTone.danger,
-            icon: Icons.error_outline,
+            icon: CuIcons.error,
             title: '游戏设置覆盖失败',
             content: '${mindustry.tag} 的 settings.bin 写不进去，本次按原设置启动',
             groupKey: 'launch_settings_override',
@@ -909,7 +910,7 @@ class LaunchMindustryTask extends Task {
         if (requested) {
           showFeedbackNotice(
             tone: CuNoticeTone.danger,
-            icon: Icons.error_outline,
+            icon: CuIcons.error,
             title: '游戏设置覆盖可能没生效',
             content: '${mindustry.tag} 的 settings.bin 写入后校验不一致：$failedKeys',
             groupKey: 'launch_settings_override',
@@ -1108,7 +1109,7 @@ class LaunchMindustryTask extends Task {
     } else {
       showFeedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '游戏异常退出',
         content: '退出码 ($exitLog)',
         groupKey: 'launch_error',
@@ -1200,7 +1201,7 @@ class LaunchMindustryTask extends Task {
         : diagnosis.suggestions.first;
     showFeedbackNotice(
       tone: CuNoticeTone.danger,
-      icon: Icons.warning_amber_rounded,
+      icon: CuIcons.warning,
       title: diagnosis.title,
       // 诊断正文是给日志看的多行文本，通知里压成一行再补一句建议
       content: [

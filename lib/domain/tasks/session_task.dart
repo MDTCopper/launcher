@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/util/game_process_watch.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// UI 后开 / 服务还活着时，把「正在跑的那一局」显示成只读任务卡片
 ///
@@ -75,7 +76,7 @@ class RemoteSessionTask extends Task {
               ),
             ),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
           ],
         ),
         Text(

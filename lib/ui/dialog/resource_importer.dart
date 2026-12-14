@@ -22,6 +22,7 @@ import '../../util/io/file_reader.dart';
 import '../../util/io/log.dart';
 import '../../util/format/path_format.dart';
 import '../feature/images.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 bool isImporting = false;
 
@@ -58,7 +59,7 @@ Future<bool> showResourceImporter(
         ),
       );
     } else {
-      addNotice(icon: Icons.info_outline, title: '没有可导入的资源', content: content);
+      addNotice(icon: CuIcons.info, title: '没有可导入的资源', content: content);
     }
     return false;
   }
@@ -76,7 +77,7 @@ Future<bool> showResourceImporter(
   //导进去也是白拷一份，直接拒绝；注意这里只拦"资源"，游戏本体走上面的分流不受影响
   if (mindustry != null && !mindustry.supportsResourceImport) {
     addNotice(
-      icon: Icons.error_outline,
+      icon: CuIcons.error,
       title: '不支持导入资源',
       content: '[${mindustry.tag}] 是 v126 之前的版本，无法指定游戏数据目录，资源导入后游戏读不到',
       duration: const Duration(seconds: 6),
@@ -199,7 +200,7 @@ Future<bool> _importGameInstead(
   ];
 
   addNotice(
-    icon: Icons.check_circle_outline,
+    icon: CuIcons.checkCircle,
     title: '导入游戏',
     content: games > 1
         ? '[${version.tag}] 导入完成；本次还有 ${games - 1} 个游戏本体未处理'
@@ -477,7 +478,7 @@ class ResourceImporterState extends State<ResourceImporter> {
     _notifyRevision();
 
     addNotice(
-      icon: ok > 0 ? Icons.check_circle_outline : Icons.error_outline,
+      icon: ok > 0 ? CuIcons.checkCircle : CuIcons.error,
       title: '资源导入',
       content: failures.isEmpty
           ? '成功导入 $ok 个资源'
@@ -551,7 +552,7 @@ class ResourceImporterState extends State<ResourceImporter> {
               spacing: TemplateSpace.sm,
               children: [
                 Icon(
-                  Icons.warning_amber_outlined,
+                  CuIcons.warning,
                   size: 18,
                   color: skin.dangerText,
                 ),
@@ -657,7 +658,7 @@ class ResourceImporterState extends State<ResourceImporter> {
           selected: checked,
           elevation: checked ? 1 : 0,
           onTap: () => _toggleSelected(index),
-          leading: Icon(Icons.map_outlined, size: 48),
+          leading: Icon(CuIcons.map, size: 48),
           title: Text(
             '地图  ${generalizeText(mapState.name)}  |  作者  ${generalizeText(mapState.author)}',
             style: theme.textTheme.bodyMedium,
@@ -685,7 +686,7 @@ class ResourceImporterState extends State<ResourceImporter> {
         );
       case ResourceType.settings:
         return ReboundListTile(
-          leading: Icon(Icons.settings_outlined, size: 48),
+          leading: Icon(CuIcons.settings, size: 48),
           title: Text('设置文件（暂不支持导入）', style: theme.textTheme.bodyMedium),
           subtitle: Text(formatPathForWrap(reader.path)),
         );
@@ -747,7 +748,7 @@ class _ResourceImporterFooter extends StatelessWidget {
           children: [
             CuButton(
               label: '取消',
-              icon: Icons.close_rounded,
+              icon: CuIcons.close,
               kind: CuButtonKind.plain,
               enabled: !importing,
               onTap: onCancel,

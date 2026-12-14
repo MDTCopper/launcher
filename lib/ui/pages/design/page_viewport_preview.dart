@@ -39,6 +39,7 @@ import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 窗口尺寸预设（4 档）
 enum PreviewViewportPreset {
@@ -370,7 +371,7 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
         CuDialogAction<dynamic>(label: '取消', style: CuDialogActionStyle.secondary),
         CuDialogAction<dynamic>(
           label: '确认清理',
-          icon: Icons.delete_outline,
+          icon: CuIcons.trash,
           style: CuDialogActionStyle.danger,
         ),
       ],
@@ -383,7 +384,7 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
       _dialogTargetContext,
       kind: CuDialogKind.content,
       title: '新建版本标签（表单预览）',
-      icon: Icons.edit_outlined,
+      icon: CuIcons.edit,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -399,7 +400,7 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
         CuDialogAction<dynamic>(label: '取消'),
         CuDialogAction<dynamic>(
           label: '保存',
-          icon: Icons.check,
+          icon: CuIcons.check,
           style: CuDialogActionStyle.primary,
         ),
       ],
@@ -418,7 +419,7 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
   void _triggerToast() {
     showToast(
       text: '已同步云端快照（${_viewport.size.width.toInt()}×${_viewport.size.height.toInt()}）',
-      icon: Icons.check_circle_outline,
+      icon: CuIcons.checkCircle,
       tone: CuNoticeTone.success,
       context: _dialogTargetContext,
     );
@@ -596,7 +597,7 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
             CuButton(
               key: const ValueKey('preview-btn-danger-dialog'),
               label: '危险确认',
-              icon: Icons.warning_amber_rounded,
+              icon: CuIcons.warning,
               kind: CuButtonKind.plain,
               danger: true,
               onTap: _openDangerDialog,
@@ -698,7 +699,7 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
                         children: [
                           if (isNarrow)
                             CuIconButton(
-                              icon: Icons.arrow_back,
+                              icon: CuIcons.arrowBack,
                               hint: '关闭抽屉 / 返回',
                               onTap: () {},
                             ),
@@ -722,10 +723,10 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
                         options: const ['账户', '好友', '云存档', '通知'],
                         icons: showIcons
                             ? const [
-                                Icons.person_outline,
-                                Icons.people_outline,
-                                Icons.cloud_outlined,
-                                Icons.notifications_none,
+                                CuIcons.person,
+                                CuIcons.community,
+                                CuIcons.cloud,
+                                CuIcons.bell,
                               ]
                             : null,
                         value: _accountTab,
@@ -856,7 +857,7 @@ class _PageViewportPreviewState extends State<PageViewportPreview> {
                           ),
                           CuButton(
                             label: '返回预览页',
-                            icon: Icons.arrow_back,
+                            icon: CuIcons.arrowBack,
                             onTap: () => Navigator.of(subContext).pop(),
                           ),
                         ],

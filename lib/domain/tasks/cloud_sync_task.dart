@@ -7,6 +7,7 @@ import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 同步方向（决定卡片标题与图标）
 enum CloudSyncDirection { upload, download }
@@ -232,8 +233,8 @@ class CloudSyncTask extends Task {
 
   @override
   IconData get displayIcon => direction == CloudSyncDirection.upload
-      ? Icons.cloud_upload_outlined
-      : Icons.cloud_download_outlined;
+      ? CuIcons.cloudUpload
+      : CuIcons.cloudDownload;
 
   /// 卡片上列哪些行：未完成 / 失败的全列，已完成的不占位置；不足两条时用最近完成的补位
   List<CloudTaskItem> visibleQueueItems() {
@@ -265,9 +266,9 @@ class CloudSyncTask extends Task {
               children: [
                 Icon(
                   item.failed
-                      ? Icons.close
+                      ? CuIcons.close
                       : item.done
-                      ? Icons.check
+                      ? CuIcons.check
                       : Icons.downloading,
                   size: 14,
                   color: item.failed ? theme.colorScheme.error : null,
@@ -329,7 +330,7 @@ class CloudSyncTask extends Task {
             if (statusLabel != null)
               Text(statusLabel!, style: theme.textTheme.bodySmall),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
           ],
         ),
         LinearProgressIndicator(value: progress),

@@ -27,6 +27,7 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 const accountPageRouteKey = '/account';
 
@@ -154,7 +155,7 @@ class _AccountPageState extends State<AccountPage> {
     showToast(
       context: context,
       text: '已保存游戏内身份：$name',
-      icon: Icons.check,
+      icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
     if (mounted) setState(() {});
@@ -172,7 +173,7 @@ class _AccountPageState extends State<AccountPage> {
     final picked = await CuDialog.showPanel<int>(
       context,
       title: '名字颜色',
-      icon: Icons.palette_outlined,
+      icon: CuIcons.palette,
       maxWidth: 380,
       builder: (dialogContext) => Wrap(
         spacing: AppSpacing.related,
@@ -214,7 +215,7 @@ class _AccountPageState extends State<AccountPage> {
             ),
             CuButton(
               label: '取消',
-              icon: Icons.close_rounded,
+              icon: CuIcons.close,
               kind: CuButtonKind.plain,
               onTap: () => Navigator.pop(dialogContext),
             ),
@@ -270,7 +271,7 @@ class _AccountPageState extends State<AccountPage> {
       showToast(
         context: context,
         text: '已登录 BBS',
-        icon: Icons.check,
+        icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
     } catch (error) {
@@ -297,7 +298,7 @@ class _AccountPageState extends State<AccountPage> {
     showToast(
       context: context,
       text: '已复制登录链接',
-      icon: Icons.link,
+      icon: CuIcons.link,
       tone: CuNoticeTone.success,
     );
   }
@@ -397,7 +398,7 @@ class _AccountPageState extends State<AccountPage> {
         ? CuButton(
             key: const ValueKey('account-identity-logout'),
             label: '退出登录',
-            icon: Icons.logout,
+            icon: CuIcons.logout,
             kind: CuButtonKind.quiet,
             danger: true,
             enabled: !_busy,
@@ -406,7 +407,7 @@ class _AccountPageState extends State<AccountPage> {
         : CuButton(
             key: const ValueKey('account-identity-login'),
             label: _busy ? '登录中…' : '登录 BBS',
-            icon: Icons.login,
+            icon: CuIcons.login,
             enabled: !_busy,
             onTap: () => unawaited(_login()),
           );
@@ -424,7 +425,7 @@ class _AccountPageState extends State<AccountPage> {
           UserAvatar(
             url: account.avatarUrl,
             size: 40,
-            fallbackIcon: Icons.account_circle,
+            fallbackIcon: CuIcons.accountCircle,
           ),
           Expanded(
             child: Column(
@@ -542,7 +543,7 @@ class _AccountPageState extends State<AccountPage> {
               child: CuButton(
                 key: const ValueKey('account-copy-authorize-url'),
                 label: '复制',
-                icon: Icons.copy,
+                icon: CuIcons.copy,
                 kind: CuButtonKind.quiet,
                 onTap: _copyAuthorizeUrl,
               ),
@@ -573,7 +574,7 @@ class _AccountPageState extends State<AccountPage> {
             child: CuButton(
               key: const ValueKey('account-refresh-profile'),
               label: '刷新',
-              icon: Icons.refresh_rounded,
+              icon: CuIcons.refresh,
               kind: CuButtonKind.quiet,
               enabled: !_busy,
               onTap: () => unawaited(_refreshProfile()),
@@ -682,7 +683,7 @@ class _AccountPageState extends State<AccountPage> {
         CuButton(
           key: const ValueKey('account-pick-color'),
           label: '选择',
-          icon: Icons.palette_outlined,
+          icon: CuIcons.palette,
           kind: CuButtonKind.quiet,
           onTap: _pickColor,
         ),

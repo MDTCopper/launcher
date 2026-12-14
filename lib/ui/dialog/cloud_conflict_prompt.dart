@@ -7,6 +7,7 @@ import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 云存档冲突时玩家的选择
 enum CloudConflictChoice {
@@ -45,7 +46,7 @@ Future<CloudConflictChoice> showCloudConflictPrompt({
   final choice = await CuDialog.showValue<CloudConflictChoice>(
     resolvedContext,
     kind: CuDialogKind.warning,
-    icon: Icons.warning_amber_rounded,
+    icon: CuIcons.warning,
     title: '云存档冲突',
     maxWidth: 640,
     message:
@@ -64,19 +65,19 @@ Future<CloudConflictChoice> showCloudConflictPrompt({
         shortLabel: '取消',
         iconOnlyOnNarrow: true,
         hint: '取消（不启动）',
-        icon: Icons.close_rounded,
+        icon: CuIcons.close,
         value: CloudConflictChoice.cancel,
       ),
       CuDialogAction<CloudConflictChoice>(
         label: '用本机覆盖云端',
         shortLabel: '用本机',
-        icon: Icons.cloud_upload_outlined,
+        icon: CuIcons.cloudUpload,
         value: CloudConflictChoice.useLocal,
       ),
       CuDialogAction<CloudConflictChoice>(
         label: '用云端覆盖本机',
         shortLabel: '用云端',
-        icon: Icons.cloud_download_outlined,
+        icon: CuIcons.cloudDownload,
         style: CuDialogActionStyle.primary,
         value: CloudConflictChoice.useCloud,
       ),
@@ -101,10 +102,10 @@ Future<bool> showCloudSyncTimeoutPrompt({
     title: '云存档同步超时',
     message: '$target的云存档还没同步完。直接启动就用本机现在的存档，退出游戏后还会再传一次。',
     actions: const [
-      CuDialogAction<dynamic>(label: '取消', icon: Icons.close_rounded),
+      CuDialogAction<dynamic>(label: '取消', icon: CuIcons.close),
       CuDialogAction<dynamic>(
         label: '直接启动',
-        icon: Icons.play_arrow_rounded,
+        icon: CuIcons.play,
         style: CuDialogActionStyle.primary,
       ),
     ],
@@ -125,7 +126,7 @@ class _CloudConflictCompareView extends StatelessWidget {
     final changedCount = outcome.changedFiles.length;
 
     final localCard = _CompareSideCard(
-      icon: Icons.computer_rounded,
+      icon: CuIcons.computer,
       title: '本机存档',
       badge: changedCount > 0 ? '$changedCount 个文件变动' : '本机有改动',
       badgeTone: CuBadgeTone.accent,
@@ -144,7 +145,7 @@ class _CloudConflictCompareView extends StatelessWidget {
     );
 
     final remoteCard = _CompareSideCard(
-      icon: Icons.cloud_outlined,
+      icon: CuIcons.cloud,
       title: '云端存档',
       badge: remote?.revision != null ? '第 ${remote!.revision} 版' : '云端快照',
       badgeTone: CuBadgeTone.note,

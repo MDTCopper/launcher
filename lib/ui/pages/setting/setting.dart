@@ -116,14 +116,14 @@ class _SettingPageState extends State<SettingPage> {
   );
 
   List<CuPageRailItem> _railItems() => [
-    _railItem(icon: Icons.rocket_launch_outlined, label: '启动项', index: 0),
+    _railItem(icon: CuIcons.rocket, label: '启动项', index: 0),
     _railItem(icon: Icons.gamepad_outlined, label: '游戏内设置', index: 1),
     _railItem(icon: CuIcons.deployedCode, label: '启动器设置', index: 2),
-    _railItem(icon: Icons.download, label: '下载设置', index: 3),
+    _railItem(icon: CuIcons.download, label: '下载设置', index: 3),
     //TODO 后续版本实现
     if (kDebugMode)
       _railItem(icon: Icons.help_center_outlined, label: '帮助', index: 4),
-    _railItem(icon: Icons.info_outline, label: '关于', index: 5),
+    _railItem(icon: CuIcons.info, label: '关于', index: 5),
   ];
 
   /// 窄屏：侧栏隐藏，分项切换由「内容区内嵌切换」接管（页内导航规范手段 2）

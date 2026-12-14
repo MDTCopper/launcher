@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 胶囊里的一个动作入口
 class CapsuleAction {
@@ -29,8 +30,8 @@ class CapsuleActionBar extends StatefulWidget {
     super.key,
     required this.actions,
     this.initExpanded = true,
-    this.expandIcon = Icons.tune,
-    this.collapseIcon = Icons.close,
+    this.expandIcon = CuIcons.tune,
+    this.collapseIcon = CuIcons.close,
     this.expandHint = '展开',
     this.collapseHint = '收纳',
     this.buttonSize = 40,

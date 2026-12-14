@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 菜单项
 class CuMenuItem {
@@ -31,7 +32,7 @@ class CuMenuButton extends StatelessWidget {
   const CuMenuButton({
     super.key,
     required this.items,
-    this.icon = Icons.more_horiz,
+    this.icon = CuIcons.moreHoriz,
     this.hint,
     this.enabled = true,
     this.size = AppControlHeight.iconButton,

@@ -45,6 +45,7 @@ import '../vars.dart';
 import 'navigation_rail.dart';
 import 'navigation_bar.dart';
 import 'bottom_nav_insets.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 账户抽屉里的四个页签
 enum _AccountTab { profile, friends, cloud, notices }
@@ -123,10 +124,10 @@ class AppShellState extends State<AppShell> {
     RailSection(
       label: '概览',
       items: [
-        RailItem(label: '主页', icon: Icons.home_filled, route: '/'),
+        RailItem(label: '主页', icon: CuIcons.home, route: '/'),
         RailItem(
           label: '联机',
-          icon: Icons.public_outlined,
+          icon: CuIcons.globe,
           route: onlinePageRouteKey,
         ),
       ],
@@ -142,7 +143,7 @@ class AppShellState extends State<AppShell> {
         ),
         RailItem(
           label: '社区资源',
-          icon: Icons.local_fire_department_outlined,
+          icon: CuIcons.flame,
           route: '/community_resources',
         ),
         if (kDebugMode)
@@ -155,7 +156,7 @@ class AppShellState extends State<AppShell> {
         if (kDebugMode)
           RailItem(
             label: '种子配色',
-            icon: Icons.palette_outlined,
+            icon: CuIcons.palette,
             route: '/seed_lab',
             debugOnly: true,
           ),
@@ -163,7 +164,7 @@ class AppShellState extends State<AppShell> {
         if (kDebugMode)
           RailItem(
             label: '模组下载（新）',
-            icon: Icons.extension_outlined,
+            icon: CuIcons.mod,
             route: '/template_mod_download',
             debugOnly: true,
           ),
@@ -186,11 +187,11 @@ class AppShellState extends State<AppShell> {
   ];
 
   static final _items = [
-    RailItem(label: '设置', icon: Icons.settings, route: '/setting'),
+    RailItem(label: '设置', icon: CuIcons.settings, route: '/setting'),
     if (kDebugMode)
       RailItem(
         label: '测试页面',
-        icon: Icons.terminal_outlined,
+        icon: CuIcons.terminal,
         route: '/test',
         debugOnly: true,
       ),
@@ -370,17 +371,17 @@ class AppShellState extends State<AppShell> {
         const ContextMenuDivider(),
         ContextMenuAction(
           label: '最小化',
-          icon: Icons.remove,
+          icon: CuIcons.remove,
           onSelected: _minimizeWindow,
         ),
         ContextMenuAction(
           label: '收纳至托盘',
-          icon: Icons.keyboard_arrow_down_rounded,
+          icon: CuIcons.chevronDown,
           onSelected: _hideWindowToTray,
         ),
         ContextMenuAction(
           label: '关闭 copper',
-          icon: Icons.close,
+          icon: CuIcons.close,
           danger: true,
           onSelected: _closeWindow,
         ),
@@ -527,7 +528,7 @@ class AppShellState extends State<AppShell> {
                       if (isNarrow)
                         CuIconButton(
                           key: const ValueKey('account-drawer-close'),
-                          icon: Icons.arrow_back,
+                          icon: CuIcons.arrowBack,
                           hint: '关闭抽屉 / 返回',
                           onTap: _closeAccountDrawer,
                         ),
@@ -584,10 +585,10 @@ class AppShellState extends State<AppShell> {
               options: const ['账户', '好友', '云存档', '通知'],
               icons: showIcons
                   ? const [
-                      Icons.person_outline,
-                      Icons.people_outline,
-                      Icons.cloud_outlined,
-                      Icons.notifications_none,
+                      CuIcons.person,
+                      CuIcons.community,
+                      CuIcons.cloud,
+                      CuIcons.bell,
                     ]
                   : null,
               value: _accountTab.index,

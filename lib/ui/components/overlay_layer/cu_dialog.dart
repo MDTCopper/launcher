@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 无需传入 `context` 的全局布尔确认弹窗入口（默认走 [PageKeyProvider.shellKey] + root Navigator）
 Future<bool> showCuDialog({
@@ -690,7 +691,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
 
   Widget _buildTitleArea(BuildContext context, TemplateSkin skin) {
     final warning = widget.kind == CuDialogKind.warning;
-    final icon = widget.icon ?? (warning ? Icons.warning_amber_rounded : null);
+    final icon = widget.icon ?? (warning ? CuIcons.warning : null);
     final titleColor = warning ? skin.dangerText : skin.textPrimary;
     final showClose = _effectiveShowCloseButton;
 
@@ -733,7 +734,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
           ExcludeFocus(
             child: CuIconButton(
               key: CuDialog.closeButtonKey,
-              icon: Icons.close_rounded,
+              icon: CuIcons.close,
               size: 28,
               iconSize: 16,
               hint: context.maybeL10n?.commonClose ?? '关闭',
@@ -1160,9 +1161,9 @@ class _DialogActionButton<T> extends StatelessWidget {
     final icon =
         action.icon ??
         switch (spec.visualStyle) {
-          CuDialogActionStyle.secondary => Icons.close_rounded,
-          CuDialogActionStyle.primary => Icons.check_rounded,
-          CuDialogActionStyle.danger => Icons.delete_outline_rounded,
+          CuDialogActionStyle.secondary => CuIcons.close,
+          CuDialogActionStyle.primary => CuIcons.check,
+          CuDialogActionStyle.danger => CuIcons.trash,
         };
 
     if (spec.iconOnly) {

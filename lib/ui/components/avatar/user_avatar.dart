@@ -4,6 +4,7 @@ import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_config.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/util/io/avatar_cache.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 用户头像：有 `avatar_url` 就加载（**落盘缓存**，下次启动秒出），
 /// 没有 / 加载失败退回一个圆底图标
@@ -14,7 +15,7 @@ class UserAvatar extends StatefulWidget {
     super.key,
     this.url,
     this.size = 28,
-    this.fallbackIcon = Icons.person,
+    this.fallbackIcon = CuIcons.person,
   });
 
   final String? url;

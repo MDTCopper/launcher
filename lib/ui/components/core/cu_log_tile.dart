@@ -3,6 +3,7 @@ import 'package:copper_launcher/ui/components/core/cu_progress.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 日志等级（图标与语义色）
 enum CuLogLevel { info, success, warning, error }
@@ -61,10 +62,10 @@ class _CuLogTileState extends State<CuLogTile> {
   };
 
   IconData get _levelIcon => switch (widget.level) {
-    CuLogLevel.info => Icons.info_outline,
-    CuLogLevel.success => Icons.check_circle_outline,
-    CuLogLevel.warning => Icons.warning_amber_outlined,
-    CuLogLevel.error => Icons.error_outline,
+    CuLogLevel.info => CuIcons.info,
+    CuLogLevel.success => CuIcons.checkCircle,
+    CuLogLevel.warning => CuIcons.warning,
+    CuLogLevel.error => CuIcons.error,
   };
 
   @override
@@ -102,7 +103,7 @@ class _CuLogTileState extends State<CuLogTile> {
             onTap: () => setState(() => _expanded = !_expanded),
             borderRadius: BorderRadius.circular(AppRadius.control),
             child: Icon(
-              _expanded ? Icons.expand_less : Icons.expand_more,
+              _expanded ? CuIcons.chevronUp : CuIcons.chevronDown,
               size: AppIconSize.inline,
               color: colors.itemHint,
             ),
@@ -112,7 +113,7 @@ class _CuLogTileState extends State<CuLogTile> {
             onTap: widget.onCopy,
             borderRadius: BorderRadius.circular(AppRadius.control),
             child: Icon(
-              Icons.copy,
+              CuIcons.copy,
               size: AppIconSize.inline,
               color: colors.itemHint,
             ),

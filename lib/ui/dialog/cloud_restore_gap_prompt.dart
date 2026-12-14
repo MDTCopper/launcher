@@ -6,6 +6,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 恢复完发现本机缺东西时，玩家的选择
 enum CloudRestoreGapChoice {
@@ -45,7 +46,7 @@ Future<CloudRestoreGapChoice> showRestoreGapPrompt({
   final choice = await CuDialog.showValue<CloudRestoreGapChoice>(
     resolvedContext,
     kind: CuDialogKind.content,
-    icon: Icons.extension_outlined,
+    icon: CuIcons.mod,
     title: '恢复完成，本机还缺东西',
     maxWidth: 480,
     message: '$target的存档已经解到 ${gap.dataPath}，但这份云包里还有本机没有的东西。',
@@ -56,14 +57,14 @@ Future<CloudRestoreGapChoice> showRestoreGapPrompt({
         shortLabel: canFill || canInstallGame ? '稍后' : '知道了',
         iconOnlyOnNarrow: canFill || canInstallGame,
         hint: canFill || canInstallGame ? '以后再说' : '知道了',
-        icon: Icons.close_rounded,
+        icon: CuIcons.close,
         value: CloudRestoreGapChoice.later,
       ),
       if (canFill)
         CuDialogAction<CloudRestoreGapChoice>(
           label: '补全模组（${gap.downloadableMods.length}）',
           shortLabel: '补模组(${gap.downloadableMods.length})',
-          icon: Icons.download_outlined,
+          icon: CuIcons.download,
           style: CuDialogActionStyle.primary,
           value: CloudRestoreGapChoice.fillMods,
         ),

@@ -1,5 +1,6 @@
 import 'package:copper_launcher/ui/vars.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 展开/收起容器：基于 Flutter 内置 [Expansible] 的封装
 
@@ -105,7 +106,7 @@ class _AnimatedExpansionState extends State<AnimatedExpansion> {
                   reverseCurve: Curves.easeInBack,
                 ),
               ),
-              child: const Icon(Icons.keyboard_arrow_down),
+              child: const Icon(CuIcons.chevronDown),
             ),
             onTap: _toggle,
           ),

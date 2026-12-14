@@ -13,6 +13,7 @@ import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 从云拉取**一个槽位**到本机
 ///
@@ -36,7 +37,7 @@ class CloudPullTask extends CloudSyncTask {
   String get displayTitle => '从云拉取';
 
   @override
-  IconData get displayIcon => Icons.cloud_download_outlined;
+  IconData get displayIcon => CuIcons.cloudDownload;
 
   static Future<String> _run(CloudSyncTask task) =>
       (task as CloudPullTask).run();

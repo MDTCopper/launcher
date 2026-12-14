@@ -16,6 +16,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 void addTaskLog(LogEntry entry) => TaskLogManager.addLog(entry);
 
@@ -176,16 +177,16 @@ class _TaskLogListState extends State<TaskLogList> {
       controller: _searchController,
       height: 34,
       hint: '搜索日志...',
-      prefix: Icon(Icons.search_rounded, size: 16, color: colors.itemHint),
+      prefix: Icon(CuIcons.search, size: 16, color: colors.itemHint),
       suffix: _query.isNotEmpty
-          ? Icon(Icons.close_rounded, size: 16, color: colors.itemHint)
+          ? Icon(CuIcons.close, size: 16, color: colors.itemHint)
           : null,
       onSuffixTap: _query.isNotEmpty ? _searchController.clear : null,
     );
 
     final actions = <Widget>[
       CuIconButton(
-        icon: Icons.copy_all_outlined,
+        icon: CuIcons.copy,
         hint: '复制日志',
         size: 32,
         iconSize: 16,
@@ -193,7 +194,7 @@ class _TaskLogListState extends State<TaskLogList> {
         onTap: () => _copyLogs(filtered),
       ),
       CuIconButton(
-        icon: Icons.download_outlined,
+        icon: CuIcons.download,
         hint: '导出日志',
         size: 32,
         iconSize: 16,
@@ -201,7 +202,7 @@ class _TaskLogListState extends State<TaskLogList> {
         onTap: () => _exportLogs(filtered),
       ),
       CuIconButton(
-        icon: Icons.delete_outline_rounded,
+        icon: CuIcons.trash,
         hint: '清空日志',
         size: 32,
         iconSize: 16,
@@ -310,7 +311,7 @@ class _TaskLogListState extends State<TaskLogList> {
         child: SingleChildScrollView(
           padding: EdgeInsets.all(AppSpacing.block),
           child: CuEmptyState(
-            icon: Icons.article_outlined,
+            icon: CuIcons.article,
             title: '暂无运行日志',
             message: '启动游戏、下载资源或执行任务时将在此记录日志',
           ),
@@ -327,7 +328,7 @@ class _TaskLogListState extends State<TaskLogList> {
           message: '尝试调整搜索关键词或日志级别筛选',
           action: CuButton(
             label: '重置筛选',
-            icon: Icons.refresh_rounded,
+            icon: CuIcons.refresh,
             kind: CuButtonKind.plain,
             onTap: _resetFilters,
           ),

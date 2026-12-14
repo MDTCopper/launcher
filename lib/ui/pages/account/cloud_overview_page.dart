@@ -33,6 +33,7 @@ import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 账户抽屉里的「云存档总览」：账号云盘总控台
 ///
@@ -202,7 +203,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         showToast(
           context: context,
           text: '请先登录社区账号',
-          icon: Icons.info_outline,
+          icon: CuIcons.info,
           tone: CuNoticeTone.info,
         );
       }
@@ -216,7 +217,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     if (task.error == null) {
       showFeedbackNotice(
         context: context,
-        icon: Icons.cloud_download_outlined,
+        icon: CuIcons.cloudDownload,
         title: '从云端下载完成',
         content: task.result ?? '',
         tone: CuNoticeTone.success,
@@ -225,7 +226,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     } else {
       showFeedbackNotice(
         context: context,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '从云端下载失败',
         content: removeNewlines('${task.error}'),
         tone: CuNoticeTone.danger,
@@ -239,7 +240,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showToast(
         context: context,
         text: '本机还没有已安装的游戏版本',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return null;
@@ -248,7 +249,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     return CuDialog.showPanel<Mindustry>(
       context,
       title: '关联到已有版本',
-      icon: Icons.link,
+      icon: CuIcons.link,
       maxWidth: 400,
       contentMaxHeight: 360,
       actions: const [CuDialogAction<Mindustry>(label: '取消')],
@@ -307,7 +308,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (!mounted) return false;
       showFeedbackNotice(
         context: context,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '处理版本标签失败',
         content: describeMdtbbsError(error),
         tone: CuNoticeTone.danger,
@@ -323,7 +324,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         showToast(
           context: context,
           text: '请先登录社区账号',
-          icon: Icons.info_outline,
+          icon: CuIcons.info,
           tone: CuNoticeTone.info,
         );
       }
@@ -336,7 +337,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         CloudSaveService.boundTagOfSlotName(slot.name) != null) {
       showFeedbackNotice(
         context: context,
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         title: '该版本未开启数据目录隔离',
         content: '未隔离版本共用默认目录，关联后不会按独立实例区分；如需独立存档请先开启隔离。',
         tone: CuNoticeTone.info,
@@ -383,7 +384,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showToast(
         context: context,
         text: '已关联「${picked.tag}」',
-        icon: Icons.link,
+        icon: CuIcons.link,
         tone: CuNoticeTone.success,
       );
       setState(() {});
@@ -391,7 +392,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (!mounted) return;
       showFeedbackNotice(
         context: context,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '关联失败',
         content: describeMdtbbsError(error),
         tone: CuNoticeTone.danger,
@@ -424,7 +425,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showToast(
         context: context,
         text: '已解除关联',
-        icon: Icons.link_off,
+        icon: CuIcons.linkOff,
         tone: CuNoticeTone.info,
       );
       setState(() {});
@@ -432,7 +433,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (!mounted) return;
       showFeedbackNotice(
         context: context,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '解除关联失败',
         content: describeMdtbbsError(error),
         tone: CuNoticeTone.danger,
@@ -466,14 +467,14 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showToast(
         context: context,
         text: '已删除云端存档',
-        icon: Icons.delete_outline,
+        icon: CuIcons.trash,
         tone: CuNoticeTone.info,
       );
     } catch (error) {
       if (!mounted) return;
       showFeedbackNotice(
         context: context,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '删除失败',
         content: describeMdtbbsError(error),
         tone: CuNoticeTone.danger,
@@ -615,7 +616,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       margin: EdgeInsets.zero,
       trailing: loggedIn
           ? CuIconButton(
-              icon: Icons.refresh_rounded,
+              icon: CuIcons.refresh,
               hint: '刷新云端存档',
               enabled: !_loadingSlots,
               onTap: () => unawaited(_loadAll()),
@@ -625,7 +626,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         _buildDefaultSlotCard(defaultSlot),
         if (!loggedIn)
           const CuEmptyState(
-            icon: Icons.cloud_off_outlined,
+            icon: CuIcons.cloudOff,
             title: '未登录社区账号',
             message: '登录后自动加载云端槽位列表',
           )
@@ -640,7 +641,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
             message: _slotsError,
             action: CuButton(
               label: '重试',
-              icon: Icons.refresh_rounded,
+              icon: CuIcons.refresh,
               kind: CuButtonKind.plain,
               onTap: () => unawaited(_loadSlots()),
             ),
@@ -686,13 +687,13 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (defaultSlot != null)
         CuMenuItem(
           label: '拉取到默认存档',
-          icon: Icons.download_outlined,
+          icon: CuIcons.download,
           onSelected: () => unawaited(_pullSlot(defaultSlot)),
         ),
       if (defaultVersion != null)
         CuMenuItem(
           label: '打开云存档设置',
-          icon: Icons.tune_rounded,
+          icon: CuIcons.tune,
           onSelected: () => _openVersionCloudSetting(defaultVersion),
         ),
       if (defaultSlot != null)
@@ -713,14 +714,14 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       action: defaultVersion != null
           ? CuButton(
               label: '打开设置',
-              icon: Icons.tune_rounded,
+              icon: CuIcons.tune,
               kind: CuButtonKind.plain,
               onTap: () => _openVersionCloudSetting(defaultVersion),
             )
           : (defaultSlot != null
                 ? CuButton(
                     label: '拉取存档',
-                    icon: Icons.download_outlined,
+                    icon: CuIcons.download,
                     kind: CuButtonKind.solid,
                     onTap: () => unawaited(_pullSlot(defaultSlot)),
                   )
@@ -756,13 +757,13 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final action = boundVersion != null
         ? CuButton(
             label: '打开设置',
-            icon: Icons.tune_rounded,
+            icon: CuIcons.tune,
             kind: CuButtonKind.plain,
             onTap: () => _openVersionCloudSetting(boundVersion),
           )
         : CuButton(
             label: '下载为新版本',
-            icon: Icons.download_outlined,
+            icon: CuIcons.download,
             kind: CuButtonKind.solid,
             onTap: () => unawaited(_pullSlot(slot)),
           );
@@ -771,7 +772,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (boundVersion == null)
         CuMenuItem(
           label: '关联到已有版本…',
-          icon: Icons.link_rounded,
+          icon: CuIcons.link,
           onSelected: () => unawaited(_bindSlotToPickedVersion(slot)),
         )
       else ...[
@@ -782,14 +783,14 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         ),
         CuMenuItem(
           label: '解除关联',
-          icon: Icons.link_off_rounded,
+          icon: CuIcons.linkOff,
           onSelected: () => unawaited(_unbindSlot(slot)),
         ),
       ],
       if (boundVersion != null)
         CuMenuItem(
           label: '下载覆盖到「${boundVersion.tag}」',
-          icon: Icons.download_outlined,
+          icon: CuIcons.download,
           onSelected: () => unawaited(_pullSlot(slot)),
         ),
       CuMenuItem(

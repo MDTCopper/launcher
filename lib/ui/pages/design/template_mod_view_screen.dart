@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/pages/design/template_state.dart';
 import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 一条模组占位数据（接入后换成 `ModOfficialListEntry`）
 class _ModItem {
@@ -256,7 +257,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
                       action: TemplateButton(
                         skin: skin,
                         label: '清空筛选',
-                        icon: Icons.filter_alt_off_outlined,
+                        icon: CuIcons.filterOff,
                         kind: TemplateButtonKind.plain,
                         onTap: () => setState(() {
                           _search.clear();
@@ -336,14 +337,14 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
         TemplateButton(
           skin: skin,
           label: '刷新',
-          icon: Icons.refresh,
+          icon: CuIcons.refresh,
           kind: TemplateButtonKind.plain,
           onTap: () {},
         ),
         TemplateButton(
           skin: skin,
           label: '打开索引仓库',
-          icon: Icons.open_in_new,
+          icon: CuIcons.openInNew,
           kind: TemplateButtonKind.quiet,
           onTap: () {},
         ),
@@ -356,13 +357,13 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
       children: [
         TemplateIconButton(
           skin: skin,
-          icon: Icons.refresh,
+          icon: CuIcons.refresh,
           tooltip: '刷新',
           onTap: () {},
         ),
         TemplateIconButton(
           skin: skin,
-          icon: Icons.open_in_new,
+          icon: CuIcons.openInNew,
           tooltip: '打开索引仓库',
           onTap: () {},
         ),
@@ -386,7 +387,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
                   borderRadius: BorderRadius.circular(TemplateRadius.card),
                 ),
                 child: Icon(
-                  Icons.extension_outlined,
+                  CuIcons.mod,
                   size: 26,
                   color: skin.onAccentTint,
                 ),
@@ -418,7 +419,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
             hint: '搜索模组 / 作者 / 仓库',
             suffix: Padding(
               padding: const EdgeInsets.only(right: TemplateSpace.md),
-              child: Icon(Icons.search, size: 18, color: skin.textTertiary),
+              child: Icon(CuIcons.search, size: 18, color: skin.textTertiary),
             ),
           ),
           Wrap(
@@ -582,7 +583,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
               borderRadius: BorderRadius.circular(TemplateRadius.control),
             ),
             child: Icon(
-              mod.java ? Icons.coffee_outlined : Icons.extension_outlined,
+              mod.java ? CuIcons.java : CuIcons.mod,
               size: 15,
               color: skin.textSecondary,
             ),
@@ -626,8 +627,8 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
               ],
             ),
           ),
-          Expanded(flex: 2, child: _stat(skin, Icons.download, mod.downloads)),
-          Expanded(flex: 2, child: _stat(skin, Icons.star_outline, mod.stars)),
+          Expanded(flex: 2, child: _stat(skin, CuIcons.download, mod.downloads)),
+          Expanded(flex: 2, child: _stat(skin, CuIcons.star, mod.stars)),
           // 适配列给 4：范围文字 + 兼容徽标，窄窗口下也塞得下
           Expanded(flex: 4, child: _compat(skin, mod, dense: true)),
           _compactAction(skin, mod),
@@ -704,7 +705,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
                   borderRadius: BorderRadius.circular(TemplateRadius.card),
                 ),
                 child: Icon(
-                  mod.java ? Icons.coffee_outlined : Icons.extension_outlined,
+                  mod.java ? CuIcons.java : CuIcons.mod,
                   size: 38,
                   color: skin.textSecondary,
                 ),
@@ -758,7 +759,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
                   _actionButton(skin, mod),
                   TemplateIconButton(
                     skin: skin,
-                    icon: Icons.more_horiz,
+                    icon: CuIcons.moreHoriz,
                     tooltip: '更多操作',
                     size: 28,
                     iconSize: 16,
@@ -773,11 +774,11 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
             children: [
               Expanded(
                 flex: 2,
-                child: _stat(skin, Icons.download, mod.downloads),
+                child: _stat(skin, CuIcons.download, mod.downloads),
               ),
               Expanded(
                 flex: 2,
-                child: _stat(skin, Icons.star_outline, mod.stars),
+                child: _stat(skin, CuIcons.star, mod.stars),
               ),
               Expanded(flex: 4, child: _compat(skin, mod)),
               Expanded(
@@ -801,7 +802,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
       return TemplateButton(
         skin: skin,
         label: '下载',
-        icon: Icons.download,
+        icon: CuIcons.download,
         kind: TemplateButtonKind.plain,
         onTap: () {},
       );
@@ -818,7 +819,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
     return TemplateButton(
       skin: skin,
       label: '已安装',
-      icon: Icons.check,
+      icon: CuIcons.check,
       kind: TemplateButtonKind.quiet,
       onTap: () {},
     );
@@ -829,7 +830,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
     if (!mod.installed) {
       return TemplateIconButton(
         skin: skin,
-        icon: Icons.download,
+        icon: CuIcons.download,
         tooltip: '下载',
         size: 26,
         iconSize: 15,
@@ -848,7 +849,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
     }
     return TemplateIconButton(
       skin: skin,
-      icon: Icons.check,
+      icon: CuIcons.check,
       tooltip: '已安装',
       size: 26,
       iconSize: 15,
@@ -881,7 +882,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
       spacing: TemplateSpace.xs,
       children: [
         Icon(
-          mod.compatible ? Icons.check_circle_outline : Icons.info_outline,
+          mod.compatible ? CuIcons.checkCircle : CuIcons.info,
           size: 14,
           color: skin.textTertiary,
         ),
@@ -946,7 +947,7 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
                   borderRadius: BorderRadius.circular(TemplateRadius.card),
                 ),
                 child: Icon(
-                  mod.java ? Icons.coffee_outlined : Icons.extension_outlined,
+                  mod.java ? CuIcons.java : CuIcons.mod,
                   size: 34,
                   color: skin.textSecondary,
                 ),
@@ -1006,8 +1007,8 @@ class _TemplateModViewScreenState extends State<TemplateModViewScreen> {
           ),
           Row(
             children: [
-              Expanded(child: _stat(skin, Icons.download, mod.downloads)),
-              Expanded(child: _stat(skin, Icons.star_outline, mod.stars)),
+              Expanded(child: _stat(skin, CuIcons.download, mod.downloads)),
+              Expanded(child: _stat(skin, CuIcons.star, mod.stars)),
               // 适配列需要更多宽度：范围文字 + 兼容徽标
               Expanded(flex: 2, child: _compat(skin, mod, dense: true)),
             ],

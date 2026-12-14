@@ -713,7 +713,7 @@ class _ModViewPageState extends State<ModViewPage> {
                 ),
               ),
               Icon(
-                Icons.keyboard_arrow_down_rounded,
+                CuIcons.chevronDown,
                 size: AppIconSize.item,
                 color: colors.itemSecondary,
               ),
@@ -764,7 +764,7 @@ class _ModViewPageState extends State<ModViewPage> {
             ),
           ),
         CuIconButton(
-          icon: Icons.refresh_rounded,
+          icon: CuIcons.refresh,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
           hint: '刷新模组列表',
@@ -780,12 +780,12 @@ class _ModViewPageState extends State<ModViewPage> {
       const ContextMenuHeader('数据来源 · MDTCopper/mindustry-data-index'),
       const ContextMenuDivider(),
       ContextMenuAction(
-        icon: Icons.refresh_rounded,
+        icon: CuIcons.refresh,
         label: '刷新模组列表',
         onSelected: _refreshList,
       ),
       ContextMenuAction(
-        icon: Icons.tune_rounded,
+        icon: CuIcons.tune,
         label: '前往设置调整 GitHub 镜像',
         onSelected: () =>
             Navigator.pushNamed(context, otherSettingPageRouteKey),
@@ -821,7 +821,7 @@ class _ModViewPageState extends State<ModViewPage> {
         const CuSelectOption(
           value: -1,
           label: '不限版本',
-          icon: Icons.layers_outlined,
+          icon: CuIcons.layers,
         ),
         if (selectedVersion != null)
           CuSelectOption(
@@ -832,12 +832,12 @@ class _ModViewPageState extends State<ModViewPage> {
         const CuSelectOption(
           value: 154,
           label: 'v154 及以上',
-          icon: Icons.memory_outlined,
+          icon: CuIcons.memoryChip,
         ),
         const CuSelectOption(
           value: 147,
           label: 'v147 及以上',
-          icon: Icons.memory_outlined,
+          icon: CuIcons.memoryChip,
         ),
       ],
       onChanged: _setVersionFilter,
@@ -853,11 +853,11 @@ class _ModViewPageState extends State<ModViewPage> {
 
     final sortMenu = _sortMenuOptions;
     IconData sortIconOf(String key) => switch (key) {
-      'heat' => Icons.local_fire_department_outlined,
+      'heat' => CuIcons.flame,
       'explore' => Icons.explore_outlined,
       'updated' => Icons.update_rounded,
-      'downloads' => Icons.arrow_downward_rounded,
-      'stars' => Icons.star_outline_rounded,
+      'downloads' => CuIcons.arrowDown,
+      'stars' => CuIcons.star,
       'newest' => Icons.fiber_new_outlined,
       _ => Icons.sort_rounded,
     };
@@ -880,7 +880,7 @@ class _ModViewPageState extends State<ModViewPage> {
     );
 
     final orderButton = CuIconButton(
-      icon: Icons.arrow_downward_rounded,
+      icon: CuIcons.arrowDown,
       hint: order ? '当前降序，点击升序' : '当前升序，点击降序',
       rotationTurns: order ? 0.0 : 0.5,
       onTap: _toggleOrder,
@@ -892,7 +892,7 @@ class _ModViewPageState extends State<ModViewPage> {
     );
 
     final searchAction = CuIconButton(
-      icon: Icons.search_rounded,
+      icon: CuIcons.search,
       size: AppControlHeight.standard,
       hint: '按关键词搜索模组',
       onTap: () => setState(() {}),
@@ -900,7 +900,7 @@ class _ModViewPageState extends State<ModViewPage> {
 
     final resetAction = CuButton(
       label: '重置',
-      icon: Icons.refresh_rounded,
+      icon: CuIcons.refresh,
       kind: CuButtonKind.quiet,
       size: CuButtonSize.compact,
       onTap: _hasActiveFilters ? _resetFilters : null,
@@ -926,7 +926,7 @@ class _ModViewPageState extends State<ModViewPage> {
             onTap: () => _toggleType('copper'),
           ),
         for (final (value, label, icon) in [
-          ('java', 'Java', Icons.coffee_outlined),
+          ('java', 'Java', CuIcons.java),
           ('js', 'JavaScript', CuIcons.javascript),
           ('json', 'Json', Icons.data_object),
         ])
@@ -1005,7 +1005,7 @@ class _ModViewPageState extends State<ModViewPage> {
           text: '国内访问github受限，可去设置调整github镜像策略',
           action: CuButton(
             label: '前往设置',
-            icon: Icons.arrow_outward_outlined,
+            icon: CuIcons.openInNew,
             kind: CuButtonKind.quiet,
             size: CuButtonSize.compact,
             onTap: () => Navigator.pushNamed(context, otherSettingPageRouteKey),
@@ -1066,11 +1066,11 @@ class _ModViewPageState extends State<ModViewPage> {
             if (failed)
               CuNotice(
                 tone: CuNoticeTone.warning,
-                icon: Icons.cloud_off_outlined,
+                icon: CuIcons.cloudOff,
                 text: '刷新失败，正在显示缓存的模组列表',
                 action: CuButton(
                   label: '重试',
-                  icon: Icons.refresh_rounded,
+                  icon: CuIcons.refresh,
                   kind: CuButtonKind.quiet,
                   size: CuButtonSize.compact,
                   onTap: _refreshList,
@@ -1095,7 +1095,7 @@ class _ModViewPageState extends State<ModViewPage> {
                 action: CuButton(
                   kind: CuButtonKind.plain,
                   label: '清空筛选',
-                  icon: Icons.filter_alt_off_outlined,
+                  icon: CuIcons.filterOff,
                   onTap: _resetFilters,
                 ),
               ),
@@ -1153,7 +1153,7 @@ class _ModViewPageState extends State<ModViewPage> {
         message: '检查网络或代理后重试；国内网络可到设置调整 GitHub 镜像策略',
         action: CuButton(
           label: '重试',
-          icon: Icons.refresh_rounded,
+          icon: CuIcons.refresh,
           onTap: _refreshList,
         ),
       ),
@@ -1260,7 +1260,7 @@ class _ModViewPageState extends State<ModViewPage> {
             runSpacing: AppSpacing.inline,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _buildMetaText(Icons.star_border_rounded, '${mod.stars}'),
+              _buildMetaText(CuIcons.star, '${mod.stars}'),
               _buildMetaText(
                 Icons.update_rounded,
                 '更新于 ${timeSince(mod.lastUpdated)}',
@@ -1279,7 +1279,7 @@ class _ModViewPageState extends State<ModViewPage> {
       ),
       trailing: CuButton(
         label: '查看',
-        icon: Icons.arrow_forward_rounded,
+        icon: CuIcons.arrowForward,
         kind: CuButtonKind.plain,
         size: compact ? CuButtonSize.compact : CuButtonSize.standard,
         onTap: () => _openDownloadPage(mod),
@@ -1366,7 +1366,7 @@ class _ModViewPageState extends State<ModViewPage> {
             Row(
               spacing: AppSpacing.related,
               children: [
-                _buildMetaText(Icons.star_border_rounded, '${mod.stars}'),
+                _buildMetaText(CuIcons.star, '${mod.stars}'),
                 ?_downloadCountMeta(mod),
                 Expanded(
                   child: _versionSupportLabel(mod, maxSegments: 1).isEmpty
@@ -1380,7 +1380,7 @@ class _ModViewPageState extends State<ModViewPage> {
                 ),
                 CuButton(
                   label: '查看',
-                  icon: Icons.arrow_forward_rounded,
+                  icon: CuIcons.arrowForward,
                   kind: CuButtonKind.plain,
                   size: CuButtonSize.compact,
                   onTap: () => _openDownloadPage(mod),
@@ -1411,7 +1411,7 @@ class _ModViewPageState extends State<ModViewPage> {
           onTap: index > 1 ? () => _move(1) : null,
         ),
         CuIconButton(
-          icon: Icons.keyboard_arrow_left_rounded,
+          icon: CuIcons.chevronLeft,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
           hint: '上一页',
@@ -1426,7 +1426,7 @@ class _ModViewPageState extends State<ModViewPage> {
           ),
         ),
         CuIconButton(
-          icon: Icons.keyboard_arrow_right_rounded,
+          icon: CuIcons.chevronRight,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
           hint: '下一页',
@@ -1537,7 +1537,7 @@ class _ModViewPageState extends State<ModViewPage> {
     final downloads = mod.totalDownloads;
     if (downloads == null) return null;
     return _buildMetaText(
-      Icons.arrow_downward_rounded,
+      CuIcons.arrowDown,
       formatDownloadCount(downloads),
     );
   }
@@ -1670,7 +1670,7 @@ class _CachedModIconState extends State<_CachedModIcon> {
     final colors = AppColors.of(context);
     final fallback = Center(
       child: Icon(
-        Icons.extension_outlined,
+        CuIcons.mod,
         size: widget.size * 0.5,
         color: colors.itemHint,
       ),

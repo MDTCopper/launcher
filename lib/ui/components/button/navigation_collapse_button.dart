@@ -1,5 +1,6 @@
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class NavigationCollapseButton extends StatelessWidget {
   final bool collapse;
@@ -23,7 +24,7 @@ class NavigationCollapseButton extends StatelessWidget {
         turns: collapse ? 0.5 : 0,
         duration: const Duration(milliseconds: 300),
         curve: Curves.ease,
-        child: Icon(Icons.keyboard_arrow_left_rounded),
+        child: Icon(CuIcons.chevronLeft),
       ),
     );
   }

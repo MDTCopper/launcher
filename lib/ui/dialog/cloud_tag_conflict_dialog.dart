@@ -3,6 +3,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 本地实例 tag 与云端 boundTag 不一致时的选择
 enum CloudTagChoice {
@@ -39,19 +40,19 @@ Future<CloudTagChoice> showCloudTagConflictPrompt({
         label: '取消',
         iconOnlyOnNarrow: true,
         hint: '取消',
-        icon: Icons.close_rounded,
+        icon: CuIcons.close,
         value: CloudTagChoice.cancel,
       ),
       CuDialogAction<CloudTagChoice>(
         label: '使用本地标签',
         shortLabel: '用本地',
-        icon: Icons.computer_rounded,
+        icon: CuIcons.computer,
         value: CloudTagChoice.useLocal,
       ),
       CuDialogAction<CloudTagChoice>(
         label: '使用云端标签',
         shortLabel: '用云端',
-        icon: Icons.cloud_outlined,
+        icon: CuIcons.cloud,
         style: CuDialogActionStyle.primary,
         value: CloudTagChoice.useCloud,
       ),
@@ -88,8 +89,8 @@ class _TagCompareCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.related,
           children: [
-            _TagRow(icon: Icons.computer_rounded, label: '本机实例', value: localTag),
-            _TagRow(icon: Icons.cloud_outlined, label: '云端绑定', value: cloudTag),
+            _TagRow(icon: CuIcons.computer, label: '本机实例', value: localTag),
+            _TagRow(icon: CuIcons.cloud, label: '云端绑定', value: cloudTag),
           ],
         ),
       ),

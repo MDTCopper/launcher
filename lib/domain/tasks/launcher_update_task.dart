@@ -14,6 +14,7 @@ import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 下载启动器更新包
 ///
@@ -78,7 +79,7 @@ class LauncherUpdateTask extends Task {
       addTaskLog(LogEntry(LogType.error, '启动器更新下载失败：$e'));
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.close,
+        icon: CuIcons.close,
         title: '更新下载失败',
         content: '稍后再试，或到 release 页手动下载',
         groupKey: 'launcher_update',
@@ -145,7 +146,7 @@ class LauncherUpdateTask extends Task {
     addTaskLog(LogEntry(LogType.success, '更新包已下载：$path'));
     feedbackNotice(
       tone: CuNoticeTone.info,
-      icon: Icons.folder_open,
+      icon: CuIcons.folder,
       title: '更新包已下载',
       content: '退出启动器后用它覆盖当前版本：${p.basename(path)}',
       sticky: true,
@@ -192,7 +193,7 @@ class LauncherUpdateTask extends Task {
             if (statusLabel != null)
               Text(statusLabel!, style: theme.textTheme.bodySmall),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
           ],
         ),
         LinearProgressIndicator(value: progress),

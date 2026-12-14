@@ -10,14 +10,15 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 主页看板卡片类型（后续新卡片直接在这里追加，再于 [HomeBoard] 注册模板构建）
 enum HomeBoardCardId {
   recentPlay('recent_play', '最近游玩', Icons.schedule_rounded, HomeBoardCardSpan.single),
-  onlineStatus('online_status', '联机状态', Icons.public_outlined, HomeBoardCardSpan.single),
+  onlineStatus('online_status', '联机状态', CuIcons.globe, HomeBoardCardSpan.single),
   quickSwitch('quick_switch', '快捷切换', Icons.bolt_rounded, HomeBoardCardSpan.wide),
   instanceDigest('instance_digest', '实例概览', Icons.inventory_2_outlined, HomeBoardCardSpan.single),
-  cloudSync('cloud_sync', '云存档', Icons.cloud_done_outlined, HomeBoardCardSpan.wide);
+  cloudSync('cloud_sync', '云存档', CuIcons.cloudDone, HomeBoardCardSpan.wide);
 
   const HomeBoardCardId(
     this.storageKey,
@@ -633,7 +634,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
             Builder(
               builder: (buttonContext) => CuButton(
                 label: '添加卡片',
-                icon: Icons.add_rounded,
+                icon: CuIcons.add,
                 kind: CuButtonKind.plain,
                 size: CuButtonSize.compact,
                 onTap: () => widget.onShowAddCardMenu!(buttonContext),
@@ -641,7 +642,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
             ),
           CuButton(
             label: '完成',
-            icon: Icons.check_rounded,
+            icon: CuIcons.check,
             kind: CuButtonKind.solid,
             size: CuButtonSize.compact,
             onTap: widget.onExitEdit,
@@ -790,7 +791,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
                         onTap: () => widget.onToggleSpan?.call(cardId),
                       ),
                       CuIconButton.compact(
-                        icon: Icons.close_rounded,
+                        icon: CuIcons.close,
                         iconSize: 16,
                         hint: '移除卡片',
                         onTap: () => widget.onRemoveCard?.call(cardId),
@@ -937,7 +938,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
       child: Row(
         children: [
           Icon(
-            Icons.add_rounded,
+            CuIcons.add,
             size: AppIconSize.inline,
             color: colors.accentText,
           ),

@@ -14,6 +14,7 @@ import 'package:jovial_svg/jovial_svg.dart';
 
 import '../../vars.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class ModNetReadmeLoader extends StatefulWidget {
   const ModNetReadmeLoader({
@@ -212,7 +213,7 @@ class _ModNetReadmeLoaderState extends State<ModNetReadmeLoader> {
               onTap: () {
                 Navigator.pop(context);
               },
-              child: Icon(Icons.arrow_back),
+              child: Icon(CuIcons.arrowBack),
             ),
           ),
         ],

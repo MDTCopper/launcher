@@ -18,6 +18,7 @@ import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 启动前同步里查询玩家是否要求取消；true = 在安全检查点停下本次同步
 typedef SyncCancelCheck = Future<bool> Function();
@@ -198,7 +199,7 @@ class CloudAutoSync {
           );
           showFeedbackNotice(
             tone: CuNoticeTone.danger,
-            icon: Icons.error_outline,
+            icon: CuIcons.error,
             title: '云端存档恢复失败，这次没有启动游戏',
             content: '打开启动器重试，或从「云存档 → 备份」还原上一份',
             groupKey: 'cloud_sync',
@@ -315,7 +316,7 @@ class CloudAutoSync {
           );
           showFeedbackNotice(
             tone: CuNoticeTone.danger,
-            icon: Icons.error_outline,
+            icon: CuIcons.error,
             title: '用云端恢复失败，这次没有启动游戏',
             content: '打开启动器重试，或从「云存档 → 备份」还原上一份',
             groupKey: 'cloud_sync',
@@ -440,7 +441,7 @@ class CloudAutoSync {
     if (gap.isEmpty) return;
     showFeedbackNotice(
       tone: CuNoticeTone.warning,
-      icon: Icons.extension_outlined,
+      icon: CuIcons.mod,
       title: '云端包里有本机没有的东西',
       content:
           '${describeRestoreGap(gap)}；'
@@ -551,7 +552,7 @@ class CloudAutoSync {
     } on CloudSaveConflictException catch (error) {
       showFeedbackNotice(
         tone: CuNoticeTone.warning,
-        icon: Icons.warning_amber_outlined,
+        icon: CuIcons.warning,
         title: '云存档有冲突，没有自动上传',
         content: '云端这份不是本机上次传的；到「版本设置 → 云存档」里处理',
         groupKey: 'cloud_sync',
@@ -564,7 +565,7 @@ class CloudAutoSync {
     } catch (error) {
       showFeedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '云存档自动上传失败',
         content: removeNewlines('$error'),
         groupKey: 'cloud_sync',

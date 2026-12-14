@@ -9,8 +9,8 @@ import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter/material.dart' show Icons;
 import 'package:path/path.dart' as p;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 这次启动被什么挡住了
 enum GameLaunchBlock { none, anotherGameRunning, sameDataPath }
@@ -99,7 +99,7 @@ class GameInstance {
       case GameLaunchBlock.anotherGameRunning:
         addLog(.info, '已有游戏在运行，不再启动新实例', tag: 'Launch');
         NotificationManager.addNotice(
-          icon: Icons.info_outline,
+          icon: CuIcons.info,
           title: '游戏已在运行',
           content: '同一时间只能开一个游戏；想同时开多个，可在设置的高级选项里打开「多游戏运行」',
           duration: const Duration(seconds: 8),
@@ -107,7 +107,7 @@ class GameInstance {
       case GameLaunchBlock.sameDataPath:
         addLog(.info, '这个版本与正在跑的游戏共用数据目录，不再启动', tag: 'Launch');
         NotificationManager.addNotice(
-          icon: Icons.info_outline,
+          icon: CuIcons.info,
           title: '两个游戏不能共用一份存档',
           content: '这个版本与正在运行的版本用的是同一个数据目录；先退出那个游戏，或给这个版本打开隔离数据目录',
           duration: const Duration(seconds: 8),

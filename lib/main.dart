@@ -46,6 +46,7 @@ import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:flutter_single_instance/flutter_single_instance.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 初始化路径表；失败不静默崩：记日志，有界面时给一个可读的失败页
 ///
@@ -83,7 +84,7 @@ class _StartupFailureApp extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48),
+                const Icon(CuIcons.error, size: 48),
                 const SizedBox(height: 16),
                 const Text(
                   '启动失败：无法初始化数据目录',
@@ -343,7 +344,7 @@ Future<bool> _initializeCore({
     addLogAndPrint(.info, '数据根迁移：$migrationSummary', tag: 'Startup');
     if (migration!.failed.isNotEmpty && !AppRuntime.headless) {
       addNotice(
-        icon: Icons.warning_amber_outlined,
+        icon: CuIcons.warning,
         title: '旧数据没搬完',
         content:
             '有 ${migration.failed.length} 项没搬过去，日志里记了原因；'
@@ -486,7 +487,7 @@ Future<void> _warmUpAccount() async {
 Future<void> _importSharedFiles(List<String> files) async {
   if (!await _waitForShell()) {
     addNotice(
-      icon: Icons.info_outline,
+      icon: CuIcons.info,
       title: '有文件等着导入',
       content: '界面还没准备好，稍后重新分享一次即可',
     );

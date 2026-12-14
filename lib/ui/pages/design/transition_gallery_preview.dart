@@ -11,6 +11,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 转场动画方案：首项为实时调参台（基于当前舞台动画，自由调偏移/缩放/先退后进交接），后 5 项为原型参照
 enum TransitionScheme {
@@ -532,7 +533,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
               ),
             CuButton(
               label: '压入下一页 (Push)',
-              icon: Icons.arrow_forward_rounded,
+              icon: CuIcons.arrowForward,
               kind: _scheme == TransitionScheme.liveTuner
                   ? CuButtonKind.plain
                   : CuButtonKind.solid,
@@ -540,7 +541,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
             ),
             CuButton(
               label: '返回上一页 (Pop)',
-              icon: Icons.arrow_back_rounded,
+              icon: CuIcons.arrowBack,
               kind: CuButtonKind.plain,
               onTap: _triggerPop,
             ),
@@ -663,7 +664,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
             ),
             CuButton(
               label: '复制参数',
-              icon: Icons.copy_rounded,
+              icon: CuIcons.copy,
               kind: CuButtonKind.solid,
               onTap: _copyTunerParams,
             ),
@@ -2199,7 +2200,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
             colors,
             child: Row(
               children: [
-                Icon(Icons.folder_outlined, size: 18, color: colors.itemSecondary),
+                Icon(CuIcons.folder, size: 18, color: colors.itemSecondary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -2256,7 +2257,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
                 const SizedBox(width: 8),
                 CuButton(
                   label: '设置',
-                  icon: Icons.tune_rounded,
+                  icon: CuIcons.tune,
                   kind: CuButtonKind.solid,
                   onTap: _triggerPush,
                 ),
@@ -2301,7 +2302,7 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
                 children: [
                   CuButton(
                     label: '返回',
-                    icon: Icons.arrow_back_rounded,
+                    icon: CuIcons.arrowBack,
                     kind: CuButtonKind.plain,
                     onTap: _triggerPop,
                   ),
@@ -2609,13 +2610,13 @@ class _TransitionGalleryPreviewState extends State<TransitionGalleryPreview>
           children: [
             CuButton(
               label: '打开游戏目录',
-              icon: Icons.folder_open_rounded,
+              icon: CuIcons.folder,
               kind: CuButtonKind.plain,
               onTap: () {},
             ),
             CuButton(
               label: '导出诊断包',
-              icon: Icons.archive_outlined,
+              icon: CuIcons.archive,
               kind: CuButtonKind.plain,
               onTap: () {},
             ),

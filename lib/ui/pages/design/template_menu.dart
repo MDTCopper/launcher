@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:flutter/material.dart';
 
 import 'template_skin.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 菜单项：右键菜单与下拉共用
 ///
@@ -557,7 +558,7 @@ class _PopupRow extends StatelessWidget {
             SizedBox(
               width: 16,
               child: checked == true
-                  ? Icon(Icons.check, size: 16, color: skin.accentText)
+                  ? Icon(CuIcons.check, size: 16, color: skin.accentText)
                   : null,
             ),
           ],
@@ -627,7 +628,7 @@ class _DropdownTrigger extends StatelessWidget {
             ),
           ),
           Icon(
-            Icons.keyboard_arrow_down,
+            CuIcons.chevronDown,
             size: 18,
             color: enabled ? skin.textTertiary : skin.textDisabled,
           ),

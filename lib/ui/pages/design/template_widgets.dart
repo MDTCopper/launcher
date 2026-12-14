@@ -8,6 +8,7 @@ import 'package:flutter/physics.dart';
 
 import 'template_shell.dart';
 import 'template_skin.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 参考模版的组件层：**皮肤（[TemplateSkin]）+ 这一层 = 要搬进 Copper 的东西**
 ///
@@ -1456,11 +1457,11 @@ class TemplateNotice extends StatelessWidget {
     final resolvedIcon =
         icon ??
         switch (tone) {
-          TemplateNoticeTone.info => Icons.info_outline,
-          TemplateNoticeTone.success => Icons.check_circle_outline,
-          TemplateNoticeTone.warning => Icons.warning_amber_outlined,
-          TemplateNoticeTone.danger => Icons.error_outline,
-          TemplateNoticeTone.note => Icons.lightbulb_outline,
+          TemplateNoticeTone.info => CuIcons.info,
+          TemplateNoticeTone.success => CuIcons.checkCircle,
+          TemplateNoticeTone.warning => CuIcons.warning,
+          TemplateNoticeTone.danger => CuIcons.error,
+          TemplateNoticeTone.note => CuIcons.lightbulb,
         };
     final textBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1487,7 +1488,7 @@ class TemplateNotice extends StatelessWidget {
         ? null
         : TemplateIconButton(
             skin: skin,
-            icon: Icons.close,
+            icon: CuIcons.close,
             size: 24,
             iconSize: 14,
             tooltip: '关闭',
@@ -1663,7 +1664,7 @@ class TemplateSelectRow extends StatelessWidget {
                     ),
                   ),
                   Icon(
-                    Icons.expand_more,
+                    CuIcons.chevronDown,
                     size: 18,
                     color: enabled ? skin.textSecondary : skin.textDisabled,
                   ),
@@ -2330,7 +2331,7 @@ class TemplateGridCard extends StatelessWidget {
                     ColoredBox(
                       color: skin.sunken,
                       child: Icon(
-                        icon ?? Icons.image_outlined,
+                        icon ?? CuIcons.image,
                         size: 28,
                         color: skin.textTertiary,
                       ),
@@ -2421,8 +2422,8 @@ class TemplatePager extends StatelessWidget {
           ),
         ),
         if (firstLast) button('首页', Icons.first_page, 1),
-        button('上一页', Icons.chevron_left, page - 1),
-        button('下一页', Icons.chevron_right, page + 1),
+        button('上一页', CuIcons.chevronLeft, page - 1),
+        button('下一页', CuIcons.chevronRight, page + 1),
         if (firstLast) button('末页', Icons.last_page, pageCount),
       ],
     );
@@ -2484,7 +2485,7 @@ class _TemplateCollapseState extends State<TemplateCollapse> {
                   turns: _expanded ? 0.25 : 0,
                   duration: const Duration(milliseconds: 160),
                   child: Icon(
-                    Icons.chevron_right,
+                    CuIcons.chevronRight,
                     size: 18,
                     color: skin.textTertiary,
                   ),

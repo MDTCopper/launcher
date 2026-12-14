@@ -16,6 +16,7 @@ import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 弹一个只读的日志文件：顶上一行路径，正文用等宽字体铺满可滚动区
 ///
@@ -32,7 +33,7 @@ Future<void> showLogFileDialog(
   return CuDialog.showPanel<void>(
     context,
     title: '日志文件',
-    icon: Icons.article_outlined,
+    icon: CuIcons.article,
     maxWidth: 620,
     contentMaxHeight: maxHeight,
   actions: const [CuDialogAction<void>(label: '关闭')],
@@ -220,7 +221,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
     if (text == null || text.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    showToast(text: '已复制崩溃日志', icon: Icons.check_rounded);
+    showToast(text: '已复制崩溃日志', icon: CuIcons.check);
   }
 
   @override
@@ -281,7 +282,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
         CuButton(
           size: CuButtonSize.compact,
           kind: CuButtonKind.plain,
-          icon: Icons.copy_rounded,
+          icon: CuIcons.copy,
           label: '复制',
           enabled: !_loading && (_content?.isNotEmpty ?? false),
           onTap: _copyContent,
@@ -289,7 +290,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
         CuButton(
           size: CuButtonSize.compact,
           kind: CuButtonKind.plain,
-          icon: Icons.folder_open_rounded,
+          icon: CuIcons.folder,
           label: '打开目录',
           onTap: () => PathSelector.openFolder(widget.directoryPath),
         ),

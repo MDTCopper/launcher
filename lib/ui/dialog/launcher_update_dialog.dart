@@ -15,6 +15,7 @@ import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.da
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 弹「检查更新」：进来就查一次，按结果给出下载 / 跳转动作
 Future<void> showLauncherUpdateCheck([BuildContext? context]) async {
@@ -234,7 +235,7 @@ class _LauncherUpdateFooter extends StatelessWidget {
       builder: (context, _) {
         final closeButton = CuButton(
           label: '关闭',
-          icon: Icons.close_rounded,
+          icon: CuIcons.close,
           kind: CuButtonKind.plain,
           onTap: () => Navigator.of(dialogContext).pop(),
         );
@@ -245,7 +246,7 @@ class _LauncherUpdateFooter extends StatelessWidget {
             closeButton,
             CuButton(
               label: '重试',
-              icon: Icons.refresh_rounded,
+              icon: CuIcons.refresh,
               kind: CuButtonKind.solid,
               onTap: state.retry,
             ),
@@ -254,14 +255,14 @@ class _LauncherUpdateFooter extends StatelessWidget {
             closeButton,
             CuButton(
               label: '前往下载页',
-              icon: Icons.open_in_new_rounded,
+              icon: CuIcons.openInNew,
               kind: CuButtonKind.plain,
               onTap: state.openReleasePage,
             ),
             if (state.asset case final asset?)
               CuButton(
                 label: asset.name.endsWith('-setup.exe') ? '下载并安装' : '下载更新包',
-                icon: Icons.download_rounded,
+                icon: CuIcons.download,
                 kind: CuButtonKind.solid,
                 onTap: () => _download(asset),
               ),

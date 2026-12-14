@@ -28,6 +28,7 @@ import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 测试页
 class Test extends StatefulWidget {
@@ -377,8 +378,8 @@ class TestState extends State<Test> {
                       icon: switch (state) {
                         DrillLoadingState.spinning => Icons.rotate_right,
                         DrillLoadingState.completing =>
-                          Icons.check_circle_outline,
-                        DrillLoadingState.error => Icons.error_outline,
+                          CuIcons.checkCircle,
+                        DrillLoadingState.error => CuIcons.error,
                       },
                       content: switch (state) {
                         DrillLoadingState.spinning => '旋转态',
@@ -414,12 +415,12 @@ class TestState extends State<Test> {
     return [
       ContextMenuHeader(spot.isEmpty ? '版本操作' : '点在$spot'),
       ContextMenuAction(
-        icon: Icons.play_arrow,
+        icon: CuIcons.play,
         label: '启动游戏',
         onSelected: () => _noteMenuAction('启动游戏'),
       ),
       ContextMenuAction(
-        icon: Icons.push_pin_outlined,
+        icon: CuIcons.pin,
         label: _menuPinned ? '取消固定' : '固定到首页',
         checked: _menuPinned,
         onSelected: () => _noteMenuAction('固定 / 取消固定'),
@@ -435,12 +436,12 @@ class TestState extends State<Test> {
       if (spot.contains('下')) ...[
         const ContextMenuDivider(),
         ContextMenuAction(
-          icon: Icons.history,
+          icon: CuIcons.history,
           label: '查看这次启动的完整日志与崩溃堆栈',
           onSelected: () => _noteMenuAction('查看完整日志'),
         ),
         ContextMenuAction(
-          icon: Icons.terminal,
+          icon: CuIcons.terminal,
           label: '在终端里打开',
           onSelected: () => _noteMenuAction('在终端里打开'),
         ),
@@ -448,17 +449,17 @@ class TestState extends State<Test> {
       const ContextMenuDivider(),
       // 条目可以自带颜色，不必只有普通 / 错误两档
       ContextMenuAction(
-        icon: Icons.star_border,
+        icon: CuIcons.star,
         label: '标记为收藏',
         color: Colors.amber,
         onSelected: () => _noteMenuAction('标记为收藏'),
       ),
       ContextMenuSubmenu(
-        icon: Icons.more_horiz,
+        icon: CuIcons.moreHoriz,
         label: '更多操作',
         entries: [
           ContextMenuAction(
-            icon: Icons.folder_open,
+            icon: CuIcons.folder,
             label: '打开目录',
             onSelected: () => _noteMenuAction('打开目录'),
           ),
@@ -478,7 +479,7 @@ class TestState extends State<Test> {
           ),
           const ContextMenuDivider(),
           ContextMenuAction(
-            icon: Icons.delete_outline,
+            icon: CuIcons.trash,
             label: '删除版本',
             danger: true,
             onSelected: () => _noteMenuAction('删除版本'),
@@ -486,7 +487,7 @@ class TestState extends State<Test> {
         ],
       ),
       const ContextMenuAction(
-        icon: Icons.block,
+        icon: CuIcons.block,
         label: '这条不可点',
         enabled: false,
       ),
@@ -558,7 +559,7 @@ class TestState extends State<Test> {
               ),
             ),
             IconTextButton(
-              icon: Icons.close,
+              icon: CuIcons.close,
               content: '收起',
               weight: ActionWeight.tertiary,
               onTap: depth == 0 ? null : () => ContextMenu.dismiss(),
@@ -575,7 +576,7 @@ class TestState extends State<Test> {
       menuBuilder: (context) => [
         ContextMenuHeader(name),
         ContextMenuAction(
-          icon: Icons.play_arrow,
+          icon: CuIcons.play,
           label: '启动',
           onSelected: () => _noteMenuAction('启动 $name'),
         ),
@@ -586,16 +587,16 @@ class TestState extends State<Test> {
         ),
         const ContextMenuDivider(),
         ContextMenuSubmenu(
-          icon: Icons.more_horiz,
+          icon: CuIcons.moreHoriz,
           label: '更多操作',
           entries: [
             ContextMenuAction(
-              icon: Icons.copy_all,
+              icon: CuIcons.copy,
               label: '复制版本数据',
               onSelected: () => _noteMenuAction('复制 $name 的数据'),
             ),
             ContextMenuAction(
-              icon: Icons.delete_outline,
+              icon: CuIcons.trash,
               label: '删除',
               danger: true,
               onSelected: () => _noteMenuAction('删除 $name'),
@@ -670,7 +671,7 @@ class TestState extends State<Test> {
               ),
               const SizedBox(height: 12),
               IconTextButton(
-                icon: Icons.open_in_new,
+                icon: CuIcons.openInNew,
                 content: '在屏幕中间弹一个（全局 ContextMenu.show）',
                 onTap: () {
                   final size = MediaQuery.sizeOf(context);
@@ -799,13 +800,13 @@ class TestState extends State<Test> {
                 children: [
                   IconTextButton(
                     pressedScale: 0.96,
-                    icon: Icons.public,
+                    icon: CuIcons.globe,
                     content: '1. 查我的公网端点',
                     onTap: _p2pBusy ? null : _p2pDiscover,
                   ),
                   IconTextButton(
                     pressedScale: 0.96,
-                    icon: Icons.copy,
+                    icon: CuIcons.copy,
                     content: '复制',
                     onTap: () async {
                       await Clipboard.setData(ClipboardData(text: _p2pMine));
@@ -823,7 +824,7 @@ class TestState extends State<Test> {
               ),
               IconTextButton(
                 pressedScale: 0.96,
-                icon: Icons.wifi_tethering,
+                icon: CuIcons.lanLink,
                 content: '2. 开始打洞（20 秒）',
                 onTap: _p2pBusy ? null : _p2pPunch,
               ),
@@ -888,14 +889,14 @@ class TestState extends State<Test> {
               CuTextField(
                 height: 38,
                 hint: '38 高：搜索版本名称',
-                suffix: icon(Icons.search_rounded),
+                suffix: icon(CuIcons.search),
                 onSuffixTap: () => setState(() => _inputIconHits++),
               ),
               CuTextField(
                 height: 44,
                 hint: '44 高：搜索版本名称',
-                prefix: icon(Icons.tune_rounded),
-                suffix: icon(Icons.search_rounded),
+                prefix: icon(CuIcons.tune),
+                suffix: icon(CuIcons.search),
                 onPrefixTap: () => setState(() => _inputIconHits++),
                 onSuffixTap: () => setState(() => _inputIconHits++),
               ),
@@ -903,7 +904,7 @@ class TestState extends State<Test> {
                 height: 48,
                 child: CuTextField(
                   hint: '48 高（外层撑高）：搜索版本名称',
-                  suffix: icon(Icons.search_rounded),
+                  suffix: icon(CuIcons.search),
                   onSuffixTap: () => setState(() => _inputIconHits++),
                 ),
               ),
@@ -1013,7 +1014,7 @@ class TestState extends State<Test> {
     final colors = AppColors.of(context);
     final items = [
       CuPageRailItem(
-        icon: const Icon(Icons.rocket_launch_outlined),
+        icon: const Icon(CuIcons.rocket),
         label: '启动项',
         selected: _railIndex == 0,
         onTap: () => setState(() => _railIndex = 0),
@@ -1025,13 +1026,13 @@ class TestState extends State<Test> {
         onTap: () => setState(() => _railIndex = 1),
       ),
       CuPageRailItem(
-        icon: const Icon(Icons.download),
+        icon: const Icon(CuIcons.download),
         label: '下载设置',
         selected: _railIndex == 2,
         onTap: () => setState(() => _railIndex = 2),
       ),
       CuPageRailItem(
-        icon: const Icon(Icons.info_outline),
+        icon: const Icon(CuIcons.info),
         label: '关于',
         selected: _railIndex == 3,
         onTap: () => setState(() => _railIndex = 3),
@@ -1157,7 +1158,7 @@ class TestState extends State<Test> {
                 hint: '删除后无法恢复',
                 confirmLabel: '确认删除',
                 onConfirm: () => setState(() => _inlineConfirmHits++),
-                child: CuIconButton(icon: Icons.delete_outline, onTap: () {}),
+                child: CuIconButton(icon: CuIcons.trash, onTap: () {}),
               ),
               Text(
                 '确认执行次数：$_inlineConfirmHits',
@@ -1204,19 +1205,19 @@ class TestState extends State<Test> {
                     actions: [
                       CuBottomSheetAction(
                         label: '启动游戏',
-                        icon: Icons.play_arrow_rounded,
+                        icon: CuIcons.play,
                         onTap: () => setState(() => _bottomSheetLast = '启动游戏'),
                       ),
                       CuBottomSheetAction(
                         label: '打开数据目录',
-                        icon: Icons.folder_outlined,
+                        icon: CuIcons.folder,
                         dividerAbove: true,
                         onTap: () =>
                             setState(() => _bottomSheetLast = '打开数据目录'),
                       ),
                       CuBottomSheetAction(
                         label: '删除这个版本',
-                        icon: Icons.delete_outline,
+                        icon: CuIcons.trash,
                         danger: true,
                         dividerAbove: true,
                         onTap: () =>
@@ -1320,7 +1321,7 @@ class TestState extends State<Test> {
                 children: [
                   CuButton(
                     label: '完整 4 步体验',
-                    icon: Icons.play_arrow_rounded,
+                    icon: CuIcons.play,
                     onTap: _startDemoGuideTour,
                   ),
                   CuButton(
@@ -1360,7 +1361,7 @@ class TestState extends State<Test> {
                                 borderRadius: AppRadius.control,
                                 child: CuButton(
                                   label: '下载版本',
-                                  icon: Icons.download_rounded,
+                                  icon: CuIcons.download,
                                   onTap: () {},
                                 ),
                               ),
@@ -1405,7 +1406,7 @@ class TestState extends State<Test> {
                               ),
                               CuButton(
                                 label: '普通自由按钮',
-                                icon: Icons.add_rounded,
+                                icon: CuIcons.add,
                                 kind: CuButtonKind.plain,
                                 onTap: () => setState(() => _guideFreeHits++),
                               ),

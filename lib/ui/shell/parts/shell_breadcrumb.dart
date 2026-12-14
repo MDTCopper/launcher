@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 顶栏「路由线路」：从根到当前的整条路由栈
 ///
@@ -1011,7 +1012,7 @@ class _ShellBreadcrumbBarState extends State<ShellBreadcrumbBar>
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: _separatorGap),
       child: Icon(
-        Icons.chevron_right_rounded,
+        CuIcons.chevronRight,
         size: _separatorIconSize,
         color: colors.itemHint,
       ),
@@ -1071,7 +1072,7 @@ class _ShellBreadcrumbBarState extends State<ShellBreadcrumbBar>
             height: _ellipsisButtonHeight,
             child: Center(
               child: Icon(
-                Icons.more_horiz_rounded,
+                CuIcons.moreHoriz,
                 size: AppIconSize.inline,
                 color: colors.itemSecondary,
               ),

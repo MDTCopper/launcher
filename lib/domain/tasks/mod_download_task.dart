@@ -19,6 +19,7 @@ import '../../util/format/byte_unit.dart';
 import '../mod_install.dart';
 import '../task.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class JavaModDownloadTask extends Task {
   final ModOfficialListEntry modListMeta;
@@ -141,7 +142,7 @@ class JavaModDownloadTask extends Task {
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
           tone: CuNoticeTone.danger,
-          icon: Icons.error_outline,
+          icon: CuIcons.error,
           title: '模组下载失败',
           content: '网络错误：$e',
           groupKey: 'mod_download_err',
@@ -156,7 +157,7 @@ class JavaModDownloadTask extends Task {
         addTaskLog(LogEntry(LogType.error, '模组元数据未提供下载链接：可能未编译 Java 并发布'));
         feedbackNotice(
           tone: CuNoticeTone.danger,
-          icon: Icons.error_outline,
+          icon: CuIcons.error,
           title: '模组下载失败',
           content: '模组元数据未提供下载链接：可能未编译 Java 并发布',
           groupKey: 'mod_download_err',
@@ -166,7 +167,7 @@ class JavaModDownloadTask extends Task {
         addTaskLog(LogEntry(LogType.error, '错误：$e'));
         feedbackNotice(
           tone: CuNoticeTone.danger,
-          icon: Icons.error_outline,
+          icon: CuIcons.error,
           title: '模组下载失败',
           content: '$e',
           groupKey: 'mod_download_err',
@@ -266,7 +267,7 @@ class JavaModDownloadTask extends Task {
             if (statusLabel != null)
               Text(statusLabel!, style: theme.textTheme.bodySmall),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
           ],
         ),
         LinearProgressIndicator(value: progress),
@@ -355,7 +356,7 @@ class ZipModDownloadTask extends Task {
       //一般情况不会触发
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error,
+        icon: CuIcons.error,
         title: '模组下载失败',
         content: '模组元数据未提供下载链接：可能未正常发布',
         groupKey: 'mod_download_err',
@@ -432,7 +433,7 @@ class ZipModDownloadTask extends Task {
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
           tone: CuNoticeTone.danger,
-          icon: Icons.error_outline,
+          icon: CuIcons.error,
           title: '模组下载失败',
           content: '网络错误：$e',
           groupKey: 'mod_download_err',
@@ -445,7 +446,7 @@ class ZipModDownloadTask extends Task {
       addTaskLog(LogEntry(LogType.error, '错误：$e'));
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '模组下载失败',
         content: '$e',
         groupKey: 'mod_download_err',
@@ -525,7 +526,7 @@ class ZipModDownloadTask extends Task {
             if (statusLabel != null)
               Text(statusLabel!, style: theme.textTheme.bodySmall),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
           ],
         ),
         LinearProgressIndicator(value: progress),
@@ -671,7 +672,7 @@ class SourceModDownloadTask extends Task {
       if (branch == null) {
         feedbackNotice(
           tone: CuNoticeTone.danger,
-          icon: Icons.error,
+          icon: CuIcons.error,
           title: '源码下载失败',
           content: '找不到模组仓库',
           groupKey: 'mod_download_err',
@@ -760,7 +761,7 @@ class SourceModDownloadTask extends Task {
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
           tone: CuNoticeTone.danger,
-          icon: Icons.error_outline,
+          icon: CuIcons.error,
           title: '源码下载失败',
           content: '网络错误：$e',
           groupKey: 'mod_download_err',
@@ -773,7 +774,7 @@ class SourceModDownloadTask extends Task {
       addTaskLog(LogEntry(LogType.error, '错误：$e'));
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '源码下载失败',
         content: '$e',
         groupKey: 'mod_download_err',
@@ -850,7 +851,7 @@ class SourceModDownloadTask extends Task {
             if (statusLabel != null)
               Text(statusLabel!, style: theme.textTheme.bodySmall),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
           ],
         ),
         LinearProgressIndicator(value: progress),

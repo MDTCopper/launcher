@@ -27,6 +27,7 @@ import '../core/app_config.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import '../ui/components/core/cu_notice.dart';
 import '../ui/util/notification.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class MindustryLauncher {
   Process? _jarProcess;
@@ -267,7 +268,7 @@ class MindustryLauncher {
         if (wake.shouldWarn) {
           showFeedbackNotice(
             tone: CuNoticeTone.warning,
-            icon: Icons.info_outline,
+            icon: CuIcons.info,
             title: 'Steam 可能还没就绪',
             content: wake == SteamWakeOutcome.failed
                 ? '没找到 Steam 客户端，将无法使用 Steam 功能；\n'

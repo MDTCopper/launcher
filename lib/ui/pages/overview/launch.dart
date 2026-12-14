@@ -40,6 +40,7 @@ import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/util/game_process_watch.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 主页：漂移网格画布 + 模数栅格看板 + 可切换样式的底部启动区
 class LaunchPage extends StatefulWidget {
@@ -608,7 +609,7 @@ class _LaunchPageState extends State<LaunchPage> {
           CrashAction.openVersionSettings ||
           CrashAction.reinstallBridge => (
             '打开设置',
-            Icons.settings_outlined,
+            CuIcons.settings,
             () => Navigator.pushNamed(
               context,
               versionSettingPageRouteKey,
@@ -617,7 +618,7 @@ class _LaunchPageState extends State<LaunchPage> {
           ),
           CrashAction.disableMod => (
             '管理模组',
-            Icons.extension_outlined,
+            CuIcons.mod,
             () => Navigator.pushNamed(
               context,
               versionSettingPageRouteKey,
@@ -628,7 +629,7 @@ class _LaunchPageState extends State<LaunchPage> {
           CrashAction.openCrashFolder ||
           CrashAction.exportBundle => (
             '查看诊断',
-            Icons.article_outlined,
+            CuIcons.article,
             () => Navigator.pushNamed(
               context,
               versionSettingPageRouteKey,
@@ -637,7 +638,7 @@ class _LaunchPageState extends State<LaunchPage> {
           ),
           CrashAction.none => (
             '重新启动',
-            Icons.refresh_rounded,
+            CuIcons.refresh,
             _launchSelectedVersion,
           ),
         };
@@ -772,7 +773,7 @@ class _LaunchPageState extends State<LaunchPage> {
         ),
       const ContextMenuDivider(),
       ContextMenuAction(
-        icon: _editingBoard ? Icons.check_rounded : Icons.edit_rounded,
+        icon: _editingBoard ? CuIcons.check : CuIcons.edit,
         label: _editingBoard ? '完成看板编辑' : '编辑主页看板',
         onSelected: _toggleEditBoard,
       ),
@@ -790,7 +791,7 @@ class _LaunchPageState extends State<LaunchPage> {
       ),
       const ContextMenuDivider(),
       const ContextMenuAction(
-        icon: Icons.image_outlined,
+        icon: CuIcons.image,
         label: '自定义图片背景（即将支持）',
         enabled: false,
       ),
@@ -1244,7 +1245,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         showToast(
           context: context,
           text: '请先登录社区账号',
-          icon: Icons.info_outline,
+          icon: CuIcons.info,
           tone: CuNoticeTone.info,
         );
       }
@@ -1277,7 +1278,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     if (task.error == null) {
       showFeedbackNotice(
         context: context,
-        icon: Icons.cloud_upload_outlined,
+        icon: CuIcons.cloudUpload,
         title: '云存档上传完成',
         content: task.result ?? '',
         tone: CuNoticeTone.success,
@@ -1286,7 +1287,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     } else {
       showFeedbackNotice(
         context: context,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '云存档上传失败',
         content: removeNewlines('${task.error}'),
         tone: CuNoticeTone.danger,
@@ -1326,7 +1327,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         summary: '登录后可自动同步「${version.tag}」的存档',
         actionLabel: '去设置',
         actionKind: CuButtonKind.plain,
-        actionIcon: Icons.tune_rounded,
+        actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
       );
     }
@@ -1338,7 +1339,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         summary: '当前数据目录归属其他账号，需先接管归属',
         actionLabel: '去设置',
         actionKind: CuButtonKind.plain,
-        actionIcon: Icons.tune_rounded,
+        actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
       );
     }
@@ -1353,7 +1354,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             : '当前版本未开启云存档',
         actionLabel: '去设置',
         actionKind: CuButtonKind.plain,
-        actionIcon: Icons.tune_rounded,
+        actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
       );
     }
@@ -1387,7 +1388,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             summary: count > 0 ? '本机有 $count 处新进度待上传' : '本机有新进度待上传',
             actionLabel: '立即上传',
             actionKind: CuButtonKind.solid,
-            actionIcon: Icons.cloud_upload_outlined,
+            actionIcon: CuIcons.cloudUpload,
             onAction: () => unawaited(_triggerQuickUpload(version)),
           );
         case CloudSyncStatus.pendingDownload:
@@ -1402,7 +1403,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             summary: rev != null ? '云端有第 $rev 版新进度' : '云端有更新进度可同步',
             actionLabel: '去管理',
             actionKind: CuButtonKind.solid,
-            actionIcon: Icons.cloud_download_outlined,
+            actionIcon: CuIcons.cloudDownload,
             onAction: widget.onOpenCloudSetting,
           );
         case CloudSyncStatus.upToDate:
@@ -1417,7 +1418,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             summary: '本机与云端已同步',
             actionLabel: '去管理',
             actionKind: CuButtonKind.plain,
-            actionIcon: Icons.tune_rounded,
+            actionIcon: CuIcons.tune,
             onAction: widget.onOpenCloudSetting,
           );
         case CloudSyncStatus.boundUnsynced:
@@ -1428,7 +1429,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             summary: '已关联云端存档，请选择首次同步方向',
             actionLabel: '去设置',
             actionKind: CuButtonKind.solid,
-            actionIcon: Icons.tune_rounded,
+            actionIcon: CuIcons.tune,
             onAction: widget.onOpenCloudSetting,
           );
         case CloudSyncStatus.noSlot:
@@ -1440,7 +1441,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             summary: isDefault ? '使用未隔离默认存档，尚未上传' : '当前版本尚未关联云端存档',
             actionLabel: '去设置',
             actionKind: CuButtonKind.plain,
-            actionIcon: Icons.tune_rounded,
+            actionIcon: CuIcons.tune,
             onAction: widget.onOpenCloudSetting,
           );
       }
@@ -1458,7 +1459,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
           summary: '关联的云端存档已不存在',
           actionLabel: '去设置',
           actionKind: CuButtonKind.solid,
-          actionIcon: Icons.tune_rounded,
+          actionIcon: CuIcons.tune,
           onAction: widget.onOpenCloudSetting,
         );
       }
@@ -1472,7 +1473,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             : '已关联云端存档',
         actionLabel: '去管理',
         actionKind: CuButtonKind.plain,
-        actionIcon: Icons.tune_rounded,
+        actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
       );
     }
@@ -1484,7 +1485,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         summary: '已关联云端，待首次同步',
         actionLabel: '去设置',
         actionKind: CuButtonKind.plain,
-        actionIcon: Icons.tune_rounded,
+        actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
       );
     }
@@ -1495,7 +1496,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
       summary: isDefault ? '使用未隔离默认存档' : '尚未关联云端存档',
       actionLabel: '去设置',
       actionKind: CuButtonKind.plain,
-      actionIcon: Icons.tune_rounded,
+      actionIcon: CuIcons.tune,
       onAction: widget.onOpenCloudSetting,
     );
   }

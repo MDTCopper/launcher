@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 集合内容展示视图：卡片网格 / 单卡列表
 ///
@@ -59,7 +60,7 @@ class CuSearchField extends StatelessWidget {
           onChanged: onChanged,
           onSubmitted: onSubmitted,
           suffix: Icon(
-            hasText ? Icons.close_rounded : Icons.search_rounded,
+            hasText ? CuIcons.close : CuIcons.search,
             size: AppIconSize.inline,
             color: hasText ? colors.itemSecondary : colors.itemHint,
           ),

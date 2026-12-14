@@ -44,6 +44,7 @@ import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 const onlinePageRouteKey = '/online';
 
@@ -246,7 +247,7 @@ class _OnlinePageState extends State<OnlinePage> {
     showToast(
       context: context,
       text: '已复制$label',
-      icon: Icons.check,
+      icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
   }
@@ -340,7 +341,7 @@ class _OnlinePageState extends State<OnlinePage> {
     showToast(
       context: context,
       text: '已离开 LanLink 房间',
-      icon: Icons.link_off,
+      icon: CuIcons.linkOff,
       tone: CuNoticeTone.info,
     );
   }
@@ -488,12 +489,12 @@ class _OnlinePageState extends State<OnlinePage> {
 
   /// 状态主控卡的图标
   IconData _stageIcon(_OnlineStage stage) => switch (stage) {
-    _OnlineStage.signedOut => Icons.account_circle_outlined,
+    _OnlineStage.signedOut => CuIcons.accountCircle,
     _OnlineStage.idle => Icons.meeting_room_outlined,
     _OnlineStage.creating => Icons.hourglass_top_rounded,
-    _OnlineStage.joining => Icons.login_rounded,
-    _OnlineStage.hosting => Icons.wifi_tethering_rounded,
-    _OnlineStage.guesting => Icons.group_outlined,
+    _OnlineStage.joining => CuIcons.login,
+    _OnlineStage.hosting => CuIcons.lanLink,
+    _OnlineStage.guesting => CuIcons.community,
   };
 
   /// 状态主控卡的标题：房间中直接用房间名
@@ -709,7 +710,7 @@ class _OnlinePageState extends State<OnlinePage> {
       showToast(
         context: context,
         text: '已发送好友请求',
-        icon: Icons.check,
+        icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
     } on Object catch (error) {
@@ -809,7 +810,7 @@ class _OnlinePageState extends State<OnlinePage> {
           text: '${state.proxyError!}${_retrySuffix(state)}',
           action: CuButton(
             kind: CuButtonKind.quiet,
-            icon: Icons.refresh_rounded,
+            icon: CuIcons.refresh,
             label: retrySeconds != null && retrySeconds > 0
                 ? '$retrySeconds 秒后可重试'
                 : '重试',
@@ -845,7 +846,7 @@ class _OnlinePageState extends State<OnlinePage> {
           text: _lanLinkSummary(),
           action: CuButton(
             kind: CuButtonKind.plain,
-            icon: Icons.link_off,
+            icon: CuIcons.linkOff,
             label: '离开 LanLink 房间',
             onTap: () => unawaited(_leaveLanLink()),
           ),
@@ -1050,7 +1051,7 @@ class _OnlinePageState extends State<OnlinePage> {
         ),
         if (inRoom)
           CuIconButton(
-            icon: Icons.refresh_rounded,
+            icon: CuIcons.refresh,
             iconSize: AppIconSize.item,
             hint: '刷新房间状态',
             enabled: !refreshing,
@@ -1126,7 +1127,7 @@ class _OnlinePageState extends State<OnlinePage> {
           primary: CuButton(
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
-            icon: Icons.account_circle_outlined,
+            icon: CuIcons.accountCircle,
             label: '去登录',
             expanded: compact,
             onTap: () => Navigator.pushNamed(context, accountPageRouteKey),
@@ -1281,7 +1282,7 @@ class _OnlinePageState extends State<OnlinePage> {
           primary: CuButton(
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
-            icon: Icons.add_rounded,
+            icon: CuIcons.add,
             label: '创建房间',
             expanded: compact,
             onTap: () => unawaited(_createRoom()),
@@ -1289,7 +1290,7 @@ class _OnlinePageState extends State<OnlinePage> {
           secondary: [
             CuButton(
               kind: CuButtonKind.quiet,
-              icon: Icons.refresh_rounded,
+              icon: CuIcons.refresh,
               label: '重新读取联机能力',
               onTap: () => unawaited(_mp.loadCapabilities(force: true)),
             ),
@@ -1325,7 +1326,7 @@ class _OnlinePageState extends State<OnlinePage> {
           primary: CuButton(
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
-            icon: Icons.login_rounded,
+            icon: CuIcons.login,
             label: '加入房间',
             expanded: compact,
             enabled: !state.joining,
@@ -1380,7 +1381,7 @@ class _OnlinePageState extends State<OnlinePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildExpandHeader(
-          icon: Icons.tune_rounded,
+          icon: CuIcons.tune,
           label: _advancedExpanded ? '收起高级选项' : '展开高级选项',
           expanded: _advancedExpanded,
           onTap: () => setState(() => _advancedExpanded = !_advancedExpanded),
@@ -1504,7 +1505,7 @@ class _OnlinePageState extends State<OnlinePage> {
           primary: CuButton(
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
-            icon: Icons.play_arrow_rounded,
+            icon: CuIcons.play,
             label: '启动当前游戏',
             expanded: compact,
             onTap: () => unawaited(_launchCurrentGame()),
@@ -1513,21 +1514,21 @@ class _OnlinePageState extends State<OnlinePage> {
             if (isOwner)
               CuButton(
                 kind: CuButtonKind.plain,
-                icon: Icons.person_add_alt_1_outlined,
+                icon: CuIcons.personAdd,
                 label: '邀请好友',
                 onTap: () => unawaited(_showInviteDialog()),
               ),
             if (code != null)
               CuButton(
                 kind: CuButtonKind.plain,
-                icon: Icons.ios_share_rounded,
+                icon: CuIcons.share,
                 label: '分享房间信息',
                 onTap: () => unawaited(_copy(_shareText(state), '房间信息')),
               ),
             if (state.proxyError != null)
               CuButton(
                 kind: CuButtonKind.quiet,
-                icon: Icons.copy_all_outlined,
+                icon: CuIcons.copy,
                 label: '复制诊断',
                 onTap: () =>
                     unawaited(_copy(_diagnostics(state), '诊断信息')),
@@ -1547,7 +1548,7 @@ class _OnlinePageState extends State<OnlinePage> {
               danger: true,
               icon: isOwner
                   ? Icons.stop_circle_outlined
-                  : Icons.logout_rounded,
+                  : CuIcons.logout,
               label: isOwner
                   ? (state.leaving ? '正在关闭…' : '关闭房间')
                   : (state.leaving ? '正在离开…' : '离开房间'),
@@ -1635,7 +1636,7 @@ class _OnlinePageState extends State<OnlinePage> {
             CuButton(
               kind: CuButtonKind.quiet,
               size: CuButtonSize.compact,
-              icon: Icons.copy_rounded,
+              icon: CuIcons.copy,
               label: '复制',
               onTap: () => unawaited(_copy(code, '房间码')),
             ),
@@ -1736,7 +1737,7 @@ class _OnlinePageState extends State<OnlinePage> {
               const Spacer(),
             ],
             CuIconButton(
-              icon: Icons.refresh_rounded,
+              icon: CuIcons.refresh,
               iconSize: AppIconSize.item,
               hint: '刷新列表',
               enabled: loggedIn && !loading,
@@ -1755,7 +1756,7 @@ class _OnlinePageState extends State<OnlinePage> {
   ) {
     if (!loggedIn) {
       return _buildEmpty(
-        icon: Icons.mark_email_unread_outlined,
+        icon: CuIcons.mail,
         title: '登录后查看房间邀请',
         message: '好友在房间里点「邀请」后，这里会出现可加入的房间',
       );
@@ -1785,7 +1786,7 @@ class _OnlinePageState extends State<OnlinePage> {
   Widget _buildMemberList(MultiplayerState state) {
     if (state.peers.isEmpty) {
       return _buildEmpty(
-        icon: Icons.group_outlined,
+        icon: CuIcons.community,
         title: '还没有成员加入',
         message: '把房间码发给朋友，或点上方「邀请好友」',
       );
@@ -1825,7 +1826,7 @@ class _OnlinePageState extends State<OnlinePage> {
   Widget _buildInviteList(MultiplayerState state) {
     if (state.invites.isEmpty) {
       return _buildEmpty(
-        icon: Icons.mark_email_unread_outlined,
+        icon: CuIcons.mail,
         title: '还没有收到邀请',
         message: '好友在「好友」页或房间里点「邀请」；也可以直接把房间码发给朋友',
       );
@@ -1854,7 +1855,7 @@ class _OnlinePageState extends State<OnlinePage> {
       leading: UserAvatar(
         url: _peerAvatarUrl(peer.userId, isSelf: isSelf),
         size: 28,
-        fallbackIcon: active ? Icons.person : Icons.person_off_outlined,
+        fallbackIcon: active ? CuIcons.person : Icons.person_off_outlined,
       ),
       title: Text(name),
       subtitle: Text(peer.role == 'owner' ? '房主' : '成员'),
@@ -1866,7 +1867,7 @@ class _OnlinePageState extends State<OnlinePage> {
             CuButton(
               kind: CuButtonKind.plain,
               size: CuButtonSize.compact,
-              icon: Icons.person_add_alt_1_outlined,
+              icon: CuIcons.personAdd,
               label: requested ? '已发送' : '加好友',
               enabled: !requested,
               onTap: requested
@@ -1892,7 +1893,7 @@ class _OnlinePageState extends State<OnlinePage> {
       leading: UserAvatar(
         url: request.avatarUrl,
         size: 28,
-        fallbackIcon: Icons.person,
+        fallbackIcon: CuIcons.person,
       ),
       title: Text(request.displayName),
       subtitle: Text(
@@ -1931,7 +1932,7 @@ class _OnlinePageState extends State<OnlinePage> {
     final roomLabel = name == null || name.isEmpty ? '房间' : '「$name」';
     return CuListTile(
       leading: Icon(
-        Icons.mark_email_unread_outlined,
+        CuIcons.mail,
         size: AppIconSize.item,
       ),
       title: Text('用户 ${invite.senderUserId} 邀请你加入$roomLabel'),
@@ -1939,7 +1940,7 @@ class _OnlinePageState extends State<OnlinePage> {
       trailing: CuButton(
         kind: CuButtonKind.plain,
         size: CuButtonSize.compact,
-        icon: Icons.login_rounded,
+        icon: CuIcons.login,
         label: busy ? '正在加入…' : '加入',
         enabled: !busy,
         onTap: busy ? null : () => unawaited(_joinInvite(invite)),
@@ -1987,7 +1988,7 @@ class _OnlinePageState extends State<OnlinePage> {
                       '进游戏后在「局域网游戏」里找房间，找不到再直连页面提示的地址。',
                 ),
                 _buildRuleItem(
-                  Icons.tune_rounded,
+                  CuIcons.tune,
                   '房间开启后，房间名 / 人数 / 可见范围 / 加入方式都不能改；'
                       '要改先关闭房间再重新开房，房间码会跟着换。',
                 ),
@@ -2090,7 +2091,7 @@ class _OnlinePageState extends State<OnlinePage> {
             turns: expanded ? 0.5 : 0,
             duration: duration,
             child: Icon(
-              Icons.expand_more_rounded,
+              CuIcons.chevronDown,
               size: AppIconSize.item,
               color: colors.itemHint,
             ),
@@ -2154,7 +2155,7 @@ Future<void> _showInviteFriendDialog(
     await CuDialog.showPanel<void>(
       context,
       title: '邀请好友加入',
-      icon: Icons.person_add_alt_1_outlined,
+      icon: CuIcons.personAdd,
       maxWidth: 440,
       builder: (dialogContext) =>
           _InviteFriendBody(dialogContext: dialogContext, state: state),
@@ -2369,7 +2370,7 @@ class _InviteFriendFooter extends StatelessWidget {
             children: [
               CuButton(
                 label: '复制房间码',
-                icon: Icons.copy,
+                icon: CuIcons.copy,
                 kind: CuButtonKind.plain,
                 enabled: onCopyCode != null,
                 onTap: () {
@@ -2379,14 +2380,14 @@ class _InviteFriendFooter extends StatelessWidget {
               ),
               CuButton(
                 label: '取消',
-                icon: Icons.close_rounded,
+                icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 enabled: !state.busy,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
                 label: state.busy ? '正在发送…' : '发送邀请',
-                icon: Icons.person_add_alt,
+                icon: CuIcons.personAdd,
                 kind: CuButtonKind.solid,
                 enabled: !state.busy,
                 onTap: () => unawaited(state.sendTyped(dialogContext)),
@@ -2550,14 +2551,14 @@ class _LanLinkJoinFooter extends StatelessWidget {
             children: [
               CuButton(
                 label: '取消',
-                icon: Icons.close_rounded,
+                icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 enabled: !state.busy,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
                 label: state.busy ? '正在加入…' : '加入房间',
-                icon: Icons.login,
+                icon: CuIcons.login,
                 kind: CuButtonKind.solid,
                 enabled: !state.busy,
                 onTap: () => unawaited(state.join(dialogContext)),

@@ -13,6 +13,7 @@ import 'cu_guide_controller.dart';
 import 'cu_guide_hit_barrier.dart';
 import 'cu_guide_painter.dart';
 import 'cu_guide_target.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 引导浮层宿主：包在壳层或演示容器外侧，承载聚光灯遮罩、高亮描边、气泡卡与无暗罩浮标
 class CuGuideOverlay extends StatefulWidget {
@@ -600,8 +601,8 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
     final primaryLabel =
         step.primaryLabel ?? (_displayedIsLast ? '完成' : '下一步');
     final primaryIcon = _displayedIsLast
-        ? Icons.check_rounded
-        : Icons.arrow_forward_rounded;
+        ? CuIcons.check
+        : CuIcons.arrowForward;
 
     return DefaultTextStyle.merge(
       style: theme.textTheme.bodyMedium,
@@ -683,7 +684,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
         const Spacer(),
         CuIconButton(
           key: CuGuideOverlay.closeButtonKey,
-          icon: Icons.close_rounded,
+          icon: CuIcons.close,
           size: 28,
           iconSize: 16,
           hint: '关闭引导',
@@ -751,7 +752,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
           CuButton(
             key: CuGuideOverlay.prevButtonKey,
             label: '跳过',
-            icon: Icons.close_rounded,
+            icon: CuIcons.close,
             kind: CuButtonKind.quiet,
             onTap: () => _controller.dismiss(),
           )
@@ -759,7 +760,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
           CuButton(
             key: CuGuideOverlay.prevButtonKey,
             label: '上一步',
-            icon: Icons.arrow_back_rounded,
+            icon: CuIcons.arrowBack,
             kind: CuButtonKind.plain,
             onTap: _controller.previous,
           ),
@@ -768,7 +769,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
           CuButton(
             key: CuGuideOverlay.secondaryButtonKey,
             label: secondaryLabel,
-            icon: Icons.open_in_new_rounded,
+            icon: CuIcons.openInNew,
             kind: CuButtonKind.plain,
             onTap: _controller.triggerSecondaryAction,
           ),
@@ -888,14 +889,14 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
                       label:
                           step.primaryLabel ?? (_displayedIsLast ? '完成' : '下一步'),
                       icon: _displayedIsLast
-                          ? Icons.check_rounded
-                          : Icons.arrow_forward_rounded,
+                          ? CuIcons.check
+                          : CuIcons.arrowForward,
                       kind: CuButtonKind.solid,
                       onTap: () => unawaited(_controller.next()),
                     ),
                     CuIconButton(
                       key: CuGuideOverlay.closeButtonKey,
-                      icon: Icons.close_rounded,
+                      icon: CuIcons.close,
                       size: 28,
                       iconSize: 16,
                       hint: '关闭引导',

@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 主页新手引导横条（对照 onboarding_guide_design.md）
 ///
@@ -93,7 +94,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
       if (!widget.hasAnyVersion && !dismissed.contains('get_version'))
         _GuideItem(
           id: 'get_version',
-          icon: Icons.download_rounded,
+          icon: CuIcons.download,
           title: '安装第一个版本',
           subtitle: '前往版本选择下载或导入 Mindustry',
           onTap: widget.onOpenVersionSelect,
@@ -244,7 +245,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
             const Spacer(),
             if (items.length > 1)
               CuIconButton.compact(
-                icon: Icons.chevron_right_rounded,
+                icon: CuIcons.chevronRight,
                 iconSize: 16,
                 hint: '下一条引导',
                 onTap: () => setState(
@@ -252,7 +253,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
                 ),
               ),
             CuIconButton.compact(
-              icon: Icons.close_rounded,
+              icon: CuIcons.close,
               iconSize: 16,
               hint: '收起全部引导',
               onTap: _dismissAllGuide,
@@ -357,7 +358,7 @@ class _GuideCardState extends State<_GuideCard> {
                 child: IgnorePointer(
                   ignoring: !showClose,
                   child: CuIconButton.compact(
-                    icon: Icons.close_rounded,
+                    icon: CuIcons.close,
                     iconSize: 15,
                     onTap: widget.onDismiss,
                   ),

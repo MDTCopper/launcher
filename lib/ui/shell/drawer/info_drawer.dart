@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 
 import 'log_list.dart';
 import 'task_list.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class InfoList extends StatefulWidget {
   const InfoList({super.key});
@@ -111,7 +112,7 @@ class _InfoListState extends State<InfoList> with SingleTickerProviderStateMixin
         children: [
           if (isNarrow) ...[
             CuIconButton(
-              icon: Icons.close_rounded,
+              icon: CuIcons.close,
               hint: '关闭抽屉 / 返回',
               size: 32,
               iconSize: 18,
@@ -148,7 +149,7 @@ class _InfoListState extends State<InfoList> with SingleTickerProviderStateMixin
               options: [taskLabel, '日志'],
               icons: const [
                 Icons.task_alt_rounded,
-                Icons.article_outlined,
+                CuIcons.article,
               ],
               value: index,
               onChanged: _selectTab,

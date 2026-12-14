@@ -79,7 +79,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         text: version == null
             ? '加载器已补齐：${p.basename(loaderPath)}'
             : '加载器已补齐：Copper Loader $version',
-        icon: Icons.check,
+        icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
       setState(() {});
@@ -159,7 +159,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     showToast(
       context: context,
       text: '版本图标已更新',
-      icon: Icons.check,
+      icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
   }
@@ -173,7 +173,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     showToast(
       context: context,
       text: '已恢复默认图标',
-      icon: Icons.check,
+      icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
   }
@@ -266,7 +266,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       showToast(
         context: mounted ? context : null,
         text: '暂无崩溃日志',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -281,7 +281,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       showToast(
         context: mounted ? context : null,
         text: '暂无崩溃日志',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -311,7 +311,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       showToast(
         context: mounted ? context : null,
         text: '暂无崩溃日志',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -326,7 +326,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       showToast(
         context: mounted ? context : null,
         text: '暂无崩溃日志',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -504,13 +504,13 @@ class _AboutState extends State<_About> with _VersionFolderActions {
             CuButton(
               kind: CuButtonKind.plain,
               label: '更换图标',
-              icon: Icons.image_outlined,
+              icon: CuIcons.image,
               onTap: _changeVersionIcon,
             ),
             CuButton(
               kind: CuButtonKind.plain,
               label: '恢复默认',
-              icon: Icons.settings_backup_restore,
+              icon: CuIcons.history,
               enabled: _mindustry.iconPath != null,
               onTap: _resetVersionIcon,
             ),
@@ -544,7 +544,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         title: '删除版本',
         description: '删除游戏文件与它的存档 / 模组 / 整合包 / 蓝图 / 地图，不可恢复',
         label: '删除',
-        icon: Icons.delete_outline,
+        icon: CuIcons.trash,
         danger: true,
         onTap: _deleteVersion,
       ),
@@ -562,7 +562,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ),
       _QuickActionItem(
         label: '地图',
-        icon: Icons.map_outlined,
+        icon: CuIcons.map,
         onTap: (_) => _openFolder(_mindustry.mapsPath),
       ),
       _QuickActionItem(
@@ -580,7 +580,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           }
           _showAdaptiveMenuBelow(tileContext, [
             ContextMenuAction(
-              icon: Icons.extension_outlined,
+              icon: CuIcons.mod,
               label: 'Copper',
               onSelected: () => _openFolder(modsPaths[0]),
             ),
@@ -679,13 +679,13 @@ class _AboutState extends State<_About> with _VersionFolderActions {
             CuButton(
               kind: CuButtonKind.plain,
               label: '查看',
-              icon: Icons.article_outlined,
+              icon: CuIcons.article,
               onTap: _viewCrashLogs,
             ),
             CuButton(
               kind: CuButtonKind.plain,
               label: '定位',
-              icon: Icons.folder_open_outlined,
+              icon: CuIcons.folder,
               onTap: _locateCrashLogs,
             ),
             CuButton(
@@ -707,7 +707,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         title: '新建变体',
         description: '复制版本记录新建一个版本',
         label: '新建变体',
-        icon: Icons.copy_all,
+        icon: CuIcons.copy,
         onTap: _createVariant,
       ),
       _buildRow(
@@ -742,13 +742,13 @@ class _AboutState extends State<_About> with _VersionFolderActions {
             CuButton(
               kind: CuButtonKind.plain,
               label: '选择文件',
-              icon: Icons.layers_outlined,
+              icon: CuIcons.layers,
               onTap: () => _importResources(batch: false),
             ),
             CuButton(
               kind: CuButtonKind.plain,
               label: '批量导入',
-              icon: Icons.folder_outlined,
+              icon: CuIcons.folder,
               onTap: () => _importResources(batch: true),
             ),
           ],
@@ -771,7 +771,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           ),
           _QuickActionItem(
             label: '地图',
-            icon: Icons.map_outlined,
+            icon: CuIcons.map,
             onTap: (_) => _exportFolder(_mindustry.mapsPath, 'maps'),
           ),
           _QuickActionItem(
@@ -782,7 +782,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           ),
           _QuickActionItem(
             label: '模组',
-            icon: Icons.extension_outlined,
+            icon: CuIcons.mod,
             onTap: (_) => _exportFolder(_mindustry.modsPaths.first, 'mods'),
           ),
         ],
@@ -1073,17 +1073,17 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
   Widget build(BuildContext context) {
     return CuButton(
       kind: CuButtonKind.plain,
-      icon: Icons.extension_outlined,
+      icon: CuIcons.mod,
       label: '换启动器新建',
       onTap: () => _showAdaptiveMenuBelow(context, [
         ContextMenuHeader('选择启动器'),
         ContextMenuAction(
-          icon: Icons.rocket_launch_outlined,
+          icon: CuIcons.rocket,
           label: '原版',
           onSelected: () => widget.onPick(LauncherType.mindustry, null, null),
         ),
         ContextMenuAction(
-          icon: Icons.extension_outlined,
+          icon: CuIcons.mod,
           label: 'Copper',
           onSelected: () => _chooseLoaderAndPick(),
         ),

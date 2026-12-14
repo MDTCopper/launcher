@@ -21,6 +21,7 @@ import 'package:copper_launcher/util/format/date_time_format.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 const notificationsPageRouteKey = '/notifications';
 
@@ -200,7 +201,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       actions.add(
         CuButton(
           label: '同意',
-          icon: Icons.check,
+          icon: CuIcons.check,
           kind: CuButtonKind.plain,
           onTap: () => unawaited(_acceptFriend(targetId)),
         ),
@@ -208,7 +209,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       actions.add(
         CuButton(
           label: '拒绝',
-          icon: Icons.close,
+          icon: CuIcons.close,
           kind: CuButtonKind.quiet,
           danger: true,
           onTap: () => unawaited(_rejectFriend(targetId)),
@@ -218,7 +219,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       actions.add(
         CuButton(
           label: '接受邀请',
-          icon: Icons.login,
+          icon: CuIcons.login,
           kind: CuButtonKind.plain,
           onTap: () => unawaited(_acceptInvite(targetId)),
         ),
@@ -303,7 +304,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         showToast(
           context: context,
           text: message,
-          icon: Icons.check,
+          icon: CuIcons.check,
           tone: CuNoticeTone.success,
         );
       }

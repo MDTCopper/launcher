@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 ///把本地 Mindustry 游戏文件（jar / zip）导入为一个版本
 ///
@@ -33,7 +34,7 @@ Future<Mindustry?> importLocalGame({
   final meta = reader.mindustry;
   if (reader.type != ResourceType.mindustry || meta == null) {
     addNotice(
-      icon: Icons.close,
+      icon: CuIcons.close,
       title: '类型错误',
       content: '该文件不是有效的 Mindustry 游戏文件，请确认文件存在',
     );
@@ -82,7 +83,7 @@ Future<Mindustry?> importLocalGame({
   );
   if (jarPath == null) {
     addNotice(
-      icon: Icons.close,
+      icon: CuIcons.close,
       title: '导入失败',
       content: '无法把游戏本体写入本体库，请检查磁盘空间与写入权限',
     );

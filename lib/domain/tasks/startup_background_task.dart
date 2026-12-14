@@ -19,12 +19,13 @@ import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/util/format/string_cleaner.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 ///启动后台初始化任务：刷新 remote 数据、加载镜像节点、检查 Java 环境、
 ///检查游戏文件完整性。由 main 在进入 app 前添加，进任务抽屉自跑，不阻塞首帧。
 class StartupBackgroundTask extends Task {
   @override
-  IconData get displayIcon => Icons.search;
+  IconData get displayIcon => CuIcons.search;
 
   @override
   String get displayTitle => '校验';
@@ -360,7 +361,7 @@ class StartupBackgroundTask extends Task {
             if (statusLabel != null)
               Text(statusLabel!, style: theme.textTheme.bodySmall),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
           ],
         ),
         EasedProgressBar(value: progress),

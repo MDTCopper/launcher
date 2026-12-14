@@ -136,7 +136,7 @@ mixin _VersionFolderActions<T extends StatefulWidget> on State<T> {
       showToast(
         context: mounted ? context : null,
         text: '该版本还没有$folderName目录',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -559,30 +559,30 @@ class _VersionSettingState extends State<VersionSettingPage>
           divider,
           _buildWideDockAction(
             label: '更新',
-            icon: Icons.upgrade_rounded,
+            icon: CuIcons.arrowUp,
             onTap: () => modState?._batchUpdate(),
           ),
           _buildWideDockAction(
             label: '启用',
-            icon: Icons.check_rounded,
+            icon: CuIcons.check,
             onTap: () => modState?._batchToggle(true),
           ),
           _buildWideDockAction(
             label: '禁用',
-            icon: Icons.block_rounded,
+            icon: CuIcons.block,
             onTap: () => modState?._batchToggle(false),
           ),
           _buildWideDockAction(
             label: useShare ? '分享' : '导出',
             icon: useShare
-                ? Icons.ios_share_rounded
+                ? CuIcons.share
                 : Icons.drive_file_move_outlined,
             onTap: () =>
                 useShare ? modState?._batchShare() : modState?._batchExport(),
           ),
           _buildWideDockAction(
             label: '删除',
-            icon: Icons.delete_outline_rounded,
+            icon: CuIcons.trash,
             danger: true,
             onTap: () => modState?._batchDelete(),
           ),
@@ -594,7 +594,7 @@ class _VersionSettingState extends State<VersionSettingPage>
             onTap: () => modState?._toggleSelectAll(),
           ),
           CuIconButton(
-            icon: Icons.close_rounded,
+            icon: CuIcons.close,
             size: AppControlHeight.compact,
             iconSize: 18,
             onTap: () => modState?._exitSelectionMode(),
@@ -680,7 +680,7 @@ class _VersionSettingState extends State<VersionSettingPage>
                 onTap: () => modState?._toggleSelectAll(),
               ),
               CuIconButton(
-                icon: Icons.close_rounded,
+                icon: CuIcons.close,
                 size: 32,
                 iconSize: 16,
                 onTap: () => modState?._exitSelectionMode(),
@@ -693,21 +693,21 @@ class _VersionSettingState extends State<VersionSettingPage>
               Expanded(
                 child: _buildCompactDockAction(
                   label: '更新',
-                  icon: Icons.upgrade_rounded,
+                  icon: CuIcons.arrowUp,
                   onTap: () => modState?._batchUpdate(),
                 ),
               ),
               Expanded(
                 child: _buildCompactDockAction(
                   label: '启用',
-                  icon: Icons.check_rounded,
+                  icon: CuIcons.check,
                   onTap: () => modState?._batchToggle(true),
                 ),
               ),
               Expanded(
                 child: _buildCompactDockAction(
                   label: '禁用',
-                  icon: Icons.block_rounded,
+                  icon: CuIcons.block,
                   onTap: () => modState?._batchToggle(false),
                 ),
               ),
@@ -715,7 +715,7 @@ class _VersionSettingState extends State<VersionSettingPage>
                 child: _buildCompactDockAction(
                   label: useShare ? '分享' : '导出',
                   icon: useShare
-                      ? Icons.ios_share_rounded
+                      ? CuIcons.share
                       : Icons.drive_file_move_outlined,
                   onTap: () => useShare
                       ? modState?._batchShare()
@@ -725,7 +725,7 @@ class _VersionSettingState extends State<VersionSettingPage>
               Expanded(
                 child: _buildCompactDockAction(
                   label: '删除',
-                  icon: Icons.delete_outline_rounded,
+                  icon: CuIcons.trash,
                   danger: true,
                   onTap: () => modState?._batchDelete(),
                 ),
@@ -885,10 +885,10 @@ class _VersionSettingState extends State<VersionSettingPage>
   List<Widget> _buildRailTiles() {
     final modCount = _modCount;
     const icons = <IconData>[
-      Icons.tune_rounded,
-      Icons.extension_outlined,
-      Icons.cloud_outlined,
-      Icons.construction_outlined,
+      CuIcons.tune,
+      CuIcons.mod,
+      CuIcons.cloud,
+      CuIcons.toolbox,
     ];
     return [
       for (var i = 0; i < _sectionLabels.length; i++)
@@ -1135,7 +1135,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   Widget _buildFolderButton(bool isPortrait) {
     return _buildIconAction(
       isPortrait: isPortrait,
-      icon: Icons.folder_open_outlined,
+      icon: CuIcons.folder,
       hint: '在当前目录打开',
       onTap: _openVersionFolder,
     );
@@ -1144,7 +1144,7 @@ class _VersionSettingState extends State<VersionSettingPage>
   Widget _buildExportButton(bool isPortrait) {
     return _buildIconAction(
       isPortrait: isPortrait,
-      icon: Icons.ios_share_rounded,
+      icon: CuIcons.share,
       hint: '导出资源目录',
       onTap: _exportVersionFolder,
     );
@@ -1154,7 +1154,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     final liked = _mindustry.like;
     return _buildIconAction(
       isPortrait: isPortrait,
-      icon: liked ? Icons.star_rounded : Icons.star_outline_rounded,
+      icon: liked ? CuIcons.starFilled : CuIcons.star,
       hint: liked ? '取消收藏' : '收藏这个版本',
       selected: liked,
       onTap: _toggleLike,
@@ -1174,7 +1174,7 @@ class _VersionSettingState extends State<VersionSettingPage>
         ),
       ),
       child: CuMenuButton(
-        icon: Icons.more_horiz_rounded,
+        icon: CuIcons.moreHoriz,
         size: AppControlHeight.standard,
         hint: isPortrait ? null : '版本操作',
         items: [

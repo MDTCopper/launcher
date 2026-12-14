@@ -18,6 +18,7 @@ import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class TaskList extends StatefulWidget {
   const TaskList({super.key, this.onViewLogs});
@@ -137,7 +138,7 @@ class _TaskListState extends State<TaskList> {
     await CuDialog.showPanel<void>(
       context,
       title: '${task.displayTitle} · 流程日志',
-      icon: Icons.article_outlined,
+      icon: CuIcons.article,
       maxWidth: 460,
       contentMaxHeight: 360,
       builder: (dialogContext) => ValueListenableBuilder<List<TaskFlowLogEntry>>(
@@ -145,7 +146,7 @@ class _TaskListState extends State<TaskList> {
         builder: (context, entries, _) {
           if (entries.isEmpty) {
             return const CuEmptyState(
-              icon: Icons.article_outlined,
+              icon: CuIcons.article,
               title: '暂无流程步骤',
               message: '该任务尚未记录细粒度流程日志',
             );
@@ -183,7 +184,7 @@ class _TaskListState extends State<TaskList> {
         children: [
           CuButton(
             label: '复制全部',
-            icon: Icons.copy_all_outlined,
+            icon: CuIcons.copy,
             kind: CuButtonKind.quiet,
             enabled: task.flowLogs.isNotEmpty,
             onTap: () async {
@@ -301,7 +302,7 @@ class _TaskListState extends State<TaskList> {
                 ),
                 if (task.canCancel)
                   CuIconButton(
-                    icon: Icons.close_rounded,
+                    icon: CuIcons.close,
                     hint: '取消任务',
                     size: 28,
                     iconSize: 16,
@@ -309,14 +310,14 @@ class _TaskListState extends State<TaskList> {
                   ),
                 if (canRetry)
                   CuIconButton(
-                    icon: Icons.refresh_rounded,
+                    icon: CuIcons.refresh,
                     hint: '重试任务',
                     size: 28,
                     iconSize: 16,
                     onTap: () => _retryTask(task),
                   ),
                 CuIconButton(
-                  icon: Icons.article_outlined,
+                  icon: CuIcons.article,
                   hint: '查看日志',
                   size: 28,
                   iconSize: 16,
@@ -324,7 +325,7 @@ class _TaskListState extends State<TaskList> {
                 ),
                 if (finished)
                   CuIconButton(
-                    icon: Icons.delete_outline_rounded,
+                    icon: CuIcons.trash,
                     hint: '清除任务',
                     size: 28,
                     iconSize: 16,

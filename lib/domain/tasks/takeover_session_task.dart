@@ -11,6 +11,7 @@ import 'package:copper_launcher/util/game_process_watch.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// UI 完全接管的一局：**继承 [LaunchMindustryTask]**，保证任务抽屉 / 托盘 / 单实例
 /// 判断都把它当普通启动任务；只是 `runTask()` 不再去起游戏，而是监听已存在的游戏进程。
@@ -82,7 +83,7 @@ class TakeoverSessionTask extends LaunchMindustryTask {
               ),
             ),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
           ],
         ),
         Text(
@@ -167,7 +168,7 @@ class TakeoverSessionTask extends LaunchMindustryTask {
       tag: 'CloudService',
     );
     NotificationManager.addNotice(
-      icon: Icons.check,
+      icon: CuIcons.check,
       title: '已接管并收尾',
       content: '${mindustry.tag} 已退出，云存档已上传',
     );

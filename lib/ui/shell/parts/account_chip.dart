@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 账户入口：头像 + 名字 | 1px 分隔 | 未读角标或进入箭头，点开左侧账户抽屉
 ///
@@ -87,7 +88,7 @@ class AccountChip extends StatelessWidget {
           UserAvatar(
             url: avatarUrl,
             size: AppIconSize.item,
-            fallbackIcon: Icons.account_circle_outlined,
+            fallbackIcon: CuIcons.accountCircle,
           ),
           if (!compact)
             ConstrainedBox(
@@ -127,7 +128,7 @@ class AccountChip extends StatelessWidget {
       child: unread > 0
           ? _buildUnreadBadge(context)
           : Icon(
-              Icons.chevron_right,
+              CuIcons.chevronRight,
               size: _chevronSize,
               color: colors.itemHint,
             ),

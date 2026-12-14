@@ -439,7 +439,7 @@ class _SettingState extends State<_Setting> {
     final saved = await CuDialog.showPanel<bool>(
       context,
       title: '安卓桥参数',
-      icon: Icons.tune_rounded,
+      icon: CuIcons.tune,
       message: '参数按版本保存在桥目录里',
       maxWidth: 480,
       builder: (_) => _BridgeParamsBody(params: params),
@@ -447,7 +447,7 @@ class _SettingState extends State<_Setting> {
         CuDialogAction<bool>(label: '取消', value: false),
         CuDialogAction<bool>(
           label: '保存',
-          icon: Icons.check,
+          icon: CuIcons.check,
           style: CuDialogActionStyle.primary,
           value: true,
         ),
@@ -468,7 +468,7 @@ class _SettingState extends State<_Setting> {
       control: CuButton(
         kind: CuButtonKind.plain,
         label: '打开',
-        icon: Icons.open_in_new_rounded,
+        icon: CuIcons.openInNew,
         onTap: _openBridgeParams,
       ),
     );

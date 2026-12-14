@@ -22,6 +22,7 @@ import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/github_mirror.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 下载设置：下载参数、HTTP 代理与 GitHub 镜像加速
 ///
@@ -179,7 +180,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
       showToast(
         context: context,
         text: '已拉取并预检社区节点',
-        icon: Icons.cloud_done_outlined,
+        icon: CuIcons.cloudDone,
         tone: CuNoticeTone.success,
       );
     }
@@ -241,7 +242,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     showToast(
       context: context,
       text: '已添加节点：$node',
-      icon: Icons.check,
+      icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
   }
@@ -571,7 +572,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
         _buildCaption('预设节点 $presetCount 个，自定义节点 ${customs.length} 个'),
         _buildActionGrid([
           (
-            icon: Icons.cloud_download_outlined,
+            icon: CuIcons.cloudDownload,
             label: _crawling ? '拉取中...' : '拉取节点',
             enabled: !_crawling,
             onTap: _crawlNodes,
@@ -635,7 +636,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     );
     final button = CuButton(
       label: '添加自定义',
-      icon: Icons.add,
+      icon: CuIcons.add,
       kind: CuButtonKind.plain,
       onTap: _addCustomNode,
     );
@@ -703,14 +704,14 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
         vertical: AppSpacing.tight,
       ),
       leading: Icon(
-        isCustom ? Icons.star_outline : Icons.public,
+        isCustom ? CuIcons.star : CuIcons.globe,
         size: AppIconSize.item,
       ),
       title: Text(node, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(_latencyText(node)),
       trailing: isCustom
           ? CuIconButton.compact(
-              icon: Icons.delete_outline,
+              icon: CuIcons.trash,
               hint: '移除节点',
               onTap: () => _removeCustomNode(node),
             )

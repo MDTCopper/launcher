@@ -14,6 +14,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 主页底部启动区布局样式（默认底部悬浮岛）
 enum HomeDockStyle {
@@ -184,7 +185,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
 
   static const _versionIconSize = AppControlHeight.standard;
   static const _settingButtonSize = AppControlHeight.standard;
-  static const _settingIcon = Icons.settings_outlined;
+  static const _settingIcon = CuIcons.settings;
   static const _switchHintIcon = Icons.unfold_more_rounded;
   static const _menuPositionDelegate = _AboveMousePositionDelegate(
     gap: AppSpacing.tight,
@@ -726,7 +727,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         colors.solidPressedOn(colors.interactive),
         '启动游戏',
         Icon(
-          Icons.play_arrow_rounded,
+          CuIcons.play,
           size: AppIconSize.item,
           color: fgColor,
         ),
@@ -1022,7 +1023,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                     spacing: AppSpacing.tight,
                     children: [
                       Icon(
-                        Icons.add_rounded,
+                        CuIcons.add,
                         size: AppIconSize.inline,
                         color: colors.itemOnInteractive,
                       ),

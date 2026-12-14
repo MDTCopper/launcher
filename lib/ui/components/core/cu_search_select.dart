@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 搜索下拉的选项：label 参与检索，[keywords] 放别名 / 缩写等额外检索词
 class CuSearchSelectOption<T> {
@@ -272,7 +273,7 @@ class _CuSearchSelectState<T> extends State<CuSearchSelect<T>> {
             onSubmitted: (_) => _activateActive(),
             onTap: _open,
             suffix: Icon(
-              Icons.search_rounded,
+              CuIcons.search,
               size: AppIconSize.inline,
               color: skin.textTertiary,
             ),

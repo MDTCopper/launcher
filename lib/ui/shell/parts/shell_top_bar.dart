@@ -17,6 +17,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'shell_breadcrumb.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 外壳顶栏：40 高、可拖窗
 ///
@@ -221,7 +222,7 @@ class ShellTopBar extends StatelessWidget {
                   transitionBuilder: _leadingTransition,
                   child: canGoBack
                       ? Icon(
-                          Icons.arrow_back,
+                          CuIcons.arrowBack,
                           size: AppIconSize.item,
                           color: colors.itemSecondary,
                         )
@@ -335,7 +336,7 @@ class ShellTopBar extends StatelessWidget {
               onTap: () => windowManager.minimize(),
               child: Center(
                 child: Icon(
-                  Icons.remove,
+                  CuIcons.remove,
                   color: colors.itemSecondary,
                   size: 18,
                 ),

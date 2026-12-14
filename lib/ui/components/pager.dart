@@ -1,5 +1,6 @@
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class Pager extends StatelessWidget {
   const Pager(
@@ -44,10 +45,10 @@ class Pager extends StatelessWidget {
         ? iconButton(Icons.keyboard_double_arrow_left, goHome)
         : null;
     final onDownButton = index != 1
-        ? iconButton(Icons.keyboard_arrow_left, onDown)
+        ? iconButton(CuIcons.chevronLeft, onDown)
         : null;
     final onUpButton = !(endPage ?? false)
-        ? iconButton(Icons.keyboard_arrow_right, onUp)
+        ? iconButton(CuIcons.chevronRight, onUp)
         : null;
     final goEndButton = endIndex != null && index != endIndex
         ? iconButton(Icons.keyboard_double_arrow_right, goEnd)

@@ -18,6 +18,7 @@ import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 变体可以从源版本继承的数据（数据目录下的条目）
 enum VersionDataKind {
@@ -85,7 +86,7 @@ Future<Mindustry?> createVersionVariant({
   if (pendingLoader != null) {
     if (pendingLoader.status == TaskStatus.process) {
       addNotice(
-        icon: Icons.download,
+        icon: CuIcons.download,
         title: '等待加载器下载',
         content: 'Copper Loader ${pendingLoader.tag} 下完就建版本',
       );
@@ -94,7 +95,7 @@ Future<Mindustry?> createVersionVariant({
       targetLauncherPath = await pendingLoader.done;
     } catch (e) {
       addNotice(
-        icon: Icons.close,
+        icon: CuIcons.close,
         title: '加载器没下下来',
         content: '没有创建版本：稍后再试，或改选本地 jar',
       );
@@ -447,7 +448,7 @@ class _VariantDialogBodyState extends State<_VariantDialogBody> {
                     CuButton(
                       label: kind.label,
                       icon: widget.state.inherit.contains(kind)
-                          ? Icons.check_rounded
+                          ? CuIcons.check
                           : null,
                       kind: widget.state.inherit.contains(kind)
                           ? CuButtonKind.solid
@@ -487,13 +488,13 @@ class _VariantDialogFooter extends StatelessWidget {
             children: [
               CuButton(
                 label: '取消',
-                icon: Icons.close_rounded,
+                icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => Navigator.pop(dialogContext),
               ),
               CuButton(
                 label: '创建',
-                icon: Icons.check_rounded,
+                icon: CuIcons.check,
                 kind: CuButtonKind.solid,
                 enabled: state.error == null,
                 onTap: () {

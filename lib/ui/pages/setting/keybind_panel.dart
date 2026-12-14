@@ -17,6 +17,7 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 
 import 'key_capture_dialog.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 游戏内键位编辑
 ///
@@ -286,7 +287,7 @@ class _KeybindPanelState extends State<KeybindPanel> {
   Widget _buildResetAllButton() {
     final button = CuButton(
       label: '全部恢复默认',
-      icon: Icons.settings_backup_restore,
+      icon: CuIcons.history,
       kind: CuButtonKind.plain,
       size: CuButtonSize.compact,
       enabled: _hasCustom,
@@ -357,7 +358,7 @@ class _KeybindPanelState extends State<KeybindPanel> {
         ),
     ];
     final resetButton = CuIconButton.compact(
-      icon: Icons.settings_backup_restore,
+      icon: CuIcons.history,
       enabled: customized,
       hint: customized ? '恢复默认' : null,
       onTap: customized ? () => _reset(spec) : null,

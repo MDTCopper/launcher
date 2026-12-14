@@ -16,6 +16,7 @@ import 'package:copper_launcher/ui/pages/design/template_table.dart';
 import 'package:copper_launcher/ui/pages/design/template_state.dart';
 import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 组件目录：一次把所有组件与它们的常见状态摆出来
 ///
@@ -131,18 +132,18 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                   shape: BoxShape.circle,
                   border: Border.all(color: skin.border),
                 ),
-                child: Icon(Icons.person, size: 14, color: skin.onAccentTint),
+                child: Icon(CuIcons.person, size: 14, color: skin.onAccentTint),
               ),
               actions: [
                 TemplateIconButton(
                   skin: skin,
-                  icon: Icons.refresh,
+                  icon: CuIcons.refresh,
                   tooltip: '刷新',
                   onTap: () {},
                 ),
                 TemplateIconButton(
                   skin: skin,
-                  icon: Icons.more_horiz,
+                  icon: CuIcons.moreHoriz,
                   tooltip: '更多',
                   onTap: () {},
                 ),
@@ -183,14 +184,14 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                         TemplateButton(
                           skin: skin,
                           label: '启动游戏',
-                          icon: Icons.play_arrow,
+                          icon: CuIcons.play,
                           kind: TemplateButtonKind.solid,
                           onTap: () {},
                         ),
                         TemplateButton(
                           skin: skin,
                           label: '打开文件夹',
-                          icon: Icons.folder_open,
+                          icon: CuIcons.folder,
                           kind: TemplateButtonKind.plain,
                           onTap: () {},
                         ),
@@ -213,21 +214,21 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                 width: 380,
                 child: TemplateDialog(
                   skin: skin,
-                  icon: Icons.delete_outline,
+                  icon: CuIcons.trash,
                   title: '删除这个版本？',
                   message: '版本文件与模组会被一并移除，存档目录不动。',
                   actions: [
                     TemplateButton(
                       skin: skin,
                       label: '取消',
-                      icon: Icons.close,
+                      icon: CuIcons.close,
                       kind: TemplateButtonKind.plain,
                       onTap: () {},
                     ),
                     TemplateButton(
                       skin: skin,
                       label: '删除',
-                      icon: Icons.delete_outline,
+                      icon: CuIcons.trash,
                       kind: TemplateButtonKind.plain,
                       danger: true,
                       onTap: () {},
@@ -245,13 +246,13 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                     TemplateToast(
                       skin: skin,
                       message: '版本列表已刷新',
-                      icon: Icons.check_circle_outline,
+                      icon: CuIcons.checkCircle,
                       tone: TemplateToastTone.success,
                     ),
                     TemplateToast(
                       skin: skin,
                       message: '下载失败，已写入日志',
-                      icon: Icons.error_outline,
+                      icon: CuIcons.error,
                       tone: TemplateToastTone.danger,
                     ),
                     const SizedBox(height: TemplateSpace.sm),
@@ -264,24 +265,24 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                       children: [
                         TemplateIconButton(
                           skin: skin,
-                          icon: Icons.refresh,
+                          icon: CuIcons.refresh,
                           tooltip: '刷新',
                           onTap: () {},
                         ),
                         TemplateIconButton(
                           skin: skin,
-                          icon: Icons.more_horiz,
+                          icon: CuIcons.moreHoriz,
                           onTap: () {},
                         ),
                         TemplateIconButton(
                           skin: skin,
-                          icon: Icons.settings,
+                          icon: CuIcons.settings,
                           selected: true,
                           onTap: () {},
                         ),
                         TemplateIconButton(
                           skin: skin,
-                          icon: Icons.block,
+                          icon: CuIcons.block,
                           enabled: false,
                           onTap: () {},
                         ),
@@ -323,7 +324,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                           skin: skin,
                           label: '已同步',
                           tone: TemplateBadgeTone.success,
-                          icon: Icons.cloud_done_outlined,
+                          icon: CuIcons.cloudDone,
                         ),
                         TemplateBadge(
                           skin: skin,
@@ -340,7 +341,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                           skin: skin,
                           label: '提示',
                           tone: TemplateBadgeTone.note,
-                          icon: Icons.lightbulb_outline,
+                          icon: CuIcons.lightbulb,
                         ),
                       ],
                     ),
@@ -401,7 +402,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
         shape: BoxShape.circle,
         border: Border.all(color: skin.border),
       ),
-      child: Icon(Icons.person, size: size * 0.6, color: skin.onAccentTint),
+      child: Icon(CuIcons.person, size: size * 0.6, color: skin.onAccentTint),
     );
 
     Widget tasksIcon() => Stack(
@@ -434,8 +435,8 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
     const entries = [
       TemplateRailEntry(icon: Icons.play_circle_outline, label: '概览'),
       TemplateRailEntry(icon: Icons.storage_outlined, label: '资源'),
-      TemplateRailEntry(icon: Icons.public, label: '联机'),
-      TemplateRailEntry(icon: Icons.settings_outlined, label: '设置'),
+      TemplateRailEntry(icon: CuIcons.globe, label: '联机'),
+      TemplateRailEntry(icon: CuIcons.settings, label: '设置'),
     ];
 
     Widget mock({
@@ -664,7 +665,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
             TemplateBreadcrumb(
               '模组下载',
               tag: 'New Horizon',
-              icon: Icons.extension_outlined,
+              icon: CuIcons.mod,
               onTap: noop,
             ),
           ]),
@@ -887,7 +888,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
             title: '临时文件',
             onTap: () {},
             trailing: Icon(
-              Icons.chevron_right,
+              CuIcons.chevronRight,
               size: 20,
               color: skin.textSecondary,
             ),
@@ -912,28 +913,28 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
               TemplateButton(
                 skin: skin,
                 label: '启动游戏',
-                icon: Icons.play_arrow,
+                icon: CuIcons.play,
                 kind: TemplateButtonKind.solid,
                 onTap: () {},
               ),
               TemplateButton(
                 skin: skin,
                 label: '打开文件夹',
-                icon: Icons.folder_open,
+                icon: CuIcons.folder,
                 kind: TemplateButtonKind.plain,
                 onTap: () {},
               ),
               TemplateButton(
                 skin: skin,
                 label: '取消',
-                icon: Icons.close,
+                icon: CuIcons.close,
                 kind: TemplateButtonKind.quiet,
                 onTap: () {},
               ),
               TemplateButton(
                 skin: skin,
                 label: '删除',
-                icon: Icons.delete_outline,
+                icon: CuIcons.trash,
                 kind: TemplateButtonKind.plain,
                 danger: true,
                 onTap: () {},
@@ -962,7 +963,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                 TemplateButton(
                   skin: skin,
                   label: label,
-                  icon: Icons.block,
+                  icon: CuIcons.block,
                   kind: kind,
                   danger: danger,
                   enabled: false,
@@ -1315,7 +1316,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                   child: TemplateButton(
                     skin: skin,
                     label: '下载中 42%',
-                    icon: Icons.download,
+                    icon: CuIcons.download,
                     kind: TemplateButtonKind.plain,
                     onTap: () {},
                   ),
@@ -1328,7 +1329,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                   child: TemplateButton(
                     skin: skin,
                     label: '刷新中…',
-                    icon: Icons.refresh,
+                    icon: CuIcons.refresh,
                     kind: TemplateButtonKind.quiet,
                     onTap: () {},
                   ),
@@ -1827,14 +1828,14 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
               TemplateCountBadge(skin: skin, dotOnly: true),
               TemplateChip(
                 skin: skin,
-                icon: Icons.tag,
+                icon: CuIcons.tag,
                 label: 'v146',
                 selected: true,
                 onTap: () {},
               ),
               TemplateChip(
                 skin: skin,
-                icon: Icons.tag,
+                icon: CuIcons.tag,
                 label: 'v153',
                 onTap: () {},
               ),
@@ -1853,7 +1854,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
               ),
               TemplateShortcut(
                 skin: skin,
-                icon: Icons.map_outlined,
+                icon: CuIcons.map,
                 label: '地图文件夹',
                 onTap: () {},
               ),
@@ -1878,12 +1879,12 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
       position: globalPosition,
       entries: [
         ContextMenuAction(
-          icon: Icons.play_arrow,
+          icon: CuIcons.play,
           label: '启动',
           onSelected: () {},
         ),
         ContextMenuAction(
-          icon: Icons.folder_open,
+          icon: CuIcons.folder,
           label: '打开文件夹',
           onSelected: () {},
         ),
@@ -1894,10 +1895,10 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
           checked: true,
           onSelected: () {},
         ),
-        ContextMenuAction(icon: Icons.copy, label: '复制版本名', onSelected: () {}),
+        ContextMenuAction(icon: CuIcons.copy, label: '复制版本名', onSelected: () {}),
         const ContextMenuDivider(),
         ContextMenuAction(
-          icon: Icons.delete_outline,
+          icon: CuIcons.trash,
           label: '删除版本',
           danger: true,
           onSelected: () {},
@@ -1927,15 +1928,15 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
         skin: skin,
         onRowTap: (_) {},
         columns: const [
-          TemplateTableColumn('版本', width: 90, icon: Icons.info_outline),
+          TemplateTableColumn('版本', width: 90, icon: CuIcons.info),
           TemplateTableColumn('发布时间', width: 110, icon: Icons.calendar_today),
           TemplateTableColumn(
             '支持版本',
             width: 150,
-            icon: Icons.check_circle_outline,
+            icon: CuIcons.checkCircle,
           ),
           TemplateTableColumn('体积', width: 80, icon: Icons.storage),
-          TemplateTableColumn('下载量', width: 70, icon: Icons.download),
+          TemplateTableColumn('下载量', width: 70, icon: CuIcons.download),
           TemplateTableColumn('备注', flex: 1),
         ],
         rows: [
@@ -1987,7 +1988,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
         children: [
           TemplateTaskCard(
             skin: skin,
-            icon: Icons.rocket_launch,
+            icon: CuIcons.rocket,
             title: 'Mindustry 146',
             statusLabel: '运行中',
             statusTone: TemplateBadgeTone.accent,
@@ -1996,7 +1997,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
             detailText: '内存 4.0 / 8.0 GB · Java 17',
             actions: [
               quiet('结束进程', Icons.pause),
-              quiet('进程日志', Icons.terminal),
+              quiet('进程日志', CuIcons.terminal),
             ],
           ),
           TemplateTaskCard(
@@ -2010,20 +2011,20 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
             sizeText: '1.8 MB/s',
             detailText: '分块 3 / 8 · 已校验 2 块',
             timeText: '18:19',
-            actions: [quiet('取消', Icons.close)],
+            actions: [quiet('取消', CuIcons.close)],
           ),
           TemplateTaskCard(
             skin: skin,
-            icon: Icons.link,
+            icon: CuIcons.link,
             title: '拉取云存档',
             statusLabel: '进行中',
             phaseText: '正在获取大小…',
             timeText: '18:18',
-            actions: [quiet('取消', Icons.close)],
+            actions: [quiet('取消', CuIcons.close)],
           ),
           TemplateTaskCard(
             skin: skin,
-            icon: Icons.error_outline,
+            icon: CuIcons.error,
             title: 'Copper Loader 0.2.1',
             statusLabel: '失败',
             statusTone: TemplateBadgeTone.danger,
@@ -2032,7 +2033,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
             progressText: '2.6 MB / 12.4 MB',
             detailText: '重试会自动续传',
             timeText: '18:05',
-            actions: [quiet('重试', Icons.refresh), quiet('日志', Icons.terminal)],
+            actions: [quiet('重试', CuIcons.refresh), quiet('日志', CuIcons.terminal)],
           ),
           const SizedBox(height: TemplateSpace.xs),
           TemplateLogCard(
@@ -2118,12 +2119,12 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
               TemplateImageBox(
                 skin: skin,
                 size: 72,
-                icon: Icons.extension_outlined,
+                icon: CuIcons.mod,
               ),
               TemplateImageBox(
                 skin: skin,
                 size: 72,
-                icon: Icons.map_outlined,
+                icon: CuIcons.map,
                 radius: TemplateRadius.control,
               ),
               TemplateAvatar(skin: skin, size: 48, name: 'Copper'),
@@ -2200,14 +2201,14 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
               TemplateButton(
                 skin: skin,
                 label: '启动游戏',
-                icon: Icons.play_arrow,
+                icon: CuIcons.play,
                 kind: TemplateButtonKind.solid,
                 onTap: () {},
               ),
               TemplateButton(
                 skin: skin,
                 label: '版本设置',
-                icon: Icons.tune,
+                icon: CuIcons.tune,
                 kind: TemplateButtonKind.plain,
                 onTap: () {},
               ),
@@ -2275,22 +2276,22 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                 items: [
                   const TemplateMenuItem(
                     label: '启动',
-                    icon: Icons.play_arrow,
+                    icon: CuIcons.play,
                     shortcut: 'Enter',
                   ),
                   const TemplateMenuItem(
                     label: '打开文件夹',
-                    icon: Icons.folder_open,
+                    icon: CuIcons.folder,
                   ),
                   const TemplateMenuItem(
                     label: '复制版本名',
-                    icon: Icons.copy,
+                    icon: CuIcons.copy,
                     shortcut: 'Ctrl+C',
                   ),
                   const TemplateMenuItem(label: '只显示已安装', checked: true),
                   TemplateMenuItem(
                     label: '删除版本',
-                    icon: Icons.delete_outline,
+                    icon: CuIcons.trash,
                     danger: true,
                     onTap: () {},
                   ),
@@ -2340,7 +2341,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
             action: TemplateButton(
               skin: skin,
               label: '查看',
-              icon: Icons.arrow_forward,
+              icon: CuIcons.arrowForward,
               kind: TemplateButtonKind.quiet,
               onTap: () {},
             ),
@@ -2377,7 +2378,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
             ),
             trailing: TemplateIconButton(
               skin: skin,
-              icon: Icons.play_arrow,
+              icon: CuIcons.play,
               tooltip: '启动',
               onTap: () {},
             ),
@@ -2387,11 +2388,11 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
             skin: skin,
             title: 'NewHorizon',
             subtitle: 'v2.1.4 · 大型模组 · 12.8 MB',
-            icon: Icons.extension_outlined,
+            icon: CuIcons.mod,
             selected: true,
             trailing: TemplateIconButton(
               skin: skin,
-              icon: Icons.more_horiz,
+              icon: CuIcons.moreHoriz,
               onTap: () {},
             ),
             onTap: () {},
@@ -2423,7 +2424,7 @@ class _TemplateCatalogPageState extends State<TemplateCatalogPage> {
                     skin: skin,
                     title: '地图合集',
                     subtitle: '32 张地图 · 14.2 MB',
-                    icon: Icons.map_outlined,
+                    icon: CuIcons.map,
                     onTap: () {},
                   ),
                 ),

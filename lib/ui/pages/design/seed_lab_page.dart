@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:material_color_utilities/hct/hct.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 种子配色调试页（`kDebugMode` 才有，路由 `/seed_lab`）
 ///
@@ -282,28 +283,28 @@ class _SeedLabPageState extends State<SeedLabPage> {
                     TemplateButton(
                       skin: skin,
                       label: '启动游戏',
-                      icon: Icons.play_arrow,
+                      icon: CuIcons.play,
                       kind: TemplateButtonKind.solid,
                       onTap: () {},
                     ),
                     TemplateButton(
                       skin: skin,
                       label: '打开文件夹',
-                      icon: Icons.folder_open,
+                      icon: CuIcons.folder,
                       kind: TemplateButtonKind.plain,
                       onTap: () {},
                     ),
                     TemplateButton(
                       skin: skin,
                       label: '取消',
-                      icon: Icons.close,
+                      icon: CuIcons.close,
                       kind: TemplateButtonKind.quiet,
                       onTap: () {},
                     ),
                     TemplateButton(
                       skin: skin,
                       label: '删除',
-                      icon: Icons.delete_outline,
+                      icon: CuIcons.trash,
                       kind: TemplateButtonKind.plain,
                       danger: true,
                       onTap: () {},
@@ -323,7 +324,7 @@ class _SeedLabPageState extends State<SeedLabPage> {
                       TemplateButton(
                         skin: skin,
                         label: label,
-                        icon: Icons.block,
+                        icon: CuIcons.block,
                         kind: kind,
                         danger: danger,
                         enabled: false,

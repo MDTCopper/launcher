@@ -6,6 +6,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/popup_overlay.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// [CuInlineConfirm] 的外部控制器：传入后触发控件保留自身悬停 / 按压 / 波纹反馈，
 /// 由调用方在 `onTap` 中调用 [toggle] / [open] / [dismiss] 控制气泡显隐。
@@ -224,7 +225,7 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
                 spacing: AppSpacing.tight + 2,
                 children: [
                   Icon(
-                    Icons.warning_amber_rounded,
+                    CuIcons.warning,
                     size: 18,
                     color: skin.danger,
                   ),
@@ -252,7 +253,7 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
                   CuButton(
                     key: CuInlineConfirm.cancelKey,
                     label: '取消',
-                    icon: Icons.close_rounded,
+                    icon: CuIcons.close,
                     kind: CuButtonKind.quiet,
                     size: CuButtonSize.compact,
                     onTap: _dismiss,

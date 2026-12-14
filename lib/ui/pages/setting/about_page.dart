@@ -103,7 +103,7 @@ class AboutPage extends StatelessWidget {
             },
           ),
           (
-            icon: Icons.description_outlined,
+            icon: CuIcons.article,
             label: '查看开源许可',
             onTap: () => Navigator.pushNamed(context, licensePageRouteKey),
           ),
@@ -125,7 +125,7 @@ class AboutPage extends StatelessWidget {
           subtitle: '游戏本体',
         ),
         _buildThanksTile(
-          icon: Icons.map_outlined,
+          icon: CuIcons.map,
           title: 'MindustryTop',
           subtitle: '地图站资源',
         ),
@@ -170,7 +170,7 @@ class AboutPage extends StatelessWidget {
         Text('本项目基于 MIT 许可证开源', style: _hintStyle(context)),
         _buildActionGrid(context, [
           (
-            icon: Icons.description_outlined,
+            icon: CuIcons.article,
             label: '查看开源许可',
             onTap: () => Navigator.pushNamed(context, licensePageRouteKey),
           ),

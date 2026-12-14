@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart'
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 class CheckboxSettingBar<T> extends StatelessWidget {
   final String title;
@@ -44,7 +45,7 @@ class CheckboxSettingBar<T> extends StatelessWidget {
                   showOnTap: true,
                   // waitDuration: const Duration(),
                   child: Icon(
-                    Icons.info_outline,
+                    CuIcons.info,
                     size: 18,
                     color: colors.itemHint,
                   ),

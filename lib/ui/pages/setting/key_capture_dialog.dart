@@ -11,6 +11,7 @@ import 'package:copper_launcher/util/window_ime.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 弹窗捕获一个键位；用户取消时返回 null
 Future<MindustryKeyCode?> showKeyCaptureDialog(
@@ -230,7 +231,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
               child: CuButton(
                 key: _cancelKey,
                 label: '取消',
-                icon: Icons.close_rounded,
+                icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => _finish(null),
               ),

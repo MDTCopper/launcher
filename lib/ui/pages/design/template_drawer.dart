@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/pages/design/template_shell.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 任务卡（右侧任务抽屉）
 ///
@@ -261,10 +262,10 @@ class TemplateLogCard extends StatelessWidget {
   final TemplateLogTone tone;
 
   IconData get _icon => switch (tone) {
-    TemplateLogTone.info => Icons.info_outline,
-    TemplateLogTone.success => Icons.check_circle_outline,
-    TemplateLogTone.warning => Icons.warning_amber_outlined,
-    TemplateLogTone.error => Icons.error_outline,
+    TemplateLogTone.info => CuIcons.info,
+    TemplateLogTone.success => CuIcons.checkCircle,
+    TemplateLogTone.warning => CuIcons.warning,
+    TemplateLogTone.error => CuIcons.error,
   };
 
   Color get _color => switch (tone) {

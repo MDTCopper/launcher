@@ -606,7 +606,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       showToast(
         context: context,
         text: 'copper-core 由加载器维护，不能禁用',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -668,7 +668,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       showToast(
         context: context,
         text: 'copper-core 由加载器维护，不能删除',
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
@@ -1033,7 +1033,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
           showToast(
             context: context,
             text: '模组文件不存在，无法分享',
-            icon: Icons.info_outline,
+            icon: CuIcons.info,
             tone: CuNoticeTone.warning,
           );
         }
@@ -1141,7 +1141,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         showToast(
           context: context,
           text: '模组文件已被移动或删除',
-          icon: Icons.info_outline,
+          icon: CuIcons.info,
           tone: CuNoticeTone.warning,
         );
       }
@@ -1331,7 +1331,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             if (_dragHovering)
               CuNotice(
                 tone: CuNoticeTone.info,
-                icon: Icons.file_download_outlined,
+                icon: CuIcons.download,
                 text: '松开鼠标即可将模组导入到「${_mindustry.tag}」',
               ),
             if (!_loading && issueCount > 0) _buildIssueStrip(issueCount),
@@ -1403,7 +1403,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
           HintLayer(
             hint: '刷新模组列表',
             child: CuIconButton(
-              icon: Icons.refresh_rounded,
+              icon: CuIcons.refresh,
               size: 32,
               iconSize: 16,
               onTap: _loading ? null : _refreshMods,
@@ -1437,7 +1437,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             children: [
               CuIconButton(
                 icon: _selectionMode
-                    ? Icons.close_rounded
+                    ? CuIcons.close
                     : Icons.checklist_rounded,
                 selected: _selectionMode,
                 size: AppControlHeight.standard,
@@ -1447,21 +1447,21 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
                     : _enterSelectionMode,
               ),
               CuMenuButton(
-                icon: Icons.more_horiz_rounded,
+                icon: CuIcons.moreHoriz,
                 size: AppControlHeight.standard,
                 items: [
                   CuMenuItem(
-                    icon: Icons.add_rounded,
+                    icon: CuIcons.add,
                     label: '导入模组',
                     onSelected: _importMods,
                   ),
                   CuMenuItem(
-                    icon: Icons.folder_open_outlined,
+                    icon: CuIcons.folder,
                     label: '打开模组目录',
                     onSelected: _openModsFolder,
                   ),
                   CuMenuItem(
-                    icon: Icons.refresh_rounded,
+                    icon: CuIcons.refresh,
                     label: '刷新列表',
                     onSelected: _refreshMods,
                   ),
@@ -1477,7 +1477,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
                 kind: _selectionMode ? CuButtonKind.solid : CuButtonKind.plain,
                 label: _selectionMode ? '退出多选' : '多选',
                 icon: _selectionMode
-                    ? Icons.close_rounded
+                    ? CuIcons.close
                     : Icons.checklist_rounded,
                 onTap: _selectionMode
                     ? _exitSelectionMode
@@ -1486,13 +1486,13 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
               CuButton(
                 kind: CuButtonKind.plain,
                 label: '导入模组',
-                icon: Icons.add_rounded,
+                icon: CuIcons.add,
                 onTap: _importMods,
               ),
               HintLayer(
                 hint: '打开模组目录',
                 child: CuIconButton(
-                  icon: Icons.folder_open_outlined,
+                  icon: CuIcons.folder,
                   size: AppControlHeight.compact,
                   iconSize: 18,
                   onTap: _openModsFolder,
@@ -1582,7 +1582,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
         child: Row(
           spacing: AppSpacing.related,
           children: [
-            Icon(Icons.warning_amber_rounded, size: 18, color: colors.warning),
+            Icon(CuIcons.warning, size: 18, color: colors.warning),
             Expanded(
               child: Text(
                 '发现 $issueCount 个模组存在版本不兼容或冲突',
@@ -1718,7 +1718,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
           Icon(
             hasAnyMods
                 ? Icons.filter_list_off_rounded
-                : Icons.extension_outlined,
+                : CuIcons.mod,
             size: 36,
             color: colors.itemHint,
           ),
@@ -1735,14 +1735,14 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
             CuButton(
               kind: CuButtonKind.quiet,
               label: '清除筛选',
-              icon: Icons.refresh_rounded,
+              icon: CuIcons.refresh,
               onTap: _resetFilters,
             )
           else
             CuButton(
               kind: CuButtonKind.plain,
               label: '导入模组',
-              icon: Icons.add_rounded,
+              icon: CuIcons.add,
               onTap: _importMods,
             ),
         ],
@@ -1799,7 +1799,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
                 HintLayer(
                   hint: '更新到 ${update.latestVersion}',
                   child: CuIconButton(
-                    icon: Icons.upgrade_rounded,
+                    icon: CuIcons.arrowUp,
                     size: 32,
                     iconSize: 16,
                     onTap: () => _startModUpdateTask([entry]),
@@ -1814,7 +1814,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
               ),
               if (showMenu && !compact && !isMobile)
                 CuMenuButton(
-                  icon: Icons.more_horiz_rounded,
+                  icon: CuIcons.moreHoriz,
                   size: 32,
                   items: _buildRowMenuItems(entry),
                 ),
@@ -2111,7 +2111,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       badges.add(
         CuBadge(
           label: compact ? '可更新' : '可更新 ${update.latestVersion}',
-          icon: Icons.upgrade_rounded,
+          icon: CuIcons.arrowUp,
           tone: CuBadgeTone.success,
         ),
       );
@@ -2127,18 +2127,18 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     return [
       if (update != null && update.hasUpdate)
         CuMenuItem(
-          icon: Icons.upgrade_rounded,
+          icon: CuIcons.arrowUp,
           label: '更新到 ${update.latestVersion}',
           onSelected: () => _startModUpdateTask([entry]),
         ),
       if (!entry.isCoreMod)
         CuMenuItem(
-          icon: entry.enabled ? Icons.block_rounded : Icons.check_rounded,
+          icon: entry.enabled ? CuIcons.block : CuIcons.check,
           label: entry.enabled ? '禁用模组' : '启用模组',
           onSelected: () => _toggleMod(entry, !entry.enabled),
         ),
       CuMenuItem(
-        icon: Icons.folder_open_outlined,
+        icon: CuIcons.folder,
         label: '定位文件',
         onSelected: () => _locateModFile(entry),
       ),
@@ -2149,7 +2149,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       ),
       if (!entry.isCoreMod)
         CuMenuItem(
-          icon: Icons.delete_outline_rounded,
+          icon: CuIcons.trash,
           label: '删除模组',
           danger: true,
           onSelected: () => _deleteMod(entry),
@@ -2167,37 +2167,37 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       return [
         ContextMenuHeader('已选 ${_selectedIds.length} 个模组'),
         ContextMenuAction(
-          icon: Icons.upgrade_rounded,
+          icon: CuIcons.arrowUp,
           label: '更新已选',
           onSelected: _batchUpdate,
         ),
         ContextMenuAction(
-          icon: Icons.check_rounded,
+          icon: CuIcons.check,
           label: '启用已选',
           onSelected: () => _batchToggle(true),
         ),
         ContextMenuAction(
-          icon: Icons.block_rounded,
+          icon: CuIcons.block,
           label: '禁用已选',
           onSelected: () => _batchToggle(false),
         ),
         ContextMenuAction(
           icon: useShare
-              ? Icons.ios_share_rounded
+              ? CuIcons.share
               : Icons.drive_file_move_outlined,
           label: useShare ? '分享已选' : '导出已选',
           onSelected: useShare ? _batchShare : _batchExport,
         ),
         const ContextMenuDivider(),
         ContextMenuAction(
-          icon: Icons.delete_outline_rounded,
+          icon: CuIcons.trash,
           label: '删除已选',
           danger: true,
           onSelected: _batchDelete,
         ),
         const ContextMenuDivider(),
         ContextMenuAction(
-          icon: Icons.close_rounded,
+          icon: CuIcons.close,
           label: '取消选择',
           onSelected: _exitSelectionMode,
         ),
@@ -2211,25 +2211,25 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       ContextMenuHeader(removeColorTags(entry.mod.name)),
       if (update != null && update.hasUpdate)
         ContextMenuAction(
-          icon: Icons.upgrade_rounded,
+          icon: CuIcons.arrowUp,
           label: '更新到 ${update.latestVersion}',
           onSelected: () => _startModUpdateTask([entry]),
         ),
       if (!entry.isCoreMod)
         ContextMenuAction(
-          icon: entry.enabled ? Icons.block_rounded : Icons.check_rounded,
+          icon: entry.enabled ? CuIcons.block : CuIcons.check,
           label: entry.enabled ? '禁用模组' : '启用模组',
           onSelected: () => _toggleMod(entry, !entry.enabled),
         ),
       if (!isMobile)
         ContextMenuAction(
-          icon: Icons.folder_open_outlined,
+          icon: CuIcons.folder,
           label: '定位文件',
           onSelected: () => _locateModFile(entry),
         ),
       ContextMenuAction(
         icon: useShare
-            ? Icons.ios_share_rounded
+            ? CuIcons.share
             : Icons.drive_file_move_outlined,
         label: useShare ? '分享模组' : '导出模组',
         onSelected: () => useShare ? _shareMods([entry]) : _exportMods([entry]),
@@ -2237,7 +2237,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
       if (!entry.isCoreMod) ...[
         const ContextMenuDivider(),
         ContextMenuAction(
-          icon: Icons.delete_outline_rounded,
+          icon: CuIcons.trash,
           label: '删除模组',
           danger: true,
           onSelected: () => _deleteMod(entry),
@@ -2292,7 +2292,7 @@ class _ModIconAvatarState extends State<_ModIconAvatar> {
         height: _modIconSize,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Icon(
-          Icons.extension_outlined,
+          CuIcons.mod,
           size: 22,
           color: widget.enabled ? colors.itemSecondary : colors.itemHint,
         ),
@@ -2302,7 +2302,7 @@ class _ModIconAvatarState extends State<_ModIconAvatar> {
           : ColorFiltered(colorFilter: _grayscaleFilter, child: image);
     } else {
       graphic = Icon(
-        Icons.extension_outlined,
+        CuIcons.mod,
         size: 22,
         color: widget.enabled ? colors.itemSecondary : colors.itemHint,
       );

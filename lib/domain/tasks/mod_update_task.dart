@@ -12,6 +12,7 @@ import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 模组更新任务汇总结果
 class ModUpdateSummary {
@@ -113,7 +114,7 @@ class ModUpdateTask extends Task {
   ModUpdateSummary? get summary => _summary;
 
   @override
-  IconData get displayIcon => Icons.upgrade_rounded;
+  IconData get displayIcon => CuIcons.arrowUp;
 
   @override
   String get displayTitle => targets.length == 1
@@ -242,7 +243,7 @@ class ModUpdateTask extends Task {
       addLog(.error, '模组更新检索失败：$error', tag: 'ModUpdate');
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '模组更新失败',
         content: '检索模组版本时出错',
         groupKey: 'mod_update_err',
@@ -283,7 +284,7 @@ class ModUpdateTask extends Task {
       addTaskLog(LogEntry(LogType.error, check.error!));
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '模组更新失败',
         content: check.error,
         groupKey: 'mod_update_err',
@@ -425,8 +426,8 @@ class ModUpdateTask extends Task {
             ? CuNoticeTone.danger
             : CuNoticeTone.warning,
         icon: updatedCount == 0
-            ? Icons.error_outline
-            : Icons.warning_amber_rounded,
+            ? CuIcons.error
+            : CuIcons.warning,
         title: updatedCount == 0 ? '模组更新失败' : '部分模组更新失败',
         content: statusText,
         groupKey: 'mod_update_err',
@@ -469,7 +470,7 @@ class ModUpdateTask extends Task {
             if (statusLabel != null)
               Text(statusLabel!, style: theme.textTheme.bodySmall),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
           ],
         ),
         LinearProgressIndicator(value: progress),

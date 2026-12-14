@@ -8,6 +8,7 @@ import 'package:copper_launcher/util/io/java/java_downloader.dart';
 import 'package:flutter/material.dart';
 
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 ///Java 下载安装任务：从 Adoptium 拉 JDK，解压到 [AppPaths.java]，
 ///装完自动写入配置的 javas 列表。
@@ -59,7 +60,7 @@ class JavaDownloadTask extends Task {
       addTaskLog(LogEntry(LogType.error, 'Java $version 安装失败'));
       feedbackNotice(
         tone: CuNoticeTone.danger,
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: 'Java 下载失败',
         content: 'Java $version 安装失败，请检查网络后重试',
         groupKey: 'java_download_err',
@@ -110,7 +111,7 @@ class JavaDownloadTask extends Task {
             if (statusLabel != null)
               Text(statusLabel!, style: theme.textTheme.bodySmall),
             if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(Icons.close)),
+              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
           ],
         ),
         LinearProgressIndicator(value: progress),

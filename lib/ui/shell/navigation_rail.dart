@@ -10,6 +10,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../theme/app_colors.dart';
 import 'parts/rail_resize_handle.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 导航栏中的一个条目
 class RailItem {
@@ -208,7 +209,7 @@ class NavigationRailState extends State<NavigationRail> {
             curve: Curves.ease,
             child: SizedBox(width: _contentCollapse ? 0 : 4),
           ),
-          Icon(Icons.arrow_back, color: colors.itemSecondary),
+          Icon(CuIcons.arrowBack, color: colors.itemSecondary),
           Expanded(
             child: AnimatedOpacity(
               duration: animationDuration,

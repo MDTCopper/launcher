@@ -12,6 +12,7 @@ import 'package:copper_launcher/ui/util/animation/switcher_builder.dart';
 import 'package:flutter/gestures.dart'
     show DragStartBehavior, PointerCancelEvent;
 import 'package:flutter/material.dart' hide NavigationRail;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 竖屏底部导航的四种停靠形态
 enum _NavPhase {
@@ -273,7 +274,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
     for (final item in items) {
       if (item.route == widget.currentRootRoute) return item.icon;
     }
-    return items.isEmpty ? Icons.home_filled : items.first.icon;
+    return items.isEmpty ? CuIcons.home : items.first.icon;
   }
 
   /// 圆球当前页的名字，供无障碍朗读

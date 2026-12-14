@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 enum MdtbbsNoticeKind { friendRequest, invite, system }
 
@@ -33,9 +34,9 @@ class MdtbbsNoticeItem {
   bool read;
 
   IconData get icon => switch (kind) {
-    MdtbbsNoticeKind.friendRequest => Icons.person_add_alt,
-    MdtbbsNoticeKind.invite => Icons.mail_outline,
-    MdtbbsNoticeKind.system => Icons.info_outline,
+    MdtbbsNoticeKind.friendRequest => CuIcons.personAdd,
+    MdtbbsNoticeKind.invite => CuIcons.mail,
+    MdtbbsNoticeKind.system => CuIcons.info,
   };
 }
 

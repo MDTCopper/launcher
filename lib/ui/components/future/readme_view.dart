@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'readme_loader.dart';
 import 'readme_source.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// GitHub README 渲染器（自研，替代 `markdown → flutter_html` 管线）
 ///
@@ -493,8 +494,8 @@ class _ReadmeViewState extends State<ReadmeView> {
         if (match == null) break;
         final kind = match.group(1)!.toLowerCase();
         alert = switch (kind) {
-          'note' => ('NOTE', const Color(0xFF4493F8), Icons.info_outline),
-          'tip' => ('TIP', const Color(0xFF3FB950), Icons.lightbulb_outline),
+          'note' => ('NOTE', const Color(0xFF4493F8), CuIcons.info),
+          'tip' => ('TIP', const Color(0xFF3FB950), CuIcons.lightbulb),
           'important' => (
             'IMPORTANT',
             const Color(0xFFAB7DF8),
@@ -503,7 +504,7 @@ class _ReadmeViewState extends State<ReadmeView> {
           'warning' => (
             'WARNING',
             const Color(0xFFD29922),
-            Icons.warning_amber_outlined,
+            CuIcons.warning,
           ),
           _ => ('CAUTION', const Color(0xFFF85149), Icons.report_outlined),
         };

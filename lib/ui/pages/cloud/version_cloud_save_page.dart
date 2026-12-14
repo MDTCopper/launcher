@@ -62,6 +62,7 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 const versionCloudSavePageRouteKey = '/cloud_save/version';
 
@@ -165,7 +166,7 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
         child: Padding(
           padding: EdgeInsets.all(pagePadding),
           child: const CuEmptyState(
-            icon: Icons.cloud_off_outlined,
+            icon: CuIcons.cloudOff,
             title: '还没有选中的版本',
             message: '先在主页选一个游戏版本，再管理这个版本的云存档',
           ),
@@ -693,7 +694,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     setState(() {});
     showToast(
       context: context,
-      icon: Icons.check_rounded,
+      icon: CuIcons.check,
       tone: CuNoticeTone.success,
       text: openedGlobal
           ? '已开启「${version.tag}」云存档，并同步打开全局总开关'
@@ -765,7 +766,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       unawaited(_reload());
     } catch (error) {
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '接管归属失败',
         content: describeMdtbbsError(error),
       );
@@ -852,7 +853,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
 
       if (!mounted) return;
       if (task.status == TaskStatus.cancel) {
-        addNotice(icon: Icons.close, title: '已取消上传');
+        addNotice(icon: CuIcons.close, title: '已取消上传');
         return;
       }
       if (task.error != null) {
@@ -865,7 +866,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
                   : null);
           if (headId == null) {
             addNotice(
-              icon: Icons.error_outline,
+              icon: CuIcons.error,
               title: '云端已有更新的版本',
               content: '没读到云端当前版本号，刷新后再试一次',
             );
@@ -874,7 +875,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
           _askForceReplace(headId);
         } else {
           addNotice(
-            icon: Icons.error_outline,
+            icon: CuIcons.error,
             title: '上传失败',
             content: describeMdtbbsError(error ?? ''),
           );
@@ -894,7 +895,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
           '云端还剩 ${formatBytes(guard.remainingBytes!)}',
       ];
       addNotice(
-        icon: Icons.cloud_upload_outlined,
+        icon: CuIcons.cloudUpload,
         title: '已上传到云端',
         content: parts.join('；'),
       );
@@ -905,7 +906,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         _askForceReplace(error.conflictCurrentSnapshotId);
       } else {
         addNotice(
-          icon: Icons.error_outline,
+          icon: CuIcons.error,
           title: '上传失败',
           content: describeMdtbbsError(error),
         );
@@ -913,7 +914,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     } catch (error) {
       if (!mounted) return;
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '上传失败',
         content: describeMdtbbsError(error),
       );
@@ -964,7 +965,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     final version = _version;
     if (_gameRunningWith(version)) {
       addNotice(
-        icon: Icons.block,
+        icon: CuIcons.block,
         title: '游戏正在运行',
         content: CloudNotes.gameRunningHint,
       );
@@ -1050,19 +1051,19 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
 
       if (!mounted) return;
       if (task.status == TaskStatus.cancel) {
-        addNotice(icon: Icons.close, title: '已取消恢复');
+        addNotice(icon: CuIcons.close, title: '已取消恢复');
         return;
       }
       if (task.error != null) {
         addNotice(
-          icon: Icons.error_outline,
+          icon: CuIcons.error,
           title: '恢复失败',
           content: describeMdtbbsError(task.error!),
         );
         return;
       }
       addNotice(
-        icon: Icons.cloud_download_outlined,
+        icon: CuIcons.cloudDownload,
         title: '已从云端恢复',
         content: task.result ?? '',
       );
@@ -1072,7 +1073,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     } catch (error) {
       if (!mounted) return;
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '恢复失败',
         content: describeMdtbbsError(error),
       );
@@ -1102,7 +1103,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       if (!mounted) return;
       if (manifest == null) {
         addNotice(
-          icon: Icons.info_outline,
+          icon: CuIcons.info,
           title: head.isManifest ? '读不到这份快照的清单' : '这份快照是整包',
           content: head.isManifest
               ? '快照可能已被删除，刷新后重试'
@@ -1120,7 +1121,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         ),
       );
       if (gap.isEmpty) {
-        addNotice(icon: Icons.check, title: '本机什么都不缺');
+        addNotice(icon: CuIcons.check, title: '本机什么都不缺');
         return;
       }
 
@@ -1134,19 +1135,19 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       await task.done;
       if (!mounted) return;
       if (task.status == TaskStatus.cancel) {
-        addNotice(icon: Icons.close, title: '已取消补全');
+        addNotice(icon: CuIcons.close, title: '已取消补全');
         return;
       }
       if (task.error != null) {
         addNotice(
-          icon: Icons.error_outline,
+          icon: CuIcons.error,
           title: '补全失败',
           content: describeMdtbbsError(task.error!),
         );
         return;
       }
       addNotice(
-        icon: Icons.extension_outlined,
+        icon: CuIcons.mod,
         title: '补全完成',
         content: task.result ?? '',
       );
@@ -1156,7 +1157,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     } catch (error) {
       if (!mounted) return;
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '补全失败',
         content: describeMdtbbsError(error),
       );
@@ -1290,7 +1291,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     final version = _version;
     if (_gameRunningWith(version)) {
       addNotice(
-        icon: Icons.block,
+        icon: CuIcons.block,
         title: '游戏正在运行',
         content: CloudNotes.gameRunningHint,
       );
@@ -1332,7 +1333,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       );
       if (!mounted) return;
       addNotice(
-        icon: Icons.settings_backup_restore,
+        icon: CuIcons.history,
         title: '已回档到本机自备份',
         content:
             '${_restoreSummary(result.report)}；覆盖前那份留在 ${result.backupPath.split(RegExp(r'[\\/]')).last}',
@@ -1341,7 +1342,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     } catch (error) {
       if (!mounted) return;
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '回档失败',
         content: describeMdtbbsError(error),
       );
@@ -1360,12 +1361,12 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         snapshotId: snapshot.id,
       );
       if (!mounted) return;
-      addNotice(icon: Icons.delete_outline, title: '已删除云端快照');
+      addNotice(icon: CuIcons.trash, title: '已删除云端快照');
       await _reload();
     } catch (error) {
       if (!mounted) return;
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '删除失败',
         content: describeMdtbbsError(error),
       );
@@ -1399,7 +1400,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     final token = await _accounts.ensureAccessToken();
     if (token == null) {
       addNotice(
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         title: '先登录 BBS',
         content: '固定快照需要登录',
       );
@@ -1416,7 +1417,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     } on Object catch (error) {
       if (!mounted) return;
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '固定状态没改成功',
         content: describeMdtbbsError(error),
       );
@@ -1452,7 +1453,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
               } catch (error) {
                 if (!mounted) return;
                 addNotice(
-                  icon: Icons.error_outline,
+                  icon: CuIcons.error,
                   title: '删除失败',
                   content: describeMdtbbsError(error),
                 );
@@ -1467,11 +1468,11 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
   Future<void> _unbind() async {
     try {
       await CloudSaveService.unbind(_version);
-      addNotice(icon: Icons.link_off, title: '已解绑云存档');
+      addNotice(icon: CuIcons.linkOff, title: '已解绑云存档');
       unawaited(_reload());
     } catch (error) {
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '解绑失败',
         content: describeMdtbbsError(error),
       );
@@ -1492,7 +1493,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     if (CloudSaveService.profileIdOf(version) == 'default') return;
     if (!_isLoggedIn) {
       addNotice(
-        icon: Icons.info_outline,
+        icon: CuIcons.info,
         title: '先登录 BBS',
         content: '关联云端存档需要先登录 BBS 账号',
       );
@@ -1516,7 +1517,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     final result = await CuDialog.showPanel<_BindWizardResult>(
       context,
       title: '关联云端存档到「${version.tag}」',
-      icon: Icons.link_rounded,
+      icon: CuIcons.link,
       message: '选一份云端存档并决定首次同步方向；覆盖前会自动备份本机',
       maxWidth: 620,
       builder: (dialogContext) => _BindWizardBody(
@@ -1584,7 +1585,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             await _runRestore(version: version, snapshot: head);
           } else {
             addNotice(
-              icon: Icons.link_rounded,
+              icon: CuIcons.link,
               title: '已关联云端存档',
               content: '该槽位还没有快照，可直接上传本机存档',
             );
@@ -1594,7 +1595,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
           await _runUpload(version: version);
         case _BindSyncDirection.later:
           addNotice(
-            icon: Icons.link_rounded,
+            icon: CuIcons.link,
             title: '已关联云端存档「${_shortSlotLabel(slot)}」',
             content: '之后可随时点击下载覆盖本机或上传到云端',
           );
@@ -1603,7 +1604,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     } catch (error) {
       if (!mounted) return;
       addNotice(
-        icon: Icons.error_outline,
+        icon: CuIcons.error,
         title: '关联失败',
         content: describeMdtbbsError(error),
       );
@@ -1732,7 +1733,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
           action: CuButton(
             kind: CuButtonKind.quiet,
             label: '重试',
-            icon: Icons.refresh_rounded,
+            icon: CuIcons.refresh,
             onTap: _reload,
           ),
         ),
@@ -1818,7 +1819,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             text: '直接开启本版本开关或点右侧按钮即可同步打开全局云同步',
             action: CuButton(
               kind: CuButtonKind.plain,
-              icon: Icons.cloud_done_outlined,
+              icon: CuIcons.cloudDone,
               label: '开启云存档（同时打开全局开关）',
               enabled: _busy == null,
               onTap: _busy == null
@@ -1921,14 +1922,14 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     return switch (status) {
       _WorkbenchStatus.upToDate => _buildSimpleStatusCard(
         local: local,
-        icon: Icons.cloud_done_outlined,
+        icon: CuIcons.cloudDone,
         badgeLabel: '已同步',
         badgeTone: CuBadgeTone.success,
         title: '本机与云端已同步',
         subtitle: _buildSyncedSubtitle(),
         primaryAction: CuButton(
           kind: CuButtonKind.plain,
-          icon: Icons.cloud_upload_outlined,
+          icon: CuIcons.cloudUpload,
           label: '立即上传',
           enabled: _canOperate,
           onTap: _canOperate ? () => _upload() : null,
@@ -2027,7 +2028,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     final textTheme = Theme.of(context).textTheme;
 
     final refreshButton = CuIconButton(
-      icon: Icons.refresh_rounded,
+      icon: CuIcons.refresh,
       size: AppControlHeight.standard,
       iconSize: AppIconSize.item,
       hint: '刷新检查',
@@ -2180,7 +2181,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
 
     return _buildSimpleStatusCard(
       local: _resolveLocalContext(),
-      icon: Icons.cloud_upload_outlined,
+      icon: CuIcons.cloudUpload,
       badgeLabel: '待上传',
       badgeTone: CuBadgeTone.accent,
       title: changedCount > 0 ? '本机有 $changedCount 处新进度待上传' : '本机有新进度待上传',
@@ -2190,7 +2191,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       highlightBorder: true,
       primaryAction: CuButton(
         kind: CuButtonKind.solid,
-        icon: Icons.cloud_upload_outlined,
+        icon: CuIcons.cloudUpload,
         label: '上传到云端',
         enabled: _canOperate,
         onTap: _canOperate ? () => _upload() : null,
@@ -2219,7 +2220,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
 
     return _buildSimpleStatusCard(
       local: _resolveLocalContext(),
-      icon: Icons.cloud_download_outlined,
+      icon: CuIcons.cloudDownload,
       badgeLabel: '云端有更新',
       badgeTone: CuBadgeTone.note,
       title: titleParts.isEmpty
@@ -2229,7 +2230,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
       highlightBorder: true,
       primaryAction: CuButton(
         kind: CuButtonKind.solid,
-        icon: Icons.cloud_download_outlined,
+        icon: CuIcons.cloudDownload,
         label: '下载覆盖本机',
         enabled: _canOperate && head != null,
         onTap: (_canOperate && head != null) ? () => _restore(head) : null,
@@ -2273,7 +2274,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             head: head,
             localAction: CuButton(
               kind: CuButtonKind.plain,
-              icon: Icons.cloud_upload_outlined,
+              icon: CuIcons.cloudUpload,
               label: '保留本机',
               expanded: true,
               enabled: _canOperate,
@@ -2283,7 +2284,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             ),
             remoteAction: CuButton(
               kind: CuButtonKind.plain,
-              icon: Icons.cloud_download_outlined,
+              icon: CuIcons.cloudDownload,
               label: '采用云端',
               expanded: true,
               enabled: _canOperate && head != null,
@@ -2317,7 +2318,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             action: !local.isDefaultProfile
                 ? CuButton(
                     kind: CuButtonKind.quiet,
-                    icon: Icons.link_off_rounded,
+                    icon: CuIcons.linkOff,
                     label: '取消关联',
                     enabled: _busy == null,
                     onTap: _busy == null ? () => unawaited(_unbind()) : null,
@@ -2333,7 +2334,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             head: head,
             localAction: CuButton(
               kind: CuButtonKind.plain,
-              icon: Icons.cloud_upload_outlined,
+              icon: CuIcons.cloudUpload,
               label: '上传本机',
               expanded: true,
               enabled: _canOperate,
@@ -2341,7 +2342,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             ),
             remoteAction: CuButton(
               kind: CuButtonKind.solid,
-              icon: Icons.cloud_download_outlined,
+              icon: CuIcons.cloudDownload,
               label: '下载云端',
               expanded: true,
               enabled: _canOperate && head != null,
@@ -2387,7 +2388,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         : (head?.size ?? 0);
 
     final leftCard = _buildCompareSideCard(
-      icon: Icons.computer_rounded,
+      icon: CuIcons.computer,
       title: '本机存档',
       badge: localBadge,
       badgeTone: CuBadgeTone.accent,
@@ -2400,7 +2401,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     );
 
     final rightCard = _buildCompareSideCard(
-      icon: Icons.cloud_outlined,
+      icon: CuIcons.cloud,
       title: '云端存档',
       badge: remoteBadge,
       badgeTone: CuBadgeTone.note,
@@ -2558,14 +2559,14 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     }
 
     final createBox = optionBox(
-      icon: Icons.cloud_upload_outlined,
+      icon: CuIcons.cloudUpload,
       iconColor: colors.interactive,
       borderColor: colors.interactiveLow.withAlpha(110),
       title: '新建云端存档',
       description: '把这台电脑上的当前存档上传为一份新的云端存档，后续自动同步',
       button: CuButton(
         kind: CuButtonKind.solid,
-        icon: Icons.cloud_upload_outlined,
+        icon: CuIcons.cloudUpload,
         label: '立即新建并上传',
         expanded: true,
         enabled: _canOperate,
@@ -2581,7 +2582,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
     }
 
     final bindBox = optionBox(
-      icon: Icons.link_rounded,
+      icon: CuIcons.link,
       iconColor: colors.itemSecondary,
       borderColor: colors.border,
       title: '关联已有云端存档',
@@ -2668,7 +2669,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
               spacing: AppSpacing.group,
               children: [
                 Icon(
-                  Icons.link_off_rounded,
+                  CuIcons.linkOff,
                   color: colors.error,
                   size: AppIconSize.item,
                 ),
@@ -2711,7 +2712,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
               children: [
                 CuButton(
                   kind: CuButtonKind.solid,
-                  icon: Icons.cloud_upload_outlined,
+                  icon: CuIcons.cloudUpload,
                   label: '重新新建并上传',
                   enabled: _busy == null && _isLoggedIn,
                   onTap: (_busy == null && _isLoggedIn)
@@ -2730,7 +2731,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
                   ),
                 CuButton(
                   kind: CuButtonKind.quiet,
-                  icon: Icons.link_off_rounded,
+                  icon: CuIcons.linkOff,
                   label: '解除失效关联',
                   enabled: _busy == null,
                   onTap: _busy == null
@@ -2890,7 +2891,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             onConfirm: () => unawaited(_unbind()),
             child: CuButton(
               kind: CuButtonKind.quiet,
-              icon: Icons.link_off_rounded,
+              icon: CuIcons.linkOff,
               label: '解绑',
               onTap: () {},
             ),
@@ -2898,7 +2899,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         else
           const CuButton(
             kind: CuButtonKind.quiet,
-            icon: Icons.link_off_rounded,
+            icon: CuIcons.linkOff,
             label: '解绑',
             enabled: false,
           ),
@@ -2914,7 +2915,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             spacing: AppSpacing.related,
             children: [
               Icon(
-                Icons.link_rounded,
+                CuIcons.link,
                 size: AppIconSize.inline,
                 color: colors.itemHint,
               ),
@@ -2960,7 +2961,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
 
     final fillGapButton = CuButton(
       kind: CuButtonKind.plain,
-      icon: Icons.extension_outlined,
+      icon: CuIcons.mod,
       label: '补全缺失模组',
       enabled: canFillGap,
       onTap: canFillGap ? () => unawaited(_fillLocalGap()) : null,
@@ -3034,7 +3035,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
         body = const Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.group),
           child: CuEmptyState(
-            icon: Icons.history_rounded,
+            icon: CuIcons.history,
             title: '还没有本机自备份',
             message: '每次从云端下载覆盖本机前，都会自动留一份自备份在这里（最多保留 5 份）',
           ),
@@ -3129,7 +3130,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
             spacing: AppSpacing.related,
             children: [
               Icon(
-                Icons.tune_rounded,
+                CuIcons.tune,
                 size: AppIconSize.inline + 2,
                 color: colors.itemSecondary,
               ),
@@ -3146,7 +3147,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
                 turns: _moreExpanded ? 0.5 : 0.0,
                 duration: const Duration(milliseconds: 180),
                 child: Icon(
-                  Icons.expand_more_rounded,
+                  CuIcons.chevronDown,
                   size: AppIconSize.item,
                   color: colors.itemHint,
                 ),
@@ -3192,7 +3193,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
                         text: CloudNotes.steamCloudHint,
                       ),
                     _buildRuleItem(
-                      Icons.history_rounded,
+                      CuIcons.history,
                       CloudNotes.retentionHint,
                     ),
                     _buildRuleItem(
@@ -3262,7 +3263,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
                     ? () {
                         _writeDebugSave(version.dataPath);
                         addNotice(
-                          icon: Icons.check,
+                          icon: CuIcons.check,
                           title: '已写入假存档',
                           content: 'saves/copper-debug.msav',
                         );
@@ -3272,7 +3273,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
               ),
               CuButton(
                 kind: CuButtonKind.plain,
-                icon: Icons.cloud_download_outlined,
+                icon: CuIcons.cloudDownload,
                 label: '启动前检查',
                 enabled: _busy == null,
                 onTap: _busy == null
@@ -3284,7 +3285,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
               ),
               CuButton(
                 kind: CuButtonKind.plain,
-                icon: Icons.cloud_upload_outlined,
+                icon: CuIcons.cloudUpload,
                 label: '退出后上传',
                 enabled: _busy == null,
                 onTap: _busy == null
@@ -3296,7 +3297,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
               ),
               CuButton(
                 kind: CuButtonKind.plain,
-                icon: Icons.link_off,
+                icon: CuIcons.linkOff,
                 label: '清同步记录',
                 enabled: _busy == null,
                 onTap: _busy == null
@@ -3304,7 +3305,7 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
                         final file = File(CloudSaveService.bindingPath);
                         if (file.existsSync()) file.deleteSync();
                         addNotice(
-                          icon: Icons.check,
+                          icon: CuIcons.check,
                           title: '已清掉本机同步记录',
                           content: '再改一次本机存档，就会出现「两边都改过」的冲突',
                         );
@@ -3459,7 +3460,7 @@ class _BindWizardBody extends StatelessWidget {
               text: controller.error!,
               action: CuButton(
                 kind: CuButtonKind.quiet,
-                icon: Icons.refresh_rounded,
+                icon: CuIcons.refresh,
                 label: '重试',
                 onTap: () => unawaited(controller.reload()),
               ),
@@ -3470,7 +3471,7 @@ class _BindWizardBody extends StatelessWidget {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.group),
             child: CuEmptyState(
-              icon: Icons.cloud_off_outlined,
+              icon: CuIcons.cloudOff,
               title: '没有可关联的云端存档',
               message: '账号下还没有独立云端槽位；可直接点击「立即新建并上传」创建第一份',
             ),
@@ -3668,7 +3669,7 @@ class _BindWizardFooter extends StatelessWidget {
             ),
             CuButton(
               kind: CuButtonKind.plain,
-              icon: Icons.cloud_upload_outlined,
+              icon: CuIcons.cloudUpload,
               label: '关联并上传本机',
               enabled: hasSelected,
               onTap: hasSelected
@@ -3677,7 +3678,7 @@ class _BindWizardFooter extends StatelessWidget {
             ),
             CuButton(
               kind: CuButtonKind.solid,
-              icon: Icons.cloud_download_outlined,
+              icon: CuIcons.cloudDownload,
               label: '关联并下载云端',
               enabled: canDownload,
               onTap: canDownload
@@ -3741,7 +3742,7 @@ class _SnapshotRow extends StatelessWidget {
         ),
       ),
       child: Icon(
-        isHead ? Icons.cloud_done_outlined : Icons.history_rounded,
+        isHead ? CuIcons.cloudDone : CuIcons.history,
         size: AppIconSize.inline + 2,
         color: isHead ? colors.interactive : colors.itemHint,
       ),
@@ -3765,7 +3766,7 @@ class _SnapshotRow extends StatelessWidget {
           const CuBadge(
             label: '已固定',
             tone: CuBadgeTone.note,
-            icon: Icons.push_pin_rounded,
+            icon: CuIcons.pin,
           ),
       ],
     );
@@ -3825,7 +3826,7 @@ class _SnapshotRow extends StatelessWidget {
                 children: [
                   CuButton(
                     kind: CuButtonKind.plain,
-                    icon: Icons.settings_backup_restore,
+                    icon: CuIcons.history,
                     label: '回档',
                     enabled: onRestore != null,
                     onTap: onRestore,
@@ -3872,13 +3873,13 @@ class _SnapshotRow extends StatelessWidget {
       items: [
         if (onTogglePin != null)
           CuMenuItem(
-            icon: snapshot.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+            icon: snapshot.pinned ? CuIcons.pin : CuIcons.pin,
             label: snapshot.pinned ? '取消固定' : '固定快照',
             onSelected: onTogglePin!,
           ),
         if (onDeleteNarrow != null)
           CuMenuItem(
-            icon: Icons.delete_outline,
+            icon: CuIcons.trash,
             label: '删除快照',
             danger: true,
             onSelected: onDeleteNarrow!,
@@ -3893,7 +3894,7 @@ class _SnapshotRow extends StatelessWidget {
       spacing: AppSpacing.tight,
       children: [
         CuIconButton(
-          icon: snapshot.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+          icon: snapshot.pinned ? CuIcons.pin : CuIcons.pin,
           selected: snapshot.pinned,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline + 2,
@@ -3903,7 +3904,7 @@ class _SnapshotRow extends StatelessWidget {
         ),
         CuButton(
           kind: CuButtonKind.plain,
-          icon: Icons.settings_backup_restore,
+          icon: CuIcons.history,
           label: '回档',
           enabled: onRestore != null,
           onTap: onRestore,
@@ -3911,7 +3912,7 @@ class _SnapshotRow extends StatelessWidget {
         // 单份快照删除影响较小，桌面端走悬停 / 点击气泡二次确认
         if (onDelete == null)
           const CuIconButton(
-            icon: Icons.delete_outline,
+            icon: CuIcons.trash,
             size: AppControlHeight.compact,
             iconSize: AppIconSize.inline + 2,
             hint: '删除快照',
@@ -3923,7 +3924,7 @@ class _SnapshotRow extends StatelessWidget {
             confirmLabel: '确认删除',
             onConfirm: onDelete!,
             child: CuIconButton(
-              icon: Icons.delete_outline,
+              icon: CuIcons.trash,
               size: AppControlHeight.compact,
               iconSize: AppIconSize.inline + 2,
               onTap: () {},
@@ -4023,7 +4024,7 @@ class _BackupRow extends StatelessWidget {
             ),
             CuButton(
               kind: CuButtonKind.plain,
-              icon: Icons.settings_backup_restore,
+              icon: CuIcons.history,
               label: '回档',
               enabled: onRestore != null,
               onTap: onRestore,

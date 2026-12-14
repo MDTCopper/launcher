@@ -9,6 +9,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 底部弹层里的一个操作项
 ///
@@ -460,7 +461,7 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
               padding: const EdgeInsets.all(AppSpacing.tight),
               onTap: _popLevel,
               child: Icon(
-                Icons.arrow_back_rounded,
+                CuIcons.arrowBack,
                 size: AppIconSize.inline,
                 color: colors.itemSecondary,
               ),
@@ -567,13 +568,13 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
               ),
               if (action.checked)
                 Icon(
-                  Icons.check_rounded,
+                  CuIcons.check,
                   size: AppIconSize.inline,
                   color: colors.interactive,
                 ),
               if (hasChildren)
                 Icon(
-                  Icons.chevron_right_rounded,
+                  CuIcons.chevronRight,
                   size: AppIconSize.inline,
                   color: colors.itemHint,
                 ),

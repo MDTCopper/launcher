@@ -22,6 +22,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 移动端运行环境子路由（从「启动设置 → 高级选项」进）
 const mobileRuntimePageRouteKey = '/setting/mobile_runtime';
@@ -143,7 +144,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
             showToast(
               context: context,
               text: '已清理运行环境，下次启动会重新下载',
-              icon: Icons.check,
+              icon: CuIcons.check,
               tone: CuNoticeTone.success,
             );
             await _reload();
@@ -470,7 +471,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
         _buildCaption('启动游戏时真正干活的那层（现在上游只有 snapshot：跟着 main 走）'),
         _buildPrimaryAction(
           label: '重装 Copper 桥',
-          icon: Icons.refresh_rounded,
+          icon: CuIcons.refresh,
           onTap: () => _startTask(BridgeRuntimeTarget.bridge, force: true),
         ),
       ],
@@ -500,7 +501,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
         ),
         _buildPrimaryAction(
           label: '重装模组加载器适配层',
-          icon: Icons.refresh_rounded,
+          icon: CuIcons.refresh,
           onTap: () => _startTask(BridgeRuntimeTarget.wrapper, force: true),
         ),
       ],
@@ -535,7 +536,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
         ),
         CuButton(
           label: '清理运行环境',
-          icon: Icons.delete_outline,
+          icon: CuIcons.trash,
           kind: CuButtonKind.plain,
           danger: true,
           expanded: true,

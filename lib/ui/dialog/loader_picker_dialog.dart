@@ -12,6 +12,7 @@ import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 本地 jar 的类型过滤：选择页与下载页挑文件都用它
 const loaderJarTypeGroup = XTypeGroup(label: 'Copper 加载器', extensions: ['jar']);
@@ -28,11 +29,11 @@ Future<LoaderChoice?> pickLoaderChoice(
 }) => CuDialog.showPanel<LoaderChoice>(
   context,
   title: '选择 Copper 加载器',
-  icon: Icons.extension_outlined,
+  icon: CuIcons.mod,
   maxWidth: 520,
   leadingAction: const CuDialogAction<LoaderChoice>(
     label: '选本地 jar…',
-    icon: Icons.folder_open_rounded,
+    icon: CuIcons.folder,
     value: LoaderChoice.localFile(),
   ),
   actions: const [CuDialogAction<LoaderChoice>(label: '取消')],
@@ -54,7 +55,7 @@ Future<String?> resolveLoaderChoiceLocally(LoaderChoice choice) async {
   try {
     return await LoaderLibrary.importIntoLibrary(File(localFile));
   } catch (e) {
-    addNotice(icon: Icons.close, title: '添加失败', content: '无法把加载器复制进加载器库');
+    addNotice(icon: CuIcons.close, title: '添加失败', content: '无法把加载器复制进加载器库');
     debugPrint('添加加载器失败：$e');
     return null;
   }
@@ -149,7 +150,7 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
       items.add((
         choice: const LoaderChoice.none(),
         label: '不用加载器（原版启动）',
-        icon: Icons.rocket_launch_outlined,
+        icon: CuIcons.rocket,
       ));
     }
 
@@ -171,8 +172,8 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
             '（已下载${isCurrent ? '，当前在用' : ''}）'
             '${_compatibilityLabel(supported, recommended: isRecommended)}',
         icon: supported == false
-            ? Icons.warning_amber_outlined
-            : Icons.check_circle_outline,
+            ? CuIcons.warning
+            : CuIcons.checkCircle,
       ));
     }
 
@@ -188,8 +189,8 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
             '${release.tag}（下载）'
             '${_compatibilityLabel(supported, recommended: isRecommended)}',
         icon: supported == false
-            ? Icons.warning_amber_outlined
-            : Icons.download,
+            ? CuIcons.warning
+            : CuIcons.download,
       ));
     }
 
