@@ -572,7 +572,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ),
       _QuickActionItem(
         label: '模组',
-        icon: LineIcons.puzzlePiece,
+        icon: CuIcons.mod,
         onTap: (tileContext) {
           if (modsPaths.length <= 1) {
             _openFolder(modsPaths.first);

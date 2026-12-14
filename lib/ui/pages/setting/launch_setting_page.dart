@@ -33,7 +33,7 @@ import 'package:copper_launcher/util/system_info.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:line_icons/line_icons.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 import 'mobile_runtime_page.dart';
 
@@ -589,7 +589,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       if (javas.isEmpty || kDebugMode)
         _QuickAction(
           label: '下载 Java',
-          icon: LineIcons.java,
+          icon: CuIcons.java,
           onTap: _downloadJava,
         ),
       _QuickAction(

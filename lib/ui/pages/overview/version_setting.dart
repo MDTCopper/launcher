@@ -92,7 +92,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kPrimaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:line_icons/line_icons.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../util/auto_memory.dart';

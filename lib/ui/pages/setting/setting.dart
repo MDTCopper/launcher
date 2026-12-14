@@ -9,7 +9,7 @@ import 'package:copper_launcher/ui/pages/setting/about_page.dart';
 import 'package:copper_launcher/ui/pages/setting/help_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 import 'game_setting_page.dart';
 import 'launch_setting_page.dart';
@@ -118,7 +118,7 @@ class _SettingPageState extends State<SettingPage> {
   List<CuPageRailItem> _railItems() => [
     _railItem(icon: Icons.rocket_launch_outlined, label: '启动项', index: 0),
     _railItem(icon: Icons.gamepad_outlined, label: '游戏内设置', index: 1),
-    _railItem(icon: Symbols.deployed_code, label: '启动器设置', index: 2),
+    _railItem(icon: CuIcons.deployedCode, label: '启动器设置', index: 2),
     _railItem(icon: Icons.download, label: '下载设置', index: 3),
     //TODO 后续版本实现
     if (kDebugMode)

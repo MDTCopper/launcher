@@ -30,7 +30,7 @@ import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:line_icons/line_icons.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:string_similarity/string_similarity.dart';
 
 import '../../../core/app_config.dart';
@@ -669,7 +669,7 @@ class _ModViewPageState extends State<ModViewPage> {
                   ),
                 ),
                 child: Icon(
-                  LineIcons.puzzlePiece,
+                  CuIcons.mod,
                   size: AppIconSize.item,
                   color: colors.itemSecondary,
                 ),
@@ -927,7 +927,7 @@ class _ModViewPageState extends State<ModViewPage> {
           ),
         for (final (value, label, icon) in [
           ('java', 'Java', Icons.coffee_outlined),
-          ('js', 'JavaScript', LineIcons.javascriptJsSquare),
+          ('js', 'JavaScript', CuIcons.javascript),
           ('json', 'Json', Icons.data_object),
         ])
           CuChip(

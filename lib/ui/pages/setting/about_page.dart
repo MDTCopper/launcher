@@ -13,7 +13,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:line_icons/line_icons.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// 关于页：启动器身份、鸣谢与许可证入口
@@ -93,7 +93,7 @@ class AboutPage extends StatelessWidget {
             onTap: () => showLauncherUpdateCheck(context),
           ),
           (
-            icon: LineIcons.github,
+            icon: CuIcons.github,
             label: '项目仓库',
             onTap: () async {
               await launchUrl(

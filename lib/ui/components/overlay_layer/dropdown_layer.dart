@@ -13,7 +13,7 @@ import 'package:copper_launcher/ui/components/button/action_button.dart';
 import 'package:copper_launcher/ui/util/animation/animated_opacity_size.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:material_symbols_icons/material_symbols_icons.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 import 'popup_overlay.dart';
 import 'hint_layer.dart';
@@ -284,7 +284,7 @@ class DropdownLayer<T> extends StatefulWidget {
             child: controller.selectValues.isNotEmpty
                 ? IconTextButton(
                     padding: EdgeInsets.symmetric(vertical: 2, horizontal: 4),
-                    icon: Symbols.remove_selection_rounded,
+                    icon: CuIcons.removeSelection,
                     content: '清空',
                     onTap: () => controller.reset(),
                   )

@@ -38,8 +38,7 @@ import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/io/print_on_debug.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:line_icons/line_icons.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../setting/setting.dart';
@@ -462,7 +461,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                     ),
                     CuButton(
                       label: 'README',
-                      icon: LineIcons.readme,
+                      icon: CuIcons.readme,
                       kind: CuButtonKind.plain,
                       size: compact
                           ? CuButtonSize.compact
@@ -522,7 +521,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         onSelected: () => _goToUrl('https://github.com/$repo'),
       ),
       ContextMenuAction(
-        icon: FontAwesomeIcons.github.data,
+        icon: CuIcons.github,
         label: '作者主页',
         onSelected: () => _goToUrl('https://github.com/${repo.split('/').first}'),
       ),

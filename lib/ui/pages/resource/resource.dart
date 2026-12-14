@@ -7,7 +7,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:line_icons/line_icons.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 import 'blueprint_view_page.dart';
 import 'map_view_page.dart';
@@ -106,7 +106,7 @@ class _ResourcePageState extends State<ResourcePage> {
   );
 
   List<CuPageRailItem> _railItems() => [
-    _railItem(icon: LineIcons.puzzlePiece, label: '模组', index: 0),
+    _railItem(icon: CuIcons.mod, label: '模组', index: 0),
     //TODO 标准待定
     if (kDebugMode)
       _railItem(icon: Icons.token_outlined, label: '整合包', index: 1),
