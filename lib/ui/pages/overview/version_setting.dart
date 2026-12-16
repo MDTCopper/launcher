@@ -102,7 +102,10 @@ import '../../../util/system_info.dart';
 
 part 'version_setting/cloud_section.dart';
 part 'version_setting/diagnostics_section.dart';
+part 'version_setting/mods_actions.dart';
 part 'version_setting/mods_section.dart';
+part 'version_setting/mods_views.dart';
+part 'version_setting/mods_widgets.dart';
 part 'version_setting/startup_java.dart';
 part 'version_setting/startup_performance.dart';
 part 'version_setting/startup_section.dart';
