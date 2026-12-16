@@ -15,10 +15,6 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu
 import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/guide/cu_guide.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
-import 'package:copper_launcher/ui/pages/design/input_align_compare.dart';
-import 'package:copper_launcher/ui/pages/design/page_viewport_preview.dart';
-import 'package:copper_launcher/ui/pages/design/task_card_variants_preview.dart';
-import 'package:copper_launcher/ui/pages/design/transition_gallery_preview.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -138,9 +134,6 @@ class TestState extends State<Test> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _viewportPreviewSection(),
-          _transitionGallerySection(),
-          _taskCardVariantsSection(),
           _dotMatrixLoadingSection(),
           _inlineConfirmSection(),
           _bottomSheetSection(),
@@ -150,53 +143,6 @@ class TestState extends State<Test> {
       ),
     );
   }
-
-  // ════════ 29. 多窗口页面响应式预览实验室（PageViewportPreview） ════════
-
-  Widget _viewportPreviewSection() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _sectionTitle('29. 多窗口页面响应式预览实验室（PageViewportPreview）'),
-      _card(
-        title: '在隔离的虚拟窗口中实时预览各页面在不同尺寸、明暗主题与平台下的效果',
-        desc:
-            '支持 360×720 / 360×450 / 880×495 / 1280×720 四档窗口、Dark/Light 主题、'
-            'Windows/Android 平台模拟、自适应缩放 / 1:1 滚动、云存档 5 态切换、左右抽屉以及弹窗/通知快测。',
-        child: const PageViewportPreview(),
-      ),
-    ],
-  );
-
-  // ════════ 30. 转场动画方案画廊（TransitionGalleryPreview） ════════
-
-  Widget _transitionGallerySection() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _sectionTitle('30. 转场动画方案画廊（TransitionGalleryPreview）'),
-      _card(
-        title: '5 套转场动画方案交互体验（支持窄屏/桌面对比、0.35× 慢放与 Push/Pop/Tab 实操）',
-        desc:
-            '对比 A 景深推滑、B 机械弹轨、C 视差压栈、D 纵深聚焦、E 舞台波浪五套转场方案，'
-            '可随时切换 360×520 窄屏 / 720×420 标准视口与慢放倍率细看曲线与错峰层次。',
-        child: const TransitionGalleryPreview(),
-      ),
-    ],
-  );
-
-  // ════════ 31. 任务卡片重设计对比样例（TaskCardVariantsPreview） ════════
-
-  Widget _taskCardVariantsSection() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _sectionTitle('31. 任务卡片重设计对比样例（TaskCardVariantsPreview）'),
-      _card(
-        title: '3 套任务卡片重构方案对比（360px 窄抽屉 / 520px 标准抽屉）',
-        desc:
-            '解决旧卡标题行拥挤、缺少步骤摘要与流程日志入口的问题；对比「方案 A 两段信息流」「方案 B 侧条高密度」「方案 C 步骤时间线」供挑样定版。',
-        child: const TaskCardVariantsPreview(),
-      ),
-    ],
-  );
 
   // ════════ 20. 圆点矩阵闪烁（DotMatrixLoading） ════════
 
@@ -1105,30 +1051,6 @@ class TestState extends State<Test> {
             '宽屏：展开；标准：56 折叠 + 拖动右缘；窄屏：隐藏（零尺寸）\n'
             '键盘：Tab 遍历条目，Enter / Space 激活；选中态沿用 NavigationTile 语言',
             style: TextStyle(color: colors.itemSecondary, fontSize: 12),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ════════ 25. 输入框对齐对照（CuTextField / TemplateTextField / 裸 TextField） ════════
-
-  /// 同一段汉字在 38 / 44 / 48 高度下三种输入实现并排：
-  /// 虚线 = 控件盒中心线，实线 = 量出来的字形 ink 上下沿，右侧是上 / 下留白数值
-  Widget _inputAlignSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _sectionTitle('25. 输入框对齐对照（38 / 44 / 48 × 内核 / 设计层 / 裸 TextField）'),
-        _card(
-          title: '同一段文字的「上留白 / 下留白」并排对照',
-          desc:
-              '虚线 = 盒中心；实线 = 4x 光栅量出的字形 ink 上下沿。'
-              '两条实线关于虚线对称才是视觉居中；裸 Material TextField 的默认内衬会把文字顶偏',
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.section,
-            children: [InputKernelHeightGuard(), InputAlignCompare()],
           ),
         ),
       ],

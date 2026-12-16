@@ -168,35 +168,6 @@ class AppShellState extends State<AppShell> {
             route: '/tools',
             debugOnly: true,
           ),
-        if (kDebugMode)
-          RailItem(
-            label: '种子配色',
-            icon: CuIcons.palette,
-            route: '/seed_lab',
-            debugOnly: true,
-          ),
-        // 设计层预览页：新模组下载页 + 组件目录（用户在这两页上做微调）
-        if (kDebugMode)
-          RailItem(
-            label: '模组下载（新）',
-            icon: CuIcons.mod,
-            route: '/template_mod_download',
-            debugOnly: true,
-          ),
-        if (kDebugMode)
-          RailItem(
-            label: '模组浏览（新）',
-            icon: Icons.grid_view_outlined,
-            route: '/template_mod_view',
-            debugOnly: true,
-          ),
-        if (kDebugMode)
-          RailItem(
-            label: '组件设计',
-            icon: Icons.widgets_outlined,
-            route: '/component_design',
-            debugOnly: true,
-          ),
       ],
     ),
   ];
