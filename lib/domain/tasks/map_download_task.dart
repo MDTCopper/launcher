@@ -1,7 +1,6 @@
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
@@ -9,6 +8,7 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/data/net/mindustry_top/mindustry_top_map_api.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 从 mindustry.top 下载地图本体（`.msav`）到目标版本的数据目录
 ///
@@ -74,8 +74,8 @@ class MapDownloadTask extends Task {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '地图 [${map.name}] 下载失败'));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '地图下载失败',
         content: '网络或代理问题：稍后重试',
         groupKey: 'map_download_err',

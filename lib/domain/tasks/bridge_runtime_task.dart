@@ -1,12 +1,11 @@
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 这次要装运行环境的哪一块
 enum BridgeRuntimeTarget {
@@ -114,8 +113,8 @@ class BridgeRuntimeTask extends Task {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '${target.label}安装失败：$error'));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '${target.label}安装失败',
         content: '检查网络后可在设置里重试',
         groupKey: 'bridge_runtime_err',

@@ -3,10 +3,9 @@ import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_models.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_error_text.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_friends_state.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:flutter/foundation.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 好友、待处理请求与在线状态的**唯一状态源**
 ///
@@ -56,8 +55,9 @@ class MdtbbsFriendsService {
     } else {
       addLogAndPrint(.info, text, tag: 'Friends');
     }
-    addNotice(
-      icon: isError ? CuIcons.error : CuIcons.checkCircle,
+    AppFeedback.notify(
+      tone: isError ? FeedbackTone.danger : FeedbackTone.success,
+      icon: isError ? FeedbackIcon.error : FeedbackIcon.success,
       title: isError ? '好友操作失败' : '好友',
       content: text,
       duration: const Duration(seconds: 8),

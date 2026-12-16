@@ -4,9 +4,7 @@ import 'dart:io';
 import 'package:copper_launcher/domain/launcher_update.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
@@ -15,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 下载启动器更新包
 ///
@@ -78,8 +77,8 @@ class LauncherUpdateTask extends Task {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '启动器更新下载失败：$e'));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.close,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.close,
         title: '更新下载失败',
         content: '稍后再试，或到 release 页手动下载',
         groupKey: 'launcher_update',
@@ -101,8 +100,8 @@ class LauncherUpdateTask extends Task {
       status = TaskStatus.completed;
       addTaskLog(LogEntry(LogType.success, '更新包已下载，拉起安装程序：$path'));
       feedbackNotice(
-        tone: CuNoticeTone.info,
-        icon: Icons.system_update_alt,
+        tone: FeedbackTone.info,
+        icon: FeedbackIcon.systemUpdate,
         title: '正在安装更新',
         content: '安装程序启动后启动器会退出，装完重新打开即可',
         sticky: true,
@@ -123,8 +122,8 @@ class LauncherUpdateTask extends Task {
       status = TaskStatus.completed;
       addTaskLog(LogEntry(LogType.success, '更新包已下载，退出后由脚本覆盖：$path'));
       feedbackNotice(
-        tone: CuNoticeTone.info,
-        icon: Icons.system_update_alt,
+        tone: FeedbackTone.info,
+        icon: FeedbackIcon.systemUpdate,
         title: '正在安装更新',
         content: '启动器会退出并重新打开，用户数据不受影响',
         sticky: true,
@@ -145,13 +144,13 @@ class LauncherUpdateTask extends Task {
     status = TaskStatus.completed;
     addTaskLog(LogEntry(LogType.success, '更新包已下载：$path'));
     feedbackNotice(
-      tone: CuNoticeTone.info,
-      icon: CuIcons.folder,
+      tone: FeedbackTone.info,
+      icon: FeedbackIcon.folder,
       title: '更新包已下载',
       content: '退出启动器后用它覆盖当前版本：${p.basename(path)}',
       sticky: true,
       groupKey: 'launcher_update',
-      action: CuNoticeAction(
+      action: FeedbackAction(
         label: '打开目录',
         onTap: () =>
             unawaited(PathSelector.openFolder(LauncherUpdate.downloadDir.path)),

@@ -18,16 +18,14 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/gpu_preference.dart';
 import 'package:copper_launcher/util/mindustry_version_era.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter/material.dart'
-    show AppLifecycleListener, AppLifecycleState, Icons;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState;
 
 import 'package:path/path.dart' as p;
 
 import '../core/app_config.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
-import '../ui/components/core/cu_notice.dart';
-import '../ui/util/notification.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 class MindustryLauncher {
   Process? _jarProcess;
@@ -250,15 +248,15 @@ class MindustryLauncher {
         var skipWaiting = false;
         final wake = await SteamClient.ensureRunning(
           // 等登录最长 90 秒
-          onWaking: () => showFeedbackNotice(
-            tone: CuNoticeTone.info,
-            icon: Icons.hourglass_top,
+          onWaking: () => AppFeedback.notify(
+            tone: FeedbackTone.info,
+            icon: FeedbackIcon.hourglass,
             title: '正在启动 Steam',
             content:
                 '若 Steam 启动后弹出「谁在玩游戏？」请先选好账号，后续才能使用 Steam 功能',
             duration: const Duration(seconds: 20),
             groupKey: 'steam_wake',
-            action: CuNoticeAction(
+            action: FeedbackAction(
               label: '直接启动',
               onTap: () => skipWaiting = true,
             ),
@@ -266,9 +264,9 @@ class MindustryLauncher {
           shouldSkip: () => skipWaiting,
         );
         if (wake.shouldWarn) {
-          showFeedbackNotice(
-            tone: CuNoticeTone.warning,
-            icon: CuIcons.info,
+          AppFeedback.notify(
+            tone: FeedbackTone.warning,
+            icon: FeedbackIcon.info,
             title: 'Steam 可能还没就绪',
             content: wake == SteamWakeOutcome.failed
                 ? '没找到 Steam 客户端，将无法使用 Steam 功能；\n'
@@ -538,9 +536,9 @@ class MindustryLauncher {
   void _maybeReportModMismatch(String line) {
     if (_reportedModMismatch || !line.contains('Incompatible mods')) return;
     _reportedModMismatch = true;
-    showFeedbackNotice(
-      tone: CuNoticeTone.warning,
-      icon: Icons.extension_off,
+    AppFeedback.notify(
+      tone: FeedbackTone.warning,
+      icon: FeedbackIcon.extensionOff,
       title: '模组不一致，房客被踢',
       content: '双方启用的模组必须一致；先把多余模组关掉再联机',
       groupKey: 'mod_mismatch',

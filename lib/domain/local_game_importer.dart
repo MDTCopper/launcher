@@ -5,7 +5,6 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/mindustry_body.dart';
 import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/util/io/file_reader.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -14,7 +13,7 @@ import 'package:path/path.dart' as p;
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 ///把本地 Mindustry 游戏文件（jar / zip）导入为一个版本
 ///
@@ -33,8 +32,8 @@ Future<Mindustry?> importLocalGame({
 }) async {
   final meta = reader.mindustry;
   if (reader.type != ResourceType.mindustry || meta == null) {
-    addNotice(
-      icon: CuIcons.close,
+    AppFeedback.notify(
+      icon: FeedbackIcon.close,
       title: '类型错误',
       content: '该文件不是有效的 Mindustry 游戏文件，请确认文件存在',
     );
@@ -82,8 +81,8 @@ Future<Mindustry?> importLocalGame({
     identity: bodyIdentity,
   );
   if (jarPath == null) {
-    addNotice(
-      icon: CuIcons.close,
+    AppFeedback.notify(
+      icon: FeedbackIcon.close,
       title: '导入失败',
       content: '无法把游戏本体写入本体库，请检查磁盘空间与写入权限',
     );

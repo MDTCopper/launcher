@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:copper_launcher/domain/app_feedback.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
@@ -979,4 +980,64 @@ class _NoticeData {
       revision: revision ?? this.revision,
     );
   }
+}
+
+/// 将业务层 [FeedbackTone] 映射为 UI 层 [CuNoticeTone]
+CuNoticeTone resolveFeedbackTone(FeedbackTone tone) => switch (tone) {
+  FeedbackTone.info => CuNoticeTone.info,
+  FeedbackTone.success => CuNoticeTone.success,
+  FeedbackTone.warning => CuNoticeTone.warning,
+  FeedbackTone.danger => CuNoticeTone.danger,
+};
+
+/// 将业务层 [FeedbackIcon] 映射为 UI 层图标
+IconData resolveFeedbackIcon(FeedbackIcon icon) => switch (icon) {
+  FeedbackIcon.info => CuIcons.info,
+  FeedbackIcon.success => CuIcons.checkCircle,
+  FeedbackIcon.warning => CuIcons.warning,
+  FeedbackIcon.error => CuIcons.error,
+  FeedbackIcon.close => CuIcons.close,
+  FeedbackIcon.check => CuIcons.check,
+  FeedbackIcon.checkBox => Icons.check_box_outlined,
+  FeedbackIcon.download => CuIcons.download,
+  FeedbackIcon.folder => CuIcons.folder,
+  FeedbackIcon.mod => CuIcons.mod,
+  FeedbackIcon.personAdd => CuIcons.personAdd,
+  FeedbackIcon.mail => CuIcons.mail,
+  FeedbackIcon.hourglass => Icons.hourglass_top,
+  FeedbackIcon.extensionOff => Icons.extension_off,
+  FeedbackIcon.systemUpdate => Icons.system_update_alt,
+};
+
+/// 将 [AppFeedback] 桥接到壳层通知与主导航器（由应用启动入口调用一次）
+void registerDomainFeedbackBridge() {
+  AppFeedback.handler = (notice) {
+    final action = notice.action;
+    showFeedbackNotice(
+      title: notice.title,
+      content: notice.content,
+      tone: resolveFeedbackTone(notice.tone),
+      icon: notice.icon != null ? resolveFeedbackIcon(notice.icon!) : null,
+      action: action != null
+          ? CuNoticeAction(
+              label: action.label,
+              onTap: action.onTap,
+              icon: action.icon != null
+                  ? resolveFeedbackIcon(action.icon!)
+                  : null,
+              dismissOnTap: action.dismissOnTap,
+            )
+          : null,
+      groupKey: notice.groupKey,
+      sticky: notice.sticky,
+      duration: notice.duration,
+      writeLog: notice.writeLog,
+    );
+  };
+  AppFeedback.navigator = (route, {arguments}) {
+    PageKeyProvider.navigatorKey.currentState?.pushNamed(
+      route,
+      arguments: arguments,
+    );
+  };
 }

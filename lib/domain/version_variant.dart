@@ -10,7 +10,6 @@ import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -19,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 变体可以从源版本继承的数据（数据目录下的条目）
 enum VersionDataKind {
@@ -85,8 +85,8 @@ Future<Mindustry?> createVersionVariant({
   // 选的是远程 loader：弹窗期间它在后台下，这里等它（点创建时可能还没下完）
   if (pendingLoader != null) {
     if (pendingLoader.status == TaskStatus.process) {
-      addNotice(
-        icon: CuIcons.download,
+      AppFeedback.notify(
+        icon: FeedbackIcon.download,
         title: '等待加载器下载',
         content: 'Copper Loader ${pendingLoader.tag} 下完就建版本',
       );
@@ -94,8 +94,8 @@ Future<Mindustry?> createVersionVariant({
     try {
       targetLauncherPath = await pendingLoader.done;
     } catch (e) {
-      addNotice(
-        icon: CuIcons.close,
+      AppFeedback.notify(
+        icon: FeedbackIcon.close,
         title: '加载器没下下来',
         content: '没有创建版本：稍后再试，或改选本地 jar',
       );
@@ -144,8 +144,8 @@ Future<Mindustry?> createVersionVariant({
     '数据目录 ${version.dataPath}，继承${copied.isEmpty ? '无' : copied.join('、')}',
     tag: 'Version',
   );
-  addNotice(
-    icon: Icons.check_box_outlined,
+  AppFeedback.notify(
+    icon: FeedbackIcon.checkBox,
     title: '已新建变体',
     content: '[${version.tag}]（$launcherLabel）',
   );

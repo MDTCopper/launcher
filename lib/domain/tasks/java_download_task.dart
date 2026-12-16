@@ -1,6 +1,5 @@
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
@@ -9,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 ///Java 下载安装任务：从 Adoptium 拉 JDK，解压到 [AppPaths.java]，
 ///装完自动写入配置的 javas 列表。
@@ -59,8 +59,8 @@ class JavaDownloadTask extends Task {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, 'Java $version 安装失败'));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: 'Java 下载失败',
         content: 'Java $version 安装失败，请检查网络后重试',
         groupKey: 'java_download_err',

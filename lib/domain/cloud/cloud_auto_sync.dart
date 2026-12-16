@@ -10,15 +10,13 @@ import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/dialog/cloud_conflict_prompt.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 启动前同步里查询玩家是否要求取消；true = 在安全检查点停下本次同步
 typedef SyncCancelCheck = Future<bool> Function();
@@ -197,14 +195,14 @@ class CloudAutoSync {
             '${removeNewlines('$error')}',
             tag: 'Cloud',
           );
-          showFeedbackNotice(
-            tone: CuNoticeTone.danger,
-            icon: CuIcons.error,
+          AppFeedback.notify(
+            tone: FeedbackTone.danger,
+            icon: FeedbackIcon.error,
             title: '云端存档恢复失败，这次没有启动游戏',
             content: '打开启动器重试，或从「云存档 → 备份」还原上一份',
             groupKey: 'cloud_sync',
             sticky: true,
-            action: CuNoticeAction(
+            action: FeedbackAction(
               label: '去处理',
               onTap: _openCloudSavePage,
             ),
@@ -314,14 +312,14 @@ class CloudAutoSync {
             '${removeNewlines('$error')}',
             tag: 'Cloud',
           );
-          showFeedbackNotice(
-            tone: CuNoticeTone.danger,
-            icon: CuIcons.error,
+          AppFeedback.notify(
+            tone: FeedbackTone.danger,
+            icon: FeedbackIcon.error,
             title: '用云端恢复失败，这次没有启动游戏',
             content: '打开启动器重试，或从「云存档 → 备份」还原上一份',
             groupKey: 'cloud_sync',
             sticky: true,
-            action: CuNoticeAction(
+            action: FeedbackAction(
               label: '去处理',
               onTap: _openCloudSavePage,
             ),
@@ -439,15 +437,15 @@ class CloudAutoSync {
       ),
     );
     if (gap.isEmpty) return;
-    showFeedbackNotice(
-      tone: CuNoticeTone.warning,
-      icon: CuIcons.mod,
+    AppFeedback.notify(
+      tone: FeedbackTone.warning,
+      icon: FeedbackIcon.mod,
       title: '云端包里有本机没有的东西',
       content:
           '${describeRestoreGap(gap)}；'
           '去「云存档 → 版本云存档管理 → 云端历史版本」点「补全本机缺的」',
       groupKey: 'cloud_sync',
-      action: CuNoticeAction(
+      action: FeedbackAction(
         label: '去补全',
         onTap: _openCloudSavePage,
       ),
@@ -550,26 +548,26 @@ class CloudAutoSync {
         addLog(.warning, '云存档：退出后自动上传被取消 [${version.tag}]', tag: 'Cloud');
       }
     } on CloudSaveConflictException catch (error) {
-      showFeedbackNotice(
-        tone: CuNoticeTone.warning,
-        icon: CuIcons.warning,
+      AppFeedback.notify(
+        tone: FeedbackTone.warning,
+        icon: FeedbackIcon.warning,
         title: '云存档有冲突，没有自动上传',
         content: '云端这份不是本机上次传的；到「版本设置 → 云存档」里处理',
         groupKey: 'cloud_sync',
-        action: CuNoticeAction(
+        action: FeedbackAction(
           label: '去处理',
           onTap: _openCloudSavePage,
         ),
       );
       addLog(.warning, '云存档自动上传遇到冲突：${error.message}', tag: 'Cloud');
     } catch (error) {
-      showFeedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+      AppFeedback.notify(
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '云存档自动上传失败',
         content: removeNewlines('$error'),
         groupKey: 'cloud_sync',
-        action: CuNoticeAction(
+        action: FeedbackAction(
           label: '去处理',
           onTap: _openCloudSavePage,
         ),

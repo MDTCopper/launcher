@@ -43,13 +43,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
-import '../../ui/components/core/cu_notice.dart';
 import '../../ui/components/overlay_layer/cu_dialog.dart';
 import '../../ui/dialog/game_log_dialog.dart';
 import '../../ui/shell/drawer/log_list.dart';
-import '../../ui/util/notification.dart';
 import '../../ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 class LaunchMindustryTask extends Task {
   @override
@@ -229,9 +228,9 @@ class LaunchMindustryTask extends Task {
   void _showGameLog(BuildContext context) {
     final file = _gameLogFile();
     if (file == null) {
-      showFeedbackNotice(
-        tone: CuNoticeTone.info,
-        icon: CuIcons.info,
+      AppFeedback.notify(
+        tone: FeedbackTone.info,
+        icon: FeedbackIcon.info,
         title: '没有日志',
         content: '这个版本的数据目录下没有 last_log.txt',
       );
@@ -288,13 +287,13 @@ class LaunchMindustryTask extends Task {
         updateDisplay();
         return;
       }
-      showFeedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+      AppFeedback.notify(
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '启动失败',
         content: '详见运行日志',
         groupKey: 'launch_error',
-        action: CuNoticeAction(label: '查看日志', onTap: _openTaskDrawer),
+        action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
       );
       status = TaskStatus.failed;
       updateDisplay();
@@ -653,13 +652,13 @@ class LaunchMindustryTask extends Task {
       }
       // 快捷启动的隐藏会话：失败原因要让人看见
       await LauncherTray.instance.ensureVisibleForPrompt();
-      showFeedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+      AppFeedback.notify(
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '启动失败',
         content: '$reason：$suggestion',
         groupKey: 'launch_error',
-        action: CuNoticeAction(label: '查看日志', onTap: _openTaskDrawer),
+        action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
       );
       status = TaskStatus.failed;
       updateDisplay();
@@ -859,9 +858,9 @@ class LaunchMindustryTask extends Task {
           tag: 'Launch',
         );
         if (requested) {
-          showFeedbackNotice(
-            tone: CuNoticeTone.warning,
-            icon: CuIcons.warning,
+          AppFeedback.notify(
+            tone: FeedbackTone.warning,
+            icon: FeedbackIcon.warning,
             title: '游戏设置覆盖没生效',
             content: '${mindustry.tag} 的 settings.bin 读不出来（$hint），本次启动没有覆盖设置',
             groupKey: 'launch_settings_override',
@@ -879,13 +878,13 @@ class LaunchMindustryTask extends Task {
           tag: 'Launch',
         );
         if (requested) {
-          showFeedbackNotice(
-            tone: CuNoticeTone.danger,
-            icon: CuIcons.error,
+          AppFeedback.notify(
+            tone: FeedbackTone.danger,
+            icon: FeedbackIcon.error,
             title: '游戏设置覆盖失败',
             content: '${mindustry.tag} 的 settings.bin 写不进去，本次按原设置启动',
             groupKey: 'launch_settings_override',
-            action: CuNoticeAction(label: '查看日志', onTap: _openTaskDrawer),
+            action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
           );
         }
         return;
@@ -908,13 +907,13 @@ class LaunchMindustryTask extends Task {
           tag: 'Launch',
         );
         if (requested) {
-          showFeedbackNotice(
-            tone: CuNoticeTone.danger,
-            icon: CuIcons.error,
+          AppFeedback.notify(
+            tone: FeedbackTone.danger,
+            icon: FeedbackIcon.error,
             title: '游戏设置覆盖可能没生效',
             content: '${mindustry.tag} 的 settings.bin 写入后校验不一致：$failedKeys',
             groupKey: 'launch_settings_override',
-            action: CuNoticeAction(label: '查看日志', onTap: _openTaskDrawer),
+            action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
           );
         }
         return;
@@ -1107,13 +1106,13 @@ class LaunchMindustryTask extends Task {
     } else if (exitKind == LaunchExitKind.stopped) {
       TaskLogManager.addLog(LogEntry(LogType.info, '已停止游戏'));
     } else {
-      showFeedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+      AppFeedback.notify(
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '游戏异常退出',
         content: '退出码 ($exitLog)',
         groupKey: 'launch_error',
-        action: CuNoticeAction(label: '查看日志', onTap: _openTaskDrawer),
+        action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
       );
       TaskLogManager.addLog(LogEntry(LogType.error, '游戏异常退出，退出码 ($exitLog)'));
     }
@@ -1199,9 +1198,9 @@ class LaunchMindustryTask extends Task {
     final suggestion = diagnosis.suggestions.isEmpty
         ? null
         : diagnosis.suggestions.first;
-    showFeedbackNotice(
-      tone: CuNoticeTone.danger,
-      icon: CuIcons.warning,
+    AppFeedback.notify(
+      tone: FeedbackTone.danger,
+      icon: FeedbackIcon.warning,
       title: diagnosis.title,
       // 诊断正文是给日志看的多行文本，通知里压成一行再补一句建议
       content: [
@@ -1210,7 +1209,7 @@ class LaunchMindustryTask extends Task {
       ].join('\r\n'),
       sticky: true,
       groupKey: 'launch_crash_diagnosis',
-      action: CuNoticeAction(label: '查看日志', onTap: _openTaskDrawer),
+      action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
     );
   }
 

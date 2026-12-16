@@ -7,12 +7,12 @@ import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/update/mod_update.dart';
 import 'package:copper_launcher/domain/update/update_models.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 模组更新任务汇总结果
 class ModUpdateSummary {
@@ -242,8 +242,8 @@ class ModUpdateTask extends Task {
       addTaskLog(LogEntry(LogType.error, '模组更新检索失败：$error'));
       addLog(.error, '模组更新检索失败：$error', tag: 'ModUpdate');
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '模组更新失败',
         content: '检索模组版本时出错',
         groupKey: 'mod_update_err',
@@ -283,8 +283,8 @@ class ModUpdateTask extends Task {
       statusText = check.error;
       addTaskLog(LogEntry(LogType.error, check.error!));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '模组更新失败',
         content: check.error,
         groupKey: 'mod_update_err',
@@ -423,11 +423,11 @@ class ModUpdateTask extends Task {
     if (failedCount > 0) {
       feedbackNotice(
         tone: updatedCount == 0
-            ? CuNoticeTone.danger
-            : CuNoticeTone.warning,
+            ? FeedbackTone.danger
+            : FeedbackTone.warning,
         icon: updatedCount == 0
-            ? CuIcons.error
-            : CuIcons.warning,
+            ? FeedbackIcon.error
+            : FeedbackIcon.warning,
         title: updatedCount == 0 ? '模组更新失败' : '部分模组更新失败',
         content: statusText,
         groupKey: 'mod_update_err',

@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 只下加载器（不碰游戏本体）的任务
 ///
@@ -112,8 +112,8 @@ class LoaderDownloadTask extends Task {
       addTaskLog(LogEntry(LogType.error, '加载器 $tag 下载失败：$e'));
       addLog(.error, '加载器下载失败：$e', tag: 'Loader');
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.close,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.close,
         title: '加载器下载失败',
         content: 'Copper Loader $tag 没下下来，稍后再试或选本地 jar',
         groupKey: 'loader_download_err',

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_api.dart';
@@ -5,12 +6,8 @@ import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_models.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_multiplayer_api.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_realtime_service.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
-import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 enum MdtbbsNoticeKind { friendRequest, invite, system }
 
@@ -33,10 +30,10 @@ class MdtbbsNoticeItem {
   final DateTime time;
   bool read;
 
-  IconData get icon => switch (kind) {
-    MdtbbsNoticeKind.friendRequest => CuIcons.personAdd,
-    MdtbbsNoticeKind.invite => CuIcons.mail,
-    MdtbbsNoticeKind.system => CuIcons.info,
+  FeedbackIcon get icon => switch (kind) {
+    MdtbbsNoticeKind.friendRequest => FeedbackIcon.personAdd,
+    MdtbbsNoticeKind.invite => FeedbackIcon.mail,
+    MdtbbsNoticeKind.system => FeedbackIcon.info,
   };
 }
 
@@ -248,18 +245,16 @@ class MdtbbsNotificationService {
   }
 
   void _showSocialFeedback(MdtbbsNoticeItem item) {
-    showFeedbackNotice(
-      tone: CuNoticeTone.info,
+    AppFeedback.notify(
+      tone: FeedbackTone.info,
       icon: item.icon,
       title: item.title,
       content: item.body,
       groupKey: 'mdtbbs_notice_${item.kind.name}',
       duration: const Duration(seconds: 6),
-      action: CuNoticeAction(
+      action: FeedbackAction(
         label: '查看',
-        onTap: () => PageKeyProvider.navigatorKey.currentState?.pushNamed(
-          '/notifications',
-        ),
+        onTap: () => AppFeedback.navigate('/notifications'),
       ),
     );
   }

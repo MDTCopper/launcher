@@ -11,11 +11,10 @@ import 'package:copper_launcher/domain/launch_request.dart';
 import 'package:copper_launcher/domain/quick_launch_entry.dart';
 import 'package:copper_launcher/domain/shortcut_session.dart';
 import 'package:copper_launcher/generated/android_call.g.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/host_annotations.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 桌面快捷方式「直接启动游戏」的 Dart 侧入口
 ///
@@ -128,8 +127,9 @@ class ShortcutLaunch {
     if (version == null) {
       addLog(.warning, '快捷方式启动：找不到版本 $versionId', tag: 'Shortcut');
       await _showLauncher();
-      addNotice(
-        icon: CuIcons.error,
+      AppFeedback.notify(
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '快捷方式失效',
         content: '启动器里已经找不到这个版本，重新添加一个桌面快捷方式',
       );

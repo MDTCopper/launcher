@@ -14,12 +14,12 @@ import 'package:path/path.dart' as p;
 
 import '../../ui/shell/drawer/log_list.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import '../../util/format/byte_unit.dart';
 import '../mod_install.dart';
 import '../task.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 class JavaModDownloadTask extends Task {
   final ModOfficialListEntry modListMeta;
@@ -141,8 +141,8 @@ class JavaModDownloadTask extends Task {
         debugPrint('网络错误：$e');
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
-          tone: CuNoticeTone.danger,
-          icon: CuIcons.error,
+          tone: FeedbackTone.danger,
+          icon: FeedbackIcon.error,
           title: '模组下载失败',
           content: '网络错误：$e',
           groupKey: 'mod_download_err',
@@ -156,8 +156,8 @@ class JavaModDownloadTask extends Task {
       if (e.toString().contains('assets为空')) {
         addTaskLog(LogEntry(LogType.error, '模组元数据未提供下载链接：可能未编译 Java 并发布'));
         feedbackNotice(
-          tone: CuNoticeTone.danger,
-          icon: CuIcons.error,
+          tone: FeedbackTone.danger,
+          icon: FeedbackIcon.error,
           title: '模组下载失败',
           content: '模组元数据未提供下载链接：可能未编译 Java 并发布',
           groupKey: 'mod_download_err',
@@ -166,8 +166,8 @@ class JavaModDownloadTask extends Task {
       } else {
         addTaskLog(LogEntry(LogType.error, '错误：$e'));
         feedbackNotice(
-          tone: CuNoticeTone.danger,
-          icon: CuIcons.error,
+          tone: FeedbackTone.danger,
+          icon: FeedbackIcon.error,
           title: '模组下载失败',
           content: '$e',
           groupKey: 'mod_download_err',
@@ -355,8 +355,8 @@ class ZipModDownloadTask extends Task {
     if (modMeta.assets.isEmpty || modMeta.assets.length < mainAssetIndex) {
       //一般情况不会触发
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '模组下载失败',
         content: '模组元数据未提供下载链接：可能未正常发布',
         groupKey: 'mod_download_err',
@@ -432,8 +432,8 @@ class ZipModDownloadTask extends Task {
         status = TaskStatus.failed;
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
-          tone: CuNoticeTone.danger,
-          icon: CuIcons.error,
+          tone: FeedbackTone.danger,
+          icon: FeedbackIcon.error,
           title: '模组下载失败',
           content: '网络错误：$e',
           groupKey: 'mod_download_err',
@@ -445,8 +445,8 @@ class ZipModDownloadTask extends Task {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '错误：$e'));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '模组下载失败',
         content: '$e',
         groupKey: 'mod_download_err',
@@ -671,8 +671,8 @@ class SourceModDownloadTask extends Task {
       branch ??= await _detectBranch(url);
       if (branch == null) {
         feedbackNotice(
-          tone: CuNoticeTone.danger,
-          icon: CuIcons.error,
+          tone: FeedbackTone.danger,
+          icon: FeedbackIcon.error,
           title: '源码下载失败',
           content: '找不到模组仓库',
           groupKey: 'mod_download_err',
@@ -760,8 +760,8 @@ class SourceModDownloadTask extends Task {
         status = TaskStatus.failed;
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
-          tone: CuNoticeTone.danger,
-          icon: CuIcons.error,
+          tone: FeedbackTone.danger,
+          icon: FeedbackIcon.error,
           title: '源码下载失败',
           content: '网络错误：$e',
           groupKey: 'mod_download_err',
@@ -773,8 +773,8 @@ class SourceModDownloadTask extends Task {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '错误：$e'));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '源码下载失败',
         content: '$e',
         groupKey: 'mod_download_err',

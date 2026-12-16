@@ -13,11 +13,10 @@ import 'package:copper_launcher/domain/mdtbbs/mdtbbs_relay_tunnel.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_session_task.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 part 'mdtbbs_multiplayer_relay.dart';
 part 'mdtbbs_multiplayer_session.dart';
@@ -171,8 +170,9 @@ class MdtbbsMultiplayerService {
       text,
       tag: 'Multiplayer',
     );
-    addNotice(
-      icon: isError ? CuIcons.error : CuIcons.checkCircle,
+    AppFeedback.notify(
+      tone: isError ? FeedbackTone.danger : FeedbackTone.success,
+      icon: isError ? FeedbackIcon.error : FeedbackIcon.success,
       title: title ?? (isError ? '联机操作失败' : '联机'),
       content: text,
       duration: const Duration(seconds: 8),

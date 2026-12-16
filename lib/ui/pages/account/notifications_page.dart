@@ -121,7 +121,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Icon(
-            item.icon,
+            resolveFeedbackIcon(item.icon),
             size: AppIconSize.item,
             color: item.read ? colors.itemHint : colors.interactive,
           ),

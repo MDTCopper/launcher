@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +16,7 @@ import '../loader_library.dart';
 import '../task.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 加载器没配好（下载失败 / 收进库失败）
 ///
@@ -267,8 +267,8 @@ class MindustryDownloadTask extends Task {
       debugPrint('加载器没配好：$e');
       addTaskLog(LogEntry(LogType.error, '$e'));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.close,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.close,
         title: '加载器没配好',
         content: '$e',
         groupKey: 'mindustry_download_err',
@@ -279,8 +279,8 @@ class MindustryDownloadTask extends Task {
       status = TaskStatus.failed;
       addTaskLog(LogEntry(LogType.error, '$e'));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '创建版本失败',
         content: '$e',
         groupKey: 'mindustry_download_err',
@@ -305,8 +305,8 @@ class MindustryDownloadTask extends Task {
         debugPrint('网络错误：$e');
         addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
-          tone: CuNoticeTone.danger,
-          icon: CuIcons.error,
+          tone: FeedbackTone.danger,
+          icon: FeedbackIcon.error,
           title: '游戏下载失败',
           content: '网络错误：$e',
           groupKey: 'mindustry_download_err',
@@ -319,8 +319,8 @@ class MindustryDownloadTask extends Task {
       debugPrint('未知错误$e');
       addTaskLog(LogEntry(LogType.error, '未知错误：$e'));
       feedbackNotice(
-        tone: CuNoticeTone.danger,
-        icon: CuIcons.error,
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
         title: '游戏下载失败',
         content: '$e',
         groupKey: 'mindustry_download_err',

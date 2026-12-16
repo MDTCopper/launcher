@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
@@ -82,34 +81,13 @@ abstract class Task implements Listenable {
     subTasks.add(child);
   }
 
-  /// 子任务不发通知，只留一行日志；主任务照常弹
-  void notice({
-    IconData? icon,
-    String? title,
-    String? content,
-    Duration duration = const Duration(seconds: 5),
-  }) {
-    if (isSubTask) {
-      final text = [
-        title,
-        content,
-      ].whereType<String>().where((value) => value.isNotEmpty).join('：');
-      if (text.isNotEmpty) {
-        addLog(.info, removeNewlines(text), tag: 'Task');
-      }
-      return;
-    }
-    // ignore: deprecated_member_use_from_same_package
-    addNotice(icon: icon, title: title, content: content, duration: duration);
-  }
-
-  /// L5 壳层系统通知：子任务仍只写运行日志，主任务走 [showFeedbackNotice]
+  /// L5 壳层系统通知：子任务仍只写运行日志，主任务走 [AppFeedback.notify]
   void feedbackNotice({
     required String title,
     String? content,
-    CuNoticeTone tone = CuNoticeTone.info,
-    IconData? icon,
-    CuNoticeAction? action,
+    FeedbackTone tone = FeedbackTone.info,
+    FeedbackIcon? icon,
+    FeedbackAction? action,
     String? groupKey,
     bool sticky = false,
     Duration? duration,
@@ -122,14 +100,14 @@ abstract class Task implements Listenable {
       ].whereType<String>().where((value) => value.isNotEmpty).join('：');
       if (text.isNotEmpty) {
         addLog(
-          tone == CuNoticeTone.danger ? .error : .info,
+          tone == FeedbackTone.danger ? .error : .info,
           removeNewlines(text),
           tag: 'Task',
         );
       }
       return;
     }
-    showFeedbackNotice(
+    AppFeedback.notify(
       title: title,
       content: content,
       tone: tone,
