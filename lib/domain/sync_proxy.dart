@@ -5,12 +5,9 @@ import 'dart:io';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/core/app_runtime.dart';
 import 'package:copper_launcher/domain/game_session.dart';
-import 'package:copper_launcher/ui/sync_proxy/sync_proxy_app.dart';
 import 'package:copper_launcher/util/game_process_watch.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
-import 'package:window_manager/window_manager.dart';
 
 /// 启动前云同步的临时「代理窗口」：文件协议 + 服务端生命周期
 ///
@@ -536,57 +533,4 @@ class SyncProxyGate {
     _clearTimer?.cancel();
     if (identical(_active, this)) _active = null;
   }
-}
-
-/// 代理窗口进程（`--sync-proxy`）的入口：由 `main` 分流调用
-///
-/// 调用前基础层要就绪（`AppPaths.init` / `Log.init` / `initAppConfig`）；这里只建
-/// 一个固定大小的小窗口，**不建 shell / 托盘 / 在线服务**
-Future<void> runSyncProxy({String? versionId}) async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await windowManager.ensureInitialized();
-  const options = WindowOptions(
-    size: syncProxyWindowSize,
-    minimumSize: syncProxyWindowSize,
-    maximumSize: syncProxyWindowSize,
-    center: true,
-    alwaysOnTop: true,
-    title: '云同步',
-    titleBarStyle: TitleBarStyle.hidden,
-  );
-  // 这里不显示窗口：先 show 会露出窗口默认底色，要等首帧画完再显示；
-  // 代理进程带 --launch-version，Windows runner 已压制首次自动显示，只能由这里补
-  await windowManager.waitUntilReadyToShow(options, null);
-  // WindowOptions 的 size 在 Windows 上按物理像素落，而 Flutter 布局用的是
-  // 逻辑像素；125% 缩放下 420x180 会变成 336x144，底部/右侧内容被裁。
-  // 按 DPR 反算一次物理尺寸，保证逻辑区域仍是 420x180。
-  final dpr = WidgetsBinding
-      .instance
-      .platformDispatcher
-      .views
-      .first
-      .devicePixelRatio;
-  final logicalSize = syncProxyWindowSize;
-  final physicalSize = Size(
-    (logicalSize.width * dpr).roundToDouble(),
-    (logicalSize.height * dpr).roundToDouble(),
-  );
-  try {
-    await windowManager.setMinimumSize(physicalSize);
-    await windowManager.setMaximumSize(physicalSize);
-    await windowManager.setSize(physicalSize);
-    await windowManager.center();
-  } catch (_) {}
-  addLog(
-    .info,
-    '云同步代理：窗口就绪${versionId == null ? '' : '（$versionId）'}'
-        ' dpr=$dpr 物理=${physicalSize.width.toInt()}x${physicalSize.height.toInt()}',
-    tag: 'CloudService',
-  );
-  await SyncProxyStore.writeProxyPid();
-  runApp(SyncProxyApp(versionId: versionId));
-  // 与主窗口同一口径：首帧渲染完再显示，避免先露出一块空白小窗
-  await WidgetsBinding.instance.endOfFrame;
-  await windowManager.show();
-  await windowManager.focus();
 }

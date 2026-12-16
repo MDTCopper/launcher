@@ -1,7 +1,6 @@
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/core/app_runtime.dart';
-import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/token_encryptor.dart';
 
@@ -13,7 +12,10 @@ import 'package:copper_launcher/util/io/token_encryptor.dart';
 class SyncProxyProcess {
   SyncProxyProcess._();
 
-  static Future<void> start({String? versionId}) async {
+  static Future<void> start({
+    String? versionId,
+    required Future<void> Function(String? versionId) onReady,
+  }) async {
     AppRuntime.form = AppForm.syncProxy;
     AppRuntime.headless = true;
     await AppPaths.init();
@@ -29,6 +31,6 @@ class SyncProxyProcess {
     await TokenEncryptor.init();
     await initAppConfig();
     addLog(.info, '时间线：配置就绪 +${AppRuntime.elapsedMs}ms', tag: 'Timeline');
-    await runSyncProxy(versionId: versionId);
+    await onReady(versionId);
   }
 }

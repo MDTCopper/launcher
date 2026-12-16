@@ -10,7 +10,7 @@ import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/data/models.dart'
     show Mindustry, allModsDirPathsIn, modsDirPathIn;
-import 'package:copper_launcher/domain/local_game_importer.dart';
+import 'package:copper_launcher/ui/dialog/local_game_import_dialog.dart';
 import 'package:copper_launcher/domain/mod_install.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/core/app_paths.dart';
@@ -184,7 +184,7 @@ Future<bool> _importGameInstead(
 
   Mindustry? version;
   try {
-    version = await importLocalGame(reader: gameReader);
+    version = await promptAndImportLocalGame(reader: gameReader);
   } finally {
     //先解锁：下面「导入其余资源」还要走 showResourceImporter
     isImporting = false;

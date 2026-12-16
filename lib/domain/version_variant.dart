@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
@@ -5,19 +6,10 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/local_game_importer.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/tasks/loader_download_task.dart';
-import 'package:copper_launcher/ui/components/core/cu_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_skin.dart';
-import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
-import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
-import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 变体可以从源版本继承的数据（数据目录下的条目）
@@ -56,10 +48,19 @@ enum VersionDataKind {
 ///   （失败就不建版本）
 ///
 /// 返回新建的版本；用户取消时返回 null
+typedef VariantOptionsPrompt =
+    Future<({String tag, Set<VersionDataKind> inherit})?> Function({
+      required Mindustry source,
+      required Set<String> usedTags,
+      required LauncherType launcher,
+      required String tagSuffix,
+      required String title,
+    });
+
 Future<Mindustry?> createVersionVariant({
   required Mindustry source,
   VersionFold? targetFold,
-  BuildContext? context,
+  required VariantOptionsPrompt promptOptions,
   LauncherType? launcher,
   String? launcherPath,
   LoaderDownloadTask? pendingLoader,
@@ -72,8 +73,7 @@ Future<Mindustry?> createVersionVariant({
       ? source.launcherPath
       : launcherPath;
 
-  final options = await _showVariantDialog(
-    context: context,
+  final options = await promptOptions(
     source: source,
     usedTags: versionTags(),
     tagSuffix: tagSuffix,
@@ -208,306 +208,4 @@ Future<int> _copyDirectory(String from, String to) async {
     copied++;
   }
   return copied;
-}
-
-/// 新建变体的参数弹窗：新 tag + 要继承哪几类数据
-Future<({String tag, Set<VersionDataKind> inherit})?> _showVariantDialog({
-  BuildContext? context,
-  required Mindustry source,
-  required Set<String> usedTags,
-  required LauncherType launcher,
-  String tagSuffix = '副本',
-  String title = '新建变体',
-}) async {
-  final targetContext = context ?? PageKeyProvider.shellKey.currentContext;
-  if (targetContext == null) return null;
-  final state = _VariantDialogStateModel(
-    source: source,
-    usedTags: usedTags,
-    launcher: launcher,
-    tagSuffix: tagSuffix,
-  );
-  try {
-    return await CuDialog.showPanel<({String tag, Set<VersionDataKind> inherit})>(
-      targetContext,
-      title: title,
-      icon: Icons.call_split_rounded,
-      message: '游戏本体与 [${source.tag}] 共用，新版本默认开启存档隔离',
-      maxWidth: 460,
-      builder: (_) => _VariantDialogBody(state: state),
-      footerBuilder: (dialogContext) =>
-          _VariantDialogFooter(dialogContext: dialogContext, state: state),
-    );
-  } finally {
-    state.dispose();
-  }
-}
-
-///给用例留的构造入口：弹窗类是私有的，测试里没法直接 new
-@visibleForTesting
-Widget buildVariantDialogForTest({
-  required Mindustry source,
-  required Set<String> usedTags,
-  LauncherType launcher = LauncherType.mindustry,
-  String tagSuffix = '副本',
-}) => _VariantDialog(
-  source: source,
-  usedTags: usedTags,
-  launcher: launcher,
-  tagSuffix: tagSuffix,
-);
-
-/// 用例入口：完整走一遍参数弹窗并返回结果，但不落盘
-@visibleForTesting
-Future<({String tag, Set<VersionDataKind> inherit})?> showVariantDialogForTest({
-  required BuildContext context,
-  required Mindustry source,
-  required Set<String> usedTags,
-  LauncherType launcher = LauncherType.mindustry,
-}) => _showVariantDialog(
-  context: context,
-  source: source,
-  usedTags: usedTags,
-  launcher: launcher,
-);
-
-class _VariantDialogStateModel extends ChangeNotifier {
-  _VariantDialogStateModel({
-    required this.source,
-    required this.usedTags,
-    required this.launcher,
-    this.tagSuffix = '副本',
-  }) : tag = '${source.tag} $tagSuffix' {
-    _sourceHasCopperMods = _hasCopperMods(source);
-    error = _validate(tag);
-  }
-
-  final Mindustry source;
-  final Set<String> usedTags;
-  final LauncherType launcher;
-  final String tagSuffix;
-
-  String tag;
-  String? error;
-  bool _sourceHasCopperMods = false;
-
-  void updateTag(String value) {
-    tag = value;
-    error = _validate(value);
-    notifyListeners();
-  }
-
-  ///默认继承哪几类
-  final Set<VersionDataKind> inherit = {
-    VersionDataKind.saves,
-    VersionDataKind.maps,
-    VersionDataKind.schematics,
-    VersionDataKind.settings,
-  };
-
-  ///源版本的数据目录里有没有 Copper 模组（只看顶层有没有东西，不用读完）
-  static bool _hasCopperMods(Mindustry source) {
-    final directory = Directory(
-      VersionDataKind.copperMods.pathIn(source.dataPath),
-    );
-    if (!directory.existsSync()) return false;
-    return directory.listSync().isNotEmpty;
-  }
-
-  ///校验标签：按去空格后的值判断（输入法常会带出首尾空格），
-  ///创建时用的也是去空格后的值，两边保持一致
-  String? _validate(String tag) {
-    final trimmed = tag.trim();
-    final err = WindowsFileNameValidator.tagValidate(trimmed);
-    if (err != null) return err;
-    if (usedTags.contains(trimmed)) return '名称已存在';
-    return null;
-  }
-
-  ///能继承的种类
-  ///
-  /// Copper 模组只在**从 Copper 版本建 Copper 版本**、且源版本确实有 Copper 模组时才列：
-  /// 别的组合要么用不上它，要么搬过去也是空的
-  List<VersionDataKind> get kinds => [
-    for (final kind in VersionDataKind.values)
-      if (kind != VersionDataKind.copperMods ||
-          (launcher == LauncherType.copper &&
-              source.isViaLoader &&
-              _sourceHasCopperMods))
-        kind,
-  ];
-
-  void toggleKind(VersionDataKind kind) {
-    if (!inherit.remove(kind)) {
-      inherit.add(kind);
-    }
-    notifyListeners();
-  }
-}
-
-class _VariantDialog extends StatefulWidget {
-  const _VariantDialog({
-    required this.source,
-    required this.usedTags,
-    required this.launcher,
-    this.tagSuffix = '副本',
-  });
-
-  final Mindustry source;
-  final Set<String> usedTags;
-  final LauncherType launcher;
-  final String tagSuffix;
-
-  @override
-  State<_VariantDialog> createState() => _VariantDialogState();
-}
-
-class _VariantDialogState extends State<_VariantDialog> {
-  late final _VariantDialogStateModel _state = _VariantDialogStateModel(
-    source: widget.source,
-    usedTags: widget.usedTags,
-    launcher: widget.launcher,
-    tagSuffix: widget.tagSuffix,
-  );
-
-  @override
-  void dispose() {
-    _state.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return CuDialog<({String tag, Set<VersionDataKind> inherit})>(
-      kind: CuDialogKind.content,
-      title: '新建变体',
-      icon: Icons.call_split_rounded,
-      message: '游戏本体与 [${widget.source.tag}] 共用，新版本默认开启存档隔离',
-      maxWidth: 460,
-      content: _VariantDialogBody(state: _state),
-      footerBuilder: (dialogContext) =>
-          _VariantDialogFooter(dialogContext: dialogContext, state: _state),
-    );
-  }
-}
-
-class _VariantDialogBody extends StatefulWidget {
-  const _VariantDialogBody({required this.state});
-
-  final _VariantDialogStateModel state;
-
-  @override
-  State<_VariantDialogBody> createState() => _VariantDialogBodyState();
-}
-
-class _VariantDialogBodyState extends State<_VariantDialogBody> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.state.tag,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(() => widget.state.updateTag(_controller.text));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final skin = cuSkinOf(context);
-    return ListenableBuilder(
-      listenable: widget.state,
-      builder: (context, _) {
-        return Material(
-          type: MaterialType.transparency,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: TemplateSpace.md,
-            children: [
-              CuTextField(
-                label: '新版本标签',
-                controller: _controller,
-                error: widget.state.error,
-                autofocus: true,
-              ),
-              Text(
-                '要继承的数据',
-                style: TemplateType.caption.copyWith(color: skin.textSecondary),
-              ),
-              Wrap(
-                spacing: TemplateSpace.sm,
-                runSpacing: TemplateSpace.sm,
-                children: [
-                  for (final kind in widget.state.kinds)
-                    CuButton(
-                      label: kind.label,
-                      icon: widget.state.inherit.contains(kind)
-                          ? CuIcons.check
-                          : null,
-                      kind: widget.state.inherit.contains(kind)
-                          ? CuButtonKind.solid
-                          : CuButtonKind.plain,
-                      onTap: () => widget.state.toggleKind(kind),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _VariantDialogFooter extends StatelessWidget {
-  const _VariantDialogFooter({
-    required this.dialogContext,
-    required this.state,
-  });
-
-  final BuildContext dialogContext;
-  final _VariantDialogStateModel state;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: state,
-      builder: (context, _) {
-        return Align(
-          alignment: Alignment.centerRight,
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
-            children: [
-              CuButton(
-                label: '取消',
-                icon: CuIcons.close,
-                kind: CuButtonKind.plain,
-                onTap: () => Navigator.pop(dialogContext),
-              ),
-              CuButton(
-                label: '创建',
-                icon: CuIcons.check,
-                kind: CuButtonKind.solid,
-                enabled: state.error == null,
-                onTap: () {
-                  Navigator.pop(dialogContext, (
-                    tag: state.tag.trim(),
-                    inherit: {...state.inherit},
-                  ));
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 }

@@ -10,8 +10,6 @@ import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
-import 'package:copper_launcher/ui/dialog/cloud_conflict_prompt.dart';
-import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -27,7 +25,32 @@ typedef SyncCancelCheck = Future<bool> Function();
 /// - 只在**游戏不在跑**的时候动数据目录（Steam 云也是这个前提）
 /// - 任何一步失败都只记日志 + 一条通知，**绝不阻断游戏启动 / 退出**
 /// - 本机与云端都改过（`conflicted`）时**不替用户选**，只提示去云存档页处理
+/// 云存档冲突时玩家的选择
+enum CloudConflictChoice {
+  /// 用云端那份覆盖本机（覆盖前会自备份）
+  useCloud,
+
+  /// 用本机这份覆盖云端当前版本
+  useLocal,
+
+  /// 跳过同步直接启动；本次不再自动同步，下次启动仍会提醒
+  skipAndLaunch,
+
+  /// 没选 / 关掉弹窗 —— 调用方据此**停止启动**
+  cancel,
+}
+
+/// 冲突决策弹窗回调签名（由 UI 层启动时注册；无 UI 形态默认返回 cancel）
+typedef CloudConflictPromptHandler =
+    Future<CloudConflictChoice> Function({
+      required CloudSyncOutcome outcome,
+      String? versionTag,
+    });
+
 class CloudAutoSync {
+  static CloudConflictPromptHandler? conflictPromptHandler;
+  static Future<bool> Function({String? versionTag})? timeoutPromptHandler;
+
   CloudAutoSync._();
 
   /// 正在跑的自动同步；关启动器前要等它（见 [waitForPending]）
@@ -165,7 +188,7 @@ class CloudAutoSync {
         addLog(.warning, '无界面服务：云存档检查超时，跳过同步直接启动', tag: 'Cloud');
         return true;
       }
-      return await showCloudSyncTimeoutPrompt(versionTag: version.tag);
+      return await timeoutPromptHandler?.call(versionTag: version.tag) ?? false;
     }
     if (await isCancelled?.call() ?? false) return true;
 
@@ -221,10 +244,12 @@ class CloudAutoSync {
           await gate?.markNeedsUi(message: '云存档冲突，需要到启动器里处理');
           return false;
         }
-        final choice = await showCloudConflictPrompt(
-          outcome: outcome,
-          versionTag: version.tag,
-        );
+        final choice =
+            await conflictPromptHandler?.call(
+              outcome: outcome,
+              versionTag: version.tag,
+            ) ??
+            CloudConflictChoice.cancel;
         return await _resolveConflict(
           choice: choice,
           version: version,
@@ -577,7 +602,7 @@ class CloudAutoSync {
   }
 
   static void _openCloudSavePage() {
-    PageKeyProvider.navigatorKey.currentState?.pushNamed('/cloud_save/version');
+    AppFeedback.navigate('/cloud_save/version');
   }
 
   /// 关启动器前等自动同步跑完（最多 [timeout]，超时就先关并记一条）

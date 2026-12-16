@@ -275,7 +275,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
   }
 
   Future<void> _createVariant(Mindustry version) async {
-    final created = await createVersionVariant(
+    final created = await showCreateVersionVariantDialog(
       source: version,
       context: context,
     );
@@ -479,7 +479,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
     final reader = await FileReader.fromPath(filePath);
     if (!mounted) return;
 
-    final version = await importLocalGame(
+    final version = await promptAndImportLocalGame(
       reader: reader,
       targetFold: _versionFolds[_VersionSelectPageState._index],
       context: context,

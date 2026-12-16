@@ -26,7 +26,7 @@ import 'package:copper_launcher/domain/tasks/mod_update_task.dart';
 import 'package:copper_launcher/domain/update/mod_update.dart';
 import 'package:copper_launcher/domain/update/update_models.dart';
 import 'package:copper_launcher/domain/version_icon.dart';
-import 'package:copper_launcher/domain/version_variant.dart';
+import 'package:copper_launcher/ui/dialog/version_variant_dialog.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';

@@ -182,7 +182,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   ///
   /// 当前页只认 [_mindustry]，新版本会出现在版本列表里，所以这里不用刷新
   Future<void> _createVariant() async {
-    await createVersionVariant(source: _mindustry, context: context);
+    await showCreateVersionVariantDialog(source: _mindustry, context: context);
   }
 
   /// 换一种启动方式，以当前版本为模板新建一个版本
@@ -195,7 +195,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     LoaderDownloadTask? pendingLoader,
   }) async {
     if (!mounted) return;
-    await createVersionVariant(
+    await showCreateVersionVariantDialog(
       source: _mindustry,
       context: context,
       launcher: launcher,

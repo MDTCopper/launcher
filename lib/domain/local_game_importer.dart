@@ -3,15 +3,12 @@ import 'dart:io';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/mindustry_body.dart';
-import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/util/io/file_reader.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
-import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
@@ -28,7 +25,11 @@ import 'package:copper_launcher/domain/app_feedback.dart';
 Future<Mindustry?> importLocalGame({
   required FileReader reader,
   VersionFold? targetFold,
-  BuildContext? context,
+  required Future<String?> Function(
+    String defaultTag,
+    String? Function(String) validate,
+  )
+  promptTag,
 }) async {
   final meta = reader.mindustry;
   if (reader.type != ResourceType.mindustry || meta == null) {
@@ -52,23 +53,12 @@ Future<Mindustry?> importLocalGame({
       : 'v${meta.version} Build ${meta.build}';
   final usedTags = versionTags();
 
-  //识别文件读过盘，用调用方的 context 前先确认它还挂着
-  if (context != null && !context.mounted) return null;
-
-  final tag = await showAnimatedDialog<String>(
-    context: context,
-    pageBuilder: (_, _, _) => TagInputDialog(
-      title: '导入游戏',
-      label: '版本标签',
-      defaultText: defaultTag,
-      validate: (tag) {
-        final error = WindowsFileNameValidator.tagValidate(tag);
-        if (error != null) return error;
-        if (usedTags.contains(tag)) return '名称已存在';
-        return null;
-      },
-    ),
-  );
+  final tag = await promptTag(defaultTag, (tag) {
+    final error = WindowsFileNameValidator.tagValidate(tag);
+    if (error != null) return error;
+    if (usedTags.contains(tag)) return '名称已存在';
+    return null;
+  });
   if (tag == null) return null;
 
   //本体收进本体库集中存放（同一份文件重复导入时直接复用库内那份）；

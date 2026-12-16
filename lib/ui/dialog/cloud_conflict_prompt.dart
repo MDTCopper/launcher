@@ -1,3 +1,4 @@
+import 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart';
 import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
@@ -9,20 +10,8 @@ import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
-/// 云存档冲突时玩家的选择
-enum CloudConflictChoice {
-  /// 用云端那份覆盖本机（覆盖前会自备份）
-  useCloud,
-
-  /// 用本机这份覆盖云端当前版本
-  useLocal,
-
-  /// 跳过同步直接启动；本次不再自动同步，下次启动仍会提醒
-  skipAndLaunch,
-
-  /// 没选 / 关掉弹窗 —— 调用方据此**停止启动**
-  cancel,
-}
+export 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart'
+    show CloudConflictChoice;
 
 BuildContext _resolveDialogContext(BuildContext? context) {
   final resolved = context ?? PageKeyProvider.shellKey.currentContext;

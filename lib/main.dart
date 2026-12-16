@@ -17,7 +17,10 @@ import 'package:copper_launcher/domain/mdtbbs/mdtbbs_realtime_service.dart';
 import 'package:copper_launcher/domain/quick_launch.dart';
 import 'package:copper_launcher/domain/quick_launch_entry.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
+import 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
+import 'package:copper_launcher/ui/dialog/cloud_conflict_prompt.dart';
+import 'package:copper_launcher/ui/sync_proxy/sync_proxy_app.dart';
 import 'package:copper_launcher/domain/sync_proxy_process.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/startup_background_task.dart';
@@ -112,6 +115,10 @@ void main(List<String> args) async {
   AppRuntime.startedAt = DateTime.now();
   WidgetsFlutterBinding.ensureInitialized();
   registerDomainFeedbackBridge();
+  CloudAutoSync.conflictPromptHandler = ({required outcome, versionTag}) =>
+      showCloudConflictPrompt(outcome: outcome, versionTag: versionTag);
+  CloudAutoSync.timeoutPromptHandler = ({versionTag}) =>
+      showCloudSyncTimeoutPrompt(versionTag: versionTag);
   // 收紧默认 100MB / 1000 张图片缓存上限，降低长时间浏览资源后的常驻内存
   PaintingBinding.instance.imageCache
     ..maximumSize = 200
@@ -127,7 +134,10 @@ void main(List<String> args) async {
   // 云同步代理：服务在启动前同步超过 3 秒才会拉起它；判在快捷启动之前，
   // 因为参数里也带 --launch-version，否则会被当成普通快捷启动
   if (args.contains('--sync-proxy')) {
-    await SyncProxyProcess.start(versionId: cli.launchVersionId);
+    await SyncProxyProcess.start(
+      versionId: cli.launchVersionId,
+      onReady: (id) => runSyncProxy(versionId: id),
+    );
     return;
   }
 
