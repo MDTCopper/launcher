@@ -172,7 +172,7 @@ class LaunchMindustryTask extends Task {
     } catch (e) {
       _restoreShortcutOverlay();
       _lastErrorMessage = '启动失败：${removeNewlines('$e')}';
-      addTaskLog(LogEntry(LogType.error, _lastErrorMessage!));
+      recordTaskLog(LogEntry(LogType.error, _lastErrorMessage!));
       addLog(.error, _lastErrorMessage!, tag: 'Launch');
       if (AppRuntime.headless) {
         AppRuntime.markNeedsUi('launch_error');
@@ -207,7 +207,7 @@ class LaunchMindustryTask extends Task {
       try {
         final change = await SteamVersion.refresh(mindustry);
         if (change != null) {
-          addTaskLog(
+          recordTaskLog(
             LogEntry(
               LogType.info,
               'Steam 版已更新：${mindustry.tag}（${change.description}）',
@@ -225,7 +225,7 @@ class LaunchMindustryTask extends Task {
       try {
         final change = await BeVersion.refresh(mindustry);
         if (change != null) {
-          addTaskLog(
+          recordTaskLog(
             LogEntry(
               LogType.info,
               '游戏本体已更新：${mindustry.tag}（${change.description}）',
@@ -311,7 +311,7 @@ class LaunchMindustryTask extends Task {
 
       if (steamJava != null) {
         javaPath = steamJava;
-        addTaskLog(LogEntry(LogType.info, 'Steam 版：固定用 Steam 自带的 JRE'));
+        recordTaskLog(LogEntry(LogType.info, 'Steam 版：固定用 Steam 自带的 JRE'));
       } else if (javaPath == 'auto') {
         javaPath = _autoPickJava(
           launchOption.javaOptions.javas,
@@ -324,7 +324,7 @@ class LaunchMindustryTask extends Task {
 
       // 启动前兜底：选中路径已失效（被删/移动）则回退自动选择；仍无则中止并提示
       if (javaPath != null && !File(javaPath).existsSync()) {
-        addTaskLog(LogEntry(LogType.warning, 'Java 路径失效：$javaPath，回退自动选择'));
+        recordTaskLog(LogEntry(LogType.warning, 'Java 路径失效：$javaPath，回退自动选择'));
         javaPath = _autoPickJava(
           launchOption.javaOptions.javas,
           targetJavaMajor,
@@ -332,7 +332,7 @@ class LaunchMindustryTask extends Task {
       }
       if (javaPath == null) {
         _lastErrorMessage = '未找到可用 Java：无法启动';
-        addTaskLog(LogEntry(LogType.error, _lastErrorMessage!));
+        recordTaskLog(LogEntry(LogType.error, _lastErrorMessage!));
         addLog(.error, _lastErrorMessage!, tag: 'Launch');
         if (AppRuntime.headless) {
           // 无界面服务：交给 UI 处理，自己收尾
@@ -387,13 +387,13 @@ class LaunchMindustryTask extends Task {
       if (AppRuntime.headless) {
         // 无界面服务弹不了冲突窗：标成需要 UI，任务收尾后服务拉起界面
         AppRuntime.markNeedsUi('cloud');
-        addTaskLog(LogEntry(LogType.info, '云存档冲突需要界面处理，交给启动器'));
+        recordTaskLog(LogEntry(LogType.info, '云存档冲突需要界面处理，交给启动器'));
         addLog(.info, '无界面服务：云存档冲突需要界面处理 [${mindustry.tag}]', tag: 'Cloud');
         status = TaskStatus.cancel;
         updateDisplay();
         return;
       }
-      addTaskLog(LogEntry(LogType.info, '云存档冲突没处理，已停止启动'));
+      recordTaskLog(LogEntry(LogType.info, '云存档冲突没处理，已停止启动'));
       addLog(.info, '云存档冲突没处理，停止启动 [${mindustry.tag}]', tag: 'Cloud');
       status = TaskStatus.cancel;
       updateDisplay();
@@ -485,7 +485,7 @@ class LaunchMindustryTask extends Task {
             mindustry.useBetterGPU ??
             config.setting.launchOptions.javaOptions.useBetterGPU,
       );
-      addTaskLog(
+      recordTaskLog(
         LogEntry(
           LogType.info,
           bridgeParams.describeForLaunch(renderGl3: bridgeGl3),
@@ -501,7 +501,7 @@ class LaunchMindustryTask extends Task {
     );
     if (argInspection.hasIgnored) {
       final ignoredSummary = argInspection.formatIgnoredSummary();
-      addTaskLog(LogEntry(LogType.warning, ignoredSummary));
+      recordTaskLog(LogEntry(LogType.warning, ignoredSummary));
       addLog(.warning, '$ignoredSummary [${mindustry.tag}]', tag: 'Launch');
     }
     if (argInspection.hasRisks) {
@@ -535,7 +535,7 @@ class LaunchMindustryTask extends Task {
       final reason = isLoaderMissing ? '缺少 Copper 加载器' : 'Java 环境或游戏本体不可用';
       final suggestion = isLoaderMissing ? '到版本设置的模组加载器处补齐' : '详见运行日志';
       _lastErrorMessage = '$reason：$suggestion';
-      addTaskLog(LogEntry(LogType.error, '启动失败：$reason'));
+      recordTaskLog(LogEntry(LogType.error, '启动失败：$reason'));
       addLog(.error, '启动失败：$reason', tag: 'Launch');
       if (AppRuntime.headless) {
         AppRuntime.markNeedsUi('launch_failed');
@@ -583,7 +583,7 @@ class LaunchMindustryTask extends Task {
           );
           if (lostKeys.isEmpty) return;
           final keys = lostKeys.join(',');
-          addTaskLog(
+          recordTaskLog(
             LogEntry(
               LogType.error,
               '设置覆写写入后又被改回：$keys（可能被 Steam 云 / 游戏自身写回），本次覆写可能没生效',
@@ -630,7 +630,7 @@ class LaunchMindustryTask extends Task {
     final riskDetails = inspection.formatRisksSummary();
     if (AppRuntime.headless) {
       _lastErrorMessage = '检测到高危启动参数，无界面模式下已拦截启动';
-      addTaskLog(
+      recordTaskLog(
         LogEntry(
           LogType.error,
           '检测到高危启动参数，无界面模式下已拦截启动；请在启动器主界面手动启动并确认：\n$riskDetails',
@@ -660,7 +660,7 @@ class LaunchMindustryTask extends Task {
     );
     if (confirmed == null) {
       _lastErrorMessage = '检测到高危启动参数，当前无可用界面上下文，已安全中止启动';
-      addTaskLog(
+      recordTaskLog(
         LogEntry(
           LogType.error,
           '检测到高危启动参数，当前无可用界面上下文，已安全中止启动：\n$riskDetails',
@@ -674,14 +674,14 @@ class LaunchMindustryTask extends Task {
 
     if (!confirmed) {
       _restoreShortcutOverlay();
-      addTaskLog(LogEntry(LogType.info, '已取消启动：未确认高危启动参数'));
+      recordTaskLog(LogEntry(LogType.info, '已取消启动：未确认高危启动参数'));
       addLog(.info, '用户取消高危启动参数确认，中止启动 [${mindustry.tag}]', tag: 'Launch');
       status = TaskStatus.cancel;
       updateDisplay();
       return false;
     }
 
-    addTaskLog(LogEntry(LogType.warning, '用户已确认安全风险，继续启动'));
+    recordTaskLog(LogEntry(LogType.warning, '用户已确认安全风险，继续启动'));
     addLog(.warning, '用户确认放行高危启动参数 [${mindustry.tag}]', tag: 'Launch');
     return true;
   }
@@ -700,7 +700,7 @@ class LaunchMindustryTask extends Task {
     switch (launchSettingsOverrideIssue(result, requested: requested)) {
       case LaunchSettingsOverrideIssue.none:
         if (result.wrote) {
-          addTaskLog(
+          recordTaskLog(
             LogEntry(
               LogType.info,
               '设置覆写：已写入 ${result.changedKeys.length} 个键'
@@ -708,7 +708,7 @@ class LaunchMindustryTask extends Task {
             ),
           );
         } else if (requested) {
-          addTaskLog(LogEntry(LogType.info, '设置覆写：与现有 settings.bin 一致，无需写入'));
+          recordTaskLog(LogEntry(LogType.info, '设置覆写：与现有 settings.bin 一致，无需写入'));
         }
         if (result.fidelityDiffKeys.isNotEmpty) {
           addLog(
@@ -720,11 +720,11 @@ class LaunchMindustryTask extends Task {
         }
         return;
       case LaunchSettingsOverrideIssue.unsupported:
-        addTaskLog(LogEntry(LogType.info, '设置覆写：该版本不支持（需要 v7 及以上），本次跳过'));
+        recordTaskLog(LogEntry(LogType.info, '设置覆写：该版本不支持（需要 v7 及以上），本次跳过'));
         return;
       case LaunchSettingsOverrideIssue.unreadable:
         final hint = settingsReadFailureHint(result.unreadableReason);
-        addTaskLog(
+        recordTaskLog(
           LogEntry(
             LogType.warning,
             '设置覆写未生效：settings.bin 读不出来（$hint），本次没有覆盖游戏设置；详情见运行日志',
@@ -747,7 +747,7 @@ class LaunchMindustryTask extends Task {
         }
         return;
       case LaunchSettingsOverrideIssue.writeFailed:
-        addTaskLog(
+        recordTaskLog(
           LogEntry(LogType.error, '设置覆写失败：settings.bin 写不进去，游戏按原设置启动；详情见运行日志'),
         );
         addLog(
@@ -772,7 +772,7 @@ class LaunchMindustryTask extends Task {
             ? '整份文件'
             : result.verifyFailedKeys.join(',');
         final retried = result.writeAttempts > 1;
-        addTaskLog(
+        recordTaskLog(
           LogEntry(
             LogType.error,
             '设置覆写写入后校验不一致：$failedKeys'
@@ -874,7 +874,7 @@ class LaunchMindustryTask extends Task {
     status = TaskStatus.process;
     updateDisplay();
     addLog(.info, '自更新重启：接管新进程 $pid（Build $pending）', tag: 'BE');
-    addTaskLog(
+    recordTaskLog(
       LogEntry(LogType.info, '游戏自更新到 Build $pending，继续运行'),
     );
     // 本体复制可能还没完成，记录交给后台对账

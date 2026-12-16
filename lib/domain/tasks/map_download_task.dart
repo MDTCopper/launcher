@@ -42,7 +42,7 @@ class MapDownloadTask extends Task {
 
   @override
   Future<void> runTask() async {
-    addTaskLog(LogEntry(LogType.info, '开始下载地图 [${map.name}]'));
+    recordTaskLog(LogEntry(LogType.info, '开始下载地图 [${map.name}]'));
     addLog(
       .info,
       '下载地图 [${map.name}] → [${version.tag}]：$savePath',
@@ -63,13 +63,13 @@ class MapDownloadTask extends Task {
     } catch (error) {
       if (cancelToken.isCancelled) {
         status = TaskStatus.cancel;
-        addTaskLog(LogEntry(LogType.info, '已取消下载地图 [${map.name}]'));
+        recordTaskLog(LogEntry(LogType.info, '已取消下载地图 [${map.name}]'));
         updateDisplay();
         return;
       }
       MindustryTopMapApi.logFailure(error, context: '下载');
       status = TaskStatus.failed;
-      addTaskLog(LogEntry(LogType.error, '地图 [${map.name}] 下载失败'));
+      recordTaskLog(LogEntry(LogType.error, '地图 [${map.name}] 下载失败'));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
@@ -89,7 +89,7 @@ class MapDownloadTask extends Task {
 
     progress = 1;
     status = TaskStatus.completed;
-    addTaskLog(
+    recordTaskLog(
       LogEntry(LogType.success, '地图 [${map.name}] 已下载到 [${version.tag}]'),
     );
     updateDisplay();
@@ -110,11 +110,19 @@ class MapDownloadTask extends Task {
         return '已取消';
       case HttpDownloadStatus.idle:
       case HttpDownloadStatus.downloading:
-        final speed = '${formatBytes(state.speed.round())}/s';
-        //总长度还没探到时（分块前的 HEAD 阶段）只报已下载
-        return state.total > 0
-            ? '${formatBytes(state.downloaded)} / ${formatBytes(state.total)}（$speed）'
-            : '${formatBytes(state.downloaded)}（$speed）';
+        setTransferProgress(
+          TaskTransferProgress(
+            doneBytes: state.downloaded,
+            totalBytes: state.total,
+            bytesPerSecond: state.speed > 0 ? state.speed.round() : null,
+            phase: '正在下载地图',
+          ),
+        );
+        return formatTransferProgress(
+          doneBytes: state.downloaded,
+          totalBytes: state.total,
+          bytesPerSecond: state.speed > 0 ? state.speed.round() : null,
+        );
     }
   }
 

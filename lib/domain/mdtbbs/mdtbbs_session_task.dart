@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_state.dart';
+import 'package:copper_launcher/domain/app_feedback.dart';
 import 'package:copper_launcher/domain/task.dart';
 
 /// 联机会话的任务卡片：会话在，卡片就在（抽屉里可见、可取消）
@@ -26,6 +27,19 @@ class MultiplayerSessionTask extends Task {
   @override
   String get displayTitle => '联机';
 
+  @override
+  String? get displaySubtitle => summary;
+
+  @override
+  List<TaskAction> get displayActions => status == TaskStatus.process
+      ? [
+          TaskAction(
+            label: '前往联机页',
+            onTap: () => AppFeedback.navigate('/online'),
+          ),
+        ]
+      : const [];
+
   /// 开一轮新的会话：重置完成信号与进度，由 [Task.start] 拉起
   void reset() {
     _done = Completer<void>();
@@ -43,6 +57,8 @@ class MultiplayerSessionTask extends Task {
     updateDisplay();
   }
 
+  String? _lastLoggedSummary;
+
   /// 跟着服务状态刷新卡片文字
   void updateFrom(MultiplayerState state) {
     final session = state.session;
@@ -55,11 +71,29 @@ class MultiplayerSessionTask extends Task {
           : '通道未启动';
       summary =
           '${session.currentPlayers}/${session.maxPlayers} 人 · $heartbeat · $proxy';
+      if (_lastLoggedSummary != summary) {
+        _lastLoggedSummary = summary;
+        addFlowLog(
+          '会话状态更新',
+          level: state.heartbeatFailures > 0
+              ? TaskFlowLogLevel.warning
+              : TaskFlowLogLevel.info,
+          detail: summary,
+        );
+      }
     } else if (state.waitingForSession || state.resuming) {
       summary = '正在恢复会话…';
+      if (_lastLoggedSummary != summary) {
+        _lastLoggedSummary = summary;
+        addFlowLog('正在恢复联机会话', level: TaskFlowLogLevel.warning);
+      }
     } else {
       // 会话没了：卡片收尾，别停在「进行中」
       summary = '已退出房间';
+      if (_lastLoggedSummary != summary) {
+        _lastLoggedSummary = summary;
+        addFlowLog('联机会话已退出', level: TaskFlowLogLevel.info);
+      }
       finish();
       return;
     }

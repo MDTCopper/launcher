@@ -57,6 +57,7 @@ class CloudSyncTask extends Task {
   int _doneBytes = 0;
   int get totalBytes => _totalBytes;
   int _totalBytes = 0;
+  int? _speedBytesPerSec;
   String? _result;
 
   /// 这张卡里的队列（恢复 / 装本体 / 补模组），卡片上最多列 5 条
@@ -67,6 +68,12 @@ class CloudSyncTask extends Task {
     items
       ..clear()
       ..addAll(queue);
+    if (queue.isNotEmpty) {
+      addFlowLog(
+        '初始化同步队列（${queue.length} 项）',
+        detail: queue.map((e) => e.title).join('、'),
+      );
+    }
     _recomputeOverall();
     updateDisplay();
   }
@@ -91,6 +98,8 @@ class CloudSyncTask extends Task {
     bool? done,
     bool? failed,
   }) {
+    final wasDone = item.done;
+    final wasFailed = item.failed;
     if (progress != null) item.progress = progress.clamp(0.0, 1.0);
     if (done != null) {
       item.done = done;
@@ -98,6 +107,11 @@ class CloudSyncTask extends Task {
     }
     if (failed != null) item.failed = failed;
     _recomputeOverall();
+    if (!wasDone && item.done) {
+      addFlowLog('队列项完成：${item.title}', level: TaskFlowLogLevel.success);
+    } else if (!wasFailed && item.failed) {
+      addFlowLog('队列项失败：${item.title}', level: TaskFlowLogLevel.error);
+    }
     updateDisplay();
   }
 
@@ -171,7 +185,10 @@ class CloudSyncTask extends Task {
 
   /// 阶段文字：服务端那份 `onStatus` 直接接到这里
   void setPhase(String text) {
-    _phase = text;
+    if (_phase != text) {
+      _phase = text;
+      addFlowLog('阶段切换：$text');
+    }
     updateDisplay();
   }
 
@@ -179,10 +196,12 @@ class CloudSyncTask extends Task {
   void acceptProgress(HttpDownloadState state) {
     // 队列模式下进度由每一项加权算，别让整体进度被单条覆盖
     if (items.isNotEmpty) return;
+    _speedBytesPerSec = state.speed > 0 ? state.speed.round() : null;
     if (state.progress > 0) {
       _doneBytes = state.downloaded;
       _totalBytes = state.total;
       progress = state.progress.clamp(0.0, 1.0);
+      _syncTransferSnapshot();
       updateDisplay();
       return;
     }
@@ -195,22 +214,49 @@ class CloudSyncTask extends Task {
     _doneBytes = done;
     _totalBytes = total;
     if (total > 0) progress = (done / total).clamp(0.0, 1.0);
+    _syncTransferSnapshot();
     updateDisplay();
+  }
+
+  void _syncTransferSnapshot() {
+    if (_doneBytes <= 0 && _totalBytes <= 0) return;
+    setTransferProgress(
+      TaskTransferProgress(
+        doneBytes: _doneBytes,
+        totalBytes: _totalBytes,
+        bytesPerSecond: _speedBytesPerSec,
+        phase: _phase,
+      ),
+    );
   }
 
   @override
   Future<void> runTask() async {
+    addFlowLog(
+      '开始$displayTitle（版本 $versionTag）',
+      detail: '方向：${direction.name} · 任务 ID：$id',
+    );
     try {
       _result = await onRun(this);
       progress = 1.0;
       // 用户取消后 onRun 仍可能正常收尾（例如已进入写存档），终态保持「已取消」
-      if (status != TaskStatus.cancel) status = TaskStatus.completed;
+      if (status != TaskStatus.cancel) {
+        status = TaskStatus.completed;
+        if (_result != null && _result!.isNotEmpty) {
+          addFlowLog('同步结果：$_result', level: TaskFlowLogLevel.success);
+        }
+      }
     } catch (captured) {
       error = captured;
       // 用户自己按的取消：状态保持「已取消」，别改写成失败
       if (status != TaskStatus.cancel) {
         status = TaskStatus.failed;
         _result = removeNewlines('$captured');
+        addFlowLog(
+          '$displayTitle失败',
+          level: TaskFlowLogLevel.error,
+          detail: _result,
+        );
       }
     } finally {
       if (!_done.isCompleted) _done.complete();
@@ -230,6 +276,9 @@ class CloudSyncTask extends Task {
   @override
   String get displayTitle =>
       direction == CloudSyncDirection.upload ? '云端上传' : '云端恢复';
+
+  @override
+  String? get displaySubtitle => _result ?? _phase;
 
   @override
   TaskIcon get displayIcon => direction == CloudSyncDirection.upload

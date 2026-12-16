@@ -30,7 +30,7 @@ class JavaDownloadTask extends Task {
 
   @override
   Future<void> runTask() async {
-    addTaskLog(LogEntry(LogType.info, '开始下载 Java $version'));
+    recordTaskLog(LogEntry(LogType.info, '开始下载 Java $version'));
 
     final javaExe = await JavaDownloader.downloadAndInstall(
       version: version,
@@ -54,7 +54,7 @@ class JavaDownloadTask extends Task {
 
     if (javaExe == null) {
       status = TaskStatus.failed;
-      addTaskLog(LogEntry(LogType.error, 'Java $version 安装失败'));
+      recordTaskLog(LogEntry(LogType.error, 'Java $version 安装失败'));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
@@ -80,7 +80,7 @@ class JavaDownloadTask extends Task {
 
     progress = 1.0;
     status = TaskStatus.completed;
-    addTaskLog(LogEntry(LogType.success, 'Java $version 安装完成'));
+    recordTaskLog(LogEntry(LogType.success, 'Java $version 安装完成'));
     updateDisplay();
   }
 

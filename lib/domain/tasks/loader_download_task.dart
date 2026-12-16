@@ -71,7 +71,7 @@ class LoaderDownloadTask extends Task {
 
   @override
   Future<void> runTask() async {
-    addTaskLog(LogEntry(LogType.info, '开始下载加载器 $tag'));
+    recordTaskLog(LogEntry(LogType.info, '开始下载加载器 $tag'));
     addLog(.info, '下载加载器 [$tag]：${logSafeUrl(url)}', tag: 'Loader');
 
     try {
@@ -100,13 +100,13 @@ class LoaderDownloadTask extends Task {
       progress = 1.0;
       status = TaskStatus.completed;
       _finishDone(path);
-      addTaskLog(LogEntry(LogType.success, '加载器 $tag 已就位：$path'));
+      recordTaskLog(LogEntry(LogType.success, '加载器 $tag 已就位：$path'));
       addLog(.info, '加载器已就位：$path', tag: 'Loader');
     } catch (e) {
       status = TaskStatus.failed;
       statusText = '下载失败';
       _finishDoneError(e);
-      addTaskLog(LogEntry(LogType.error, '加载器 $tag 下载失败：$e'));
+      recordTaskLog(LogEntry(LogType.error, '加载器 $tag 下载失败：$e'));
       addLog(.error, '加载器下载失败：$e', tag: 'Loader');
       feedbackNotice(
         tone: FeedbackTone.danger,
@@ -124,6 +124,14 @@ class LoaderDownloadTask extends Task {
   void _onDownloadStatus(HttpDownloadState state) {
     lastState = state;
     progress = state.progress;
+    setTransferProgress(
+      TaskTransferProgress(
+        doneBytes: state.downloaded,
+        totalBytes: state.total,
+        bytesPerSecond: state.speed > 0 ? state.speed.round() : null,
+        phase: '正在下载加载器 $tag',
+      ),
+    );
     updateDisplay();
   }
 

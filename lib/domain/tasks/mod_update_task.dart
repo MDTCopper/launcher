@@ -200,7 +200,7 @@ class ModUpdateTask extends Task {
 
     progress = 0;
     statusText = '正在检索最新兼容版本…';
-    addTaskLog(
+    recordTaskLog(
       LogEntry(LogType.info, '开始检查 ${targets.length} 个模组的最新版本'),
     );
     updateDisplay();
@@ -221,7 +221,7 @@ class ModUpdateTask extends Task {
       if (_isCancelled) {
         status = TaskStatus.cancel;
         statusText = '已取消';
-        addTaskLog(LogEntry(LogType.info, '已取消模组更新'));
+        recordTaskLog(LogEntry(LogType.info, '已取消模组更新'));
         await _finishWith(
           ModUpdateSummary(
             total: targets.length,
@@ -236,7 +236,7 @@ class ModUpdateTask extends Task {
       }
       status = TaskStatus.failed;
       statusText = '版本检索失败';
-      addTaskLog(LogEntry(LogType.error, '模组更新检索失败：$error'));
+      recordTaskLog(LogEntry(LogType.error, '模组更新检索失败：$error'));
       addLog(.error, '模组更新检索失败：$error', tag: 'ModUpdate');
       feedbackNotice(
         tone: FeedbackTone.danger,
@@ -261,7 +261,7 @@ class ModUpdateTask extends Task {
     if (_isCancelled) {
       status = TaskStatus.cancel;
       statusText = '已取消';
-      addTaskLog(LogEntry(LogType.info, '已取消模组更新'));
+      recordTaskLog(LogEntry(LogType.info, '已取消模组更新'));
       await _finishWith(
         ModUpdateSummary(
           total: targets.length,
@@ -278,7 +278,7 @@ class ModUpdateTask extends Task {
     if (check.error != null) {
       status = TaskStatus.failed;
       statusText = check.error;
-      addTaskLog(LogEntry(LogType.error, check.error!));
+      recordTaskLog(LogEntry(LogType.error, check.error!));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
@@ -312,7 +312,7 @@ class ModUpdateTask extends Task {
       progress = 1;
       status = TaskStatus.completed;
       statusText = '所选模组均已为最新';
-      addTaskLog(
+      recordTaskLog(
         LogEntry(
           LogType.info,
           '模组更新完成：共检查 ${targets.length} 个，均已为最新或暂无兼容新版',
@@ -368,14 +368,14 @@ class ModUpdateTask extends Task {
 
         if (_isCancelled) break;
         updatedCount++;
-        addTaskLog(
+        recordTaskLog(
           LogEntry(LogType.success, '已更新 [$modName] → ${item.latestVersion}'),
         );
       } catch (error) {
         if (_isCancelled) break;
         failedCount++;
         failedMods.add(modName);
-        addTaskLog(LogEntry(LogType.error, '更新 [$modName] 失败：$error'));
+        recordTaskLog(LogEntry(LogType.error, '更新 [$modName] 失败：$error'));
         addLog(.error, '更新模组 [$modName] 失败：$error', tag: 'ModUpdate');
       }
 
@@ -386,7 +386,7 @@ class ModUpdateTask extends Task {
     if (_isCancelled) {
       status = TaskStatus.cancel;
       statusText = updatedCount > 0 ? '已取消（已更新 $updatedCount 个）' : '已取消';
-      addTaskLog(LogEntry(LogType.info, '已取消模组更新'));
+      recordTaskLog(LogEntry(LogType.info, '已取消模组更新'));
       await _finishWith(
         ModUpdateSummary(
           total: targets.length,
@@ -411,7 +411,7 @@ class ModUpdateTask extends Task {
       if (failedCount > 0) '失败 $failedCount 个',
     ];
     statusText = parts.join('，');
-    addTaskLog(
+    recordTaskLog(
       LogEntry(
         failedCount > 0 ? LogType.warning : LogType.success,
         '模组更新结束：$statusText',

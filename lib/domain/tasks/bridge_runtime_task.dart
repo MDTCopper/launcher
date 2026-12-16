@@ -54,7 +54,7 @@ class BridgeRuntimeTask extends Task {
 
   @override
   Future<void> runTask() async {
-    addTaskLog(
+    recordTaskLog(
       LogEntry(LogType.info, '开始安装${target.label}${force ? '（重装）' : ''}'),
     );
 
@@ -93,7 +93,7 @@ class BridgeRuntimeTask extends Task {
             onStatus: _setStatus,
             onProgress: _setProgress,
           );
-          addTaskLog(LogEntry(LogType.info, '桥版本：$tag'));
+          recordTaskLog(LogEntry(LogType.info, '桥版本：$tag'));
         case .wrapper:
           await BridgeInstaller.installLoaderWrapper(
             force: force,
@@ -108,7 +108,7 @@ class BridgeRuntimeTask extends Task {
         return;
       }
       status = TaskStatus.failed;
-      addTaskLog(LogEntry(LogType.error, '${target.label}安装失败：$error'));
+      recordTaskLog(LogEntry(LogType.error, '${target.label}安装失败：$error'));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
@@ -128,17 +128,28 @@ class BridgeRuntimeTask extends Task {
 
     progress = 1;
     status = TaskStatus.completed;
-    addTaskLog(LogEntry(LogType.success, '${target.label}已就绪'));
+    recordTaskLog(LogEntry(LogType.success, '${target.label}已就绪'));
     updateDisplay();
   }
 
   void _setStatus(String status) {
-    statusText = status;
+    if (statusText != status) {
+      statusText = status;
+      addFlowLog(status);
+    }
     updateDisplay();
   }
 
   void _setProgress(HttpDownloadState state) {
     progress = state.progress;
+    setTransferProgress(
+      TaskTransferProgress(
+        doneBytes: state.downloaded,
+        totalBytes: state.total,
+        bytesPerSecond: state.speed > 0 ? state.speed.round() : null,
+        phase: statusText,
+      ),
+    );
     updateDisplay();
   }
 

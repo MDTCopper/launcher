@@ -46,7 +46,7 @@ class LauncherUpdateTask extends Task {
 
   @override
   Future<void> runTask() async {
-    addTaskLog(LogEntry(LogType.info, '开始下载启动器更新 ${release.tag}'));
+    recordTaskLog(LogEntry(LogType.info, '开始下载启动器更新 ${release.tag}'));
     try {
       final path = await LauncherUpdate.downloadAsset(
         asset: asset,
@@ -56,7 +56,15 @@ class LauncherUpdateTask extends Task {
           downloadedSize = state.downloaded;
           speed = state.speed;
           progress = state.progress;
-          statusText = '下载 ${asset.name}';
+          statusText = '正在下载 ${asset.name}';
+          setTransferProgress(
+            TaskTransferProgress(
+              doneBytes: state.downloaded,
+              totalBytes: state.total,
+              bytesPerSecond: state.speed > 0 ? state.speed.round() : null,
+              phase: statusText,
+            ),
+          );
           updateDisplay();
         },
       );
@@ -71,7 +79,7 @@ class LauncherUpdateTask extends Task {
       await _finishUpdate(path);
     } catch (e) {
       status = TaskStatus.failed;
-      addTaskLog(LogEntry(LogType.error, '启动器更新下载失败：$e'));
+      recordTaskLog(LogEntry(LogType.error, '启动器更新下载失败：$e'));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.close,
@@ -94,7 +102,7 @@ class LauncherUpdateTask extends Task {
     if (LauncherUpdate.shouldRunInstaller(asset)) {
       statusText = '正在安装';
       status = TaskStatus.completed;
-      addTaskLog(LogEntry(LogType.success, '更新包已下载，拉起安装程序：$path'));
+      recordTaskLog(LogEntry(LogType.success, '更新包已下载，拉起安装程序：$path'));
       feedbackNotice(
         tone: FeedbackTone.info,
         icon: FeedbackIcon.systemUpdate,
@@ -116,7 +124,7 @@ class LauncherUpdateTask extends Task {
     if (LauncherUpdate.shouldReplacePortable(asset)) {
       statusText = '正在替换文件';
       status = TaskStatus.completed;
-      addTaskLog(LogEntry(LogType.success, '更新包已下载，退出后由脚本覆盖：$path'));
+      recordTaskLog(LogEntry(LogType.success, '更新包已下载，退出后由脚本覆盖：$path'));
       feedbackNotice(
         tone: FeedbackTone.info,
         icon: FeedbackIcon.systemUpdate,
@@ -138,7 +146,7 @@ class LauncherUpdateTask extends Task {
     }
 
     status = TaskStatus.completed;
-    addTaskLog(LogEntry(LogType.success, '更新包已下载：$path'));
+    recordTaskLog(LogEntry(LogType.success, '更新包已下载：$path'));
     feedbackNotice(
       tone: FeedbackTone.info,
       icon: FeedbackIcon.folder,

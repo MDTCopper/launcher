@@ -95,6 +95,14 @@ class JavaModDownloadTask extends Task {
           speed = s.speed;
           progress = s.total > 0 ? s.downloaded / s.total : 0;
           chunks = s.chunks;
+          setTransferProgress(
+            TaskTransferProgress(
+              doneBytes: s.downloaded,
+              totalBytes: s.total,
+              bytesPerSecond: s.speed > 0 ? s.speed.round() : null,
+              phase: '正在下载模组',
+            ),
+          );
           updateDisplay();
         },
       );
@@ -133,12 +141,12 @@ class JavaModDownloadTask extends Task {
           });
           debugPrint('取消下载：$e');
 
-          addTaskLog(LogEntry(LogType.info, '已取消下载'));
+          recordTaskLog(LogEntry(LogType.info, '已取消下载'));
         }
       } else {
         status = TaskStatus.failed;
         debugPrint('网络错误：$e');
-        addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
+        recordTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
@@ -153,7 +161,7 @@ class JavaModDownloadTask extends Task {
       status = TaskStatus.failed;
 
       if (e.toString().contains('assets为空')) {
-        addTaskLog(LogEntry(LogType.error, '模组元数据未提供下载链接：可能未编译 Java 并发布'));
+        recordTaskLog(LogEntry(LogType.error, '模组元数据未提供下载链接：可能未编译 Java 并发布'));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
@@ -163,7 +171,7 @@ class JavaModDownloadTask extends Task {
         );
         addLog(.warning, removeNewlines(e.toString()), tag: 'ModDownload');
       } else {
-        addTaskLog(LogEntry(LogType.error, '错误：$e'));
+        recordTaskLog(LogEntry(LogType.error, '错误：$e'));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
@@ -277,6 +285,14 @@ class ZipModDownloadTask extends Task {
           totalSize = s.total;
           speed = s.speed;
           _updateProgress(s.downloaded, s.total > 0 ? s.total : -1);
+          setTransferProgress(
+            TaskTransferProgress(
+              doneBytes: s.downloaded,
+              totalBytes: s.total,
+              bytesPerSecond: s.speed > 0 ? s.speed.round() : null,
+              phase: '正在下载模组',
+            ),
+          );
           updateDisplay();
         },
       );
@@ -316,12 +332,12 @@ class ZipModDownloadTask extends Task {
           Future.delayed(Duration(milliseconds: 300), () async {
             await file.delete();
           });
-          addTaskLog(LogEntry(LogType.info, '已取消下载'));
+          recordTaskLog(LogEntry(LogType.info, '已取消下载'));
           addLog(.info, '取消下载 [$modTag]', tag: 'ModDownload');
         }
       } else {
         status = TaskStatus.failed;
-        addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
+        recordTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
@@ -334,7 +350,7 @@ class ZipModDownloadTask extends Task {
       }
     } catch (e) {
       status = TaskStatus.failed;
-      addTaskLog(LogEntry(LogType.error, '错误：$e'));
+      recordTaskLog(LogEntry(LogType.error, '错误：$e'));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
@@ -514,6 +530,14 @@ class SourceModDownloadTask extends Task {
           totalSize = s.total;
           speed = s.speed;
           _updateProgress(s.downloaded, s.total > 0 ? s.total : -1);
+          setTransferProgress(
+            TaskTransferProgress(
+              doneBytes: s.downloaded,
+              totalBytes: s.total,
+              bytesPerSecond: s.speed > 0 ? s.speed.round() : null,
+              phase: '正在下载源码包',
+            ),
+          );
           updateDisplay();
         },
       );
@@ -565,12 +589,12 @@ class SourceModDownloadTask extends Task {
           Future.delayed(Duration(milliseconds: 300), () async {
             await file.delete();
           });
-          addTaskLog(LogEntry(LogType.info, '已取消下载源码'));
+          recordTaskLog(LogEntry(LogType.info, '已取消下载源码'));
           addLog(.info, '取消下载源码 [$modTag]', tag: 'ModDownload');
         }
       } else {
         status = TaskStatus.failed;
-        addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
+        recordTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
@@ -583,7 +607,7 @@ class SourceModDownloadTask extends Task {
       }
     } catch (e) {
       status = TaskStatus.failed;
-      addTaskLog(LogEntry(LogType.error, '错误：$e'));
+      recordTaskLog(LogEntry(LogType.error, '错误：$e'));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,

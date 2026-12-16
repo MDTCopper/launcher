@@ -1,6 +1,8 @@
+import 'dart:io' show Platform;
 import 'dart:async';
 
 import 'package:copper_launcher/domain/app_feedback.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/foundation.dart';
@@ -65,6 +67,31 @@ abstract class Task implements Listenable {
     }
   }
 
+  /// 同步写入全局任务日志列表与本任务的诊断流程日志（推荐在任务子类中替代直接调 [addTaskLog]）
+  void recordTaskLog(LogEntry entry) {
+    addTaskLog(entry);
+    addFlowLog(
+      entry.describe,
+      level: switch (entry.type) {
+        LogType.info => TaskFlowLogLevel.info,
+        LogType.success => TaskFlowLogLevel.success,
+        LogType.warning => TaskFlowLogLevel.warning,
+        LogType.error => TaskFlowLogLevel.error,
+      },
+      detail: entry.detail,
+      progress: entry.progress,
+    );
+  }
+
+  /// 当前传输进度（下载 / 上传字节与速率），由任务卡片统一格式化呈现
+  TaskTransferProgress? _transferProgress;
+  TaskTransferProgress? get transferProgress => _transferProgress;
+
+  /// 更新传输遥测并保留阶段说明（传 null 清除）
+  void setTransferProgress(TaskTransferProgress? value) {
+    _transferProgress = value;
+  }
+
   /// 在总体进度里的权重（主任务自己解释）
   double weight = 1;
 
@@ -107,6 +134,16 @@ abstract class Task implements Listenable {
       }
       return;
     }
+    addFlowLog(
+      title,
+      level: switch (tone) {
+        FeedbackTone.danger => TaskFlowLogLevel.error,
+        FeedbackTone.warning => TaskFlowLogLevel.warning,
+        FeedbackTone.success => TaskFlowLogLevel.success,
+        FeedbackTone.info => TaskFlowLogLevel.info,
+      },
+      detail: content,
+    );
     AppFeedback.notify(
       title: title,
       content: content,
@@ -126,10 +163,66 @@ abstract class Task implements Listenable {
   @override
   void removeListener(VoidCallback listener) => listeners.remove(listener);
 
+
+  /// 导出可直接发给开发者的完整任务诊断文本（含摘要头 + 全部流程步骤）
+  String exportDiagnosticReport() {
+    String two(int v) => v.toString().padLeft(2, '0');
+    String fmtTime(DateTime t) =>
+        '${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+    final buf = StringBuffer()
+      ..writeln('=== Copper Launcher 任务诊断日志 ===')
+      ..writeln('任务：$displayTitle ($runtimeType)')
+      ..writeln('状态：${statusLabel ?? '运行中'} | 进度：${formatProgress()}')
+      ..writeln('时间：${createTime.toIso8601String()} | 平台：${Platform.operatingSystem}');
+    if (displaySubtitle != null && displaySubtitle!.isNotEmpty) {
+      buf.writeln('摘要：$displaySubtitle');
+    }
+    if (subTasks.isNotEmpty) {
+      buf.writeln('子任务：${subTasks.length} 项');
+    }
+    buf.writeln('--- 流程记录（${_flowLogs.length} 条）---');
+    for (final entry in _flowLogs) {
+      final lvl = switch (entry.level) {
+        TaskFlowLogLevel.info => 'INFO',
+        TaskFlowLogLevel.success => 'OK',
+        TaskFlowLogLevel.warning => 'WARN',
+        TaskFlowLogLevel.error => 'ERROR',
+      };
+      final pct = entry.progress != null
+          ? ' (${(entry.progress!.clamp(0.0, 1.0) * 100).round()}%)'
+          : '';
+      buf.writeln('[${fmtTime(entry.time)}] [$lvl]$pct ${entry.step}');
+      if (entry.detail != null && entry.detail!.isNotEmpty) {
+        for (final line in entry.detail!.split('\n')) {
+          buf.writeln('    $line');
+        }
+      }
+    }
+    return buf.toString().trimRight();
+  }
+
   /// 卡片头部的图标与标题：默认按下发处理，特殊任务（校验 / 启动 / 联机）自己覆写
   TaskIcon get displayIcon => TaskIcon.task;
 
   String get displayTitle => '任务';
+
+  /// 卡片副标题（阶段说明 / 速率 / 失败原因）；默认失败时自动回退到最后一条错误日志
+  String? get displaySubtitle {
+    if (status == TaskStatus.failed) {
+      for (final entry in _flowLogs.reversed) {
+        if (entry.level == TaskFlowLogLevel.error) {
+          return entry.detail ?? entry.step;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// 任务专属快捷动作（由 UI 侧统一渲染为卡片底部/行内按钮，不反向依赖 UI）
+  List<TaskAction> get displayActions => const <TaskAction>[];
+
+  /// 是否支持在原任务对象上直接重试（一次性会话/启动类任务默认 false）
+  bool get canRetry => false;
 
   String formatProgress() {
     if (progress == null) return '0.0%';
@@ -191,7 +284,7 @@ abstract class Task implements Listenable {
       return;
     }
     status = TaskStatus.process;
-    addFlowLog('开始执行', level: TaskFlowLogLevel.info);
+    addFlowLog('开始执行', level: TaskFlowLogLevel.info, detail: '任务类型：$runtimeType');
     updateDisplay();
     try {
       await runTask();
@@ -226,6 +319,37 @@ abstract class Task implements Listenable {
 }
 
 /// 任务语义图标（由任务抽屉 UI 映射到具体图标，避免 domain 依赖 UI 图标库）
+
+/// 任务传输进度快照（纯数据，由 UI 侧统一按 `14.0 MB / 22.0 MB · 6.8 MB/s` 渲染）
+class TaskTransferProgress {
+  const TaskTransferProgress({
+    required this.doneBytes,
+    this.totalBytes = 0,
+    this.bytesPerSecond,
+    this.phase,
+  });
+
+  final int doneBytes;
+  final int totalBytes;
+  final int? bytesPerSecond;
+  final String? phase;
+}
+
+/// 任务卡片上的纯数据快捷动作（由 UI 侧映射为按钮）
+class TaskAction {
+  const TaskAction({
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.danger = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final FeedbackIcon? icon;
+  final bool danger;
+}
+
 enum TaskIcon {
   task,
   mod,

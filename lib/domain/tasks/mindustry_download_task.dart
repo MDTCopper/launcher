@@ -212,6 +212,16 @@ class MindustryDownloadTask extends Task {
               progress = s.total > 0 ? s.downloaded / s.total : 0;
               chunks = s.chunks;
               downloadStatus = s.status;
+              setTransferProgress(
+                TaskTransferProgress(
+                  doneBytes: s.downloaded,
+                  totalBytes: s.total,
+                  bytesPerSecond: s.speed > 0 ? s.speed.round() : null,
+                  phase: s.status == HttpDownloadStatus.merging
+                      ? '正在合并分块…'
+                      : '正在下载游戏本体',
+                ),
+              );
               updateDisplay();
             },
           );
@@ -262,7 +272,7 @@ class MindustryDownloadTask extends Task {
       // （本体库那份留着，下次重试直接复用）
       status = TaskStatus.failed;
       debugPrint('加载器没配好：$e');
-      addTaskLog(LogEntry(LogType.error, '$e'));
+      recordTaskLog(LogEntry(LogType.error, '$e'));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.close,
@@ -274,7 +284,7 @@ class MindustryDownloadTask extends Task {
     } on VersionCreateException catch (e) {
       // 本体已经下好了，缺的是版本目录：只报「没建出版本」，不删本体、也不报下载完成
       status = TaskStatus.failed;
-      addTaskLog(LogEntry(LogType.error, '$e'));
+      recordTaskLog(LogEntry(LogType.error, '$e'));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
@@ -294,13 +304,13 @@ class MindustryDownloadTask extends Task {
           });
           debugPrint('取消下载：$e');
 
-          addTaskLog(LogEntry(LogType.info, '已取消下载'));
+          recordTaskLog(LogEntry(LogType.info, '已取消下载'));
           addLog(.info, '已取消下载 [$tag]', tag: 'GameDownload');
         }
       } else {
         status = TaskStatus.failed;
         debugPrint('网络错误：$e');
-        addTaskLog(LogEntry(LogType.error, '网络错误：$e'));
+        recordTaskLog(LogEntry(LogType.error, '网络错误：$e'));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
@@ -314,7 +324,7 @@ class MindustryDownloadTask extends Task {
     } catch (e) {
       status = TaskStatus.failed;
       debugPrint('未知错误$e');
-      addTaskLog(LogEntry(LogType.error, '未知错误：$e'));
+      recordTaskLog(LogEntry(LogType.error, '未知错误：$e'));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
@@ -451,6 +461,14 @@ class MindustryDownloadTask extends Task {
           totalSize = state.total;
           downloadedSize = state.downloaded;
           speed = state.speed;
+          setTransferProgress(
+            TaskTransferProgress(
+              doneBytes: state.downloaded,
+              totalBytes: state.total,
+              bytesPerSecond: state.speed > 0 ? state.speed.round() : null,
+              phase: '正在下载加载器 ${remote.tag}',
+            ),
+          );
           updateDisplay();
         },
       );
