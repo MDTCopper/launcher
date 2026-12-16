@@ -1,0 +1,720 @@
+part of '../version_select.dart';
+
+extension _VersionSelectActions on _VersionSelectPageState {
+  /// 直接切到目标目录：命中有效缓存秒出；否则立刻显示骨架并后台读取
+  Future<void> _loadFold(
+    int foldIndex, {
+    bool initial = false,
+    bool forceRefresh = false,
+  }) async {
+    if (_versionFolds.isEmpty) return;
+    final safeIndex = foldIndex.clamp(0, _versionFolds.length - 1);
+    final fold = _versionFolds[safeIndex];
+    final cacheKey = _foldCacheKey(fold);
+    final signature = _foldSignature(fold);
+    final now = VersionSelectPage.clock();
+    final cached = forceRefresh ? null : _VersionSelectPageState._foldCache[cacheKey];
+    final deadline = _VersionSelectPageState._cacheAwayDeadline;
+    // 缓存冻结语义：页面还在路由栈里（当前页 / 被别的路由压住 / State 重建后
+    // 仍挂在原路由上）时永不过期；只有真正离栈后，才按 _VersionSelectPageState._cacheTtl 看 deadline。
+    // 这里同时看 `_inRouteStack`（生命周期维护）和 `_pageRoute.isActive`
+    // （路由真实栈内状态）双保险，避免压栈期间被误判成过期
+    final inStack = _inRouteStack || (_pageRoute?.isActive ?? false);
+    final cacheValid =
+        cached != null &&
+        cached.signature == signature &&
+        (inStack || deadline == null || now.isBefore(deadline));
+    if (cacheValid) {
+      VersionSelectPage.cacheHits++;
+    } else {
+      VersionSelectPage.cacheMisses++;
+    }
+
+    final generation = ++_readGeneration;
+    _readTimer?.cancel();
+    _readTimer = null;
+
+    final sameFold = safeIndex == _VersionSelectPageState._index;
+
+    if (cacheValid) {
+      if (initial) {
+        _VersionSelectPageState._index = safeIndex;
+        _read = cached.entries;
+        return;
+      }
+      _setState(() {
+        _VersionSelectPageState._index = safeIndex;
+        _read = cached.entries;
+        if (sameFold) {
+          _dataDirection = StageDirection.none;
+          _dataEpoch++;
+        }
+      });
+      _reportFold();
+      return;
+    }
+
+    if (initial) {
+      _VersionSelectPageState._index = safeIndex;
+      _read = null;
+    } else {
+      _setState(() {
+        _VersionSelectPageState._index = safeIndex;
+        _read = null;
+        if (sameFold) {
+          _dataDirection = StageDirection.none;
+          _dataEpoch++;
+        }
+      });
+      _reportFold();
+    }
+
+    final seeds = _snapshotVersions(fold.versions);
+    final stopwatch = Stopwatch()..start();
+    final entries = await _readEntriesOffThread(seeds);
+    if (!mounted || generation != _readGeneration) return;
+
+    void applyResult() {
+      if (!mounted || generation != _readGeneration) return;
+      _VersionSelectPageState._foldCache[cacheKey] = _FoldReadCache(
+        entries: entries,
+        cachedAt: VersionSelectPage.clock(),
+        signature: signature,
+      );
+      _setState(() {
+        _read = entries;
+        _dataDirection = StageDirection.none;
+        _dataEpoch++;
+      });
+    }
+
+    final remaining = _VersionSelectPageState._minimumReadDuration - stopwatch.elapsed;
+    if (remaining > Duration.zero) {
+      _readTimer = Timer(remaining, () {
+        _readTimer = null;
+        applyResult();
+      });
+      return;
+    }
+    applyResult();
+  }
+
+  Future<List<_VersionEntry>> _readEntriesOffThread(
+    List<_VersionSeed> seeds,
+  ) async {
+    try {
+      return await Isolate.run(() => _readEntries(seeds));
+    } catch (error) {
+      addLog(
+        .warning,
+        '版本列表离线读取失败，改在主线程整理：${removeNewlines('$error')}',
+        tag: 'Version',
+      );
+      return _readEntries(seeds);
+    }
+  }
+
+  void _switchFold(int index) {
+    if (index < 0 || index >= _versionFolds.length || index == _VersionSelectPageState._index) return;
+    _foldDirection = StageDirection.step(
+      forward: index > _VersionSelectPageState._index,
+      horizontal: false,
+    );
+    _loadFold(index);
+    // 切换目录属于页面级切换，回到新目录顶部
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (_scrollController.offset > 0) _scrollController.jumpTo(0);
+    });
+  }
+
+  void _delete(Mindustry version) {
+    final fold = _versionFolds[_VersionSelectPageState._index];
+    final index = fold.versions.indexWhere((v) => v == version);
+    if (index == -1) {
+      debugPrint('没有找到配置信息');
+      return;
+    }
+    final tag = version.tag;
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.warning,
+        title: '确定删除 [$tag]？',
+        message: '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '删除',
+            style: CuDialogActionStyle.danger,
+            onTap: () async {
+              final deleted = await config.versionOptions.deleteVersion(
+                version,
+              );
+              if (!deleted) {
+                debugPrint('删除失败：无法删除游戏文件 $tag');
+                return;
+              }
+              _invalidateCache(fold);
+              await config.save();
+              _updateView(forceRefresh: true);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _renameFold(int index) async {
+    if (index < 0 || index >= _versionFolds.length) return;
+    final fold = _versionFolds[index];
+    final tag = await showAnimatedDialog<String>(
+      context: context,
+      pageBuilder: (_, _, _) => TagInputDialog(
+        title: '重命名目录',
+        label: '目录名称',
+        defaultText: fold.tag,
+        validate: (tag) {
+          final error = WindowsFileNameValidator.tagValidate(tag);
+          if (error != null) return error;
+          if (_versionFolds.any((other) => other != fold && other.tag == tag)) {
+            return '名称已存在';
+          }
+          return null;
+        },
+      ),
+    );
+    if (tag == null || tag == fold.tag || !mounted) return;
+    _invalidateCache(fold);
+    _setState(() => fold.tag = tag);
+    await config.save();
+    _reportFold();
+  }
+
+  void _deleteFold(int index) {
+    if (index < 0 || index >= _versionFolds.length) return;
+    final fold = _versionFolds[index];
+    unawaited(
+      CuDialog.show(
+        context,
+        kind: CuDialogKind.warning,
+        title: '确定要删除目录 [${fold.tag}] ？',
+        message: '将移除该目录下的所有版本记录',
+        actions: [
+          const CuDialogAction(label: '取消'),
+          CuDialogAction(
+            label: '删除',
+            style: CuDialogActionStyle.danger,
+            onTap: () async {
+              _invalidateCache(fold);
+              _versionFolds.removeAt(index);
+              if (_versionFolds.isEmpty) {
+                defaultVersionFold();
+              }
+              final nextIndex = _VersionSelectPageState._index >= _versionFolds.length
+                  ? _versionFolds.length - 1
+                  : _VersionSelectPageState._index;
+              await config.save();
+              await _loadFold(nextIndex, forceRefresh: true);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _select(Mindustry version) async {
+    config.versionOptions.selectedVersion = version;
+    addLog(.info, '切换版本 [${version.tag}]：${version.release}', tag: 'Version');
+    Navigator.pop(context);
+    await config.save();
+  }
+
+  Future<void> _collect(Mindustry version) async {
+    final index = _versionFolds[_VersionSelectPageState._index].versions.indexWhere(
+      (v) => v == version,
+    );
+    if (index == -1) return;
+    _versionFolds[_VersionSelectPageState._index].versions[index].like =
+        !_versionFolds[_VersionSelectPageState._index].versions[index].like;
+    await config.save();
+    if (mounted) _setState(() {});
+  }
+
+  void _updateView({bool forceRefresh = false}) {
+    if (!mounted) return;
+    if (forceRefresh) _invalidateCache(_versionFolds[_VersionSelectPageState._index]);
+    _reportFold();
+    _loadFold(_VersionSelectPageState._index, forceRefresh: forceRefresh);
+  }
+
+  Future<void> _popToSettingOf(Mindustry version) async {
+    // 返回后是否要重读：只在版本设置真的改了数据时才失效缓存。
+    // 之前是无条件 `forceRefresh: true`，导致「被版本设置页压住 → 返回」一定
+    // 重新扫描 isolate，看起来像缓存被压栈压丢了；实际缓存本身没丢。
+    final foldBefore = _VersionSelectPageState._index < _versionFolds.length
+        ? _versionFolds[_VersionSelectPageState._index]
+        : null;
+    final metaBefore = foldBefore == null
+        ? null
+        : _foldMetaSignature(foldBefore);
+    await Navigator.pushNamed(
+      context,
+      '/version_setting',
+      arguments: {'version': version},
+    );
+    if (!mounted) return;
+    final foldAfter = _VersionSelectPageState._index < _versionFolds.length
+        ? _versionFolds[_VersionSelectPageState._index]
+        : null;
+    final metaAfter = foldAfter == null ? null : _foldMetaSignature(foldAfter);
+    if (metaBefore != metaAfter) {
+      // 名称 / 加载器 / 隔离态 / 收藏等真的变了：失效当前目录缓存再读
+      _updateView(forceRefresh: true);
+    }
+  }
+
+  Future<void> _createVariant(Mindustry version) async {
+    final created = await createVersionVariant(
+      source: version,
+      context: context,
+    );
+    if (created == null || !mounted) return;
+    _updateView(forceRefresh: true);
+  }
+
+  Future<void> _addNewFold() async {
+    final folderPath = await PathSelector.selectDirectory();
+    if (folderPath == null || !mounted) return;
+
+    if (!await Directory(folderPath).exists()) {
+      if (mounted) {
+        showFeedbackNotice(
+          context: context,
+          title: '添加失败',
+          content: '所选路径不是存在的文件夹',
+          tone: CuNoticeTone.danger,
+        );
+      }
+      return;
+    }
+
+    final defaultTag = folderPath.split(Platform.pathSeparator).last;
+    if (!mounted) return;
+    final tag = await showAnimatedDialog<String>(
+      context: context,
+      pageBuilder: (_, _, _) => TagInputDialog(
+        title: '添加新目录',
+        label: '目录名称',
+        defaultText: defaultTag,
+        validate: (tag) {
+          final error = WindowsFileNameValidator.tagValidate(tag);
+          if (error != null) return error;
+          if (_versionFolds.any((fold) => fold.tag == tag)) return '名称已存在';
+          return null;
+        },
+      ),
+    );
+    if (tag == null || !mounted) return;
+
+    final scanned = await _scanGameVersions(folderPath);
+    if (!mounted) return;
+    addLog(.info, '已添加目录：$folderPath', tag: 'Version');
+    if (scanned.isNotEmpty) {
+      addLog(
+        .info,
+        '扫描目录 [$folderPath]：${scanned.length} 个游戏版本',
+        tag: 'Version',
+      );
+    }
+    showToast(
+      context: context,
+      text: scanned.isNotEmpty
+          ? '已添加目录，找到 ${scanned.length} 个游戏版本'
+          : '已添加目录',
+      icon: CuIcons.check,
+      tone: CuNoticeTone.success,
+    );
+    _versionFolds.add(
+      VersionFold(
+        tag: tag,
+        path: AppPaths.toStoredPath(folderPath),
+        versions: scanned,
+      ),
+    );
+    await config.save();
+    await _loadFold(_versionFolds.length - 1, forceRefresh: true);
+  }
+
+  Future<void> _addNewCategory() async {
+    final tag = await showAnimatedDialog<String>(
+      context: context,
+      pageBuilder: (_, _, _) => TagInputDialog(
+        title: '新建分类',
+        label: '分类名称',
+        defaultText: '新的分类',
+        validate: (tag) {
+          final error = WindowsFileNameValidator.tagValidate(tag);
+          if (error != null) return error;
+          if (_versionFolds.any((fold) => fold.tag == tag)) return '名称已存在';
+          return null;
+        },
+      ),
+    );
+    if (tag == null || !mounted) return;
+
+    final folderPath = p.join(AppPaths.versionsFolds, tag);
+    try {
+      await Directory(folderPath).create(recursive: true);
+    } catch (error) {
+      addLog(
+        .error,
+        '创建分类文件夹失败：$folderPath，${removeNewlines('$error')}',
+        tag: 'Version',
+      );
+      if (mounted) {
+        showFeedbackNotice(
+          context: context,
+          title: '新建失败',
+          content: '无法在应用目录下创建分类文件夹',
+          tone: CuNoticeTone.danger,
+        );
+      }
+      return;
+    }
+
+    addLog(.info, '已新建分类 [$tag]：路径 $folderPath', tag: 'Version');
+    _versionFolds.add(
+      VersionFold(
+        tag: tag,
+        path: AppPaths.toStoredPath(folderPath),
+        versions: [],
+      ),
+    );
+    await config.save();
+    await _loadFold(_versionFolds.length - 1, forceRefresh: true);
+  }
+
+  Future<List<Mindustry>> _scanGameVersions(String folderPath) async {
+    final result = <Mindustry>[];
+    final rootDir = Directory(folderPath);
+    if (!await rootDir.exists()) return result;
+
+    await for (final entity in rootDir.list()) {
+      if (entity is File && entity.path.toLowerCase().endsWith('.jar')) {
+        final version = await _recognizeJar(folderPath, entity.path);
+        if (version != null) result.add(version);
+        continue;
+      }
+      if (entity is Directory) {
+        await for (final sub in entity.list()) {
+          if (sub is File && sub.path.toLowerCase().endsWith('.jar')) {
+            final version = await _recognizeJar(folderPath, sub.path);
+            if (version != null) result.add(version);
+            break;
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  Future<Mindustry?> _recognizeJar(String folderPath, String jarPath) async {
+    final reader = await FileReader.fromPath(jarPath);
+    final meta = reader.mindustry;
+    if (reader.type != ResourceType.mindustry || meta == null) {
+      return null;
+    }
+
+    final isBe = meta.type == 'bleeding-edge';
+    final tag = !isBe
+        ? 'v${meta.version} Build ${meta.build}'
+        : 'Build ${meta.build}';
+
+    final isolation = config.setting.launchOptions.isIsolatedByDefault(
+      isBe: isBe,
+      launcher: LauncherType.mindustry,
+    );
+
+    return Mindustry(
+      id: const Uuid().v4(),
+      launcher: LauncherType.mindustry,
+      tag: _uniqueTag(tag),
+      jarPath: AppPaths.toStoredPath(jarPath),
+      path: AppPaths.toStoredPath(folderPath),
+      isBe: isBe,
+      release: isBe ? meta.build : 'v${meta.build}',
+      addTime: DateTime.now(),
+      isolation: isolation,
+      bodyIsUserFile: true,
+    );
+  }
+
+  String _uniqueTag(String tag) {
+    final used =
+        _versionFolds
+            .expand((fold) => fold.versions)
+            .map((version) => version.tag)
+            .toSet()
+          ..addAll(_versionFolds.map((fold) => fold.tag));
+    var candidate = tag;
+    var i = 1;
+    while (used.contains(candidate)) {
+      candidate = '$tag(${i++})';
+    }
+    return candidate;
+  }
+
+  Future<void> _importLocalGame() async {
+    if (!isDesktop || _versionFolds.isEmpty) return;
+
+    addLog(.info, '导入外部游戏文件', tag: 'Version');
+    final filePath = await PathSelector.selectFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Mindustry', extensions: ['jar', 'zip']),
+      ],
+    );
+    if (filePath == null || !mounted) return;
+
+    final reader = await FileReader.fromPath(filePath);
+    if (!mounted) return;
+
+    final version = await importLocalGame(
+      reader: reader,
+      targetFold: _versionFolds[_VersionSelectPageState._index],
+      context: context,
+    );
+    if (version == null || !mounted) return;
+
+    _updateView(forceRefresh: true);
+  }
+
+  Future<void> _scanSteamVersions() async {
+    if (!isDesktop) return;
+
+    addLog(.info, '扫描 Steam 版', tag: 'Steam');
+    final installs = await SteamLibrary.detect();
+    if (!mounted) return;
+
+    if (installs.isEmpty) {
+      addLog(.warning, '没有检测到 Steam 版 Mindustry', tag: 'Steam');
+      showFeedbackNotice(
+        context: context,
+        title: '没找到 Steam 版',
+        content: '确认 Steam 里装过 Mindustry；装在别处可以改用「添加新目录」指到它的安装目录',
+        tone: CuNoticeTone.warning,
+      );
+      return;
+    }
+
+    final added = <String>[];
+    final refreshed = <String>[];
+    for (final install in installs) {
+      final result = await SteamVersion.addOrRefresh(install: install);
+      (result.created ? added : refreshed).add(result.version.tag);
+    }
+    if (!mounted) return;
+
+    final steamIndex = _versionFolds.indexWhere(
+      (fold) => fold.tag == SteamVersion.foldTag,
+    );
+    _invalidateCache();
+    await _loadFold(steamIndex == -1 ? _VersionSelectPageState._index : steamIndex, forceRefresh: true);
+    if (!mounted) return;
+    showFeedbackNotice(
+      context: context,
+      icon: Icons.sports_esports,
+      title: '找到 ${installs.length} 个 Steam 版',
+      content: [
+        if (added.isNotEmpty) '已加入：${added.join('、')}',
+        if (refreshed.isNotEmpty) '已刷新：${refreshed.join('、')}',
+      ].join('\n'),
+      tone: CuNoticeTone.success,
+    );
+  }
+
+  List<(Mindustry, _VersionEntry)> _visibleEntries() {
+    final entries = _read;
+    if (entries == null || _versionFolds.isEmpty) return const [];
+    final byId = {
+      for (final version in _versionFolds[_VersionSelectPageState._index].versions) version.id: version,
+    };
+    final query = _searchQuery.toLowerCase();
+    final result = <(Mindustry, _VersionEntry)>[];
+    for (final entry in entries) {
+      final version = byId[entry.id];
+      if (version == null) continue;
+      if (_likeOnly && !version.like) continue;
+      if (!_matchesCategory(version, _category)) continue;
+      if (query.isNotEmpty && !_matchesQuery(version, entry, query)) continue;
+      result.add((version, entry));
+    }
+
+    switch (_sortMode) {
+      case VersionSortMode.recentAdded:
+        break;
+      case VersionSortMode.recentPlayed:
+        result.sort((a, b) {
+          final aTime = a.$1.lastLaunchTime;
+          final bTime = b.$1.lastLaunchTime;
+          if (aTime == null && bTime == null) {
+            return b.$1.addTime.compareTo(a.$1.addTime);
+          }
+          if (aTime == null) return 1;
+          if (bTime == null) return -1;
+          return bTime.compareTo(aTime);
+        });
+      case VersionSortMode.name:
+        result.sort(
+          (a, b) => a.$1.tag.toLowerCase().compareTo(b.$1.tag.toLowerCase()),
+        );
+    }
+    return result;
+  }
+
+  bool _matchesQuery(Mindustry version, _VersionEntry entry, String query) {
+    return version.tag.toLowerCase().contains(query) ||
+        version.displayRelease.toLowerCase().contains(query) ||
+        entry.jarLabel.toLowerCase().contains(query);
+  }
+
+  bool _matchesCategory(Mindustry version, int category) {
+    return switch (category) {
+      1 => !version.isBe && version.launcher != LauncherType.copper,
+      2 => version.launcher == LauncherType.copper,
+      3 => version.isBe,
+      _ => true,
+    };
+  }
+
+  int _countCategory(int category) {
+    if (_versionFolds.isEmpty) return 0;
+    return _versionFolds[_VersionSelectPageState._index].versions
+        .where((version) => _matchesCategory(version, category))
+        .length;
+  }
+
+  void _setCategory(int category) {
+    if (category == _category) return;
+    final forward = category > _category;
+    _setState(() {
+      _category = category;
+      _dataDirection = StageDirection.horizontal(forward: forward);
+      _dataEpoch++;
+    });
+  }
+
+  void _toggleLikeOnly() {
+    _setState(() {
+      _likeOnly = !_likeOnly;
+      _dataDirection = StageDirection.none;
+      _dataEpoch++;
+    });
+  }
+
+  void _setSortMode(VersionSortMode mode) {
+    if (mode == _sortMode) return;
+    final orderBefore = [for (final pair in _visibleEntries()) pair.$1.id];
+    _setState(() {
+      _sortMode = mode;
+      final orderAfter = [for (final pair in _visibleEntries()) pair.$1.id];
+      // 只有排序结果真的发生变化时才触发舞台重排动画，避免顺序未变却原地重播入场
+      if (!listEquals(orderBefore, orderAfter)) {
+        _dataDirection = StageDirection.none;
+        _dataEpoch++;
+      }
+    });
+  }
+
+  void _setViewMode(VersionViewMode mode) {
+    if (mode == _viewMode) return;
+    // 只触发内层视图分项舞台（卡片 ↔ 列表，默认中心缩放），不惊动中层分类/数据舞台
+    _setState(() {
+      _viewMode = mode;
+    });
+    PageViewModeStore.write(
+      PageViewModeKeys.versionSelect,
+      mode == VersionViewMode.cards
+          ? CuCollectionViewMode.cards
+          : CuCollectionViewMode.list,
+    );
+  }
+
+  void _clearFilters() {
+    _searchController.clear();
+    _setState(() {
+      _category = 0;
+      _likeOnly = false;
+      _searchQuery = '';
+      _dataDirection = StageDirection.none;
+      _dataEpoch++;
+    });
+  }
+
+  String _formatPlayTime(Duration? playTime) {
+    if (playTime == null) return '未游玩';
+    final minutes = playTime.inMinutes;
+    if (minutes < 1) return '<1 分钟';
+    if (minutes < 60) return '$minutes 分钟';
+    return '${(minutes / 60).toStringAsFixed(1)} 小时';
+  }
+
+  String _formatLastLaunch(DateTime? time) {
+    if (time == null) return '未启动过';
+    final diff = DateTime.now().difference(time);
+    if (diff.inMinutes < 1) return '刚刚';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} 分钟前';
+    if (diff.inHours < 24) return '${diff.inHours} 小时前';
+    return '${diff.inDays} 天前';
+  }
+
+  String _isolationLabel(Mindustry version) {
+    if (version.steam || version.hasExternalDataDir) return '外置数据';
+    return version.isolation ? '隔离存档' : '共享数据';
+  }
+
+  /// 右键菜单与行尾 `···` 共用的菜单项列表
+  List<ContextMenuEntry> _versionContextEntries(Mindustry version) {
+    return [
+      ContextMenuAction(
+        icon: CuIcons.settings,
+        label: '版本设置',
+        onSelected: () => _popToSettingOf(version),
+      ),
+      ContextMenuAction(
+        icon: CuIcons.copy,
+        label: '新建变体',
+        onSelected: () => _createVariant(version),
+      ),
+      const ContextMenuDivider(),
+      ContextMenuAction(
+        icon: CuIcons.trash,
+        label: '删除版本',
+        danger: true,
+        onSelected: () => _delete(version),
+      ),
+    ];
+  }
+
+  List<CuMenuItem> _versionMenuItems(Mindustry version) {
+    return [
+      CuMenuItem(
+        icon: CuIcons.settings,
+        label: '版本设置',
+        onSelected: () => _popToSettingOf(version),
+      ),
+      CuMenuItem(
+        icon: CuIcons.copy,
+        label: '新建变体',
+        onSelected: () => _createVariant(version),
+      ),
+      CuMenuItem(
+        icon: CuIcons.trash,
+        label: '删除版本',
+        danger: true,
+        onSelected: () => _delete(version),
+      ),
+    ];
+  }
+
+}
