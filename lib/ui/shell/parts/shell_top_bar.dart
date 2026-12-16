@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
+import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/shell/parts/account_chip.dart';
 import 'package:copper_launcher/ui/shell/parts/task_drawer_opener.dart';
@@ -39,6 +41,7 @@ class ShellTopBar extends StatelessWidget {
     this.canPop = false,
     this.onBack,
     this.pageTitle = '',
+    this.titleMenuOptions = const [],
   });
 
   /// 竖屏窄于这一档时账户入口只留头像与角标，给居中的页名让出空间
@@ -77,6 +80,9 @@ class ShellTopBar extends StatelessWidget {
 
   /// 竖屏中间显示的当前页面名称
   final String pageTitle;
+
+  /// 竖屏顶栏标题下拉切换项（非空时标题变为可点切换胶囊，弹出菜单直接段内换段）
+  final List<PageTopBarSectionOption> titleMenuOptions;
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +174,9 @@ class ShellTopBar extends StatelessWidget {
                   ),
                   LayoutId(
                     id: _PortraitBarSlot.title,
-                    child: IgnorePointer(child: _buildPageTitle(context)),
+                    child: titleMenuOptions.isEmpty
+                        ? IgnorePointer(child: _buildPageTitle(context))
+                        : _buildPageTitleSwitcher(context),
                   ),
                   LayoutId(
                     id: _PortraitBarSlot.trailing,
@@ -270,6 +278,61 @@ class ShellTopBar extends StatelessWidget {
           child: const SizedBox.expand(),
         ),
       ),
+    );
+  }
+
+  /// 竖屏中间可切换标题：钻入页内分段后点击直接弹出分段菜单换段
+  Widget _buildPageTitleSwitcher(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Builder(
+      builder: (buttonContext) => HintLayer(
+        hint: '切换分段',
+        preferPosition: HintPosition.bottom,
+        child: Semantics(
+          label: '$pageTitle，切换分段',
+          button: true,
+          child: CuPressable(
+            key: const ValueKey('shell_top_bar_section_switcher'),
+            borderRadius: AppRadius.controlShape,
+            onTap: () => _openTitleMenu(buttonContext),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.tight,
+                vertical: 3,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.inline,
+                children: [
+                  Flexible(child: _buildPageTitle(context)),
+                  Icon(
+                    CuIcons.chevronDown,
+                    size: 14,
+                    color: colors.itemSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openTitleMenu(BuildContext buttonContext) {
+    if (titleMenuOptions.isEmpty) return;
+    ContextMenu.showBelow(
+      context: buttonContext,
+      relocateOnReopen: false,
+      entries: [
+        for (final option in titleMenuOptions)
+          ContextMenuAction(
+            label: option.label,
+            icon: option.icon,
+            checked: option.selected,
+            onSelected: option.onSelected,
+          ),
+      ],
     );
   }
 

@@ -102,7 +102,22 @@ class AppShellState extends State<AppShell> {
 
   // ── 导航配置 ──
 
-  bool get canPop => _navigatorKey.currentState?.canPop() == true;
+  VoidCallback? get _topBackHandler {
+    if (routeWatcher.stack.isEmpty) return null;
+    final top = routeWatcher.stack.last;
+    return top is CuPageRoute ? top.trailController.value.onBack : null;
+  }
+
+  List<PageTopBarSectionOption> get _topSectionOptions {
+    if (routeWatcher.stack.isEmpty) return const [];
+    final top = routeWatcher.stack.last;
+    return top is CuPageRoute
+        ? top.trailController.value.sectionOptions
+        : const [];
+  }
+
+  bool get canPop =>
+      _topBackHandler != null || _navigatorKey.currentState?.canPop() == true;
 
   /// 栈顶路由，导航栏高亮用；首帧栈还没建立时按主页算
   String get _currentRoute => routeWatcher.stack.isEmpty
@@ -247,6 +262,12 @@ class AppShellState extends State<AppShell> {
   void _handleSystemBack(bool didPop, Object? result) {
     if (didPop) return;
 
+    final backHandler = _topBackHandler;
+    if (backHandler != null) {
+      backHandler();
+      return;
+    }
+
     final navigator = _navigatorKey.currentState;
     if (navigator != null && navigator.canPop()) {
       unawaited(navigator.maybePop());
@@ -328,6 +349,9 @@ class AppShellState extends State<AppShell> {
 
   /// 竖屏顶栏的页名：取标记为当前的那段，没有标记就用最后一段
   String _pageTitleOf(List<ShellBreadcrumb> crumbs) {
+    if (_topBackHandler != null && crumbs.isNotEmpty && crumbs.last.boxed) {
+      return crumbs.last.label;
+    }
     for (final crumb in crumbs.reversed) {
       if (crumb.current) return crumb.label;
     }
@@ -336,6 +360,11 @@ class AppShellState extends State<AppShell> {
 
   /// 竖屏顶栏的返回键：没有左栏，返回入口挪到顶栏左侧
   void _popRoute() {
+    final backHandler = _topBackHandler;
+    if (backHandler != null) {
+      backHandler();
+      return;
+    }
     final navigator = _navigatorKey.currentState;
     if (navigator != null) unawaited(navigator.maybePop());
   }
@@ -426,17 +455,31 @@ class AppShellState extends State<AppShell> {
     unawaited(windowManager.close());
   }
 
-  Widget _buildTopbar() {    final segments = _buildTrailSegments();
+  Widget _buildTopbar() {
+    final segments = _buildTrailSegments();
+    final topSectionOptions = _topSectionOptions;
+    final currentRouteIndex = segments.lastIndexWhere(
+      (s) => s is RouteBreadcrumb && s.isCurrent,
+    );
+    final lastBoxedIndex = segments.lastIndexWhere((s) => s is InPageBreadcrumb);
+    final attachMenuIndex =
+        currentRouteIndex >= 0 && lastBoxedIndex > currentRouteIndex
+            ? lastBoxedIndex
+            : -1;
     final crumbs = <ShellBreadcrumb>[
-      for (final segment in segments)
-        switch (segment) {
+      for (var i = 0; i < segments.length; i++)
+        switch (segments[i]) {
           RouteBreadcrumb(:final label, :final route, :final isCurrent) =>
             ShellBreadcrumb(
               label,
               onTap: isCurrent ? null : () => _jumpToRoute(route),
               current: isCurrent,
             ),
-          InPageBreadcrumb(:final label) => ShellBreadcrumb(label, boxed: true),
+          InPageBreadcrumb(:final label) => ShellBreadcrumb(
+            label,
+            boxed: true,
+            menuOptions: i == attachMenuIndex ? topSectionOptions : const [],
+          ),
         },
     ];
     final isPortrait = AppBreakpoints.isPortraitLayout(
@@ -460,6 +503,7 @@ class AppShellState extends State<AppShell> {
           canPop: canPop,
           onBack: _popRoute,
           pageTitle: _pageTitleOf(crumbs),
+          titleMenuOptions: _topSectionOptions,
           onAccountTap: () {
             _scaffoldKey.currentState?.openDrawer();
             // 头像在 /me 里，还没读过资料就先补一次

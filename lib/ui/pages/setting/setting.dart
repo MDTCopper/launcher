@@ -1,19 +1,21 @@
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
-import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
-import 'package:copper_launcher/ui/theme/design_system.dart';
-import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/ui/pages/setting/about_page.dart';
 import 'package:copper_launcher/ui/pages/setting/help_page.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
+import 'download_setting_page.dart';
 import 'game_setting_page.dart';
 import 'launch_setting_page.dart';
-import 'download_setting_page.dart';
 import 'launcher_setting_page.dart';
 
 //设置分项路由
@@ -23,6 +25,20 @@ const personalizedSettingPageRouteKey = '/setting/personalized_setting';
 const otherSettingPageRouteKey = '/setting/other_setting';
 const helpPageRouteKey = '/setting/help';
 const aboutPageRouteKey = '/setting/about';
+
+class _SettingSectionMeta {
+  const _SettingSectionMeta({
+    required this.index,
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  final int index;
+  final String label;
+  final String subtitle;
+  final IconData icon;
+}
 
 class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
@@ -42,9 +58,53 @@ class _SettingPageState extends State<SettingPage> {
   /// 1280 起算宽屏（宽屏展开），880 落标准档（折叠 56，可拖展开）
   static const _wideBreakpoint = 1000.0;
 
-  static const _sectionLabels = ['启动项', '游戏内设置', '启动器设置', '下载设置', '帮助', '关于'];
+  static const _sectionMeta = <_SettingSectionMeta>[
+    _SettingSectionMeta(
+      index: 0,
+      label: '启动项',
+      subtitle: 'Java 运行时与默认启动参数',
+      icon: CuIcons.rocket,
+    ),
+    _SettingSectionMeta(
+      index: 1,
+      label: '游戏内设置',
+      subtitle: '键位绑定与游戏内偏好',
+      icon: Icons.gamepad_outlined,
+    ),
+    _SettingSectionMeta(
+      index: 2,
+      label: '启动器设置',
+      subtitle: '主题外观、语言与窗口行为',
+      icon: CuIcons.deployedCode,
+    ),
+    _SettingSectionMeta(
+      index: 3,
+      label: '下载设置',
+      subtitle: '镜像源、并发数与代理配置',
+      icon: CuIcons.download,
+    ),
+    _SettingSectionMeta(
+      index: 4,
+      label: '帮助',
+      subtitle: '常见问题与使用指引',
+      icon: Icons.help_center_outlined,
+    ),
+    _SettingSectionMeta(
+      index: 5,
+      label: '关于',
+      subtitle: '版本信息与开源许可',
+      icon: CuIcons.info,
+    ),
+  ];
 
-  /// 分项切换的舞台方向：窄屏随顶部分段左右推入，标准 / 宽屏随左侧侧栏上下推入
+  /// 窄屏页内目录态：首次以窄屏进入设置页时展示分组目录，点击分项后钻入正文
+  bool _narrowDirectory = false;
+  bool? _lastIsNarrow;
+  bool _hasExplicitSubRoute = false;
+  bool _topBarSyncScheduled = false;
+  PageTopBar? _topBar;
+
+  /// 分项切换的舞台方向：窄屏横向钻入/退回，标准 / 宽屏随左侧侧栏上下推入
   StageDirection _sectionDirection = StageDirection.vertical;
 
   late final List<Widget> pages = const [
@@ -56,114 +116,172 @@ class _SettingPageState extends State<SettingPage> {
     AboutPage(),
   ];
 
+  List<_SettingSectionMeta> get _visibleMeta => [
+    for (final meta in _sectionMeta)
+      if (meta.index != 4 || kDebugMode) meta,
+  ];
+
   void moveTo(int i) {
     if (!mounted || i == _index) return;
     final forward = i > _index;
-    final horizontal = AppBreakpoints.isPortraitLayout(
-      MediaQuery.sizeOf(context),
-    );
+    final horizontal = _lastIsNarrow ??
+        AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context));
     setState(() {
       _sectionDirection = StageDirection.step(
         forward: forward,
         horizontal: horizontal,
       );
       _index = i;
+      _narrowDirectory = false;
     });
-    _reportSection();
+    _syncTopBar(isNarrow: _lastIsNarrow ?? false);
   }
 
-  /// 当前分项作为页内段显示在顶栏「设置」之后
-  void _reportSection() {
+  void _openFromDirectory(int i) {
     if (!mounted) return;
-    final index = _index.clamp(0, _sectionLabels.length - 1);
-    PageTopBar.of(context).setSections([_sectionLabels[index]]);
+    setState(() {
+      _index = i;
+      _narrowDirectory = false;
+      _sectionDirection = StageDirection.horizontal(forward: true);
+    });
+    _syncTopBar(isNarrow: true);
+  }
+
+  void _exitNarrowSection() {
+    if (!mounted || _narrowDirectory) return;
+    setState(() {
+      _narrowDirectory = true;
+      _sectionDirection = StageDirection.horizontal(forward: false);
+    });
+    _syncTopBar(isNarrow: true);
+  }
+
+  void _syncTopBar({required bool isNarrow}) {
+    if (!mounted) return;
+    final topBar = _topBar ?? PageTopBar.maybeOf(context);
+    if (topBar == null) return;
+    if (isNarrow && _narrowDirectory) {
+      topBar.setSections(const []);
+      topBar.setBackHandler(null);
+      topBar.setSectionOptions(const []);
+      return;
+    }
+    final index = _index.clamp(0, _sectionMeta.length - 1);
+    topBar.setSections([_sectionMeta[index].label]);
+    topBar.setBackHandler(isNarrow ? _exitNarrowSection : null);
+    topBar.setSectionOptions([
+      for (final meta in _visibleMeta)
+        PageTopBarSectionOption(
+          label: meta.label,
+          icon: meta.icon,
+          selected: meta.index == index,
+          onSelected: () => moveTo(meta.index),
+        ),
+    ]);
+  }
+
+  void _scheduleTopBarSync() {
+    if (_topBarSyncScheduled) return;
+    _topBarSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _topBarSyncScheduled = false;
+      if (!mounted) return;
+      _syncTopBar(isNarrow: _lastIsNarrow ?? false);
+    });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    //根据进入时的路由决定初始分项
+    _topBar = PageTopBar.maybeOf(context);
     final name = ModalRoute.of(context)?.settings.name;
     switch (name) {
       case launchSettingPageRouteKey:
         _index = 0;
+        _hasExplicitSubRoute = true;
       case gameSettingPageRouteKey:
         _index = 1;
+        _hasExplicitSubRoute = true;
       case personalizedSettingPageRouteKey:
         _index = 2;
+        _hasExplicitSubRoute = true;
       case otherSettingPageRouteKey:
         _index = 3;
+        _hasExplicitSubRoute = true;
       case helpPageRouteKey:
         _index = 4;
+        _hasExplicitSubRoute = true;
       case aboutPageRouteKey:
         _index = 5;
+        _hasExplicitSubRoute = true;
     }
-    _reportSection();
+    if (_lastIsNarrow != null) {
+      _syncTopBar(isNarrow: _lastIsNarrow!);
+    }
   }
 
-  /// 当前版本真正可见的分项（帮助页是 TODO，仅 debug 显示）
-  List<int> get _visibleIndices => [0, 1, 2, 3, if (kDebugMode) 4, 5];
-
-  CuPageRailItem _railItem({
-    required IconData icon,
-    required String label,
-    required int index,
-  }) => CuPageRailItem(
-    icon: Icon(icon),
-    label: label,
-    selected: _index == index,
-    onTap: () => moveTo(index),
-  );
+  @override
+  void dispose() {
+    _topBar?.setBackHandler(null);
+    _topBar?.setSectionOptions(const []);
+    super.dispose();
+  }
 
   List<CuPageRailItem> _railItems() => [
-    _railItem(icon: CuIcons.rocket, label: '启动项', index: 0),
-    _railItem(icon: Icons.gamepad_outlined, label: '游戏内设置', index: 1),
-    _railItem(icon: CuIcons.deployedCode, label: '启动器设置', index: 2),
-    _railItem(icon: CuIcons.download, label: '下载设置', index: 3),
-    //TODO 后续版本实现
-    if (kDebugMode)
-      _railItem(icon: Icons.help_center_outlined, label: '帮助', index: 4),
-    _railItem(icon: CuIcons.info, label: '关于', index: 5),
+    for (final meta in _visibleMeta)
+      CuPageRailItem(
+        icon: Icon(meta.icon),
+        label: meta.label,
+        selected: _index == meta.index,
+        onTap: () => moveTo(meta.index),
+      ),
   ];
 
-  /// 窄屏：侧栏隐藏，分项切换由「内容区内嵌切换」接管（页内导航规范手段 2）
-  Widget _narrowSwitcher() {
-    final indices = _visibleIndices;
-    final value = indices.indexOf(_index).clamp(0, indices.length - 1);
-    // 每格至少容纳「游戏内设置」5 个字，放不下时整条横向滚动
-    const itemWidth = 104.0;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.related,
-        AppSpacing.tight,
-        AppSpacing.related,
-        0,
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(
-          width: indices.length * itemWidth,
-          child: CuSegment(
-            options: [for (final i in indices) _sectionLabels[i]],
-            value: value,
-            onChanged: (position) => moveTo(indices[position]),
-          ),
+  /// 窄屏一级分项目录：点选后页内横向推入对应分段，顶栏面包屑随之追加并拦截返回键
+  Widget _buildNarrowDirectory(BuildContext context) {
+    final colors = AppColors.of(context);
+    return ListView(
+      key: const ValueKey('setting_narrow_directory'),
+      padding: const EdgeInsets.all(AppSpacing.related),
+      children: [
+        CuListPanel(
+          margin: EdgeInsets.zero,
+          children: [
+            for (final meta in _visibleMeta)
+              CuListTile(
+                key: ValueKey('setting_directory_item_${meta.index}'),
+                leading: Icon(
+                  meta.icon,
+                  size: AppIconSize.item,
+                  color: colors.itemSecondary,
+                ),
+                title: Text(meta.label),
+                subtitle: Text(meta.subtitle),
+                trailing: Icon(
+                  CuIcons.chevronRight,
+                  size: AppIconSize.inline,
+                  color: colors.itemHint,
+                ),
+                onTap: () => _openFromDirectory(meta.index),
+              ),
+          ],
         ),
-      ),
+      ],
     );
   }
 
   /// 分项内容舞台：跨档位结构固定（槽位数量与类型都不变），只换尺寸，
   /// 页面 State、滚动位置与已载入数据都不随窗口档位重建
-  Widget _buildSectionStage() {
+  Widget _buildSectionStage(bool isNarrow) {
+    final showDirectory = isNarrow && _narrowDirectory;
     return LayoutBuilder(
       builder: (context, constraints) => SectionStage.section(
-        stageId: _index,
+        stageId: showDirectory ? -1 : _index,
         direction: _sectionDirection,
         child: SizedBox(
           width: constraints.maxWidth,
           height: constraints.maxHeight,
-          child: pages[_index],
+          child: showDirectory ? _buildNarrowDirectory(context) : pages[_index],
         ),
       ),
     );
@@ -171,8 +289,7 @@ class _SettingPageState extends State<SettingPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 三档外壳自己搭：侧栏 / 顶部分项槽位数量恒定，只有尺寸与内容随档位换，
-    // 这样 880 ↔ 1280 ↔ 360 跨档时正文子树不会被重建（旧的“调整窗口无端刷新”根因）
+    // 三档外壳自己搭：侧栏 / 正文槽位数量恒定，跨档时正文子树不会被重建
     return LayoutBuilder(
       builder: (context, constraints) {
         final tier = mainLayoutTierOf(
@@ -181,6 +298,23 @@ class _SettingPageState extends State<SettingPage> {
           wideBreakpoint: _wideBreakpoint,
         );
         final isNarrow = tier == MainLayoutTier.narrow;
+
+        if (_lastIsNarrow == null) {
+          _lastIsNarrow = isNarrow;
+          if (isNarrow && !_hasExplicitSubRoute) {
+            _narrowDirectory = true;
+          }
+          _scheduleTopBarSync();
+        } else if (_lastIsNarrow != isNarrow) {
+          _lastIsNarrow = isNarrow;
+          // 从窄屏目录态拉宽回标准/宽屏时回落到「启动项」；再缩回窄屏即固定在「启动项」
+          if (!isNarrow && _narrowDirectory) {
+            _index = 0;
+            _narrowDirectory = false;
+          }
+          _scheduleTopBarSync();
+        }
+
         return Row(
           children: [
             // 侧栏槽位：窄屏零尺寸，标准折叠 / 宽屏展开，展开态由 CuPageRail 自己持久化
@@ -195,17 +329,7 @@ class _SettingPageState extends State<SettingPage> {
                   items: _railItems(),
                 ),
               ),
-            // 侧栏与内容之间不再画分隔竖线：侧栏卡自己的描边足够分界
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 顶部分项槽位：窄屏出内嵌分段，其余档零高占位（保持子节点数量恒定）
-                  if (isNarrow) _narrowSwitcher() else const SizedBox.shrink(),
-                  Expanded(child: _buildSectionStage()),
-                ],
-              ),
-            ),
+            Expanded(child: _buildSectionStage(isNarrow)),
           ],
         );
       },

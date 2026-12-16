@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/util/route/route_trail.dart';
 
 /// 顶栏「路由线路」：从根到当前的整条路由栈
 ///
@@ -24,6 +25,7 @@ class ShellBreadcrumb {
     this.boxed = false,
     this.icon,
     this.current = false,
+    this.menuOptions = const [],
   });
 
   final String label;
@@ -34,7 +36,7 @@ class ShellBreadcrumb {
   /// 跟在名称后面的小字，如版本 tag / 资源名
   final String? tag;
 
-  /// 页面内路由：框起来、不可点
+  /// 页面内路由：框起来；带 [menuOptions] 时可点击弹出段内换段菜单
   final bool boxed;
 
   /// 可选前置图标
@@ -42,6 +44,9 @@ class ShellBreadcrumb {
 
   /// 当前所在页；页面内分项跟在它后面，不能靠「最后一段」判断
   final bool current;
+
+  /// 页内分段下拉切换项（非空时 [boxed] 胶囊带下拉箭头，点击弹出切换菜单）
+  final List<PageTopBarSectionOption> menuOptions;
 
   String get fullText => tag == null || tag!.isEmpty ? label : '$label $tag';
 }
@@ -76,6 +81,7 @@ class _CrumbSignature {
     required this.boxed,
     required this.current,
     required this.icon,
+    required this.hasMenu,
   });
 
   factory _CrumbSignature.from(ShellBreadcrumb crumb) => _CrumbSignature(
@@ -84,6 +90,7 @@ class _CrumbSignature {
     boxed: crumb.boxed,
     current: crumb.current,
     icon: crumb.icon,
+    hasMenu: crumb.menuOptions.isNotEmpty,
   );
 
   final String label;
@@ -91,6 +98,7 @@ class _CrumbSignature {
   final bool boxed;
   final bool current;
   final IconData? icon;
+  final bool hasMenu;
 
   @override
   bool operator ==(Object other) =>
@@ -99,10 +107,11 @@ class _CrumbSignature {
       other.tag == tag &&
       other.boxed == boxed &&
       other.current == current &&
-      other.icon == icon;
+      other.icon == icon &&
+      other.hasMenu == hasMenu;
 
   @override
-  int get hashCode => Object.hash(label, tag, boxed, current, icon);
+  int get hashCode => Object.hash(label, tag, boxed, current, icon, hasMenu);
 }
 
 /// 某次布局测量后的折叠快照
@@ -325,6 +334,9 @@ class _ShellBreadcrumbBarState extends State<ShellBreadcrumbBar>
           width +=
               _itemInnerSpacing +
               _measureTextWidth(context, crumb.tag!, _tagStyle);
+        }
+        if (crumb.menuOptions.isNotEmpty) {
+          width += _itemInnerSpacing + _boxedIconSize;
         }
         return width;
       }
@@ -1107,6 +1119,7 @@ class _BreadcrumbItem extends StatelessWidget {
     final constrained = maxWidth != null;
 
     if (item.boxed) {
+      final hasMenu = item.menuOptions.isNotEmpty;
       Widget boxed = Container(
         padding: const EdgeInsets.symmetric(
           horizontal: _ShellBreadcrumbBarState._boxedHorizontalPadding,
@@ -1133,7 +1146,9 @@ class _BreadcrumbItem extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: tagStyle.copyWith(
-                  color: current ? colors.itemSecondary : colors.itemHint,
+                  color: (current || hasMenu)
+                      ? colors.itemSecondary
+                      : colors.itemHint,
                 ),
               ),
             ),
@@ -1147,9 +1162,46 @@ class _BreadcrumbItem extends StatelessWidget {
                   style: tagStyle.copyWith(color: colors.itemHint),
                 ),
               ),
+            if (hasMenu)
+              Icon(
+                CuIcons.chevronDown,
+                size: _ShellBreadcrumbBarState._boxedIconSize,
+                color: colors.itemSecondary,
+              ),
           ],
         ),
       );
+      if (hasMenu) {
+        final boxedContent = boxed;
+        boxed = Builder(
+          builder: (buttonContext) => HintLayer(
+            hint: '切换分段',
+            preferPosition: HintPosition.bottom,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: CuPressable(
+                key: const ValueKey('shell_breadcrumb_section_switcher'),
+                borderRadius: BorderRadius.circular(6),
+                hoverColor: colors.highBackgroundOnCard,
+                onTap: () => ContextMenu.showBelow(
+                  context: buttonContext,
+                  relocateOnReopen: false,
+                  entries: [
+                    for (final option in item.menuOptions)
+                      ContextMenuAction(
+                        label: option.label,
+                        icon: option.icon,
+                        checked: option.selected,
+                        onSelected: option.onSelected,
+                      ),
+                  ],
+                ),
+                child: boxedContent,
+              ),
+            ),
+          ),
+        );
+      }
       if (constrained) {
         boxed = ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth!),

@@ -9,22 +9,63 @@ export 'package:copper_launcher/ui/components/animation/stage_scope.dart'
 ///
 /// [suffix] 拼在本页路由段后面，[sections] 是页内分项，按顺序追加在本页路由段之后；
 /// 都不是路由，页内分项只做展示
+/// 顶栏段内切换菜单的一项（用于窄屏钻入分段后直接切换同页其他分段）
+@immutable
+class PageTopBarSectionOption {
+  const PageTopBarSectionOption({
+    required this.label,
+    this.icon,
+    this.selected = false,
+    this.onSelected,
+  });
+
+  final String label;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback? onSelected;
+
+  @override
+  bool operator ==(Object other) {
+    return other is PageTopBarSectionOption &&
+        other.label == label &&
+        other.icon == icon &&
+        other.selected == selected;
+  }
+
+  @override
+  int get hashCode => Object.hash(label, icon, selected);
+}
+
 @immutable
 class PageTopBarTrail {
-  const PageTopBarTrail({this.suffix, this.sections = const []});
+  const PageTopBarTrail({
+    this.suffix,
+    this.sections = const [],
+    this.onBack,
+    this.sectionOptions = const [],
+  });
 
   final String? suffix;
   final List<String> sections;
+  final VoidCallback? onBack;
+  final List<PageTopBarSectionOption> sectionOptions;
 
   @override
   bool operator ==(Object other) {
     return other is PageTopBarTrail &&
         other.suffix == suffix &&
-        listEquals(other.sections, sections);
+        listEquals(other.sections, sections) &&
+        other.onBack == onBack &&
+        listEquals(other.sectionOptions, sectionOptions);
   }
 
   @override
-  int get hashCode => Object.hash(suffix, Object.hashAll(sections));
+  int get hashCode => Object.hash(
+    suffix,
+    Object.hashAll(sections),
+    onBack,
+    Object.hashAll(sectionOptions),
+  );
 }
 
 /// 单个路由的顶栏回写通道
@@ -35,12 +76,42 @@ class PageTopBarController extends ValueNotifier<PageTopBarTrail> {
 
   void setSuffix(String? suffix) {
     if (value.suffix == suffix) return;
-    value = PageTopBarTrail(suffix: suffix, sections: value.sections);
+    value = PageTopBarTrail(
+      suffix: suffix,
+      sections: value.sections,
+      onBack: value.onBack,
+      sectionOptions: value.sectionOptions,
+    );
   }
 
   void setSections(List<String> sections) {
     if (listEquals(value.sections, sections)) return;
-    value = PageTopBarTrail(suffix: value.suffix, sections: sections);
+    value = PageTopBarTrail(
+      suffix: value.suffix,
+      sections: sections,
+      onBack: value.onBack,
+      sectionOptions: value.sectionOptions,
+    );
+  }
+
+  void setBackHandler(VoidCallback? onBack) {
+    if (value.onBack == onBack) return;
+    value = PageTopBarTrail(
+      suffix: value.suffix,
+      sections: value.sections,
+      onBack: onBack,
+      sectionOptions: value.sectionOptions,
+    );
+  }
+
+  void setSectionOptions(List<PageTopBarSectionOption> options) {
+    if (listEquals(value.sectionOptions, options)) return;
+    value = PageTopBarTrail(
+      suffix: value.suffix,
+      sections: value.sections,
+      onBack: value.onBack,
+      sectionOptions: options,
+    );
   }
 }
 
@@ -78,6 +149,19 @@ class PageTopBar {
 
   /// 本页路由段之后追加的页内分项，只展示、不参与路由跳转
   void setSections(List<String> sections) => _controller.setSections(sections);
+
+  /// 注册页内返回拦截（用于窄屏页内钻取退回上级分项）；传 null 解除拦截
+  void setBackHandler(VoidCallback? onBack) =>
+      _controller.setBackHandler(onBack);
+
+  /// 注册顶栏段内切换菜单（用于窄屏钻入分段后直接切换同页其他分段）；传空解除
+  void setSectionOptions(List<PageTopBarSectionOption> options) =>
+      _controller.setSectionOptions(options);
+
+  static PageTopBar? maybeOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<PageTopBarScope>();
+    return scope == null ? null : PageTopBar._(scope.controller);
+  }
 }
 
 /// 栈里一条路由的展示信息
