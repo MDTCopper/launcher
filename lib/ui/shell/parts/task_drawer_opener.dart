@@ -23,7 +23,7 @@ class TaskDrawerOpener extends StatefulWidget {
 
 class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
     with TickerProviderStateMixin {
-  static const Duration _switchDuration = Duration(milliseconds: 220);
+  static const Duration _switchDuration = Duration(milliseconds: 280);
   static const Duration _glowPeriod = Duration(milliseconds: 2200);
   static const Duration _hopDuration = Duration(milliseconds: 240);
   static const Duration _successDuration = Duration(seconds: 2);
@@ -35,9 +35,15 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
   bool _batchHadFailure = false;
   _OpenerVisualState? _transientState;
 
+  /// 外壳样式（描边、眩光强度、胶囊底色）连续过渡的起止状态
+  _OpenerVisualState _fromVisualState = _OpenerVisualState.idle;
+  _OpenerVisualState _toVisualState = _OpenerVisualState.idle;
+
   StreamSubscription<List<Task>>? _taskSubscription;
   Timer? _transientTimer;
   late final AnimationController _glowController;
+  late final AnimationController _styleController;
+  late final Animation<double> _styleCurve;
   late final AnimationController _countHopController;
   late final Animation<double> _hopOffsetY;
   late final Animation<double> _hopScale;
@@ -51,6 +57,15 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
   void initState() {
     super.initState();
     _glowController = AnimationController(vsync: this, duration: _glowPeriod);
+    _styleController = AnimationController(
+      vsync: this,
+      duration: _switchDuration,
+      value: 1.0,
+    )..addStatusListener(_handleStyleStatus);
+    _styleCurve = CurvedAnimation(
+      parent: _styleController,
+      curve: Curves.easeInOutCubic,
+    );
     _countHopController = AnimationController(
       vsync: this,
       duration: _hopDuration,
@@ -89,6 +104,8 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
     ]).animate(_countHopController);
 
     _syncFromTasks(taskManager.currentTasks, allowEffects: false);
+    _fromVisualState = _visualState;
+    _toVisualState = _visualState;
     _subscribeTaskStream();
   }
 
@@ -102,9 +119,19 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
   void dispose() {
     _taskSubscription?.cancel();
     _transientTimer?.cancel();
+    _styleController
+      ..removeStatusListener(_handleStyleStatus)
+      ..dispose();
     _glowController.dispose();
     _countHopController.dispose();
     super.dispose();
+  }
+
+  void _handleStyleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      _fromVisualState = _toVisualState;
+      _syncGlowAnimation();
+    }
   }
 
   void _subscribeTaskStream() {
@@ -115,11 +142,16 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
     });
   }
 
+  /// 只要当前处于 process，或正从 process 淡出眩光，就保持眩光流动，避免收尾瞬间定格
+  bool get _needsGlowTicker =>
+      _toVisualState == _OpenerVisualState.process ||
+      (_fromVisualState == _OpenerVisualState.process &&
+          _styleController.isAnimating);
+
   void _syncGlowAnimation() {
     if (!mounted) return;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final shouldRun =
-        _visualState == _OpenerVisualState.process && !disableAnimations;
+    final shouldRun = _needsGlowTicker && !disableAnimations;
     if (shouldRun) {
       if (!_glowController.isAnimating) {
         _glowController.repeat();
@@ -129,14 +161,27 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
     }
   }
 
+  void _transitionVisualState(_OpenerVisualState nextState) {
+    if (nextState == _toVisualState) return;
+    _fromVisualState = _toVisualState;
+    _toVisualState = nextState;
+    if (!mounted || MediaQuery.disableAnimationsOf(context)) {
+      _fromVisualState = nextState;
+      _styleController.value = 1.0;
+    } else {
+      _styleController.forward(from: 0.0);
+    }
+    _syncGlowAnimation();
+  }
+
   void _startTransientState(_OpenerVisualState state, Duration duration) {
     _transientTimer?.cancel();
     _transientTimer = Timer(duration, () {
       if (!mounted) return;
       setState(() {
         _transientState = null;
+        _transitionVisualState(_visualState);
       });
-      _syncGlowAnimation();
     });
   }
 
@@ -198,14 +243,14 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
           _taskNum = nextNum;
           if (nextNum > 0) _displayTaskNum = nextNum;
           _transientState = nextTransient;
+          _transitionVisualState(_visualState);
         });
       } else {
         _taskNum = nextNum;
         if (nextNum > 0) _displayTaskNum = nextNum;
         _transientState = nextTransient;
-      }
-      if (mounted) {
-        _syncGlowAnimation();
+        _fromVisualState = _visualState;
+        _toVisualState = _visualState;
       }
     }
 
@@ -230,6 +275,28 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
     if (navContext == null) return;
     Scaffold.maybeOf(navContext)?.openEndDrawer();
   }
+
+  Color _borderColorFor(
+    _OpenerVisualState state,
+    AppColors colors, {
+    _OpenerVisualState? peer,
+  }) {
+    return switch (state) {
+      _OpenerVisualState.process => colors.interactive.withValues(alpha: 0.22),
+      _OpenerVisualState.success => colors.success.withValues(alpha: 0.72),
+      _OpenerVisualState.error => colors.error.withValues(alpha: 0.72),
+      _OpenerVisualState.idle =>
+        (peer != null && peer != _OpenerVisualState.idle)
+            ? _borderColorFor(peer, colors).withValues(alpha: 0.0)
+            : Colors.transparent,
+    };
+  }
+
+  double _glowOpacityFor(_OpenerVisualState state) =>
+      state == _OpenerVisualState.process ? 1.0 : 0.0;
+
+  double _bgOpacityFor(_OpenerVisualState state) =>
+      state == _OpenerVisualState.idle ? 0.0 : 1.0;
 
   Widget _buildProcessContent(BuildContext context) {
     final theme = Theme.of(context).textTheme;
@@ -359,9 +426,43 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
     if (disableAnimations) return child;
     return AnimatedSize(
       duration: duration,
-      curve: Curves.easeOutCubic,
+      curve: Curves.easeInOutCubic,
       alignment: Alignment.centerRight,
       child: child,
+    );
+  }
+
+  /// 两段式错峰切换：
+  /// - 退场内容在前 42% 内快速淡出并微缩，在胶囊完全收窄前清空文字，杜绝窄框硬裁切
+  /// - 入场内容在后 58% 轻盈浮现并落位，和外框变形节奏契合
+  Widget _buildContentTransition(
+    Widget child,
+    Animation<double> animation,
+    Key currentKey,
+  ) {
+    final isIncoming = child.key == currentKey;
+    if (isIncoming) {
+      final fade = CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.42, 1.0, curve: Curves.easeOutCubic),
+      );
+      final scale = Tween<double>(begin: 0.92, end: 1.0).animate(fade);
+      return FadeTransition(
+        opacity: fade,
+        child: ScaleTransition(scale: scale, child: child),
+      );
+    }
+
+    // AnimatedSwitcher 退场动画由 1.0 倒走到 0.0：
+    // [0.58, 1.0] 对应实际时间轴的前 42%（1.0 -> 0.58 时透明归零）
+    final fadeOut = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.58, 1.0, curve: Curves.easeInCubic),
+    );
+    final scaleOut = Tween<double>(begin: 0.94, end: 1.0).animate(fadeOut);
+    return FadeTransition(
+      opacity: fadeOut,
+      child: ScaleTransition(scale: scaleOut, child: child),
     );
   }
 
@@ -378,63 +479,88 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
       _OpenerVisualState.success => _buildSuccessContent(context),
       _OpenerVisualState.idle => _buildIdleContent(context),
     };
+    final currentKey = innerContent.key!;
 
-    final Color shellBackground = visualState == _OpenerVisualState.idle
-        ? Colors.transparent
-        : colors.cardBackground;
+    final fromBorder = _borderColorFor(
+      _fromVisualState,
+      colors,
+      peer: _toVisualState,
+    );
+    final toBorder = _borderColorFor(
+      _toVisualState,
+      colors,
+      peer: _fromVisualState,
+    );
+    final fromGlow = _glowOpacityFor(_fromVisualState);
+    final toGlow = _glowOpacityFor(_toVisualState);
+    final fromBg = _bgOpacityFor(_fromVisualState);
+    final toBg = _bgOpacityFor(_toVisualState);
 
     return HintLayer(
       hint: '打开任务列表',
-      child: CustomPaint(
-        foregroundPainter: _TaskOpenerBorderGlowPainter(
-          state: visualState,
-          progress: _glowController,
-          radius: AppRadius.control,
-          accentColor: colors.interactive,
-          errorColor: colors.error,
-          successColor: colors.success,
-          disableAnimations: disableAnimations,
-        ),
-        child: SizedBox(
-          height: AppControlHeight.compact,
-          child: CuPressable(
-            borderRadius: AppRadius.controlShape,
-            padding: EdgeInsets.zero,
-            backgroundColor: shellBackground,
-            onTap: _openTaskDrawer,
-            child: ClipRRect(
-              borderRadius: AppRadius.controlShape,
-              child: _wrapAdaptiveWidth(
-                disableAnimations: disableAnimations,
+      child: AnimatedBuilder(
+        animation: _styleCurve,
+        builder: (context, child) {
+          final t = disableAnimations ? 1.0 : _styleCurve.value;
+          final borderColor = Color.lerp(fromBorder, toBorder, t)!;
+          final glowOpacity = fromGlow + (toGlow - fromGlow) * t;
+          final bgOpacity = fromBg + (toBg - fromBg) * t;
+          final shellBackground = bgOpacity <= 0.001
+              ? Colors.transparent
+              : colors.cardBackground.withValues(alpha: bgOpacity);
+
+          return CustomPaint(
+            foregroundPainter: _TaskOpenerBorderGlowPainter(
+              borderColor: borderColor,
+              glowOpacity: glowOpacity,
+              progress: _glowController,
+              radius: AppRadius.control,
+              accentColor: colors.interactive,
+              disableAnimations: disableAnimations,
+            ),
+            child: SizedBox(
+              height: AppControlHeight.compact,
+              child: CuPressable(
+                borderRadius: AppRadius.controlShape,
+                padding: EdgeInsets.zero,
+                backgroundColor: shellBackground,
+                onTap: _openTaskDrawer,
+                child: child!,
+              ),
+            ),
+          );
+        },
+        child: ClipRRect(
+          borderRadius: AppRadius.controlShape,
+          child: _wrapAdaptiveWidth(
+            disableAnimations: disableAnimations,
+            duration: switchDuration,
+            child: SizedBox(
+              height: AppControlHeight.compact,
+              child: AnimatedSwitcher(
                 duration: switchDuration,
-                child: SizedBox(
-                  height: AppControlHeight.compact,
-                  child: AnimatedSwitcher(
-                    duration: switchDuration,
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, animation) =>
-                        FadeTransition(opacity: animation, child: child),
-                    layoutBuilder: (currentChild, previousChildren) => Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        for (final prev in previousChildren)
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: Center(
-                                child: OverflowBox(
-                                  maxWidth: double.infinity,
-                                  child: prev,
-                                ),
-                              ),
+                transitionBuilder: (child, animation) =>
+                    _buildContentTransition(child, animation, currentKey),
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  alignment: Alignment.centerRight,
+                  children: [
+                    for (final prev in previousChildren)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: OverflowBox(
+                              maxWidth: double.infinity,
+                              alignment: Alignment.centerRight,
+                              child: prev,
                             ),
                           ),
-                        ?currentChild,
-                      ],
-                    ),
-                    child: innerContent,
-                  ),
+                        ),
+                      ),
+                    ?currentChild,
+                  ],
                 ),
+                child: innerContent,
               ),
             ),
           ),
@@ -445,65 +571,53 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
 }
 
 class _TaskOpenerBorderGlowPainter extends CustomPainter {
-  final _OpenerVisualState state;
+  final Color borderColor;
+  final double glowOpacity;
   final Animation<double> progress;
   final double radius;
   final Color accentColor;
-  final Color errorColor;
-  final Color successColor;
   final bool disableAnimations;
 
   const _TaskOpenerBorderGlowPainter({
-    required this.state,
+    required this.borderColor,
+    required this.glowOpacity,
     required this.progress,
     required this.radius,
     required this.accentColor,
-    required this.errorColor,
-    required this.successColor,
     required this.disableAnimations,
   }) : super(repaint: progress);
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (state == _OpenerVisualState.idle || size.isEmpty) return;
+    if (size.isEmpty) return;
+    final hasBorder = borderColor.a > 0.003;
+    final hasGlow = glowOpacity > 0.003;
+    if (!hasBorder && !hasGlow) return;
 
     final rect = Offset.zero & size;
-    final inset = 0.75;
+    const inset = 0.75;
     final rrect = RRect.fromRectAndRadius(
       rect.deflate(inset),
       Radius.circular(math.max(0, radius - inset)),
     );
 
-    if (state == _OpenerVisualState.error) {
-      final paint = Paint()
+    // 基础边框 / 底轨：颜色与透明度均由外部平滑插值，无瞬切
+    if (hasBorder) {
+      final strokeWidth = hasGlow ? 1.0 : 1.25;
+      final basePaint = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.25
-        ..color = errorColor.withValues(alpha: 0.7);
-      canvas.drawRRect(rrect, paint);
-      return;
+        ..strokeWidth = strokeWidth
+        ..color = borderColor;
+      canvas.drawRRect(rrect, basePaint);
     }
 
-    if (state == _OpenerVisualState.success) {
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.25
-        ..color = successColor.withValues(alpha: 0.7);
-      canvas.drawRRect(rrect, paint);
-      return;
-    }
-
-    // process 状态：主题色底轨 + 循环眩光描边
-    final trackPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0
-      ..color = accentColor.withValues(alpha: 0.22);
-    canvas.drawRRect(rrect, trackPaint);
+    if (!hasGlow) return;
 
     if (disableAnimations) {
       final staticPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4
-        ..color = accentColor.withValues(alpha: 0.85);
+        ..color = accentColor.withValues(alpha: 0.85 * glowOpacity);
       canvas.drawRRect(rrect, staticPaint);
       return;
     }
@@ -515,8 +629,8 @@ class _TaskOpenerBorderGlowPainter extends CustomPainter {
       colors: [
         accentColor.withValues(alpha: 0.0),
         accentColor.withValues(alpha: 0.0),
-        accentColor.withValues(alpha: 0.28),
-        accentColor.withValues(alpha: 0.55),
+        accentColor.withValues(alpha: 0.28 * glowOpacity),
+        accentColor.withValues(alpha: 0.55 * glowOpacity),
         accentColor.withValues(alpha: 0.0),
       ],
       stops: const [0.0, 0.58, 0.78, 0.90, 1.0],
@@ -534,10 +648,10 @@ class _TaskOpenerBorderGlowPainter extends CustomPainter {
       colors: [
         accentColor.withValues(alpha: 0.0),
         accentColor.withValues(alpha: 0.0),
-        accentColor.withValues(alpha: 0.32),
-        accentColor.withValues(alpha: 0.95),
-        highlight,
-        accentColor.withValues(alpha: 0.2),
+        accentColor.withValues(alpha: 0.32 * glowOpacity),
+        accentColor.withValues(alpha: 0.95 * glowOpacity),
+        highlight.withValues(alpha: glowOpacity),
+        accentColor.withValues(alpha: 0.2 * glowOpacity),
         accentColor.withValues(alpha: 0.0),
       ],
       stops: const [0.0, 0.56, 0.74, 0.86, 0.92, 0.97, 1.0],
@@ -553,11 +667,10 @@ class _TaskOpenerBorderGlowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TaskOpenerBorderGlowPainter oldDelegate) {
-    return oldDelegate.state != state ||
+    return oldDelegate.borderColor != borderColor ||
+        oldDelegate.glowOpacity != glowOpacity ||
         oldDelegate.radius != radius ||
         oldDelegate.accentColor != accentColor ||
-        oldDelegate.errorColor != errorColor ||
-        oldDelegate.successColor != successColor ||
         oldDelegate.disableAnimations != disableAnimations;
   }
 }
