@@ -3,6 +3,7 @@ import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:flutter/foundation.dart';
@@ -33,7 +34,15 @@ class _ResourcePageState extends State<ResourcePage> {
   /// 1280 起算宽屏（宽屏展开），880 落标准档（折叠 56，可拖展开）
   static const _wideBreakpoint = 1000.0;
 
-  static const _sectionLabels = ['模组', '整合包', '蓝图', '地图'];
+  List<String> get _sectionLabels {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return [
+      l10n.resourceTabMods,
+      l10n.resourceTabPackages,
+      l10n.resourceTabBlueprints,
+      l10n.resourceTabMaps,
+    ];
+  }
 
   late final List<Widget> pages = const [
     ModViewPage(),
@@ -105,16 +114,17 @@ class _ResourcePageState extends State<ResourcePage> {
     onTap: () => moveTo(index),
   );
 
-  List<CuPageRailItem> _railItems() => [
-    _railItem(icon: CuIcons.mod, label: '模组', index: 0),
-    //TODO 标准待定
-    if (kDebugMode)
-      _railItem(icon: Icons.token_outlined, label: '整合包', index: 1),
-    //TODO 蓝图站还没接，预览版先隐藏
-    if (kDebugMode)
-      _railItem(icon: Icons.paste_outlined, label: '蓝图', index: 2),
-    _railItem(icon: CuIcons.map, label: '地图', index: 3),
-  ];
+  List<CuPageRailItem> _railItems() {
+    final labels = _sectionLabels;
+    return [
+      _railItem(icon: CuIcons.mod, label: labels[0], index: 0),
+      if (kDebugMode)
+        _railItem(icon: Icons.token_outlined, label: labels[1], index: 1),
+      if (kDebugMode)
+        _railItem(icon: Icons.paste_outlined, label: labels[2], index: 2),
+      _railItem(icon: CuIcons.map, label: labels[3], index: 3),
+    ];
+  }
 
   /// 窄屏：侧栏隐藏，分项切换由「内容区内嵌切换」接管（页内导航规范手段 2）
   ///

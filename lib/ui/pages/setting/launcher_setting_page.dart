@@ -15,6 +15,8 @@ import 'package:copper_launcher/ui/components/version/version_setting_card.dart'
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/game_log_dialog.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
+import 'package:copper_launcher/core/app_locale.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -562,29 +564,54 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     );
   }
 
-  /// 主题：主题色 / 明暗模式 / 多彩背景
+  /// 外观与语言：语言热切换 / 主题色 / 明暗模式 / 多彩背景
   Widget _buildThemeCard() {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    const localeCodes = ['', 'zh', 'en'];
+    final localeLabels = [l10n.settingLanguageSystem, '简体中文', 'English'];
+    final storedLocale = AppLocalePolicy.normalizeStoredCode(
+      personalizationOptions.localeCode,
+    );
+    final localeIndex = localeCodes.indexOf(storedLocale).clamp(0, 2);
+
     const modes = [ThemeMode.dark, ThemeMode.system, ThemeMode.light];
-    const modeLabels = ['深色模式', '跟随系统', '浅色模式'];
+    final modeLabels = [
+      l10n.settingThemeModeDark,
+      l10n.settingThemeModeSystem,
+      l10n.settingThemeModeLight,
+    ];
     final modeIndex = modes.indexOf(themeMode).clamp(0, modes.length - 1);
 
     return VersionSettingCard(
       enterKey: 'launcher-setting-theme',
       order: 3,
       enterEpoch: _enterEpoch,
-      title: '主题',
-      subtitle: '主题色、明暗模式与背景动效',
+      title: l10n.settingThemeTitle,
+      subtitle: l10n.settingThemeSubtitle,
       children: [
         _buildRow(
-          title: '主题色',
-          description: '整套界面的强调色与卡片配色都跟着换',
+          title: l10n.settingLanguageTitle,
+          description: l10n.settingLanguageDesc,
+          controlWidth: 320,
+          control: CuSegment(
+            key: const ValueKey('launcherLanguageSegment'),
+            options: localeLabels,
+            value: localeIndex,
+            onChanged: (position) {
+              setState(() => localeSwitchTo(localeCodes[position]));
+            },
+          ),
+        ),
+        _buildRow(
+          title: l10n.settingThemeColorTitle,
+          description: l10n.settingThemeColorDesc,
           stacked: true,
           control: _buildThemeColorChoices(),
         ),
         _buildRow(
-          title: '明暗模式',
-          description: '跟随系统时随系统设置自动切换',
-          controlWidth: 300,
+          title: l10n.settingThemeModeTitle,
+          description: l10n.settingThemeModeDesc,
+          controlWidth: 320,
           control: CuSegment(
             options: modeLabels,
             value: modeIndex,
@@ -594,8 +621,8 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           ),
         ),
         _buildRow(
-          title: '多彩背景',
-          description: '关闭后不渲染流光背景层，只留底色；低配设备更省性能',
+          title: l10n.settingColorfulBgTitle,
+          description: l10n.settingColorfulBgDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: personalizationOptions.colorfulBackground,
@@ -622,11 +649,12 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
 
   /// 主题色选择：带真实强调色色环的小卡；宽屏一行四枚、窄屏 2×2
   Widget _buildThemeColorChoices() {
-    const choices = <(ThemeColor, String)>[
-      (ThemeColor.copper, '黄铜'),
-      (ThemeColor.titanium, '钛蓝'),
-      (ThemeColor.thorium, '钍粉'),
-      (ThemeColor.plastanium, '塑钢绿'),
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    final choices = <(ThemeColor, String)>[
+      (ThemeColor.copper, l10n.settingColorCopper),
+      (ThemeColor.titanium, l10n.settingColorTitanium),
+      (ThemeColor.thorium, l10n.settingColorThorium),
+      (ThemeColor.plastanium, l10n.settingColorPlastanium),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -665,14 +693,15 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
 
   /// 日志：说明 + 查看 / 导出 / 分享日志的快捷操作
   Widget _buildLogCard() {
+    final l10n = context.maybeL10n ?? AppL10n.current;
     return VersionSettingCard(
       enterKey: 'launcher-setting-log',
       order: 4,
       enterEpoch: _enterEpoch,
-      title: '日志',
+      title: l10n.settingLogTitle,
       subtitle: Platform.isAndroid
-          ? '运行日志保留最近 7 天，反馈问题时直接分享当前日志'
-          : '运行日志保留最近 7 天，反馈问题时请附上导出的日志',
+          ? l10n.settingLogSubtitleAndroid
+          : l10n.settingLogSubtitleDesktop,
       showDividers: false,
       children: [
         Padding(
@@ -680,18 +709,18 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           child: _QuickActionGrid(
             items: [
               _QuickAction(
-                label: '查看日志',
+                label: l10n.settingLogView,
                 icon: CuIcons.article,
                 onTap: _viewLog,
               ),
               _QuickAction(
-                label: '导出日志',
+                label: l10n.settingLogExport,
                 icon: CuIcons.download,
                 onTap: _exportLogs,
               ),
               if (Platform.isAndroid)
                 _QuickAction(
-                  label: '分享日志',
+                  label: l10n.settingLogShare,
                   icon: CuIcons.share,
                   onTap: _shareLatestLog,
                 ),

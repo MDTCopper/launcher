@@ -54,6 +54,11 @@ void localeSwitchTo(String localeCode) {
   final normalized = AppLocalePolicy.normalizeStoredCode(localeCode);
   final setting = config.setting.personalizationOptions;
   setting.localeCode = normalized;
+  final resolved = AppLocalePolicy.resolveDisplayLocale(
+    storedLocaleCode: normalized,
+    systemLocales: AppLocalePolicy.currentSystemLocales(),
+  );
+  AppL10n.sync(lookupAppLocalizations(resolved));
   PageKeyProvider.themeKey.currentState?.updateLocale();
   config.save();
   unawaited(LauncherTray.instance.refreshMenu());

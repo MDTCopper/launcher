@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/core/app_locale.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/core/app_runtime.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart';
@@ -262,19 +264,26 @@ class LauncherTray extends TrayListener with WindowListener {
     if (!gameRunning) _confirmStopArmed = false;
     final hasRecent = _recentVersion() != null;
 
+    final locale = AppLocalePolicy.resolveDisplayLocale(
+      storedLocaleCode: config.setting.personalizationOptions.localeCode,
+      systemLocales: AppLocalePolicy.currentSystemLocales(),
+    );
+    final l10n = lookupAppLocalizations(locale);
     return Menu(
       items: [
-        MenuItem(key: 'show', label: '显示主窗口'),
+        MenuItem(key: 'show', label: l10n.trayShowWindow),
         MenuItem.separator(),
         MenuItem(
           key: 'quickLaunch',
-          label: '启动最近游玩',
+          label: l10n.trayQuickLaunch,
           disabled: gameRunning || !hasRecent,
         ),
         if (gameRunning)
           MenuItem(
             key: 'stop',
-            label: _confirmStopArmed ? '再次点击确认停止游戏' : '停止当前游戏',
+            label: _confirmStopArmed
+                ? l10n.trayConfirmStopGame
+                : l10n.trayStopGame,
           ),
         MenuItem.separator(),
         // 云存档在传时给一行进度（只读）
@@ -282,7 +291,7 @@ class LauncherTray extends TrayListener with WindowListener {
           MenuItem(key: 'cloudSync', label: cloudSync, disabled: true),
           MenuItem.separator(),
         ],
-        MenuItem(key: 'quit', label: '退出'),
+        MenuItem(key: 'quit', label: l10n.trayQuit),
       ],
     );
   }

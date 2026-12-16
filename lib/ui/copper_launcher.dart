@@ -27,12 +27,15 @@ class CopperLauncher extends StatefulWidget {
 }
 
 class CopperLauncherState extends State<CopperLauncher>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   /// 桥的运行环境装好了没：桌面端不需要这份载荷，Android 上要装完才进主页
   bool isRuntimeReady = !Platform.isAndroid;
 
   /// Android 启动页：先铺跟系统深浅色一致的空白底，初始化完再淡入主界面
   late final AnimationController _fadeController;
+  /// 语言热切换动效控制器（原地保留路由与滚动位置，轻柔淡入微落）
+  late final AnimationController _localeSwitchController;
+  String? _lastResolvedLanguageCode;
   bool _showStartup = Platform.isAndroid;
 
   @override
@@ -43,6 +46,12 @@ class CopperLauncherState extends State<CopperLauncher>
       vsync: this,
       duration: const Duration(milliseconds: 250),
     );
+    _localeSwitchController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+      value: 1.0,
+    );
+    _lastResolvedLanguageCode = _resolvedLocale().languageCode;
     if (Platform.isAndroid) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_startup());
@@ -55,10 +64,21 @@ class CopperLauncherState extends State<CopperLauncher>
         config.setting.personalizationOptions.menuRelocate;
   }
 
+  void _triggerLocaleAnimationIfChanged() {
+    final nextLang = _resolvedLocale().languageCode;
+    if (_lastResolvedLanguageCode != null &&
+        _lastResolvedLanguageCode != nextLang) {
+      _localeSwitchController.forward(from: 0.0);
+    }
+    _lastResolvedLanguageCode = nextLang;
+  }
+
   @override
   void didChangeLocales(List<Locale>? locales) {
     // 跟随系统时系统语言变化需立刻重算显示语言与字体
-    if (localeCode.isEmpty && mounted) setState(() {});
+    if (localeCode.isEmpty && mounted) {
+      setState(() => _triggerLocaleAnimationIfChanged());
+    }
   }
 
   Future<void> _startup() async {
@@ -87,6 +107,7 @@ class CopperLauncherState extends State<CopperLauncher>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _fadeController.dispose();
+    _localeSwitchController.dispose();
     super.dispose();
   }
 
@@ -98,6 +119,7 @@ class CopperLauncherState extends State<CopperLauncher>
 
   void updateLocale() => setState(() {
     localeCode = config.setting.personalizationOptions.localeCode;
+    _triggerLocaleAnimationIfChanged();
   });
 
   ThemeMode themeMode = config.setting.personalizationOptions.themeMode;
@@ -158,12 +180,16 @@ class CopperLauncherState extends State<CopperLauncher>
       AppL10n.sync(localizations);
     }
     if (child == null) return const SizedBox.shrink();
-    if (!Platform.isAndroid) return child;
+    final animatedChild = _LocaleSwitchTransition(
+      animation: _localeSwitchController,
+      child: child,
+    );
+    if (!Platform.isAndroid) return animatedChild;
 
     // 底部输入法内边距从整棵应用子树摘掉：键盘弹起时页面不缩、不被顶起
     final content = MediaQuery(
       data: MediaQuery.of(context).removeViewInsets(removeBottom: true),
-      child: child,
+      child: animatedChild,
     );
     // 条挂在 navigator 之上，弹窗里的输入框聚焦时也接管得到
     return AuxiliaryInputBar(child: content);
@@ -199,6 +225,44 @@ class _StartupGate extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// 语言热重载切换微动效：原地保留页面与滚动位置，轻柔淡入 + 轻微上落定格
+class _LocaleSwitchTransition extends StatelessWidget {
+  const _LocaleSwitchTransition({
+    required this.animation,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (context, child) {
+        final t = Curves.easeOutCubic.transform(animation.value.clamp(0.0, 1.0));
+        if (t >= 0.999) return child!;
+        final opacity = 0.35 + 0.65 * t;
+        final scale = 0.993 + 0.007 * t;
+        final dy = (1.0 - t) * 5.0;
+        return Opacity(
+          opacity: opacity,
+          child: Transform.translate(
+            offset: Offset(0, dy),
+            child: Transform.scale(
+              scale: scale,
+              alignment: Alignment.center,
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }

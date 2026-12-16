@@ -6,6 +6,7 @@ import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
 import 'package:copper_launcher/ui/pages/setting/about_page.dart';
 import 'package:copper_launcher/ui/pages/setting/help_page.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -58,44 +59,47 @@ class _SettingPageState extends State<SettingPage> {
   /// 1280 起算宽屏（宽屏展开），880 落标准档（折叠 56，可拖展开）
   static const _wideBreakpoint = 1000.0;
 
-  static const _sectionMeta = <_SettingSectionMeta>[
-    _SettingSectionMeta(
-      index: 0,
-      label: '启动项',
-      subtitle: 'Java 运行时与默认启动参数',
-      icon: CuIcons.rocket,
-    ),
-    _SettingSectionMeta(
-      index: 1,
-      label: '游戏内设置',
-      subtitle: '键位绑定与游戏内偏好',
-      icon: Icons.gamepad_outlined,
-    ),
-    _SettingSectionMeta(
-      index: 2,
-      label: '启动器设置',
-      subtitle: '主题外观、语言与窗口行为',
-      icon: CuIcons.deployedCode,
-    ),
-    _SettingSectionMeta(
-      index: 3,
-      label: '下载设置',
-      subtitle: '镜像源、并发数与代理配置',
-      icon: CuIcons.download,
-    ),
-    _SettingSectionMeta(
-      index: 4,
-      label: '帮助',
-      subtitle: '常见问题与使用指引',
-      icon: Icons.help_center_outlined,
-    ),
-    _SettingSectionMeta(
-      index: 5,
-      label: '关于',
-      subtitle: '版本信息与开源许可',
-      icon: CuIcons.info,
-    ),
-  ];
+  List<_SettingSectionMeta> get _sectionMeta {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return <_SettingSectionMeta>[
+      _SettingSectionMeta(
+        index: 0,
+        label: l10n.settingSectionLaunch,
+        subtitle: l10n.settingSectionLaunchSub,
+        icon: CuIcons.rocket,
+      ),
+      _SettingSectionMeta(
+        index: 1,
+        label: l10n.settingSectionGame,
+        subtitle: l10n.settingSectionGameSub,
+        icon: Icons.gamepad_outlined,
+      ),
+      _SettingSectionMeta(
+        index: 2,
+        label: l10n.settingSectionLauncher,
+        subtitle: l10n.settingSectionLauncherSub,
+        icon: CuIcons.deployedCode,
+      ),
+      _SettingSectionMeta(
+        index: 3,
+        label: l10n.settingSectionDownload,
+        subtitle: l10n.settingSectionDownloadSub,
+        icon: CuIcons.download,
+      ),
+      _SettingSectionMeta(
+        index: 4,
+        label: l10n.settingSectionHelp,
+        subtitle: l10n.settingSectionHelpSub,
+        icon: Icons.help_center_outlined,
+      ),
+      _SettingSectionMeta(
+        index: 5,
+        label: l10n.settingSectionAbout,
+        subtitle: l10n.settingSectionAboutSub,
+        icon: CuIcons.info,
+      ),
+    ];
+  }
 
   /// 窄屏页内目录态：首次以窄屏进入设置页时展示分组目录，点击分项后钻入正文
   bool _narrowDirectory = false;

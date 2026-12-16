@@ -8,6 +8,7 @@ import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/shell/drawer/task_card_renderer.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -105,9 +106,10 @@ class _TaskListState extends State<TaskList> {
   }
 
   Future<void> _openTaskFlowLogs(Task task) async {
+    final l10n = context.maybeL10n ?? AppL10n.current;
     await CuDialog.showPanel<void>(
       context,
-      title: '${task.displayTitle} · 诊断日志',
+      title: l10n.taskDiagDialogTitle(task.displayTitle),
       icon: CuIcons.article,
       maxWidth: 480,
       contentMaxHeight: 420,
@@ -117,7 +119,7 @@ class _TaskListState extends State<TaskList> {
         spacing: AppSpacing.tight,
         children: [
           CuButton(
-            label: '复制诊断日志',
+            label: l10n.taskDiagCopyButton,
             icon: CuIcons.copy,
             kind: CuButtonKind.plain,
             onTap: () async {
@@ -125,7 +127,7 @@ class _TaskListState extends State<TaskList> {
               await Clipboard.setData(ClipboardData(text: text));
               if (!mounted) return;
               showToast(
-                text: '已复制完整诊断日志，可直接发给开发者',
+                text: l10n.taskDiagCopiedToast,
                 tone: CuNoticeTone.success,
                 context: context,
               );
@@ -133,7 +135,7 @@ class _TaskListState extends State<TaskList> {
           ),
           if (widget.onViewLogs != null)
             CuButton(
-              label: '全局日志',
+              label: l10n.taskDiagGlobalLogs,
               icon: Icons.list_alt_outlined,
               kind: CuButtonKind.quiet,
               onTap: () {
@@ -142,7 +144,7 @@ class _TaskListState extends State<TaskList> {
               },
             ),
           CuButton(
-            label: '关闭',
+            label: l10n.commonClose,
             kind: CuButtonKind.solid,
             onTap: () => Navigator.pop(dialogContext),
           ),
@@ -166,6 +168,7 @@ class _TaskListState extends State<TaskList> {
   Widget _buildToolbar(BuildContext context, bool hasFinished) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    final l10n = context.maybeL10n ?? AppL10n.current;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.section,
@@ -178,7 +181,7 @@ class _TaskListState extends State<TaskList> {
         children: [
           Expanded(
             child: Text(
-              '共 ${_tasks.length} 项任务',
+              l10n.taskToolbarCount(_tasks.length),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
@@ -188,7 +191,7 @@ class _TaskListState extends State<TaskList> {
           ),
           if (hasFinished)
             CuButton(
-              label: '清理已完成',
+              label: l10n.taskClearFinished,
               icon: Icons.cleaning_services_outlined,
               kind: CuButtonKind.quiet,
               onTap: _clearFinished,
@@ -198,14 +201,15 @@ class _TaskListState extends State<TaskList> {
     );
   }
 
-  Widget _buildEmptyState() {
-    return const Center(
+  Widget _buildEmptyState(BuildContext context) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.all(AppSpacing.block),
+        padding: const EdgeInsets.all(AppSpacing.block),
         child: CuEmptyState(
           icon: Icons.fact_check_outlined,
-          title: '暂无任务',
-          message: '下载资源、更新模组或启动游戏时的进度会显示在这里',
+          title: l10n.taskEmptyTitle,
+          message: l10n.taskEmptyMessage,
         ),
       ),
     );
@@ -217,7 +221,7 @@ class _TaskListState extends State<TaskList> {
       return StageItem(
         slot: 0,
         transitionBuilder: StageTransitions.depthSlide(distance: 18),
-        child: _buildEmptyState(),
+        child: _buildEmptyState(context),
       );
     }
 

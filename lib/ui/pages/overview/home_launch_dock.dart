@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu
 import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/os.dart';
@@ -725,7 +726,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       HomeLaunchButtonState.idle => (
         colors.solidHoverOn(colors.interactive),
         colors.solidPressedOn(colors.interactive),
-        '启动游戏',
+        (context.maybeL10n ?? AppL10n.current).homeLaunchIdle,
         Icon(
           CuIcons.play,
           size: AppIconSize.item,
@@ -736,7 +737,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       HomeLaunchButtonState.syncing => (
         colors.hoverOn(colors.highBackgroundOnCard),
         colors.pressedOn(colors.highBackgroundOnCard),
-        '同步中...',
+        (context.maybeL10n ?? AppL10n.current).homeLaunchSyncing,
         DotMatrixLoading(
           size: 18,
           accentColor: colors.itemPrimary,
@@ -746,7 +747,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       HomeLaunchButtonState.launching => (
         Colors.transparent,
         Colors.transparent,
-        '启动中...',
+        (context.maybeL10n ?? AppL10n.current).homeLaunchLaunching,
         DotMatrixLoading(
           size: 18,
           accentColor: colors.itemPrimary,
@@ -756,7 +757,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       HomeLaunchButtonState.launchedSuccess => (
         Colors.transparent,
         Colors.transparent,
-        '已启动成功',
+        (context.maybeL10n ?? AppL10n.current).homeLaunchSuccess,
         DotMatrixLoading(
           size: 18,
           accentColor: greenTheme ? colors.itemPrimary : colors.success,
@@ -766,7 +767,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       HomeLaunchButtonState.running => (
         colors.hoverOn(colors.highBackgroundOnCard),
         colors.pressedOn(colors.highBackgroundOnCard),
-        '运行中...',
+        (context.maybeL10n ?? AppL10n.current).homeLaunchRunning,
         DotMatrixLoading(
           size: 18,
           accentColor: greenTheme ? colors.itemPrimary : colors.success,
@@ -776,7 +777,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       HomeLaunchButtonState.error => (
         colors.hoverOn(colors.highBackgroundOnCard),
         colors.pressedOn(colors.highBackgroundOnCard),
-        '出了点问题',
+        (context.maybeL10n ?? AppL10n.current).homeLaunchError,
         DotMatrixLoading(
           size: 18,
           accentColor: colors.error,

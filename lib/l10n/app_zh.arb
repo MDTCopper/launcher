@@ -11,5 +11,264 @@
   "commonConfirm": "确定",
   "@commonConfirm": {
     "description": "通用确认动作按钮"
-  }
+  },
+  "commonRetry": "重试",
+  "commonClear": "清除",
+  "commonCopy": "复制",
+  "commonAuto": "自动",
+  "commonFollowSystem": "跟随系统",
+
+  "navSectionOverview": "概览",
+  "navSectionDiscover": "发现",
+  "navHome": "主页",
+  "navOnline": "联机",
+  "navMindustry": "Mindustry",
+  "navResources": "社区资源",
+  "navSettings": "设置",
+  "navTools": "神秘小工具",
+  "navTestPage": "测试页面",
+
+  "routeVersionSelect": "版本选择",
+  "routeVersionSetting": "版本设置",
+  "routeAccount": "账户",
+  "routeFriends": "好友",
+  "routeNotifications": "通知",
+  "routeCloudSave": "版本云存档",
+  "routeModDownload": "模组下载",
+  "routeLicense": "开源许可",
+  "routeMobileRuntime": "移动端运行环境",
+
+  "drawerTabTasks": "任务",
+  "drawerTabTasksWithCount": "任务 ({count})",
+  "@drawerTabTasksWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "drawerTabLogs": "日志",
+  "drawerCloseHint": "关闭抽屉 / 返回",
+
+  "taskStatusRunning": "运行中",
+  "taskStatusCompleted": "已完成",
+  "taskStatusFailed": "失败",
+  "taskStatusCancelled": "已取消",
+  "taskStatusPaused": "已暂停",
+  "taskStatusPending": "待启动",
+
+  "taskActionLogs": "日志",
+  "taskActionLogsCount": "日志 {count}",
+  "@taskActionLogsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskActionOpenOnline": "前往联机页",
+  "taskToolbarCount": "共 {count} 项任务",
+  "@taskToolbarCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskClearFinished": "清理已完成",
+  "taskEmptyTitle": "暂无任务",
+  "taskEmptyMessage": "下载资源、更新模组或启动游戏时的进度会显示在这里",
+
+  "taskBatchRunningMeta": "{count} 项并发",
+  "@taskBatchRunningMeta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskBatchTotalMeta": "共 {count} 项",
+  "@taskBatchTotalMeta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskBatchExpandMore": "展开其余 {count} 项…",
+  "@taskBatchExpandMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskBatchCollapse": "收起子任务",
+  "taskSubCancelHint": "取消该子任务",
+
+  "taskCloudUploadTitle": "云端上传",
+  "taskCloudRestoreTitle": "云端恢复",
+  "taskCloudPullTitle": "从云拉取",
+  "taskCloudQueueMeta": "队列 {count} 项",
+  "@taskCloudQueueMeta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "taskMpTitle": "联机",
+  "taskMpLiveMeta": "切页不中断",
+  "taskMpEndedMeta": "已结束",
+  "taskMpConnecting": "正在建立会话…",
+  "taskMpResuming": "正在恢复会话…",
+  "taskMpExited": "已退出房间",
+  "taskMpActiveSummary": "{current}/{max} 人 · {heartbeat} · {proxy}",
+  "@taskMpActiveSummary": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "heartbeat": {
+        "type": "String"
+      },
+      "proxy": {
+        "type": "String"
+      }
+    }
+  },
+  "taskMpHeartbeatOk": "心跳正常",
+  "taskMpHeartbeatWarn": "心跳异常 {count} 次",
+  "@taskMpHeartbeatWarn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskMpProxyRunning": "通道 {address}",
+  "@taskMpProxyRunning": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "taskMpProxyStopped": "通道未启动",
+
+  "taskDiagDialogTitle": "{title} · 诊断日志",
+  "@taskDiagDialogTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "taskDiagCreatedAt": "创建 {time}",
+  "@taskDiagCreatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "taskDiagProgress": "进度 {percent}%",
+  "@taskDiagProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "taskDiagRecordCount": "共 {count} 条记录",
+  "@taskDiagRecordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskDiagEmptyTitle": "暂无流程步骤",
+  "taskDiagEmptyMessage": "该任务尚未记录细粒度流程日志",
+  "taskDiagCopyButton": "复制诊断日志",
+  "taskDiagCopiedToast": "已复制完整诊断日志，可直接发给开发者",
+  "taskDiagGlobalLogs": "全局日志",
+
+  "settingSectionLaunch": "启动项",
+  "settingSectionLaunchSub": "Java 运行时与默认启动参数",
+  "settingSectionGame": "游戏内设置",
+  "settingSectionGameSub": "键位绑定与游戏内偏好",
+  "settingSectionLauncher": "启动器设置",
+  "settingSectionLauncherSub": "主题外观、语言与窗口行为",
+  "settingSectionDownload": "下载设置",
+  "settingSectionDownloadSub": "镜像源、并发数与代理配置",
+  "settingSectionHelp": "帮助",
+  "settingSectionHelpSub": "常见问题与使用指引",
+  "settingSectionAbout": "关于",
+  "settingSectionAboutSub": "版本信息与开源许可",
+
+  "settingLanguageTitle": "语言",
+  "settingLanguageDesc": "立即生效，无需重启启动器",
+  "settingLanguageSystem": "跟随系统",
+  "settingThemeTitle": "外观与语言",
+  "settingThemeSubtitle": "界面语言、主题色、明暗模式与背景动效",
+  "settingThemeColorTitle": "主题色",
+  "settingThemeColorDesc": "整套界面的强调色与卡片配色都跟着换",
+  "settingColorCopper": "黄铜",
+  "settingColorTitanium": "钛蓝",
+  "settingColorThorium": "钍粉",
+  "settingColorPlastanium": "塑钢绿",
+  "settingThemeModeTitle": "明暗模式",
+  "settingThemeModeDesc": "跟随系统时随系统设置自动切换",
+  "settingThemeModeDark": "深色",
+  "settingThemeModeSystem": "跟随系统",
+  "settingThemeModeLight": "浅色",
+  "settingColorfulBgTitle": "多彩背景",
+  "settingColorfulBgDesc": "关闭后不渲染流光背景层，只留底色；低配设备更省性能",
+
+  "settingLogTitle": "日志",
+  "settingLogSubtitleDesktop": "运行日志保留最近 7 天，反馈问题时请附上导出的日志",
+  "settingLogSubtitleAndroid": "运行日志保留最近 7 天，反馈问题时直接分享当前日志",
+  "settingLogView": "查看日志",
+  "settingLogExport": "导出日志",
+  "settingLogShare": "分享日志",
+  "settingLogEmptyToast": "暂无日志，启动器还没有写过日志",
+
+  "settingDisplayTitle": "显示",
+  "settingDisplaySubtitle": "屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）",
+  "settingRefreshRateTitle": "屏幕帧率",
+  "settingRefreshRateLoading": "正在读取系统支持的显示模式…",
+  "settingRefreshRateDesc": "其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置",
+  "settingFullscreenTitle": "全屏（隐藏状态栏）",
+  "settingFullscreenDesc": "全屏显示启动器，隐藏状态栏与导航栏",
+  "settingLandscapeLockTitle": "横屏锁定",
+  "settingLandscapeLockDesc": "开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁",
+
+  "resourceTabMods": "模组",
+  "resourceTabPackages": "整合包",
+  "resourceTabBlueprints": "蓝图",
+  "resourceTabMaps": "地图",
+
+  "homeDockStyleIsland": "底部悬浮岛",
+  "homeDockStyleCornerPod": "右下启动舱",
+  "homeDockStyleSplitAnchors": "左右双锚点",
+  "homeLaunchIdle": "启动游戏",
+  "homeLaunchSyncing": "同步中...",
+  "homeLaunchLaunching": "启动中...",
+  "homeLaunchSuccess": "已启动成功",
+  "homeLaunchRunning": "运行中...",
+  "homeLaunchError": "出了点问题",
+  "homeSelectVersion": "选择版本",
+  "homeNoVersionInstalled": "还没有安装游戏版本",
+  "homeTapToDownload": "点此下载 Mindustry",
+
+  "trayShowWindow": "显示主窗口",
+  "trayQuickLaunch": "启动最近游玩",
+  "trayStopGame": "停止当前游戏",
+  "trayConfirmStopGame": "再次点击确认停止游戏",
+  "trayQuit": "退出"
 }

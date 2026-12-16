@@ -37,6 +37,7 @@ import 'package:flutter/material.dart' hide NavigationRail;
 import 'package:flutter/services.dart';
 import 'parts/colorful_background.dart';
 import '../theme/app_colors.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import '../theme/design_system.dart';
 import '../components/overlay_layer/drag_file_field.dart';
 import 'drawer/info_drawer.dart';
@@ -135,68 +136,77 @@ class AppShellState extends State<AppShell> {
   /// 上一次按返回键的时刻；null = 还没按过
   DateTime? _lastBackPressedAt;
 
-  static final _sections = [
-    RailSection(
-      label: '概览',
-      items: [
-        RailItem(label: '主页', icon: CuIcons.home, route: '/'),
-        RailItem(
-          label: '联机',
-          icon: CuIcons.globe,
-          route: onlinePageRouteKey,
-        ),
-      ],
-    ),
-
-    RailSection(
-      label: '发现',
-      items: [
-        RailItem(
-          label: 'Mindustry',
-          icon: Icons.view_in_ar,
-          route: '/mindustry_download',
-        ),
-        RailItem(
-          label: '社区资源',
-          icon: CuIcons.flame,
-          route: '/community_resources',
-        ),
-        if (kDebugMode)
-          RailItem(
-            label: '神秘小工具',
-            icon: Icons.auto_fix_high,
-            route: '/tools',
-            debugOnly: true,
-          ),
-      ],
-    ),
-  ];
-
-  static final _items = [
-    RailItem(label: '设置', icon: CuIcons.settings, route: '/setting'),
-    if (kDebugMode)
-      RailItem(
-        label: '测试页面',
-        icon: CuIcons.terminal,
-        route: '/test',
-        debugOnly: true,
-      ),
-  ];
-
-  /// 根路由段名：就是主导航项的名字，不另存一份
-  static final Map<String, String> _rootRouteLabels = {
-    for (final section in _sections)
-      for (final item in section.items) item.route: item.label,
-    for (final item in _items) item.route: item.label,
+  static const Set<String> _rootRoutes = {
+    '/',
+    onlinePageRouteKey,
+    '/mindustry_download',
+    '/community_resources',
+    '/tools',
+    '/setting',
+    '/test',
   };
 
-  /// 面包屑里的段名：根段取主导航名字，其余取路由表；没登记的回退成路由 key
+  List<RailSection> get _sections {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return [
+      RailSection(
+        label: l10n.navSectionOverview,
+        items: [
+          RailItem(label: l10n.navHome, icon: CuIcons.home, route: '/'),
+          RailItem(
+            label: l10n.navOnline,
+            icon: CuIcons.globe,
+            route: onlinePageRouteKey,
+          ),
+        ],
+      ),
+      RailSection(
+        label: l10n.navSectionDiscover,
+        items: [
+          RailItem(
+            label: l10n.navMindustry,
+            icon: Icons.view_in_ar,
+            route: '/mindustry_download',
+          ),
+          RailItem(
+            label: l10n.navResources,
+            icon: CuIcons.flame,
+            route: '/community_resources',
+          ),
+          if (kDebugMode)
+            RailItem(
+              label: l10n.navTools,
+              icon: Icons.auto_fix_high,
+              route: '/tools',
+              debugOnly: true,
+            ),
+        ],
+      ),
+    ];
+  }
+
+  List<RailItem> get _items {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return [
+      RailItem(label: l10n.navSettings, icon: CuIcons.settings, route: '/setting'),
+      if (kDebugMode)
+        RailItem(
+          label: l10n.navTestPage,
+          icon: CuIcons.terminal,
+          route: '/test',
+          debugOnly: true,
+        ),
+    ];
+  }
+
+  /// 面包屑里的段名：按当前语言映射；未登记回退路由 key
   String _labelOfRoute(String route) {
-    final label = _rootRouteLabels[route] ?? routeLabels[route];
-    if (label == null) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    final localized = localizedRouteLabel(route, l10n);
+    if (localized == null) {
       debugPrint('顶栏没登记路由段名：$route');
     }
-    return label ?? route;
+    return localized ?? route;
   }
 
   //导航栏根路由切换
@@ -931,7 +941,7 @@ class AppShellState extends State<AppShell> {
   Route<dynamic> _buildRoute(RouteSettings setting) {
     final page = routeMap[setting.name] ?? _NotFoundPage();
     final trailController = PageTopBarController();
-    final transitionKind = _rootRouteLabels.containsKey(setting.name)
+    final transitionKind = _rootRoutes.contains(setting.name)
         ? CuTransitionKind.rootSwitch
         : CuTransitionKind.pushDrill;
 

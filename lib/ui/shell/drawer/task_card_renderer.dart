@@ -1,6 +1,8 @@
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_session_task.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
@@ -67,14 +69,61 @@ bool isTaskFinished(Task task) =>
     task.status == TaskStatus.failed ||
     task.status == TaskStatus.cancel;
 
-(String, CuBadgeTone) taskBadgeInfo(TaskStatus status) => switch (status) {
-  TaskStatus.process => ('运行中', CuBadgeTone.accent),
-  TaskStatus.completed => ('已完成', CuBadgeTone.success),
-  TaskStatus.failed => ('失败', CuBadgeTone.danger),
-  TaskStatus.cancel => ('已取消', CuBadgeTone.neutral),
-  TaskStatus.paused => ('已暂停', CuBadgeTone.warning),
-  TaskStatus.pending => ('待启动', CuBadgeTone.neutral),
-};
+(String, CuBadgeTone) taskBadgeInfo(
+  TaskStatus status, [
+  AppLocalizations? l10n,
+]) {
+  final t = l10n ?? AppL10n.current;
+  return switch (status) {
+    TaskStatus.process => (t.taskStatusRunning, CuBadgeTone.accent),
+    TaskStatus.completed => (t.taskStatusCompleted, CuBadgeTone.success),
+    TaskStatus.failed => (t.taskStatusFailed, CuBadgeTone.danger),
+    TaskStatus.cancel => (t.taskStatusCancelled, CuBadgeTone.neutral),
+    TaskStatus.paused => (t.taskStatusPaused, CuBadgeTone.warning),
+    TaskStatus.pending => (t.taskStatusPending, CuBadgeTone.neutral),
+  };
+}
+
+String _resolveActionLabel(TaskAction act, AppLocalizations l10n) =>
+    switch (act.kind) {
+      TaskActionKind.openOnlinePage => l10n.taskActionOpenOnline,
+      TaskActionKind.custom => act.label,
+    };
+
+String _resolveTaskTitle(Task task, AppLocalizations l10n) {
+  if (task is CloudSyncTask) {
+    if (task.id.startsWith('cloud_pull_')) return l10n.taskCloudPullTitle;
+    return task.direction == CloudSyncDirection.upload
+        ? l10n.taskCloudUploadTitle
+        : l10n.taskCloudRestoreTitle;
+  }
+  if (task is MultiplayerSessionTask) return l10n.taskMpTitle;
+  return task.displayTitle;
+}
+
+String _resolveMultiplayerSummary(
+  MultiplayerSessionTask task,
+  AppLocalizations l10n,
+) {
+  return switch (task.sessionPhase) {
+    MultiplayerSessionPhase.active
+        when task.currentPlayers != null && task.maxPlayers != null =>
+      l10n.taskMpActiveSummary(
+        task.currentPlayers!,
+        task.maxPlayers!,
+        task.heartbeatFailures == 0
+            ? l10n.taskMpHeartbeatOk
+            : l10n.taskMpHeartbeatWarn(task.heartbeatFailures),
+        task.proxyRunning
+            ? l10n.taskMpProxyRunning(task.localAddress ?? '')
+            : l10n.taskMpProxyStopped,
+      ),
+    MultiplayerSessionPhase.resuming => l10n.taskMpResuming,
+    MultiplayerSessionPhase.exited => l10n.taskMpExited,
+    MultiplayerSessionPhase.connecting || MultiplayerSessionPhase.active =>
+      task.summary == '正在建立会话…' ? l10n.taskMpConnecting : task.summary,
+  };
+}
 
 Color taskStatusColor(TaskStatus status, AppColors colors) => switch (status) {
   TaskStatus.process => colors.interactive,
@@ -196,7 +245,8 @@ class _TaskCardShell extends StatelessWidget {
     final motionDuration = disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 220);
-    final (badgeLabel, badgeTone) = taskBadgeInfo(task.status);
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    final (badgeLabel, badgeTone) = taskBadgeInfo(task.status, l10n);
     final finished = isTaskFinished(task);
     final canRetry =
         task.canRetry &&
@@ -249,7 +299,7 @@ class _TaskCardShell extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          task.displayTitle,
+                          _resolveTaskTitle(task, l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
@@ -309,7 +359,7 @@ class _TaskCardShell extends StatelessWidget {
                     children: [
                       for (final act in actions)
                         CuButton(
-                          label: act.label,
+                          label: _resolveActionLabel(act, l10n),
                           icon: act.icon != null
                               ? resolveFeedbackIcon(act.icon!)
                               : null,
@@ -319,7 +369,7 @@ class _TaskCardShell extends StatelessWidget {
                           onTap: act.onTap,
                         ),
                       CuButton(
-                        label: logCount > 0 ? '日志 $logCount' : '日志',
+                        label: logCount > 0 ? l10n.taskActionLogsCount(logCount) : l10n.taskActionLogs,
                         icon: CuIcons.article,
                         kind: CuButtonKind.quiet,
                         size: CuButtonSize.compact,
@@ -327,7 +377,7 @@ class _TaskCardShell extends StatelessWidget {
                       ),
                       if (canRetry)
                         CuButton(
-                          label: '重试',
+                          label: l10n.commonRetry,
                           icon: CuIcons.refresh,
                           kind: CuButtonKind.plain,
                           size: CuButtonSize.compact,
@@ -335,7 +385,7 @@ class _TaskCardShell extends StatelessWidget {
                         ),
                       if (task.canCancel)
                         CuButton(
-                          label: '取消',
+                          label: l10n.commonCancel,
                           kind: CuButtonKind.quiet,
                           size: CuButtonSize.compact,
                           danger: true,
@@ -343,7 +393,7 @@ class _TaskCardShell extends StatelessWidget {
                         ),
                       if (finished)
                         CuButton(
-                          label: '清除',
+                          label: l10n.commonClear,
                           kind: CuButtonKind.quiet,
                           size: CuButtonSize.compact,
                           onTap: () => callbacks.onDismiss(task),
@@ -444,6 +494,7 @@ class _BatchTaskCardState extends State<BatchTaskCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    final l10n = context.maybeL10n ?? AppL10n.current;
     final task = widget.task;
     final subs = List<Task>.of(task.subTasks)
       ..sort((a, b) => _subOrder(a.status).compareTo(_subOrder(b.status)));
@@ -468,8 +519,8 @@ class _BatchTaskCardState extends State<BatchTaskCard> {
         tone: runningCount > 0 ? CuBadgeTone.accent : CuBadgeTone.neutral,
       ),
       footerMeta: runningCount > 0
-          ? '$runningCount 项并发'
-          : '共 ${subs.length} 项',
+          ? l10n.taskBatchRunningMeta(runningCount)
+          : l10n.taskBatchTotalMeta(subs.length),
       body: [
         ?slot,
         if (showProgress) _buildAnimatedProgress(context, task),
@@ -499,7 +550,7 @@ class _BatchTaskCardState extends State<BatchTaskCard> {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
-                        _expanded ? '收起子任务' : '展开其余 $hiddenCount 项…',
+                        _expanded ? l10n.taskBatchCollapse : l10n.taskBatchExpandMore(hiddenCount),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.interactive,
                           fontWeight: FontWeight.w500,
@@ -575,7 +626,7 @@ class _BatchTaskCardState extends State<BatchTaskCard> {
             if (sub.canCancel)
               CuIconButton(
                 icon: CuIcons.close,
-                hint: '取消该子任务',
+                hint: (context.maybeL10n ?? AppL10n.current).taskSubCancelHint,
                 size: 20,
                 iconSize: 12,
                 onTap: sub.cancel,
@@ -610,6 +661,7 @@ class CloudSyncTaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
     final queue = task.visibleQueueItems();
     final slot = _buildSubtitleAndTransferSlot(
       context,
@@ -623,7 +675,7 @@ class CloudSyncTaskCard extends StatelessWidget {
       task: task,
       callbacks: callbacks,
       titleTrailing: CuBadge(label: task.versionTag, tone: CuBadgeTone.neutral),
-      footerMeta: queue.isNotEmpty ? '队列 ${task.items.length} 项' : null,
+      footerMeta: queue.isNotEmpty ? l10n.taskCloudQueueMeta(task.items.length) : null,
       body: [
         ?slot,
         if (showProgress) _buildAnimatedProgress(context, task),
@@ -695,13 +747,14 @@ class MultiplayerTaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    final l10n = context.maybeL10n ?? AppL10n.current;
     final live = task.status == TaskStatus.process;
 
     return _TaskCardShell(
       task: task,
       callbacks: callbacks,
       accentBorder: live,
-      footerMeta: live ? '切页不中断' : '已结束',
+      footerMeta: live ? l10n.taskMpLiveMeta : l10n.taskMpEndedMeta,
       body: [
         Container(
           padding: const EdgeInsets.symmetric(
@@ -729,7 +782,7 @@ class MultiplayerTaskCard extends StatelessWidget {
               ),
               Expanded(
                 child: Text(
-                  task.summary,
+                  _resolveMultiplayerSummary(task, l10n),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -763,16 +816,17 @@ class TaskDiagnosticLogView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
-    final (badgeLabel, badgeTone) = taskBadgeInfo(task.status);
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    final (badgeLabel, badgeTone) = taskBadgeInfo(task.status, l10n);
 
     return ValueListenableBuilder<List<TaskFlowLogEntry>>(
       valueListenable: task.flowLogsNotifier,
       builder: (context, entries, _) {
         final summaryMeta = [
-          '创建 ${_cardTimeFormat.format(task.createTime)}',
+          l10n.taskDiagCreatedAt(_cardTimeFormat.format(task.createTime)),
           if (task.progress != null)
-            '进度 ${(task.progress!.clamp(0.0, 1.0) * 100).round()}%',
-          '共 ${entries.length} 条记录',
+            l10n.taskDiagProgress((task.progress!.clamp(0.0, 1.0) * 100).round()),
+          l10n.taskDiagRecordCount(entries.length),
         ].join(' · ');
 
         return Column(
@@ -804,7 +858,7 @@ class TaskDiagnosticLogView extends StatelessWidget {
                       ),
                       Expanded(
                         child: Text(
-                          task.displayTitle,
+                          _resolveTaskTitle(task, l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
@@ -839,10 +893,10 @@ class TaskDiagnosticLogView extends StatelessWidget {
               ),
             ),
             if (entries.isEmpty)
-              const CuEmptyState(
+              CuEmptyState(
                 icon: CuIcons.article,
-                title: '暂无流程步骤',
-                message: '该任务尚未记录细粒度流程日志',
+                title: l10n.taskDiagEmptyTitle,
+                message: l10n.taskDiagEmptyMessage,
               )
             else
               Column(

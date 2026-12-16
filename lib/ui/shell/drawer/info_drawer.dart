@@ -8,6 +8,7 @@ import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -98,7 +99,8 @@ class _InfoListState extends State<InfoList> with SingleTickerProviderStateMixin
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
 
-    final taskLabel = _runningCount > 0 ? '任务 ($_runningCount)' : '任务';
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    final taskLabel = _runningCount > 0 ? l10n.drawerTabTasksWithCount(_runningCount) : l10n.drawerTabTasks;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -113,7 +115,7 @@ class _InfoListState extends State<InfoList> with SingleTickerProviderStateMixin
           if (isNarrow) ...[
             CuIconButton(
               icon: CuIcons.close,
-              hint: '关闭抽屉 / 返回',
+              hint: l10n.drawerCloseHint,
               size: 32,
               iconSize: 18,
               onTap: _closeDrawer,
@@ -146,7 +148,7 @@ class _InfoListState extends State<InfoList> with SingleTickerProviderStateMixin
           SizedBox(width: isNarrow ? AppSpacing.related : AppSpacing.group),
           Expanded(
             child: CuSegment(
-              options: [taskLabel, '日志'],
+              options: [taskLabel, l10n.drawerTabLogs],
               icons: const [
                 Icons.task_alt_rounded,
                 CuIcons.article,

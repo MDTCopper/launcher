@@ -1,4 +1,5 @@
 import 'package:copper_launcher/core/app_constant.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
 import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
@@ -65,6 +66,39 @@ const Map<String, Widget> routeMap = {
 ///
 /// 根路由段名取自主导航项，不在这里登记；容器页的分项别名归并到容器页自己的名字
 /// （页内哪个分项由页面自己回写），未登记的路由会回退到路由 key
+
+/// 按当前语言解析路由段名（用于顶栏面包屑实时热切换）
+String? localizedRouteLabel(String route, AppLocalizations l10n) =>
+    switch (route) {
+      '/' => l10n.navHome,
+      onlinePageRouteKey => l10n.navOnline,
+      '/mindustry_download' => l10n.navMindustry,
+      '/community_resources' ||
+      modViewPageRouteKey ||
+      packageViewPageRouteKey ||
+      blueprintViewPageRouteKey ||
+      mapViewPageRouteKey => l10n.navResources,
+      '/tools' => l10n.navTools,
+      '/setting' ||
+      launchSettingPageRouteKey ||
+      gameSettingPageRouteKey ||
+      personalizedSettingPageRouteKey ||
+      otherSettingPageRouteKey ||
+      helpPageRouteKey ||
+      aboutPageRouteKey => l10n.navSettings,
+      '/test' => l10n.navTestPage,
+      versionSelectPageRouteKey => l10n.routeVersionSelect,
+      versionSettingPageRouteKey => l10n.routeVersionSetting,
+      accountPageRouteKey => l10n.routeAccount,
+      friendsPageRouteKey => l10n.routeFriends,
+      notificationsPageRouteKey => l10n.routeNotifications,
+      versionCloudSavePageRouteKey => l10n.routeCloudSave,
+      '/mod_view/download' => l10n.routeModDownload,
+      licensePageRouteKey => l10n.routeLicense,
+      mobileRuntimePageRouteKey => l10n.routeMobileRuntime,
+      _ => routeLabels[route],
+    };
+
 const Map<String, String> routeLabels = {
   versionSelectPageRouteKey: '版本选择',
   versionSettingPageRouteKey: '版本设置',
