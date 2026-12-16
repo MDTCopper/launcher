@@ -12,6 +12,7 @@ import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -66,35 +67,35 @@ class AboutPage extends StatelessWidget {
   /// 启动器本体与两位作者：三行独立信息，行间分割线
   Widget _buildLauncherCard(BuildContext context) {
     return CuContentPanel(
-      title: '关于启动器',
-      subtitle: '版本与作者',
+      title: AppLocalizations.of(context).aboutSectionTitle,
+      subtitle: AppLocalizations.of(context).aboutSectionSubtitle,
       divider: true,
       children: [
         _buildIdentityTile(
           image: Images.copper,
           title: 'Copper Launcher',
-          subtitle: '版本：$appVersion (Build $appBuildNumber)',
+          subtitle: AppLocalizations.of(context).aboutVersionLine(appVersion, '$appBuildNumber'),
           badge: const CuBadge(label: 'MIT', tone: CuBadgeTone.neutral),
         ),
         _buildIdentityTile(
           image: Images.rainfall,
           title: 'rainfallllll（落雨）',
-          subtitle: 'Copper Launcher 开发者',
+          subtitle: AppLocalizations.of(context).aboutAuthorLauncher,
         ),
         _buildIdentityTile(
           image: Images.wxp,
           title: 'DSFdsfWxp',
-          subtitle: 'Copper Loader 开发者',
+          subtitle: AppLocalizations.of(context).aboutAuthorLoader,
         ),
         _buildActionGrid(context, [
           (
             icon: Icons.update,
-            label: '检查更新',
+            label: AppLocalizations.of(context).aboutCheckUpdate,
             onTap: () => showLauncherUpdateCheck(context),
           ),
           (
             icon: CuIcons.github,
-            label: '项目仓库',
+            label: AppLocalizations.of(context).aboutRepository,
             onTap: () async {
               await launchUrl(
                 Uri.parse(launcherRepoUrl),
@@ -104,7 +105,7 @@ class AboutPage extends StatelessWidget {
           ),
           (
             icon: CuIcons.article,
-            label: '查看开源许可',
+            label: AppLocalizations.of(context).aboutViewLicenses,
             onTap: () => Navigator.pushNamed(context, licensePageRouteKey),
           ),
         ]),
@@ -115,29 +116,29 @@ class AboutPage extends StatelessWidget {
   /// 鸣谢：游戏本体 / 地图站 / 镜像节点 / 论坛节点
   Widget _buildThanksCard(BuildContext context) {
     return CuContentPanel(
-      title: '鸣谢',
-      subtitle: '本项目依赖的第三方资源',
+      title: AppLocalizations.of(context).aboutCreditsTitle,
+      subtitle: AppLocalizations.of(context).aboutCreditsSubtitle,
       divider: true,
       children: [
         _buildThanksTile(
           icon: Icons.view_in_ar,
           title: 'Mindustry（Anuken）',
-          subtitle: '游戏本体',
+          subtitle: AppLocalizations.of(context).aboutCreditGame,
         ),
         _buildThanksTile(
           icon: CuIcons.map,
           title: 'MindustryTop',
-          subtitle: '地图站资源',
+          subtitle: AppLocalizations.of(context).aboutCreditMaps,
         ),
         _buildThanksTile(
           icon: Icons.speed,
-          title: 'GitHub 镜像节点提供者',
-          subtitle: '加速下载',
+          title: AppLocalizations.of(context).aboutCreditMirrorsTitle,
+          subtitle: AppLocalizations.of(context).aboutCreditMirrorsSub,
         ),
         _buildThanksTile(
           icon: Icons.forum_outlined,
-          title: '国内论坛 MDTBBS',
-          subtitle: '国内下载节点',
+          title: AppLocalizations.of(context).aboutCreditMdtbbsTitle,
+          subtitle: AppLocalizations.of(context).aboutCreditMdtbbsSub,
         ),
       ],
     );
@@ -146,32 +147,32 @@ class AboutPage extends StatelessWidget {
   /// 赞助名单：功能未做，仅调试构建展示占位
   Widget _buildSponsorCard(BuildContext context) {
     return CuContentPanel(
-      title: '赞助名单',
-      subtitle: '功能待实现',
-      children: [Text('暂无赞助名单', style: _hintStyle(context))],
+      title: AppLocalizations.of(context).aboutSponsorsTitle,
+      subtitle: AppLocalizations.of(context).commonComingSoon,
+      children: [Text(AppLocalizations.of(context).aboutSponsorsEmpty, style: _hintStyle(context))],
     );
   }
 
   /// 加入我们：功能未做，仅调试构建展示占位
   Widget _buildJoinCard(BuildContext context) {
     return CuContentPanel(
-      title: '加入我们',
-      subtitle: '功能待实现',
-      children: [Text('todo 加入我们', style: _hintStyle(context))],
+      title: AppLocalizations.of(context).aboutJoinUsTitle,
+      subtitle: AppLocalizations.of(context).commonComingSoon,
+      children: [Text(AppLocalizations.of(context).commonComingSoon, style: _hintStyle(context))],
     );
   }
 
   /// 许可证：协议说明 + 打开许可页的入口
   Widget _buildLicenseCard(BuildContext context) {
     return CuContentPanel(
-      title: '许可证',
-      subtitle: '开源协议',
+      title: AppLocalizations.of(context).aboutLicenseTitle,
+      subtitle: AppLocalizations.of(context).aboutLicenseSubtitle,
       children: [
-        Text('本项目基于 MIT 许可证开源', style: _hintStyle(context)),
+        Text(AppLocalizations.of(context).aboutLicenseMit, style: _hintStyle(context)),
         _buildActionGrid(context, [
           (
             icon: CuIcons.article,
-            label: '查看开源许可',
+            label: AppLocalizations.of(context).aboutViewLicenses,
             onTap: () => Navigator.pushNamed(context, licensePageRouteKey),
           ),
         ]),

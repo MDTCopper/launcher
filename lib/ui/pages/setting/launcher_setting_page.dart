@@ -16,6 +16,7 @@ import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/game_log_dialog.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/core/app_locale.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
@@ -129,7 +130,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     if (logFile == null) {
       showToast(
         context: context,
-        text: '暂无日志，启动器还没有写过日志',
+        text: AppLocalizations.of(context).launcherSettingNoLogs,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
@@ -152,7 +153,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     if (!logDir.existsSync()) {
       showToast(
         context: context,
-        text: '暂无日志，启动器还没有写过日志',
+        text: AppLocalizations.of(context).launcherSettingNoLogs,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
@@ -160,7 +161,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     }
 
     final target = await PathSelector.selectDirectory(
-      confirmButtonText: '导出到此',
+      confirmButtonText: AppLocalizations.of(context).launcherSettingExportHere,
     );
     if (target == null || !mounted) return;
 
@@ -179,15 +180,15 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       if (!mounted) return;
       showFeedbackNotice(
         context: context,
-        title: '日志已导出',
-        content: '$count 份日志 → ${targetLogDir.path}',
+        title: AppLocalizations.of(context).launcherSettingLogsExportedTitle,
+        content: AppLocalizations.of(context).launcherSettingLogsExportedContent(count, targetLogDir.path),
         tone: CuNoticeTone.success,
       );
     } catch (e) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '导出失败',
-        content: '复制日志时出错',
+        title: AppLocalizations.of(context).launcherSettingExportFailedTitle,
+        content: AppLocalizations.of(context).launcherSettingExportCopyFailed,
         tone: CuNoticeTone.danger,
       );
       debugPrint('导出日志失败：$e');
@@ -202,7 +203,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       if (zip == null) {
         showToast(
           context: context,
-          text: '暂无日志，启动器还没有写过日志',
+          text: AppLocalizations.of(context).launcherSettingNoLogs,
           icon: CuIcons.info,
           tone: CuNoticeTone.info,
         );
@@ -210,15 +211,15 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       }
       showFeedbackNotice(
         context: context,
-        title: '日志已导出',
+        title: AppLocalizations.of(context).launcherSettingLogsExportedTitle,
         content: '${p.basename(zip.path)}\n${zip.parent.path}',
         tone: CuNoticeTone.success,
       );
     } on Object catch (error) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '导出失败',
-        content: '打包日志时出错',
+        title: AppLocalizations.of(context).launcherSettingExportFailedTitle,
+        content: AppLocalizations.of(context).launcherSettingExportPackFailed,
         tone: CuNoticeTone.danger,
       );
       debugPrint('导出日志失败：$error');
@@ -286,7 +287,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     if (latest == null) {
       showToast(
         context: context,
-        text: '暂无日志，启动器还没有写过日志',
+        text: AppLocalizations.of(context).launcherSettingNoLogs,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
@@ -300,21 +301,21 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       await latest.copy(copy.path);
       final ok = await ShareOut.shareFiles(
         [copy.path],
-        title: 'Copper Launcher 日志',
-        text: '联机问题日志',
+        title: AppL10n.current.launcherSettingShareLogTitle,
+        text: AppL10n.current.launcherSettingShareLogText,
       );
       if (!mounted || ok) return;
       showFeedbackNotice(
         context: context,
-        title: '没有分享出去',
-        content: '日志仍在 ${latest.path}',
+        title: AppLocalizations.of(context).launcherSettingShareNotSentTitle,
+        content: AppLocalizations.of(context).launcherSettingShareNotSentContent(latest.path),
         tone: CuNoticeTone.warning,
       );
     } on Object catch (error) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '分享失败',
-        content: '复制日志时出错',
+        title: AppLocalizations.of(context).launcherSettingShareFailedTitle,
+        content: AppLocalizations.of(context).launcherSettingExportCopyFailed,
         tone: CuNoticeTone.danger,
       );
       debugPrint('分享日志失败：$error');
@@ -384,85 +385,85 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       enterKey: 'launcher-setting-behavior',
       order: 1,
       enterEpoch: _enterEpoch,
-      title: '启动器行为',
-      subtitle: '关闭窗口、游戏启动与退出时启动器自己做什么',
+      title: AppLocalizations.of(context).launcherSettingBehaviorTitle,
+      subtitle: AppLocalizations.of(context).launcherSettingBehaviorSubtitle,
       children: [
         _buildRow(
-          title: '关闭窗口时',
-          description: '没有游戏运行时，点击主窗口关闭按钮的行为',
+          title: AppLocalizations.of(context).launcherSettingOnCloseTitle,
+          description: AppLocalizations.of(context).launcherSettingOnCloseDesc,
           controlWidth: 260,
           controlKind: 'select',
           stretchControl: true,
           control: CuSelect<WindowCloseAction>(
-            options: const [
-              CuSelectOption(value: WindowCloseAction.exit, label: '关闭启动器'),
+            options: [
+              CuSelectOption(value: WindowCloseAction.exit, label: AppLocalizations.of(context).launcherSettingCloseExit),
               CuSelectOption(
                 value: WindowCloseAction.minimizeToTray,
-                label: '最小化到托盘',
+                label: AppLocalizations.of(context).launcherSettingMinimizeTray,
               ),
             ],
             value: personalizationOptions.windowCloseAction,
-            hint: '关闭启动器',
+            hint: AppLocalizations.of(context).launcherSettingCloseExit,
             onChanged: (value) => _saveLauncherBehavior(() {
               personalizationOptions.windowCloseAction = value;
             }),
           ),
         ),
         _buildRow(
-          title: '游戏运行时关闭窗口',
-          description: '运行中的游戏会先交接给云服务，再按这里的选择处理启动器',
+          title: AppLocalizations.of(context).launcherSettingCloseRunningTitle,
+          description: AppLocalizations.of(context).launcherSettingCloseRunningDesc,
           controlWidth: 260,
           controlKind: 'select',
           stretchControl: true,
           control: CuSelect<GameRunningCloseAction>(
-            options: const [
+            options: [
               CuSelectOption(
                 value: GameRunningCloseAction.closeKeepService,
-                label: '关闭启动器（保留云服务）',
+                label: AppLocalizations.of(context).launcherSettingCloseKeepCloud,
               ),
               CuSelectOption(
                 value: GameRunningCloseAction.minimizeToTray,
-                label: '最小化到托盘',
+                label: AppLocalizations.of(context).launcherSettingMinimizeTray,
               ),
             ],
             value: personalizationOptions.gameRunningCloseAction,
-            hint: '关闭启动器（保留云服务）',
+            hint: AppLocalizations.of(context).launcherSettingCloseKeepCloud,
             onChanged: (value) => _saveLauncherBehavior(() {
               personalizationOptions.gameRunningCloseAction = value;
             }),
           ),
         ),
         _buildRow(
-          title: '游戏启动后',
-          description: '游戏启动成功后，启动器自己做什么；最小化到托盘时游戏退出后恢复窗口',
+          title: AppLocalizations.of(context).launcherSettingAfterLaunchTitle,
+          description: AppLocalizations.of(context).launcherSettingAfterLaunchDesc,
           controlWidth: 260,
           controlKind: 'select',
           stretchControl: true,
           control: CuSelect<LauncherPostLaunchBehavior>(
-            options: const [
+            options: [
               CuSelectOption(
                 value: LauncherPostLaunchBehavior.closeKeepService,
-                label: '关闭启动器（保留云服务）',
+                label: AppLocalizations.of(context).launcherSettingCloseKeepCloud,
               ),
               CuSelectOption(
                 value: LauncherPostLaunchBehavior.minimizeToTray,
-                label: '最小化到托盘',
+                label: AppLocalizations.of(context).launcherSettingMinimizeTray,
               ),
               CuSelectOption(
                 value: LauncherPostLaunchBehavior.none,
-                label: '无行为',
+                label: AppLocalizations.of(context).launcherSettingNoAction,
               ),
             ],
             value: personalizationOptions.launcherPostLaunchBehavior,
-            hint: '无行为',
+            hint: AppLocalizations.of(context).launcherSettingNoAction,
             onChanged: (value) => _saveLauncherBehavior(() {
               personalizationOptions.launcherPostLaunchBehavior = value;
             }),
           ),
         ),
         _buildRow(
-          title: '菜单跟随移动',
-          description: '同级菜单出现时，原菜单平移到新位置并换内容',
+          title: AppLocalizations.of(context).launcherSettingMenuFollowTitle,
+          description: AppLocalizations.of(context).launcherSettingMenuFollowDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: personalizationOptions.menuRelocate,
@@ -474,29 +475,29 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
         ),
         if (Platform.isWindows || Platform.isLinux)
           _buildRow(
-            title: '渲染后端',
-            description: '默认 Skia 在桌面大窗口下更流畅；修改后重启启动器生效',
+            title: AppLocalizations.of(context).launcherSettingRendererTitle,
+            description: AppLocalizations.of(context).launcherSettingRendererDesc,
             controlWidth: 220,
             controlKind: 'select',
             stretchControl: true,
             control: CuSelect<DesktopRendererBackend>(
-              options: const [
+              options: [
                 CuSelectOption(
                   value: DesktopRendererBackend.skia,
-                  label: 'Skia（默认）',
+                  label: AppLocalizations.of(context).launcherSettingRendererSkia,
                 ),
                 CuSelectOption(
                   value: DesktopRendererBackend.impeller,
-                  label: 'Impeller（实验）',
+                  label: AppLocalizations.of(context).launcherSettingRendererImpeller,
                 ),
               ],
               value: DesktopRendererStore.read(),
-              hint: 'Skia（默认）',
+              hint: AppLocalizations.of(context).launcherSettingRendererSkia,
               onChanged: (value) {
                 setState(() => DesktopRendererStore.write(value));
                 showToast(
                   context: context,
-                  text: '已切换为 ${value.label}，重启启动器后生效',
+                  text: AppLocalizations.of(context).launcherSettingRendererSwitched(value.label),
                   icon: Icons.restart_alt_rounded,
                   tone: CuNoticeTone.info,
                 );
@@ -514,14 +515,14 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       enterKey: 'launcher-setting-shortcut',
       order: 2,
       enterEpoch: _enterEpoch,
-      title: '快捷方式启动',
-      subtitle: '从桌面快捷方式启动的游戏，退出后回到哪里',
+      title: AppLocalizations.of(context).launcherSettingShortcutTitle,
+      subtitle: AppLocalizations.of(context).launcherSettingShortcutSubtitle,
       children: [
         _buildRow(
-          title: '退出游戏后',
+          title: AppLocalizations.of(context).launcherSettingShortcutExitTitle,
           description: isAndroid
-              ? '从桌面快捷方式启动的游戏，退出时去哪'
-              : '从桌面快捷方式启动的游戏，退出时去哪（云存档上传完才退出）',
+              ? AppLocalizations.of(context).launcherSettingShortcutExitDescAndroid
+              : AppLocalizations.of(context).launcherSettingShortcutExitDescDesktop,
           controlWidth: 240,
           controlKind: 'select',
           stretchControl: true,
@@ -529,15 +530,15 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
             options: [
               CuSelectOption(
                 value: ShortcutExitAction.backToHome,
-                label: isAndroid ? '直接回桌面' : '直接退出',
+                label: isAndroid ? AppLocalizations.of(context).launcherSettingShortcutExitHome : AppLocalizations.of(context).launcherSettingShortcutExitQuit,
               ),
               CuSelectOption(
                 value: ShortcutExitAction.backToLauncher,
-                label: isAndroid ? '回到启动器' : '唤起启动器',
+                label: isAndroid ? AppLocalizations.of(context).launcherSettingShortcutReturnApp : AppLocalizations.of(context).launcherSettingShortcutBringApp,
               ),
             ],
             value: personalizationOptions.shortcutExitAction,
-            hint: isAndroid ? '回到启动器' : '唤起启动器',
+            hint: isAndroid ? AppLocalizations.of(context).launcherSettingShortcutReturnApp : AppLocalizations.of(context).launcherSettingShortcutBringApp,
             onChanged: (value) {
               setState(() {
                 personalizationOptions.shortcutExitAction = value;
@@ -547,8 +548,8 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           ),
         ),
         _buildRow(
-          title: '快速启动云同步',
-          description: '快速启动时先等云同步完成，退出后也自动上传',
+          title: AppLocalizations.of(context).launcherSettingShortcutCloudSyncTitle,
+          description: AppLocalizations.of(context).launcherSettingShortcutCloudSyncDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: personalizationOptions.quickLaunchCloudSync,
@@ -638,8 +639,8 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
         ),
         if (kDebugMode)
           _buildRow(
-            title: '特殊主题',
-            description: '调试期占位，暂未接入',
+            title: AppLocalizations.of(context).launcherSettingSpecialThemeTitle,
+            description: AppLocalizations.of(context).launcherSettingSpecialThemeDesc,
             controlMinWidth: 52,
             control: CuSwitch(value: false, onChanged: (_) {}),
           ),
@@ -738,20 +739,20 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       enterKey: 'launcher-setting-display',
       order: 5,
       enterEpoch: _enterEpoch,
-      title: '显示',
-      subtitle: '屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）',
+      title: AppLocalizations.of(context).launcherSettingDisplayTitle,
+      subtitle: AppLocalizations.of(context).launcherSettingDisplaySubtitle,
       children: [
         if (modes == null)
           _buildRow(
-            title: '屏幕帧率',
-            description: '正在读取系统支持的显示模式…',
+            title: AppLocalizations.of(context).launcherSettingRefreshRateTitle,
+            description: AppLocalizations.of(context).launcherSettingRefreshRateLoading,
             controlMinWidth: 120,
             control: const SizedBox.shrink(),
           )
         else
           _buildRow(
-            title: '屏幕帧率',
-            description: '其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置',
+            title: AppLocalizations.of(context).launcherSettingRefreshRateTitle,
+            description: AppLocalizations.of(context).launcherSettingRefreshRateDesc,
             controlWidth: 280,
             controlKind: 'select',
             stretchControl: true,
@@ -761,13 +762,13 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
                   CuSelectOption(value: mode, label: _displayModeLabel(mode)),
               ],
               value: _preferredDisplayMode,
-              hint: '跟随系统',
+              hint: AppLocalizations.of(context).settingLanguageSystem,
               onChanged: (mode) => unawaited(_applyDisplayMode(mode)),
             ),
           ),
         _buildRow(
-          title: '全屏（隐藏状态栏）',
-          description: '全屏显示启动器，隐藏状态栏与导航栏',
+          title: AppLocalizations.of(context).launcherSettingFullscreenTitle,
+          description: AppLocalizations.of(context).launcherSettingFullscreenDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: personalizationOptions.fullscreen,
@@ -785,8 +786,8 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           ),
         ),
         _buildRow(
-          title: '横屏锁定',
-          description: '开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁（游戏同步跟随）',
+          title: AppLocalizations.of(context).launcherSettingLandscapeTitle,
+          description: AppLocalizations.of(context).launcherSettingLandscapeDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: personalizationOptions.landscapeLock,
@@ -802,7 +803,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   }
 
   String _displayModeLabel(DisplayMode mode) => mode.id == 0
-      ? '自动'
+      ? AppLocalizations.of(context).commonAuto
       : '${mode.width}×${mode.height} · ${mode.refreshRate.round()}Hz';
 
   /// 背景（调试期占位）
@@ -811,13 +812,13 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       enterKey: 'launcher-setting-background',
       order: 6,
       enterEpoch: _enterEpoch,
-      title: '背景',
-      subtitle: '背景图片预设与自定义',
+      title: AppLocalizations.of(context).launcherSettingBackgroundTitle,
+      subtitle: AppLocalizations.of(context).launcherSettingBackgroundSubtitle,
       showDividers: false,
-      children: const [
+      children: [
         Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.related),
-          child: Text('todo 背景图片预设与自定义'),
+          child: Text(AppLocalizations.of(context).commonComingSoon),
         ),
       ],
     );
@@ -829,13 +830,13 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       enterKey: 'launcher-setting-layout',
       order: 7,
       enterEpoch: _enterEpoch,
-      title: '布局',
-      subtitle: '软件 UI 显示与主页小工具布局设置',
+      title: AppLocalizations.of(context).launcherSettingLayoutTitle,
+      subtitle: AppLocalizations.of(context).launcherSettingLayoutSubtitle,
       showDividers: false,
-      children: const [
+      children: [
         Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.related),
-          child: Text('todo 软件UI显示 / 主页小工具布局设置'),
+          child: Text(AppLocalizations.of(context).commonComingSoon),
         ),
       ],
     );

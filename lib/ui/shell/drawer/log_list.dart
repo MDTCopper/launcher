@@ -15,6 +15,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -97,7 +98,7 @@ class _TaskLogListState extends State<TaskLogList> {
   Future<void> _copyEntry(LogEntry entry) async {
     await Clipboard.setData(ClipboardData(text: _formatEntryText(entry)));
     if (!mounted) return;
-    showToast(text: '已复制日志', tone: CuNoticeTone.success, context: context);
+    showToast(text: AppLocalizations.of(context).logCopiedSingle, tone: CuNoticeTone.success, context: context);
   }
 
   Future<void> _copyLogs(List<LogEntry> entries) async {
@@ -106,7 +107,7 @@ class _TaskLogListState extends State<TaskLogList> {
     await Clipboard.setData(ClipboardData(text: content));
     if (!mounted) return;
     showToast(
-      text: '已复制 ${entries.length} 条日志',
+      text: AppLocalizations.of(context).logCopiedCount(entries.length),
       tone: CuNoticeTone.success,
       context: context,
     );
@@ -116,8 +117,8 @@ class _TaskLogListState extends State<TaskLogList> {
     if (entries.isEmpty) return;
     final location = await getSaveLocation(
       suggestedName: 'copper_logs.txt',
-      acceptedTypeGroups: const [
-        XTypeGroup(label: '文本文件', extensions: ['txt', 'log']),
+      acceptedTypeGroups: [
+        XTypeGroup(label: AppLocalizations.of(context).logExportFileType, extensions: ['txt', 'log']),
       ],
     );
     if (location == null) return;
@@ -125,7 +126,7 @@ class _TaskLogListState extends State<TaskLogList> {
     await File(location.path).writeAsString(content);
     if (!mounted) return;
     showToast(
-      text: '日志已导出',
+      text: AppLocalizations.of(context).logExported,
       tone: CuNoticeTone.success,
       context: context,
     );
@@ -148,7 +149,7 @@ class _TaskLogListState extends State<TaskLogList> {
     final searchField = CuTextField(
       controller: _searchController,
       height: 34,
-      hint: '搜索日志...',
+      hint: AppLocalizations.of(context).logSearchHint,
       prefix: Icon(CuIcons.search, size: 16, color: colors.itemHint),
       suffix: _query.isNotEmpty
           ? Icon(CuIcons.close, size: 16, color: colors.itemHint)
@@ -159,7 +160,7 @@ class _TaskLogListState extends State<TaskLogList> {
     final actions = <Widget>[
       CuIconButton(
         icon: CuIcons.copy,
-        hint: '复制日志',
+        hint: AppLocalizations.of(context).logCopyHint,
         size: 32,
         iconSize: 16,
         enabled: filtered.isNotEmpty,
@@ -167,7 +168,7 @@ class _TaskLogListState extends State<TaskLogList> {
       ),
       CuIconButton(
         icon: CuIcons.download,
-        hint: '导出日志',
+        hint: AppLocalizations.of(context).logExportHint,
         size: 32,
         iconSize: 16,
         enabled: filtered.isNotEmpty,
@@ -175,7 +176,7 @@ class _TaskLogListState extends State<TaskLogList> {
       ),
       CuIconButton(
         icon: CuIcons.trash,
-        hint: '清空日志',
+        hint: AppLocalizations.of(context).logClearHint,
         size: 32,
         iconSize: 16,
         enabled: allEntries.isNotEmpty,
@@ -189,27 +190,27 @@ class _TaskLogListState extends State<TaskLogList> {
         spacing: AppSpacing.tight + 2,
         children: [
           CuChip(
-            label: '全部',
+            label: AppLocalizations.of(context).commonAll,
             selected: _selectedType == null,
             onTap: () => setState(() => _selectedType = null),
           ),
           CuChip(
-            label: '信息',
+            label: AppLocalizations.of(context).logLevelInfo,
             selected: _selectedType == LogType.info,
             onTap: () => setState(() => _selectedType = LogType.info),
           ),
           CuChip(
-            label: '成功',
+            label: AppLocalizations.of(context).logLevelSuccess,
             selected: _selectedType == LogType.success,
             onTap: () => setState(() => _selectedType = LogType.success),
           ),
           CuChip(
-            label: '警告',
+            label: AppLocalizations.of(context).logLevelWarning,
             selected: _selectedType == LogType.warning,
             onTap: () => setState(() => _selectedType = LogType.warning),
           ),
           CuChip(
-            label: '错误',
+            label: AppLocalizations.of(context).logLevelError,
             selected: _selectedType == LogType.error,
             onTap: () => setState(() => _selectedType = LogType.error),
           ),
@@ -279,13 +280,13 @@ class _TaskLogListState extends State<TaskLogList> {
 
   Widget _buildEmptyState({required bool hasAnyLogs}) {
     if (!hasAnyLogs) {
-      return const Center(
+      return Center(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(AppSpacing.block),
           child: CuEmptyState(
             icon: CuIcons.article,
-            title: '暂无运行日志',
-            message: '启动游戏、下载资源或执行任务时将在此记录日志',
+            title: AppLocalizations.of(context).logEmptyTitle,
+            message: AppLocalizations.of(context).logEmptyMessage,
           ),
         ),
       );
@@ -296,10 +297,10 @@ class _TaskLogListState extends State<TaskLogList> {
         padding: const EdgeInsets.all(AppSpacing.block),
         child: CuEmptyState(
           icon: Icons.filter_list_off_outlined,
-          title: '没有匹配的日志',
-          message: '尝试调整搜索关键词或日志级别筛选',
+          title: AppLocalizations.of(context).logNoMatchTitle,
+          message: AppLocalizations.of(context).logNoMatchMessage,
           action: CuButton(
-            label: '重置筛选',
+            label: AppLocalizations.of(context).logResetFilters,
             icon: CuIcons.refresh,
             kind: CuButtonKind.plain,
             onTap: _resetFilters,

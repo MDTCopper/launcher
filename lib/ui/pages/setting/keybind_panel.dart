@@ -15,6 +15,8 @@ import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 import 'key_capture_dialog.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -136,8 +138,8 @@ class _KeybindPanelState extends State<KeybindPanel> {
     } catch (e) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '保存键位失败',
-        content: '写入 settings.bin 失败，键位没有改动',
+        title: AppL10n.current.keybindSaveFailedTitle,
+        content: AppL10n.current.keybindSaveFailedContent,
         tone: CuNoticeTone.danger,
       );
       addLog(
@@ -168,7 +170,7 @@ class _KeybindPanelState extends State<KeybindPanel> {
     final code = await showKeyCaptureDialog(
       context,
       title: spec.title,
-      hint: '键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮',
+      hint: AppLocalizations.of(context).keybindCaptureHint,
     );
     if (code == null || !mounted) return;
     await _writeSingle(spec, code.ordinal);
@@ -178,8 +180,8 @@ class _KeybindPanelState extends State<KeybindPanel> {
     if (_unreadable) return;
     final code = await showKeyCaptureDialog(
       context,
-      title: '${spec.title}（${maxSide ? '正方向' : '负方向'}）',
-      hint: '键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮',
+      title: '${spec.title} (${maxSide ? AppLocalizations.of(context).keybindAxisPositive : AppLocalizations.of(context).keybindAxisNegative})',
+      hint: AppLocalizations.of(context).keybindCaptureHint,
     );
     if (code == null || !mounted) return;
     await _writeAxis(spec, maxSide: maxSide, ordinal: code.ordinal);
@@ -188,7 +190,7 @@ class _KeybindPanelState extends State<KeybindPanel> {
   // ── 显示值 ──
 
   String _labelOf(int ordinal) =>
-      mindustryKeyCodeOf(ordinal)?.label ?? '键码 $ordinal';
+      mindustryKeyCodeOf(ordinal)?.label ?? AppL10n.current.keybindCodeFallback(ordinal);
 
   int _ordinalOfName(String name) =>
       mindustryKeyCodeNamed(name)?.ordinal ?? mindustryUnsetKeyOrdinal;
@@ -265,17 +267,17 @@ class _KeybindPanelState extends State<KeybindPanel> {
       children: [
         CuNotice(
           tone: CuNoticeTone.note,
-          text: '改动直接写入这个数据目录的 settings.bin，游戏下次启动生效',
+          text: AppLocalizations.of(context).gameSettingKeybindSubtitle,
           action: _buildResetAllButton(),
         ),
         if (Platform.isAndroid)
-          const CuNotice(tone: CuNoticeTone.warning, text: '移动端大多数键位无法使用'),
+          CuNotice(tone: CuNoticeTone.warning, text: AppLocalizations.of(context).keybindMobileNotice),
         if (_missingFile)
-          const CuNotice(tone: CuNoticeTone.info, text: '还没有这个文件，改键位会新建一份'),
+          CuNotice(tone: CuNoticeTone.info, text: AppLocalizations.of(context).keybindNewFileNotice),
         if (_unreadable)
-          const CuNotice(
+          CuNotice(
             tone: CuNoticeTone.danger,
-            text: 'settings.bin 读不出来，暂不能改键位',
+            text: AppLocalizations.of(context).keybindUnreadableError,
           ),
       ],
     );
@@ -286,7 +288,7 @@ class _KeybindPanelState extends State<KeybindPanel> {
   /// 按钮自己的点击只交给 [CuInlineConfirm] 开气泡，不直接恢复
   Widget _buildResetAllButton() {
     final button = CuButton(
-      label: '全部恢复默认',
+      label: AppLocalizations.of(context).keybindResetAll,
       icon: CuIcons.history,
       kind: CuButtonKind.plain,
       size: CuButtonSize.compact,
@@ -296,8 +298,8 @@ class _KeybindPanelState extends State<KeybindPanel> {
     if (!_hasCustom) return button;
     return CuInlineConfirm(
       controller: _resetAllConfirm,
-      hint: '把 ${widget.specs.length} 个键位都恢复成游戏默认值，改动会写进 settings.bin',
-      confirmLabel: '确认恢复默认',
+      hint: AppLocalizations.of(context).keybindResetAllHint(widget.specs.length),
+      confirmLabel: AppLocalizations.of(context).keybindResetAllConfirm,
       onConfirm: _resetAll,
       child: button,
     );
@@ -360,7 +362,7 @@ class _KeybindPanelState extends State<KeybindPanel> {
     final resetButton = CuIconButton.compact(
       icon: CuIcons.history,
       enabled: customized,
-      hint: customized ? '恢复默认' : null,
+      hint: customized ? AppLocalizations.of(context).keybindResetSingleHint : null,
       onTap: customized ? () => _reset(spec) : null,
     );
     final title = Text(

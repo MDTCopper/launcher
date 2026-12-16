@@ -17,7 +17,6 @@
   "commonCopy": "复制",
   "commonAuto": "自动",
   "commonFollowSystem": "跟随系统",
-
   "navSectionOverview": "概览",
   "navSectionDiscover": "发现",
   "navHome": "主页",
@@ -27,7 +26,6 @@
   "navSettings": "设置",
   "navTools": "神秘小工具",
   "navTestPage": "测试页面",
-
   "routeVersionSelect": "版本选择",
   "routeVersionSetting": "版本设置",
   "routeAccount": "账户",
@@ -37,7 +35,6 @@
   "routeModDownload": "模组下载",
   "routeLicense": "开源许可",
   "routeMobileRuntime": "移动端运行环境",
-
   "drawerTabTasks": "任务",
   "drawerTabTasksWithCount": "任务 ({count})",
   "@drawerTabTasksWithCount": {
@@ -49,14 +46,12 @@
   },
   "drawerTabLogs": "日志",
   "drawerCloseHint": "关闭抽屉 / 返回",
-
   "taskStatusRunning": "运行中",
   "taskStatusCompleted": "已完成",
   "taskStatusFailed": "失败",
   "taskStatusCancelled": "已取消",
   "taskStatusPaused": "已暂停",
   "taskStatusPending": "待启动",
-
   "taskActionLogs": "日志",
   "taskActionLogsCount": "日志 {count}",
   "@taskActionLogsCount": {
@@ -78,7 +73,6 @@
   "taskClearFinished": "清理已完成",
   "taskEmptyTitle": "暂无任务",
   "taskEmptyMessage": "下载资源、更新模组或启动游戏时的进度会显示在这里",
-
   "taskBatchRunningMeta": "{count} 项并发",
   "@taskBatchRunningMeta": {
     "placeholders": {
@@ -105,7 +99,6 @@
   },
   "taskBatchCollapse": "收起子任务",
   "taskSubCancelHint": "取消该子任务",
-
   "taskCloudUploadTitle": "云端上传",
   "taskCloudRestoreTitle": "云端恢复",
   "taskCloudPullTitle": "从云拉取",
@@ -117,7 +110,6 @@
       }
     }
   },
-
   "taskMpTitle": "联机",
   "taskMpLiveMeta": "切页不中断",
   "taskMpEndedMeta": "已结束",
@@ -159,7 +151,6 @@
     }
   },
   "taskMpProxyStopped": "通道未启动",
-
   "taskDiagDialogTitle": "{title} · 诊断日志",
   "@taskDiagDialogTitle": {
     "placeholders": {
@@ -197,7 +188,6 @@
   "taskDiagCopyButton": "复制诊断日志",
   "taskDiagCopiedToast": "已复制完整诊断日志，可直接发给开发者",
   "taskDiagGlobalLogs": "全局日志",
-
   "settingSectionLaunch": "启动项",
   "settingSectionLaunchSub": "Java 运行时与默认启动参数",
   "settingSectionGame": "游戏内设置",
@@ -210,7 +200,6 @@
   "settingSectionHelpSub": "常见问题与使用指引",
   "settingSectionAbout": "关于",
   "settingSectionAboutSub": "版本信息与开源许可",
-
   "settingLanguageTitle": "语言",
   "settingLanguageDesc": "立即生效，无需重启启动器",
   "settingLanguageSystem": "跟随系统",
@@ -229,7 +218,6 @@
   "settingThemeModeLight": "浅色",
   "settingColorfulBgTitle": "多彩背景",
   "settingColorfulBgDesc": "关闭后不渲染流光背景层，只留底色；低配设备更省性能",
-
   "settingLogTitle": "日志",
   "settingLogSubtitleDesktop": "运行日志保留最近 7 天，反馈问题时请附上导出的日志",
   "settingLogSubtitleAndroid": "运行日志保留最近 7 天，反馈问题时直接分享当前日志",
@@ -237,7 +225,6 @@
   "settingLogExport": "导出日志",
   "settingLogShare": "分享日志",
   "settingLogEmptyToast": "暂无日志，启动器还没有写过日志",
-
   "settingDisplayTitle": "显示",
   "settingDisplaySubtitle": "屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）",
   "settingRefreshRateTitle": "屏幕帧率",
@@ -247,12 +234,10 @@
   "settingFullscreenDesc": "全屏显示启动器，隐藏状态栏与导航栏",
   "settingLandscapeLockTitle": "横屏锁定",
   "settingLandscapeLockDesc": "开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁",
-
   "resourceTabMods": "模组",
   "resourceTabPackages": "整合包",
   "resourceTabBlueprints": "蓝图",
   "resourceTabMaps": "地图",
-
   "homeDockStyleIsland": "底部悬浮岛",
   "homeDockStyleCornerPod": "右下启动舱",
   "homeDockStyleSplitAnchors": "左右双锚点",
@@ -265,10 +250,400 @@
   "homeSelectVersion": "选择版本",
   "homeNoVersionInstalled": "还没有安装游戏版本",
   "homeTapToDownload": "点此下载 Mindustry",
-
   "trayShowWindow": "显示主窗口",
   "trayQuickLaunch": "启动最近游玩",
   "trayStopGame": "停止当前游戏",
   "trayConfirmStopGame": "再次点击确认停止游戏",
-  "trayQuit": "退出"
+  "trayQuit": "退出",
+  "commonSave": "保存",
+  "commonOpen": "打开",
+  "commonAdd": "添加",
+  "commonRemove": "移除",
+  "commonDefault": "默认",
+  "commonOn": "开",
+  "commonOff": "关",
+  "commonAll": "全部",
+  "commonReset": "重置",
+  "commonComingSoon": "功能待实现",
+  "logCopiedSingle": "已复制日志",
+  "logCopiedCount": "已复制 {count} 条日志",
+  "@logCopiedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logExportFileType": "文本文件",
+  "logExported": "日志已导出",
+  "logSearchHint": "搜索日志...",
+  "logCopyHint": "复制日志",
+  "logExportHint": "导出日志",
+  "logClearHint": "清空日志",
+  "logLevelInfo": "信息",
+  "logLevelSuccess": "成功",
+  "logLevelWarning": "警告",
+  "logLevelError": "错误",
+  "logEmptyTitle": "暂无运行日志",
+  "logEmptyMessage": "启动游戏、下载资源或执行任务时将在此记录日志",
+  "logNoMatchTitle": "没有匹配的日志",
+  "logNoMatchMessage": "尝试调整搜索关键词或日志级别筛选",
+  "logResetFilters": "重置筛选",
+  "launcherSettingNoLogs": "暂无日志，启动器还没有写过日志",
+  "launcherSettingExportHere": "导出到此",
+  "launcherSettingLogsExportedTitle": "日志已导出",
+  "launcherSettingLogsExportedContent": "{count} 份日志 → {path}",
+  "@launcherSettingLogsExportedContent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherSettingExportFailedTitle": "导出失败",
+  "launcherSettingExportCopyFailed": "复制日志时出错",
+  "launcherSettingExportPackFailed": "打包日志时出错",
+  "launcherSettingShareLogTitle": "Copper Launcher 日志",
+  "launcherSettingShareLogText": "联机问题日志",
+  "launcherSettingShareNotSentTitle": "没有分享出去",
+  "launcherSettingShareNotSentContent": "日志仍在 {path}",
+  "@launcherSettingShareNotSentContent": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherSettingShareFailedTitle": "分享失败",
+  "launcherSettingBehaviorTitle": "启动器行为",
+  "launcherSettingBehaviorSubtitle": "关闭窗口、游戏启动与退出时启动器自己做什么",
+  "launcherSettingOnCloseTitle": "关闭窗口时",
+  "launcherSettingOnCloseDesc": "没有游戏运行时，点击主窗口关闭按钮的行为",
+  "launcherSettingCloseExit": "关闭启动器",
+  "launcherSettingMinimizeTray": "最小化到托盘",
+  "launcherSettingCloseRunningTitle": "游戏运行时关闭窗口",
+  "launcherSettingCloseRunningDesc": "运行中的游戏会先交接给云服务，再按这里的选择处理启动器",
+  "launcherSettingCloseKeepCloud": "关闭启动器（保留云服务）",
+  "launcherSettingAfterLaunchTitle": "游戏启动后",
+  "launcherSettingAfterLaunchDesc": "游戏启动成功后，启动器自己做什么；最小化到托盘时游戏退出后恢复窗口",
+  "launcherSettingNoAction": "无行为",
+  "launcherSettingMenuFollowTitle": "菜单跟随移动",
+  "launcherSettingMenuFollowDesc": "同级菜单出现时，原菜单平移到新位置并换内容",
+  "launcherSettingRendererTitle": "渲染后端",
+  "launcherSettingRendererDesc": "默认 Skia 在桌面大窗口下更流畅；修改后重启启动器生效",
+  "launcherSettingRendererSkia": "Skia（默认）",
+  "launcherSettingRendererImpeller": "Impeller（实验）",
+  "launcherSettingRendererSwitched": "已切换为 {label}，重启启动器后生效",
+  "@launcherSettingRendererSwitched": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherSettingShortcutTitle": "快捷方式启动",
+  "launcherSettingShortcutSubtitle": "从桌面快捷方式启动的游戏，退出后回到哪里",
+  "launcherSettingShortcutExitTitle": "退出游戏后",
+  "launcherSettingShortcutExitDescAndroid": "从桌面快捷方式启动的游戏，退出时去哪",
+  "launcherSettingShortcutExitDescDesktop": "从桌面快捷方式启动的游戏，退出时去哪（云存档上传完才退出）",
+  "launcherSettingShortcutExitHome": "直接回桌面",
+  "launcherSettingShortcutExitQuit": "直接退出",
+  "launcherSettingShortcutReturnApp": "回到启动器",
+  "launcherSettingShortcutBringApp": "唤起启动器",
+  "launcherSettingShortcutCloudSyncTitle": "快速启动云同步",
+  "launcherSettingShortcutCloudSyncDesc": "快速启动时先等云同步完成，退出后也自动上传",
+  "launcherSettingSpecialThemeTitle": "特殊主题",
+  "launcherSettingSpecialThemeDesc": "调试期占位，暂未接入",
+  "launcherSettingDisplayTitle": "显示",
+  "launcherSettingDisplaySubtitle": "屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）",
+  "launcherSettingRefreshRateTitle": "屏幕帧率",
+  "launcherSettingRefreshRateLoading": "正在读取系统支持的显示模式…",
+  "launcherSettingRefreshRateDesc": "其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置",
+  "launcherSettingFullscreenTitle": "全屏（隐藏状态栏）",
+  "launcherSettingFullscreenDesc": "全屏显示启动器，隐藏状态栏与导航栏",
+  "launcherSettingLandscapeTitle": "横屏锁定",
+  "launcherSettingLandscapeDesc": "开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁（游戏同步跟随）",
+  "launcherSettingBackgroundTitle": "背景",
+  "launcherSettingBackgroundSubtitle": "背景图片预设与自定义",
+  "launcherSettingLayoutTitle": "布局",
+  "launcherSettingLayoutSubtitle": "软件 UI 显示与主页小工具布局设置",
+  "launchSettingSearchingJava": "正在搜索 Java…",
+  "launchSettingSearchJavaTitle": "搜索 Java",
+  "launchSettingSearchJavaEmpty": "没有找到可用的 Java：可手动添加",
+  "launchSettingSearchJavaFound": "共找到可用 Java：{count} 个",
+  "@launchSettingSearchJavaFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "launchSettingAddJavaFailTitle": "添加失败",
+  "launchSettingAddJavaNotJava": "该文件不是 Java",
+  "launchSettingAddJavaSuccess": "已添加 Java {version}",
+  "@launchSettingAddJavaSuccess": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSettingOptionsTitle": "启动选项",
+  "launchSettingOptionsSubtitle": "下载与导入游戏时的默认隔离、窗口大小与 Java 运行时",
+  "launchSettingIsolationTitle": "游戏默认隔离设置",
+  "launchSettingIsolationDesc": "在下载或导入游戏时，给游戏的默认隔离设置；一项都不选就是不隔离",
+  "launchSettingIsolationNone": "无隔离",
+  "launchSettingEditionBe": "预览版",
+  "launchSettingEditionRelease": "正式版",
+  "launchSettingWindowDefault": "默认",
+  "launchSettingWindowMaximized": "最大化",
+  "launchSettingWindowFullscreen": "全屏",
+  "launchSettingWindowCustom": "自定义",
+  "launchSettingWindowSizeTitle": "游戏窗口大小",
+  "launchSettingWindowSizeDesc": "启动游戏时窗口怎么摆放；默认用游戏自己的窗口，选自定义后可以填具体尺寸",
+  "launchSettingCustomWindowTitle": "自定义窗口大小",
+  "launchSettingCustomWindowDesc": "宽 × 高（像素），最小 320 × 160",
+  "launchSettingWidthHint": "宽度",
+  "launchSettingHeightHint": "高度",
+  "launchSettingJavaTitle": "游戏 Java",
+  "launchSettingJavaDesc": "启动器全局使用的 Java；版本设置里可以给单个版本单独指定",
+  "launchSettingJavaAuto": "自动选择合适的 Java",
+  "launchSettingJavaUnknown": "未知版本",
+  "launchSettingJavaDownload": "下载 Java",
+  "launchSettingJavaAddManual": "手动添加",
+  "launchSettingJavaAutoSearch": "自动搜索",
+  "launchSettingMemoryTitle": "游戏内存",
+  "launchSettingMemorySubtitle": "自动分配会按可用内存和模组体积估算，也可以手动指定上限",
+  "launchSettingMemoryAutoTitle": "内存自动分配",
+  "launchSettingMemoryAutoDesc": "按当前可用内存与已启用模组体积估算一个合适值",
+  "launchSettingMemoryLimitTitle": "内存上限",
+  "launchSettingMemoryExceedWarning": "当前可用内存仅 {freeGb} GB，分配值已超过可用内存",
+  "@launchSettingMemoryExceedWarning": {
+    "placeholders": {
+      "freeGb": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSettingGpuTitle": "使用高性能显卡",
+  "launchSettingGpuDesc": "让系统优先用独立显卡跑游戏",
+  "launchSettingSteamTitle": "自动唤醒 Steam",
+  "launchSettingSteamDesc": "Steam 没在跑时先启动并登录，否则游戏拿不到 Steam API",
+  "launchSettingMultiInstanceTitle": "多游戏运行",
+  "launchSettingMultiInstanceDesc": "允许同时运行多个数据目录不同的版本",
+  "launchSettingJvmArgsTitle": "JVM 虚拟机参数",
+  "launchSettingJvmArgsDesc": "额外传给 Java 虚拟机的启动参数；留空使用默认参数",
+  "launchSettingJvmArgsHint": "留空使用默认参数",
+  "launchSettingAdvancedTitle": "高级选项",
+  "launchSettingAdvancedSubtitle": "显卡、Steam 唤醒与启动参数",
+  "launchSettingMobileRuntimeTitle": "移动端运行环境",
+  "launchSettingMobileRuntimeChecking": "正在检查…",
+  "launchSettingMobileRuntimeReady": "已就绪 · {size}",
+  "@launchSettingMobileRuntimeReady": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSettingMobileRuntimeIncomplete": "不齐，点开装齐",
+  "launchSettingPerVersionTitle": "版本专属设置",
+  "launchSettingPerVersionSubtitle": "这些是全局默认值，单个版本可以单独覆盖",
+  "launchSettingOpenVersionSettingTitle": "转到单独版本设置",
+  "launchSettingOpenVersionSettingDesc": "按版本单独调整启动参数、内存、模组与云存档",
+  "gameSettingOverrideTitle": "启动时覆盖游戏内部设置",
+  "gameSettingOverrideDesc": "开启后启动游戏时会把这里的设置写进游戏；关闭则完全用游戏自己的设置",
+  "gameSettingTargetVersionTitle": "编辑版本",
+  "gameSettingTargetVersionDesc": "设置按版本保存；默认跟随启动器当前选中的版本",
+  "gameSettingFollowSelected": "跟随选中版本",
+  "gameSettingSectionVersion": "版本",
+  "gameSettingSectionOverride": "覆盖",
+  "gameSettingSectionVersionSub": "键位直接写进这个版本的游戏设置文件",
+  "gameSettingSectionOverrideSub": "游戏内设置由启动器统一接管，按版本保存",
+  "gameSettingKeybindTitle": "键位",
+  "gameSettingKeybindSubtitle": "改动直接写入这个数据目录的 settings.bin，游戏下次启动生效",
+  "gameSettingKeybindUnsupported": "当前版本不支持键位编辑",
+  "gameSettingCategoryEmptySub": "这个分类下没有可设置的项",
+  "gameSettingCategoryEmptyBody": "换个分类看看，或先选择一个支持适配数据的版本",
+  "gameSettingCategoryCountSub": "{count} 项设置，改动会在游戏下次启动时生效",
+  "@gameSettingCategoryCountSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingGameDefault": "游戏默认",
+  "gameSettingKeepGame": "不覆盖",
+  "gameSettingDoOverride": "覆盖",
+  "keybindSaveFailedTitle": "保存键位失败",
+  "keybindSaveFailedContent": "写入 settings.bin 失败，键位没有改动",
+  "keybindCaptureHint": "键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮",
+  "keybindAxisPositive": "正方向",
+  "keybindAxisNegative": "负方向",
+  "keybindCodeFallback": "键码 {code}",
+  "@keybindCodeFallback": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "keybindMobileNotice": "移动端大多数键位无法使用",
+  "keybindNewFileNotice": "还没有这个文件，改键位会新建一份",
+  "keybindUnreadableError": "settings.bin 读不出来，暂不能改键位",
+  "keybindResetAll": "全部恢复默认",
+  "keybindResetAllHint": "把 {count} 个键位都恢复成游戏默认值，改动会写进 settings.bin",
+  "@keybindResetAllHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keybindResetAllConfirm": "确认恢复默认",
+  "keybindResetSingleHint": "恢复默认",
+  "keyCaptureInvalidKey": "这个键不能绑定，换一个试试",
+  "keyCaptureTitle": "重新绑定",
+  "keyCapturePrompt": "请按一个键",
+  "keyCaptureDefaultHint": "键盘键、鼠标键、滚轮都可以",
+  "downloadSettingNodesFetched": "已拉取并预检社区节点",
+  "downloadSettingInvalidNode": "请输入有效的镜像节点地址",
+  "downloadSettingDuplicateNode": "该节点已存在",
+  "downloadSettingNodeAdded": "已添加节点：{node}",
+  "@downloadSettingNodeAdded": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadSettingTesting": "测速中...",
+  "downloadSettingUnavailable": "不可用",
+  "downloadSettingTapToTest": "点击测速",
+  "downloadSettingUnlimited": "不限速",
+  "downloadSettingSectionTitle": "下载",
+  "downloadSettingSectionSubtitle": "速度、线程与本体下载来源",
+  "downloadSettingSpeedLimitTitle": "限速",
+  "downloadSettingThreadsTitle": "下载线程数",
+  "downloadSettingThreadsValue": "{count} 线程",
+  "@downloadSettingThreadsValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadSettingGameSourceTitle": "本体下载来源",
+  "downloadSettingGameSourceDesc": "国内源支持分块与 sha256 校验，通常更快；选「只用」时版本列表也只列那边有的版本",
+  "downloadSettingSourceCnFirst": "优先国内源",
+  "downloadSettingSourceOfficialFirst": "优先官方源",
+  "downloadSettingSourceCnOnly": "只用国内源",
+  "downloadSettingSourceOfficialOnly": "只用官方源",
+  "downloadSettingGithubTokenTitle": "GitHub 访问 Token",
+  "downloadSettingGithubTokenDesc": "可选；填了可以提高 GitHub API 的请求限额",
+  "downloadSettingGithubTokenHint": "不填则匿名请求",
+  "downloadSettingProxySectionTitle": "HTTP 代理",
+  "downloadSettingProxySectionSubtitle": "下载与 GitHub 请求走的代理",
+  "downloadSettingProxyModeTitle": "代理方式",
+  "downloadSettingProxyModeDesc": "自定义时填地址与端口，留空按系统代理处理",
+  "downloadSettingProxySystem": "跟随系统",
+  "downloadSettingProxyCustom": "自定义",
+  "downloadSettingProxyOff": "关闭",
+  "downloadSettingProxyHostTitle": "代理地址",
+  "downloadSettingProxyHostDesc": "自定义代理的主机名或 IP",
+  "downloadSettingProxyPortTitle": "端口",
+  "downloadSettingProxyPortDesc": "自定义代理的端口号",
+  "downloadSettingProxyUserTitle": "用户名",
+  "downloadSettingProxyUserDesc": "可选，代理需要认证时填",
+  "downloadSettingProxyPassTitle": "密码",
+  "downloadSettingProxyPassDesc": "可选，代理需要认证时填",
+  "downloadSettingMirrorSectionTitle": "GitHub 镜像加速",
+  "downloadSettingMirrorSectionSubtitle": "GitHub 请求优先走哪条路",
+  "downloadSettingMirrorEnableTitle": "启用镜像加速",
+  "downloadSettingMirrorEnableDesc": "关闭后所有 GitHub 请求直连官方源",
+  "downloadSettingMirrorStrategyTitle": "镜像策略",
+  "downloadSettingMirrorStrategyDesc": "优先镜像时先试节点，失败回退官方源",
+  "downloadSettingMirrorFirst": "优先镜像",
+  "downloadSettingNodeStats": "预设节点 {preset} 个，自定义节点 {custom} 个",
+  "@downloadSettingNodeStats": {
+    "placeholders": {
+      "preset": {
+        "type": "int"
+      },
+      "custom": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadSettingFetching": "拉取中...",
+  "downloadSettingFetchNodes": "拉取节点",
+  "downloadSettingTestAll": "全部测速",
+  "downloadSettingNodePrefixLabel": "节点前缀",
+  "downloadSettingAddCustomNode": "添加自定义",
+  "downloadSettingNoNodesTitle": "暂无节点",
+  "downloadSettingNoNodesMessage": "可点击「拉取节点」或添加自定义节点",
+  "downloadSettingRemoveNodeHint": "移除节点",
+  "aboutSectionTitle": "关于启动器",
+  "aboutSectionSubtitle": "版本与作者",
+  "aboutVersionLine": "版本：{version} (Build {build})",
+  "@aboutVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAuthorLauncher": "Copper Launcher 开发者",
+  "aboutAuthorLoader": "Copper Loader 开发者",
+  "aboutCheckUpdate": "检查更新",
+  "aboutRepository": "项目仓库",
+  "aboutViewLicenses": "查看开源许可",
+  "aboutCreditsTitle": "鸣谢",
+  "aboutCreditsSubtitle": "本项目依赖的第三方资源",
+  "aboutCreditGame": "游戏本体",
+  "aboutCreditMaps": "地图站资源",
+  "aboutCreditMirrorsTitle": "GitHub 镜像节点提供者",
+  "aboutCreditMirrorsSub": "加速下载",
+  "aboutCreditMdtbbsTitle": "国内论坛 MDTBBS",
+  "aboutCreditMdtbbsSub": "国内下载节点",
+  "aboutSponsorsTitle": "赞助名单",
+  "aboutSponsorsEmpty": "暂无赞助名单",
+  "aboutJoinUsTitle": "加入我们",
+  "aboutLicenseTitle": "许可证",
+  "aboutLicenseSubtitle": "开源协议",
+  "aboutLicenseMit": "本项目基于 MIT 许可证开源",
+  "helpTitle": "帮助",
+  "licenseUnattributed": "（未标注）",
+  "licenseLoading": "正在读取开源许可…",
+  "licenseThisProjectTitle": "本项目",
+  "licenseThisProjectSub": "Copper Launcher 的开源协议",
+  "licenseThisProjectMit": "Copper Launcher 基于 MIT 许可证开源",
+  "licenseViewFile": "查看 LICENSE",
+  "licenseThirdPartyTitle": "第三方开源许可",
+  "licensePackageCount": "{count} 个包",
+  "@licensePackageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "licenseMergeNotice": "展开条目查看各包的许可正文；同一份许可文本的多个包已合并成一行",
+  "licenseEmptyTitle": "没有可展示的许可条目",
+  "licenseEmptyMessage": "构建产物里没有注册任何许可文本",
+  "licenseEntryCount": "{count} 份许可",
+  "@licenseEntryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

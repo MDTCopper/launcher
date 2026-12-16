@@ -31,6 +31,8 @@ import 'package:copper_launcher/util/io/java/java_finder.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/system_info.dart';
 import 'package:flutter/foundation.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -219,7 +221,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
     showToast(
       context: context,
-      text: '正在搜索 Java…',
+      text: AppLocalizations.of(context).launchSettingSearchingJava,
       icon: CuIcons.search,
       tone: CuNoticeTone.info,
     );
@@ -236,14 +238,14 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     if (list.isEmpty) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '搜索 Java',
-        content: '没有找到可用的 Java：可手动添加',
+        title: AppL10n.current.launchSettingSearchJavaTitle,
+        content: AppL10n.current.launchSettingSearchJavaEmpty,
         tone: CuNoticeTone.warning,
       );
     } else if (mounted) {
       showToast(
         context: context,
-        text: '共找到可用 Java：${list.length} 个',
+        text: AppLocalizations.of(context).launchSettingSearchJavaFound(list.length),
         icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
@@ -260,8 +262,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     if (version == null) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '添加失败',
-        content: '该文件不是 Java',
+        title: AppL10n.current.launchSettingAddJavaFailTitle,
+        content: AppL10n.current.launchSettingAddJavaNotJava,
         tone: CuNoticeTone.danger,
       );
       return;
@@ -274,7 +276,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       if (mounted) {
         showToast(
           context: context,
-          text: '已添加 Java $version',
+          text: AppLocalizations.of(context).launchSettingAddJavaSuccess('$version'),
           icon: CuIcons.check,
           tone: CuNoticeTone.success,
         );
@@ -405,8 +407,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       enterKey: 'launch-setting-startup',
       order: 1,
       enterEpoch: _enterEpoch,
-      title: '启动选项',
-      subtitle: '下载与导入游戏时的默认隔离、窗口大小与 Java 运行时',
+      title: AppLocalizations.of(context).launchSettingOptionsTitle,
+      subtitle: AppLocalizations.of(context).launchSettingOptionsSubtitle,
       dividerAfter: dividerAfter,
       children: rows,
     );
@@ -415,18 +417,18 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   /// 游戏默认隔离：多选下拉（无隔离 / 预览版 / 正式版 / Copper）
   Widget _buildIsolationRow() {
     return _buildRow(
-      title: '游戏默认隔离设置',
-      description: '在下载或导入游戏时，给游戏的默认隔离设置；一项都不选就是不隔离',
+      title: AppLocalizations.of(context).launchSettingIsolationTitle,
+      description: AppLocalizations.of(context).launchSettingIsolationDesc,
       controlWidth: 300,
       controlKind: 'select',
       stretchControl: true,
       control: DropdownLayer<VersionIsolation>.multiSelect(
-        hintText: '无隔离',
+        hintText: AppLocalizations.of(context).launchSettingIsolationNone,
         topWidget: DropdownLayer.allSelectOrClearTopWidget(),
         textBuilder: DropdownLayer.allLabelsText(),
-        options: const [
-          DropdownOption(value: .be, label: '预览版'),
-          DropdownOption(value: .mindustry, label: '正式版'),
+        options: [
+          DropdownOption(value: .be, label: AppLocalizations.of(context).launchSettingEditionBe),
+          DropdownOption(value: .mindustry, label: AppLocalizations.of(context).launchSettingEditionRelease),
           DropdownOption(value: .copper, label: 'Copper'),
         ],
         initialValues: launchOptions.versionIsolationSet,
@@ -451,11 +453,12 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       GameWindowSizeSet.custom,
     ];
     // 分段格宽有限，标签用短词；「默认」= 游戏自己的窗口大小
-    const labels = ['默认', '最大化', '全屏', '自定义'];
+    final l10n = AppLocalizations.of(context);
+    final labels = [l10n.launchSettingWindowDefault, l10n.launchSettingWindowMaximized, l10n.launchSettingWindowFullscreen, l10n.launchSettingWindowCustom];
     final index = order.indexOf(gameWindowSizeSet).clamp(0, order.length - 1);
     return _buildRow(
-      title: '游戏窗口大小',
-      description: '启动游戏时窗口怎么摆放；默认用游戏自己的窗口，选自定义后可以填具体尺寸',
+      title: l10n.launchSettingWindowSizeTitle,
+      description: l10n.launchSettingWindowSizeDesc,
       controlWidth: 320,
       control: CuSegment(
         options: labels,
@@ -473,8 +476,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   /// 自定义窗口大小：宽 × 高，改动过才允许保存 / 取消
   Widget _buildCustomWindowSizeRow() {
     return _buildRow(
-      title: '自定义窗口大小',
-      description: '宽 × 高（像素），最小 320 × 160',
+      title: AppLocalizations.of(context).launchSettingCustomWindowTitle,
+      description: AppLocalizations.of(context).launchSettingCustomWindowDesc,
       stacked: true,
       control: ConstrainedBox(
         // 宽屏下行会拉到整卡宽：给输入组一个上限，避免两个输入框被拉得过长
@@ -489,7 +492,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
                 Expanded(
                   child: CuTextField(
                     controller: widthController,
-                    hint: '宽度',
+                    hint: AppLocalizations.of(context).launchSettingWidthHint,
                     keyboardType: TextInputType.number,
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(5),
@@ -501,7 +504,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
                 Expanded(
                   child: CuTextField(
                     controller: heightController,
-                    hint: '高度',
+                    hint: AppLocalizations.of(context).launchSettingHeightHint,
                     keyboardType: TextInputType.number,
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(5),
@@ -518,14 +521,14 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
                 CuButton(
                   kind: CuButtonKind.quiet,
                   size: CuButtonSize.compact,
-                  label: '取消',
+                  label: AppLocalizations.of(context).commonCancel,
                   enabled: _customWindowDirty,
                   onTap: _resetCustomWindowInputs,
                 ),
                 CuButton(
                   kind: CuButtonKind.plain,
                   size: CuButtonSize.compact,
-                  label: '保存',
+                  label: AppLocalizations.of(context).commonSave,
                   icon: CuIcons.check,
                   enabled: _customWindowDirty,
                   onTap: _saveCustomWindowSize,
@@ -547,30 +550,30 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       });
     final selected = _selectedJavaInfo;
     return _buildRow(
-      title: '游戏 Java',
-      description: '启动器全局使用的 Java；版本设置里可以给单个版本单独指定',
+      title: AppLocalizations.of(context).launchSettingJavaTitle,
+      description: AppLocalizations.of(context).launchSettingJavaDesc,
       controlWidth: 300,
       wideControlWidth: 520,
       controlKind: 'select',
       stretchControl: true,
       control: CuSelect<String>(
         options: [
-          const CuSelectOption<String>(
+          CuSelectOption<String>(
             value: 'auto',
-            label: '自动选择合适的 Java',
+            label: AppLocalizations.of(context).launchSettingJavaAuto,
             icon: Icons.auto_awesome,
           ),
           for (final java in sorted)
             if (java.isValid)
               CuSelectOption<String>(
                 value: java.path,
-                label: java.version == null ? '未知版本' : 'Java ${java.version}',
+                label: java.version == null ? AppLocalizations.of(context).launchSettingJavaUnknown : 'Java ${java.version}',
                 subtitle: java.resolvedPath,
                 hint: java.resolvedPath,
               ),
         ],
         value: javaSelect,
-        hint: '自动选择合适的 Java',
+        hint: AppLocalizations.of(context).launchSettingJavaAuto,
         headSubtitle: selected?.resolvedPath,
         headHint: selected?.resolvedPath,
         onChanged: (value) {
@@ -588,16 +591,16 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     final items = <_QuickAction>[
       if (javas.isEmpty || kDebugMode)
         _QuickAction(
-          label: '下载 Java',
+          label: AppLocalizations.of(context).launchSettingJavaDownload,
           icon: CuIcons.java,
           onTap: _downloadJava,
         ),
       _QuickAction(
-        label: '手动添加',
+        label: AppLocalizations.of(context).launchSettingJavaAddManual,
         icon: Icons.folder_copy_outlined,
         onTap: _addJava,
       ),
-      _QuickAction(label: '自动搜索', icon: CuIcons.search, onTap: _searchJava),
+      _QuickAction(label: AppLocalizations.of(context).launchSettingJavaAutoSearch, icon: CuIcons.search, onTap: _searchJava),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
@@ -624,13 +627,13 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       enterKey: 'launch-setting-memory',
       order: 2,
       enterEpoch: _enterEpoch,
-      title: '游戏内存',
-      subtitle: '自动分配会按可用内存和模组体积估算，也可以手动指定上限',
+      title: AppLocalizations.of(context).launchSettingMemoryTitle,
+      subtitle: AppLocalizations.of(context).launchSettingMemorySubtitle,
       showDividers: false,
       children: [
         _buildRow(
-          title: '内存自动分配',
-          description: '按当前可用内存与已启用模组体积估算一个合适值',
+          title: AppLocalizations.of(context).launchSettingMemoryAutoTitle,
+          description: AppLocalizations.of(context).launchSettingMemoryAutoDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: autoMemory,
@@ -647,7 +650,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           child: Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.related),
             child: CuSlider(
-              title: '内存上限',
+              title: AppLocalizations.of(context).launchSettingMemoryLimitTitle,
               value: memoryValue,
               divisions: divisions,
               valueLabel: valueLabel,
@@ -690,7 +693,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           ),
           if (overLimit)
             Text(
-              '当前可用内存仅 ${_formatRam(freeMemory.inGB)} GB，分配值已超过可用内存',
+              AppLocalizations.of(context).launchSettingMemoryExceedWarning(_formatRam(freeMemory.inGB)),
               style: textTheme.bodySmall?.copyWith(color: colors.error),
             ),
         ],
@@ -702,8 +705,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   Widget _buildAdvancedCard({required bool isDesktop}) {
     final rows = <Widget>[
       _buildRow(
-        title: '使用高性能显卡',
-        description: '让系统优先用独立显卡跑游戏',
+        title: AppLocalizations.of(context).launchSettingGpuTitle,
+        description: AppLocalizations.of(context).launchSettingGpuDesc,
         controlMinWidth: 52,
         control: CuSwitch(
           value: useGoodGPU,
@@ -718,8 +721,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       // 只有装过 Steam 版才有意义：Steam 没在跑时游戏拿不到 Steam API
       if (hasSteamVersion)
         _buildRow(
-          title: '自动唤醒 Steam',
-          description: 'Steam 没在跑时先启动并登录，否则游戏拿不到 Steam API',
+          title: AppLocalizations.of(context).launchSettingSteamTitle,
+          description: AppLocalizations.of(context).launchSettingSteamDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: autoWakeSteam,
@@ -734,8 +737,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       // 桌面才有意义：安卓同一时间只有一个游戏界面
       if (isDesktop)
         _buildRow(
-          title: '多游戏运行',
-          description: '允许同时运行多个数据目录不同的版本',
+          title: AppLocalizations.of(context).launchSettingMultiInstanceTitle,
+          description: AppLocalizations.of(context).launchSettingMultiInstanceDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: launchOptions.multiGame,
@@ -748,12 +751,12 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           ),
         ),
       _buildRow(
-        title: 'JVM 虚拟机参数',
-        description: '额外传给 Java 虚拟机的启动参数；留空使用默认参数',
+        title: AppLocalizations.of(context).launchSettingJvmArgsTitle,
+        description: AppLocalizations.of(context).launchSettingJvmArgsDesc,
         stacked: true,
         control: CuTextField(
           controller: jvmParameterController,
-          hint: '留空使用默认参数',
+          hint: AppLocalizations.of(context).launchSettingJvmArgsHint,
           maxLines: 3,
           minLines: 3,
           onSubmitted: (_) => _persistJvmParameter(),
@@ -766,8 +769,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       enterKey: 'launch-setting-advanced',
       order: 3,
       enterEpoch: _enterEpoch,
-      title: '高级选项',
-      subtitle: '显卡、Steam 唤醒与启动参数',
+      title: AppLocalizations.of(context).launchSettingAdvancedTitle,
+      subtitle: AppLocalizations.of(context).launchSettingAdvancedSubtitle,
       children: rows,
     );
   }
@@ -779,17 +782,17 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       builder: (context, snapshot) {
         final status = snapshot.data;
         final summary = status == null
-            ? '正在检查…'
+            ? AppLocalizations.of(context).launchSettingMobileRuntimeChecking
             : status.isReady
-            ? '已就绪 · ${formatBytes(status.totalBytes)}'
-            : '不齐，点开装齐';
+            ? AppLocalizations.of(context).launchSettingMobileRuntimeReady(formatBytes(status.totalBytes))
+            : AppLocalizations.of(context).launchSettingMobileRuntimeIncomplete;
         return _buildRow(
-          title: '移动端运行环境',
+          title: AppLocalizations.of(context).launchSettingMobileRuntimeTitle,
           description: summary,
           fullWidthDescription: true,
           control: CuButton(
             kind: CuButtonKind.plain,
-            label: '打开',
+            label: AppLocalizations.of(context).commonOpen,
             icon: CuIcons.openInNew,
             onTap: () {
               Navigator.pushNamed(context, mobileRuntimePageRouteKey);
@@ -809,16 +812,16 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       enterKey: 'launch-setting-version',
       order: 4,
       enterEpoch: _enterEpoch,
-      title: '版本专属设置',
-      subtitle: '这些是全局默认值，单个版本可以单独覆盖',
+      title: AppLocalizations.of(context).launchSettingPerVersionTitle,
+      subtitle: AppLocalizations.of(context).launchSettingPerVersionSubtitle,
       showDividers: false,
       children: [
         _buildRow(
-          title: '转到单独版本设置',
-          description: '按版本单独调整启动参数、内存、模组与云存档',
+          title: AppLocalizations.of(context).launchSettingOpenVersionSettingTitle,
+          description: AppLocalizations.of(context).launchSettingOpenVersionSettingDesc,
           control: CuButton(
             kind: CuButtonKind.plain,
-            label: '打开',
+            label: AppLocalizations.of(context).commonOpen,
             icon: CuIcons.tune,
             onTap: _routeToVersionSetting,
           ),

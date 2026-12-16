@@ -9,6 +9,7 @@ import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/window_ime.dart';
 import 'package:flutter/gestures.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -107,7 +108,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
 
     final code = mindustryKeyCodeNamed(_arcKeyNames[event.logicalKey] ?? '');
     if (code == null) {
-      setState(() => _message = '这个键不能绑定，换一个试试');
+      setState(() => _message = AppLocalizations.of(context).keyCaptureInvalidKey);
       return true;
     }
     _finish(code);
@@ -183,7 +184,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
         child: Center(
           child: CuDialog<MindustryKeyCode>(
             kind: CuDialogKind.content,
-            title: '重新绑定',
+            title: AppLocalizations.of(context).keyCaptureTitle,
             icon: Icons.keyboard_outlined,
             maxWidth: 380,
             showCloseButton: false,
@@ -202,7 +203,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
                   ),
                 ),
                 Text(
-                  '请按一个键',
+                  AppLocalizations.of(context).keyCapturePrompt,
                   textAlign: TextAlign.center,
                   style: TemplateType.section.copyWith(
                     color: skin.accentText,
@@ -210,7 +211,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
                   ),
                 ),
                 Text(
-                  widget.hint ?? '键盘键、鼠标键、滚轮都可以',
+                  widget.hint ?? AppLocalizations.of(context).keyCaptureDefaultHint,
                   textAlign: TextAlign.center,
                   style: TemplateType.caption.copyWith(
                     color: skin.textSecondary,
@@ -230,7 +231,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
               alignment: Alignment.centerRight,
               child: CuButton(
                 key: _cancelKey,
-                label: '取消',
+                label: AppLocalizations.of(context).commonCancel,
                 icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => _finish(null),

@@ -8,7 +8,6 @@
   "commonCopy": "Copy",
   "commonAuto": "Auto",
   "commonFollowSystem": "System",
-
   "navSectionOverview": "Overview",
   "navSectionDiscover": "Discover",
   "navHome": "Home",
@@ -18,7 +17,6 @@
   "navSettings": "Settings",
   "navTools": "Tools",
   "navTestPage": "Lab",
-
   "routeVersionSelect": "Versions",
   "routeVersionSetting": "Version Settings",
   "routeAccount": "Account",
@@ -28,19 +26,16 @@
   "routeModDownload": "Mod Download",
   "routeLicense": "Licenses",
   "routeMobileRuntime": "Mobile Runtime",
-
   "drawerTabTasks": "Tasks",
   "drawerTabTasksWithCount": "Tasks ({count})",
   "drawerTabLogs": "Logs",
   "drawerCloseHint": "Close drawer",
-
   "taskStatusRunning": "Running",
   "taskStatusCompleted": "Done",
   "taskStatusFailed": "Failed",
   "taskStatusCancelled": "Cancelled",
   "taskStatusPaused": "Paused",
   "taskStatusPending": "Pending",
-
   "taskActionLogs": "Logs",
   "taskActionLogsCount": "Logs {count}",
   "taskActionOpenOnline": "Online",
@@ -48,18 +43,15 @@
   "taskClearFinished": "Clear finished",
   "taskEmptyTitle": "No active tasks",
   "taskEmptyMessage": "Downloads, mod updates, and launch progress will appear here",
-
   "taskBatchRunningMeta": "{count} active",
   "taskBatchTotalMeta": "{count} items",
   "taskBatchExpandMore": "Show {count} more…",
   "taskBatchCollapse": "Collapse",
   "taskSubCancelHint": "Cancel item",
-
   "taskCloudUploadTitle": "Cloud Upload",
   "taskCloudRestoreTitle": "Cloud Restore",
   "taskCloudPullTitle": "Cloud Pull",
   "taskCloudQueueMeta": "{count} queued",
-
   "taskMpTitle": "Multiplayer",
   "taskMpLiveMeta": "Stays active",
   "taskMpEndedMeta": "Ended",
@@ -71,7 +63,6 @@
   "taskMpHeartbeatWarn": "Heartbeat missed ({count})",
   "taskMpProxyRunning": "Relay {address}",
   "taskMpProxyStopped": "Relay stopped",
-
   "taskDiagDialogTitle": "{title} · Diagnostics",
   "taskDiagCreatedAt": "Started {time}",
   "taskDiagProgress": "{percent}%",
@@ -81,7 +72,6 @@
   "taskDiagCopyButton": "Copy Report",
   "taskDiagCopiedToast": "Diagnostic report copied for developer feedback",
   "taskDiagGlobalLogs": "All Logs",
-
   "settingSectionLaunch": "Launch",
   "settingSectionLaunchSub": "Java runtime and default launch flags",
   "settingSectionGame": "In-Game",
@@ -94,7 +84,6 @@
   "settingSectionHelpSub": "FAQ and guides",
   "settingSectionAbout": "About",
   "settingSectionAboutSub": "Version info and open-source licenses",
-
   "settingLanguageTitle": "Language",
   "settingLanguageDesc": "Applies immediately without restarting the launcher",
   "settingLanguageSystem": "System",
@@ -113,7 +102,6 @@
   "settingThemeModeLight": "Light",
   "settingColorfulBgTitle": "Ambient Background",
   "settingColorfulBgDesc": "Disable animated gradient backdrop for lower GPU usage",
-
   "settingLogTitle": "Logs",
   "settingLogSubtitleDesktop": "Logs are kept for 7 days; attach exported logs when reporting issues",
   "settingLogSubtitleAndroid": "Logs are kept for 7 days; share the latest log when reporting issues",
@@ -121,7 +109,6 @@
   "settingLogExport": "Export Logs",
   "settingLogShare": "Share Log",
   "settingLogEmptyToast": "No launcher logs found yet",
-
   "settingDisplayTitle": "Display",
   "settingDisplaySubtitle": "Refresh rate, system bars, and orientation; Auto follows system default",
   "settingRefreshRateTitle": "Refresh Rate",
@@ -131,12 +118,10 @@
   "settingFullscreenDesc": "Hide system status and navigation bars",
   "settingLandscapeLockTitle": "Lock Landscape",
   "settingLandscapeLockDesc": "Keep both launcher and game locked to landscape orientation",
-
   "resourceTabMods": "Mods",
   "resourceTabPackages": "Modpacks",
   "resourceTabBlueprints": "Schematics",
   "resourceTabMaps": "Maps",
-
   "homeDockStyleIsland": "Floating Island",
   "homeDockStyleCornerPod": "Corner Pod",
   "homeDockStyleSplitAnchors": "Split Anchors",
@@ -149,10 +134,400 @@
   "homeSelectVersion": "Select Version",
   "homeNoVersionInstalled": "No game version installed",
   "homeTapToDownload": "Tap to download Mindustry",
-
   "trayShowWindow": "Show Window",
   "trayQuickLaunch": "Launch Recent",
   "trayStopGame": "Stop Game",
   "trayConfirmStopGame": "Click Again to Stop",
-  "trayQuit": "Quit"
+  "trayQuit": "Quit",
+  "commonSave": "Save",
+  "commonOpen": "Open",
+  "commonAdd": "Add",
+  "commonRemove": "Remove",
+  "commonDefault": "Default",
+  "commonOn": "On",
+  "commonOff": "Off",
+  "commonAll": "All",
+  "commonReset": "Reset",
+  "commonComingSoon": "Coming soon",
+  "logCopiedSingle": "Log copied",
+  "logCopiedCount": "Copied {count} log entries",
+  "@logCopiedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logExportFileType": "Text files",
+  "logExported": "Logs exported",
+  "logSearchHint": "Search logs...",
+  "logCopyHint": "Copy logs",
+  "logExportHint": "Export logs",
+  "logClearHint": "Clear logs",
+  "logLevelInfo": "Info",
+  "logLevelSuccess": "Success",
+  "logLevelWarning": "Warn",
+  "logLevelError": "Error",
+  "logEmptyTitle": "No runtime logs yet",
+  "logEmptyMessage": "Logs appear here when launching, downloading, or running tasks",
+  "logNoMatchTitle": "No matching logs",
+  "logNoMatchMessage": "Try adjusting your search query or log level filter",
+  "logResetFilters": "Reset filters",
+  "launcherSettingNoLogs": "No logs written yet",
+  "launcherSettingExportHere": "Export here",
+  "launcherSettingLogsExportedTitle": "Logs exported",
+  "launcherSettingLogsExportedContent": "{count} log files → {path}",
+  "@launcherSettingLogsExportedContent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherSettingExportFailedTitle": "Export failed",
+  "launcherSettingExportCopyFailed": "Failed to copy log files",
+  "launcherSettingExportPackFailed": "Failed to archive log files",
+  "launcherSettingShareLogTitle": "Copper Launcher Logs",
+  "launcherSettingShareLogText": "Multiplayer diagnostic log",
+  "launcherSettingShareNotSentTitle": "Not shared",
+  "launcherSettingShareNotSentContent": "Log kept at {path}",
+  "@launcherSettingShareNotSentContent": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherSettingShareFailedTitle": "Share failed",
+  "launcherSettingBehaviorTitle": "Launcher Behavior",
+  "launcherSettingBehaviorSubtitle": "Window close, game launch, and exit actions",
+  "launcherSettingOnCloseTitle": "On Window Close",
+  "launcherSettingOnCloseDesc": "Action when closing the window while no game is running",
+  "launcherSettingCloseExit": "Quit launcher",
+  "launcherSettingMinimizeTray": "Minimize to tray",
+  "launcherSettingCloseRunningTitle": "Close While Playing",
+  "launcherSettingCloseRunningDesc": "Hands off active games to cloud sync before closing or minimizing",
+  "launcherSettingCloseKeepCloud": "Quit (keep cloud sync)",
+  "launcherSettingAfterLaunchTitle": "After Game Launches",
+  "launcherSettingAfterLaunchDesc": "Action once the game starts; tray mode restores when the game exits",
+  "launcherSettingNoAction": "Do nothing",
+  "launcherSettingMenuFollowTitle": "Follow-Move Menus",
+  "launcherSettingMenuFollowDesc": "Smoothly slides open menus when switching sibling triggers",
+  "launcherSettingRendererTitle": "Render Backend",
+  "launcherSettingRendererDesc": "Skia is smoother on large desktop windows; restart required",
+  "launcherSettingRendererSkia": "Skia (Default)",
+  "launcherSettingRendererImpeller": "Impeller (Experimental)",
+  "launcherSettingRendererSwitched": "Switched to {label}; restart to apply",
+  "@launcherSettingRendererSwitched": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherSettingShortcutTitle": "Shortcut Launch",
+  "launcherSettingShortcutSubtitle": "Where to go after exiting a shortcut-launched game",
+  "launcherSettingShortcutExitTitle": "After Game Exits",
+  "launcherSettingShortcutExitDescAndroid": "Destination when exiting a game launched via shortcut",
+  "launcherSettingShortcutExitDescDesktop": "Destination after exit (waits for cloud upload before quitting)",
+  "launcherSettingShortcutExitHome": "Return to home screen",
+  "launcherSettingShortcutExitQuit": "Quit directly",
+  "launcherSettingShortcutReturnApp": "Return to launcher",
+  "launcherSettingShortcutBringApp": "Show launcher",
+  "launcherSettingShortcutCloudSyncTitle": "Quick-Launch Cloud Sync",
+  "launcherSettingShortcutCloudSyncDesc": "Wait for cloud sync before launch and auto-upload on exit",
+  "launcherSettingSpecialThemeTitle": "Special Themes",
+  "launcherSettingSpecialThemeDesc": "Placeholder for upcoming themes",
+  "launcherSettingDisplayTitle": "Display",
+  "launcherSettingDisplaySubtitle": "Refresh rate, system bars, and orientation",
+  "launcherSettingRefreshRateTitle": "Refresh Rate",
+  "launcherSettingRefreshRateLoading": "Reading supported display modes...",
+  "launcherSettingRefreshRateDesc": "System-supported display modes applied directly",
+  "launcherSettingFullscreenTitle": "Fullscreen (Hide Bars)",
+  "launcherSettingFullscreenDesc": "Hide status and navigation bars in the launcher",
+  "launcherSettingLandscapeTitle": "Lock Landscape",
+  "launcherSettingLandscapeDesc": "Locks launcher and game to landscape; off follows system rotation",
+  "launcherSettingBackgroundTitle": "Background",
+  "launcherSettingBackgroundSubtitle": "Background image presets and custom wallpaper",
+  "launcherSettingLayoutTitle": "Layout",
+  "launcherSettingLayoutSubtitle": "UI visibility and home widget layout",
+  "launchSettingSearchingJava": "Searching for Java...",
+  "launchSettingSearchJavaTitle": "Java Search",
+  "launchSettingSearchJavaEmpty": "No usable Java found; add one manually",
+  "launchSettingSearchJavaFound": "Found {count} Java runtime(s)",
+  "@launchSettingSearchJavaFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "launchSettingAddJavaFailTitle": "Add Failed",
+  "launchSettingAddJavaNotJava": "Selected file is not a valid Java executable",
+  "launchSettingAddJavaSuccess": "Added Java {version}",
+  "@launchSettingAddJavaSuccess": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSettingOptionsTitle": "Launch Options",
+  "launchSettingOptionsSubtitle": "Default isolation, window size, and Java runtime",
+  "launchSettingIsolationTitle": "Default Data Isolation",
+  "launchSettingIsolationDesc": "Applied to newly downloaded or imported games; empty means shared",
+  "launchSettingIsolationNone": "None",
+  "launchSettingEditionBe": "Bleeding Edge",
+  "launchSettingEditionRelease": "Release",
+  "launchSettingWindowDefault": "Default",
+  "launchSettingWindowMaximized": "Maximized",
+  "launchSettingWindowFullscreen": "Fullscreen",
+  "launchSettingWindowCustom": "Custom",
+  "launchSettingWindowSizeTitle": "Game Window Size",
+  "launchSettingWindowSizeDesc": "Initial window layout; choose Custom to set exact dimensions",
+  "launchSettingCustomWindowTitle": "Custom Window Size",
+  "launchSettingCustomWindowDesc": "Width × Height (px), minimum 320 × 160",
+  "launchSettingWidthHint": "Width",
+  "launchSettingHeightHint": "Height",
+  "launchSettingJavaTitle": "Game Java",
+  "launchSettingJavaDesc": "Global Java runtime; can be overridden per version",
+  "launchSettingJavaAuto": "Auto-select best Java",
+  "launchSettingJavaUnknown": "Unknown version",
+  "launchSettingJavaDownload": "Download Java",
+  "launchSettingJavaAddManual": "Add Manually",
+  "launchSettingJavaAutoSearch": "Auto Search",
+  "launchSettingMemoryTitle": "Game Memory",
+  "launchSettingMemorySubtitle": "Auto-allocates from free RAM and mod size, or set a manual cap",
+  "launchSettingMemoryAutoTitle": "Auto Memory Allocation",
+  "launchSettingMemoryAutoDesc": "Estimates an optimal heap limit from free RAM and enabled mods",
+  "launchSettingMemoryLimitTitle": "Memory Limit",
+  "launchSettingMemoryExceedWarning": "Only {freeGb} GB RAM free; allocation exceeds available memory",
+  "@launchSettingMemoryExceedWarning": {
+    "placeholders": {
+      "freeGb": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSettingGpuTitle": "Prefer Dedicated GPU",
+  "launchSettingGpuDesc": "Ask the OS to run the game on the discrete GPU",
+  "launchSettingSteamTitle": "Auto-Launch Steam",
+  "launchSettingSteamDesc": "Start Steam before launching so the game can access Steam API",
+  "launchSettingMultiInstanceTitle": "Multiple Instances",
+  "launchSettingMultiInstanceDesc": "Allow running multiple versions with separate data directories",
+  "launchSettingJvmArgsTitle": "JVM Arguments",
+  "launchSettingJvmArgsDesc": "Extra flags passed to the JVM; leave blank for defaults",
+  "launchSettingJvmArgsHint": "Leave blank for defaults",
+  "launchSettingAdvancedTitle": "Advanced",
+  "launchSettingAdvancedSubtitle": "GPU, Steam wake-up, and JVM flags",
+  "launchSettingMobileRuntimeTitle": "Mobile Runtime",
+  "launchSettingMobileRuntimeChecking": "Checking...",
+  "launchSettingMobileRuntimeReady": "Ready · {size}",
+  "@launchSettingMobileRuntimeReady": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSettingMobileRuntimeIncomplete": "Incomplete — tap to install",
+  "launchSettingPerVersionTitle": "Per-Version Settings",
+  "launchSettingPerVersionSubtitle": "Global defaults; individual versions can override them",
+  "launchSettingOpenVersionSettingTitle": "Open Version Settings",
+  "launchSettingOpenVersionSettingDesc": "Configure launch flags, memory, mods, and cloud saves per version",
+  "gameSettingOverrideTitle": "Override In-Game Settings",
+  "gameSettingOverrideDesc": "Write these settings into the game on launch; off keeps game defaults",
+  "gameSettingTargetVersionTitle": "Target Version",
+  "gameSettingTargetVersionDesc": "Saved per version; defaults to the currently selected version",
+  "gameSettingFollowSelected": "Follow selected version",
+  "gameSettingSectionVersion": "Version",
+  "gameSettingSectionOverride": "Override",
+  "gameSettingSectionVersionSub": "Keybinds write directly to this version's settings.bin",
+  "gameSettingSectionOverrideSub": "Managed by the launcher and saved per version",
+  "gameSettingKeybindTitle": "Keybinds",
+  "gameSettingKeybindSubtitle": "Writes directly to settings.bin; takes effect on next launch",
+  "gameSettingKeybindUnsupported": "Keybind editing is not supported for this version",
+  "gameSettingCategoryEmptySub": "No configurable items in this category",
+  "gameSettingCategoryEmptyBody": "Try another category or select a supported game version",
+  "gameSettingCategoryCountSub": "{count} settings; applied on next game launch",
+  "@gameSettingCategoryCountSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingGameDefault": "Game Default",
+  "gameSettingKeepGame": "Keep",
+  "gameSettingDoOverride": "Override",
+  "keybindSaveFailedTitle": "Failed to Save Keybind",
+  "keybindSaveFailedContent": "Could not write settings.bin; keybinds unchanged",
+  "keybindCaptureHint": "Press any key, mouse button, or scroll; click Cancel below to abort",
+  "keybindAxisPositive": "+",
+  "keybindAxisNegative": "-",
+  "keybindCodeFallback": "Key {code}",
+  "@keybindCodeFallback": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "keybindMobileNotice": "Most keybinds are unavailable on mobile",
+  "keybindNewFileNotice": "settings.bin not found yet; editing creates a new file",
+  "keybindUnreadableError": "Cannot read settings.bin; keybind editing disabled",
+  "keybindResetAll": "Reset All",
+  "keybindResetAllHint": "Reset all {count} keybinds to game defaults in settings.bin",
+  "@keybindResetAllHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keybindResetAllConfirm": "Confirm Reset",
+  "keybindResetSingleHint": "Reset to default",
+  "keyCaptureInvalidKey": "This key cannot be bound; try another",
+  "keyCaptureTitle": "Rebind Key",
+  "keyCapturePrompt": "Press any key",
+  "keyCaptureDefaultHint": "Keyboard, mouse button, or scroll wheel",
+  "downloadSettingNodesFetched": "Community mirrors fetched and checked",
+  "downloadSettingInvalidNode": "Enter a valid mirror URL prefix",
+  "downloadSettingDuplicateNode": "This mirror already exists",
+  "downloadSettingNodeAdded": "Added mirror: {node}",
+  "@downloadSettingNodeAdded": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadSettingTesting": "Testing...",
+  "downloadSettingUnavailable": "Unavailable",
+  "downloadSettingTapToTest": "Test",
+  "downloadSettingUnlimited": "Unlimited",
+  "downloadSettingSectionTitle": "Downloads",
+  "downloadSettingSectionSubtitle": "Speed limit, threads, and game download source",
+  "downloadSettingSpeedLimitTitle": "Speed Limit",
+  "downloadSettingThreadsTitle": "Download Threads",
+  "downloadSettingThreadsValue": "{count} threads",
+  "@downloadSettingThreadsValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadSettingGameSourceTitle": "Game Download Source",
+  "downloadSettingGameSourceDesc": "CN mirror supports chunking & SHA-256; 'Only' modes filter the version list",
+  "downloadSettingSourceCnFirst": "CN Mirror First",
+  "downloadSettingSourceOfficialFirst": "Official First",
+  "downloadSettingSourceCnOnly": "CN Mirror Only",
+  "downloadSettingSourceOfficialOnly": "Official Only",
+  "downloadSettingGithubTokenTitle": "GitHub Access Token",
+  "downloadSettingGithubTokenDesc": "Optional; raises GitHub API rate limits",
+  "downloadSettingGithubTokenHint": "Leave blank for anonymous requests",
+  "downloadSettingProxySectionTitle": "HTTP Proxy",
+  "downloadSettingProxySectionSubtitle": "Proxy used for downloads and GitHub API",
+  "downloadSettingProxyModeTitle": "Proxy Mode",
+  "downloadSettingProxyModeDesc": "Set host and port for Custom; blank falls back to system",
+  "downloadSettingProxySystem": "System",
+  "downloadSettingProxyCustom": "Custom",
+  "downloadSettingProxyOff": "Off",
+  "downloadSettingProxyHostTitle": "Proxy Host",
+  "downloadSettingProxyHostDesc": "Hostname or IP address",
+  "downloadSettingProxyPortTitle": "Port",
+  "downloadSettingProxyPortDesc": "Proxy port number",
+  "downloadSettingProxyUserTitle": "Username",
+  "downloadSettingProxyUserDesc": "Optional proxy authentication username",
+  "downloadSettingProxyPassTitle": "Password",
+  "downloadSettingProxyPassDesc": "Optional proxy authentication password",
+  "downloadSettingMirrorSectionTitle": "GitHub Mirror Acceleration",
+  "downloadSettingMirrorSectionSubtitle": "Routing policy for GitHub requests",
+  "downloadSettingMirrorEnableTitle": "Enable Mirrors",
+  "downloadSettingMirrorEnableDesc": "When off, all GitHub requests connect directly",
+  "downloadSettingMirrorStrategyTitle": "Mirror Strategy",
+  "downloadSettingMirrorStrategyDesc": "Mirror First tries mirrors and falls back to GitHub",
+  "downloadSettingMirrorFirst": "Mirror First",
+  "downloadSettingNodeStats": "{preset} preset mirrors, {custom} custom",
+  "@downloadSettingNodeStats": {
+    "placeholders": {
+      "preset": {
+        "type": "int"
+      },
+      "custom": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadSettingFetching": "Fetching...",
+  "downloadSettingFetchNodes": "Fetch Mirrors",
+  "downloadSettingTestAll": "Test All",
+  "downloadSettingNodePrefixLabel": "Mirror URL prefix",
+  "downloadSettingAddCustomNode": "Add Custom",
+  "downloadSettingNoNodesTitle": "No mirrors yet",
+  "downloadSettingNoNodesMessage": "Click Fetch Mirrors or add a custom mirror",
+  "downloadSettingRemoveNodeHint": "Remove mirror",
+  "aboutSectionTitle": "About Launcher",
+  "aboutSectionSubtitle": "Version and authors",
+  "aboutVersionLine": "Version {version} (Build {build})",
+  "@aboutVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAuthorLauncher": "Copper Launcher Developer",
+  "aboutAuthorLoader": "Copper Loader Developer",
+  "aboutCheckUpdate": "Check Updates",
+  "aboutRepository": "Repository",
+  "aboutViewLicenses": "Open Source Licenses",
+  "aboutCreditsTitle": "Credits",
+  "aboutCreditsSubtitle": "Third-party projects and services",
+  "aboutCreditGame": "Base Game",
+  "aboutCreditMaps": "Community Maps",
+  "aboutCreditMirrorsTitle": "GitHub Mirror Providers",
+  "aboutCreditMirrorsSub": "Download acceleration",
+  "aboutCreditMdtbbsTitle": "MDTBBS Community",
+  "aboutCreditMdtbbsSub": "CN download mirror",
+  "aboutSponsorsTitle": "Sponsors",
+  "aboutSponsorsEmpty": "No sponsors listed yet",
+  "aboutJoinUsTitle": "Join Us",
+  "aboutLicenseTitle": "License",
+  "aboutLicenseSubtitle": "Open source license",
+  "aboutLicenseMit": "Open-sourced under the MIT License",
+  "helpTitle": "Help",
+  "licenseUnattributed": "(Unattributed)",
+  "licenseLoading": "Loading open source licenses...",
+  "licenseThisProjectTitle": "This Project",
+  "licenseThisProjectSub": "Copper Launcher open source license",
+  "licenseThisProjectMit": "Copper Launcher is licensed under MIT",
+  "licenseViewFile": "View LICENSE",
+  "licenseThirdPartyTitle": "Third-Party Licenses",
+  "licensePackageCount": "{count} packages",
+  "@licensePackageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "licenseMergeNotice": "Expand an item to read license text; identical licenses are grouped",
+  "licenseEmptyTitle": "No licenses found",
+  "licenseEmptyMessage": "No license texts were registered in this build",
+  "licenseEntryCount": "{count} licenses",
+  "@licenseEntryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

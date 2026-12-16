@@ -22,6 +22,7 @@ import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/github_mirror.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 下载设置：下载参数、HTTP 代理与 GitHub 镜像加速
@@ -179,7 +180,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
       });
       showToast(
         context: context,
-        text: '已拉取并预检社区节点',
+        text: AppLocalizations.of(context).downloadSettingNodesFetched,
         icon: CuIcons.cloudDone,
         tone: CuNoticeTone.success,
       );
@@ -223,12 +224,12 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     final node = GithubMirror.normalizeNode(customNodeController.text);
     final customs = config.setting.mirrorOptions.customNodes;
     if (node == null) {
-      setState(() => _customNodeError = '请输入有效的镜像节点地址');
+      setState(() => _customNodeError = AppLocalizations.of(context).downloadSettingInvalidNode);
       _customNodeFocusNode.requestFocus();
       return;
     }
     if (customs.contains(node)) {
-      setState(() => _customNodeError = '该节点已存在');
+      setState(() => _customNodeError = AppLocalizations.of(context).downloadSettingDuplicateNode);
       _customNodeFocusNode.requestFocus();
       return;
     }
@@ -241,7 +242,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     _persistAndSync();
     showToast(
       context: context,
-      text: '已添加节点：$node',
+      text: AppLocalizations.of(context).downloadSettingNodeAdded(node),
       icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
@@ -256,9 +257,9 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
   }
 
   String _latencyText(String node) {
-    if (_testingNodes.contains(node)) return '测速中...';
+    if (_testingNodes.contains(node)) return AppLocalizations.of(context).downloadSettingTesting;
     final ms = _latencyMap[node];
-    if (ms == null) return _latencyMap.containsKey(node) ? '不可用' : '点击测速';
+    if (ms == null) return _latencyMap.containsKey(node) ? AppLocalizations.of(context).downloadSettingUnavailable : AppLocalizations.of(context).downloadSettingTapToTest;
     return '$ms ms';
   }
 
@@ -321,23 +322,23 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     final rankIndex = _speedRankIndex();
     final divisions = speedRankMBList.length - 1;
     final downloadSpeed = rankIndex == 0
-        ? '不限速'
+        ? AppLocalizations.of(context).downloadSettingUnlimited
         : '${speedRankMBList[rankIndex].toStringAsFixed(1)} MB/s';
 
     return VersionSettingCard(
       enterKey: 'download-setting-download',
       order: 1,
       enterEpoch: _enterEpoch,
-      title: '下载',
-      subtitle: '速度、线程与本体下载来源',
+      title: AppLocalizations.of(context).downloadSettingSectionTitle,
+      subtitle: AppLocalizations.of(context).downloadSettingSectionSubtitle,
       dividerAfter: const {0, 1, 2},
       children: [
         CuSlider(
-          title: '限速',
+          title: AppLocalizations.of(context).downloadSettingSpeedLimitTitle,
           value: rankIndex / divisions,
           divisions: divisions,
           valueLabel: downloadSpeed,
-          minLabel: '不限速',
+          minLabel: AppLocalizations.of(context).downloadSettingUnlimited,
           maxLabel: '${speedRankMBList.last.toStringAsFixed(0)} MB/s',
           onChanged: (value) {
             final rank = (value * divisions).round().clamp(0, divisions);
@@ -349,12 +350,12 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
           },
         ),
         CuSlider(
-          title: '下载线程数',
+          title: AppLocalizations.of(context).downloadSettingThreadsTitle,
           value: downloadOptions.maxTread.toDouble(),
           min: 1,
           max: 16,
           divisions: 15,
-          valueLabel: '${downloadOptions.maxTread} 线程',
+          valueLabel: AppLocalizations.of(context).downloadSettingThreadsValue(downloadOptions.maxTread),
           minLabel: '1',
           maxLabel: '16',
           onChanged: (value) {
@@ -365,10 +366,9 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
           },
         ),
         _buildRow(
-          title: '本体下载来源',
+          title: AppLocalizations.of(context).downloadSettingGameSourceTitle,
           description:
-              '国内源支持分块与 sha256 校验，通常更快；'
-              '选「只用」时版本列表也只列那边有的版本',
+              AppLocalizations.of(context).downloadSettingGameSourceDesc,
           controlWidth: 300,
           control: CuSelect<BodySourceStrategy>(
             value: downloadOptions.bodySource,
@@ -379,34 +379,34 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
               });
               _persistAndSync();
             },
-            options: const [
+            options: [
               CuSelectOption(
                 value: BodySourceStrategy.domesticFirst,
-                label: '优先国内源',
+                label: AppLocalizations.of(context).downloadSettingSourceCnFirst,
               ),
               CuSelectOption(
                 value: BodySourceStrategy.githubFirst,
-                label: '优先官方源',
+                label: AppLocalizations.of(context).downloadSettingSourceOfficialFirst,
               ),
               CuSelectOption(
                 value: BodySourceStrategy.domesticOnly,
-                label: '只用国内源',
+                label: AppLocalizations.of(context).downloadSettingSourceCnOnly,
               ),
               CuSelectOption(
                 value: BodySourceStrategy.githubOnly,
-                label: '只用官方源',
+                label: AppLocalizations.of(context).downloadSettingSourceOfficialOnly,
               ),
             ],
           ),
         ),
         _buildRow(
-          title: 'GitHub 访问 Token',
-          description: '可选；填了可以提高 GitHub API 的请求限额',
+          title: AppLocalizations.of(context).downloadSettingGithubTokenTitle,
+          description: AppLocalizations.of(context).downloadSettingGithubTokenDesc,
           stacked: true,
           control: CuTextField(
             controller: githubTokenController,
             label: 'Token',
-            hint: '不填则匿名请求',
+            hint: AppLocalizations.of(context).downloadSettingGithubTokenHint,
             onSubmitted: (_) {
               setState(() {
                 setting.githubToken = githubTokenController.text.trim();
@@ -425,16 +425,16 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
       enterKey: 'download-setting-proxy',
       order: 2,
       enterEpoch: _enterEpoch,
-      title: 'HTTP 代理',
-      subtitle: '下载与 GitHub 请求走的代理',
+      title: AppLocalizations.of(context).downloadSettingProxySectionTitle,
+      subtitle: AppLocalizations.of(context).downloadSettingProxySectionSubtitle,
       dividerAfter: const {},
       children: [
         _buildRow(
-          title: '代理方式',
-          description: '自定义时填地址与端口，留空按系统代理处理',
+          title: AppLocalizations.of(context).downloadSettingProxyModeTitle,
+          description: AppLocalizations.of(context).downloadSettingProxyModeDesc,
           controlWidth: 300,
           control: CuSegment(
-            options: const ['跟随系统', '自定义', '关闭'],
+            options: [AppLocalizations.of(context).downloadSettingProxySystem, AppLocalizations.of(context).downloadSettingProxyCustom, AppLocalizations.of(context).downloadSettingProxyOff],
             value: switch (proxyOptions.mode) {
               ProxyMode.system => 0,
               ProxyMode.custom => 1,
@@ -470,8 +470,8 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildRow(
-                title: '代理地址',
-                description: '自定义代理的主机名或 IP',
+                title: AppLocalizations.of(context).downloadSettingProxyHostTitle,
+                description: AppLocalizations.of(context).downloadSettingProxyHostDesc,
                 stacked: true,
                 control: CuTextField(
                   controller: proxyHostController,
@@ -480,8 +480,8 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
                 ),
               ),
               _buildRow(
-                title: '端口',
-                description: '自定义代理的端口号',
+                title: AppLocalizations.of(context).downloadSettingProxyPortTitle,
+                description: AppLocalizations.of(context).downloadSettingProxyPortDesc,
                 stacked: true,
                 control: CuTextField(
                   controller: proxyPortController,
@@ -491,8 +491,8 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
                 ),
               ),
               _buildRow(
-                title: '用户名',
-                description: '可选，代理需要认证时填',
+                title: AppLocalizations.of(context).downloadSettingProxyUserTitle,
+                description: AppLocalizations.of(context).downloadSettingProxyUserDesc,
                 stacked: true,
                 control: CuTextField(
                   controller: proxyUsernameController,
@@ -500,8 +500,8 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
                 ),
               ),
               _buildRow(
-                title: '密码',
-                description: '可选，代理需要认证时填',
+                title: AppLocalizations.of(context).downloadSettingProxyPassTitle,
+                description: AppLocalizations.of(context).downloadSettingProxyPassDesc,
                 stacked: true,
                 control: CuTextField(
                   controller: proxyPasswordController,
@@ -531,13 +531,13 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
       enterKey: 'download-setting-mirror',
       order: 3,
       enterEpoch: _enterEpoch,
-      title: 'GitHub 镜像加速',
-      subtitle: 'GitHub 请求优先走哪条路',
+      title: AppLocalizations.of(context).downloadSettingMirrorSectionTitle,
+      subtitle: AppLocalizations.of(context).downloadSettingMirrorSectionSubtitle,
       dividerAfter: const {1},
       children: [
         _buildRow(
-          title: '启用镜像加速',
-          description: '关闭后所有 GitHub 请求直连官方源',
+          title: AppLocalizations.of(context).downloadSettingMirrorEnableTitle,
+          description: AppLocalizations.of(context).downloadSettingMirrorEnableDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: mirror.enabled,
@@ -550,8 +550,8 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
           ),
         ),
         _buildRow(
-          title: '镜像策略',
-          description: '优先镜像时先试节点，失败回退官方源',
+          title: AppLocalizations.of(context).downloadSettingMirrorStrategyTitle,
+          description: AppLocalizations.of(context).downloadSettingMirrorStrategyDesc,
           controlWidth: 300,
           control: CuSelect<MirrorStrategy>(
             value: config.setting.mirrorOptions.strategy,
@@ -562,24 +562,24 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
               });
               _persistAndSync();
             },
-            options: const [
-              CuSelectOption(value: MirrorStrategy.githubFirst, label: '优先官方源'),
-              CuSelectOption(value: MirrorStrategy.mirrorFirst, label: '优先镜像'),
-              CuSelectOption(value: MirrorStrategy.githubOnly, label: '只用官方源'),
+            options: [
+              CuSelectOption(value: MirrorStrategy.githubFirst, label: AppLocalizations.of(context).downloadSettingSourceOfficialFirst),
+              CuSelectOption(value: MirrorStrategy.mirrorFirst, label: AppLocalizations.of(context).downloadSettingMirrorFirst),
+              CuSelectOption(value: MirrorStrategy.githubOnly, label: AppLocalizations.of(context).downloadSettingSourceOfficialOnly),
             ],
           ),
         ),
-        _buildCaption('预设节点 $presetCount 个，自定义节点 ${customs.length} 个'),
+        _buildCaption(AppLocalizations.of(context).downloadSettingNodeStats(presetCount, customs.length)),
         _buildActionGrid([
           (
             icon: CuIcons.cloudDownload,
-            label: _crawling ? '拉取中...' : '拉取节点',
+            label: _crawling ? AppLocalizations.of(context).downloadSettingFetching : AppLocalizations.of(context).downloadSettingFetchNodes,
             enabled: !_crawling,
             onTap: _crawlNodes,
           ),
           (
             icon: Icons.speed,
-            label: _testingAll ? '测速中...' : '全部测速',
+            label: _testingAll ? AppLocalizations.of(context).downloadSettingTesting : AppLocalizations.of(context).downloadSettingTestAll,
             enabled: !_testingAll,
             onTap: _testAllNodes,
           ),
@@ -629,13 +629,13 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     final field = CuTextField(
       controller: customNodeController,
       focusNode: _customNodeFocusNode,
-      label: '节点前缀',
+      label: AppLocalizations.of(context).downloadSettingNodePrefixLabel,
       hint: 'https://example.com/',
       error: _customNodeError,
       onSubmitted: (_) => _addCustomNode(),
     );
     final button = CuButton(
-      label: '添加自定义',
+      label: AppLocalizations.of(context).downloadSettingAddCustomNode,
       icon: CuIcons.add,
       kind: CuButtonKind.plain,
       onTap: _addCustomNode,
@@ -666,12 +666,12 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
   /// 节点列表：卡内定高滚动，一行一个节点，点行测速、自定义节点可移除
   Widget _buildNodeList(List<({String node, bool custom})> nodes) {
     if (nodes.isEmpty) {
-      return const SizedBox(
+      return SizedBox(
         height: _nodeListHeight,
         child: CuEmptyState(
           icon: Icons.dns_outlined,
-          title: '暂无节点',
-          message: '可点击「拉取节点」或添加自定义节点',
+          title: AppLocalizations.of(context).downloadSettingNoNodesTitle,
+          message: AppLocalizations.of(context).downloadSettingNoNodesMessage,
         ),
       );
     }
@@ -712,7 +712,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
       trailing: isCustom
           ? CuIconButton.compact(
               icon: CuIcons.trash,
-              hint: '移除节点',
+              hint: AppLocalizations.of(context).downloadSettingRemoveNodeHint,
               onTap: () => _removeCustomNode(node),
             )
           : null,

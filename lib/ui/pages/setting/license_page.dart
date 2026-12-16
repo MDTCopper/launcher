@@ -12,6 +12,8 @@ import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -51,7 +53,7 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
     for (final entry in entries) {
       // 少数块没写包名：留个兜底分组，别把许可正文丢掉
       final packages = entry.packages.isEmpty
-          ? const ['（未标注）']
+          ? [AppL10n.current.licenseUnattributed]
           : entry.packages;
       for (final package in packages) {
         grouped.putIfAbsent(package, () => []).add(entry);
@@ -79,7 +81,7 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
       builder: (context, snapshot) {
         final grouped = snapshot.data;
         if (grouped == null) {
-          return const Center(child: CuLoadingState(message: '正在读取开源许可…'));
+          return Center(child: CuLoadingState(message: AppLocalizations.of(context).licenseLoading));
         }
 
         final narrow = AppBreakpoints.isPortraitLayout(
@@ -119,14 +121,14 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
   /// 本项目：协议与 LICENSE 原文入口
   Widget _buildProjectCard(BuildContext context) {
     return CuContentPanel(
-      title: '本项目',
-      subtitle: 'Copper Launcher 的开源协议',
+      title: AppLocalizations.of(context).licenseThisProjectTitle,
+      subtitle: AppLocalizations.of(context).licenseThisProjectSub,
       children: [
-        Text('Copper Launcher 基于 MIT 许可证开源', style: _hintStyle(context)),
+        Text(AppLocalizations.of(context).licenseThisProjectMit, style: _hintStyle(context)),
         Align(
           alignment: Alignment.centerLeft,
           child: CuButton(
-            label: '查看 LICENSE',
+            label: AppLocalizations.of(context).licenseViewFile,
             icon: CuIcons.openInNew,
             kind: CuButtonKind.plain,
             onTap: () async {
@@ -144,12 +146,12 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
   /// 第三方许可概览：包数量与展开提示
   Widget _buildSummaryCard(BuildContext context, int packageCount) {
     return CuContentPanel(
-      title: '第三方开源许可',
-      subtitle: '$packageCount 个包',
+      title: AppLocalizations.of(context).licenseThirdPartyTitle,
+      subtitle: AppLocalizations.of(context).licensePackageCount(packageCount),
       children: [
-        const CuNotice(
+        CuNotice(
           tone: CuNoticeTone.note,
-          text: '展开条目查看各包的许可正文；同一份许可文本的多个包已合并成一行',
+          text: AppLocalizations.of(context).licenseMergeNotice,
         ),
       ],
     );
@@ -174,12 +176,12 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
       ),
       clipBehavior: Clip.antiAlias,
       child: packages.isEmpty
-          ? const SizedBox(
+          ? SizedBox(
               height: 180,
               child: CuEmptyState(
                 icon: CuIcons.inbox,
-                title: '没有可展示的许可条目',
-                message: '构建产物里没有注册任何许可文本',
+                title: AppLocalizations.of(context).licenseEmptyTitle,
+                message: AppLocalizations.of(context).licenseEmptyMessage,
               ),
             )
           : CuListView.builder(
@@ -255,7 +257,7 @@ class _LicensePackageTileState extends State<_LicensePackageTile> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          subtitle: count > 1 ? Text('$count 份许可') : null,
+          subtitle: count > 1 ? Text(AppLocalizations.of(context).licenseEntryCount(count)) : null,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: AppSpacing.related,

@@ -20,6 +20,7 @@ import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/print_on_debug.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 
 import 'keybind_panel.dart';
 
@@ -298,8 +299,8 @@ class _GameSettingPageState extends State<GameSettingPage> {
     final rows = <Widget>[
       if (!isKeybind)
         _buildRow(
-          title: '启动时覆盖游戏内部设置',
-          description: '开启后启动游戏时会把这里的设置写进游戏；关闭则完全用游戏自己的设置',
+          title: AppLocalizations.of(context).gameSettingOverrideTitle,
+          description: AppLocalizations.of(context).gameSettingOverrideDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: settingsOverride,
@@ -312,12 +313,12 @@ class _GameSettingPageState extends State<GameSettingPage> {
           ),
         ),
       _buildRow(
-        title: '编辑版本',
-        description: '设置按版本保存；默认跟随启动器当前选中的版本',
+        title: AppLocalizations.of(context).gameSettingTargetVersionTitle,
+        description: AppLocalizations.of(context).gameSettingTargetVersionDesc,
         controlWidth: 280,
         control: CuSelect<Mindustry?>(
           options: [
-            const CuSelectOption<Mindustry?>(value: null, label: '跟随选中版本'),
+            CuSelectOption<Mindustry?>(value: null, label: AppLocalizations.of(context).gameSettingFollowSelected),
             for (final version in _editableVersions)
               CuSelectOption<Mindustry?>(
                 value: version,
@@ -326,7 +327,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
               ),
           ],
           value: _version,
-          hint: '跟随选中版本',
+          hint: AppLocalizations.of(context).gameSettingFollowSelected,
           onChanged: (value) {
             setState(() => _version = value);
             _load();
@@ -337,8 +338,8 @@ class _GameSettingPageState extends State<GameSettingPage> {
     return VersionSettingCard(
       enterKey: 'game-setting-base',
       order: 1,
-      title: isKeybind ? '版本' : '覆盖',
-      subtitle: isKeybind ? '键位直接写进这个版本的游戏设置文件' : '游戏内设置由启动器统一接管，按版本保存',
+      title: isKeybind ? AppLocalizations.of(context).gameSettingSectionVersion : AppLocalizations.of(context).gameSettingSectionOverride,
+      subtitle: isKeybind ? AppLocalizations.of(context).gameSettingSectionVersionSub : AppLocalizations.of(context).gameSettingSectionOverrideSub,
       dividerAfter: rows.length > 1 ? const {0} : const {},
       children: rows,
     );
@@ -376,14 +377,14 @@ class _GameSettingPageState extends State<GameSettingPage> {
         enterKey: 'game-setting-keybind',
         order: 1,
         enterEpoch: _sectionEpoch,
-        title: '键位',
-        subtitle: '改动直接写入这个数据目录的 settings.bin，游戏下次启动生效',
+        title: AppLocalizations.of(context).gameSettingKeybindTitle,
+        subtitle: AppLocalizations.of(context).gameSettingKeybindSubtitle,
         showDividers: false,
         children: [
           if (version == null || keybinds == null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
-              child: Text('当前版本不支持键位编辑'),
+              child: Text(AppLocalizations.of(context).gameSettingKeybindUnsupported),
             )
           else
             KeybindPanel(version: version, specs: keybinds),
@@ -398,12 +399,12 @@ class _GameSettingPageState extends State<GameSettingPage> {
         order: 1,
         enterEpoch: _sectionEpoch,
         title: _category.title,
-        subtitle: '这个分类下没有可设置的项',
+        subtitle: AppLocalizations.of(context).gameSettingCategoryEmptySub,
         showDividers: false,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
-            child: Text('换个分类看看，或先选择一个支持适配数据的版本'),
+            child: Text(AppLocalizations.of(context).gameSettingCategoryEmptyBody),
           ),
         ],
       );
@@ -423,7 +424,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
       order: 1,
       enterEpoch: _sectionEpoch,
       title: _category.title,
-      subtitle: '${specs.length} 项设置，改动会在游戏下次启动时生效',
+      subtitle: AppLocalizations.of(context).gameSettingCategoryCountSub(specs.length),
       dividerAfter: dividerAfter,
       children: children,
     );
@@ -447,7 +448,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
       description: spec.description,
       controlWidth: 240,
       control: CuSegment(
-        options: const ['默认', '开', '关'],
+        options: [AppLocalizations.of(context).commonDefault, AppLocalizations.of(context).commonOn, AppLocalizations.of(context).commonOff],
         value: selected,
         onChanged: (index) {
           _setValue(spec, switch (index) {
@@ -477,12 +478,12 @@ class _GameSettingPageState extends State<GameSettingPage> {
       controlWidth: 260,
       control: CuSelect<String>(
         options: [
-          const CuSelectOption<String>(value: 'default', label: '游戏默认'),
+          CuSelectOption<String>(value: 'default', label: AppLocalizations.of(context).gameSettingGameDefault),
           for (final choice in choices)
             CuSelectOption<String>(value: choice, label: choice),
         ],
         value: value ?? 'default',
-        hint: '游戏默认',
+        hint: AppLocalizations.of(context).gameSettingGameDefault,
         onChanged: (choice) =>
             _setValue(spec, choice == 'default' ? null : choice),
       ),
@@ -497,7 +498,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
       description: spec.description,
       controlWidth: 220,
       control: CuSegment(
-        options: const ['不覆盖', '覆盖'],
+        options: [AppLocalizations.of(context).gameSettingKeepGame, AppLocalizations.of(context).gameSettingDoOverride],
         value: override ? 1 : 0,
         onChanged: (index) {
           setState(() {

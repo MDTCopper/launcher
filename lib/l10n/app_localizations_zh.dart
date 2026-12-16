@@ -458,4 +458,835 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trayQuit => '退出';
+
+  @override
+  String get commonSave => '保存';
+
+  @override
+  String get commonOpen => '打开';
+
+  @override
+  String get commonAdd => '添加';
+
+  @override
+  String get commonRemove => '移除';
+
+  @override
+  String get commonDefault => '默认';
+
+  @override
+  String get commonOn => '开';
+
+  @override
+  String get commonOff => '关';
+
+  @override
+  String get commonAll => '全部';
+
+  @override
+  String get commonReset => '重置';
+
+  @override
+  String get commonComingSoon => '功能待实现';
+
+  @override
+  String get logCopiedSingle => '已复制日志';
+
+  @override
+  String logCopiedCount(int count) {
+    return '已复制 $count 条日志';
+  }
+
+  @override
+  String get logExportFileType => '文本文件';
+
+  @override
+  String get logExported => '日志已导出';
+
+  @override
+  String get logSearchHint => '搜索日志...';
+
+  @override
+  String get logCopyHint => '复制日志';
+
+  @override
+  String get logExportHint => '导出日志';
+
+  @override
+  String get logClearHint => '清空日志';
+
+  @override
+  String get logLevelInfo => '信息';
+
+  @override
+  String get logLevelSuccess => '成功';
+
+  @override
+  String get logLevelWarning => '警告';
+
+  @override
+  String get logLevelError => '错误';
+
+  @override
+  String get logEmptyTitle => '暂无运行日志';
+
+  @override
+  String get logEmptyMessage => '启动游戏、下载资源或执行任务时将在此记录日志';
+
+  @override
+  String get logNoMatchTitle => '没有匹配的日志';
+
+  @override
+  String get logNoMatchMessage => '尝试调整搜索关键词或日志级别筛选';
+
+  @override
+  String get logResetFilters => '重置筛选';
+
+  @override
+  String get launcherSettingNoLogs => '暂无日志，启动器还没有写过日志';
+
+  @override
+  String get launcherSettingExportHere => '导出到此';
+
+  @override
+  String get launcherSettingLogsExportedTitle => '日志已导出';
+
+  @override
+  String launcherSettingLogsExportedContent(int count, String path) {
+    return '$count 份日志 → $path';
+  }
+
+  @override
+  String get launcherSettingExportFailedTitle => '导出失败';
+
+  @override
+  String get launcherSettingExportCopyFailed => '复制日志时出错';
+
+  @override
+  String get launcherSettingExportPackFailed => '打包日志时出错';
+
+  @override
+  String get launcherSettingShareLogTitle => 'Copper Launcher 日志';
+
+  @override
+  String get launcherSettingShareLogText => '联机问题日志';
+
+  @override
+  String get launcherSettingShareNotSentTitle => '没有分享出去';
+
+  @override
+  String launcherSettingShareNotSentContent(String path) {
+    return '日志仍在 $path';
+  }
+
+  @override
+  String get launcherSettingShareFailedTitle => '分享失败';
+
+  @override
+  String get launcherSettingBehaviorTitle => '启动器行为';
+
+  @override
+  String get launcherSettingBehaviorSubtitle => '关闭窗口、游戏启动与退出时启动器自己做什么';
+
+  @override
+  String get launcherSettingOnCloseTitle => '关闭窗口时';
+
+  @override
+  String get launcherSettingOnCloseDesc => '没有游戏运行时，点击主窗口关闭按钮的行为';
+
+  @override
+  String get launcherSettingCloseExit => '关闭启动器';
+
+  @override
+  String get launcherSettingMinimizeTray => '最小化到托盘';
+
+  @override
+  String get launcherSettingCloseRunningTitle => '游戏运行时关闭窗口';
+
+  @override
+  String get launcherSettingCloseRunningDesc => '运行中的游戏会先交接给云服务，再按这里的选择处理启动器';
+
+  @override
+  String get launcherSettingCloseKeepCloud => '关闭启动器（保留云服务）';
+
+  @override
+  String get launcherSettingAfterLaunchTitle => '游戏启动后';
+
+  @override
+  String get launcherSettingAfterLaunchDesc =>
+      '游戏启动成功后，启动器自己做什么；最小化到托盘时游戏退出后恢复窗口';
+
+  @override
+  String get launcherSettingNoAction => '无行为';
+
+  @override
+  String get launcherSettingMenuFollowTitle => '菜单跟随移动';
+
+  @override
+  String get launcherSettingMenuFollowDesc => '同级菜单出现时，原菜单平移到新位置并换内容';
+
+  @override
+  String get launcherSettingRendererTitle => '渲染后端';
+
+  @override
+  String get launcherSettingRendererDesc => '默认 Skia 在桌面大窗口下更流畅；修改后重启启动器生效';
+
+  @override
+  String get launcherSettingRendererSkia => 'Skia（默认）';
+
+  @override
+  String get launcherSettingRendererImpeller => 'Impeller（实验）';
+
+  @override
+  String launcherSettingRendererSwitched(String label) {
+    return '已切换为 $label，重启启动器后生效';
+  }
+
+  @override
+  String get launcherSettingShortcutTitle => '快捷方式启动';
+
+  @override
+  String get launcherSettingShortcutSubtitle => '从桌面快捷方式启动的游戏，退出后回到哪里';
+
+  @override
+  String get launcherSettingShortcutExitTitle => '退出游戏后';
+
+  @override
+  String get launcherSettingShortcutExitDescAndroid => '从桌面快捷方式启动的游戏，退出时去哪';
+
+  @override
+  String get launcherSettingShortcutExitDescDesktop =>
+      '从桌面快捷方式启动的游戏，退出时去哪（云存档上传完才退出）';
+
+  @override
+  String get launcherSettingShortcutExitHome => '直接回桌面';
+
+  @override
+  String get launcherSettingShortcutExitQuit => '直接退出';
+
+  @override
+  String get launcherSettingShortcutReturnApp => '回到启动器';
+
+  @override
+  String get launcherSettingShortcutBringApp => '唤起启动器';
+
+  @override
+  String get launcherSettingShortcutCloudSyncTitle => '快速启动云同步';
+
+  @override
+  String get launcherSettingShortcutCloudSyncDesc => '快速启动时先等云同步完成，退出后也自动上传';
+
+  @override
+  String get launcherSettingSpecialThemeTitle => '特殊主题';
+
+  @override
+  String get launcherSettingSpecialThemeDesc => '调试期占位，暂未接入';
+
+  @override
+  String get launcherSettingDisplayTitle => '显示';
+
+  @override
+  String get launcherSettingDisplaySubtitle =>
+      '屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）';
+
+  @override
+  String get launcherSettingRefreshRateTitle => '屏幕帧率';
+
+  @override
+  String get launcherSettingRefreshRateLoading => '正在读取系统支持的显示模式…';
+
+  @override
+  String get launcherSettingRefreshRateDesc =>
+      '其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置';
+
+  @override
+  String get launcherSettingFullscreenTitle => '全屏（隐藏状态栏）';
+
+  @override
+  String get launcherSettingFullscreenDesc => '全屏显示启动器，隐藏状态栏与导航栏';
+
+  @override
+  String get launcherSettingLandscapeTitle => '横屏锁定';
+
+  @override
+  String get launcherSettingLandscapeDesc =>
+      '开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁（游戏同步跟随）';
+
+  @override
+  String get launcherSettingBackgroundTitle => '背景';
+
+  @override
+  String get launcherSettingBackgroundSubtitle => '背景图片预设与自定义';
+
+  @override
+  String get launcherSettingLayoutTitle => '布局';
+
+  @override
+  String get launcherSettingLayoutSubtitle => '软件 UI 显示与主页小工具布局设置';
+
+  @override
+  String get launchSettingSearchingJava => '正在搜索 Java…';
+
+  @override
+  String get launchSettingSearchJavaTitle => '搜索 Java';
+
+  @override
+  String get launchSettingSearchJavaEmpty => '没有找到可用的 Java：可手动添加';
+
+  @override
+  String launchSettingSearchJavaFound(int count) {
+    return '共找到可用 Java：$count 个';
+  }
+
+  @override
+  String get launchSettingAddJavaFailTitle => '添加失败';
+
+  @override
+  String get launchSettingAddJavaNotJava => '该文件不是 Java';
+
+  @override
+  String launchSettingAddJavaSuccess(String version) {
+    return '已添加 Java $version';
+  }
+
+  @override
+  String get launchSettingOptionsTitle => '启动选项';
+
+  @override
+  String get launchSettingOptionsSubtitle => '下载与导入游戏时的默认隔离、窗口大小与 Java 运行时';
+
+  @override
+  String get launchSettingIsolationTitle => '游戏默认隔离设置';
+
+  @override
+  String get launchSettingIsolationDesc => '在下载或导入游戏时，给游戏的默认隔离设置；一项都不选就是不隔离';
+
+  @override
+  String get launchSettingIsolationNone => '无隔离';
+
+  @override
+  String get launchSettingEditionBe => '预览版';
+
+  @override
+  String get launchSettingEditionRelease => '正式版';
+
+  @override
+  String get launchSettingWindowDefault => '默认';
+
+  @override
+  String get launchSettingWindowMaximized => '最大化';
+
+  @override
+  String get launchSettingWindowFullscreen => '全屏';
+
+  @override
+  String get launchSettingWindowCustom => '自定义';
+
+  @override
+  String get launchSettingWindowSizeTitle => '游戏窗口大小';
+
+  @override
+  String get launchSettingWindowSizeDesc =>
+      '启动游戏时窗口怎么摆放；默认用游戏自己的窗口，选自定义后可以填具体尺寸';
+
+  @override
+  String get launchSettingCustomWindowTitle => '自定义窗口大小';
+
+  @override
+  String get launchSettingCustomWindowDesc => '宽 × 高（像素），最小 320 × 160';
+
+  @override
+  String get launchSettingWidthHint => '宽度';
+
+  @override
+  String get launchSettingHeightHint => '高度';
+
+  @override
+  String get launchSettingJavaTitle => '游戏 Java';
+
+  @override
+  String get launchSettingJavaDesc => '启动器全局使用的 Java；版本设置里可以给单个版本单独指定';
+
+  @override
+  String get launchSettingJavaAuto => '自动选择合适的 Java';
+
+  @override
+  String get launchSettingJavaUnknown => '未知版本';
+
+  @override
+  String get launchSettingJavaDownload => '下载 Java';
+
+  @override
+  String get launchSettingJavaAddManual => '手动添加';
+
+  @override
+  String get launchSettingJavaAutoSearch => '自动搜索';
+
+  @override
+  String get launchSettingMemoryTitle => '游戏内存';
+
+  @override
+  String get launchSettingMemorySubtitle => '自动分配会按可用内存和模组体积估算，也可以手动指定上限';
+
+  @override
+  String get launchSettingMemoryAutoTitle => '内存自动分配';
+
+  @override
+  String get launchSettingMemoryAutoDesc => '按当前可用内存与已启用模组体积估算一个合适值';
+
+  @override
+  String get launchSettingMemoryLimitTitle => '内存上限';
+
+  @override
+  String launchSettingMemoryExceedWarning(String freeGb) {
+    return '当前可用内存仅 $freeGb GB，分配值已超过可用内存';
+  }
+
+  @override
+  String get launchSettingGpuTitle => '使用高性能显卡';
+
+  @override
+  String get launchSettingGpuDesc => '让系统优先用独立显卡跑游戏';
+
+  @override
+  String get launchSettingSteamTitle => '自动唤醒 Steam';
+
+  @override
+  String get launchSettingSteamDesc => 'Steam 没在跑时先启动并登录，否则游戏拿不到 Steam API';
+
+  @override
+  String get launchSettingMultiInstanceTitle => '多游戏运行';
+
+  @override
+  String get launchSettingMultiInstanceDesc => '允许同时运行多个数据目录不同的版本';
+
+  @override
+  String get launchSettingJvmArgsTitle => 'JVM 虚拟机参数';
+
+  @override
+  String get launchSettingJvmArgsDesc => '额外传给 Java 虚拟机的启动参数；留空使用默认参数';
+
+  @override
+  String get launchSettingJvmArgsHint => '留空使用默认参数';
+
+  @override
+  String get launchSettingAdvancedTitle => '高级选项';
+
+  @override
+  String get launchSettingAdvancedSubtitle => '显卡、Steam 唤醒与启动参数';
+
+  @override
+  String get launchSettingMobileRuntimeTitle => '移动端运行环境';
+
+  @override
+  String get launchSettingMobileRuntimeChecking => '正在检查…';
+
+  @override
+  String launchSettingMobileRuntimeReady(String size) {
+    return '已就绪 · $size';
+  }
+
+  @override
+  String get launchSettingMobileRuntimeIncomplete => '不齐，点开装齐';
+
+  @override
+  String get launchSettingPerVersionTitle => '版本专属设置';
+
+  @override
+  String get launchSettingPerVersionSubtitle => '这些是全局默认值，单个版本可以单独覆盖';
+
+  @override
+  String get launchSettingOpenVersionSettingTitle => '转到单独版本设置';
+
+  @override
+  String get launchSettingOpenVersionSettingDesc => '按版本单独调整启动参数、内存、模组与云存档';
+
+  @override
+  String get gameSettingOverrideTitle => '启动时覆盖游戏内部设置';
+
+  @override
+  String get gameSettingOverrideDesc => '开启后启动游戏时会把这里的设置写进游戏；关闭则完全用游戏自己的设置';
+
+  @override
+  String get gameSettingTargetVersionTitle => '编辑版本';
+
+  @override
+  String get gameSettingTargetVersionDesc => '设置按版本保存；默认跟随启动器当前选中的版本';
+
+  @override
+  String get gameSettingFollowSelected => '跟随选中版本';
+
+  @override
+  String get gameSettingSectionVersion => '版本';
+
+  @override
+  String get gameSettingSectionOverride => '覆盖';
+
+  @override
+  String get gameSettingSectionVersionSub => '键位直接写进这个版本的游戏设置文件';
+
+  @override
+  String get gameSettingSectionOverrideSub => '游戏内设置由启动器统一接管，按版本保存';
+
+  @override
+  String get gameSettingKeybindTitle => '键位';
+
+  @override
+  String get gameSettingKeybindSubtitle =>
+      '改动直接写入这个数据目录的 settings.bin，游戏下次启动生效';
+
+  @override
+  String get gameSettingKeybindUnsupported => '当前版本不支持键位编辑';
+
+  @override
+  String get gameSettingCategoryEmptySub => '这个分类下没有可设置的项';
+
+  @override
+  String get gameSettingCategoryEmptyBody => '换个分类看看，或先选择一个支持适配数据的版本';
+
+  @override
+  String gameSettingCategoryCountSub(int count) {
+    return '$count 项设置，改动会在游戏下次启动时生效';
+  }
+
+  @override
+  String get gameSettingGameDefault => '游戏默认';
+
+  @override
+  String get gameSettingKeepGame => '不覆盖';
+
+  @override
+  String get gameSettingDoOverride => '覆盖';
+
+  @override
+  String get keybindSaveFailedTitle => '保存键位失败';
+
+  @override
+  String get keybindSaveFailedContent => '写入 settings.bin 失败，键位没有改动';
+
+  @override
+  String get keybindCaptureHint => '键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮';
+
+  @override
+  String get keybindAxisPositive => '正方向';
+
+  @override
+  String get keybindAxisNegative => '负方向';
+
+  @override
+  String keybindCodeFallback(int code) {
+    return '键码 $code';
+  }
+
+  @override
+  String get keybindMobileNotice => '移动端大多数键位无法使用';
+
+  @override
+  String get keybindNewFileNotice => '还没有这个文件，改键位会新建一份';
+
+  @override
+  String get keybindUnreadableError => 'settings.bin 读不出来，暂不能改键位';
+
+  @override
+  String get keybindResetAll => '全部恢复默认';
+
+  @override
+  String keybindResetAllHint(int count) {
+    return '把 $count 个键位都恢复成游戏默认值，改动会写进 settings.bin';
+  }
+
+  @override
+  String get keybindResetAllConfirm => '确认恢复默认';
+
+  @override
+  String get keybindResetSingleHint => '恢复默认';
+
+  @override
+  String get keyCaptureInvalidKey => '这个键不能绑定，换一个试试';
+
+  @override
+  String get keyCaptureTitle => '重新绑定';
+
+  @override
+  String get keyCapturePrompt => '请按一个键';
+
+  @override
+  String get keyCaptureDefaultHint => '键盘键、鼠标键、滚轮都可以';
+
+  @override
+  String get downloadSettingNodesFetched => '已拉取并预检社区节点';
+
+  @override
+  String get downloadSettingInvalidNode => '请输入有效的镜像节点地址';
+
+  @override
+  String get downloadSettingDuplicateNode => '该节点已存在';
+
+  @override
+  String downloadSettingNodeAdded(String node) {
+    return '已添加节点：$node';
+  }
+
+  @override
+  String get downloadSettingTesting => '测速中...';
+
+  @override
+  String get downloadSettingUnavailable => '不可用';
+
+  @override
+  String get downloadSettingTapToTest => '点击测速';
+
+  @override
+  String get downloadSettingUnlimited => '不限速';
+
+  @override
+  String get downloadSettingSectionTitle => '下载';
+
+  @override
+  String get downloadSettingSectionSubtitle => '速度、线程与本体下载来源';
+
+  @override
+  String get downloadSettingSpeedLimitTitle => '限速';
+
+  @override
+  String get downloadSettingThreadsTitle => '下载线程数';
+
+  @override
+  String downloadSettingThreadsValue(int count) {
+    return '$count 线程';
+  }
+
+  @override
+  String get downloadSettingGameSourceTitle => '本体下载来源';
+
+  @override
+  String get downloadSettingGameSourceDesc =>
+      '国内源支持分块与 sha256 校验，通常更快；选「只用」时版本列表也只列那边有的版本';
+
+  @override
+  String get downloadSettingSourceCnFirst => '优先国内源';
+
+  @override
+  String get downloadSettingSourceOfficialFirst => '优先官方源';
+
+  @override
+  String get downloadSettingSourceCnOnly => '只用国内源';
+
+  @override
+  String get downloadSettingSourceOfficialOnly => '只用官方源';
+
+  @override
+  String get downloadSettingGithubTokenTitle => 'GitHub 访问 Token';
+
+  @override
+  String get downloadSettingGithubTokenDesc => '可选；填了可以提高 GitHub API 的请求限额';
+
+  @override
+  String get downloadSettingGithubTokenHint => '不填则匿名请求';
+
+  @override
+  String get downloadSettingProxySectionTitle => 'HTTP 代理';
+
+  @override
+  String get downloadSettingProxySectionSubtitle => '下载与 GitHub 请求走的代理';
+
+  @override
+  String get downloadSettingProxyModeTitle => '代理方式';
+
+  @override
+  String get downloadSettingProxyModeDesc => '自定义时填地址与端口，留空按系统代理处理';
+
+  @override
+  String get downloadSettingProxySystem => '跟随系统';
+
+  @override
+  String get downloadSettingProxyCustom => '自定义';
+
+  @override
+  String get downloadSettingProxyOff => '关闭';
+
+  @override
+  String get downloadSettingProxyHostTitle => '代理地址';
+
+  @override
+  String get downloadSettingProxyHostDesc => '自定义代理的主机名或 IP';
+
+  @override
+  String get downloadSettingProxyPortTitle => '端口';
+
+  @override
+  String get downloadSettingProxyPortDesc => '自定义代理的端口号';
+
+  @override
+  String get downloadSettingProxyUserTitle => '用户名';
+
+  @override
+  String get downloadSettingProxyUserDesc => '可选，代理需要认证时填';
+
+  @override
+  String get downloadSettingProxyPassTitle => '密码';
+
+  @override
+  String get downloadSettingProxyPassDesc => '可选，代理需要认证时填';
+
+  @override
+  String get downloadSettingMirrorSectionTitle => 'GitHub 镜像加速';
+
+  @override
+  String get downloadSettingMirrorSectionSubtitle => 'GitHub 请求优先走哪条路';
+
+  @override
+  String get downloadSettingMirrorEnableTitle => '启用镜像加速';
+
+  @override
+  String get downloadSettingMirrorEnableDesc => '关闭后所有 GitHub 请求直连官方源';
+
+  @override
+  String get downloadSettingMirrorStrategyTitle => '镜像策略';
+
+  @override
+  String get downloadSettingMirrorStrategyDesc => '优先镜像时先试节点，失败回退官方源';
+
+  @override
+  String get downloadSettingMirrorFirst => '优先镜像';
+
+  @override
+  String downloadSettingNodeStats(int preset, int custom) {
+    return '预设节点 $preset 个，自定义节点 $custom 个';
+  }
+
+  @override
+  String get downloadSettingFetching => '拉取中...';
+
+  @override
+  String get downloadSettingFetchNodes => '拉取节点';
+
+  @override
+  String get downloadSettingTestAll => '全部测速';
+
+  @override
+  String get downloadSettingNodePrefixLabel => '节点前缀';
+
+  @override
+  String get downloadSettingAddCustomNode => '添加自定义';
+
+  @override
+  String get downloadSettingNoNodesTitle => '暂无节点';
+
+  @override
+  String get downloadSettingNoNodesMessage => '可点击「拉取节点」或添加自定义节点';
+
+  @override
+  String get downloadSettingRemoveNodeHint => '移除节点';
+
+  @override
+  String get aboutSectionTitle => '关于启动器';
+
+  @override
+  String get aboutSectionSubtitle => '版本与作者';
+
+  @override
+  String aboutVersionLine(String version, String build) {
+    return '版本：$version (Build $build)';
+  }
+
+  @override
+  String get aboutAuthorLauncher => 'Copper Launcher 开发者';
+
+  @override
+  String get aboutAuthorLoader => 'Copper Loader 开发者';
+
+  @override
+  String get aboutCheckUpdate => '检查更新';
+
+  @override
+  String get aboutRepository => '项目仓库';
+
+  @override
+  String get aboutViewLicenses => '查看开源许可';
+
+  @override
+  String get aboutCreditsTitle => '鸣谢';
+
+  @override
+  String get aboutCreditsSubtitle => '本项目依赖的第三方资源';
+
+  @override
+  String get aboutCreditGame => '游戏本体';
+
+  @override
+  String get aboutCreditMaps => '地图站资源';
+
+  @override
+  String get aboutCreditMirrorsTitle => 'GitHub 镜像节点提供者';
+
+  @override
+  String get aboutCreditMirrorsSub => '加速下载';
+
+  @override
+  String get aboutCreditMdtbbsTitle => '国内论坛 MDTBBS';
+
+  @override
+  String get aboutCreditMdtbbsSub => '国内下载节点';
+
+  @override
+  String get aboutSponsorsTitle => '赞助名单';
+
+  @override
+  String get aboutSponsorsEmpty => '暂无赞助名单';
+
+  @override
+  String get aboutJoinUsTitle => '加入我们';
+
+  @override
+  String get aboutLicenseTitle => '许可证';
+
+  @override
+  String get aboutLicenseSubtitle => '开源协议';
+
+  @override
+  String get aboutLicenseMit => '本项目基于 MIT 许可证开源';
+
+  @override
+  String get helpTitle => '帮助';
+
+  @override
+  String get licenseUnattributed => '（未标注）';
+
+  @override
+  String get licenseLoading => '正在读取开源许可…';
+
+  @override
+  String get licenseThisProjectTitle => '本项目';
+
+  @override
+  String get licenseThisProjectSub => 'Copper Launcher 的开源协议';
+
+  @override
+  String get licenseThisProjectMit => 'Copper Launcher 基于 MIT 许可证开源';
+
+  @override
+  String get licenseViewFile => '查看 LICENSE';
+
+  @override
+  String get licenseThirdPartyTitle => '第三方开源许可';
+
+  @override
+  String licensePackageCount(int count) {
+    return '$count 个包';
+  }
+
+  @override
+  String get licenseMergeNotice => '展开条目查看各包的许可正文；同一份许可文本的多个包已合并成一行';
+
+  @override
+  String get licenseEmptyTitle => '没有可展示的许可条目';
+
+  @override
+  String get licenseEmptyMessage => '构建产物里没有注册任何许可文本';
+
+  @override
+  String licenseEntryCount(int count) {
+    return '$count 份许可';
+  }
 }

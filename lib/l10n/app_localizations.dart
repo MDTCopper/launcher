@@ -933,6 +933,1584 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'退出'**
   String get trayQuit;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get commonSave;
+
+  /// No description provided for @commonOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开'**
+  String get commonOpen;
+
+  /// No description provided for @commonAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加'**
+  String get commonAdd;
+
+  /// No description provided for @commonRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除'**
+  String get commonRemove;
+
+  /// No description provided for @commonDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认'**
+  String get commonDefault;
+
+  /// No description provided for @commonOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'开'**
+  String get commonOn;
+
+  /// No description provided for @commonOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关'**
+  String get commonOff;
+
+  /// No description provided for @commonAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get commonAll;
+
+  /// No description provided for @commonReset.
+  ///
+  /// In zh, this message translates to:
+  /// **'重置'**
+  String get commonReset;
+
+  /// No description provided for @commonComingSoon.
+  ///
+  /// In zh, this message translates to:
+  /// **'功能待实现'**
+  String get commonComingSoon;
+
+  /// No description provided for @logCopiedSingle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制日志'**
+  String get logCopiedSingle;
+
+  /// No description provided for @logCopiedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制 {count} 条日志'**
+  String logCopiedCount(int count);
+
+  /// No description provided for @logExportFileType.
+  ///
+  /// In zh, this message translates to:
+  /// **'文本文件'**
+  String get logExportFileType;
+
+  /// No description provided for @logExported.
+  ///
+  /// In zh, this message translates to:
+  /// **'日志已导出'**
+  String get logExported;
+
+  /// No description provided for @logSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索日志...'**
+  String get logSearchHint;
+
+  /// No description provided for @logCopyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制日志'**
+  String get logCopyHint;
+
+  /// No description provided for @logExportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出日志'**
+  String get logExportHint;
+
+  /// No description provided for @logClearHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空日志'**
+  String get logClearHint;
+
+  /// No description provided for @logLevelInfo.
+  ///
+  /// In zh, this message translates to:
+  /// **'信息'**
+  String get logLevelInfo;
+
+  /// No description provided for @logLevelSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'成功'**
+  String get logLevelSuccess;
+
+  /// No description provided for @logLevelWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'警告'**
+  String get logLevelWarning;
+
+  /// No description provided for @logLevelError.
+  ///
+  /// In zh, this message translates to:
+  /// **'错误'**
+  String get logLevelError;
+
+  /// No description provided for @logEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无运行日志'**
+  String get logEmptyTitle;
+
+  /// No description provided for @logEmptyMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动游戏、下载资源或执行任务时将在此记录日志'**
+  String get logEmptyMessage;
+
+  /// No description provided for @logNoMatchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的日志'**
+  String get logNoMatchTitle;
+
+  /// No description provided for @logNoMatchMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'尝试调整搜索关键词或日志级别筛选'**
+  String get logNoMatchMessage;
+
+  /// No description provided for @logResetFilters.
+  ///
+  /// In zh, this message translates to:
+  /// **'重置筛选'**
+  String get logResetFilters;
+
+  /// No description provided for @launcherSettingNoLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无日志，启动器还没有写过日志'**
+  String get launcherSettingNoLogs;
+
+  /// No description provided for @launcherSettingExportHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出到此'**
+  String get launcherSettingExportHere;
+
+  /// No description provided for @launcherSettingLogsExportedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'日志已导出'**
+  String get launcherSettingLogsExportedTitle;
+
+  /// No description provided for @launcherSettingLogsExportedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 份日志 → {path}'**
+  String launcherSettingLogsExportedContent(int count, String path);
+
+  /// No description provided for @launcherSettingExportFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出失败'**
+  String get launcherSettingExportFailedTitle;
+
+  /// No description provided for @launcherSettingExportCopyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制日志时出错'**
+  String get launcherSettingExportCopyFailed;
+
+  /// No description provided for @launcherSettingExportPackFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'打包日志时出错'**
+  String get launcherSettingExportPackFailed;
+
+  /// No description provided for @launcherSettingShareLogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper Launcher 日志'**
+  String get launcherSettingShareLogTitle;
+
+  /// No description provided for @launcherSettingShareLogText.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机问题日志'**
+  String get launcherSettingShareLogText;
+
+  /// No description provided for @launcherSettingShareNotSentTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有分享出去'**
+  String get launcherSettingShareNotSentTitle;
+
+  /// No description provided for @launcherSettingShareNotSentContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'日志仍在 {path}'**
+  String launcherSettingShareNotSentContent(String path);
+
+  /// No description provided for @launcherSettingShareFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享失败'**
+  String get launcherSettingShareFailedTitle;
+
+  /// No description provided for @launcherSettingBehaviorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动器行为'**
+  String get launcherSettingBehaviorTitle;
+
+  /// No description provided for @launcherSettingBehaviorSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭窗口、游戏启动与退出时启动器自己做什么'**
+  String get launcherSettingBehaviorSubtitle;
+
+  /// No description provided for @launcherSettingOnCloseTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭窗口时'**
+  String get launcherSettingOnCloseTitle;
+
+  /// No description provided for @launcherSettingOnCloseDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有游戏运行时，点击主窗口关闭按钮的行为'**
+  String get launcherSettingOnCloseDesc;
+
+  /// No description provided for @launcherSettingCloseExit.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭启动器'**
+  String get launcherSettingCloseExit;
+
+  /// No description provided for @launcherSettingMinimizeTray.
+  ///
+  /// In zh, this message translates to:
+  /// **'最小化到托盘'**
+  String get launcherSettingMinimizeTray;
+
+  /// No description provided for @launcherSettingCloseRunningTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏运行时关闭窗口'**
+  String get launcherSettingCloseRunningTitle;
+
+  /// No description provided for @launcherSettingCloseRunningDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行中的游戏会先交接给云服务，再按这里的选择处理启动器'**
+  String get launcherSettingCloseRunningDesc;
+
+  /// No description provided for @launcherSettingCloseKeepCloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭启动器（保留云服务）'**
+  String get launcherSettingCloseKeepCloud;
+
+  /// No description provided for @launcherSettingAfterLaunchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏启动后'**
+  String get launcherSettingAfterLaunchTitle;
+
+  /// No description provided for @launcherSettingAfterLaunchDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏启动成功后，启动器自己做什么；最小化到托盘时游戏退出后恢复窗口'**
+  String get launcherSettingAfterLaunchDesc;
+
+  /// No description provided for @launcherSettingNoAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'无行为'**
+  String get launcherSettingNoAction;
+
+  /// No description provided for @launcherSettingMenuFollowTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'菜单跟随移动'**
+  String get launcherSettingMenuFollowTitle;
+
+  /// No description provided for @launcherSettingMenuFollowDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'同级菜单出现时，原菜单平移到新位置并换内容'**
+  String get launcherSettingMenuFollowDesc;
+
+  /// No description provided for @launcherSettingRendererTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'渲染后端'**
+  String get launcherSettingRendererTitle;
+
+  /// No description provided for @launcherSettingRendererDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认 Skia 在桌面大窗口下更流畅；修改后重启启动器生效'**
+  String get launcherSettingRendererDesc;
+
+  /// No description provided for @launcherSettingRendererSkia.
+  ///
+  /// In zh, this message translates to:
+  /// **'Skia（默认）'**
+  String get launcherSettingRendererSkia;
+
+  /// No description provided for @launcherSettingRendererImpeller.
+  ///
+  /// In zh, this message translates to:
+  /// **'Impeller（实验）'**
+  String get launcherSettingRendererImpeller;
+
+  /// No description provided for @launcherSettingRendererSwitched.
+  ///
+  /// In zh, this message translates to:
+  /// **'已切换为 {label}，重启启动器后生效'**
+  String launcherSettingRendererSwitched(String label);
+
+  /// No description provided for @launcherSettingShortcutTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷方式启动'**
+  String get launcherSettingShortcutTitle;
+
+  /// No description provided for @launcherSettingShortcutSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'从桌面快捷方式启动的游戏，退出后回到哪里'**
+  String get launcherSettingShortcutSubtitle;
+
+  /// No description provided for @launcherSettingShortcutExitTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出游戏后'**
+  String get launcherSettingShortcutExitTitle;
+
+  /// No description provided for @launcherSettingShortcutExitDescAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'从桌面快捷方式启动的游戏，退出时去哪'**
+  String get launcherSettingShortcutExitDescAndroid;
+
+  /// No description provided for @launcherSettingShortcutExitDescDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'从桌面快捷方式启动的游戏，退出时去哪（云存档上传完才退出）'**
+  String get launcherSettingShortcutExitDescDesktop;
+
+  /// No description provided for @launcherSettingShortcutExitHome.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接回桌面'**
+  String get launcherSettingShortcutExitHome;
+
+  /// No description provided for @launcherSettingShortcutExitQuit.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接退出'**
+  String get launcherSettingShortcutExitQuit;
+
+  /// No description provided for @launcherSettingShortcutReturnApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到启动器'**
+  String get launcherSettingShortcutReturnApp;
+
+  /// No description provided for @launcherSettingShortcutBringApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'唤起启动器'**
+  String get launcherSettingShortcutBringApp;
+
+  /// No description provided for @launcherSettingShortcutCloudSyncTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'快速启动云同步'**
+  String get launcherSettingShortcutCloudSyncTitle;
+
+  /// No description provided for @launcherSettingShortcutCloudSyncDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'快速启动时先等云同步完成，退出后也自动上传'**
+  String get launcherSettingShortcutCloudSyncDesc;
+
+  /// No description provided for @launcherSettingSpecialThemeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'特殊主题'**
+  String get launcherSettingSpecialThemeTitle;
+
+  /// No description provided for @launcherSettingSpecialThemeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'调试期占位，暂未接入'**
+  String get launcherSettingSpecialThemeDesc;
+
+  /// No description provided for @launcherSettingDisplayTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示'**
+  String get launcherSettingDisplayTitle;
+
+  /// No description provided for @launcherSettingDisplaySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）'**
+  String get launcherSettingDisplaySubtitle;
+
+  /// No description provided for @launcherSettingRefreshRateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏幕帧率'**
+  String get launcherSettingRefreshRateTitle;
+
+  /// No description provided for @launcherSettingRefreshRateLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取系统支持的显示模式…'**
+  String get launcherSettingRefreshRateLoading;
+
+  /// No description provided for @launcherSettingRefreshRateDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置'**
+  String get launcherSettingRefreshRateDesc;
+
+  /// No description provided for @launcherSettingFullscreenTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'全屏（隐藏状态栏）'**
+  String get launcherSettingFullscreenTitle;
+
+  /// No description provided for @launcherSettingFullscreenDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'全屏显示启动器，隐藏状态栏与导航栏'**
+  String get launcherSettingFullscreenDesc;
+
+  /// No description provided for @launcherSettingLandscapeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'横屏锁定'**
+  String get launcherSettingLandscapeTitle;
+
+  /// No description provided for @launcherSettingLandscapeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁（游戏同步跟随）'**
+  String get launcherSettingLandscapeDesc;
+
+  /// No description provided for @launcherSettingBackgroundTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'背景'**
+  String get launcherSettingBackgroundTitle;
+
+  /// No description provided for @launcherSettingBackgroundSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'背景图片预设与自定义'**
+  String get launcherSettingBackgroundSubtitle;
+
+  /// No description provided for @launcherSettingLayoutTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'布局'**
+  String get launcherSettingLayoutTitle;
+
+  /// No description provided for @launcherSettingLayoutSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'软件 UI 显示与主页小工具布局设置'**
+  String get launcherSettingLayoutSubtitle;
+
+  /// No description provided for @launchSettingSearchingJava.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在搜索 Java…'**
+  String get launchSettingSearchingJava;
+
+  /// No description provided for @launchSettingSearchJavaTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索 Java'**
+  String get launchSettingSearchJavaTitle;
+
+  /// No description provided for @launchSettingSearchJavaEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到可用的 Java：可手动添加'**
+  String get launchSettingSearchJavaEmpty;
+
+  /// No description provided for @launchSettingSearchJavaFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'共找到可用 Java：{count} 个'**
+  String launchSettingSearchJavaFound(int count);
+
+  /// No description provided for @launchSettingAddJavaFailTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加失败'**
+  String get launchSettingAddJavaFailTitle;
+
+  /// No description provided for @launchSettingAddJavaNotJava.
+  ///
+  /// In zh, this message translates to:
+  /// **'该文件不是 Java'**
+  String get launchSettingAddJavaNotJava;
+
+  /// No description provided for @launchSettingAddJavaSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加 Java {version}'**
+  String launchSettingAddJavaSuccess(String version);
+
+  /// No description provided for @launchSettingOptionsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动选项'**
+  String get launchSettingOptionsTitle;
+
+  /// No description provided for @launchSettingOptionsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载与导入游戏时的默认隔离、窗口大小与 Java 运行时'**
+  String get launchSettingOptionsSubtitle;
+
+  /// No description provided for @launchSettingIsolationTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏默认隔离设置'**
+  String get launchSettingIsolationTitle;
+
+  /// No description provided for @launchSettingIsolationDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'在下载或导入游戏时，给游戏的默认隔离设置；一项都不选就是不隔离'**
+  String get launchSettingIsolationDesc;
+
+  /// No description provided for @launchSettingIsolationNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'无隔离'**
+  String get launchSettingIsolationNone;
+
+  /// No description provided for @launchSettingEditionBe.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览版'**
+  String get launchSettingEditionBe;
+
+  /// No description provided for @launchSettingEditionRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'正式版'**
+  String get launchSettingEditionRelease;
+
+  /// No description provided for @launchSettingWindowDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认'**
+  String get launchSettingWindowDefault;
+
+  /// No description provided for @launchSettingWindowMaximized.
+  ///
+  /// In zh, this message translates to:
+  /// **'最大化'**
+  String get launchSettingWindowMaximized;
+
+  /// No description provided for @launchSettingWindowFullscreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'全屏'**
+  String get launchSettingWindowFullscreen;
+
+  /// No description provided for @launchSettingWindowCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get launchSettingWindowCustom;
+
+  /// No description provided for @launchSettingWindowSizeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏窗口大小'**
+  String get launchSettingWindowSizeTitle;
+
+  /// No description provided for @launchSettingWindowSizeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动游戏时窗口怎么摆放；默认用游戏自己的窗口，选自定义后可以填具体尺寸'**
+  String get launchSettingWindowSizeDesc;
+
+  /// No description provided for @launchSettingCustomWindowTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义窗口大小'**
+  String get launchSettingCustomWindowTitle;
+
+  /// No description provided for @launchSettingCustomWindowDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'宽 × 高（像素），最小 320 × 160'**
+  String get launchSettingCustomWindowDesc;
+
+  /// No description provided for @launchSettingWidthHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'宽度'**
+  String get launchSettingWidthHint;
+
+  /// No description provided for @launchSettingHeightHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'高度'**
+  String get launchSettingHeightHint;
+
+  /// No description provided for @launchSettingJavaTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏 Java'**
+  String get launchSettingJavaTitle;
+
+  /// No description provided for @launchSettingJavaDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动器全局使用的 Java；版本设置里可以给单个版本单独指定'**
+  String get launchSettingJavaDesc;
+
+  /// No description provided for @launchSettingJavaAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动选择合适的 Java'**
+  String get launchSettingJavaAuto;
+
+  /// No description provided for @launchSettingJavaUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知版本'**
+  String get launchSettingJavaUnknown;
+
+  /// No description provided for @launchSettingJavaDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载 Java'**
+  String get launchSettingJavaDownload;
+
+  /// No description provided for @launchSettingJavaAddManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动添加'**
+  String get launchSettingJavaAddManual;
+
+  /// No description provided for @launchSettingJavaAutoSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动搜索'**
+  String get launchSettingJavaAutoSearch;
+
+  /// No description provided for @launchSettingMemoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏内存'**
+  String get launchSettingMemoryTitle;
+
+  /// No description provided for @launchSettingMemorySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动分配会按可用内存和模组体积估算，也可以手动指定上限'**
+  String get launchSettingMemorySubtitle;
+
+  /// No description provided for @launchSettingMemoryAutoTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'内存自动分配'**
+  String get launchSettingMemoryAutoTitle;
+
+  /// No description provided for @launchSettingMemoryAutoDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'按当前可用内存与已启用模组体积估算一个合适值'**
+  String get launchSettingMemoryAutoDesc;
+
+  /// No description provided for @launchSettingMemoryLimitTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'内存上限'**
+  String get launchSettingMemoryLimitTitle;
+
+  /// No description provided for @launchSettingMemoryExceedWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前可用内存仅 {freeGb} GB，分配值已超过可用内存'**
+  String launchSettingMemoryExceedWarning(String freeGb);
+
+  /// No description provided for @launchSettingGpuTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用高性能显卡'**
+  String get launchSettingGpuTitle;
+
+  /// No description provided for @launchSettingGpuDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'让系统优先用独立显卡跑游戏'**
+  String get launchSettingGpuDesc;
+
+  /// No description provided for @launchSettingSteamTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动唤醒 Steam'**
+  String get launchSettingSteamTitle;
+
+  /// No description provided for @launchSettingSteamDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'Steam 没在跑时先启动并登录，否则游戏拿不到 Steam API'**
+  String get launchSettingSteamDesc;
+
+  /// No description provided for @launchSettingMultiInstanceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'多游戏运行'**
+  String get launchSettingMultiInstanceTitle;
+
+  /// No description provided for @launchSettingMultiInstanceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许同时运行多个数据目录不同的版本'**
+  String get launchSettingMultiInstanceDesc;
+
+  /// No description provided for @launchSettingJvmArgsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 虚拟机参数'**
+  String get launchSettingJvmArgsTitle;
+
+  /// No description provided for @launchSettingJvmArgsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'额外传给 Java 虚拟机的启动参数；留空使用默认参数'**
+  String get launchSettingJvmArgsDesc;
+
+  /// No description provided for @launchSettingJvmArgsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空使用默认参数'**
+  String get launchSettingJvmArgsHint;
+
+  /// No description provided for @launchSettingAdvancedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'高级选项'**
+  String get launchSettingAdvancedTitle;
+
+  /// No description provided for @launchSettingAdvancedSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'显卡、Steam 唤醒与启动参数'**
+  String get launchSettingAdvancedSubtitle;
+
+  /// No description provided for @launchSettingMobileRuntimeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'移动端运行环境'**
+  String get launchSettingMobileRuntimeTitle;
+
+  /// No description provided for @launchSettingMobileRuntimeChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查…'**
+  String get launchSettingMobileRuntimeChecking;
+
+  /// No description provided for @launchSettingMobileRuntimeReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'已就绪 · {size}'**
+  String launchSettingMobileRuntimeReady(String size);
+
+  /// No description provided for @launchSettingMobileRuntimeIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'不齐，点开装齐'**
+  String get launchSettingMobileRuntimeIncomplete;
+
+  /// No description provided for @launchSettingPerVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本专属设置'**
+  String get launchSettingPerVersionTitle;
+
+  /// No description provided for @launchSettingPerVersionSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这些是全局默认值，单个版本可以单独覆盖'**
+  String get launchSettingPerVersionSubtitle;
+
+  /// No description provided for @launchSettingOpenVersionSettingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'转到单独版本设置'**
+  String get launchSettingOpenVersionSettingTitle;
+
+  /// No description provided for @launchSettingOpenVersionSettingDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'按版本单独调整启动参数、内存、模组与云存档'**
+  String get launchSettingOpenVersionSettingDesc;
+
+  /// No description provided for @gameSettingOverrideTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动时覆盖游戏内部设置'**
+  String get gameSettingOverrideTitle;
+
+  /// No description provided for @gameSettingOverrideDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后启动游戏时会把这里的设置写进游戏；关闭则完全用游戏自己的设置'**
+  String get gameSettingOverrideDesc;
+
+  /// No description provided for @gameSettingTargetVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑版本'**
+  String get gameSettingTargetVersionTitle;
+
+  /// No description provided for @gameSettingTargetVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置按版本保存；默认跟随启动器当前选中的版本'**
+  String get gameSettingTargetVersionDesc;
+
+  /// No description provided for @gameSettingFollowSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随选中版本'**
+  String get gameSettingFollowSelected;
+
+  /// No description provided for @gameSettingSectionVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本'**
+  String get gameSettingSectionVersion;
+
+  /// No description provided for @gameSettingSectionOverride.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖'**
+  String get gameSettingSectionOverride;
+
+  /// No description provided for @gameSettingSectionVersionSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'键位直接写进这个版本的游戏设置文件'**
+  String get gameSettingSectionVersionSub;
+
+  /// No description provided for @gameSettingSectionOverrideSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏内设置由启动器统一接管，按版本保存'**
+  String get gameSettingSectionOverrideSub;
+
+  /// No description provided for @gameSettingKeybindTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'键位'**
+  String get gameSettingKeybindTitle;
+
+  /// No description provided for @gameSettingKeybindSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'改动直接写入这个数据目录的 settings.bin，游戏下次启动生效'**
+  String get gameSettingKeybindSubtitle;
+
+  /// No description provided for @gameSettingKeybindUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本不支持键位编辑'**
+  String get gameSettingKeybindUnsupported;
+
+  /// No description provided for @gameSettingCategoryEmptySub.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个分类下没有可设置的项'**
+  String get gameSettingCategoryEmptySub;
+
+  /// No description provided for @gameSettingCategoryEmptyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'换个分类看看，或先选择一个支持适配数据的版本'**
+  String get gameSettingCategoryEmptyBody;
+
+  /// No description provided for @gameSettingCategoryCountSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项设置，改动会在游戏下次启动时生效'**
+  String gameSettingCategoryCountSub(int count);
+
+  /// No description provided for @gameSettingGameDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏默认'**
+  String get gameSettingGameDefault;
+
+  /// No description provided for @gameSettingKeepGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'不覆盖'**
+  String get gameSettingKeepGame;
+
+  /// No description provided for @gameSettingDoOverride.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖'**
+  String get gameSettingDoOverride;
+
+  /// No description provided for @keybindSaveFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存键位失败'**
+  String get keybindSaveFailedTitle;
+
+  /// No description provided for @keybindSaveFailedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'写入 settings.bin 失败，键位没有改动'**
+  String get keybindSaveFailedContent;
+
+  /// No description provided for @keybindCaptureHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮'**
+  String get keybindCaptureHint;
+
+  /// No description provided for @keybindAxisPositive.
+  ///
+  /// In zh, this message translates to:
+  /// **'正方向'**
+  String get keybindAxisPositive;
+
+  /// No description provided for @keybindAxisNegative.
+  ///
+  /// In zh, this message translates to:
+  /// **'负方向'**
+  String get keybindAxisNegative;
+
+  /// No description provided for @keybindCodeFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'键码 {code}'**
+  String keybindCodeFallback(int code);
+
+  /// No description provided for @keybindMobileNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'移动端大多数键位无法使用'**
+  String get keybindMobileNotice;
+
+  /// No description provided for @keybindNewFileNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有这个文件，改键位会新建一份'**
+  String get keybindNewFileNotice;
+
+  /// No description provided for @keybindUnreadableError.
+  ///
+  /// In zh, this message translates to:
+  /// **'settings.bin 读不出来，暂不能改键位'**
+  String get keybindUnreadableError;
+
+  /// No description provided for @keybindResetAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部恢复默认'**
+  String get keybindResetAll;
+
+  /// No description provided for @keybindResetAllHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'把 {count} 个键位都恢复成游戏默认值，改动会写进 settings.bin'**
+  String keybindResetAllHint(int count);
+
+  /// No description provided for @keybindResetAllConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认恢复默认'**
+  String get keybindResetAllConfirm;
+
+  /// No description provided for @keybindResetSingleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复默认'**
+  String get keybindResetSingleHint;
+
+  /// No description provided for @keyCaptureInvalidKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个键不能绑定，换一个试试'**
+  String get keyCaptureInvalidKey;
+
+  /// No description provided for @keyCaptureTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新绑定'**
+  String get keyCaptureTitle;
+
+  /// No description provided for @keyCapturePrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'请按一个键'**
+  String get keyCapturePrompt;
+
+  /// No description provided for @keyCaptureDefaultHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'键盘键、鼠标键、滚轮都可以'**
+  String get keyCaptureDefaultHint;
+
+  /// No description provided for @downloadSettingNodesFetched.
+  ///
+  /// In zh, this message translates to:
+  /// **'已拉取并预检社区节点'**
+  String get downloadSettingNodesFetched;
+
+  /// No description provided for @downloadSettingInvalidNode.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效的镜像节点地址'**
+  String get downloadSettingInvalidNode;
+
+  /// No description provided for @downloadSettingDuplicateNode.
+  ///
+  /// In zh, this message translates to:
+  /// **'该节点已存在'**
+  String get downloadSettingDuplicateNode;
+
+  /// No description provided for @downloadSettingNodeAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加节点：{node}'**
+  String downloadSettingNodeAdded(String node);
+
+  /// No description provided for @downloadSettingTesting.
+  ///
+  /// In zh, this message translates to:
+  /// **'测速中...'**
+  String get downloadSettingTesting;
+
+  /// No description provided for @downloadSettingUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'不可用'**
+  String get downloadSettingUnavailable;
+
+  /// No description provided for @downloadSettingTapToTest.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击测速'**
+  String get downloadSettingTapToTest;
+
+  /// No description provided for @downloadSettingUnlimited.
+  ///
+  /// In zh, this message translates to:
+  /// **'不限速'**
+  String get downloadSettingUnlimited;
+
+  /// No description provided for @downloadSettingSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get downloadSettingSectionTitle;
+
+  /// No description provided for @downloadSettingSectionSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'速度、线程与本体下载来源'**
+  String get downloadSettingSectionSubtitle;
+
+  /// No description provided for @downloadSettingSpeedLimitTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'限速'**
+  String get downloadSettingSpeedLimitTitle;
+
+  /// No description provided for @downloadSettingThreadsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载线程数'**
+  String get downloadSettingThreadsTitle;
+
+  /// No description provided for @downloadSettingThreadsValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 线程'**
+  String downloadSettingThreadsValue(int count);
+
+  /// No description provided for @downloadSettingGameSourceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本体下载来源'**
+  String get downloadSettingGameSourceTitle;
+
+  /// No description provided for @downloadSettingGameSourceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'国内源支持分块与 sha256 校验，通常更快；选「只用」时版本列表也只列那边有的版本'**
+  String get downloadSettingGameSourceDesc;
+
+  /// No description provided for @downloadSettingSourceCnFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'优先国内源'**
+  String get downloadSettingSourceCnFirst;
+
+  /// No description provided for @downloadSettingSourceOfficialFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'优先官方源'**
+  String get downloadSettingSourceOfficialFirst;
+
+  /// No description provided for @downloadSettingSourceCnOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只用国内源'**
+  String get downloadSettingSourceCnOnly;
+
+  /// No description provided for @downloadSettingSourceOfficialOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只用官方源'**
+  String get downloadSettingSourceOfficialOnly;
+
+  /// No description provided for @downloadSettingGithubTokenTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 访问 Token'**
+  String get downloadSettingGithubTokenTitle;
+
+  /// No description provided for @downloadSettingGithubTokenDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选；填了可以提高 GitHub API 的请求限额'**
+  String get downloadSettingGithubTokenDesc;
+
+  /// No description provided for @downloadSettingGithubTokenHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'不填则匿名请求'**
+  String get downloadSettingGithubTokenHint;
+
+  /// No description provided for @downloadSettingProxySectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'HTTP 代理'**
+  String get downloadSettingProxySectionTitle;
+
+  /// No description provided for @downloadSettingProxySectionSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载与 GitHub 请求走的代理'**
+  String get downloadSettingProxySectionSubtitle;
+
+  /// No description provided for @downloadSettingProxyModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'代理方式'**
+  String get downloadSettingProxyModeTitle;
+
+  /// No description provided for @downloadSettingProxyModeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义时填地址与端口，留空按系统代理处理'**
+  String get downloadSettingProxyModeDesc;
+
+  /// No description provided for @downloadSettingProxySystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随系统'**
+  String get downloadSettingProxySystem;
+
+  /// No description provided for @downloadSettingProxyCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get downloadSettingProxyCustom;
+
+  /// No description provided for @downloadSettingProxyOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get downloadSettingProxyOff;
+
+  /// No description provided for @downloadSettingProxyHostTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'代理地址'**
+  String get downloadSettingProxyHostTitle;
+
+  /// No description provided for @downloadSettingProxyHostDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义代理的主机名或 IP'**
+  String get downloadSettingProxyHostDesc;
+
+  /// No description provided for @downloadSettingProxyPortTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'端口'**
+  String get downloadSettingProxyPortTitle;
+
+  /// No description provided for @downloadSettingProxyPortDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义代理的端口号'**
+  String get downloadSettingProxyPortDesc;
+
+  /// No description provided for @downloadSettingProxyUserTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户名'**
+  String get downloadSettingProxyUserTitle;
+
+  /// No description provided for @downloadSettingProxyUserDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选，代理需要认证时填'**
+  String get downloadSettingProxyUserDesc;
+
+  /// No description provided for @downloadSettingProxyPassTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'密码'**
+  String get downloadSettingProxyPassTitle;
+
+  /// No description provided for @downloadSettingProxyPassDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选，代理需要认证时填'**
+  String get downloadSettingProxyPassDesc;
+
+  /// No description provided for @downloadSettingMirrorSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 镜像加速'**
+  String get downloadSettingMirrorSectionTitle;
+
+  /// No description provided for @downloadSettingMirrorSectionSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 请求优先走哪条路'**
+  String get downloadSettingMirrorSectionSubtitle;
+
+  /// No description provided for @downloadSettingMirrorEnableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用镜像加速'**
+  String get downloadSettingMirrorEnableTitle;
+
+  /// No description provided for @downloadSettingMirrorEnableDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后所有 GitHub 请求直连官方源'**
+  String get downloadSettingMirrorEnableDesc;
+
+  /// No description provided for @downloadSettingMirrorStrategyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'镜像策略'**
+  String get downloadSettingMirrorStrategyTitle;
+
+  /// No description provided for @downloadSettingMirrorStrategyDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'优先镜像时先试节点，失败回退官方源'**
+  String get downloadSettingMirrorStrategyDesc;
+
+  /// No description provided for @downloadSettingMirrorFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'优先镜像'**
+  String get downloadSettingMirrorFirst;
+
+  /// No description provided for @downloadSettingNodeStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'预设节点 {preset} 个，自定义节点 {custom} 个'**
+  String downloadSettingNodeStats(int preset, int custom);
+
+  /// No description provided for @downloadSettingFetching.
+  ///
+  /// In zh, this message translates to:
+  /// **'拉取中...'**
+  String get downloadSettingFetching;
+
+  /// No description provided for @downloadSettingFetchNodes.
+  ///
+  /// In zh, this message translates to:
+  /// **'拉取节点'**
+  String get downloadSettingFetchNodes;
+
+  /// No description provided for @downloadSettingTestAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部测速'**
+  String get downloadSettingTestAll;
+
+  /// No description provided for @downloadSettingNodePrefixLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'节点前缀'**
+  String get downloadSettingNodePrefixLabel;
+
+  /// No description provided for @downloadSettingAddCustomNode.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加自定义'**
+  String get downloadSettingAddCustomNode;
+
+  /// No description provided for @downloadSettingNoNodesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无节点'**
+  String get downloadSettingNoNodesTitle;
+
+  /// No description provided for @downloadSettingNoNodesMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'可点击「拉取节点」或添加自定义节点'**
+  String get downloadSettingNoNodesMessage;
+
+  /// No description provided for @downloadSettingRemoveNodeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除节点'**
+  String get downloadSettingRemoveNodeHint;
+
+  /// No description provided for @aboutSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关于启动器'**
+  String get aboutSectionTitle;
+
+  /// No description provided for @aboutSectionSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本与作者'**
+  String get aboutSectionSubtitle;
+
+  /// No description provided for @aboutVersionLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本：{version} (Build {build})'**
+  String aboutVersionLine(String version, String build);
+
+  /// No description provided for @aboutAuthorLauncher.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper Launcher 开发者'**
+  String get aboutAuthorLauncher;
+
+  /// No description provided for @aboutAuthorLoader.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper Loader 开发者'**
+  String get aboutAuthorLoader;
+
+  /// No description provided for @aboutCheckUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新'**
+  String get aboutCheckUpdate;
+
+  /// No description provided for @aboutRepository.
+  ///
+  /// In zh, this message translates to:
+  /// **'项目仓库'**
+  String get aboutRepository;
+
+  /// No description provided for @aboutViewLicenses.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看开源许可'**
+  String get aboutViewLicenses;
+
+  /// No description provided for @aboutCreditsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'鸣谢'**
+  String get aboutCreditsTitle;
+
+  /// No description provided for @aboutCreditsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本项目依赖的第三方资源'**
+  String get aboutCreditsSubtitle;
+
+  /// No description provided for @aboutCreditGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏本体'**
+  String get aboutCreditGame;
+
+  /// No description provided for @aboutCreditMaps.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图站资源'**
+  String get aboutCreditMaps;
+
+  /// No description provided for @aboutCreditMirrorsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 镜像节点提供者'**
+  String get aboutCreditMirrorsTitle;
+
+  /// No description provided for @aboutCreditMirrorsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'加速下载'**
+  String get aboutCreditMirrorsSub;
+
+  /// No description provided for @aboutCreditMdtbbsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'国内论坛 MDTBBS'**
+  String get aboutCreditMdtbbsTitle;
+
+  /// No description provided for @aboutCreditMdtbbsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'国内下载节点'**
+  String get aboutCreditMdtbbsSub;
+
+  /// No description provided for @aboutSponsorsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'赞助名单'**
+  String get aboutSponsorsTitle;
+
+  /// No description provided for @aboutSponsorsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无赞助名单'**
+  String get aboutSponsorsEmpty;
+
+  /// No description provided for @aboutJoinUsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入我们'**
+  String get aboutJoinUsTitle;
+
+  /// No description provided for @aboutLicenseTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'许可证'**
+  String get aboutLicenseTitle;
+
+  /// No description provided for @aboutLicenseSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开源协议'**
+  String get aboutLicenseSubtitle;
+
+  /// No description provided for @aboutLicenseMit.
+  ///
+  /// In zh, this message translates to:
+  /// **'本项目基于 MIT 许可证开源'**
+  String get aboutLicenseMit;
+
+  /// No description provided for @helpTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'帮助'**
+  String get helpTitle;
+
+  /// No description provided for @licenseUnattributed.
+  ///
+  /// In zh, this message translates to:
+  /// **'（未标注）'**
+  String get licenseUnattributed;
+
+  /// No description provided for @licenseLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取开源许可…'**
+  String get licenseLoading;
+
+  /// No description provided for @licenseThisProjectTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本项目'**
+  String get licenseThisProjectTitle;
+
+  /// No description provided for @licenseThisProjectSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper Launcher 的开源协议'**
+  String get licenseThisProjectSub;
+
+  /// No description provided for @licenseThisProjectMit.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper Launcher 基于 MIT 许可证开源'**
+  String get licenseThisProjectMit;
+
+  /// No description provided for @licenseViewFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看 LICENSE'**
+  String get licenseViewFile;
+
+  /// No description provided for @licenseThirdPartyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方开源许可'**
+  String get licenseThirdPartyTitle;
+
+  /// No description provided for @licensePackageCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个包'**
+  String licensePackageCount(int count);
+
+  /// No description provided for @licenseMergeNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开条目查看各包的许可正文；同一份许可文本的多个包已合并成一行'**
+  String get licenseMergeNotice;
+
+  /// No description provided for @licenseEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可展示的许可条目'**
+  String get licenseEmptyTitle;
+
+  /// No description provided for @licenseEmptyMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'构建产物里没有注册任何许可文本'**
+  String get licenseEmptyMessage;
+
+  /// No description provided for @licenseEntryCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 份许可'**
+  String licenseEntryCount(int count);
 }
 
 class _AppLocalizationsDelegate
