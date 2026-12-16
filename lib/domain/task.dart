@@ -336,16 +336,21 @@ class TaskTransferProgress {
 }
 
 /// 任务卡片上的纯数据快捷动作（由 UI 侧映射为按钮）
+/// 任务快捷动作语义类型（UI 侧优先按语义做多语言映射，custom 回退到 label）
+enum TaskActionKind { custom, openOnlinePage }
+
 class TaskAction {
   const TaskAction({
     required this.label,
     required this.onTap,
+    this.kind = TaskActionKind.custom,
     this.icon,
     this.danger = false,
   });
 
   final String label;
   final VoidCallback onTap;
+  final TaskActionKind kind;
   final FeedbackIcon? icon;
   final bool danger;
 }

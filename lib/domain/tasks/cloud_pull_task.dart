@@ -53,6 +53,10 @@ class CloudPullTask extends CloudSyncTask {
         CloudSaveService.isDefaultSlotName(slot.name) ||
         CloudSaveService.profileIdBoundToSlot(slot.id) == 'default';
     final boundProfile = CloudSaveService.profileIdBoundToSlot(slot.id);
+    addFlowLog(
+      '解析云端槽位 ${slot.name}',
+      detail: '槽位ID：${slot.id} · 绑定：${boundProfile ?? '无'} · 发布号：$release',
+    );
     addLog(
       .info,
       '从云拉取 [$slot.name]：槽位 ${slot.id}，绑定 ${boundProfile ?? '无'}，'
@@ -227,6 +231,10 @@ class CloudPullTask extends CloudSyncTask {
       ),
     );
     if (gap.missingMods.isEmpty) return;
+    addFlowLog(
+      '检测到 ${gap.missingMods.length} 个缺失模组，开始自动补齐',
+      detail: gap.missingMods.map((m) => m.displayName ?? m.internalName ?? m.fileName).join('、'),
+    );
 
     missingMods.addAll(
       await fillGapMods(

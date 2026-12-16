@@ -8,6 +8,9 @@ import 'package:copper_launcher/domain/task.dart';
 ///
 /// 长寿命资源（会话 / 心跳 / 中继通道）的 owner 是任务管理器而不是页面，
 /// 所以切页不会让它们失控 —— 页面只是它的一个入口
+/// 联机会话语义阶段（供 UI 侧按当前语言渲染）
+enum MultiplayerSessionPhase { connecting, active, resuming, exited }
+
 class MultiplayerSessionTask extends Task {
   MultiplayerSessionTask({required this.onCancel});
 
@@ -16,6 +19,12 @@ class MultiplayerSessionTask extends Task {
 
   Completer<void>? _done;
   String summary = '正在建立会话…';
+  MultiplayerSessionPhase sessionPhase = MultiplayerSessionPhase.connecting;
+  int? currentPlayers;
+  int? maxPlayers;
+  int heartbeatFailures = 0;
+  bool proxyRunning = false;
+  String? localAddress;
 
   /// 全程只有一个任务卡片，重复使用这个 id
   @override
@@ -35,6 +44,7 @@ class MultiplayerSessionTask extends Task {
       ? [
           TaskAction(
             label: '前往联机页',
+            kind: TaskActionKind.openOnlinePage,
             onTap: () => AppFeedback.navigate('/online'),
           ),
         ]
@@ -46,6 +56,14 @@ class MultiplayerSessionTask extends Task {
     progress = null;
     status = TaskStatus.pending;
     summary = '正在建立会话…';
+    sessionPhase = MultiplayerSessionPhase.connecting;
+    currentPlayers = null;
+    maxPlayers = null;
+    heartbeatFailures = 0;
+    proxyRunning = false;
+    localAddress = null;
+    _lastLoggedSummary = null;
+    addFlowLog('重置并建立联机会话');
     updateDisplay();
   }
 
@@ -63,6 +81,12 @@ class MultiplayerSessionTask extends Task {
   void updateFrom(MultiplayerState state) {
     final session = state.session;
     if (session != null) {
+      sessionPhase = MultiplayerSessionPhase.active;
+      currentPlayers = session.currentPlayers;
+      maxPlayers = session.maxPlayers;
+      heartbeatFailures = state.heartbeatFailures;
+      proxyRunning = state.proxyRunning;
+      localAddress = state.localAddress;
       final heartbeat = state.heartbeatFailures == 0
           ? '心跳正常'
           : '心跳异常 ${state.heartbeatFailures} 次';
@@ -82,6 +106,7 @@ class MultiplayerSessionTask extends Task {
         );
       }
     } else if (state.waitingForSession || state.resuming) {
+      sessionPhase = MultiplayerSessionPhase.resuming;
       summary = '正在恢复会话…';
       if (_lastLoggedSummary != summary) {
         _lastLoggedSummary = summary;
@@ -89,6 +114,7 @@ class MultiplayerSessionTask extends Task {
       }
     } else {
       // 会话没了：卡片收尾，别停在「进行中」
+      sessionPhase = MultiplayerSessionPhase.exited;
       summary = '已退出房间';
       if (_lastLoggedSummary != summary) {
         _lastLoggedSummary = summary;

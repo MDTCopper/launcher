@@ -25,6 +25,9 @@ class StartupBackgroundTask extends Task {
   @override
   String get displayTitle => '校验';
 
+  @override
+  String? get displaySubtitle => describe;
+
   ///当前步骤描述
   String? describe;
 
@@ -68,18 +71,21 @@ class StartupBackgroundTask extends Task {
   ///执行单个步骤：先更新描述，完成后折算进度
   Future<void> _runStep(String label, Future<void> Function() step) async {
     describe = '$label（${_completedSteps + 1}/$_totalSteps）';
+    addFlowLog(describe!);
     updateDisplay();
     try {
       await step();
     } catch (e) {
+      final errText = removeNewlines('$e');
+      addFlowLog('$label失败', level: TaskFlowLogLevel.warning, detail: errText);
       addLogAndPrint(
         .warning,
-        '$label失败：${removeNewlines('$e')}',
+        '$label失败：$errText',
         tag: 'Startup',
       );
     }
     _completedSteps++;
-    progress = _completedSteps / _totalSteps;
+    progress = (_completedSteps / _totalSteps).clamp(0.0, 1.0);
     updateDisplay();
   }
 
