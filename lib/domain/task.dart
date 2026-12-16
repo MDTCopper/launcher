@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:copper_launcher/domain/app_feedback.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 ///任务抽象类，需要长时间或异步运行的程序在task类中进行
 ///
-///- 复杂任务继承 [Task]，实现 [runTask] 与 [buildDisplayWidget]
+///- 复杂任务继承 [Task]，实现 [runTask]
 ///- 需要并进一个主任务的步骤用 [attachSubTask] 挂成子任务
 abstract class Task implements Listenable {
   late final String id;
@@ -127,7 +127,7 @@ abstract class Task implements Listenable {
   void removeListener(VoidCallback listener) => listeners.remove(listener);
 
   /// 卡片头部的图标与标题：默认按下发处理，特殊任务（校验 / 启动 / 联机）自己覆写
-  IconData get displayIcon => Icons.task;
+  TaskIcon get displayIcon => TaskIcon.task;
 
   String get displayTitle => '任务';
 
@@ -221,11 +221,23 @@ abstract class Task implements Listenable {
     }
   }
 
-  ///呈现在信息栏位的组件
-  Widget buildDisplayWidget(BuildContext context);
-
   ///自定义任务内容
   Future<void> runTask();
+}
+
+/// 任务语义图标（由任务抽屉 UI 映射到具体图标，避免 domain 依赖 UI 图标库）
+enum TaskIcon {
+  task,
+  mod,
+  lanLink,
+  image,
+  cloudDownload,
+  cloudUpload,
+  rocket,
+  arrowUp,
+  gameOutlined,
+  game,
+  search,
 }
 
 enum TaskStatus { pending, process, completed, failed, paused, cancel }

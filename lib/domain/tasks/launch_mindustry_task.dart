@@ -24,13 +24,9 @@ import 'package:copper_launcher/domain/shortcut_session.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/ui/components/button/action_button.dart';
-import 'package:copper_launcher/ui/dialog/java_missing_prompt.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/generated/android_call.g.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/util/auto_memory.dart';
-import 'package:copper_launcher/util/format/date_time_format.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/game_process_watch.dart';
 import 'package:copper_launcher/util/io/file_reader.dart';
@@ -39,20 +35,16 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
 
 import 'package:copper_launcher/util/system_info.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
-import '../../ui/components/overlay_layer/cu_dialog.dart';
-import '../../ui/dialog/game_log_dialog.dart';
-import '../../ui/shell/drawer/log_list.dart';
-import '../../ui/util/route/page_key_provider.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 class LaunchMindustryTask extends Task {
+  static void Function({required int releaseInt})? javaMissingPromptHandler;
+
   @override
-  IconData get displayIcon => CuIcons.rocket;
+  TaskIcon get displayIcon => TaskIcon.rocket;
 
   @override
   String get displayTitle => '启动';
@@ -135,109 +127,10 @@ class LaunchMindustryTask extends Task {
 
   /// 自更新重启后接管的新进程 PID（null 表示没接管）
   int? _adoptedPid;
+  String? get adoptedBuild => _adoptedBuild;
   String? _adoptedBuild;
 
   LaunchMindustryTask(this.mindustry);
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = AppColors.of(context);
-
-    final statusText = switch (status) {
-      TaskStatus.pending => '准备启动',
-      TaskStatus.process => '运行中...',
-      TaskStatus.completed => '已退出',
-      TaskStatus.failed => '启动失败',
-      TaskStatus.paused => '已暂停',
-      TaskStatus.cancel => _launchCanceled ? '已取消' : '已停止',
-    };
-
-    return Column(
-      crossAxisAlignment: .start,
-      children: [
-        Row(
-          children: [
-            Icon(CuIcons.rocket, size: 24, color: colors.interactive),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Mindustry',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: colors.interactive,
-                ),
-              ),
-            ),
-            Text(createTime.toTimeString(), style: theme.textTheme.labelMedium),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          _adoptedBuild == null
-              ? 'Mindustry ${mindustry.tag}  $statusText'
-              : 'Mindustry ${mindustry.tag}  Build $_adoptedBuild（自更新后运行中）',
-        ),
-        const SizedBox(height: 8),
-        LinearProgressIndicator(),
-        const SizedBox(height: 8),
-        Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: ActionButton(
-                alignment: .center,
-                backgroundColor: colors.highBackgroundOnCard,
-                icon: Icon(Icons.pause),
-                content: Text('结束进程'),
-                onTap: cancel,
-              ),
-            ),
-            if (kDebugMode)
-              Expanded(
-                child: ActionButton(
-                  alignment: .center,
-                  backgroundColor: colors.highBackgroundOnCard,
-                  icon: Icon(CuIcons.terminal),
-                  content: Text('进程日志'),
-                  onTap: () => _showGameLog(context),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// 游戏自己的日志文件（`last_log.txt`）
-  ///
-  /// 老版本多出来的那层 `Mindustry` 已经算进 [Mindustry.dataPath]
-  File? _gameLogFile() {
-    final file = File(p.join(mindustry.dataPath, 'last_log.txt'));
-    return file.existsSync() ? file : null;
-  }
-
-  void _openTaskDrawer() {
-    final navContext = PageKeyProvider.navigatorKey.currentContext;
-    if (navContext == null) return;
-    Scaffold.maybeOf(navContext)?.openEndDrawer();
-  }
-
-  /// 进程日志：游戏写在自己数据目录里的 `last_log.txt`
-  ///
-  /// 桥那条路（Android）拿不到进程的 stdout，这份文件是唯一能看的
-  void _showGameLog(BuildContext context) {
-    final file = _gameLogFile();
-    if (file == null) {
-      AppFeedback.notify(
-        tone: FeedbackTone.info,
-        icon: FeedbackIcon.info,
-        title: '没有日志',
-        content: '这个版本的数据目录下没有 last_log.txt',
-      );
-      return;
-    }
-    showLogFileDialog(context, path: file.path, text: file.readAsStringSync());
-  }
 
   bool _cancelling = false;
   Future<void>? _finishRunFuture;
@@ -293,7 +186,7 @@ class LaunchMindustryTask extends Task {
         title: '启动失败',
         content: '详见运行日志',
         groupKey: 'launch_error',
-        action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
+        action: FeedbackAction(label: '查看日志', onTap: AppFeedback.openTaskDrawer),
       );
       status = TaskStatus.failed;
       updateDisplay();
@@ -450,7 +343,7 @@ class LaunchMindustryTask extends Task {
         }
         // 快捷启动时窗口是隐藏的，先把界面叫出来再弹提示
         await LauncherTray.instance.ensureVisibleForPrompt();
-        showJavaMissingPrompt(releaseInt: releaseInt);
+        javaMissingPromptHandler?.call(releaseInt: releaseInt);
         status = TaskStatus.failed;
         updateDisplay();
         return;
@@ -658,7 +551,7 @@ class LaunchMindustryTask extends Task {
         title: '启动失败',
         content: '$reason：$suggestion',
         groupKey: 'launch_error',
-        action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
+        action: FeedbackAction(label: '查看日志', onTap: AppFeedback.openTaskDrawer),
       );
       status = TaskStatus.failed;
       updateDisplay();
@@ -755,10 +648,17 @@ class LaunchMindustryTask extends Task {
     }
 
     await LauncherTray.instance.ensureVisibleForPrompt();
-    final targetContext =
-        PageKeyProvider.shellKey.currentContext ??
-        PageKeyProvider.navigatorKey.currentContext;
-    if (targetContext == null || !targetContext.mounted) {
+    final confirmed = await AppFeedback.confirmWarning(
+      title: '检测到高危启动参数',
+      message:
+          '以下启动参数存在安全风险，可能加载外部代码或执行系统命令：\n\n'
+          '$riskDetails\n\n'
+          '确认仍然继续启动吗？',
+      cancelLabel: '取消',
+      confirmLabel: '仍然启动',
+      dangerConfirm: true,
+    );
+    if (confirmed == null) {
       _lastErrorMessage = '检测到高危启动参数，当前无可用界面上下文，已安全中止启动';
       addTaskLog(
         LogEntry(
@@ -771,27 +671,6 @@ class LaunchMindustryTask extends Task {
       updateDisplay();
       return false;
     }
-
-    final confirmed = await showCuDialog(
-      context: targetContext,
-      kind: CuDialogKind.warning,
-      icon: CuIcons.warning,
-      title: '检测到高危启动参数',
-      message:
-          '以下启动参数存在安全风险，可能加载外部代码或执行系统命令：\n\n'
-          '$riskDetails\n\n'
-          '确认仍然继续启动吗？',
-      actions: const [
-        CuDialogAction(
-          label: '取消',
-          style: CuDialogActionStyle.secondary,
-        ),
-        CuDialogAction(
-          label: '仍然启动',
-          style: CuDialogActionStyle.danger,
-        ),
-      ],
-    );
 
     if (!confirmed) {
       _restoreShortcutOverlay();
@@ -884,7 +763,7 @@ class LaunchMindustryTask extends Task {
             title: '游戏设置覆盖失败',
             content: '${mindustry.tag} 的 settings.bin 写不进去，本次按原设置启动',
             groupKey: 'launch_settings_override',
-            action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
+            action: FeedbackAction(label: '查看日志', onTap: AppFeedback.openTaskDrawer),
           );
         }
         return;
@@ -913,7 +792,7 @@ class LaunchMindustryTask extends Task {
             title: '游戏设置覆盖可能没生效',
             content: '${mindustry.tag} 的 settings.bin 写入后校验不一致：$failedKeys',
             groupKey: 'launch_settings_override',
-            action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
+            action: FeedbackAction(label: '查看日志', onTap: AppFeedback.openTaskDrawer),
           );
         }
         return;
@@ -1112,7 +991,7 @@ class LaunchMindustryTask extends Task {
         title: '游戏异常退出',
         content: '退出码 ($exitLog)',
         groupKey: 'launch_error',
-        action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
+        action: FeedbackAction(label: '查看日志', onTap: AppFeedback.openTaskDrawer),
       );
       TaskLogManager.addLog(LogEntry(LogType.error, '游戏异常退出，退出码 ($exitLog)'));
     }
@@ -1209,7 +1088,7 @@ class LaunchMindustryTask extends Task {
       ].join('\r\n'),
       sticky: true,
       groupKey: 'launch_crash_diagnosis',
-      action: FeedbackAction(label: '查看日志', onTap: _openTaskDrawer),
+      action: FeedbackAction(label: '查看日志', onTap: AppFeedback.openTaskDrawer),
     );
   }
 

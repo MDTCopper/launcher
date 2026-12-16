@@ -5,12 +5,9 @@ import 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart';
 import 'package:copper_launcher/domain/game_session.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/util/game_process_watch.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
-import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// UI 完全接管的一局：**继承 [LaunchMindustryTask]**，保证任务抽屉 / 托盘 / 单实例
@@ -45,59 +42,13 @@ class TakeoverSessionTask extends LaunchMindustryTask {
   int? get gamePid => session.gamePid;
 
   @override
-  IconData get displayIcon => Icons.videogame_asset;
+  TaskIcon get displayIcon => TaskIcon.game;
 
   @override
   String get displayTitle => '游戏运行中（已接管）';
 
   @override
   bool get canCancel => status == TaskStatus.process && !_cancelled;
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    final elapsed = DateTime.now().difference(session.startedAt);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            const SizedBox(width: 4),
-            Text(
-              displayTitle,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                mindustry.tag,
-                style: theme.textTheme.bodySmall,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
-          ],
-        ),
-        Text(
-          _cancelled ? '正在结束游戏，结束后自动上传…' : '由启动器接管，退出后自动上传',
-          style: theme.textTheme.bodyMedium,
-        ),
-        Text(
-          '已运行 ${_formatElapsed(elapsed)}'
-          '${session.gamePid == null ? '' : ' · 进程 ${session.gamePid}'}',
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 
   @override
   Future<void> runTask() async {
@@ -188,10 +139,4 @@ class TakeoverSessionTask extends LaunchMindustryTask {
     updateDisplay();
   }
 
-  String _formatElapsed(Duration duration) {
-    if (duration.inHours > 0) {
-      return '${duration.inHours} 小时 ${duration.inMinutes % 60} 分';
-    }
-    return '${duration.inMinutes} 分 ${duration.inSeconds % 60} 秒';
-  }
 }

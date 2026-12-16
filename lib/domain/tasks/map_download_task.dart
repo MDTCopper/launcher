@@ -1,13 +1,10 @@
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/data/net/mindustry_top/mindustry_top_map_api.dart';
-import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 从 mindustry.top 下载地图本体（`.msav`）到目标版本的数据目录
@@ -121,45 +118,4 @@ class MapDownloadTask extends Task {
     }
   }
 
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                '下载地图 [${map.name}]',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: theme.colorScheme.secondary,
-                ),
-              ),
-            ),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        if (progress != null)
-          Text(
-            statusText ?? formatProgress(),
-            style: theme.textTheme.bodySmall,
-          ),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 }

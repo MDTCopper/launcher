@@ -227,6 +227,20 @@ class _TaskListState extends State<TaskList> {
     TaskStatus.pending => ('待启动', CuBadgeTone.neutral),
   };
 
+  IconData _resolveTaskIcon(TaskIcon icon) => switch (icon) {
+    TaskIcon.task => Icons.task,
+    TaskIcon.mod => CuIcons.mod,
+    TaskIcon.lanLink => CuIcons.lanLink,
+    TaskIcon.image => CuIcons.image,
+    TaskIcon.cloudDownload => CuIcons.cloudDownload,
+    TaskIcon.cloudUpload => CuIcons.cloudUpload,
+    TaskIcon.rocket => CuIcons.rocket,
+    TaskIcon.arrowUp => CuIcons.arrowUp,
+    TaskIcon.gameOutlined => Icons.videogame_asset_outlined,
+    TaskIcon.game => Icons.videogame_asset,
+    TaskIcon.search => CuIcons.search,
+  };
+
   Color _iconTone(TaskStatus status, AppColors colors) => switch (status) {
     TaskStatus.process => colors.interactive,
     TaskStatus.completed => colors.success,
@@ -275,7 +289,7 @@ class _TaskListState extends State<TaskList> {
               spacing: AppSpacing.related,
               children: [
                 Icon(
-                  task.displayIcon,
+                  _resolveTaskIcon(task.displayIcon),
                   size: AppIconSize.item,
                   color: _iconTone(task.status, colors),
                 ),

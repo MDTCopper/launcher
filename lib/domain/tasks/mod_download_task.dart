@@ -1,3 +1,5 @@
+import 'package:flutter/animation.dart';
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -9,16 +11,13 @@ import 'package:copper_launcher/util/io/file_reader.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
-import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
-import '../../ui/shell/drawer/log_list.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import '../../util/format/byte_unit.dart';
 import '../mod_install.dart';
 import '../task.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 class JavaModDownloadTask extends Task {
@@ -179,114 +178,6 @@ class JavaModDownloadTask extends Task {
     } finally {
       updateDisplay();
     }
-  }
-
-  String _formatDownloadProgress() {
-    if ([downloadedSize, totalSize].contains(0)) return '等待连接...';
-
-    String progress;
-    String downloadSpeed;
-
-    if (totalSize < KB) {
-      progress =
-          '${downloadedSize.toStringAsFixed(1)}/${totalSize.toStringAsFixed(1)}B';
-    } else if (totalSize < MB) {
-      progress =
-          '${(downloadedSize / KB).toStringAsFixed(1)}/${(totalSize / KB).toStringAsFixed(1)}KB';
-    } else if (totalSize < GB) {
-      progress =
-          '${(downloadedSize / MB).toStringAsFixed(1)}/${(totalSize / MB).toStringAsFixed(1)}MB';
-    } else {
-      progress =
-          '${(downloadedSize / GB).toStringAsFixed(1)}/${(totalSize / GB).toStringAsFixed(1)}GB';
-    }
-
-    if (speed < KB) {
-      downloadSpeed = '${(speed).toStringAsFixed(1)}B/S';
-    } else if (speed < MB) {
-      downloadSpeed = '${(speed / KB).toStringAsFixed(1)}KB/S';
-    } else {
-      downloadSpeed = '${(speed / MB).toStringAsFixed(1)}MB/S';
-    }
-    if (speed <= 0) {
-      downloadSpeed = '0B/S';
-    }
-
-    String status = '$progress($downloadSpeed)';
-
-    return status;
-  }
-
-  Widget _chunkStatus() {
-    if (chunks.isEmpty) {
-      return Text('链接中...');
-    }
-
-    final connectedCount = chunks
-        .where(
-          (it) =>
-              it.status == HttpChunkStatus.downloading ||
-              it.status == HttpChunkStatus.complete,
-        )
-        .length;
-
-    if (connectedCount == chunks.length) {
-      String str = '共${chunks.length}个分块：\n';
-
-      for (var o in chunks) {
-        final progress = o.received / o.size * 100;
-        str += '分块${o.index + 1} (${progress.toStringAsFixed(1)}%)   ';
-        if (o.index + 1 != chunks.length && (o.index + 1) % 3 == 0) str += '\n';
-      }
-      return Text(str);
-    }
-    return Text('分块连接中 $connectedCount / ${chunks.length}');
-  }
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            SizedBox(width: 4),
-            Text(
-              displayTitle,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            Expanded(child: SizedBox()),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        if (progress != null)
-          Row(
-            children: [
-              Text(formatProgress()),
-              Expanded(child: SizedBox()),
-              Text(_formatDownloadProgress()),
-            ],
-          ),
-        Text('正在下载[${modListMeta.name}(${modMeta.name})]'),
-        _chunkStatus(),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
   }
 
   @override
@@ -467,85 +358,6 @@ class ZipModDownloadTask extends Task {
 
   @override
   void pause() => cancel();
-
-  String _formatDownloadProgress() {
-    if (downloadedSize == 0) return '等待连接...';
-
-    String progress;
-    String downloadSpeed;
-
-    if (downloadedSize < KB) {
-      progress = '${downloadedSize.toStringAsFixed(1)}B/';
-      progress += totalSize <= 0 ? '...' : totalSize.toStringAsFixed(1);
-    } else if (downloadedSize < MB) {
-      progress = '${(downloadedSize / KB).toStringAsFixed(1)}KB/';
-      progress += totalSize <= 0 ? '...' : (totalSize / KB).toStringAsFixed(1);
-    } else {
-      progress = '${(downloadedSize / MB).toStringAsFixed(1)}MB/';
-      progress += totalSize <= 0 ? '...' : (totalSize / MB).toStringAsFixed(1);
-    }
-
-    if (speed < KB) {
-      downloadSpeed = '${(speed).toStringAsFixed(1)}B/S';
-    } else if (speed < MB) {
-      downloadSpeed = '${(speed / KB).toStringAsFixed(1)}KB/S';
-    } else {
-      downloadSpeed = '${(speed / MB).toStringAsFixed(1)}MB/S';
-    }
-    if (speed <= 0) {
-      downloadSpeed = '0B/S';
-    }
-
-    String status = '$progress($downloadSpeed)';
-
-    return status;
-  }
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    final modTag = '${modListMeta.name}(${modMeta.tag})';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            SizedBox(width: 4),
-            Text(
-              displayTitle,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            Expanded(child: SizedBox()),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        if (progress != null)
-          Row(
-            children: [
-              Text(formatProgress()),
-              Expanded(child: SizedBox()),
-              Text(_formatDownloadProgress()),
-            ],
-          ),
-        Text('正在下载[$modTag]'),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 
   @override
   Future<void> runTask() async {
@@ -796,81 +608,6 @@ class SourceModDownloadTask extends Task {
   /// 源码下载无法暂停 => [cancel()]
   @override
   void pause() => cancel();
-
-  String _formatDownloadProgress() {
-    if (downloadedSize == 0) return '等待连接...';
-    String progress;
-    String downloadSpeed;
-    if (downloadedSize < KB) {
-      progress = '${downloadedSize.toStringAsFixed(1)}B/';
-      progress += totalSize <= 0 ? '...' : totalSize.toStringAsFixed(1);
-    } else if (downloadedSize < MB) {
-      progress = '${(downloadedSize / KB).toStringAsFixed(1)}KB/';
-      progress += totalSize <= 0 ? '...' : (totalSize / KB).toStringAsFixed(1);
-    } else {
-      progress = '${(downloadedSize / MB).toStringAsFixed(1)}MB/';
-      progress += totalSize <= 0 ? '...' : (totalSize / MB).toStringAsFixed(1);
-    }
-    if (speed < KB) {
-      downloadSpeed = '${(speed).toStringAsFixed(1)}B/S';
-    } else if (speed < MB) {
-      downloadSpeed = '${(speed / KB).toStringAsFixed(1)}KB/S';
-    } else {
-      downloadSpeed = '${(speed / MB).toStringAsFixed(1)}MB/S';
-    }
-    if (speed <= 0) {
-      downloadSpeed = '0B/S';
-    }
-    return '$progress($downloadSpeed)';
-  }
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    final modTag = modMeta == null
-        ? modListMeta.name
-        : '${modListMeta.name}(${modMeta!.tag})';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            SizedBox(width: 4),
-            Text(
-              displayTitle,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            Expanded(child: SizedBox()),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        if (progress != null)
-          Row(
-            children: [
-              Text(formatProgress()),
-              Expanded(child: SizedBox()),
-              Text(_formatDownloadProgress()),
-            ],
-          ),
-        Text('正在下载源码[$modTag]'),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 
   @override
   Future<void> runTask() async {

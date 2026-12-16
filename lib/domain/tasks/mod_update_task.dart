@@ -6,12 +6,9 @@ import 'package:copper_launcher/domain/mod_install.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/update/mod_update.dart';
 import 'package:copper_launcher/domain/update/update_models.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 模组更新任务汇总结果
@@ -114,7 +111,7 @@ class ModUpdateTask extends Task {
   ModUpdateSummary? get summary => _summary;
 
   @override
-  IconData get displayIcon => CuIcons.arrowUp;
+  TaskIcon get displayIcon => TaskIcon.arrowUp;
 
   @override
   String get displayTitle => targets.length == 1
@@ -445,45 +442,4 @@ class ModUpdateTask extends Task {
     );
   }
 
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                displayTitle,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: theme.colorScheme.secondary,
-                ),
-              ),
-            ),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        if (statusText != null || progress != null)
-          Text(
-            statusText ?? formatProgress(),
-            style: theme.textTheme.bodySmall,
-          ),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 }

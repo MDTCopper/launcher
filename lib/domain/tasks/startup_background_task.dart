@@ -1,3 +1,4 @@
+import 'package:copper_launcher/domain/app_feedback.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -6,26 +7,20 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/mindustry_body.dart';
 import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/ui/components/animation/eased_progress_bar.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/util/io/github_mirror.dart';
 import 'package:copper_launcher/util/io/java/java_finder.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/remote_data.dart';
 import 'package:copper_launcher/util/io/os.dart';
-import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/util/format/string_cleaner.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 ///启动后台初始化任务：刷新 remote 数据、加载镜像节点、检查 Java 环境、
 ///检查游戏文件完整性。由 main 在进入 app 前添加，进任务抽屉自跑，不阻塞首帧。
 class StartupBackgroundTask extends Task {
   @override
-  IconData get displayIcon => CuIcons.search;
+  TaskIcon get displayIcon => TaskIcon.search;
 
   @override
   String get displayTitle => '校验';
@@ -291,86 +286,45 @@ class StartupBackgroundTask extends Task {
     if (count == 0) return;
 
     // 应用首帧后几秒：检查缺失目录 / 版本 + 引用检测，有缺失则询问是否删除
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(seconds: 3), () {
-        final navContext = PageKeyProvider.navigatorKey.currentContext;
-        if (navContext == null || !navContext.mounted) return;
+    unawaited(
+      Future<void>.delayed(const Duration(seconds: 3), () async {
         final detail = [
           for (final fold in missingFolds) '目录 [${fold.tag}] 已不存在',
           for (final version in missingVersions) '版本 [${version.tag}] 缺少游戏本体',
           for (final jar in orphanJars) '无引用游戏本体：$jar',
         ].join('\n');
-        showConfirmationPopup(
-          context: navContext,
-          type: ConfirmationType.warning,
+        final confirmed = await AppFeedback.confirmWarning(
           title: '检测到缺失或被孤立的游戏文件',
-          content:
+          message:
               '以下记录或文件是否删除？\n$detail\n\n'
               '（缺失记录只删记录；无引用的游戏本体将删除文件）',
-          action: () async {
-            for (final fold in missingFolds) {
-              config.versionOptions.versionFolds.remove(fold);
-              addLog(.info, '已删除缺失目录记录 [${fold.tag}]', tag: 'Startup');
-            }
-            for (final version in missingVersions) {
-              for (final fold in config.versionOptions.versionFolds) {
-                fold.versions.remove(version);
-              }
-              addLog(.info, '已删除缺失版本记录 [${version.tag}]', tag: 'Startup');
-            }
-            for (final jar in orphanJars) {
-              try {
-                await File(jar).delete();
-                addLog(.info, '已删除无引用游戏本体：$jar', tag: 'Startup');
-              } catch (e) {
-                addLog(
-                  .warning,
-                  '无引用游戏本体删除失败：$jar，${removeNewlines('$e')}',
-                  tag: 'Startup',
-                );
-              }
-            }
-            await config.save();
-          },
         );
-      });
-    });
-  }
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            SizedBox(width: 4),
-            Text(
-              displayTitle,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            Expanded(child: SizedBox()),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
-          ],
-        ),
-        EasedProgressBar(value: progress),
-        if (describe != null) Text(describe!, style: theme.textTheme.bodySmall),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
+        if (confirmed != true) return;
+        for (final fold in missingFolds) {
+          config.versionOptions.versionFolds.remove(fold);
+          addLog(.info, '已删除缺失目录记录 [${fold.tag}]', tag: 'Startup');
+        }
+        for (final version in missingVersions) {
+          for (final fold in config.versionOptions.versionFolds) {
+            fold.versions.remove(version);
+          }
+          addLog(.info, '已删除缺失版本记录 [${version.tag}]', tag: 'Startup');
+        }
+        for (final jar in orphanJars) {
+          try {
+            await File(jar).delete();
+            addLog(.info, '已删除无引用游戏本体：$jar', tag: 'Startup');
+          } catch (e) {
+            addLog(
+              .warning,
+              '无引用游戏本体删除失败：$jar，${removeNewlines('$e')}',
+              tag: 'Startup',
+            );
+          }
+        }
+        await config.save();
+      }),
     );
   }
+
 }

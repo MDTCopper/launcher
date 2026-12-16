@@ -20,9 +20,11 @@ import 'package:copper_launcher/domain/shortcut_launch.dart';
 import 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/ui/dialog/cloud_conflict_prompt.dart';
+import 'package:copper_launcher/ui/dialog/java_missing_prompt.dart';
 import 'package:copper_launcher/ui/sync_proxy/sync_proxy_app.dart';
 import 'package:copper_launcher/domain/sync_proxy_process.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
+import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
 import 'package:copper_launcher/domain/tasks/startup_background_task.dart';
 import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
 import 'package:copper_launcher/ui/copper_launcher.dart';
@@ -119,6 +121,8 @@ void main(List<String> args) async {
       showCloudConflictPrompt(outcome: outcome, versionTag: versionTag);
   CloudAutoSync.timeoutPromptHandler = ({versionTag}) =>
       showCloudSyncTimeoutPrompt(versionTag: versionTag);
+  LaunchMindustryTask.javaMissingPromptHandler = ({required releaseInt}) =>
+      showJavaMissingPrompt(releaseInt: releaseInt);
   // 收紧默认 100MB / 1000 张图片缓存上限，降低长时间浏览资源后的常驻内存
   PaintingBinding.instance.imageCache
     ..maximumSize = 200

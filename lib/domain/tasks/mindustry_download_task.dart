@@ -1,21 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'dart:io';
 
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
-import 'package:flutter/material.dart';
 
 import '../../core/app_config.dart';
 import '../../data/models.dart';
 import '../mindustry_body.dart';
-import '../../ui/shell/drawer/log_list.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import '../../core/app_paths.dart';
-import '../../util/format/byte_unit.dart';
 import '../../util/io/file_reader.dart';
 import '../loader_library.dart';
 import '../task.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 加载器没配好（下载失败 / 收进库失败）
@@ -466,127 +463,4 @@ class MindustryDownloadTask extends Task {
     }
   }
 
-  String _formatDownloadProgress() {
-    if (downloadedSize <= 0 && totalSize <= 0) return '等待连接...';
-    // 镜像不回 content-length 时拿不到总量，只报已下载 —— 写成「等待连接」会让人以为卡住
-    if (totalSize <= 0) return '已下载 ${formatBytes(downloadedSize)}';
-
-    String progress;
-    String downloadSpeed;
-
-    if (totalSize < KB) {
-      progress =
-          '${downloadedSize.toStringAsFixed(1)}/${totalSize.toStringAsFixed(1)}B';
-    } else if (totalSize < MB) {
-      progress =
-          '${(downloadedSize / KB).toStringAsFixed(1)}/${(totalSize / KB).toStringAsFixed(1)}KB';
-    } else if (totalSize < GB) {
-      progress =
-          '${(downloadedSize / MB).toStringAsFixed(1)}/${(totalSize / MB).toStringAsFixed(1)}MB';
-    } else {
-      progress =
-          '${(downloadedSize / GB).toStringAsFixed(1)}/${(totalSize / GB).toStringAsFixed(1)}GB';
-    }
-
-    if (speed < KB) {
-      downloadSpeed = '${(speed).toStringAsFixed(1)}B/S';
-    } else if (speed < MB) {
-      downloadSpeed = '${(speed / KB).toStringAsFixed(1)}KB/S';
-    } else {
-      downloadSpeed = '${(speed / MB).toStringAsFixed(1)}MB/S';
-    }
-    if (speed <= 0) {
-      downloadSpeed = '0B/S';
-    }
-
-    String status = '$progress($downloadSpeed)';
-
-    return status;
-  }
-
-  Widget _chunkStatus() {
-    // 单流下载（服务端不支持 Range / 镜像不给 206）没有分块明细，只能看下载器报的阶段：
-    // 一律写「链接中」会让人以为卡住了
-    if (chunks.isEmpty) {
-      return Text(switch (downloadStatus) {
-        HttpDownloadStatus.idle => '等待开始...',
-        HttpDownloadStatus.connecting => '链接中...',
-        HttpDownloadStatus.downloading => '单线程下载中',
-        HttpDownloadStatus.merging => '正在合并分块...',
-        HttpDownloadStatus.completed => '下载完成',
-        HttpDownloadStatus.failed => '下载失败',
-        HttpDownloadStatus.cancelled => '已取消',
-      });
-    }
-
-    final connectedCount = chunks
-        .where(
-          (it) =>
-              it.status == HttpChunkStatus.downloading ||
-              it.status == HttpChunkStatus.complete,
-        )
-        .length;
-
-    if (connectedCount == chunks.length) {
-      String str = '共${chunks.length}个分块：\n';
-
-      for (var o in chunks) {
-        final progress = o.received / o.size * 100;
-        str += '分块${o.index + 1} (${progress.toStringAsFixed(1)}%)   ';
-        if (o.index + 1 != chunks.length && (o.index + 1) % 3 == 0) str += '\n';
-      }
-      return Text(str);
-    }
-    return Text('分块连接中 $connectedCount / ${chunks.length}');
-  }
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            SizedBox(width: 4),
-            Text(
-              displayTitle,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            Expanded(child: SizedBox()),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
-          ],
-        ),
-        // 总量未知（镜像 chunked 回包不带 content-length）时用不确定态：条子在动，
-        // 比一个恒为 0 的进度条诚实
-        LinearProgressIndicator(value: totalSize > 0 ? progress : null),
-        if (progress != null)
-          Row(
-            children: [
-              Text(formatProgress()),
-              Expanded(child: SizedBox()),
-              // 本体与加载器两段的字节数都走这几个字段（切段时会重置），直接显示
-              Text(_formatDownloadProgress()),
-            ],
-          ),
-        Text(phaseText ?? '正在下载[$tag]'),
-        // 分块明细只有本体那段有
-        if (phaseText == null) _chunkStatus(),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 }

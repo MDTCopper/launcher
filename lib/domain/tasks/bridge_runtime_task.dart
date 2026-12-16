@@ -1,10 +1,7 @@
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
-import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
-import 'package:flutter/material.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 这次要装运行环境的哪一块
@@ -145,45 +142,4 @@ class BridgeRuntimeTask extends Task {
     updateDisplay();
   }
 
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            const SizedBox(width: 4),
-            Text(
-              '安装${target.label}',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            const Expanded(child: SizedBox()),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              TextButton(
-                onPressed: cancel,
-                // 悬停 / 按下走项目 token（默认 M3 是 onSurface 中性灰底）
-                style: cuHoverButtonStyle(context, base: AppColors.of(context).cardBackground),
-                child: const Text('取消'),
-              ),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        if (progress != null)
-          Text(
-            statusText ?? formatProgress(),
-            style: theme.textTheme.bodySmall,
-          ),
-      ],
-    );
-  }
 }

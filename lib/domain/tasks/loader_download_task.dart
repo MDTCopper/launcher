@@ -2,13 +2,10 @@ import 'dart:async';
 
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
-import 'package:copper_launcher/util/format/byte_unit.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:flutter/foundation.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 只下加载器（不碰游戏本体）的任务
@@ -138,58 +135,4 @@ class LoaderDownloadTask extends Task {
     if (!_done.isCompleted) _done.completeError(error);
   }
 
-  /// 进度行：拿到总大小时给 `12.3MB/15.0MB  1.2MB/s`，还没拿到就给百分比
-  String _progressText() {
-    final state = lastState;
-    if (state == null) return formatProgress();
-    if (state.total <= 0) return state.progressText;
-    return '${formatBytes(state.downloaded)}/${formatBytes(state.total)}'
-        '  ${state.speedText}';
-  }
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    // 布局与本体下载任务保持一致（标题行 / 进度条 / 百分比 + 已下载·总大小·速度 / 说明行 / 时间）
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            const SizedBox(width: 4),
-            Text(
-              displayTitle,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            const Expanded(child: SizedBox()),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        if (progress != null)
-          Row(
-            children: [
-              Text(formatProgress()),
-              const Expanded(child: SizedBox()),
-              Text(_progressText()),
-            ],
-          ),
-        Text(statusText ?? '正在下载加载器 $tag'),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 }

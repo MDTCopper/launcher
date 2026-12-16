@@ -72,6 +72,15 @@ class AppFeedback {
 
   static void Function(FeedbackNotice notice)? handler;
   static void Function(String route, {Object? arguments})? navigator;
+  static void Function()? taskDrawerOpener;
+  static Future<bool?> Function({
+    required String title,
+    required String message,
+    String confirmLabel,
+    String cancelLabel,
+    bool dangerConfirm,
+  })?
+  warningConfirmer;
 
   static void notify({
     required String title,
@@ -120,5 +129,28 @@ class AppFeedback {
 
   static void navigate(String route, {Object? arguments}) {
     navigator?.call(route, arguments: arguments);
+  }
+
+  static void openTaskDrawer() {
+    taskDrawerOpener?.call();
+  }
+
+  /// 询问用户危险/警告确认；无可用 UI 上下文或未注册桥接时返回 null
+  static Future<bool?> confirmWarning({
+    required String title,
+    required String message,
+    String confirmLabel = '确认',
+    String cancelLabel = '取消',
+    bool dangerConfirm = false,
+  }) {
+    final fn = warningConfirmer;
+    if (fn == null) return Future<bool?>.value(null);
+    return fn(
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      dangerConfirm: dangerConfirm,
+    );
   }
 }

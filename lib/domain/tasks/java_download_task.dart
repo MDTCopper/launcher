@@ -1,13 +1,10 @@
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/java/java_downloader.dart';
-import 'package:flutter/material.dart';
 
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 ///Java 下载安装任务：从 Adoptium 拉 JDK，解压到 [AppPaths.java]，
@@ -87,44 +84,4 @@ class JavaDownloadTask extends Task {
     updateDisplay();
   }
 
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            SizedBox(width: 4),
-            Text(
-              '下载Java $version',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            Expanded(child: SizedBox()),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: Icon(CuIcons.close)),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        if (progress != null)
-          Text(
-            statusText ?? formatProgress(),
-            style: theme.textTheme.bodySmall,
-          ),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 }

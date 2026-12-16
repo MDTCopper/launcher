@@ -1,13 +1,10 @@
+import 'package:flutter/foundation.dart' show VoidCallback;
 import 'dart:async';
 
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
-import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 同步方向（决定卡片标题与图标）
 enum CloudSyncDirection { upload, download }
@@ -54,8 +51,11 @@ class CloudSyncTask extends Task {
 
   final Completer<void> _done = Completer<void>();
 
+  String get phase => _phase;
   String _phase = '准备中…';
+  int get doneBytes => _doneBytes;
   int _doneBytes = 0;
+  int get totalBytes => _totalBytes;
   int _totalBytes = 0;
   String? _result;
 
@@ -232,9 +232,9 @@ class CloudSyncTask extends Task {
       direction == CloudSyncDirection.upload ? '云端上传' : '云端恢复';
 
   @override
-  IconData get displayIcon => direction == CloudSyncDirection.upload
-      ? CuIcons.cloudUpload
-      : CuIcons.cloudDownload;
+  TaskIcon get displayIcon => direction == CloudSyncDirection.upload
+      ? TaskIcon.cloudUpload
+      : TaskIcon.cloudDownload;
 
   /// 卡片上列哪些行：未完成 / 失败的全列，已完成的不占位置；不足两条时用最近完成的补位
   List<CloudTaskItem> visibleQueueItems() {
@@ -253,102 +253,4 @@ class CloudSyncTask extends Task {
     ];
   }
 
-  /// 队列明细：每条各自的进度
-  List<Widget> _buildQueue(BuildContext context, ThemeData theme) {
-    final shown = visibleQueueItems();
-    return [
-      for (final item in shown)
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 2,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  item.failed
-                      ? CuIcons.close
-                      : item.done
-                      ? CuIcons.check
-                      : Icons.downloading,
-                  size: 14,
-                  color: item.failed ? theme.colorScheme.error : null,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-                Text(
-                  '${(item.progress * 100).round()}%',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-            LinearProgressIndicator(
-              value: item.progress,
-              minHeight: 3,
-              color: item.failed ? theme.colorScheme.error : null,
-            ),
-          ],
-        ),
-    ];
-  }
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    final hasBytes = _doneBytes > 0 || _totalBytes > 0;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            const SizedBox(width: 4),
-            Text(
-              displayTitle,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              versionTag,
-              style: theme.textTheme.bodySmall,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const Spacer(),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        Text(_phase, style: theme.textTheme.bodyMedium),
-        if (items.isNotEmpty) ..._buildQueue(context, theme),
-        if (hasBytes)
-          Text(
-            _totalBytes > 0
-                ? '${formatBytes(_doneBytes)} / ${formatBytes(_totalBytes)}'
-                : formatBytes(_doneBytes),
-            style: theme.textTheme.bodySmall,
-          ),
-        if (_result != null) Text(_result!, style: theme.textTheme.bodySmall),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 }

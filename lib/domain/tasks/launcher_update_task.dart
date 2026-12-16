@@ -3,16 +3,12 @@ import 'dart:io';
 
 import 'package:copper_launcher/domain/launcher_update.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/shell/drawer/log_list.dart';
-import 'package:copper_launcher/util/format/byte_unit.dart';
+import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
-import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 下载启动器更新包
@@ -160,53 +156,4 @@ class LauncherUpdateTask extends Task {
     await PathSelector.openFolder(LauncherUpdate.downloadDir.path);
   }
 
-  /// 已下载 / 总量 · 速度（总量拿不到时只报已下载与速度）
-  String _downloadDetailText() {
-    final downloaded = formatBytes(downloadedSize);
-    final speedText = formatBytes(speed.round());
-    if (totalSize <= 0) return '$downloaded · $speedText/s';
-    return '$downloaded / ${formatBytes(totalSize)} · $speedText/s';
-  }
-
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(displayIcon, size: 32),
-            const SizedBox(width: 4),
-            Text(
-              '更新启动器',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            const Expanded(child: SizedBox()),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              ReboundButton(onTap: cancel, child: const Icon(CuIcons.close)),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        if (statusText != null)
-          Text(statusText!, style: theme.textTheme.bodySmall)
-        else if (progress != null)
-          Text(formatProgress(), style: theme.textTheme.bodySmall),
-        if (totalSize > 0 || downloadedSize > 0)
-          Text(_downloadDetailText(), style: theme.textTheme.bodySmall),
-        Text(
-          createTime.toString().split(' ').last.split('.').first,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
 }

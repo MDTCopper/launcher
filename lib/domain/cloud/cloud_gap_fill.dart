@@ -6,8 +6,6 @@ import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 补不回来的模组：名字 + 原因，界面拼一句话用
 typedef CloudMissingMod = ({String name, String reason});
@@ -107,7 +105,7 @@ class CloudGapFillTask extends CloudSyncTask {
   String get displayTitle => '补全模组';
 
   @override
-  IconData get displayIcon => CuIcons.mod;
+  TaskIcon get displayIcon => TaskIcon.mod;
 
   static Future<String> _run(CloudSyncTask task) =>
       (task as CloudGapFillTask).run();

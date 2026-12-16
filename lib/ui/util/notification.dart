@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
@@ -1040,4 +1041,41 @@ void registerDomainFeedbackBridge() {
       arguments: arguments,
     );
   };
+  AppFeedback.taskDrawerOpener = () {
+    final navContext = PageKeyProvider.navigatorKey.currentContext;
+    if (navContext == null) return;
+    Scaffold.maybeOf(navContext)?.openEndDrawer();
+  };
+  AppFeedback.warningConfirmer =
+      ({
+        required title,
+        required message,
+        confirmLabel = '确认',
+        cancelLabel = '取消',
+        dangerConfirm = false,
+      }) async {
+        final targetContext =
+            PageKeyProvider.shellKey.currentContext ??
+            PageKeyProvider.navigatorKey.currentContext;
+        if (targetContext == null || !targetContext.mounted) return null;
+        return showCuDialog(
+          context: targetContext,
+          kind: CuDialogKind.warning,
+          icon: CuIcons.warning,
+          title: title,
+          message: message,
+          actions: [
+            CuDialogAction(
+              label: cancelLabel,
+              style: CuDialogActionStyle.secondary,
+            ),
+            CuDialogAction(
+              label: confirmLabel,
+              style: dangerConfirm
+                  ? CuDialogActionStyle.danger
+                  : CuDialogActionStyle.primary,
+            ),
+          ],
+        );
+      };
 }

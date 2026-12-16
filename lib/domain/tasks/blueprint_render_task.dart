@@ -3,11 +3,7 @@ import 'package:copper_launcher/domain/preview/blueprint_preview_service.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
-import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 「渲染蓝图」任务：把一批蓝图预览串行渲染进缓存
 ///
@@ -56,7 +52,7 @@ class BlueprintRenderTask extends Task {
   String get displayTitle => '渲染蓝图';
 
   @override
-  IconData get displayIcon => CuIcons.image;
+  TaskIcon get displayIcon => TaskIcon.image;
 
   @override
   void cancel() {
@@ -162,45 +158,6 @@ class BlueprintRenderTask extends Task {
     (task) => task is LaunchMindustryTask && task.status == TaskStatus.process,
   );
 
-  @override
-  Widget buildDisplayWidget(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          children: [
-            Icon(displayIcon, size: 32),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                displayTitle,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: theme.colorScheme.secondary,
-                ),
-              ),
-            ),
-            if (statusLabel != null)
-              Text(statusLabel!, style: theme.textTheme.bodySmall),
-            if (canCancel)
-              IconButton(
-                onPressed: cancel,
-                // 悬停 / 按下走项目 token（默认 M3 是 onSurface 中性灰底）
-                style: cuHoverButtonStyle(context, base: AppColors.of(context).cardBackground),
-                icon: const Icon(CuIcons.close, size: 18),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-          ],
-        ),
-        LinearProgressIndicator(value: progress),
-        Text(statusText ?? formatProgress(), style: theme.textTheme.bodySmall),
-      ],
-    );
-  }
 }
 
 class _BlueprintRenderRequest {
