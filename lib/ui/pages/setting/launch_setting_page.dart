@@ -410,11 +410,12 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           expanded: gameWindowSizeSet == GameWindowSizeSet.custom,
           child: _buildCustomWindowSizeRow(),
         ),
-      _buildJavaRow(),
-      _buildJavaActionGrid(),
+      // 安卓端普通玩家不需要碰手动 Java 选择/导入，收口在高级选项的「移动端运行环境」里
+      if (isDesktop) _buildJavaRow(),
+      if (isDesktop) _buildJavaActionGrid(),
     ];
-    // 分组：隔离 | 窗口大小（含自定义展开） | Java
-    final dividerAfter = <int>{0, if (isDesktop) 2};
+    // 分组：隔离 | 窗口大小（含自定义展开） | Java（仅桌面）
+    final dividerAfter = <int>{if (isDesktop) ...[0, 2]};
     return VersionSettingCard(
       enterKey: 'launch-setting-startup',
       order: 1,
@@ -723,20 +724,22 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   /// 高级选项：显卡 / Steam 唤醒 / 多开 / JVM 参数 / 移动端运行环境
   Widget _buildAdvancedCard({required bool isDesktop}) {
     final rows = <Widget>[
-      _buildRow(
-        title: AppLocalizations.of(context).launchSettingGpuTitle,
-        description: AppLocalizations.of(context).launchSettingGpuDesc,
-        controlMinWidth: 52,
-        control: CuSwitch(
-          value: useGoodGPU,
-          onChanged: (value) {
-            setState(() {
-              launchOptions.javaOptions.useBetterGPU = value;
-              config.save();
-            });
-          },
+      // 仅桌面端双显卡切换有意义，移动端隐藏
+      if (isDesktop)
+        _buildRow(
+          title: AppLocalizations.of(context).launchSettingGpuTitle,
+          description: AppLocalizations.of(context).launchSettingGpuDesc,
+          controlMinWidth: 52,
+          control: CuSwitch(
+            value: useGoodGPU,
+            onChanged: (value) {
+              setState(() {
+                launchOptions.javaOptions.useBetterGPU = value;
+                config.save();
+              });
+            },
+          ),
         ),
-      ),
       // 只有装过 Steam 版才有意义：Steam 没在跑时游戏拿不到 Steam API
       if (hasSteamVersion)
         _buildRow(
