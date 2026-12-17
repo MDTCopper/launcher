@@ -18,7 +18,6 @@ import 'package:copper_launcher/ui/pages/account/account_page.dart';
 import 'package:copper_launcher/ui/pages/account/cloud_overview_page.dart';
 import 'package:copper_launcher/ui/pages/account/notifications_page.dart';
 import 'package:copper_launcher/ui/pages/online/online_page.dart';
-import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/shell/parts/shell_breadcrumb.dart';
 import 'package:copper_launcher/ui/shell/parts/shell_content_edge.dart';
@@ -36,7 +35,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide NavigationRail;
 import 'package:flutter/services.dart';
-import 'parts/colorful_background.dart';
+import 'parts/dynamic_background.dart';
 import '../theme/app_colors.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import '../theme/design_system.dart';
@@ -688,7 +687,7 @@ class AppShellState extends State<AppShell> {
     return child;
   }
 
-  /// 内容区本体：流光背景 + 漂移网格 + 页面导航器
+  /// 内容区本体：全局动态背景 + 页面导航器
   ///
   /// 背景铺满整块内容区，只有导航器让开 [bottomInset]；
   /// 竖屏时这一段就是底部浮岛的避让高度
@@ -697,28 +696,25 @@ class AppShellState extends State<AppShell> {
     required EdgeInsets safe,
     required double bottomInset,
   }) {
-    return ColorfulBackground(
-      colorful: config.setting.personalizationOptions.colorfulBackground,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ValueListenableBuilder<bool>(
-            valueListenable: HomeDriftingGrid.enabledNotifier,
-            builder: (_, enabled, _) =>
-                enabled ? const HomeDriftingGrid() : const SizedBox.shrink(),
-          ),
-          Padding(
-            // 竖屏左右安全区已由外层整块内容让开，这里只让底部浮岛；横屏照旧
-            padding: isPortrait
-                ? EdgeInsets.only(bottom: bottomInset)
-                : EdgeInsets.only(
-                    top: safe.top,
-                    right: safe.right,
-                    bottom: safe.bottom,
-                  ),
-            child: _buildNavigator(),
-          ),
-        ],
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        DynamicBackground.styleNotifier,
+        DynamicBackground.motionNotifier,
+      ]),
+      builder: (_, _) => DynamicBackground(
+        style: DynamicBackground.styleNotifier.value,
+        motion: DynamicBackground.motionNotifier.value,
+        child: Padding(
+          // 竖屏左右安全区已由外层整块内容让开，这里只让底部浮岛；横屏照旧
+          padding: isPortrait
+              ? EdgeInsets.only(bottom: bottomInset)
+              : EdgeInsets.only(
+                  top: safe.top,
+                  right: safe.right,
+                  bottom: safe.bottom,
+                ),
+          child: _buildNavigator(),
+        ),
       ),
     );
   }
@@ -745,7 +741,7 @@ class AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     _bottomNavController.addListener(_syncBottomNavToToast);
-    HomeDriftingGrid.syncFromConfig();
+    DynamicBackground.syncFromConfig();
     if (isDesktop) _windowSize = WindowSizeController();
     AppNavigation.handler = (route) {
       _scaffoldKey.currentState?.closeDrawer();
@@ -1176,7 +1172,7 @@ class _RouteWatcher extends RouteObserver {
       _listenTrail(route);
       _logStack();
       if (previousRoute != null) {
-        HomeDriftingGrid.triggerRouteBoost();
+        DynamicBackground.triggerRouteBoost(duration: route.transitionDuration);
       }
     }
     onChanged();
@@ -1187,7 +1183,9 @@ class _RouteWatcher extends RouteObserver {
     if (route is PageRoute<dynamic>) {
       _drop(route);
       _logStack();
-      HomeDriftingGrid.triggerRouteBoost();
+      DynamicBackground.triggerRouteBoost(
+        duration: route.reverseTransitionDuration,
+      );
     }
     onChanged();
   }
@@ -1199,7 +1197,9 @@ class _RouteWatcher extends RouteObserver {
       stack.add(newRoute);
       _listenTrail(newRoute);
       _logStack();
-      HomeDriftingGrid.triggerRouteBoost();
+      DynamicBackground.triggerRouteBoost(
+        duration: newRoute.transitionDuration,
+      );
     }
     onChanged();
   }

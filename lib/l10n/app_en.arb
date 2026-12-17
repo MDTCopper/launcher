@@ -101,8 +101,6 @@
   "settingThemeModeDark": "Dark",
   "settingThemeModeSystem": "System",
   "settingThemeModeLight": "Light",
-  "settingColorfulBgTitle": "Ambient Background",
-  "settingColorfulBgDesc": "Disable animated gradient backdrop for lower GPU usage",
   "settingLogTitle": "Logs",
   "settingLogSubtitleDesktop": "Logs are kept for 7 days; attach exported logs when reporting issues",
   "settingLogSubtitleAndroid": "Logs are kept for 7 days; share the latest log when reporting issues",
@@ -640,13 +638,31 @@
   "verSelAndroidVersionPromptLabel": "Could not detect the version automatically. Enter it (e.g. v146, v154.3).",
   "verSelAndroidVersionInvalid": "Enter a valid version such as v146 or 154.3",
   "verSelAndroidFetchingRelease": "Matching and downloading {version}...",
-  "@verSelAndroidFetchingRelease": {"placeholders": {"version": {"type": "String"}}},
+  "@verSelAndroidFetchingRelease": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "verSelAndroidReleaseNotFound": "Could not find an official release matching {version}",
-  "@verSelAndroidReleaseNotFound": {"placeholders": {"version": {"type": "String"}}},
+  "@verSelAndroidReleaseNotFound": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "verSelAndroidDownloadFailed": "Game jar download did not complete; import cancelled",
   "verSelAndroidImportFailedTitle": "Phone Save Import Failed",
   "verSelAndroidImportDoneTitle": "Created [{tag}] and imported phone saves",
-  "@verSelAndroidImportDoneTitle": {"placeholders": {"tag": {"type": "String"}}},
+  "@verSelAndroidImportDoneTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
   "versionSelectFolderTooltip": "Folder {tag}: {count} versions, {liked} starred — click to switch",
   "@versionSelectFolderTooltip": {
     "placeholders": {
@@ -3521,7 +3537,6 @@
   "homeMenuEditBoard": "Edit Home Board",
   "homeMenuFinishEditBoard": "Done Editing",
   "homeMenuBackground": "Home Background",
-  "homeMenuDriftingGrid": "Drifting Grid",
   "homeMenuCustomBgSoon": "Custom Image (Coming Soon)",
   "homeDockUnknownVersion": "Unknown",
   "homeDockIsolatedDir": "Isolated",
@@ -3794,5 +3809,18 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingDynamicBgStyleTitle": "Dynamic Background",
+  "settingDynamicBgStyleDesc": "Choose the global dynamic background pattern; turn off for a plain backdrop with zero redraws",
+  "settingDynamicBgStyleNone": "Off",
+  "settingDynamicBgStyleDriftingGrid": "Drifting Grid",
+  "settingDynamicBgStyleHexLattice": "Hex Lattice",
+  "settingDynamicBgStyleContourField": "Topo Contours",
+  "settingDynamicBgStyleStarfieldDrift": "Orbit Dust",
+  "settingDynamicBgMotionTitle": "Background Motion",
+  "settingDynamicBgMotionDesc": "Choose when the background animates; On Switch stays idle with zero redraws and syncs with page transitions",
+  "settingDynamicBgMotionContinuous": "Continuous",
+  "settingDynamicBgMotionTransition": "On Switch",
+  "settingDynamicBgMotionStill": "Static",
+  "homeMenuBgMotion": "Motion Mode"
 }

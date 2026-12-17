@@ -208,7 +208,18 @@ PersonalizationOptions _$PersonalizationOptionsFromJson(
       ) ??
       LauncherPostLaunchBehavior.none,
   restoreWindowOnGameExit: json['restoreWindowOnGameExit'] as bool? ?? true,
-  colorfulBackground: json['colorfulBackground'] as bool? ?? true,
+  dynamicBackgroundStyle:
+      $enumDecodeNullable(
+        _$DynamicBackgroundStyleEnumMap,
+        json['dynamicBackgroundStyle'],
+      ) ??
+      DynamicBackgroundStyle.driftingGrid,
+  dynamicBackgroundMotion:
+      $enumDecodeNullable(
+        _$DynamicBackgroundMotionEnumMap,
+        json['dynamicBackgroundMotion'],
+      ) ??
+      DynamicBackgroundMotion.continuous,
   menuRelocate: json['menuRelocate'] as bool? ?? true,
   shortcutExitAction:
       $enumDecodeNullable(
@@ -220,7 +231,6 @@ PersonalizationOptions _$PersonalizationOptionsFromJson(
   displayModeKey: json['displayModeKey'] as String? ?? '',
   fullscreen: json['fullscreen'] as bool? ?? true,
   landscapeLock: json['landscapeLock'] as bool? ?? false,
-  homeDriftingGrid: json['homeDriftingGrid'] as bool? ?? true,
   homeDockStyle: json['homeDockStyle'] as String? ?? 'island',
   localeCode: json['localeCode'] as String? ?? '',
   homeBoardCards:
@@ -241,7 +251,10 @@ Map<String, dynamic> _$PersonalizationOptionsToJson(
   'restoreWindowOnGameExit': instance.restoreWindowOnGameExit,
   'gameRunningCloseAction':
       _$GameRunningCloseActionEnumMap[instance.gameRunningCloseAction]!,
-  'colorfulBackground': instance.colorfulBackground,
+  'dynamicBackgroundStyle':
+      _$DynamicBackgroundStyleEnumMap[instance.dynamicBackgroundStyle]!,
+  'dynamicBackgroundMotion':
+      _$DynamicBackgroundMotionEnumMap[instance.dynamicBackgroundMotion]!,
   'menuRelocate': instance.menuRelocate,
   'windowCloseAction': _$WindowCloseActionEnumMap[instance.windowCloseAction]!,
   'shortcutExitAction':
@@ -250,10 +263,23 @@ Map<String, dynamic> _$PersonalizationOptionsToJson(
   'displayModeKey': instance.displayModeKey,
   'fullscreen': instance.fullscreen,
   'landscapeLock': instance.landscapeLock,
-  'homeDriftingGrid': instance.homeDriftingGrid,
   'homeDockStyle': instance.homeDockStyle,
   'localeCode': instance.localeCode,
   'homeBoardCards': instance.homeBoardCards,
+};
+
+const _$DynamicBackgroundStyleEnumMap = {
+  DynamicBackgroundStyle.none: 'none',
+  DynamicBackgroundStyle.driftingGrid: 'driftingGrid',
+  DynamicBackgroundStyle.hexLattice: 'hexLattice',
+  DynamicBackgroundStyle.contourField: 'contourField',
+  DynamicBackgroundStyle.starfieldDrift: 'starfieldDrift',
+};
+
+const _$DynamicBackgroundMotionEnumMap = {
+  DynamicBackgroundMotion.continuous: 'continuous',
+  DynamicBackgroundMotion.transitionOnly: 'transitionOnly',
+  DynamicBackgroundMotion.still: 'still',
 };
 
 const _$WindowCloseActionEnumMap = {

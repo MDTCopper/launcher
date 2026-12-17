@@ -167,6 +167,9 @@ class StageTimeline {
        _staggerBudget = staggerBudget,
        _halfPoint = halfPoint;
 
+  /// 路由转场预设总时长（与 [CuPageRoute] 及动态背景切页动画共用同一真源）
+  static const Duration routeDuration = Duration(milliseconds: 610);
+
   /// 路由转场预设（「柔和推入」：总时长 610ms｜退场 0~45% 弱错峰 20% 统一离场｜入场 25~100% 强错峰 50% 舒展铺开）
   static const StageTimeline route = StageTimeline.asymptotic(
     slotStart: 0.25,

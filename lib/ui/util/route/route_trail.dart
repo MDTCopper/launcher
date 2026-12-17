@@ -328,8 +328,8 @@ class CuPageRoute extends PageRouteBuilder<dynamic> {
     required super.pageBuilder,
     required super.transitionsBuilder,
     this.transitionKind = CuTransitionKind.pushDrill,
-    super.transitionDuration = const Duration(milliseconds: 610),
-    super.reverseTransitionDuration = const Duration(milliseconds: 610),
+    super.transitionDuration = StageTimeline.routeDuration,
+    super.reverseTransitionDuration = StageTimeline.routeDuration,
     super.opaque = true,
   });
 

@@ -15,6 +15,7 @@ import 'package:copper_launcher/ui/components/version/version_setting_card.dart'
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/game_log_dialog.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
+import 'package:copper_launcher/ui/shell/parts/dynamic_background.dart';
 import 'package:copper_launcher/core/app_locale.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
@@ -24,7 +25,6 @@ import 'package:copper_launcher/ui/theme/system_theme_color.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
-import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/desktop_renderer.dart';
 import 'package:copper_launcher/util/display_rate_probe.dart';
@@ -628,21 +628,67 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           ),
         ),
         _buildRow(
-          title: l10n.settingColorfulBgTitle,
-          description: l10n.settingColorfulBgDesc,
-          controlMinWidth: 52,
-          control: CuSwitch(
-            value: personalizationOptions.colorfulBackground,
-            onChanged: (value) {
+          title: l10n.settingDynamicBgStyleTitle,
+          description: l10n.settingDynamicBgStyleDesc,
+          controlWidth: 260,
+          controlKind: 'select',
+          stretchControl: true,
+          control: CuSelect<DynamicBackgroundStyle>(
+            options: [
+              CuSelectOption(
+                value: DynamicBackgroundStyle.driftingGrid,
+                label: l10n.settingDynamicBgStyleDriftingGrid,
+              ),
+              CuSelectOption(
+                value: DynamicBackgroundStyle.hexLattice,
+                label: l10n.settingDynamicBgStyleHexLattice,
+              ),
+              CuSelectOption(
+                value: DynamicBackgroundStyle.contourField,
+                label: l10n.settingDynamicBgStyleContourField,
+              ),
+              CuSelectOption(
+                value: DynamicBackgroundStyle.starfieldDrift,
+                label: l10n.settingDynamicBgStyleStarfieldDrift,
+              ),
+              CuSelectOption(
+                value: DynamicBackgroundStyle.none,
+                label: l10n.settingDynamicBgStyleNone,
+              ),
+            ],
+            value: personalizationOptions.dynamicBackgroundStyle,
+            hint: l10n.settingDynamicBgStyleDriftingGrid,
+            onChanged: (style) {
               setState(() {
-                personalizationOptions.colorfulBackground = value;
+                DynamicBackground.setStyle(style);
               });
-              //根组件重建，背景层立即生效
-              PageKeyProvider.themeKey.currentState?.updateTheme();
-              config.save();
             },
           ),
         ),
+        if (personalizationOptions.dynamicBackgroundStyle !=
+            DynamicBackgroundStyle.none)
+          _buildRow(
+            title: l10n.settingDynamicBgMotionTitle,
+            description: l10n.settingDynamicBgMotionDesc,
+            controlWidth: 320,
+            control: CuSegment(
+              options: [
+                l10n.settingDynamicBgMotionContinuous,
+                l10n.settingDynamicBgMotionTransition,
+                l10n.settingDynamicBgMotionStill,
+              ],
+              value: DynamicBackgroundMotion.values
+                  .indexOf(personalizationOptions.dynamicBackgroundMotion)
+                  .clamp(0, DynamicBackgroundMotion.values.length - 1),
+              onChanged: (position) {
+                setState(() {
+                  DynamicBackground.setMotion(
+                    DynamicBackgroundMotion.values[position],
+                  );
+                });
+              },
+            ),
+          ),
         if (kDebugMode)
           _buildRow(
             title: AppLocalizations.of(context).launcherSettingSpecialThemeTitle,

@@ -345,12 +345,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingThemeModeLight => '浅色';
 
   @override
-  String get settingColorfulBgTitle => '多彩背景';
-
-  @override
-  String get settingColorfulBgDesc => '关闭后不渲染流光背景层，只留底色；低配设备更省性能';
-
-  @override
   String get settingLogTitle => '日志';
 
   @override
@@ -5535,9 +5529,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeMenuBackground => '主页背景';
 
   @override
-  String get homeMenuDriftingGrid => '动态漂移网格';
-
-  @override
   String get homeMenuCustomBgSoon => '自定义图片背景（即将支持）';
 
   @override
@@ -6231,4 +6222,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String vsModsDropHint(String tag) {
     return '松开鼠标即可将模组导入到「$tag」';
   }
+
+  @override
+  String get settingDynamicBgStyleTitle => '动态背景';
+
+  @override
+  String get settingDynamicBgStyleDesc => '选择全局动态背景纹理；关闭后只留底色，零重绘开销';
+
+  @override
+  String get settingDynamicBgStyleNone => '关闭';
+
+  @override
+  String get settingDynamicBgStyleDriftingGrid => '漂移网格';
+
+  @override
+  String get settingDynamicBgStyleHexLattice => '蜂窝六边';
+
+  @override
+  String get settingDynamicBgStyleContourField => '等高地形';
+
+  @override
+  String get settingDynamicBgStyleStarfieldDrift => '轨道星尘';
+
+  @override
+  String get settingDynamicBgMotionTitle => '动态背景动效';
+
+  @override
+  String get settingDynamicBgMotionDesc => '控制背景何时运动；仅切页动平时零后台重绘，切页时长与页面舞台同步';
+
+  @override
+  String get settingDynamicBgMotionContinuous => '持续动态';
+
+  @override
+  String get settingDynamicBgMotionTransition => '仅切页动';
+
+  @override
+  String get settingDynamicBgMotionStill => '静止';
+
+  @override
+  String get homeMenuBgMotion => '动态方式';
 }

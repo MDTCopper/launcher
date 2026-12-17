@@ -376,7 +376,9 @@ class Setting {
     final options = personalizationOptions;
 
     final gridEnabled = customSetting.remove(_legacyHomeGridKey);
-    if (gridEnabled is bool) options.homeDriftingGrid = gridEnabled;
+    if (gridEnabled == false) {
+      options.dynamicBackgroundStyle = DynamicBackgroundStyle.none;
+    }
 
     final dockStyle = customSetting.remove(_legacyHomeDockStyleKey);
     if (dockStyle is String && dockStyle.isNotEmpty) {
@@ -611,6 +613,36 @@ class JavaOptions {
 
 enum ThemeColor { copper, titanium, thorium, plastanium, system }
 
+/// 全局动态背景样式
+enum DynamicBackgroundStyle {
+  /// 关闭动态背景（仅留底色，零重绘开销）
+  none,
+
+  /// 漂移网格：对角缓慢漂移的坐标网格与稀疏呼吸微光点
+  driftingGrid,
+
+  /// 蜂窝六边：工业六边形蜂巢格阵与稀疏脉冲节点
+  hexLattice,
+
+  /// 等高地形：多层平滑等高波纹与战术坐标刻度
+  contourField,
+
+  /// 轨道星尘：双层视差微粒与短轨尾迹缓慢漂移
+  starfieldDrift,
+}
+
+/// 动态背景的动态方式
+enum DynamicBackgroundMotion {
+  /// 持续动态：常驻缓慢流动/漂移，切页时叠加与舞台同步的转场推进
+  continuous,
+
+  /// 仅切页动：平时静止零后台重绘，仅在页面切换时随舞台时长推进一次
+  transitionOnly,
+
+  /// 静止：仅渲染静态画面，不播放动画也不随切页推进
+  still,
+}
+
 ///游戏启动后 Launcher 的行为（桌面端）
 enum LauncherPostLaunchBehavior {
   ///无行为：启动器保持现状
@@ -665,9 +697,13 @@ class PersonalizationOptions {
   @JsonKey(defaultValue: GameRunningCloseAction.closeKeepService)
   GameRunningCloseAction gameRunningCloseAction;
 
-  ///多彩背景（流光层）：关闭后不渲染流光层，只留底色（低配 / 大窗口省性能）
-  @JsonKey(defaultValue: true)
-  bool colorfulBackground;
+  ///全局动态背景样式：关闭 / 漂移网格 / 蜂窝六边 / 等高地形 / 轨道星尘
+  @JsonKey(defaultValue: DynamicBackgroundStyle.driftingGrid)
+  DynamicBackgroundStyle dynamicBackgroundStyle;
+
+  ///动态背景的动态方式：持续动态 / 仅切页动 / 静止
+  @JsonKey(defaultValue: DynamicBackgroundMotion.continuous)
+  DynamicBackgroundMotion dynamicBackgroundMotion;
 
   ///同级菜单出现时，原菜单是否平移到新位置并换内容（关闭则改为关掉重开）
   @JsonKey(defaultValue: true)
@@ -708,10 +744,6 @@ class PersonalizationOptions {
   @JsonKey(defaultValue: false)
   bool landscapeLock;
 
-  ///主页背景的动态漂移网格是否显示
-  @JsonKey(defaultValue: true)
-  bool homeDriftingGrid;
-
   ///主页底部启动区的布局样式；存 [HomeDockStyle] 的 storageKey 字符串
   ///
   /// 枚举定义在 UI 层（`home_launch_dock.dart`），core 不能依赖 UI，所以这里只存字符串，
@@ -735,14 +767,14 @@ class PersonalizationOptions {
     required this.navigationCollapse,
     required this.launcherPostLaunchBehavior,
     required this.restoreWindowOnGameExit,
-    this.colorfulBackground = true,
+    this.dynamicBackgroundStyle = DynamicBackgroundStyle.driftingGrid,
+    this.dynamicBackgroundMotion = DynamicBackgroundMotion.continuous,
     this.menuRelocate = true,
     this.shortcutExitAction = ShortcutExitAction.backToLauncher,
     this.quickLaunchCloudSync = true,
     this.displayModeKey = '',
     this.fullscreen = true,
     this.landscapeLock = false,
-    this.homeDriftingGrid = true,
     this.homeDockStyle = 'island',
     this.localeCode = '',
     this.homeBoardCards = const ['recent_play', 'online_status'],
@@ -757,7 +789,34 @@ class PersonalizationOptions {
     normalized['gameRunningCloseAction'] = _decodeGameRunningCloseAction(
       json['gameRunningCloseAction'],
     ).name;
+    normalized['dynamicBackgroundStyle'] = _decodeDynamicBackgroundStyle(
+      json['dynamicBackgroundStyle'],
+      legacyHomeDriftingGrid: json['homeDriftingGrid'],
+    ).name;
+    normalized['dynamicBackgroundMotion'] = _decodeDynamicBackgroundMotion(
+      json['dynamicBackgroundMotion'],
+    ).name;
     return _$PersonalizationOptionsFromJson(normalized);
+  }
+
+  static DynamicBackgroundStyle _decodeDynamicBackgroundStyle(
+    Object? raw, {
+    Object? legacyHomeDriftingGrid,
+  }) {
+    if (raw == null && legacyHomeDriftingGrid == false) {
+      return DynamicBackgroundStyle.none;
+    }
+    return DynamicBackgroundStyle.values.firstWhere(
+      (value) => value.name == raw,
+      orElse: () => DynamicBackgroundStyle.driftingGrid,
+    );
+  }
+
+  static DynamicBackgroundMotion _decodeDynamicBackgroundMotion(Object? raw) {
+    return DynamicBackgroundMotion.values.firstWhere(
+      (value) => value.name == raw,
+      orElse: () => DynamicBackgroundMotion.continuous,
+    );
   }
 
   static LauncherPostLaunchBehavior _decodePostLaunchBehavior(Object? raw) {

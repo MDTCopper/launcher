@@ -27,7 +27,7 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/overview/home_board.dart';
-import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
+import 'package:copper_launcher/ui/shell/parts/dynamic_background.dart';
 import 'package:copper_launcher/ui/pages/overview/home_guide_strip.dart';
 import 'package:copper_launcher/ui/pages/overview/home_launch_dock.dart';
 import 'package:copper_launcher/ui/pages/overview/version_setting.dart';
@@ -105,7 +105,7 @@ class _LaunchPageState extends State<LaunchPage> {
     _taskSub = taskManager.stream.listen((_) => _syncLaunchState());
     _syncLaunchState();
     unawaited(_refreshExternalSession());
-    HomeDriftingGrid.syncFromConfig();
+    DynamicBackground.syncFromConfig();
   }
 
   @override
@@ -301,8 +301,12 @@ class _LaunchPageState extends State<LaunchPage> {
     ]);
   }
 
-  void _toggleGrid() {
-    HomeDriftingGrid.setEnabled(!HomeDriftingGrid.enabledNotifier.value);
+  void _selectBackgroundStyle(DynamicBackgroundStyle style) {
+    DynamicBackground.setStyle(style);
+  }
+
+  void _selectBackgroundMotion(DynamicBackgroundMotion motion) {
+    DynamicBackground.setMotion(motion);
   }
 
   /// 最近游玩过的其他版本（不含当前选中），按最近启动时间倒序，最多 5 个
@@ -516,7 +520,7 @@ class _LaunchPageState extends State<LaunchPage> {
       _resetErrorTaskId = failedTask.id;
     }
     _pendingLaunchVersionId = version.id;
-    HomeDriftingGrid.triggerRouteBoost();
+    DynamicBackground.triggerRouteBoost();
     unawaited(
       GameInstance.launch(version).whenComplete(() {
         if (!mounted) return;
@@ -794,14 +798,69 @@ class _LaunchPageState extends State<LaunchPage> {
 
   void _showBackgroundMenu(BuildContext buttonContext) {
     final l10n = AppLocalizations.of(buttonContext);
+    final currentStyle = DynamicBackground.styleNotifier.value;
+    final currentMotion = DynamicBackground.motionNotifier.value;
     _showMenuBelow(buttonContext, [
       ContextMenuHeader(l10n.homeMenuBackground),
       ContextMenuAction(
         icon: Icons.grid_4x4_rounded,
-        label: l10n.homeMenuDriftingGrid,
-        checked: HomeDriftingGrid.enabledNotifier.value,
-        onSelected: _toggleGrid,
+        label: l10n.settingDynamicBgStyleDriftingGrid,
+        checked: currentStyle == DynamicBackgroundStyle.driftingGrid,
+        onSelected: () =>
+            _selectBackgroundStyle(DynamicBackgroundStyle.driftingGrid),
       ),
+      ContextMenuAction(
+        icon: Icons.hexagon_outlined,
+        label: l10n.settingDynamicBgStyleHexLattice,
+        checked: currentStyle == DynamicBackgroundStyle.hexLattice,
+        onSelected: () =>
+            _selectBackgroundStyle(DynamicBackgroundStyle.hexLattice),
+      ),
+      ContextMenuAction(
+        icon: Icons.waves_rounded,
+        label: l10n.settingDynamicBgStyleContourField,
+        checked: currentStyle == DynamicBackgroundStyle.contourField,
+        onSelected: () =>
+            _selectBackgroundStyle(DynamicBackgroundStyle.contourField),
+      ),
+      ContextMenuAction(
+        icon: Icons.auto_awesome_outlined,
+        label: l10n.settingDynamicBgStyleStarfieldDrift,
+        checked: currentStyle == DynamicBackgroundStyle.starfieldDrift,
+        onSelected: () =>
+            _selectBackgroundStyle(DynamicBackgroundStyle.starfieldDrift),
+      ),
+      ContextMenuAction(
+        icon: Icons.block_rounded,
+        label: l10n.settingDynamicBgStyleNone,
+        checked: currentStyle == DynamicBackgroundStyle.none,
+        onSelected: () => _selectBackgroundStyle(DynamicBackgroundStyle.none),
+      ),
+      if (currentStyle != DynamicBackgroundStyle.none) ...[
+        const ContextMenuDivider(),
+        ContextMenuHeader(l10n.homeMenuBgMotion),
+        ContextMenuAction(
+          icon: Icons.motion_photos_on_rounded,
+          label: l10n.settingDynamicBgMotionContinuous,
+          checked: currentMotion == DynamicBackgroundMotion.continuous,
+          onSelected: () =>
+              _selectBackgroundMotion(DynamicBackgroundMotion.continuous),
+        ),
+        ContextMenuAction(
+          icon: Icons.swap_horiz_rounded,
+          label: l10n.settingDynamicBgMotionTransition,
+          checked: currentMotion == DynamicBackgroundMotion.transitionOnly,
+          onSelected: () =>
+              _selectBackgroundMotion(DynamicBackgroundMotion.transitionOnly),
+        ),
+        ContextMenuAction(
+          icon: Icons.pause_circle_outline_rounded,
+          label: l10n.settingDynamicBgMotionStill,
+          checked: currentMotion == DynamicBackgroundMotion.still,
+          onSelected: () =>
+              _selectBackgroundMotion(DynamicBackgroundMotion.still),
+        ),
+      ],
       const ContextMenuDivider(),
       ContextMenuAction(
         icon: CuIcons.image,

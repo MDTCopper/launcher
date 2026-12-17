@@ -115,14 +115,14 @@ class DisplayRateProbe with WidgetsBindingObserver {
       ..sort();
     double at(double q) => raster[((raster.length - 1) * q).round()];
     final note = frames.length < 10 ? '（界面基本静止）' : '';
-    final background = config.setting.personalizationOptions.colorfulBackground;
+    final options = config.setting.personalizationOptions;
     addLog(
       .debug,
       '刷新率[实时] 近 ${seconds.toStringAsFixed(1)}s ${fps.toStringAsFixed(1)} fps'
           ' · ${frames.length} 帧$note'
           ' · 光栅 p50 ${at(.5).toStringAsFixed(1)} / p90 ${at(.9).toStringAsFixed(1)}'
           ' / max ${at(1).toStringAsFixed(1)} ms'
-          ' · 多彩背景 ${background ? '开' : '关'}',
+          ' · 动态背景 ${options.dynamicBackgroundStyle.name}/${options.dynamicBackgroundMotion.name}',
       tag: _tag,
     );
   }

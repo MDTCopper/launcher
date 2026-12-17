@@ -217,8 +217,6 @@
   "settingThemeModeDark": "深色",
   "settingThemeModeSystem": "跟随系统",
   "settingThemeModeLight": "浅色",
-  "settingColorfulBgTitle": "多彩背景",
-  "settingColorfulBgDesc": "关闭后不渲染流光背景层，只留底色；低配设备更省性能",
   "settingLogTitle": "日志",
   "settingLogSubtitleDesktop": "运行日志保留最近 7 天，反馈问题时请附上导出的日志",
   "settingLogSubtitleAndroid": "运行日志保留最近 7 天，反馈问题时直接分享当前日志",
@@ -756,13 +754,31 @@
   "verSelAndroidVersionPromptLabel": "未能自动识别版本，请输入版本号（如 v146、v154.3）",
   "verSelAndroidVersionInvalid": "请输入有效版本号，例如 v146 或 154.3",
   "verSelAndroidFetchingRelease": "正在匹配并下载 {version} 游戏本体...",
-  "@verSelAndroidFetchingRelease": {"placeholders": {"version": {"type": "String"}}},
+  "@verSelAndroidFetchingRelease": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "verSelAndroidReleaseNotFound": "未找到 {version} 对应的官方游戏本体",
-  "@verSelAndroidReleaseNotFound": {"placeholders": {"version": {"type": "String"}}},
+  "@verSelAndroidReleaseNotFound": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "verSelAndroidDownloadFailed": "对应游戏本体下载未完成，已取消导入",
   "verSelAndroidImportFailedTitle": "导入手机版存档失败",
   "verSelAndroidImportDoneTitle": "已创建 [{tag}] 并导入手机存档",
-  "@verSelAndroidImportDoneTitle": {"placeholders": {"tag": {"type": "String"}}},
+  "@verSelAndroidImportDoneTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
   "versionSelectFolderTooltip": "当前目录 {tag}，{count} 个版本，{liked} 个收藏；点击切换目录",
   "@versionSelectFolderTooltip": {
     "placeholders": {
@@ -3637,7 +3653,6 @@
   "homeMenuEditBoard": "编辑主页看板",
   "homeMenuFinishEditBoard": "完成看板编辑",
   "homeMenuBackground": "主页背景",
-  "homeMenuDriftingGrid": "动态漂移网格",
   "homeMenuCustomBgSoon": "自定义图片背景（即将支持）",
   "homeDockUnknownVersion": "未知版本",
   "homeDockIsolatedDir": "隔离目录",
@@ -4107,5 +4122,18 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingDynamicBgStyleTitle": "动态背景",
+  "settingDynamicBgStyleDesc": "选择全局动态背景纹理；关闭后只留底色，零重绘开销",
+  "settingDynamicBgStyleNone": "关闭",
+  "settingDynamicBgStyleDriftingGrid": "漂移网格",
+  "settingDynamicBgStyleHexLattice": "蜂窝六边",
+  "settingDynamicBgStyleContourField": "等高地形",
+  "settingDynamicBgStyleStarfieldDrift": "轨道星尘",
+  "settingDynamicBgMotionTitle": "动态背景动效",
+  "settingDynamicBgMotionDesc": "控制背景何时运动；仅切页动平时零后台重绘，切页时长与页面舞台同步",
+  "settingDynamicBgMotionContinuous": "持续动态",
+  "settingDynamicBgMotionTransition": "仅切页动",
+  "settingDynamicBgMotionStill": "静止",
+  "homeMenuBgMotion": "动态方式"
 }

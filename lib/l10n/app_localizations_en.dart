@@ -353,13 +353,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingThemeModeLight => 'Light';
 
   @override
-  String get settingColorfulBgTitle => 'Ambient Background';
-
-  @override
-  String get settingColorfulBgDesc =>
-      'Disable animated gradient backdrop for lower GPU usage';
-
-  @override
   String get settingLogTitle => 'Logs';
 
   @override
@@ -5791,9 +5784,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeMenuBackground => 'Home Background';
 
   @override
-  String get homeMenuDriftingGrid => 'Drifting Grid';
-
-  @override
   String get homeMenuCustomBgSoon => 'Custom Image (Coming Soon)';
 
   @override
@@ -6507,4 +6497,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String vsModsDropHint(String tag) {
     return 'Release to import mods into \"$tag\"';
   }
+
+  @override
+  String get settingDynamicBgStyleTitle => 'Dynamic Background';
+
+  @override
+  String get settingDynamicBgStyleDesc =>
+      'Choose the global dynamic background pattern; turn off for a plain backdrop with zero redraws';
+
+  @override
+  String get settingDynamicBgStyleNone => 'Off';
+
+  @override
+  String get settingDynamicBgStyleDriftingGrid => 'Drifting Grid';
+
+  @override
+  String get settingDynamicBgStyleHexLattice => 'Hex Lattice';
+
+  @override
+  String get settingDynamicBgStyleContourField => 'Topo Contours';
+
+  @override
+  String get settingDynamicBgStyleStarfieldDrift => 'Orbit Dust';
+
+  @override
+  String get settingDynamicBgMotionTitle => 'Background Motion';
+
+  @override
+  String get settingDynamicBgMotionDesc =>
+      'Choose when the background animates; On Switch stays idle with zero redraws and syncs with page transitions';
+
+  @override
+  String get settingDynamicBgMotionContinuous => 'Continuous';
+
+  @override
+  String get settingDynamicBgMotionTransition => 'On Switch';
+
+  @override
+  String get settingDynamicBgMotionStill => 'Static';
+
+  @override
+  String get homeMenuBgMotion => 'Motion Mode';
 }

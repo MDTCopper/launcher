@@ -706,18 +706,6 @@ abstract class AppLocalizations {
   /// **'浅色'**
   String get settingThemeModeLight;
 
-  /// No description provided for @settingColorfulBgTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'多彩背景'**
-  String get settingColorfulBgTitle;
-
-  /// No description provided for @settingColorfulBgDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'关闭后不渲染流光背景层，只留底色；低配设备更省性能'**
-  String get settingColorfulBgDesc;
-
   /// No description provided for @settingLogTitle.
   ///
   /// In zh, this message translates to:
@@ -10066,12 +10054,6 @@ abstract class AppLocalizations {
   /// **'主页背景'**
   String get homeMenuBackground;
 
-  /// No description provided for @homeMenuDriftingGrid.
-  ///
-  /// In zh, this message translates to:
-  /// **'动态漂移网格'**
-  String get homeMenuDriftingGrid;
-
   /// No description provided for @homeMenuCustomBgSoon.
   ///
   /// In zh, this message translates to:
@@ -11319,6 +11301,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'松开鼠标即可将模组导入到「{tag}」'**
   String vsModsDropHint(String tag);
+
+  /// No description provided for @settingDynamicBgStyleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'动态背景'**
+  String get settingDynamicBgStyleTitle;
+
+  /// No description provided for @settingDynamicBgStyleDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择全局动态背景纹理；关闭后只留底色，零重绘开销'**
+  String get settingDynamicBgStyleDesc;
+
+  /// No description provided for @settingDynamicBgStyleNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get settingDynamicBgStyleNone;
+
+  /// No description provided for @settingDynamicBgStyleDriftingGrid.
+  ///
+  /// In zh, this message translates to:
+  /// **'漂移网格'**
+  String get settingDynamicBgStyleDriftingGrid;
+
+  /// No description provided for @settingDynamicBgStyleHexLattice.
+  ///
+  /// In zh, this message translates to:
+  /// **'蜂窝六边'**
+  String get settingDynamicBgStyleHexLattice;
+
+  /// No description provided for @settingDynamicBgStyleContourField.
+  ///
+  /// In zh, this message translates to:
+  /// **'等高地形'**
+  String get settingDynamicBgStyleContourField;
+
+  /// No description provided for @settingDynamicBgStyleStarfieldDrift.
+  ///
+  /// In zh, this message translates to:
+  /// **'轨道星尘'**
+  String get settingDynamicBgStyleStarfieldDrift;
+
+  /// No description provided for @settingDynamicBgMotionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'动态背景动效'**
+  String get settingDynamicBgMotionTitle;
+
+  /// No description provided for @settingDynamicBgMotionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'控制背景何时运动；仅切页动平时零后台重绘，切页时长与页面舞台同步'**
+  String get settingDynamicBgMotionDesc;
+
+  /// No description provided for @settingDynamicBgMotionContinuous.
+  ///
+  /// In zh, this message translates to:
+  /// **'持续动态'**
+  String get settingDynamicBgMotionContinuous;
+
+  /// No description provided for @settingDynamicBgMotionTransition.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅切页动'**
+  String get settingDynamicBgMotionTransition;
+
+  /// No description provided for @settingDynamicBgMotionStill.
+  ///
+  /// In zh, this message translates to:
+  /// **'静止'**
+  String get settingDynamicBgMotionStill;
+
+  /// No description provided for @homeMenuBgMotion.
+  ///
+  /// In zh, this message translates to:
+  /// **'动态方式'**
+  String get homeMenuBgMotion;
 }
 
 class _AppLocalizationsDelegate
