@@ -285,7 +285,7 @@ class _LaunchPageState extends State<LaunchPage> {
   }
 
   void _showAddCardMenu(BuildContext buttonContext) {
-    final hidden = HomeBoardCardId.values
+    final hidden = HomeBoardCardId.availableCards
         .where((id) => !_enabledBoardCards.contains(id))
         .toList();
     if (hidden.isEmpty) return;
@@ -778,7 +778,7 @@ class _LaunchPageState extends State<LaunchPage> {
     final l10n = AppLocalizations.of(buttonContext);
     _showMenuBelow(buttonContext, [
       ContextMenuHeader(l10n.homeMenuBoardCards),
-      for (final card in HomeBoardCardId.values)
+      for (final card in HomeBoardCardId.availableCards)
         ContextMenuAction(
           icon: card.icon,
           label: card.label,
@@ -861,12 +861,6 @@ class _LaunchPageState extends State<LaunchPage> {
               _selectBackgroundMotion(DynamicBackgroundMotion.still),
         ),
       ],
-      const ContextMenuDivider(),
-      ContextMenuAction(
-        icon: CuIcons.image,
-        label: l10n.homeMenuCustomBgSoon,
-        enabled: false,
-      ),
     ]);
   }
 

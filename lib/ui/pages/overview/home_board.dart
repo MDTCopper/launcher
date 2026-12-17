@@ -37,12 +37,20 @@ enum HomeBoardCardId {
   /// 默认启用的首批轻量看板组合（保持主页大面积留白）
   static const List<HomeBoardCardId> defaultEnabled = [
     HomeBoardCardId.recentPlay,
-    HomeBoardCardId.onlineStatus,
+    HomeBoardCardId.cloudSync,
+  ];
+
+  /// 实际可展示与配置的看板卡片列表（不含已下线的联机状态占位）
+  static const List<HomeBoardCardId> availableCards = [
+    HomeBoardCardId.recentPlay,
+    HomeBoardCardId.quickSwitch,
+    HomeBoardCardId.instanceDigest,
     HomeBoardCardId.cloudSync,
   ];
 
   static HomeBoardCardId? fromStorageKey(String key) {
-    for (final value in values) {
+    if (key == onlineStatus.storageKey) return null;
+    for (final value in availableCards) {
       if (value.storageKey == key) return value;
     }
     return null;
@@ -597,7 +605,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final hasHidden =
-        widget.enabledCards.length < HomeBoardCardId.values.length;
+        widget.enabledCards.length < HomeBoardCardId.availableCards.length;
 
     return CuFrostedPanel(
       style: CuFrostedStyle.subtle,
@@ -816,11 +824,11 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
   ) {
     return switch (id) {
       HomeBoardCardId.recentPlay => _buildRecentPlayCard(context),
-      HomeBoardCardId.onlineStatus => _buildOnlineStatusCard(context),
+      HomeBoardCardId.onlineStatus => const SizedBox.shrink(),
       HomeBoardCardId.quickSwitch => _buildQuickSwitchCard(context),
       HomeBoardCardId.instanceDigest => _buildInstanceDigestCard(context),
       HomeBoardCardId.cloudSync =>
-        widget.cloudCardBuilder?.call(span) ?? _buildCloudSyncCard(context),
+        widget.cloudCardBuilder?.call(span) ?? const SizedBox.shrink(),
     };
   }
 
@@ -871,24 +879,6 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
         ],
       ),
       footer: footerText,
-    );
-  }
-
-  Widget _buildOnlineStatusCard(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return HomeBoardCardTemplate(
-      icon: HomeBoardCardId.onlineStatus.icon,
-      title: AppLocalizations.of(context).homeBoardOnlineStatus,
-      leadingDotColor: colors.itemHint,
-      trailing: _buildTemplateChip(context, AppLocalizations.of(context).homeBoardPreviewChip),
-      body: Text(
-        AppLocalizations.of(context).homeBoardOnlinePending,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: textTheme.titleMedium?.copyWith(color: colors.itemPrimary),
-      ),
-      footer: AppLocalizations.of(context).homeBoardOnlineFooter,
     );
   }
 
@@ -1024,7 +1014,6 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.instanceDigest.icon,
       title: AppLocalizations.of(context).homeBoardInstanceDigest,
-      trailing: _buildTemplateChip(context, AppLocalizations.of(context).homeBoardPreviewChip),
       body: Text(
         version == null ? '--' : version.release,
         maxLines: 1,
@@ -1032,42 +1021,6 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
         style: textTheme.headlineMedium?.copyWith(color: colors.itemPrimary),
       ),
       footer: modeLabel,
-    );
-  }
-
-  Widget _buildCloudSyncCard(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return HomeBoardCardTemplate(
-      icon: HomeBoardCardId.cloudSync.icon,
-      title: AppLocalizations.of(context).homeBoardCloudSync,
-      trailing: _buildTemplateChip(context, AppLocalizations.of(context).homeBoardPreviewChip),
-      body: Text(
-        AppLocalizations.of(context).homeBoardCloudPending,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: textTheme.titleMedium?.copyWith(color: colors.itemPrimary),
-      ),
-      footer: AppLocalizations.of(context).homeBoardCloudFooter,
-    );
-  }
-
-  Widget _buildTemplateChip(BuildContext context, String label) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.tight,
-        vertical: AppSpacing.inline,
-      ),
-      decoration: BoxDecoration(
-        color: colors.lowBackgroundOnCard,
-        borderRadius: AppRadius.controlShape,
-      ),
-      child: Text(
-        label,
-        style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
-      ),
     );
   }
 }

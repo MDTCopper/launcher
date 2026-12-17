@@ -32,7 +32,6 @@ import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:copper_launcher/util/screen_orientation.dart';
 import 'package:copper_launcher/util/share_out.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
@@ -373,8 +372,6 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
         _buildThemeCard(),
         _buildLogCard(),
         if (Platform.isAndroid) _buildDisplayCard(),
-        if (kDebugMode) _buildBackgroundTodoCard(),
-        if (kDebugMode) _buildLayoutTodoCard(),
         // 竖屏底部浮岛占位：滚到底时最后一张卡不会被导航岛压住
         const ShellBottomNavSpacer(),
       ],
@@ -697,13 +694,6 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
               },
             ),
           ),
-        if (kDebugMode)
-          _buildRow(
-            title: AppLocalizations.of(context).launcherSettingSpecialThemeTitle,
-            description: AppLocalizations.of(context).launcherSettingSpecialThemeDesc,
-            controlMinWidth: 52,
-            control: CuSwitch(value: false, onChanged: (_) {}),
-          ),
       ],
     );
   }
@@ -872,42 +862,6 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   String _displayModeLabel(DisplayMode mode) => mode.id == 0
       ? AppLocalizations.of(context).commonAuto
       : '${mode.width}×${mode.height} · ${mode.refreshRate.round()}Hz';
-
-  /// 背景（调试期占位）
-  Widget _buildBackgroundTodoCard() {
-    return VersionSettingCard(
-      enterKey: 'launcher-setting-background',
-      order: 6,
-      enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).launcherSettingBackgroundTitle,
-      subtitle: AppLocalizations.of(context).launcherSettingBackgroundSubtitle,
-      showDividers: false,
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: AppSpacing.related),
-          child: Text(AppLocalizations.of(context).commonComingSoon),
-        ),
-      ],
-    );
-  }
-
-  /// 布局（调试期占位）
-  Widget _buildLayoutTodoCard() {
-    return VersionSettingCard(
-      enterKey: 'launcher-setting-layout',
-      order: 7,
-      enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).launcherSettingLayoutTitle,
-      subtitle: AppLocalizations.of(context).launcherSettingLayoutSubtitle,
-      showDividers: false,
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: AppSpacing.related),
-          child: Text(AppLocalizations.of(context).commonComingSoon),
-        ),
-      ],
-    );
-  }
 }
 
 /// 主题色选项：色环（该主题的真实强调色）+ 文案 + 选中勾；选中态强调描边

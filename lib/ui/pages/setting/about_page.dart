@@ -11,7 +11,6 @@ import 'package:copper_launcher/ui/pages/setting/license_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
-import 'package:flutter/foundation.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -34,7 +33,6 @@ class AboutPage extends StatelessWidget {
     final blocks = <Widget>[
       _buildLauncherCard(context),
       _buildThanksCard(context),
-      if (kDebugMode) ...[_buildSponsorCard(context), _buildJoinCard(context)],
       _buildLicenseCard(context),
     ];
     return CuListView(
@@ -141,24 +139,6 @@ class AboutPage extends StatelessWidget {
           subtitle: AppLocalizations.of(context).aboutCreditMdtbbsSub,
         ),
       ],
-    );
-  }
-
-  /// 赞助名单：功能未做，仅调试构建展示占位
-  Widget _buildSponsorCard(BuildContext context) {
-    return CuContentPanel(
-      title: AppLocalizations.of(context).aboutSponsorsTitle,
-      subtitle: AppLocalizations.of(context).commonComingSoon,
-      children: [Text(AppLocalizations.of(context).aboutSponsorsEmpty, style: _hintStyle(context))],
-    );
-  }
-
-  /// 加入我们：功能未做，仅调试构建展示占位
-  Widget _buildJoinCard(BuildContext context) {
-    return CuContentPanel(
-      title: AppLocalizations.of(context).aboutJoinUsTitle,
-      subtitle: AppLocalizations.of(context).commonComingSoon,
-      children: [Text(AppLocalizations.of(context).commonComingSoon, style: _hintStyle(context))],
     );
   }
 

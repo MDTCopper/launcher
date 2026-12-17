@@ -195,7 +195,13 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     final width = int.tryParse(widthController.text) ?? 0;
     final height = int.tryParse(heightController.text) ?? 0;
     if (width <= 320 || height <= 160) {
-      return; //TODO 窗口过小警告
+      showToast(
+        context: context,
+        text: '窗口尺寸不能小于 320×160',
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.warning,
+      );
+      return;
     }
     setState(() {
       launchOptions.customWindowSize = WindowSize(width, height);

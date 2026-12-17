@@ -143,7 +143,6 @@ class AppShellState extends State<AppShell> {
     onlinePageRouteKey,
     '/mindustry_download',
     '/community_resources',
-    '/tools',
     '/setting',
     '/test',
   };
@@ -175,13 +174,6 @@ class AppShellState extends State<AppShell> {
             icon: CuIcons.flame,
             route: '/community_resources',
           ),
-          if (kDebugMode)
-            RailItem(
-              label: l10n.navTools,
-              icon: Icons.auto_fix_high,
-              route: '/tools',
-              debugOnly: true,
-            ),
         ],
       ),
     ];

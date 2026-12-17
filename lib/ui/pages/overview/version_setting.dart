@@ -52,8 +52,6 @@ import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
-import 'package:copper_launcher/ui/components/panel/content_panel_module.dart';
-import 'package:copper_launcher/ui/components/panel/list_content_panel.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
@@ -109,7 +107,6 @@ part 'version_setting/mods_section.dart';
 part 'version_setting/mods_views.dart';
 part 'version_setting/mods_widgets.dart';
 part 'version_setting/startup_java.dart';
-part 'version_setting/startup_performance.dart';
 part 'version_setting/startup_section.dart';
 
 late Mindustry _mindustry;
@@ -431,25 +428,6 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 导出这个版本的存档：同一套复制逻辑
   Future<void> _exportVersionFolder() =>
       _exportFolder(_mindustry.savesPath, 'saves');
-
-  /// 资源打包（`kDebugMode` 才有）：它本身是一整页，放进有边界的弹层里展示，
-  /// 不硬塞进三段内容
-  void _openPackageTool() {
-    final size = MediaQuery.sizeOf(context);
-    showAnimatedDialog<void>(
-      context: context,
-      pageBuilder: (dialogContext, _, _) => Center(
-        child: Material(
-          color: Colors.transparent,
-          child: SizedBox(
-            width: min(size.width - 48, 560),
-            height: min(size.height - 96, 360),
-            child: const _Package(),
-          ),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1023,7 +1001,6 @@ class _VersionSettingState extends State<VersionSettingPage>
           _buildFolderButton(stacked),
           _buildExportButton(stacked),
           _buildLikeButton(stacked),
-          if (kDebugMode) _buildMoreButton(stacked),
         ];
         return CuFrostedPanel(
           style: CuFrostedStyle.subtle,
@@ -1176,34 +1153,6 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 「更多」：铜菜单；资源打包只在调试期保留（打包功能暂不做）
-  Widget _buildMoreButton(bool isPortrait) {
-    final colors = AppColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.lowBackgroundOnCard,
-        borderRadius: AppRadius.controlShape,
-        border: Border.all(
-          color: colors.border,
-          width: AppBorderWidth.hairline,
-        ),
-      ),
-      child: CuMenuButton(
-        icon: CuIcons.moreHoriz,
-        size: AppControlHeight.standard,
-        hint: isPortrait ? null : AppLocalizations.of(context).vsHintVersionActions,
-        items: [
-          if (kDebugMode)
-            CuMenuItem(
-              icon: Icons.outbox_outlined,
-              label: AppLocalizations.of(context).vsDebugPackResource,
-              onSelected: _openPackageTool,
-            ),
-        ],
-      ),
-    );
-  }
-
   /// 次级动作：统一补充可读底色与描边，保证浅磨砂卡面上窄屏/宽屏均有清晰对比度
   Widget _buildIconAction({
     required bool isPortrait,
@@ -1269,27 +1218,5 @@ class _VersionSettingState extends State<VersionSettingPage>
       3 => _About(animate: true, enterEpoch: _sectionEpoch),
       _ => _Setting(animate: true, enterEpoch: _sectionEpoch, live: true),
     };
-  }
-}
-
-/// 资源打包（独立分项，`kDebugMode` 才有）
-///
-/// 功能还没做：按项目「废弃代码只报告不删除」的规矩原样保留，入口收在身份卡
-/// 「更多」菜单里；它仍是完整一页，所以由 `_openPackageTool` 放进弹层展示
-class _Package extends StatefulWidget {
-  const _Package();
-
-  @override
-  State<StatefulWidget> createState() => _PackageState();
-}
-
-class _PackageState extends State<_Package> {
-  @override
-  Widget build(BuildContext context) {
-    return ListContentPanel(
-      items: [
-        ContentPanelModule(title: '打包游戏为整合包', child: Text('todo 打包游戏为整合包')),
-      ],
-    );
   }
 }

@@ -16,7 +16,6 @@ import 'package:copper_launcher/ui/pages/setting/setting.dart';
 import 'package:copper_launcher/ui/pages/setting/license_page.dart';
 import 'package:copper_launcher/ui/pages/setting/mobile_runtime_page.dart';
 import 'package:copper_launcher/ui/pages/test.dart';
-import 'package:copper_launcher/ui/pages/tools.dart';
 import 'package:flutter/cupertino.dart';
 
 ///路由映射
@@ -48,8 +47,6 @@ const Map<String, Widget> routeMap = {
 
   '/mod_view/download': ModDownloadPage(),
 
-  '/tools': ToolsPage(),
-
   //设置
   '/setting': SettingPage(),
   launchSettingPageRouteKey: SettingPage(),
@@ -78,7 +75,6 @@ String? localizedRouteLabel(String route, AppLocalizations l10n) =>
       packageViewPageRouteKey ||
       blueprintViewPageRouteKey ||
       mapViewPageRouteKey => l10n.navResources,
-      '/tools' => l10n.navTools,
       '/setting' ||
       launchSettingPageRouteKey ||
       gameSettingPageRouteKey ||

@@ -21,7 +21,7 @@ void main() {
     var cards = [
       HomeBoardCardId.recentPlay,
       HomeBoardCardId.cloudSync,
-      HomeBoardCardId.onlineStatus,
+      HomeBoardCardId.instanceDigest,
     ];
     final spans = <HomeBoardCardId, HomeBoardCardSpan>{
       HomeBoardCardId.cloudSync: HomeBoardCardSpan.wide,
@@ -303,7 +303,7 @@ void main() {
     var cards = [
       HomeBoardCardId.recentPlay,
       HomeBoardCardId.quickSwitch,
-      HomeBoardCardId.onlineStatus,
+      HomeBoardCardId.instanceDigest,
     ];
     final spans = <HomeBoardCardId, HomeBoardCardSpan>{
       HomeBoardCardId.quickSwitch: HomeBoardCardSpan.wide,
@@ -370,7 +370,7 @@ void main() {
       ValueKey('board-cell-${HomeBoardCardId.quickSwitch}'),
     );
     final cellOnline = find.byKey(
-      ValueKey('board-cell-${HomeBoardCardId.onlineStatus}'),
+      ValueKey('board-cell-${HomeBoardCardId.instanceDigest}'),
     );
     expect(cellQuick, findsOneWidget);
     expect(cellOnline, findsOneWidget);
@@ -407,7 +407,7 @@ void main() {
         .dx;
     outerSetState(() {
       cards = [
-        HomeBoardCardId.onlineStatus,
+        HomeBoardCardId.instanceDigest,
         HomeBoardCardId.quickSwitch,
         HomeBoardCardId.recentPlay,
       ];
@@ -442,7 +442,7 @@ void main() {
     final cards = [
       HomeBoardCardId.recentPlay,
       HomeBoardCardId.quickSwitch,
-      HomeBoardCardId.onlineStatus,
+      HomeBoardCardId.instanceDigest,
     ];
     final spans = <HomeBoardCardId, HomeBoardCardSpan>{
       HomeBoardCardId.quickSwitch: HomeBoardCardSpan.wide,
@@ -501,7 +501,7 @@ void main() {
       ValueKey('board-cell-${HomeBoardCardId.quickSwitch}'),
     );
     final cellOnline = find.byKey(
-      ValueKey('board-cell-${HomeBoardCardId.onlineStatus}'),
+      ValueKey('board-cell-${HomeBoardCardId.instanceDigest}'),
     );
     final boardFinder = find.byType(HomeBoard);
 
