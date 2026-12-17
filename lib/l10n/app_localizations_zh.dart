@@ -2323,7 +2323,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountCommunitySubOut => '登录后可同步云存档、联机与加好友';
 
   @override
-  String friendsUserFallback(int id) {
+  String friendsUserFallback(String id) {
     return '用户 $id';
   }
 
@@ -2571,4 +2571,594 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudBackupEmpty => '还没有备份。每次用云端存档覆盖本机时会自动留一份。';
+
+  @override
+  String get onlinePresetInviteOnly => '仅邀请';
+
+  @override
+  String get onlinePresetFriends => '仅好友';
+
+  @override
+  String get onlinePresetPublic => '公开';
+
+  @override
+  String get onlineNeedAccountTitle => '需要社区账号';
+
+  @override
+  String get onlineNeedAccountText =>
+      '创建 / 加入房间需要先登录社区账号；LanLink 用社区模组房间码，不登录也能加入';
+
+  @override
+  String get onlineServiceDownTitle => '联机服务暂不可用';
+
+  @override
+  String get onlineRelayDownText => '联机中继当前不可用，开房后可能连不上';
+
+  @override
+  String get onlineFeatureClosedText => '联机功能当前未开放';
+
+  @override
+  String get onlineReconnectingTitle => '联机断开，正在重连';
+
+  @override
+  String onlineReconnectAttempt(int attempt, String suffix) {
+    return '第 $attempt/3 次$suffix';
+  }
+
+  @override
+  String get onlineChannelErrorTitle => '联机通道异常';
+
+  @override
+  String onlineRetryAfterSec(int sec) {
+    return '$sec 秒后可重试';
+  }
+
+  @override
+  String get onlineNetworkUnstableTitle => '网络不稳定';
+
+  @override
+  String onlineHeartbeatFailText(int count) {
+    return '心跳失败 $count 次，游戏里可能卡顿';
+  }
+
+  @override
+  String get onlineRoomClosingTitle => '房间正在关闭';
+
+  @override
+  String get onlineRoomExpiredTitle => '房间已过期';
+
+  @override
+  String get onlineRoomClosedHint => '房间关闭后房间码会失效，需要重新开房';
+
+  @override
+  String get onlineLanLinkJoinedTitle => 'LanLink 已加入';
+
+  @override
+  String get onlineLanLinkLeave => '离开 LanLink 房间';
+
+  @override
+  String get onlineLanLinkRoomFallback => 'LanLink 房间';
+
+  @override
+  String onlineLanLinkLocalBridge(String code, String name, String addr) {
+    return '$code  $name · 本机桥 $addr；进游戏在「局域网游戏」里找它';
+  }
+
+  @override
+  String get onlineStatusSubtitle => '创建房间、加入房间与房间运行状态都在这里';
+
+  @override
+  String get onlineRestoringRoom => '正在恢复房间…';
+
+  @override
+  String get onlineCreatingRoom => '正在开启房间…';
+
+  @override
+  String get onlineJoiningRoom => '正在加入房间…';
+
+  @override
+  String get onlineRefreshRoomHint => '刷新房间状态';
+
+  @override
+  String get onlineRoleHost => '房主';
+
+  @override
+  String get onlineRoleMember => '成员';
+
+  @override
+  String get onlineStatusActive => '进行中';
+
+  @override
+  String get onlineStatusClosing => '正在关闭';
+
+  @override
+  String get onlineStatusExpired => '已过期';
+
+  @override
+  String get onlineSignedOutPrompt =>
+      '创建或加入房间需要先登录社区账号；LanLink 用社区模组的房间码，不登录也能加入。';
+
+  @override
+  String get onlineLanLinkJoin => 'LanLink 加入';
+
+  @override
+  String get onlineTabCreate => '创建房间';
+
+  @override
+  String get onlineTabJoin => '加入房间';
+
+  @override
+  String get onlineRoomNameLabel => '房间名';
+
+  @override
+  String get onlineRoomNameHint => '好友在邀请里看到的房间名';
+
+  @override
+  String get onlineMaxPlayersTitle => '人数';
+
+  @override
+  String get onlineMaxPlayersDesc => '房间最多容纳的玩家数';
+
+  @override
+  String onlinePlayerCountOption(int count) {
+    return '$count 人';
+  }
+
+  @override
+  String get onlineApprovalTitle => '进房需我同意';
+
+  @override
+  String get onlineApprovalOnDesc => '符合加入条件的人也要我同意才进得来';
+
+  @override
+  String get onlineApprovalOffDesc => '符合条件的人拿到房间码就能直接进';
+
+  @override
+  String get onlineApprovalUnsupported => '服务端暂不支持「需我同意」这一项';
+
+  @override
+  String get onlineJoinPresetLabel => '加入方式预设';
+
+  @override
+  String get onlineReloadCaps => '重新读取联机能力';
+
+  @override
+  String get onlineRoomCodeLabel => '房间码';
+
+  @override
+  String get onlineRoomCodeHint => '6~12 位房间码，可粘贴整段分享文本';
+
+  @override
+  String get onlineJoinHint =>
+      '向房主要 6 位房间码；房间码只是入口，能不能进看房主设的加入方式。加入后启动游戏，在「局域网游戏」里找房间。';
+
+  @override
+  String get onlinePasteCode => '粘贴房间码';
+
+  @override
+  String get onlineLanLinkDesc =>
+      'LanLink 用社区模组的 MDT-XXXXXX 房间码加入；它和官方联机都占本机 6567 端口，两者不能同时开。加入后进游戏，在「局域网游戏」里找房间。';
+
+  @override
+  String get onlineCollapseAdvanced => '收起高级选项';
+
+  @override
+  String get onlineExpandAdvanced => '展开高级选项';
+
+  @override
+  String get onlineLoadingCaps => '正在读取服务端能力…';
+
+  @override
+  String get onlineVisibilityTitle => '谁能看到房间';
+
+  @override
+  String get onlineVisibilityDesc => '只决定房间会不会出现在大厅列表里';
+
+  @override
+  String get onlineJoinPolicyTitle => '谁能加入';
+
+  @override
+  String get onlineJoinPolicyDesc => '只决定谁有资格进这个房间';
+
+  @override
+  String get onlineOrthoHint => '可见范围与加入方式是两个正交选项；「需我同意」是独立的开关。';
+
+  @override
+  String get onlineApprovalBadge => '需我同意';
+
+  @override
+  String get onlineLaunchCurrentGame => '启动当前游戏';
+
+  @override
+  String get onlineInviteFriends => '邀请好友';
+
+  @override
+  String get onlineShareRoom => '分享房间信息';
+
+  @override
+  String get onlineShareRoomLabel => '房间信息';
+
+  @override
+  String get onlineCopyDiag => '复制诊断';
+
+  @override
+  String get onlineDiagLabel => '诊断信息';
+
+  @override
+  String get onlineRebuildRoom => '重建房间';
+
+  @override
+  String get onlineClosingRoom => '正在关闭…';
+
+  @override
+  String get onlineCloseRoom => '关闭房间';
+
+  @override
+  String get onlineLeavingRoom => '正在离开…';
+
+  @override
+  String get onlineLeaveRoom => '离开房间';
+
+  @override
+  String get onlineNoCodeVisibility => '这个可见范围没有房间码，只能靠邀请进入';
+
+  @override
+  String get onlineCodeAfterStart => '开启房间后显示房间码';
+
+  @override
+  String get onlineMembersInvitesTitle => '房间成员与邀请';
+
+  @override
+  String get onlineReceivedInvitesTitle => '收到的邀请';
+
+  @override
+  String get onlineMembersInvitesSub => '成员、待处理的加入申请与房间邀请';
+
+  @override
+  String get onlineReceivedInvitesSub => '好友发来的房间邀请 5 分钟内有效';
+
+  @override
+  String get onlineRefreshListHint => '刷新列表';
+
+  @override
+  String get onlineInvitesSignInTitle => '登录后查看房间邀请';
+
+  @override
+  String get onlineInvitesSignInMsg => '好友在房间里点「邀请」后，这里会出现可加入的房间';
+
+  @override
+  String get onlineNoMembersTitle => '还没有成员加入';
+
+  @override
+  String get onlineNoMembersMsg => '把房间码发给朋友，或点上方「邀请好友」';
+
+  @override
+  String get onlineNoRequestsTitle => '还没有待处理的加入申请';
+
+  @override
+  String get onlineNoRequestsMsg => '有人申请加入时，这里会出现同意 / 拒绝按钮';
+
+  @override
+  String get onlineNoInvitesTitle => '还没有收到邀请';
+
+  @override
+  String get onlineNoInvitesMsg => '好友在「好友」页或房间里点「邀请」；也可以直接把房间码发给朋友';
+
+  @override
+  String get onlineSelfLabel => '我';
+
+  @override
+  String get onlineRequestSent => '已发送';
+
+  @override
+  String get onlineAddFriend => '加好友';
+
+  @override
+  String get onlineAppliedDefault => '申请加入房间';
+
+  @override
+  String onlineAppliedAgo(String time) {
+    return '$time申请';
+  }
+
+  @override
+  String get onlineRoomFallback => '房间';
+
+  @override
+  String onlineInvitedYouTo(String id, String room) {
+    return '用户 $id 邀请你加入$room';
+  }
+
+  @override
+  String get onlineInviteValidity => '邀请 5 分钟内有效，加入后会占用房间名额';
+
+  @override
+  String get onlineRulesTitle => '联机说明与规则';
+
+  @override
+  String get onlineRulesSub => '房间码、可见范围与端口占用的说明';
+
+  @override
+  String get onlineCollapseRules => '收起说明与规则';
+
+  @override
+  String get onlineExpandRules => '展开说明与规则';
+
+  @override
+  String get onlineRule1 => '房间码只发给信任的人，不要发到公开场合；房间码只是入口，能不能进看房间的加入方式。';
+
+  @override
+  String get onlineRule2 => '可见范围只决定谁能发现房间，加入方式只决定谁有资格；大厅点击、邀请链接同样只是入口。';
+
+  @override
+  String get onlineRule3 =>
+      '房间数据由社区中继转发，服务器忙的时候要等一会儿才能连上；进游戏后在「局域网游戏」里找房间，找不到再直连页面提示的地址。';
+
+  @override
+  String get onlineRule4 =>
+      '房间开启后，房间名 / 人数 / 可见范围 / 加入方式都不能改；要改先关闭房间再重新开房，房间码会跟着换。';
+
+  @override
+  String get onlineRule5 =>
+      'LanLink 走社区模组的房间码（MDT-XXXXXX），与官方联机不能同时开：两者都占本机 6567 端口。';
+
+  @override
+  String get onlineMyRoom => '我的房间';
+
+  @override
+  String onlineNamedRoom(String name) {
+    return '$name 的房间';
+  }
+
+  @override
+  String get onlineNeedAccountContent => '创建或加入房间需要先登录社区账号';
+
+  @override
+  String onlineCopiedLabel(String label) {
+    return '已复制$label';
+  }
+
+  @override
+  String get onlineServerClosedTitle => '服务端暂未开放';
+
+  @override
+  String get onlineEmptyCodeErr => '还没有房间码，先向房主要 6 位房间码';
+
+  @override
+  String get onlineInvalidCodeErr => '房间码格式不对，请输入 6~12 位十六进制';
+
+  @override
+  String get onlineLeaveOfficialFirstTitle => '先退出官方联机房间';
+
+  @override
+  String get onlineLeaveOfficialFirstContent =>
+      'LanLink 与官方联机都占本机 6567 端口，同时开会冲突';
+
+  @override
+  String get onlineLanLinkJoinedNoticeTitle => '已加入 LanLink 房间';
+
+  @override
+  String onlineLanLinkJoinedNoticeContent(String code, String name) {
+    return '$code $name · 进游戏在「局域网游戏」里找它';
+  }
+
+  @override
+  String get onlineLanLinkLeftToast => '已离开 LanLink 房间';
+
+  @override
+  String get onlineSelectVersionFirst => '先在主页选一个游戏版本';
+
+  @override
+  String get onlineLeaveRoomTitle => '退出房间？';
+
+  @override
+  String get onlineLeaveRoomMsg => '退出后要重新拿房间码或邀请才能回来。';
+
+  @override
+  String get onlineCloseRoomTitle => '关闭房间？';
+
+  @override
+  String get onlineCloseRoomMsg => '关闭后房间码会失效，成员会被断开；重新开房会生成新的房间码。';
+
+  @override
+  String get onlineOnlyHostRebuildTitle => '只有房主能重建';
+
+  @override
+  String get onlineOnlyHostRebuildContent => '成员先退出房间，再让房主重新开房';
+
+  @override
+  String get onlineCloseFailedTitle => '房间没关掉';
+
+  @override
+  String get onlineTryAgainShortly => '稍等一下再试';
+
+  @override
+  String get onlineStartRoomFirstTitle => '先开启房间';
+
+  @override
+  String get onlineStartRoomFirstContent => '房间开启后才能邀请好友';
+
+  @override
+  String onlineShareTemplate(String name, String code) {
+    return '【Copper 联机】$name\n房间码 $code\n房间码只是入口；能不能进看房间的加入方式\n用 Copper 启动器 → 联机 → 加入房间，输入这个码';
+  }
+
+  @override
+  String get onlineRoomGeneric => '联机房间';
+
+  @override
+  String get onlineStageSignedOutTitle => '还没登录社区账号';
+
+  @override
+  String get onlineStageIdleTitle => '还没有开启房间';
+
+  @override
+  String get onlineStageSignedOutSub => '登录后即可创建房间、用房间码加入好友的房间';
+
+  @override
+  String get onlineStageIdleSub => '创建房间并把房间码发给朋友，或用房间码加入';
+
+  @override
+  String get onlineStageCreatingSub => '正在向社区中继申请房间，稍等片刻';
+
+  @override
+  String get onlineStageJoiningSub => '正在校验房间码并接入联机通道';
+
+  @override
+  String get onlineStageHostingSub => '房间已开启，你是房主；把房间码或邀请发给朋友';
+
+  @override
+  String get onlineStageGuestingSub => '你已作为成员加入房间；启动游戏后在「局域网游戏」里找它';
+
+  @override
+  String onlinePhaseReconnecting(int attempt, String retry) {
+    return '联机断开了，正在重连（$attempt/3）…$retry';
+  }
+
+  @override
+  String get onlinePhasePreparing => '正在准备联机…';
+
+  @override
+  String get onlinePhaseReady => '可以进游戏了';
+
+  @override
+  String onlinePhaseFailed(String retry) {
+    return '连不上联机服务器$retry';
+  }
+
+  @override
+  String get onlinePhaseIdle => '房间已开启，等待准备联机';
+
+  @override
+  String get onlineProxyErrorHint => '联机通道没起来，先点上面的「重试」';
+
+  @override
+  String get onlineProxyPreparingHint => '正在准备联机通道…';
+
+  @override
+  String get onlineProxyHostHint => '进游戏并开「主机」房间，好友就能进来';
+
+  @override
+  String onlineProxyGuestHint(String addr) {
+    return '进游戏 → 加入游戏 → 在「局域网游戏」里找房间（没出现就直连 $addr）';
+  }
+
+  @override
+  String get onlineRetryNowSuffix => '（正在重试…）';
+
+  @override
+  String onlineRetryInSuffix(int sec) {
+    return '（$sec 秒后自动重试）';
+  }
+
+  @override
+  String get onlineVisPrivate => '不在列表里出现';
+
+  @override
+  String get onlineVisFriends => '仅好友列表可见';
+
+  @override
+  String get onlineVisPublic => '所有人可见';
+
+  @override
+  String get onlinePolicyInviteOnly => '仅受邀者';
+
+  @override
+  String get onlinePolicyPublic => '任何入口都可进';
+
+  @override
+  String get onlinePolicyOpen => '拿到房间码就能进';
+
+  @override
+  String get onlinePeerJoining => '加入中';
+
+  @override
+  String get onlinePeerDisconnected => '已断开';
+
+  @override
+  String onlineOnlineRatio(String online, String max) {
+    return '$online / $max 人';
+  }
+
+  @override
+  String onlineTabMembers(int count) {
+    return '成员 $count';
+  }
+
+  @override
+  String onlineTabRequests(int count) {
+    return '申请 $count';
+  }
+
+  @override
+  String onlineTabInvites(int count) {
+    return '邀请 $count';
+  }
+
+  @override
+  String onlineCurrentPolicy(String vis, String policy) {
+    return '当前：$vis · $policy';
+  }
+
+  @override
+  String get onlineSignInOrCheckNet => '先登录，或检查网络';
+
+  @override
+  String get onlineFriendRequestSent => '已发送好友请求';
+
+  @override
+  String get onlineAddFriendFailed => '加好友失败';
+
+  @override
+  String get onlineInviteDialogTitle => '邀请好友加入';
+
+  @override
+  String get onlineInviteIdErr => '填对方的用户 ID（数字）';
+
+  @override
+  String get onlineInviteNoFriendsHint => '还没有好友；可以先把房间码发给他，或在下面填用户 ID';
+
+  @override
+  String get onlineInviteFriendsHint => '点好友右边的「邀请」，邀请 5 分钟内有效';
+
+  @override
+  String get onlineInviteUserIdLabel => '好友用户 ID（数字）';
+
+  @override
+  String get onlineInviting => '正在邀请…';
+
+  @override
+  String get onlineCopyRoomCode => '复制房间码';
+
+  @override
+  String get onlineSendingInvite => '正在发送…';
+
+  @override
+  String get onlineSendInvite => '发送邀请';
+
+  @override
+  String get onlineLanLinkDialogMsg =>
+      '填房主给的 MDT-XXXXXX 房间码；加入后进游戏，在「局域网游戏」里找这个房间';
+
+  @override
+  String get onlineLanLinkCodeFormatErr => '房间码是 MDT- 加 6 位，例如 MDT-8FB633';
+
+  @override
+  String get onlineLanLinkNotFoundErr => '房间不存在或已关闭';
+
+  @override
+  String onlineJoinFailedCode(String code) {
+    return '加入失败（$code）';
+  }
+
+  @override
+  String get onlineJoinFailedGeneric => '加入失败';
+
+  @override
+  String onlineJoinFailedErr(String err) {
+    return '加入失败：$err';
+  }
+
+  @override
+  String get onlineLanLinkCodeLabel => '房间码（MDT-XXXXXX）';
 }

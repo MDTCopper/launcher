@@ -18,8 +18,8 @@ extension _OnlineActions on _OnlinePageState {
     if (_roomNameController.text.trim().isEmpty) {
       final name = _accounts.account?.username;
       _roomNameController.text = name == null || name.isEmpty
-          ? '我的房间'
-          : '$name 的房间';
+          ? AppL10n.current.onlineMyRoom
+          : AppL10n.current.onlineNamedRoom(name);
     }
     final state = _mp.state.value;
     if (state.inSession && state.self?.role == 'owner') {
@@ -55,8 +55,8 @@ extension _OnlineActions on _OnlinePageState {
     if (_accounts.snapshot.value.loggedIn) return true;
     showFeedbackNotice(
       context: context,
-      title: '需要社区账号',
-      content: '创建或加入房间需要先登录社区账号',
+      title: AppL10n.current.onlineNeedAccountTitle,
+      content: AppL10n.current.onlineNeedAccountContent,
       tone: CuNoticeTone.warning,
     );
     return false;
@@ -67,7 +67,7 @@ extension _OnlineActions on _OnlinePageState {
     if (!mounted) return;
     showToast(
       context: context,
-      text: '已复制$label',
+      text: AppL10n.current.onlineCopiedLabel(label),
       icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
@@ -78,8 +78,8 @@ extension _OnlineActions on _OnlinePageState {
     if (caps != null && (!caps.usable || !caps.relayEnabled)) {
       showFeedbackNotice(
         context: context,
-        title: '服务端暂未开放',
-        content: caps.usable ? '联机中继当前不可用' : '联机功能当前未开放',
+        title: AppL10n.current.onlineServerClosedTitle,
+        content: caps.usable ? AppL10n.current.onlineRelayDownText : AppL10n.current.onlineFeatureClosedText,
         tone: CuNoticeTone.warning,
       );
       return;
@@ -94,7 +94,7 @@ extension _OnlineActions on _OnlinePageState {
     await _stopLanLinkIfJoined();
     await _mp.create(
       activityName: _roomNameController.text.trim().isEmpty
-          ? '我的房间'
+          ? AppL10n.current.onlineMyRoom
           : _roomNameController.text.trim(),
       visibility: visibility,
       joinPolicy: joinPolicy,
@@ -111,8 +111,8 @@ extension _OnlineActions on _OnlinePageState {
     if (code.isEmpty) {
       _setState(() {
         _joinCodeError = raw.isEmpty
-            ? '还没有房间码，先向房主要 6 位房间码'
-            : '房间码格式不对，请输入 6~12 位十六进制';
+            ? AppL10n.current.onlineEmptyCodeErr
+            : AppL10n.current.onlineInvalidCodeErr;
       });
       _joinCodeFocusNode.requestFocus();
       return;
@@ -136,8 +136,8 @@ extension _OnlineActions on _OnlinePageState {
     if (_mp.state.value.inSession) {
       showFeedbackNotice(
         context: context,
-        title: '先退出官方联机房间',
-        content: 'LanLink 与官方联机都占本机 6567 端口，同时开会冲突',
+        title: AppL10n.current.onlineLeaveOfficialFirstTitle,
+        content: AppL10n.current.onlineLeaveOfficialFirstContent,
         tone: CuNoticeTone.warning,
       );
       return;
@@ -148,8 +148,8 @@ extension _OnlineActions on _OnlinePageState {
     showFeedbackNotice(
       context: context,
       icon: Icons.cable,
-      title: '已加入 LanLink 房间',
-      content: '${room.code} ${room.displayName} · 进游戏在「局域网游戏」里找它',
+      title: AppL10n.current.onlineLanLinkJoinedNoticeTitle,
+      content: AppL10n.current.onlineLanLinkJoinedNoticeContent(room.code, room.displayName),
       tone: CuNoticeTone.success,
       duration: const Duration(seconds: 8),
     );
@@ -161,7 +161,7 @@ extension _OnlineActions on _OnlinePageState {
     _setState(() {});
     showToast(
       context: context,
-      text: '已离开 LanLink 房间',
+      text: AppL10n.current.onlineLanLinkLeftToast,
       icon: CuIcons.linkOff,
       tone: CuNoticeTone.info,
     );
@@ -191,7 +191,7 @@ extension _OnlineActions on _OnlinePageState {
     if (version == null) {
       showFeedbackNotice(
         context: context,
-        title: '先在主页选一个游戏版本',
+        title: AppL10n.current.onlineSelectVersionFirst,
         tone: CuNoticeTone.info,
       );
       return;
@@ -209,11 +209,11 @@ extension _OnlineActions on _OnlinePageState {
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '退出房间？',
-      message: '退出后要重新拿房间码或邀请才能回来。',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '退出房间', style: CuDialogActionStyle.danger),
+      title: AppL10n.current.onlineLeaveRoomTitle,
+      message: AppL10n.current.onlineLeaveRoomMsg,
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(label: AppL10n.current.onlineLeaveRoom, style: CuDialogActionStyle.danger),
       ],
     );
     if (confirmed) await _mp.leave();
@@ -223,11 +223,11 @@ extension _OnlineActions on _OnlinePageState {
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '关闭房间？',
-      message: '关闭后房间码会失效，成员会被断开；重新开房会生成新的房间码。',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '关闭房间', style: CuDialogActionStyle.danger),
+      title: AppL10n.current.onlineCloseRoomTitle,
+      message: AppL10n.current.onlineCloseRoomMsg,
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(label: AppL10n.current.onlineCloseRoom, style: CuDialogActionStyle.danger),
       ],
     );
     if (confirmed) await _mp.leave();
@@ -239,8 +239,8 @@ extension _OnlineActions on _OnlinePageState {
     if (state.self?.role != 'owner') {
       showFeedbackNotice(
         context: context,
-        title: '只有房主能重建',
-        content: '成员先退出房间，再让房主重新开房',
+        title: AppL10n.current.onlineOnlyHostRebuildTitle,
+        content: AppL10n.current.onlineOnlyHostRebuildContent,
         tone: CuNoticeTone.warning,
       );
       return;
@@ -255,8 +255,8 @@ extension _OnlineActions on _OnlinePageState {
         if (mounted) {
           showFeedbackNotice(
             context: context,
-            title: '房间没关掉',
-            content: '稍等一下再试',
+            title: AppL10n.current.onlineCloseFailedTitle,
+            content: AppL10n.current.onlineTryAgainShortly,
             tone: CuNoticeTone.danger,
           );
         }
@@ -275,8 +275,8 @@ extension _OnlineActions on _OnlinePageState {
     if (!state.inSession) {
       showFeedbackNotice(
         context: context,
-        title: '先开启房间',
-        content: '房间开启后才能邀请好友',
+        title: AppL10n.current.onlineStartRoomFirstTitle,
+        content: AppL10n.current.onlineStartRoomFirstContent,
         tone: CuNoticeTone.info,
       );
       return;
@@ -287,7 +287,7 @@ extension _OnlineActions on _OnlinePageState {
       onInvite: (userId) => _mp.inviteFriend(userId),
       onCopyCode: state.joinCode == null
           ? null
-          : () => _copy(state.joinCode!, '房间码'),
+          : () => _copy(state.joinCode!, AppL10n.current.onlineRoomCodeLabel),
     );
   }
 
@@ -301,11 +301,7 @@ extension _OnlineActions on _OnlinePageState {
 
   String _shareText(MultiplayerState state) {
     final name = state.session?.activityName?.trim();
-    return '【Copper 联机】'
-        '${name == null || name.isEmpty ? '联机房间' : name}\n'
-        '房间码 ${state.joinCode ?? '—'}\n'
-        '房间码只是入口；能不能进看房间的加入方式\n'
-        '用 Copper 启动器 → 联机 → 我是客人，输入这个码';
+    return AppL10n.current.onlineShareTemplate(name == null || name.isEmpty ? AppL10n.current.onlineRoomGeneric : name, state.joinCode ?? '—');
   }
 
   /// 状态主控卡的图标
@@ -322,39 +318,39 @@ extension _OnlineActions on _OnlinePageState {
   String _stageTitle(MultiplayerState state, _OnlineStage stage) {
     final roomName = state.session?.activityName?.trim();
     return switch (stage) {
-      _OnlineStage.signedOut => '还没登录社区账号',
-      _OnlineStage.idle => '还没有开启房间',
+      _OnlineStage.signedOut => AppL10n.current.onlineStageSignedOutTitle,
+      _OnlineStage.idle => AppL10n.current.onlineStageIdleTitle,
       _OnlineStage.creating =>
-        state.resuming || state.waitingForSession ? '正在恢复房间…' : '正在开启房间…',
-      _OnlineStage.joining => '正在加入房间…',
+        state.resuming || state.waitingForSession ? AppL10n.current.onlineRestoringRoom : AppL10n.current.onlineCreatingRoom,
+      _OnlineStage.joining => AppL10n.current.onlineJoiningRoom,
       _OnlineStage.hosting || _OnlineStage.guesting =>
-        roomName == null || roomName.isEmpty ? '联机房间' : roomName,
+        roomName == null || roomName.isEmpty ? AppL10n.current.onlineRoomGeneric : roomName,
     };
   }
 
   String _stageDescription(MultiplayerState state, _OnlineStage stage) =>
       switch (stage) {
-        _OnlineStage.signedOut => '登录后即可创建房间、用房间码加入好友的房间',
-        _OnlineStage.idle => '创建房间并把房间码发给朋友，或用房间码加入',
-        _OnlineStage.creating => '正在向社区中继申请房间，稍等片刻',
-        _OnlineStage.joining => '正在校验房间码并接入联机通道',
-        _OnlineStage.hosting => '房间已开启，你是房主；把房间码或邀请发给朋友',
-        _OnlineStage.guesting => '你已作为成员加入房间；启动游戏后在「局域网游戏」里找它',
+        _OnlineStage.signedOut => AppL10n.current.onlineStageSignedOutSub,
+        _OnlineStage.idle => AppL10n.current.onlineStageIdleSub,
+        _OnlineStage.creating => AppL10n.current.onlineStageCreatingSub,
+        _OnlineStage.joining => AppL10n.current.onlineStageJoiningSub,
+        _OnlineStage.hosting => AppL10n.current.onlineStageHostingSub,
+        _OnlineStage.guesting => AppL10n.current.onlineStageGuestingSub,
       };
 
   String _roomPhaseLabel(MultiplayerState state) {
     final retry = _retrySuffix(state);
     return switch (state.phase) {
-      MultiplayerPhase.restoring => '正在恢复房间…',
-      MultiplayerPhase.creating => '正在开启房间…',
-      MultiplayerPhase.joining => '正在加入房间…',
+      MultiplayerPhase.restoring => AppL10n.current.onlineRestoringRoom,
+      MultiplayerPhase.creating => AppL10n.current.onlineCreatingRoom,
+      MultiplayerPhase.joining => AppL10n.current.onlineJoiningRoom,
       MultiplayerPhase.reconnecting =>
-        '联机断开了，正在重连（${state.reconnectAttempt}/3）…$retry',
-      MultiplayerPhase.preparing => '正在准备联机…',
-      MultiplayerPhase.ready => '可以进游戏了',
-      MultiplayerPhase.failed => '连不上联机服务器$retry',
-      MultiplayerPhase.leaving => '正在离开房间…',
-      MultiplayerPhase.idle => '房间已开启，等待准备联机',
+        AppL10n.current.onlinePhaseReconnecting(state.reconnectAttempt, retry),
+      MultiplayerPhase.preparing => AppL10n.current.onlinePhasePreparing,
+      MultiplayerPhase.ready => AppL10n.current.onlinePhaseReady,
+      MultiplayerPhase.failed => AppL10n.current.onlinePhaseFailed(retry),
+      MultiplayerPhase.leaving => AppL10n.current.onlineLeavingRoom,
+      MultiplayerPhase.idle => AppL10n.current.onlinePhaseIdle,
     };
   }
 
@@ -362,11 +358,10 @@ extension _OnlineActions on _OnlinePageState {
   String _gameHint(MultiplayerState state) {
     final isOwner = state.self?.role == 'owner';
     if (!state.proxyRunning) {
-      return state.proxyError != null ? '联机通道没起来，先点上面的「重试」' : '正在准备联机通道…';
+      return state.proxyError != null ? AppL10n.current.onlineProxyErrorHint : AppL10n.current.onlineProxyPreparingHint;
     }
-    if (isOwner) return '进游戏并开「主机」房间，好友就能进来';
-    return '进游戏 → 加入游戏 → 在「局域网游戏」里找房间'
-        '（没出现就直连 ${state.localAddress ?? '127.0.0.1:6567'}）';
+    if (isOwner) return AppL10n.current.onlineProxyHostHint;
+    return AppL10n.current.onlineProxyGuestHint(state.localAddress ?? '127.0.0.1:6567');
   }
 
   int? _retrySeconds(MultiplayerState state) {
@@ -379,7 +374,7 @@ extension _OnlineActions on _OnlinePageState {
   String _retrySuffix(MultiplayerState state) {
     final seconds = _retrySeconds(state);
     if (seconds == null) return '';
-    return seconds <= 0 ? '（正在重试…）' : '（$seconds 秒后自动重试）';
+    return seconds <= 0 ? AppL10n.current.onlineRetryNowSuffix : AppL10n.current.onlineRetryInSuffix(seconds);
   }
 
   String _diagnostics(MultiplayerState state) {
@@ -410,27 +405,27 @@ extension _OnlineActions on _OnlinePageState {
   }
 
   String _visibilityLabel(String value) => switch (value) {
-    'private' => '不在列表里出现',
-    'friends' => '仅好友列表可见',
-    'public' => '所有人可见',
-    'unlisted' => '不在列表里出现',
+    'private' => AppL10n.current.onlineVisPrivate,
+    'friends' => AppL10n.current.onlineVisFriends,
+    'public' => AppL10n.current.onlineVisPublic,
+    'unlisted' => AppL10n.current.onlineVisPrivate,
     _ => value,
   };
 
   String _joinPolicyLabel(String value) => switch (value) {
-    'invite_only' => '仅受邀者',
-    'friends' => '仅好友',
-    'public' => '任何入口都可进',
-    'open' => '拿到房间码就能进',
-    'request' => '需我同意',
+    'invite_only' => AppL10n.current.onlinePolicyInviteOnly,
+    'friends' => AppL10n.current.onlinePresetFriends,
+    'public' => AppL10n.current.onlinePolicyPublic,
+    'open' => AppL10n.current.onlinePolicyOpen,
+    'request' => AppL10n.current.onlineApprovalBadge,
     _ => value,
   };
 
   String _peerStatusLabel(String status) => switch (status) {
-    'active' => '在线',
-    'joining' => '加入中',
-    'disconnected' => '已断开',
-    'expired' => '已过期',
+    'active' => AppL10n.current.friendsOnline,
+    'joining' => AppL10n.current.onlinePeerJoining,
+    'disconnected' => AppL10n.current.onlinePeerDisconnected,
+    'expired' => AppL10n.current.onlineStatusExpired,
     _ => status,
   };
 
@@ -439,7 +434,7 @@ extension _OnlineActions on _OnlinePageState {
     final session = state.session;
     if (session == null) return '—';
     final online = state.onlinePeerCount > 0 ? state.onlinePeerCount : '—';
-    return '$online / ${session.maxPlayers} 人';
+    return AppL10n.current.onlineOnlineRatio('$online', '${session.maxPlayers}');
   }
 
   /// 列表卡当前可用的子列表：成员 → 加入申请（房主） → 邀请
@@ -451,13 +446,13 @@ extension _OnlineActions on _OnlinePageState {
 
   String _listTabLabel(_OnlineListTab tab, MultiplayerState state) =>
       switch (tab) {
-        _OnlineListTab.members => '成员 ${state.peers.length}',
-        _OnlineListTab.requests => '申请 ${state.joinRequests.length}',
-        _OnlineListTab.invites => '邀请 ${state.invites.length}',
+        _OnlineListTab.members => AppL10n.current.onlineTabMembers(state.peers.length),
+        _OnlineListTab.requests => AppL10n.current.onlineTabRequests(state.joinRequests.length),
+        _OnlineListTab.invites => AppL10n.current.onlineTabInvites(state.invites.length),
       };
 
   String _presetDescription() =>
-      '当前：${_visibilityLabel(_visibility)} · ${_joinPolicyLabel(_joinPolicy)}';
+      AppL10n.current.onlineCurrentPolicy(_visibilityLabel(_visibility), _joinPolicyLabel(_joinPolicy));
 
   /// 成员头像：自己用账号头像，好友用好友资料，陌生人用拉到的公开资料
   String? _peerAvatarUrl(String userId, {required bool isSelf}) {
@@ -519,7 +514,7 @@ extension _OnlineActions on _OnlinePageState {
         if (mounted) {
           showFeedbackNotice(
             context: context,
-            title: '先登录，或检查网络',
+            title: AppL10n.current.onlineSignInOrCheckNet,
             tone: CuNoticeTone.warning,
           );
         }
@@ -530,14 +525,14 @@ extension _OnlineActions on _OnlinePageState {
       _setState(() => _friendRequestSent.add(userId));
       showToast(
         context: context,
-        text: '已发送好友请求',
+        text: AppL10n.current.onlineFriendRequestSent,
         icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
     } on Object catch (error) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '加好友失败',
+        title: AppL10n.current.onlineAddFriendFailed,
         content: removeNewlines('$error'),
         tone: CuNoticeTone.danger,
       );

@@ -107,7 +107,7 @@ class _FriendsPageState extends State<FriendsPage> {
 
   Future<void> _removeFriend(MdtbbsFriendEntry entry) async {
     final name = entry.user.username.isEmpty
-        ? AppL10n.current.friendsUserFallback(entry.user.userId)
+        ? AppL10n.current.friendsUserFallback('${entry.user.userId}')
         : entry.user.username;
     final confirmed = await CuDialog.show(
       context,
@@ -423,7 +423,7 @@ class _FriendsPageState extends State<FriendsPage> {
             children: [
               Text(
                 entry.user.username.isEmpty
-                    ? AppLocalizations.of(context).friendsUserFallback(userId)
+                    ? AppLocalizations.of(context).friendsUserFallback('$userId')
                     : entry.user.username,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.itemPrimary,
@@ -608,7 +608,7 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
               UserAvatar(url: user.avatarUrl, size: 24),
               Expanded(
                 child: Text(
-                  user.username.isEmpty ? AppLocalizations.of(context).friendsUserFallback(user.userId) : user.username,
+                  user.username.isEmpty ? AppLocalizations.of(context).friendsUserFallback('${user.userId}') : user.username,
                   style: theme.textTheme.bodyMedium,
                   overflow: TextOverflow.ellipsis,
                 ),

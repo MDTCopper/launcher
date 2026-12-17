@@ -12,7 +12,7 @@ Future<void> _showInviteFriendDialog(
   try {
     await CuDialog.showPanel<void>(
       context,
-      title: '邀请好友加入',
+      title: AppL10n.current.onlineInviteDialogTitle,
       icon: CuIcons.personAdd,
       maxWidth: 440,
       builder: (dialogContext) =>
@@ -74,7 +74,7 @@ class _InviteFriendState extends ChangeNotifier {
   Future<void> sendTyped(BuildContext dialogContext) async {
     final userId = int.tryParse(input.trim());
     if (userId == null || userId <= 0) {
-      error = '填对方的用户 ID（数字）';
+      error = AppL10n.current.onlineInviteIdErr;
       notifyListeners();
       return;
     }
@@ -136,8 +136,8 @@ class _InviteFriendBodyState extends State<_InviteFriendBody> {
             children: [
               Text(
                 friends.friends.isEmpty
-                    ? '还没有好友；可以先把房间码发给他，或在下面填用户 ID'
-                    : '点好友右边的「邀请」，邀请 5 分钟内有效',
+                    ? AppLocalizations.of(context).onlineInviteNoFriendsHint
+                    : AppLocalizations.of(context).onlineInviteFriendsHint,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.itemHint,
                 ),
@@ -146,7 +146,7 @@ class _InviteFriendBodyState extends State<_InviteFriendBody> {
                 _buildFriendTile(entry, mpState),
               CuTextField(
                 controller: _controller,
-                label: '好友用户 ID（数字）',
+                label: AppLocalizations.of(context).onlineInviteUserIdLabel,
                 error: widget.state.error,
                 enabled: !widget.state.busy,
                 onSubmitted: (_) =>
@@ -168,12 +168,12 @@ class _InviteFriendBodyState extends State<_InviteFriendBody> {
     );
     final busy = widget.state.busyUserId == userId;
     final label = inRoom
-        ? '已在房间'
+        ? AppLocalizations.of(context).friendsInRoom
         : invited
-        ? '已邀请'
+        ? AppLocalizations.of(context).friendsInvited
         : busy
-        ? '正在邀请…'
-        : '邀请';
+        ? AppLocalizations.of(context).onlineInviting
+        : AppLocalizations.of(context).friendsInvite;
     return Row(
       spacing: AppSpacing.related,
       children: [
@@ -184,7 +184,7 @@ class _InviteFriendBodyState extends State<_InviteFriendBody> {
         ),
         Expanded(
           child: Text(
-            entry.user.username.isEmpty ? '用户 $userId' : entry.user.username,
+            entry.user.username.isEmpty ? AppLocalizations.of(context).friendsUserFallback('$userId') : entry.user.username,
             style: theme.textTheme.bodyMedium,
             overflow: TextOverflow.ellipsis,
           ),
@@ -227,7 +227,7 @@ class _InviteFriendFooter extends StatelessWidget {
             runSpacing: AppSpacing.related,
             children: [
               CuButton(
-                label: '复制房间码',
+                label: AppLocalizations.of(context).onlineCopyRoomCode,
                 icon: CuIcons.copy,
                 kind: CuButtonKind.plain,
                 enabled: onCopyCode != null,
@@ -237,14 +237,14 @@ class _InviteFriendFooter extends StatelessWidget {
                 },
               ),
               CuButton(
-                label: '取消',
+                label: AppLocalizations.of(context).commonCancel,
                 icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 enabled: !state.busy,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
-                label: state.busy ? '正在发送…' : '发送邀请',
+                label: state.busy ? AppLocalizations.of(context).onlineSendingInvite : AppLocalizations.of(context).onlineSendInvite,
                 icon: CuIcons.personAdd,
                 kind: CuButtonKind.solid,
                 enabled: !state.busy,
@@ -264,9 +264,9 @@ Future<LanLinkRoom?> _showLanLinkJoinDialog(BuildContext context) async {
   try {
     return await CuDialog.showPanel<LanLinkRoom>(
       context,
-      title: 'LanLink 加入',
+      title: AppL10n.current.onlineLanLinkJoin,
       icon: Icons.cable_rounded,
-      message: '填房主给的 MDT-XXXXXX 房间码；加入后进游戏，在「局域网游戏」里找这个房间',
+      message: AppL10n.current.onlineLanLinkDialogMsg,
       maxWidth: 420,
       builder: (dialogContext) =>
           _LanLinkJoinBody(dialogContext: dialogContext, state: state),
@@ -295,7 +295,7 @@ class _LanLinkJoinState extends ChangeNotifier {
   Future<void> join(BuildContext dialogContext) async {
     final code = LanLinkRoomCode.tryParse(input);
     if (code == null) {
-      error = '房间码是 MDT- 加 6 位，例如 MDT-8FB633';
+      error = AppL10n.current.onlineLanLinkCodeFormatErr;
       notifyListeners();
       return;
     }
@@ -306,7 +306,7 @@ class _LanLinkJoinState extends ChangeNotifier {
       final room = await LanLinkService.instance.resolve(code);
       if (room == null) {
         if (!_disposed) {
-          error = '房间不存在或已关闭';
+          error = AppL10n.current.onlineLanLinkNotFoundErr;
           notifyListeners();
         }
         return;
@@ -318,12 +318,12 @@ class _LanLinkJoinState extends ChangeNotifier {
     } on LanLinkException catch (err) {
       if (_disposed) return;
       error = err.message.isEmpty
-          ? '加入失败${err.code.isEmpty ? '' : '（${err.code}）'}'
+          ? (err.code.isEmpty ? AppL10n.current.onlineJoinFailedGeneric : AppL10n.current.onlineJoinFailedCode(err.code))
           : err.message;
       notifyListeners();
     } on Object catch (err) {
       if (_disposed) return;
-      error = '加入失败：$err';
+      error = AppL10n.current.onlineJoinFailedErr('$err');
       notifyListeners();
     } finally {
       if (!_disposed) {
@@ -376,7 +376,7 @@ class _LanLinkJoinBodyState extends State<_LanLinkJoinBody> {
           type: MaterialType.transparency,
           child: CuTextField(
             controller: _controller,
-            label: '房间码（MDT-XXXXXX）',
+            label: AppLocalizations.of(context).onlineLanLinkCodeLabel,
             error: widget.state.error,
             enabled: !widget.state.busy,
             autofocus: true,
@@ -408,14 +408,14 @@ class _LanLinkJoinFooter extends StatelessWidget {
             runSpacing: AppSpacing.related,
             children: [
               CuButton(
-                label: '取消',
+                label: AppLocalizations.of(context).commonCancel,
                 icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 enabled: !state.busy,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
-                label: state.busy ? '正在加入…' : '加入房间',
+                label: state.busy ? AppLocalizations.of(context).onlineJoiningRoom : AppLocalizations.of(context).onlineTabJoin,
                 icon: CuIcons.login,
                 kind: CuButtonKind.solid,
                 enabled: !state.busy,

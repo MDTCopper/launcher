@@ -2430,7 +2430,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in to sync Cloud Saves, play Online, and add Friends';
 
   @override
-  String friendsUserFallback(int id) {
+  String friendsUserFallback(String id) {
     return 'User $id';
   }
 
@@ -2685,4 +2685,629 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cloudBackupEmpty =>
       'No backups yet. A copy is saved automatically before each cloud restore.';
+
+  @override
+  String get onlinePresetInviteOnly => 'Invite Only';
+
+  @override
+  String get onlinePresetFriends => 'Friends';
+
+  @override
+  String get onlinePresetPublic => 'Public';
+
+  @override
+  String get onlineNeedAccountTitle => 'Account Required';
+
+  @override
+  String get onlineNeedAccountText =>
+      'Sign in to create or join rooms; LanLink rooms work without signing in';
+
+  @override
+  String get onlineServiceDownTitle => 'Online Unavailable';
+
+  @override
+  String get onlineRelayDownText => 'Relay server is currently unavailable';
+
+  @override
+  String get onlineFeatureClosedText => 'Multiplayer is currently unavailable';
+
+  @override
+  String get onlineReconnectingTitle => 'Disconnected — Reconnecting';
+
+  @override
+  String onlineReconnectAttempt(int attempt, String suffix) {
+    return 'Attempt $attempt/3$suffix';
+  }
+
+  @override
+  String get onlineChannelErrorTitle => 'Relay Channel Error';
+
+  @override
+  String onlineRetryAfterSec(int sec) {
+    return 'Retry in ${sec}s';
+  }
+
+  @override
+  String get onlineNetworkUnstableTitle => 'Unstable Network';
+
+  @override
+  String onlineHeartbeatFailText(int count) {
+    return '$count missed heartbeats — gameplay may lag';
+  }
+
+  @override
+  String get onlineRoomClosingTitle => 'Room Closing';
+
+  @override
+  String get onlineRoomExpiredTitle => 'Room Expired';
+
+  @override
+  String get onlineRoomClosedHint =>
+      'Once closed, the room code expires and a new room is required';
+
+  @override
+  String get onlineLanLinkJoinedTitle => 'LanLink Connected';
+
+  @override
+  String get onlineLanLinkLeave => 'Leave LanLink';
+
+  @override
+  String get onlineLanLinkRoomFallback => 'LanLink Room';
+
+  @override
+  String onlineLanLinkLocalBridge(String code, String name, String addr) {
+    return '$code  $name · Local relay $addr; find it under LAN Games';
+  }
+
+  @override
+  String get onlineStatusSubtitle =>
+      'Host rooms, join by code, and monitor active sessions';
+
+  @override
+  String get onlineRestoringRoom => 'Restoring room...';
+
+  @override
+  String get onlineCreatingRoom => 'Creating room...';
+
+  @override
+  String get onlineJoiningRoom => 'Joining room...';
+
+  @override
+  String get onlineRefreshRoomHint => 'Refresh room status';
+
+  @override
+  String get onlineRoleHost => 'Host';
+
+  @override
+  String get onlineRoleMember => 'Member';
+
+  @override
+  String get onlineStatusActive => 'Active';
+
+  @override
+  String get onlineStatusClosing => 'Closing';
+
+  @override
+  String get onlineStatusExpired => 'Expired';
+
+  @override
+  String get onlineSignedOutPrompt =>
+      'Sign in to host or join rooms. LanLink room codes work without signing in.';
+
+  @override
+  String get onlineLanLinkJoin => 'Join LanLink';
+
+  @override
+  String get onlineTabCreate => 'Host';
+
+  @override
+  String get onlineTabJoin => 'Join';
+
+  @override
+  String get onlineRoomNameLabel => 'Room Name';
+
+  @override
+  String get onlineRoomNameHint => 'Visible to friends in invites';
+
+  @override
+  String get onlineMaxPlayersTitle => 'Players';
+
+  @override
+  String get onlineMaxPlayersDesc => 'Maximum players allowed in this room';
+
+  @override
+  String onlinePlayerCountOption(int count) {
+    return '$count players';
+  }
+
+  @override
+  String get onlineApprovalTitle => 'Require Approval';
+
+  @override
+  String get onlineApprovalOnDesc =>
+      'Eligible players must wait for your approval to join';
+
+  @override
+  String get onlineApprovalOffDesc =>
+      'Eligible players with the room code can join directly';
+
+  @override
+  String get onlineApprovalUnsupported =>
+      'Approval mode is not supported by the server yet';
+
+  @override
+  String get onlineJoinPresetLabel => 'Access Preset';
+
+  @override
+  String get onlineReloadCaps => 'Reload Capabilities';
+
+  @override
+  String get onlineRoomCodeLabel => 'Room Code';
+
+  @override
+  String get onlineRoomCodeHint =>
+      '6–12 char room code, or paste full invite text';
+
+  @override
+  String get onlineJoinHint =>
+      'Ask the host for the room code. Once joined, launch the game and find the room under LAN Games.';
+
+  @override
+  String get onlinePasteCode => 'Paste Code';
+
+  @override
+  String get onlineLanLinkDesc =>
+      'Join community LanLink rooms (MDT-XXXXXX). Uses local port 6567 (cannot run alongside official multiplayer).';
+
+  @override
+  String get onlineCollapseAdvanced => 'Hide Advanced';
+
+  @override
+  String get onlineExpandAdvanced => 'Advanced Options';
+
+  @override
+  String get onlineLoadingCaps => 'Loading server capabilities...';
+
+  @override
+  String get onlineVisibilityTitle => 'Visibility';
+
+  @override
+  String get onlineVisibilityDesc =>
+      'Controls whether the room appears in public/friend lists';
+
+  @override
+  String get onlineJoinPolicyTitle => 'Join Policy';
+
+  @override
+  String get onlineJoinPolicyDesc =>
+      'Controls who is allowed to join this room';
+
+  @override
+  String get onlineOrthoHint =>
+      'Visibility and Join Policy are independent; Approval is a separate toggle.';
+
+  @override
+  String get onlineApprovalBadge => 'Approval';
+
+  @override
+  String get onlineLaunchCurrentGame => 'Launch Game';
+
+  @override
+  String get onlineInviteFriends => 'Invite Friends';
+
+  @override
+  String get onlineShareRoom => 'Share Room';
+
+  @override
+  String get onlineShareRoomLabel => 'Room info';
+
+  @override
+  String get onlineCopyDiag => 'Copy Diagnostics';
+
+  @override
+  String get onlineDiagLabel => 'Diagnostics';
+
+  @override
+  String get onlineRebuildRoom => 'Recreate Room';
+
+  @override
+  String get onlineClosingRoom => 'Closing...';
+
+  @override
+  String get onlineCloseRoom => 'Close Room';
+
+  @override
+  String get onlineLeavingRoom => 'Leaving...';
+
+  @override
+  String get onlineLeaveRoom => 'Leave Room';
+
+  @override
+  String get onlineNoCodeVisibility =>
+      'No room code for this visibility — invite only';
+
+  @override
+  String get onlineCodeAfterStart => 'Room code appears once hosted';
+
+  @override
+  String get onlineMembersInvitesTitle => 'Members & Invites';
+
+  @override
+  String get onlineReceivedInvitesTitle => 'Invites';
+
+  @override
+  String get onlineMembersInvitesSub =>
+      'Members, join requests, and room invites';
+
+  @override
+  String get onlineReceivedInvitesSub =>
+      'Friend invites expire after 5 minutes';
+
+  @override
+  String get onlineRefreshListHint => 'Refresh list';
+
+  @override
+  String get onlineInvitesSignInTitle => 'Sign In to View Invites';
+
+  @override
+  String get onlineInvitesSignInMsg =>
+      'Rooms friends invite you to will appear here';
+
+  @override
+  String get onlineNoMembersTitle => 'No Members Yet';
+
+  @override
+  String get onlineNoMembersMsg =>
+      'Share the room code or click Invite Friends above';
+
+  @override
+  String get onlineNoRequestsTitle => 'No Pending Requests';
+
+  @override
+  String get onlineNoRequestsMsg => 'Incoming join requests will appear here';
+
+  @override
+  String get onlineNoInvitesTitle => 'No Invites Yet';
+
+  @override
+  String get onlineNoInvitesMsg =>
+      'Ask friends to invite you or share a room code directly';
+
+  @override
+  String get onlineSelfLabel => 'You';
+
+  @override
+  String get onlineRequestSent => 'Sent';
+
+  @override
+  String get onlineAddFriend => 'Add Friend';
+
+  @override
+  String get onlineAppliedDefault => 'Requested to join';
+
+  @override
+  String onlineAppliedAgo(String time) {
+    return 'Requested $time';
+  }
+
+  @override
+  String get onlineRoomFallback => 'room';
+
+  @override
+  String onlineInvitedYouTo(String id, String room) {
+    return 'User $id invited you to $room';
+  }
+
+  @override
+  String get onlineInviteValidity =>
+      'Valid for 5 minutes; joining reserves a slot';
+
+  @override
+  String get onlineRulesTitle => 'Multiplayer Guide';
+
+  @override
+  String get onlineRulesSub => 'Room codes, visibility, and local port usage';
+
+  @override
+  String get onlineCollapseRules => 'Hide Guide';
+
+  @override
+  String get onlineExpandRules => 'Show Guide';
+
+  @override
+  String get onlineRule1 =>
+      'Only share room codes with people you trust. Access still follows the room\'s join policy.';
+
+  @override
+  String get onlineRule2 =>
+      'Visibility controls discovery; Join Policy controls who can enter.';
+
+  @override
+  String get onlineRule3 =>
+      'Traffic routes through the community relay. Find the room under LAN Games, or direct-connect to the local address shown.';
+
+  @override
+  String get onlineRule4 =>
+      'Room settings are locked once hosted. Close and recreate the room to change them.';
+
+  @override
+  String get onlineRule5 =>
+      'LanLink (MDT-XXXXXX) and official multiplayer both use local port 6567 and cannot run together.';
+
+  @override
+  String get onlineMyRoom => 'My Room';
+
+  @override
+  String onlineNamedRoom(String name) {
+    return '$name\'s Room';
+  }
+
+  @override
+  String get onlineNeedAccountContent =>
+      'Sign in to your community account first';
+
+  @override
+  String onlineCopiedLabel(String label) {
+    return 'Copied $label';
+  }
+
+  @override
+  String get onlineServerClosedTitle => 'Service Unavailable';
+
+  @override
+  String get onlineEmptyCodeErr =>
+      'Enter a 6-character room code from the host';
+
+  @override
+  String get onlineInvalidCodeErr =>
+      'Invalid format — enter 6–12 hex characters';
+
+  @override
+  String get onlineLeaveOfficialFirstTitle => 'Leave Official Room First';
+
+  @override
+  String get onlineLeaveOfficialFirstContent =>
+      'LanLink and official rooms both use port 6567';
+
+  @override
+  String get onlineLanLinkJoinedNoticeTitle => 'Joined LanLink Room';
+
+  @override
+  String onlineLanLinkJoinedNoticeContent(String code, String name) {
+    return '$code $name · Find it under LAN Games';
+  }
+
+  @override
+  String get onlineLanLinkLeftToast => 'Left LanLink room';
+
+  @override
+  String get onlineSelectVersionFirst => 'Select a game version on Home first';
+
+  @override
+  String get onlineLeaveRoomTitle => 'Leave Room?';
+
+  @override
+  String get onlineLeaveRoomMsg =>
+      'You will need a room code or invite to rejoin.';
+
+  @override
+  String get onlineCloseRoomTitle => 'Close Room?';
+
+  @override
+  String get onlineCloseRoomMsg =>
+      'Closing invalidates the room code and disconnects all members.';
+
+  @override
+  String get onlineOnlyHostRebuildTitle => 'Host Only';
+
+  @override
+  String get onlineOnlyHostRebuildContent =>
+      'Only the host can recreate the room';
+
+  @override
+  String get onlineCloseFailedTitle => 'Could Not Close Room';
+
+  @override
+  String get onlineTryAgainShortly => 'Please try again shortly';
+
+  @override
+  String get onlineStartRoomFirstTitle => 'Host a Room First';
+
+  @override
+  String get onlineStartRoomFirstContent =>
+      'Create a room before inviting friends';
+
+  @override
+  String onlineShareTemplate(String name, String code) {
+    return '[Copper Online] $name\nRoom Code: $code\nOpen Copper Launcher → Online → Join and enter this code';
+  }
+
+  @override
+  String get onlineRoomGeneric => 'Multiplayer Room';
+
+  @override
+  String get onlineStageSignedOutTitle => 'Not Signed In';
+
+  @override
+  String get onlineStageIdleTitle => 'No Active Room';
+
+  @override
+  String get onlineStageSignedOutSub =>
+      'Sign in to host rooms or join friends by code';
+
+  @override
+  String get onlineStageIdleSub =>
+      'Host a room and share the code, or join an existing one';
+
+  @override
+  String get onlineStageCreatingSub =>
+      'Requesting room from community relay...';
+
+  @override
+  String get onlineStageJoiningSub => 'Verifying room code and connecting...';
+
+  @override
+  String get onlineStageHostingSub =>
+      'Room live — share the code or invite friends';
+
+  @override
+  String get onlineStageGuestingSub =>
+      'Joined as member — launch game and check LAN Games';
+
+  @override
+  String onlinePhaseReconnecting(int attempt, String retry) {
+    return 'Reconnecting ($attempt/3)...$retry';
+  }
+
+  @override
+  String get onlinePhasePreparing => 'Preparing relay...';
+
+  @override
+  String get onlinePhaseReady => 'Ready to play';
+
+  @override
+  String onlinePhaseFailed(String retry) {
+    return 'Cannot reach relay server$retry';
+  }
+
+  @override
+  String get onlinePhaseIdle => 'Room open — waiting for relay';
+
+  @override
+  String get onlineProxyErrorHint =>
+      'Relay failed to start — click Retry above';
+
+  @override
+  String get onlineProxyPreparingHint => 'Starting local relay bridge...';
+
+  @override
+  String get onlineProxyHostHint =>
+      'Launch game and host a map so friends can join';
+
+  @override
+  String onlineProxyGuestHint(String addr) {
+    return 'In game: Join Game → LAN Games (or direct connect to $addr)';
+  }
+
+  @override
+  String get onlineRetryNowSuffix => ' (retrying...)';
+
+  @override
+  String onlineRetryInSuffix(int sec) {
+    return ' (auto-retry in ${sec}s)';
+  }
+
+  @override
+  String get onlineVisPrivate => 'Unlisted';
+
+  @override
+  String get onlineVisFriends => 'Friends only';
+
+  @override
+  String get onlineVisPublic => 'Public';
+
+  @override
+  String get onlinePolicyInviteOnly => 'Invite only';
+
+  @override
+  String get onlinePolicyPublic => 'Anyone';
+
+  @override
+  String get onlinePolicyOpen => 'Anyone with code';
+
+  @override
+  String get onlinePeerJoining => 'Joining';
+
+  @override
+  String get onlinePeerDisconnected => 'Disconnected';
+
+  @override
+  String onlineOnlineRatio(String online, String max) {
+    return '$online / $max';
+  }
+
+  @override
+  String onlineTabMembers(int count) {
+    return 'Members $count';
+  }
+
+  @override
+  String onlineTabRequests(int count) {
+    return 'Requests $count';
+  }
+
+  @override
+  String onlineTabInvites(int count) {
+    return 'Invites $count';
+  }
+
+  @override
+  String onlineCurrentPolicy(String vis, String policy) {
+    return 'Current: $vis · $policy';
+  }
+
+  @override
+  String get onlineSignInOrCheckNet => 'Sign in or check your network';
+
+  @override
+  String get onlineFriendRequestSent => 'Friend request sent';
+
+  @override
+  String get onlineAddFriendFailed => 'Failed to add friend';
+
+  @override
+  String get onlineInviteDialogTitle => 'Invite Friends';
+
+  @override
+  String get onlineInviteIdErr => 'Enter a numeric user ID';
+
+  @override
+  String get onlineInviteNoFriendsHint =>
+      'No friends yet — share the room code or enter a user ID below';
+
+  @override
+  String get onlineInviteFriendsHint =>
+      'Click Invite next to a friend (valid for 5 minutes)';
+
+  @override
+  String get onlineInviteUserIdLabel => 'Friend User ID (numeric)';
+
+  @override
+  String get onlineInviting => 'Inviting...';
+
+  @override
+  String get onlineCopyRoomCode => 'Copy Code';
+
+  @override
+  String get onlineSendingInvite => 'Sending...';
+
+  @override
+  String get onlineSendInvite => 'Send Invite';
+
+  @override
+  String get onlineLanLinkDialogMsg =>
+      'Enter the host\'s MDT-XXXXXX code, then find the room under LAN Games';
+
+  @override
+  String get onlineLanLinkCodeFormatErr =>
+      'Format: MDT- followed by 6 chars, e.g. MDT-8FB633';
+
+  @override
+  String get onlineLanLinkNotFoundErr => 'Room not found or closed';
+
+  @override
+  String onlineJoinFailedCode(String code) {
+    return 'Join failed ($code)';
+  }
+
+  @override
+  String get onlineJoinFailedGeneric => 'Join failed';
+
+  @override
+  String onlineJoinFailedErr(String err) {
+    return 'Join failed: $err';
+  }
+
+  @override
+  String get onlineLanLinkCodeLabel => 'Room Code (MDT-XXXXXX)';
 }

@@ -4400,7 +4400,7 @@ abstract class AppLocalizations {
   ///
   /// In zh, this message translates to:
   /// **'用户 {id}'**
-  String friendsUserFallback(int id);
+  String friendsUserFallback(String id);
 
   /// No description provided for @friendsDeleteTitle.
   ///
@@ -4839,6 +4839,1080 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'还没有备份。每次用云端存档覆盖本机时会自动留一份。'**
   String get cloudBackupEmpty;
+
+  /// No description provided for @onlinePresetInviteOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅邀请'**
+  String get onlinePresetInviteOnly;
+
+  /// No description provided for @onlinePresetFriends.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅好友'**
+  String get onlinePresetFriends;
+
+  /// No description provided for @onlinePresetPublic.
+  ///
+  /// In zh, this message translates to:
+  /// **'公开'**
+  String get onlinePresetPublic;
+
+  /// No description provided for @onlineNeedAccountTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要社区账号'**
+  String get onlineNeedAccountTitle;
+
+  /// No description provided for @onlineNeedAccountText.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建 / 加入房间需要先登录社区账号；LanLink 用社区模组房间码，不登录也能加入'**
+  String get onlineNeedAccountText;
+
+  /// No description provided for @onlineServiceDownTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机服务暂不可用'**
+  String get onlineServiceDownTitle;
+
+  /// No description provided for @onlineRelayDownText.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机中继当前不可用，开房后可能连不上'**
+  String get onlineRelayDownText;
+
+  /// No description provided for @onlineFeatureClosedText.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机功能当前未开放'**
+  String get onlineFeatureClosedText;
+
+  /// No description provided for @onlineReconnectingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机断开，正在重连'**
+  String get onlineReconnectingTitle;
+
+  /// No description provided for @onlineReconnectAttempt.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {attempt}/3 次{suffix}'**
+  String onlineReconnectAttempt(int attempt, String suffix);
+
+  /// No description provided for @onlineChannelErrorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机通道异常'**
+  String get onlineChannelErrorTitle;
+
+  /// No description provided for @onlineRetryAfterSec.
+  ///
+  /// In zh, this message translates to:
+  /// **'{sec} 秒后可重试'**
+  String onlineRetryAfterSec(int sec);
+
+  /// No description provided for @onlineNetworkUnstableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络不稳定'**
+  String get onlineNetworkUnstableTitle;
+
+  /// No description provided for @onlineHeartbeatFailText.
+  ///
+  /// In zh, this message translates to:
+  /// **'心跳失败 {count} 次，游戏里可能卡顿'**
+  String onlineHeartbeatFailText(int count);
+
+  /// No description provided for @onlineRoomClosingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间正在关闭'**
+  String get onlineRoomClosingTitle;
+
+  /// No description provided for @onlineRoomExpiredTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间已过期'**
+  String get onlineRoomExpiredTitle;
+
+  /// No description provided for @onlineRoomClosedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间关闭后房间码会失效，需要重新开房'**
+  String get onlineRoomClosedHint;
+
+  /// No description provided for @onlineLanLinkJoinedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'LanLink 已加入'**
+  String get onlineLanLinkJoinedTitle;
+
+  /// No description provided for @onlineLanLinkLeave.
+  ///
+  /// In zh, this message translates to:
+  /// **'离开 LanLink 房间'**
+  String get onlineLanLinkLeave;
+
+  /// No description provided for @onlineLanLinkRoomFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'LanLink 房间'**
+  String get onlineLanLinkRoomFallback;
+
+  /// No description provided for @onlineLanLinkLocalBridge.
+  ///
+  /// In zh, this message translates to:
+  /// **'{code}  {name} · 本机桥 {addr}；进游戏在「局域网游戏」里找它'**
+  String onlineLanLinkLocalBridge(String code, String name, String addr);
+
+  /// No description provided for @onlineStatusSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建房间、加入房间与房间运行状态都在这里'**
+  String get onlineStatusSubtitle;
+
+  /// No description provided for @onlineRestoringRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在恢复房间…'**
+  String get onlineRestoringRoom;
+
+  /// No description provided for @onlineCreatingRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在开启房间…'**
+  String get onlineCreatingRoom;
+
+  /// No description provided for @onlineJoiningRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加入房间…'**
+  String get onlineJoiningRoom;
+
+  /// No description provided for @onlineRefreshRoomHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新房间状态'**
+  String get onlineRefreshRoomHint;
+
+  /// No description provided for @onlineRoleHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'房主'**
+  String get onlineRoleHost;
+
+  /// No description provided for @onlineRoleMember.
+  ///
+  /// In zh, this message translates to:
+  /// **'成员'**
+  String get onlineRoleMember;
+
+  /// No description provided for @onlineStatusActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get onlineStatusActive;
+
+  /// No description provided for @onlineStatusClosing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在关闭'**
+  String get onlineStatusClosing;
+
+  /// No description provided for @onlineStatusExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'已过期'**
+  String get onlineStatusExpired;
+
+  /// No description provided for @onlineSignedOutPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建或加入房间需要先登录社区账号；LanLink 用社区模组的房间码，不登录也能加入。'**
+  String get onlineSignedOutPrompt;
+
+  /// No description provided for @onlineLanLinkJoin.
+  ///
+  /// In zh, this message translates to:
+  /// **'LanLink 加入'**
+  String get onlineLanLinkJoin;
+
+  /// No description provided for @onlineTabCreate.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建房间'**
+  String get onlineTabCreate;
+
+  /// No description provided for @onlineTabJoin.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入房间'**
+  String get onlineTabJoin;
+
+  /// No description provided for @onlineRoomNameLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间名'**
+  String get onlineRoomNameLabel;
+
+  /// No description provided for @onlineRoomNameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友在邀请里看到的房间名'**
+  String get onlineRoomNameHint;
+
+  /// No description provided for @onlineMaxPlayersTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'人数'**
+  String get onlineMaxPlayersTitle;
+
+  /// No description provided for @onlineMaxPlayersDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间最多容纳的玩家数'**
+  String get onlineMaxPlayersDesc;
+
+  /// No description provided for @onlinePlayerCountOption.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 人'**
+  String onlinePlayerCountOption(int count);
+
+  /// No description provided for @onlineApprovalTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'进房需我同意'**
+  String get onlineApprovalTitle;
+
+  /// No description provided for @onlineApprovalOnDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'符合加入条件的人也要我同意才进得来'**
+  String get onlineApprovalOnDesc;
+
+  /// No description provided for @onlineApprovalOffDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'符合条件的人拿到房间码就能直接进'**
+  String get onlineApprovalOffDesc;
+
+  /// No description provided for @onlineApprovalUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务端暂不支持「需我同意」这一项'**
+  String get onlineApprovalUnsupported;
+
+  /// No description provided for @onlineJoinPresetLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入方式预设'**
+  String get onlineJoinPresetLabel;
+
+  /// No description provided for @onlineReloadCaps.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取联机能力'**
+  String get onlineReloadCaps;
+
+  /// No description provided for @onlineRoomCodeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间码'**
+  String get onlineRoomCodeLabel;
+
+  /// No description provided for @onlineRoomCodeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'6~12 位房间码，可粘贴整段分享文本'**
+  String get onlineRoomCodeHint;
+
+  /// No description provided for @onlineJoinHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'向房主要 6 位房间码；房间码只是入口，能不能进看房主设的加入方式。加入后启动游戏，在「局域网游戏」里找房间。'**
+  String get onlineJoinHint;
+
+  /// No description provided for @onlinePasteCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴房间码'**
+  String get onlinePasteCode;
+
+  /// No description provided for @onlineLanLinkDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'LanLink 用社区模组的 MDT-XXXXXX 房间码加入；它和官方联机都占本机 6567 端口，两者不能同时开。加入后进游戏，在「局域网游戏」里找房间。'**
+  String get onlineLanLinkDesc;
+
+  /// No description provided for @onlineCollapseAdvanced.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起高级选项'**
+  String get onlineCollapseAdvanced;
+
+  /// No description provided for @onlineExpandAdvanced.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开高级选项'**
+  String get onlineExpandAdvanced;
+
+  /// No description provided for @onlineLoadingCaps.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取服务端能力…'**
+  String get onlineLoadingCaps;
+
+  /// No description provided for @onlineVisibilityTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'谁能看到房间'**
+  String get onlineVisibilityTitle;
+
+  /// No description provided for @onlineVisibilityDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'只决定房间会不会出现在大厅列表里'**
+  String get onlineVisibilityDesc;
+
+  /// No description provided for @onlineJoinPolicyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'谁能加入'**
+  String get onlineJoinPolicyTitle;
+
+  /// No description provided for @onlineJoinPolicyDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'只决定谁有资格进这个房间'**
+  String get onlineJoinPolicyDesc;
+
+  /// No description provided for @onlineOrthoHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'可见范围与加入方式是两个正交选项；「需我同意」是独立的开关。'**
+  String get onlineOrthoHint;
+
+  /// No description provided for @onlineApprovalBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'需我同意'**
+  String get onlineApprovalBadge;
+
+  /// No description provided for @onlineLaunchCurrentGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动当前游戏'**
+  String get onlineLaunchCurrentGame;
+
+  /// No description provided for @onlineInviteFriends.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请好友'**
+  String get onlineInviteFriends;
+
+  /// No description provided for @onlineShareRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享房间信息'**
+  String get onlineShareRoom;
+
+  /// No description provided for @onlineShareRoomLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间信息'**
+  String get onlineShareRoomLabel;
+
+  /// No description provided for @onlineCopyDiag.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制诊断'**
+  String get onlineCopyDiag;
+
+  /// No description provided for @onlineDiagLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'诊断信息'**
+  String get onlineDiagLabel;
+
+  /// No description provided for @onlineRebuildRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'重建房间'**
+  String get onlineRebuildRoom;
+
+  /// No description provided for @onlineClosingRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在关闭…'**
+  String get onlineClosingRoom;
+
+  /// No description provided for @onlineCloseRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭房间'**
+  String get onlineCloseRoom;
+
+  /// No description provided for @onlineLeavingRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在离开…'**
+  String get onlineLeavingRoom;
+
+  /// No description provided for @onlineLeaveRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'离开房间'**
+  String get onlineLeaveRoom;
+
+  /// No description provided for @onlineNoCodeVisibility.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个可见范围没有房间码，只能靠邀请进入'**
+  String get onlineNoCodeVisibility;
+
+  /// No description provided for @onlineCodeAfterStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启房间后显示房间码'**
+  String get onlineCodeAfterStart;
+
+  /// No description provided for @onlineMembersInvitesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间成员与邀请'**
+  String get onlineMembersInvitesTitle;
+
+  /// No description provided for @onlineReceivedInvitesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'收到的邀请'**
+  String get onlineReceivedInvitesTitle;
+
+  /// No description provided for @onlineMembersInvitesSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'成员、待处理的加入申请与房间邀请'**
+  String get onlineMembersInvitesSub;
+
+  /// No description provided for @onlineReceivedInvitesSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友发来的房间邀请 5 分钟内有效'**
+  String get onlineReceivedInvitesSub;
+
+  /// No description provided for @onlineRefreshListHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新列表'**
+  String get onlineRefreshListHint;
+
+  /// No description provided for @onlineInvitesSignInTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看房间邀请'**
+  String get onlineInvitesSignInTitle;
+
+  /// No description provided for @onlineInvitesSignInMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友在房间里点「邀请」后，这里会出现可加入的房间'**
+  String get onlineInvitesSignInMsg;
+
+  /// No description provided for @onlineNoMembersTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有成员加入'**
+  String get onlineNoMembersTitle;
+
+  /// No description provided for @onlineNoMembersMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'把房间码发给朋友，或点上方「邀请好友」'**
+  String get onlineNoMembersMsg;
+
+  /// No description provided for @onlineNoRequestsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有待处理的加入申请'**
+  String get onlineNoRequestsTitle;
+
+  /// No description provided for @onlineNoRequestsMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'有人申请加入时，这里会出现同意 / 拒绝按钮'**
+  String get onlineNoRequestsMsg;
+
+  /// No description provided for @onlineNoInvitesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收到邀请'**
+  String get onlineNoInvitesTitle;
+
+  /// No description provided for @onlineNoInvitesMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友在「好友」页或房间里点「邀请」；也可以直接把房间码发给朋友'**
+  String get onlineNoInvitesMsg;
+
+  /// No description provided for @onlineSelfLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'我'**
+  String get onlineSelfLabel;
+
+  /// No description provided for @onlineRequestSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已发送'**
+  String get onlineRequestSent;
+
+  /// No description provided for @onlineAddFriend.
+  ///
+  /// In zh, this message translates to:
+  /// **'加好友'**
+  String get onlineAddFriend;
+
+  /// No description provided for @onlineAppliedDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'申请加入房间'**
+  String get onlineAppliedDefault;
+
+  /// No description provided for @onlineAppliedAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{time}申请'**
+  String onlineAppliedAgo(String time);
+
+  /// No description provided for @onlineRoomFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间'**
+  String get onlineRoomFallback;
+
+  /// No description provided for @onlineInvitedYouTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户 {id} 邀请你加入{room}'**
+  String onlineInvitedYouTo(String id, String room);
+
+  /// No description provided for @onlineInviteValidity.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请 5 分钟内有效，加入后会占用房间名额'**
+  String get onlineInviteValidity;
+
+  /// No description provided for @onlineRulesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机说明与规则'**
+  String get onlineRulesTitle;
+
+  /// No description provided for @onlineRulesSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间码、可见范围与端口占用的说明'**
+  String get onlineRulesSub;
+
+  /// No description provided for @onlineCollapseRules.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起说明与规则'**
+  String get onlineCollapseRules;
+
+  /// No description provided for @onlineExpandRules.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开说明与规则'**
+  String get onlineExpandRules;
+
+  /// No description provided for @onlineRule1.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间码只发给信任的人，不要发到公开场合；房间码只是入口，能不能进看房间的加入方式。'**
+  String get onlineRule1;
+
+  /// No description provided for @onlineRule2.
+  ///
+  /// In zh, this message translates to:
+  /// **'可见范围只决定谁能发现房间，加入方式只决定谁有资格；大厅点击、邀请链接同样只是入口。'**
+  String get onlineRule2;
+
+  /// No description provided for @onlineRule3.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间数据由社区中继转发，服务器忙的时候要等一会儿才能连上；进游戏后在「局域网游戏」里找房间，找不到再直连页面提示的地址。'**
+  String get onlineRule3;
+
+  /// No description provided for @onlineRule4.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间开启后，房间名 / 人数 / 可见范围 / 加入方式都不能改；要改先关闭房间再重新开房，房间码会跟着换。'**
+  String get onlineRule4;
+
+  /// No description provided for @onlineRule5.
+  ///
+  /// In zh, this message translates to:
+  /// **'LanLink 走社区模组的房间码（MDT-XXXXXX），与官方联机不能同时开：两者都占本机 6567 端口。'**
+  String get onlineRule5;
+
+  /// No description provided for @onlineMyRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的房间'**
+  String get onlineMyRoom;
+
+  /// No description provided for @onlineNamedRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 的房间'**
+  String onlineNamedRoom(String name);
+
+  /// No description provided for @onlineNeedAccountContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建或加入房间需要先登录社区账号'**
+  String get onlineNeedAccountContent;
+
+  /// No description provided for @onlineCopiedLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制{label}'**
+  String onlineCopiedLabel(String label);
+
+  /// No description provided for @onlineServerClosedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务端暂未开放'**
+  String get onlineServerClosedTitle;
+
+  /// No description provided for @onlineEmptyCodeErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有房间码，先向房主要 6 位房间码'**
+  String get onlineEmptyCodeErr;
+
+  /// No description provided for @onlineInvalidCodeErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间码格式不对，请输入 6~12 位十六进制'**
+  String get onlineInvalidCodeErr;
+
+  /// No description provided for @onlineLeaveOfficialFirstTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'先退出官方联机房间'**
+  String get onlineLeaveOfficialFirstTitle;
+
+  /// No description provided for @onlineLeaveOfficialFirstContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'LanLink 与官方联机都占本机 6567 端口，同时开会冲突'**
+  String get onlineLeaveOfficialFirstContent;
+
+  /// No description provided for @onlineLanLinkJoinedNoticeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入 LanLink 房间'**
+  String get onlineLanLinkJoinedNoticeTitle;
+
+  /// No description provided for @onlineLanLinkJoinedNoticeContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'{code} {name} · 进游戏在「局域网游戏」里找它'**
+  String onlineLanLinkJoinedNoticeContent(String code, String name);
+
+  /// No description provided for @onlineLanLinkLeftToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已离开 LanLink 房间'**
+  String get onlineLanLinkLeftToast;
+
+  /// No description provided for @onlineSelectVersionFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在主页选一个游戏版本'**
+  String get onlineSelectVersionFirst;
+
+  /// No description provided for @onlineLeaveRoomTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出房间？'**
+  String get onlineLeaveRoomTitle;
+
+  /// No description provided for @onlineLeaveRoomMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出后要重新拿房间码或邀请才能回来。'**
+  String get onlineLeaveRoomMsg;
+
+  /// No description provided for @onlineCloseRoomTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭房间？'**
+  String get onlineCloseRoomTitle;
+
+  /// No description provided for @onlineCloseRoomMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后房间码会失效，成员会被断开；重新开房会生成新的房间码。'**
+  String get onlineCloseRoomMsg;
+
+  /// No description provided for @onlineOnlyHostRebuildTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'只有房主能重建'**
+  String get onlineOnlyHostRebuildTitle;
+
+  /// No description provided for @onlineOnlyHostRebuildContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'成员先退出房间，再让房主重新开房'**
+  String get onlineOnlyHostRebuildContent;
+
+  /// No description provided for @onlineCloseFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间没关掉'**
+  String get onlineCloseFailedTitle;
+
+  /// No description provided for @onlineTryAgainShortly.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍等一下再试'**
+  String get onlineTryAgainShortly;
+
+  /// No description provided for @onlineStartRoomFirstTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'先开启房间'**
+  String get onlineStartRoomFirstTitle;
+
+  /// No description provided for @onlineStartRoomFirstContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间开启后才能邀请好友'**
+  String get onlineStartRoomFirstContent;
+
+  /// No description provided for @onlineShareTemplate.
+  ///
+  /// In zh, this message translates to:
+  /// **'【Copper 联机】{name}\n房间码 {code}\n房间码只是入口；能不能进看房间的加入方式\n用 Copper 启动器 → 联机 → 加入房间，输入这个码'**
+  String onlineShareTemplate(String name, String code);
+
+  /// No description provided for @onlineRoomGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机房间'**
+  String get onlineRoomGeneric;
+
+  /// No description provided for @onlineStageSignedOutTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没登录社区账号'**
+  String get onlineStageSignedOutTitle;
+
+  /// No description provided for @onlineStageIdleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有开启房间'**
+  String get onlineStageIdleTitle;
+
+  /// No description provided for @onlineStageSignedOutSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后即可创建房间、用房间码加入好友的房间'**
+  String get onlineStageSignedOutSub;
+
+  /// No description provided for @onlineStageIdleSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建房间并把房间码发给朋友，或用房间码加入'**
+  String get onlineStageIdleSub;
+
+  /// No description provided for @onlineStageCreatingSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在向社区中继申请房间，稍等片刻'**
+  String get onlineStageCreatingSub;
+
+  /// No description provided for @onlineStageJoiningSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在校验房间码并接入联机通道'**
+  String get onlineStageJoiningSub;
+
+  /// No description provided for @onlineStageHostingSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间已开启，你是房主；把房间码或邀请发给朋友'**
+  String get onlineStageHostingSub;
+
+  /// No description provided for @onlineStageGuestingSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'你已作为成员加入房间；启动游戏后在「局域网游戏」里找它'**
+  String get onlineStageGuestingSub;
+
+  /// No description provided for @onlinePhaseReconnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机断开了，正在重连（{attempt}/3）…{retry}'**
+  String onlinePhaseReconnecting(int attempt, String retry);
+
+  /// No description provided for @onlinePhasePreparing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备联机…'**
+  String get onlinePhasePreparing;
+
+  /// No description provided for @onlinePhaseReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以进游戏了'**
+  String get onlinePhaseReady;
+
+  /// No description provided for @onlinePhaseFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'连不上联机服务器{retry}'**
+  String onlinePhaseFailed(String retry);
+
+  /// No description provided for @onlinePhaseIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间已开启，等待准备联机'**
+  String get onlinePhaseIdle;
+
+  /// No description provided for @onlineProxyErrorHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机通道没起来，先点上面的「重试」'**
+  String get onlineProxyErrorHint;
+
+  /// No description provided for @onlineProxyPreparingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备联机通道…'**
+  String get onlineProxyPreparingHint;
+
+  /// No description provided for @onlineProxyHostHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'进游戏并开「主机」房间，好友就能进来'**
+  String get onlineProxyHostHint;
+
+  /// No description provided for @onlineProxyGuestHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'进游戏 → 加入游戏 → 在「局域网游戏」里找房间（没出现就直连 {addr}）'**
+  String onlineProxyGuestHint(String addr);
+
+  /// No description provided for @onlineRetryNowSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **'（正在重试…）'**
+  String get onlineRetryNowSuffix;
+
+  /// No description provided for @onlineRetryInSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **'（{sec} 秒后自动重试）'**
+  String onlineRetryInSuffix(int sec);
+
+  /// No description provided for @onlineVisPrivate.
+  ///
+  /// In zh, this message translates to:
+  /// **'不在列表里出现'**
+  String get onlineVisPrivate;
+
+  /// No description provided for @onlineVisFriends.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅好友列表可见'**
+  String get onlineVisFriends;
+
+  /// No description provided for @onlineVisPublic.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有人可见'**
+  String get onlineVisPublic;
+
+  /// No description provided for @onlinePolicyInviteOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅受邀者'**
+  String get onlinePolicyInviteOnly;
+
+  /// No description provided for @onlinePolicyPublic.
+  ///
+  /// In zh, this message translates to:
+  /// **'任何入口都可进'**
+  String get onlinePolicyPublic;
+
+  /// No description provided for @onlinePolicyOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'拿到房间码就能进'**
+  String get onlinePolicyOpen;
+
+  /// No description provided for @onlinePeerJoining.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入中'**
+  String get onlinePeerJoining;
+
+  /// No description provided for @onlinePeerDisconnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已断开'**
+  String get onlinePeerDisconnected;
+
+  /// No description provided for @onlineOnlineRatio.
+  ///
+  /// In zh, this message translates to:
+  /// **'{online} / {max} 人'**
+  String onlineOnlineRatio(String online, String max);
+
+  /// No description provided for @onlineTabMembers.
+  ///
+  /// In zh, this message translates to:
+  /// **'成员 {count}'**
+  String onlineTabMembers(int count);
+
+  /// No description provided for @onlineTabRequests.
+  ///
+  /// In zh, this message translates to:
+  /// **'申请 {count}'**
+  String onlineTabRequests(int count);
+
+  /// No description provided for @onlineTabInvites.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请 {count}'**
+  String onlineTabInvites(int count);
+
+  /// No description provided for @onlineCurrentPolicy.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前：{vis} · {policy}'**
+  String onlineCurrentPolicy(String vis, String policy);
+
+  /// No description provided for @onlineSignInOrCheckNet.
+  ///
+  /// In zh, this message translates to:
+  /// **'先登录，或检查网络'**
+  String get onlineSignInOrCheckNet;
+
+  /// No description provided for @onlineFriendRequestSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已发送好友请求'**
+  String get onlineFriendRequestSent;
+
+  /// No description provided for @onlineAddFriendFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'加好友失败'**
+  String get onlineAddFriendFailed;
+
+  /// No description provided for @onlineInviteDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请好友加入'**
+  String get onlineInviteDialogTitle;
+
+  /// No description provided for @onlineInviteIdErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'填对方的用户 ID（数字）'**
+  String get onlineInviteIdErr;
+
+  /// No description provided for @onlineInviteNoFriendsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有好友；可以先把房间码发给他，或在下面填用户 ID'**
+  String get onlineInviteNoFriendsHint;
+
+  /// No description provided for @onlineInviteFriendsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点好友右边的「邀请」，邀请 5 分钟内有效'**
+  String get onlineInviteFriendsHint;
+
+  /// No description provided for @onlineInviteUserIdLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友用户 ID（数字）'**
+  String get onlineInviteUserIdLabel;
+
+  /// No description provided for @onlineInviting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在邀请…'**
+  String get onlineInviting;
+
+  /// No description provided for @onlineCopyRoomCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制房间码'**
+  String get onlineCopyRoomCode;
+
+  /// No description provided for @onlineSendingInvite.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在发送…'**
+  String get onlineSendingInvite;
+
+  /// No description provided for @onlineSendInvite.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送邀请'**
+  String get onlineSendInvite;
+
+  /// No description provided for @onlineLanLinkDialogMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'填房主给的 MDT-XXXXXX 房间码；加入后进游戏，在「局域网游戏」里找这个房间'**
+  String get onlineLanLinkDialogMsg;
+
+  /// No description provided for @onlineLanLinkCodeFormatErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间码是 MDT- 加 6 位，例如 MDT-8FB633'**
+  String get onlineLanLinkCodeFormatErr;
+
+  /// No description provided for @onlineLanLinkNotFoundErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间不存在或已关闭'**
+  String get onlineLanLinkNotFoundErr;
+
+  /// No description provided for @onlineJoinFailedCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入失败（{code}）'**
+  String onlineJoinFailedCode(String code);
+
+  /// No description provided for @onlineJoinFailedGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入失败'**
+  String get onlineJoinFailedGeneric;
+
+  /// No description provided for @onlineJoinFailedErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入失败：{err}'**
+  String onlineJoinFailedErr(String err);
+
+  /// No description provided for @onlineLanLinkCodeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间码（MDT-XXXXXX）'**
+  String get onlineLanLinkCodeLabel;
 }
 
 class _AppLocalizationsDelegate

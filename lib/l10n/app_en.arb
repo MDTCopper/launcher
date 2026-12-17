@@ -1192,7 +1192,7 @@
   "@friendsUserFallback": {
     "placeholders": {
       "id": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -1365,5 +1365,365 @@
       }
     }
   },
-  "cloudBackupEmpty": "No backups yet. A copy is saved automatically before each cloud restore."
+  "cloudBackupEmpty": "No backups yet. A copy is saved automatically before each cloud restore.",
+  "onlinePresetInviteOnly": "Invite Only",
+  "onlinePresetFriends": "Friends",
+  "onlinePresetPublic": "Public",
+  "onlineNeedAccountTitle": "Account Required",
+  "onlineNeedAccountText": "Sign in to create or join rooms; LanLink rooms work without signing in",
+  "onlineServiceDownTitle": "Online Unavailable",
+  "onlineRelayDownText": "Relay server is currently unavailable",
+  "onlineFeatureClosedText": "Multiplayer is currently unavailable",
+  "onlineReconnectingTitle": "Disconnected — Reconnecting",
+  "onlineReconnectAttempt": "Attempt {attempt}/3{suffix}",
+  "@onlineReconnectAttempt": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineChannelErrorTitle": "Relay Channel Error",
+  "onlineRetryAfterSec": "Retry in {sec}s",
+  "@onlineRetryAfterSec": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "onlineNetworkUnstableTitle": "Unstable Network",
+  "onlineHeartbeatFailText": "{count} missed heartbeats — gameplay may lag",
+  "@onlineHeartbeatFailText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onlineRoomClosingTitle": "Room Closing",
+  "onlineRoomExpiredTitle": "Room Expired",
+  "onlineRoomClosedHint": "Once closed, the room code expires and a new room is required",
+  "onlineLanLinkJoinedTitle": "LanLink Connected",
+  "onlineLanLinkLeave": "Leave LanLink",
+  "onlineLanLinkRoomFallback": "LanLink Room",
+  "onlineLanLinkLocalBridge": "{code}  {name} · Local relay {addr}; find it under LAN Games",
+  "@onlineLanLinkLocalBridge": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "addr": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineStatusSubtitle": "Host rooms, join by code, and monitor active sessions",
+  "onlineRestoringRoom": "Restoring room...",
+  "onlineCreatingRoom": "Creating room...",
+  "onlineJoiningRoom": "Joining room...",
+  "onlineRefreshRoomHint": "Refresh room status",
+  "onlineRoleHost": "Host",
+  "onlineRoleMember": "Member",
+  "onlineStatusActive": "Active",
+  "onlineStatusClosing": "Closing",
+  "onlineStatusExpired": "Expired",
+  "onlineSignedOutPrompt": "Sign in to host or join rooms. LanLink room codes work without signing in.",
+  "onlineLanLinkJoin": "Join LanLink",
+  "onlineTabCreate": "Host",
+  "onlineTabJoin": "Join",
+  "onlineRoomNameLabel": "Room Name",
+  "onlineRoomNameHint": "Visible to friends in invites",
+  "onlineMaxPlayersTitle": "Players",
+  "onlineMaxPlayersDesc": "Maximum players allowed in this room",
+  "onlinePlayerCountOption": "{count} players",
+  "@onlinePlayerCountOption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onlineApprovalTitle": "Require Approval",
+  "onlineApprovalOnDesc": "Eligible players must wait for your approval to join",
+  "onlineApprovalOffDesc": "Eligible players with the room code can join directly",
+  "onlineApprovalUnsupported": "Approval mode is not supported by the server yet",
+  "onlineJoinPresetLabel": "Access Preset",
+  "onlineReloadCaps": "Reload Capabilities",
+  "onlineRoomCodeLabel": "Room Code",
+  "onlineRoomCodeHint": "6–12 char room code, or paste full invite text",
+  "onlineJoinHint": "Ask the host for the room code. Once joined, launch the game and find the room under LAN Games.",
+  "onlinePasteCode": "Paste Code",
+  "onlineLanLinkDesc": "Join community LanLink rooms (MDT-XXXXXX). Uses local port 6567 (cannot run alongside official multiplayer).",
+  "onlineCollapseAdvanced": "Hide Advanced",
+  "onlineExpandAdvanced": "Advanced Options",
+  "onlineLoadingCaps": "Loading server capabilities...",
+  "onlineVisibilityTitle": "Visibility",
+  "onlineVisibilityDesc": "Controls whether the room appears in public/friend lists",
+  "onlineJoinPolicyTitle": "Join Policy",
+  "onlineJoinPolicyDesc": "Controls who is allowed to join this room",
+  "onlineOrthoHint": "Visibility and Join Policy are independent; Approval is a separate toggle.",
+  "onlineApprovalBadge": "Approval",
+  "onlineLaunchCurrentGame": "Launch Game",
+  "onlineInviteFriends": "Invite Friends",
+  "onlineShareRoom": "Share Room",
+  "onlineShareRoomLabel": "Room info",
+  "onlineCopyDiag": "Copy Diagnostics",
+  "onlineDiagLabel": "Diagnostics",
+  "onlineRebuildRoom": "Recreate Room",
+  "onlineClosingRoom": "Closing...",
+  "onlineCloseRoom": "Close Room",
+  "onlineLeavingRoom": "Leaving...",
+  "onlineLeaveRoom": "Leave Room",
+  "onlineNoCodeVisibility": "No room code for this visibility — invite only",
+  "onlineCodeAfterStart": "Room code appears once hosted",
+  "onlineMembersInvitesTitle": "Members & Invites",
+  "onlineReceivedInvitesTitle": "Invites",
+  "onlineMembersInvitesSub": "Members, join requests, and room invites",
+  "onlineReceivedInvitesSub": "Friend invites expire after 5 minutes",
+  "onlineRefreshListHint": "Refresh list",
+  "onlineInvitesSignInTitle": "Sign In to View Invites",
+  "onlineInvitesSignInMsg": "Rooms friends invite you to will appear here",
+  "onlineNoMembersTitle": "No Members Yet",
+  "onlineNoMembersMsg": "Share the room code or click Invite Friends above",
+  "onlineNoRequestsTitle": "No Pending Requests",
+  "onlineNoRequestsMsg": "Incoming join requests will appear here",
+  "onlineNoInvitesTitle": "No Invites Yet",
+  "onlineNoInvitesMsg": "Ask friends to invite you or share a room code directly",
+  "onlineSelfLabel": "You",
+  "onlineRequestSent": "Sent",
+  "onlineAddFriend": "Add Friend",
+  "onlineAppliedDefault": "Requested to join",
+  "onlineAppliedAgo": "Requested {time}",
+  "@onlineAppliedAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineRoomFallback": "room",
+  "onlineInvitedYouTo": "User {id} invited you to {room}",
+  "@onlineInvitedYouTo": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineInviteValidity": "Valid for 5 minutes; joining reserves a slot",
+  "onlineRulesTitle": "Multiplayer Guide",
+  "onlineRulesSub": "Room codes, visibility, and local port usage",
+  "onlineCollapseRules": "Hide Guide",
+  "onlineExpandRules": "Show Guide",
+  "onlineRule1": "Only share room codes with people you trust. Access still follows the room's join policy.",
+  "onlineRule2": "Visibility controls discovery; Join Policy controls who can enter.",
+  "onlineRule3": "Traffic routes through the community relay. Find the room under LAN Games, or direct-connect to the local address shown.",
+  "onlineRule4": "Room settings are locked once hosted. Close and recreate the room to change them.",
+  "onlineRule5": "LanLink (MDT-XXXXXX) and official multiplayer both use local port 6567 and cannot run together.",
+  "onlineMyRoom": "My Room",
+  "onlineNamedRoom": "{name}'s Room",
+  "@onlineNamedRoom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineNeedAccountContent": "Sign in to your community account first",
+  "onlineCopiedLabel": "Copied {label}",
+  "@onlineCopiedLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineServerClosedTitle": "Service Unavailable",
+  "onlineEmptyCodeErr": "Enter a 6-character room code from the host",
+  "onlineInvalidCodeErr": "Invalid format — enter 6–12 hex characters",
+  "onlineLeaveOfficialFirstTitle": "Leave Official Room First",
+  "onlineLeaveOfficialFirstContent": "LanLink and official rooms both use port 6567",
+  "onlineLanLinkJoinedNoticeTitle": "Joined LanLink Room",
+  "onlineLanLinkJoinedNoticeContent": "{code} {name} · Find it under LAN Games",
+  "@onlineLanLinkJoinedNoticeContent": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineLanLinkLeftToast": "Left LanLink room",
+  "onlineSelectVersionFirst": "Select a game version on Home first",
+  "onlineLeaveRoomTitle": "Leave Room?",
+  "onlineLeaveRoomMsg": "You will need a room code or invite to rejoin.",
+  "onlineCloseRoomTitle": "Close Room?",
+  "onlineCloseRoomMsg": "Closing invalidates the room code and disconnects all members.",
+  "onlineOnlyHostRebuildTitle": "Host Only",
+  "onlineOnlyHostRebuildContent": "Only the host can recreate the room",
+  "onlineCloseFailedTitle": "Could Not Close Room",
+  "onlineTryAgainShortly": "Please try again shortly",
+  "onlineStartRoomFirstTitle": "Host a Room First",
+  "onlineStartRoomFirstContent": "Create a room before inviting friends",
+  "onlineShareTemplate": "[Copper Online] {name}\nRoom Code: {code}\nOpen Copper Launcher → Online → Join and enter this code",
+  "@onlineShareTemplate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineRoomGeneric": "Multiplayer Room",
+  "onlineStageSignedOutTitle": "Not Signed In",
+  "onlineStageIdleTitle": "No Active Room",
+  "onlineStageSignedOutSub": "Sign in to host rooms or join friends by code",
+  "onlineStageIdleSub": "Host a room and share the code, or join an existing one",
+  "onlineStageCreatingSub": "Requesting room from community relay...",
+  "onlineStageJoiningSub": "Verifying room code and connecting...",
+  "onlineStageHostingSub": "Room live — share the code or invite friends",
+  "onlineStageGuestingSub": "Joined as member — launch game and check LAN Games",
+  "onlinePhaseReconnecting": "Reconnecting ({attempt}/3)...{retry}",
+  "@onlinePhaseReconnecting": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "retry": {
+        "type": "String"
+      }
+    }
+  },
+  "onlinePhasePreparing": "Preparing relay...",
+  "onlinePhaseReady": "Ready to play",
+  "onlinePhaseFailed": "Cannot reach relay server{retry}",
+  "@onlinePhaseFailed": {
+    "placeholders": {
+      "retry": {
+        "type": "String"
+      }
+    }
+  },
+  "onlinePhaseIdle": "Room open — waiting for relay",
+  "onlineProxyErrorHint": "Relay failed to start — click Retry above",
+  "onlineProxyPreparingHint": "Starting local relay bridge...",
+  "onlineProxyHostHint": "Launch game and host a map so friends can join",
+  "onlineProxyGuestHint": "In game: Join Game → LAN Games (or direct connect to {addr})",
+  "@onlineProxyGuestHint": {
+    "placeholders": {
+      "addr": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineRetryNowSuffix": " (retrying...)",
+  "onlineRetryInSuffix": " (auto-retry in {sec}s)",
+  "@onlineRetryInSuffix": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "onlineVisPrivate": "Unlisted",
+  "onlineVisFriends": "Friends only",
+  "onlineVisPublic": "Public",
+  "onlinePolicyInviteOnly": "Invite only",
+  "onlinePolicyPublic": "Anyone",
+  "onlinePolicyOpen": "Anyone with code",
+  "onlinePeerJoining": "Joining",
+  "onlinePeerDisconnected": "Disconnected",
+  "onlineOnlineRatio": "{online} / {max}",
+  "@onlineOnlineRatio": {
+    "placeholders": {
+      "online": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineTabMembers": "Members {count}",
+  "@onlineTabMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onlineTabRequests": "Requests {count}",
+  "@onlineTabRequests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onlineTabInvites": "Invites {count}",
+  "@onlineTabInvites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onlineCurrentPolicy": "Current: {vis} · {policy}",
+  "@onlineCurrentPolicy": {
+    "placeholders": {
+      "vis": {
+        "type": "String"
+      },
+      "policy": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineSignInOrCheckNet": "Sign in or check your network",
+  "onlineFriendRequestSent": "Friend request sent",
+  "onlineAddFriendFailed": "Failed to add friend",
+  "onlineInviteDialogTitle": "Invite Friends",
+  "onlineInviteIdErr": "Enter a numeric user ID",
+  "onlineInviteNoFriendsHint": "No friends yet — share the room code or enter a user ID below",
+  "onlineInviteFriendsHint": "Click Invite next to a friend (valid for 5 minutes)",
+  "onlineInviteUserIdLabel": "Friend User ID (numeric)",
+  "onlineInviting": "Inviting...",
+  "onlineCopyRoomCode": "Copy Code",
+  "onlineSendingInvite": "Sending...",
+  "onlineSendInvite": "Send Invite",
+  "onlineLanLinkDialogMsg": "Enter the host's MDT-XXXXXX code, then find the room under LAN Games",
+  "onlineLanLinkCodeFormatErr": "Format: MDT- followed by 6 chars, e.g. MDT-8FB633",
+  "onlineLanLinkNotFoundErr": "Room not found or closed",
+  "onlineJoinFailedCode": "Join failed ({code})",
+  "@onlineJoinFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineJoinFailedGeneric": "Join failed",
+  "onlineJoinFailedErr": "Join failed: {err}",
+  "@onlineJoinFailedErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineLanLinkCodeLabel": "Room Code (MDT-XXXXXX)"
 }

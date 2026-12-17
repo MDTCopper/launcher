@@ -11,34 +11,34 @@ extension _OnlineCards on _OnlinePageState {
     final session = state.session;
     final notices = <Widget>[
       if (!loggedIn)
-        const CuNotice(
+        CuNotice(
           tone: CuNoticeTone.info,
-          title: '需要社区账号',
-          text: '创建 / 加入房间需要先登录社区账号；LanLink 用社区模组房间码，不登录也能加入',
+          title: AppLocalizations.of(context).onlineNeedAccountTitle,
+          text: AppLocalizations.of(context).onlineNeedAccountText,
         ),
       if (caps != null && (!caps.usable || !caps.relayEnabled))
         CuNotice(
           tone: CuNoticeTone.warning,
-          title: '联机服务暂不可用',
-          text: caps.usable ? '联机中继当前不可用，开房后可能连不上' : '联机功能当前未开放',
+          title: AppLocalizations.of(context).onlineServiceDownTitle,
+          text: caps.usable ? AppLocalizations.of(context).onlineRelayDownText : AppLocalizations.of(context).onlineFeatureClosedText,
         ),
       if (state.reconnecting)
         CuNotice(
           tone: CuNoticeTone.warning,
-          title: '联机断开，正在重连',
-          text: '第 ${state.reconnectAttempt}/3 次${_retrySuffix(state)}',
+          title: AppLocalizations.of(context).onlineReconnectingTitle,
+          text: AppLocalizations.of(context).onlineReconnectAttempt(state.reconnectAttempt, _retrySuffix(state)),
         ),
       if (state.proxyError != null)
         CuNotice(
           tone: CuNoticeTone.danger,
-          title: '联机通道异常',
+          title: AppLocalizations.of(context).onlineChannelErrorTitle,
           text: '${state.proxyError!}${_retrySuffix(state)}',
           action: CuButton(
             kind: CuButtonKind.quiet,
             icon: CuIcons.refresh,
             label: retrySeconds != null && retrySeconds > 0
-                ? '$retrySeconds 秒后可重试'
-                : '重试',
+                ? AppLocalizations.of(context).onlineRetryAfterSec(retrySeconds)
+                : AppLocalizations.of(context).commonRetry,
             enabled: canRetry,
             onTap: canRetry ? () => unawaited(_mp.retryProxy()) : null,
           ),
@@ -46,14 +46,14 @@ extension _OnlineCards on _OnlinePageState {
       else if (state.heartbeatFailures > 0)
         CuNotice(
           tone: CuNoticeTone.warning,
-          title: '网络不稳定',
-          text: '心跳失败 ${state.heartbeatFailures} 次，游戏里可能卡顿',
+          title: AppLocalizations.of(context).onlineNetworkUnstableTitle,
+          text: AppLocalizations.of(context).onlineHeartbeatFailText(state.heartbeatFailures),
         ),
       if (session?.status == 'closing' || session?.status == 'expired')
         CuNotice(
           tone: CuNoticeTone.warning,
-          title: session!.status == 'closing' ? '房间正在关闭' : '房间已过期',
-          text: '房间关闭后房间码会失效，需要重新开房',
+          title: session!.status == 'closing' ? AppLocalizations.of(context).onlineRoomClosingTitle : AppLocalizations.of(context).onlineRoomExpiredTitle,
+          text: AppLocalizations.of(context).onlineRoomClosedHint,
         ),
       if (state.lastMessage != null)
         CuNotice(
@@ -67,12 +67,12 @@ extension _OnlineCards on _OnlinePageState {
         CuNotice(
           tone: CuNoticeTone.note,
           icon: Icons.cable_rounded,
-          title: 'LanLink 已加入',
+          title: AppLocalizations.of(context).onlineLanLinkJoinedTitle,
           text: _lanLinkSummary(),
           action: CuButton(
             kind: CuButtonKind.plain,
             icon: CuIcons.linkOff,
-            label: '离开 LanLink 房间',
+            label: AppLocalizations.of(context).onlineLanLinkLeave,
             onTap: () => unawaited(_leaveLanLink()),
           ),
         ),
@@ -83,10 +83,9 @@ extension _OnlineCards on _OnlinePageState {
   String _lanLinkSummary() {
     final room = LanLinkService.instance.activeRoom;
     final name = room == null || room.displayName.isEmpty
-        ? 'LanLink 房间'
+        ? AppL10n.current.onlineLanLinkRoomFallback
         : room.displayName;
-    return '${room?.code ?? ''}  $name · 本机桥 ${LanLinkService.instance.localAddress}；'
-        '进游戏在「局域网游戏」里找它';
+    return AppL10n.current.onlineLanLinkLocalBridge(room?.code ?? '', name, LanLinkService.instance.localAddress);
   }
 
   // ── ② 核心状态主控卡 ──────────────────────────────────────
@@ -95,8 +94,8 @@ extension _OnlineCards on _OnlinePageState {
     return _buildSectionCard(
       slot: 1,
       enterKey: 'status',
-      title: '联机状态',
-      subtitle: '创建房间、加入房间与房间运行状态都在这里',
+      title: AppLocalizations.of(context).homeBoardOnlineStatus,
+      subtitle: AppLocalizations.of(context).onlineStatusSubtitle,
       children: [_buildStatusBlock(state, stage)],
     );
   }
@@ -186,10 +185,10 @@ extension _OnlineCards on _OnlinePageState {
                 _OnlineStage.idle => _buildIdleBody(state, compact),
                 _OnlineStage.creating => _buildLoadingBox(
                   state.resuming || state.waitingForSession
-                      ? '正在恢复房间…'
-                      : '正在开启房间…',
+                      ? AppLocalizations.of(context).onlineRestoringRoom
+                      : AppLocalizations.of(context).onlineCreatingRoom,
                 ),
-                _OnlineStage.joining => _buildLoadingBox('正在加入房间…'),
+                _OnlineStage.joining => _buildLoadingBox(AppLocalizations.of(context).onlineJoiningRoom),
                 _OnlineStage.hosting ||
                 _OnlineStage.guesting => _buildRoomBody(state, compact),
               },
@@ -278,7 +277,7 @@ extension _OnlineCards on _OnlinePageState {
           CuIconButton(
             icon: CuIcons.refresh,
             iconSize: AppIconSize.item,
-            hint: '刷新房间状态',
+            hint: AppLocalizations.of(context).onlineRefreshRoomHint,
             enabled: !refreshing,
             onTap: refreshing ? null : () => unawaited(_refreshRoom()),
           ),
@@ -290,14 +289,14 @@ extension _OnlineCards on _OnlinePageState {
     final status = state.session?.status;
     return [
       if (stage == _OnlineStage.hosting)
-        const CuBadge(label: '房主', tone: CuBadgeTone.accent),
+        CuBadge(label: AppLocalizations.of(context).onlineRoleHost, tone: CuBadgeTone.accent),
       if (stage == _OnlineStage.guesting)
-        const CuBadge(label: '成员', tone: CuBadgeTone.neutral),
+        CuBadge(label: AppLocalizations.of(context).onlineRoleMember, tone: CuBadgeTone.neutral),
       if (stage == _OnlineStage.creating || stage == _OnlineStage.joining)
-        const CuBadge(label: '进行中', tone: CuBadgeTone.note),
+        CuBadge(label: AppLocalizations.of(context).onlineStatusActive, tone: CuBadgeTone.note),
       if (status == 'closing' || status == 'expired')
         CuBadge(
-          label: status == 'closing' ? '正在关闭' : '已过期',
+          label: status == 'closing' ? AppLocalizations.of(context).onlineStatusClosing : AppLocalizations.of(context).onlineStatusExpired,
           tone: CuBadgeTone.danger,
         ),
     ];
@@ -344,7 +343,7 @@ extension _OnlineCards on _OnlinePageState {
       spacing: AppSpacing.group,
       children: [
         Text(
-          '创建或加入房间需要先登录社区账号；LanLink 用社区模组的房间码，不登录也能加入。',
+          AppLocalizations.of(context).onlineSignedOutPrompt,
           style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
         ),
         _buildActionArea(
@@ -353,7 +352,7 @@ extension _OnlineCards on _OnlinePageState {
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
             icon: CuIcons.accountCircle,
-            label: '去登录',
+            label: AppLocalizations.of(context).friendsGoSignIn,
             expanded: compact,
             onTap: () => Navigator.pushNamed(context, accountPageRouteKey),
           ),
@@ -361,7 +360,7 @@ extension _OnlineCards on _OnlinePageState {
             CuButton(
               kind: CuButtonKind.plain,
               icon: Icons.cable_rounded,
-              label: 'LanLink 加入',
+              label: AppLocalizations.of(context).onlineLanLinkJoin,
               onTap: () => unawaited(_showLanLinkJoin()),
             ),
           ],
@@ -385,7 +384,7 @@ extension _OnlineCards on _OnlinePageState {
               maxWidth: compact ? double.infinity : 480,
             ),
             child: CuSegment(
-              options: const ['创建房间', '加入房间', 'LanLink'],
+              options: [AppLocalizations.of(context).onlineTabCreate, AppLocalizations.of(context).onlineTabJoin, 'LanLink'],
               value: _mode.index,
               onChanged: (index) {
                 if (index == _mode.index) return;
@@ -432,7 +431,7 @@ extension _OnlineCards on _OnlinePageState {
     );
     final presetLabels = [
       for (final preset in _roomPresets) preset.label,
-      if (presetIndex < 0) '自定义',
+      if (presetIndex < 0) AppLocalizations.of(context).commonCustom,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -440,30 +439,30 @@ extension _OnlineCards on _OnlinePageState {
       children: [
         CuTextField(
           controller: _roomNameController,
-          label: '房间名',
-          hint: '好友在邀请里看到的房间名',
+          label: AppLocalizations.of(context).onlineRoomNameLabel,
+          hint: AppLocalizations.of(context).onlineRoomNameHint,
         ),
         _buildSettingRow(
-          title: '人数',
-          description: '房间最多容纳的玩家数',
+          title: AppLocalizations.of(context).onlineMaxPlayersTitle,
+          description: AppLocalizations.of(context).onlineMaxPlayersDesc,
           controlWidth: 220,
           control: CuSelect<int>(
             expanded: true,
             options: [
               for (final count in _maxPlayerChoices)
-                CuSelectOption(value: count, label: '$count 人'),
+                CuSelectOption(value: count, label: AppLocalizations.of(context).onlinePlayerCountOption(count)),
             ],
             value: _maxPlayers,
             onChanged: (value) => _setState(() => _maxPlayers = value),
           ),
         ),
         _buildSettingRow(
-          title: '进房需我同意',
+          title: AppLocalizations.of(context).onlineApprovalTitle,
           description: approvalSupported
               ? (_requireApproval
-                    ? '符合加入条件的人也要我同意才进得来'
-                    : '符合条件的人拿到房间码就能直接进')
-              : '服务端暂不支持「需我同意」这一项',
+                    ? AppLocalizations.of(context).onlineApprovalOnDesc
+                    : AppLocalizations.of(context).onlineApprovalOffDesc)
+              : AppLocalizations.of(context).onlineApprovalUnsupported,
           control: CuSwitch(
             value: _requireApproval,
             enabled: approvalSupported,
@@ -473,7 +472,7 @@ extension _OnlineCards on _OnlinePageState {
           ),
         ),
         Text(
-          '加入方式预设',
+          AppLocalizations.of(context).onlineJoinPresetLabel,
           style: textTheme.labelMedium?.copyWith(color: colors.itemSecondary),
         ),
         // 宽布局给表单分段固定占宽，别让三格预设拉满整张卡
@@ -508,7 +507,7 @@ extension _OnlineCards on _OnlinePageState {
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
             icon: CuIcons.add,
-            label: '创建房间',
+            label: AppLocalizations.of(context).onlineTabCreate,
             expanded: compact,
             onTap: () => unawaited(_createRoom()),
           ),
@@ -516,7 +515,7 @@ extension _OnlineCards on _OnlinePageState {
             CuButton(
               kind: CuButtonKind.quiet,
               icon: CuIcons.refresh,
-              label: '重新读取联机能力',
+              label: AppLocalizations.of(context).onlineReloadCaps,
               onTap: () => unawaited(_mp.loadCapabilities(force: true)),
             ),
           ],
@@ -535,15 +534,14 @@ extension _OnlineCards on _OnlinePageState {
         CuTextField(
           controller: _joinCodeController,
           focusNode: _joinCodeFocusNode,
-          label: '房间码',
-          hint: '6~12 位房间码，可粘贴整段分享文本',
+          label: AppLocalizations.of(context).onlineRoomCodeLabel,
+          hint: AppLocalizations.of(context).onlineRoomCodeHint,
           error: _joinCodeError,
           enabled: !state.joining,
           onSubmitted: (_) => unawaited(_joinByCode()),
         ),
         Text(
-          '向房主要 6 位房间码；房间码只是入口，能不能进看房主设的加入方式。'
-          '加入后启动游戏，在「局域网游戏」里找房间。',
+          AppLocalizations.of(context).onlineJoinHint,
           style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
         ),
         _buildActionArea(
@@ -552,7 +550,7 @@ extension _OnlineCards on _OnlinePageState {
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
             icon: CuIcons.login,
-            label: '加入房间',
+            label: AppLocalizations.of(context).onlineTabJoin,
             expanded: compact,
             enabled: !state.joining,
             onTap: state.joining ? null : () => unawaited(_joinByCode()),
@@ -561,7 +559,7 @@ extension _OnlineCards on _OnlinePageState {
             CuButton(
               kind: CuButtonKind.plain,
               icon: Icons.content_paste_rounded,
-              label: '粘贴房间码',
+              label: AppLocalizations.of(context).onlinePasteCode,
               enabled: !state.joining,
               onTap: state.joining ? null : () => unawaited(_pasteJoinCode()),
             ),
@@ -579,8 +577,7 @@ extension _OnlineCards on _OnlinePageState {
       spacing: AppSpacing.group,
       children: [
         Text(
-          'LanLink 用社区模组的 MDT-XXXXXX 房间码加入；它和官方联机都占本机 6567 端口，'
-          '两者不能同时开。加入后进游戏，在「局域网游戏」里找房间。',
+          AppLocalizations.of(context).onlineLanLinkDesc,
           style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
         ),
         _buildActionArea(
@@ -589,7 +586,7 @@ extension _OnlineCards on _OnlinePageState {
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
             icon: Icons.cable_rounded,
-            label: 'LanLink 加入',
+            label: AppLocalizations.of(context).onlineLanLinkJoin,
             expanded: compact,
             onTap: () => unawaited(_showLanLinkJoin()),
           ),
@@ -607,7 +604,7 @@ extension _OnlineCards on _OnlinePageState {
       children: [
         _buildExpandHeader(
           icon: CuIcons.tune,
-          label: _advancedExpanded ? '收起高级选项' : '展开高级选项',
+          label: _advancedExpanded ? AppLocalizations.of(context).onlineCollapseAdvanced : AppLocalizations.of(context).onlineExpandAdvanced,
           expanded: _advancedExpanded,
           onTap: () => _setState(() => _advancedExpanded = !_advancedExpanded),
         ),
@@ -621,15 +618,15 @@ extension _OnlineCards on _OnlinePageState {
               children: [
                 if (caps == null)
                   Text(
-                    '正在读取服务端能力…',
+                    AppLocalizations.of(context).onlineLoadingCaps,
                     style: textTheme.labelSmall?.copyWith(
                       color: colors.itemHint,
                     ),
                   )
                 else ...[
                   _buildSettingRow(
-                    title: '谁能看到房间',
-                    description: '只决定房间会不会出现在大厅列表里',
+                    title: AppLocalizations.of(context).onlineVisibilityTitle,
+                    description: AppLocalizations.of(context).onlineVisibilityDesc,
                     controlWidth: 220,
                     control: CuSelect<String>(
                       expanded: true,
@@ -646,8 +643,8 @@ extension _OnlineCards on _OnlinePageState {
                     ),
                   ),
                   _buildSettingRow(
-                    title: '谁能加入',
-                    description: '只决定谁有资格进这个房间',
+                    title: AppLocalizations.of(context).onlineJoinPolicyTitle,
+                    description: AppLocalizations.of(context).onlineJoinPolicyDesc,
                     controlWidth: 220,
                     control: CuSelect<String>(
                       expanded: true,
@@ -664,7 +661,7 @@ extension _OnlineCards on _OnlinePageState {
                     ),
                   ),
                   Text(
-                    '可见范围与加入方式是两个正交选项；「需我同意」是独立的开关。',
+                    AppLocalizations.of(context).onlineOrthoHint,
                     style: textTheme.labelSmall?.copyWith(
                       color: colors.itemHint,
                     ),
@@ -708,7 +705,7 @@ extension _OnlineCards on _OnlinePageState {
               tone: CuBadgeTone.note,
             ),
             if (session.requireApproval == true)
-              const CuBadge(label: '需我同意', tone: CuBadgeTone.note),
+              CuBadge(label: AppLocalizations.of(context).onlineApprovalBadge, tone: CuBadgeTone.note),
           ],
         ),
         Text(
@@ -731,7 +728,7 @@ extension _OnlineCards on _OnlinePageState {
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
             icon: CuIcons.play,
-            label: '启动当前游戏',
+            label: AppLocalizations.of(context).onlineLaunchCurrentGame,
             expanded: compact,
             onTap: () => unawaited(_launchCurrentGame()),
           ),
@@ -740,29 +737,29 @@ extension _OnlineCards on _OnlinePageState {
               CuButton(
                 kind: CuButtonKind.plain,
                 icon: CuIcons.personAdd,
-                label: '邀请好友',
+                label: AppLocalizations.of(context).onlineInviteFriends,
                 onTap: () => unawaited(_showInviteDialog()),
               ),
             if (code != null)
               CuButton(
                 kind: CuButtonKind.plain,
                 icon: CuIcons.share,
-                label: '分享房间信息',
-                onTap: () => unawaited(_copy(_shareText(state), '房间信息')),
+                label: AppLocalizations.of(context).onlineShareRoom,
+                onTap: () => unawaited(_copy(_shareText(state), AppLocalizations.of(context).onlineShareRoomLabel)),
               ),
             if (state.proxyError != null)
               CuButton(
                 kind: CuButtonKind.quiet,
                 icon: CuIcons.copy,
-                label: '复制诊断',
+                label: AppLocalizations.of(context).onlineCopyDiag,
                 onTap: () =>
-                    unawaited(_copy(_diagnostics(state), '诊断信息')),
+                    unawaited(_copy(_diagnostics(state), AppLocalizations.of(context).onlineDiagLabel)),
               ),
             if (isOwner && state.proxyError != null)
               CuButton(
                 kind: CuButtonKind.quiet,
                 icon: Icons.restart_alt,
-                label: '重建房间',
+                label: AppLocalizations.of(context).onlineRebuildRoom,
                 enabled: !state.leaving,
                 onTap: state.leaving
                     ? null
@@ -775,8 +772,8 @@ extension _OnlineCards on _OnlinePageState {
                   ? Icons.stop_circle_outlined
                   : CuIcons.logout,
               label: isOwner
-                  ? (state.leaving ? '正在关闭…' : '关闭房间')
-                  : (state.leaving ? '正在离开…' : '离开房间'),
+                  ? (state.leaving ? AppLocalizations.of(context).onlineClosingRoom : AppLocalizations.of(context).onlineCloseRoom)
+                  : (state.leaving ? AppLocalizations.of(context).onlineLeavingRoom : AppLocalizations.of(context).onlineLeaveRoom),
               enabled: !state.leaving,
               onTap: state.leaving
                   ? null
@@ -821,21 +818,21 @@ extension _OnlineCards on _OnlinePageState {
               spacing: AppSpacing.inline,
               children: [
                 Text(
-                  '房间码',
+                  AppLocalizations.of(context).onlineRoomCodeLabel,
                   style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
                 ),
                 if (code == null)
                   Text(
                     state.inSession
-                        ? '这个可见范围没有房间码，只能靠邀请进入'
-                        : '开启房间后显示房间码',
+                        ? AppLocalizations.of(context).onlineNoCodeVisibility
+                        : AppLocalizations.of(context).onlineCodeAfterStart,
                     style: textTheme.bodySmall?.copyWith(
                       color: colors.itemSecondary,
                     ),
                   )
                 else
                   CuPressable(
-                    onTap: () => unawaited(_copy(code, '房间码')),
+                    onTap: () => unawaited(_copy(code, AppLocalizations.of(context).onlineRoomCodeLabel)),
                     borderRadius: AppRadius.itemShape,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.tight,
@@ -862,8 +859,8 @@ extension _OnlineCards on _OnlinePageState {
               kind: CuButtonKind.quiet,
               size: CuButtonSize.compact,
               icon: CuIcons.copy,
-              label: '复制',
-              onTap: () => unawaited(_copy(code, '房间码')),
+              label: AppLocalizations.of(context).commonCopy,
+              onTap: () => unawaited(_copy(code, AppLocalizations.of(context).onlineRoomCodeLabel)),
             ),
         ],
       ),
@@ -879,8 +876,8 @@ extension _OnlineCards on _OnlinePageState {
     return _buildSectionCard(
       slot: 2,
       enterKey: 'list',
-      title: state.inSession ? '房间成员与邀请' : '收到的邀请',
-      subtitle: state.inSession ? '成员、待处理的加入申请与房间邀请' : '好友发来的房间邀请 5 分钟内有效',
+      title: state.inSession ? AppLocalizations.of(context).onlineMembersInvitesTitle : AppLocalizations.of(context).onlineReceivedInvitesTitle,
+      subtitle: state.inSession ? AppLocalizations.of(context).onlineMembersInvitesSub : AppLocalizations.of(context).onlineReceivedInvitesSub,
       dividerAfter: const {0},
       children: [
         _buildListHeader(state, loggedIn, tabs, tabIndex),
@@ -964,7 +961,7 @@ extension _OnlineCards on _OnlinePageState {
             CuIconButton(
               icon: CuIcons.refresh,
               iconSize: AppIconSize.item,
-              hint: '刷新列表',
+              hint: AppLocalizations.of(context).onlineRefreshListHint,
               enabled: loggedIn && !loading,
               onTap: loggedIn && !loading ? onRefresh : null,
             ),
@@ -982,8 +979,8 @@ extension _OnlineCards on _OnlinePageState {
     if (!loggedIn) {
       return _buildEmpty(
         icon: CuIcons.mail,
-        title: '登录后查看房间邀请',
-        message: '好友在房间里点「邀请」后，这里会出现可加入的房间',
+        title: AppLocalizations.of(context).onlineInvitesSignInTitle,
+        message: AppLocalizations.of(context).onlineInvitesSignInMsg,
       );
     }
     return switch (tab) {
@@ -1012,8 +1009,8 @@ extension _OnlineCards on _OnlinePageState {
     if (state.peers.isEmpty) {
       return _buildEmpty(
         icon: CuIcons.community,
-        title: '还没有成员加入',
-        message: '把房间码发给朋友，或点上方「邀请好友」',
+        title: AppLocalizations.of(context).onlineNoMembersTitle,
+        message: AppLocalizations.of(context).onlineNoMembersMsg,
       );
     }
     return CuCollectionView<MdtbbsPeer>(
@@ -1031,8 +1028,8 @@ extension _OnlineCards on _OnlinePageState {
     if (state.joinRequests.isEmpty) {
       return _buildEmpty(
         icon: Icons.how_to_reg_outlined,
-        title: '还没有待处理的加入申请',
-        message: '有人申请加入时，这里会出现同意 / 拒绝按钮',
+        title: AppLocalizations.of(context).onlineNoRequestsTitle,
+        message: AppLocalizations.of(context).onlineNoRequestsMsg,
       );
     }
     return CuCollectionView<MdtbbsJoinRequest>(
@@ -1052,8 +1049,8 @@ extension _OnlineCards on _OnlinePageState {
     if (state.invites.isEmpty) {
       return _buildEmpty(
         icon: CuIcons.mail,
-        title: '还没有收到邀请',
-        message: '好友在「好友」页或房间里点「邀请」；也可以直接把房间码发给朋友',
+        title: AppLocalizations.of(context).onlineNoInvitesTitle,
+        message: AppLocalizations.of(context).onlineNoInvitesMsg,
       );
     }
     return CuCollectionView<MdtbbsInvite>(
@@ -1074,7 +1071,7 @@ extension _OnlineCards on _OnlinePageState {
     // 非好友又没资料：先拉一次公开资料，把名字显示出来
     if (!isSelf && !friend) _ensurePeerProfile(peer.userId);
     final known = _peerName(peer.userId);
-    final name = isSelf ? '我' : (known ?? '用户 ${peer.userId}');
+    final name = isSelf ? AppLocalizations.of(context).onlineSelfLabel : (known ?? AppLocalizations.of(context).friendsUserFallback(peer.userId));
     final requested = _friendRequestSent.contains(peer.userId);
     return CuListTile(
       leading: UserAvatar(
@@ -1083,7 +1080,7 @@ extension _OnlineCards on _OnlinePageState {
         fallbackIcon: active ? CuIcons.person : Icons.person_off_outlined,
       ),
       title: Text(name),
-      subtitle: Text(peer.role == 'owner' ? '房主' : '成员'),
+      subtitle: Text(peer.role == 'owner' ? AppLocalizations.of(context).onlineRoleHost : AppLocalizations.of(context).onlineRoleMember),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.related,
@@ -1093,7 +1090,7 @@ extension _OnlineCards on _OnlinePageState {
               kind: CuButtonKind.plain,
               size: CuButtonSize.compact,
               icon: CuIcons.personAdd,
-              label: requested ? '已发送' : '加好友',
+              label: requested ? AppLocalizations.of(context).onlineRequestSent : AppLocalizations.of(context).onlineAddFriend,
               enabled: !requested,
               onTap: requested
                   ? null
@@ -1122,7 +1119,7 @@ extension _OnlineCards on _OnlinePageState {
       ),
       title: Text(request.displayName),
       subtitle: Text(
-        createdAt == null ? '申请加入房间' : '${timeSince(createdAt)}申请',
+        createdAt == null ? AppLocalizations.of(context).onlineAppliedDefault : AppLocalizations.of(context).onlineAppliedAgo(timeSince(createdAt)),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1131,7 +1128,7 @@ extension _OnlineCards on _OnlinePageState {
           CuButton(
             kind: CuButtonKind.plain,
             size: CuButtonSize.compact,
-            label: '拒绝',
+            label: AppLocalizations.of(context).commonDecline,
             enabled: !busy,
             onTap: busy
                 ? null
@@ -1140,7 +1137,7 @@ extension _OnlineCards on _OnlinePageState {
           CuButton(
             kind: CuButtonKind.solid,
             size: CuButtonSize.compact,
-            label: busy ? '处理中…' : '同意',
+            label: busy ? AppLocalizations.of(context).notifyProcessing : AppLocalizations.of(context).commonAccept,
             enabled: !busy,
             onTap: busy
                 ? null
@@ -1154,19 +1151,19 @@ extension _OnlineCards on _OnlinePageState {
   Widget _buildInviteRow(MultiplayerState state, MdtbbsInvite invite) {
     final busy = state.busyInviteId == invite.inviteId;
     final name = invite.session?.activityName?.trim();
-    final roomLabel = name == null || name.isEmpty ? '房间' : '「$name」';
+    final roomLabel = name == null || name.isEmpty ? AppLocalizations.of(context).onlineRoomFallback : '[$name]';
     return CuListTile(
       leading: Icon(
         CuIcons.mail,
         size: AppIconSize.item,
       ),
-      title: Text('用户 ${invite.senderUserId} 邀请你加入$roomLabel'),
-      subtitle: const Text('邀请 5 分钟内有效，加入后会占用房间名额'),
+      title: Text(AppLocalizations.of(context).onlineInvitedYouTo(invite.senderUserId, roomLabel)),
+      subtitle: Text(AppLocalizations.of(context).onlineInviteValidity),
       trailing: CuButton(
         kind: CuButtonKind.plain,
         size: CuButtonSize.compact,
         icon: CuIcons.login,
-        label: busy ? '正在加入…' : '加入',
+        label: busy ? AppLocalizations.of(context).onlineJoiningRoom : AppLocalizations.of(context).friendsJoin,
         enabled: !busy,
         onTap: busy ? null : () => unawaited(_joinInvite(invite)),
       ),
@@ -1179,13 +1176,13 @@ extension _OnlineCards on _OnlinePageState {
     return _buildSectionCard(
       slot: 3,
       enterKey: 'rules',
-      title: '联机说明与规则',
-      subtitle: '房间码、可见范围与端口占用的说明',
+      title: AppLocalizations.of(context).onlineRulesTitle,
+      subtitle: AppLocalizations.of(context).onlineRulesSub,
       dividerAfter: const {0},
       children: [
         _buildExpandHeader(
           icon: Icons.help_outline_rounded,
-          label: _moreExpanded ? '收起说明与规则' : '展开说明与规则',
+          label: _moreExpanded ? AppLocalizations.of(context).onlineCollapseRules : AppLocalizations.of(context).onlineExpandRules,
           expanded: _moreExpanded,
           onTap: () => _setState(() => _moreExpanded = !_moreExpanded),
         ),
@@ -1199,28 +1196,23 @@ extension _OnlineCards on _OnlinePageState {
               children: [
                 _buildRuleItem(
                   Icons.key_rounded,
-                  '房间码只发给信任的人，不要发到公开场合；房间码只是入口，'
-                      '能不能进看房间的加入方式。',
+                  AppLocalizations.of(context).onlineRule1,
                 ),
                 _buildRuleItem(
                   Icons.visibility_outlined,
-                  '可见范围只决定谁能发现房间，加入方式只决定谁有资格；'
-                      '大厅点击、邀请链接同样只是入口。',
+                  AppLocalizations.of(context).onlineRule2,
                 ),
                 _buildRuleItem(
                   Icons.dns_outlined,
-                  '房间数据由社区中继转发，服务器忙的时候要等一会儿才能连上；'
-                      '进游戏后在「局域网游戏」里找房间，找不到再直连页面提示的地址。',
+                  AppLocalizations.of(context).onlineRule3,
                 ),
                 _buildRuleItem(
                   CuIcons.tune,
-                  '房间开启后，房间名 / 人数 / 可见范围 / 加入方式都不能改；'
-                      '要改先关闭房间再重新开房，房间码会跟着换。',
+                  AppLocalizations.of(context).onlineRule4,
                 ),
                 _buildRuleItem(
                   Icons.cable_rounded,
-                  'LanLink 走社区模组的房间码（MDT-XXXXXX），与官方联机不能同时开：'
-                      '两者都占本机 6567 端口。',
+                  AppLocalizations.of(context).onlineRule5,
                 ),
               ],
             ),
