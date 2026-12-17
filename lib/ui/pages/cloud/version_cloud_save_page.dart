@@ -47,7 +47,7 @@ import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/cloud_restore_gap_prompt.dart';
 import 'package:copper_launcher/ui/dialog/missing_mods_dialog.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
-import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
+import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -66,10 +66,10 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
-part 'version_cloud_save_actions.dart';
-part 'version_cloud_save_status_cards.dart';
-part 'version_cloud_save_history_cards.dart';
-part 'version_cloud_save_bind_wizard.dart';
+part 'actions.dart';
+part 'status_cards.dart';
+part 'history_cards.dart';
+part 'bind_wizard.dart';
 
 const versionCloudSavePageRouteKey = '/cloud_save/version';
 

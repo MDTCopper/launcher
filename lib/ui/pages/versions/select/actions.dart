@@ -1,4 +1,4 @@
-part of '../version_select.dart';
+part of 'version_select_page.dart';
 
 extension _VersionSelectActions on _VersionSelectPageState {
   /// 直接切到目标目录：命中有效缓存秒出；否则立刻显示骨架并后台读取

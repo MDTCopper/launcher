@@ -64,8 +64,8 @@ import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
 import 'package:copper_launcher/ui/dialog/resource_importer.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
-import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
-import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
+import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
+import 'package:copper_launcher/ui/page_framework/page_navigation_rail.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -95,19 +95,19 @@ import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../util/auto_memory.dart';
-import '../../../util/format/byte_unit.dart';
-import '../../../util/format/ram_rank_list.dart';
-import '../../../util/system_info.dart';
+import '../../../../util/auto_memory.dart';
+import '../../../../util/format/byte_unit.dart';
+import '../../../../util/format/ram_rank_list.dart';
+import '../../../../util/system_info.dart';
 
-part 'version_setting/cloud_section.dart';
-part 'version_setting/diagnostics_section.dart';
-part 'version_setting/mods_actions.dart';
-part 'version_setting/mods_section.dart';
-part 'version_setting/mods_views.dart';
-part 'version_setting/mods_widgets.dart';
-part 'version_setting/startup_java.dart';
-part 'version_setting/startup_section.dart';
+part 'cloud_section.dart';
+part 'diagnostics_section.dart';
+part 'mods/mods_actions.dart';
+part 'mods/mods_section.dart';
+part 'mods/mods_views.dart';
+part 'mods/mods_widgets.dart';
+part 'startup_java.dart';
+part 'startup_section.dart';
 
 late Mindustry _mindustry;
 

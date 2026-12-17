@@ -1,4 +1,4 @@
-part of '../version_setting.dart';
+part of '../version_setting_page.dart';
 
 extension _ModsActions on _ModsState {
   Future<void> _runSuppressedWrite(Future<void> Function() action) async {

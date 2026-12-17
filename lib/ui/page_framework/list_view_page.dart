@@ -1,4 +1,4 @@
-import 'package:copper_launcher/ui/page_framwork/page_switcher.dart';
+import 'package:copper_launcher/ui/page_framework/page_switcher.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 

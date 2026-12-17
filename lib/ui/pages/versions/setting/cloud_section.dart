@@ -1,4 +1,4 @@
-﻿part of '../version_setting.dart';
+﻿part of 'version_setting_page.dart';
 
 /// 云存档分项：直接内嵌 [VersionCloudSaveContent]，与启动设置保持同一卡片节奏
 class _Cloud extends StatelessWidget {

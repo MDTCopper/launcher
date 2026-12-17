@@ -5,7 +5,7 @@ import 'package:copper_launcher/data/mindustry/settings/keybind_metadata.dart';
 import 'package:copper_launcher/data/mindustry/settings/keybind_settings.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
-import 'package:copper_launcher/ui/pages/setting/keybind_panel.dart';
+import 'package:copper_launcher/ui/pages/setting/game/keybind_panel.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/util/window_ime.dart';

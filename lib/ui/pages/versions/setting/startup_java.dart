@@ -1,4 +1,4 @@
-part of '../version_setting.dart';
+part of 'version_setting_page.dart';
 
 /// 启动设置 Java 下拉：选项模型、头尾省略路径、类型标签与浮层面板
 

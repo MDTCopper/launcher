@@ -4,18 +4,18 @@ import 'package:copper_launcher/ui/pages/account/account_page.dart';
 import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
 import 'package:copper_launcher/ui/pages/account/notifications_page.dart';
-import 'package:copper_launcher/ui/pages/overview/version_select.dart';
-import 'package:copper_launcher/ui/pages/overview/version_setting.dart';
+import 'package:copper_launcher/ui/pages/versions/select/version_select_page.dart';
+import 'package:copper_launcher/ui/pages/versions/setting/version_setting_page.dart';
 import 'package:copper_launcher/ui/pages/mindustry/mindustry_download_page.dart';
 import 'package:copper_launcher/ui/pages/online/online_page.dart';
 
 import 'package:copper_launcher/ui/pages/resource/mod_download_page.dart';
-import 'package:copper_launcher/ui/pages/resource/resource.dart';
-import 'package:copper_launcher/ui/pages/overview/launch.dart';
-import 'package:copper_launcher/ui/pages/setting/setting.dart';
+import 'package:copper_launcher/ui/pages/resource/resource_page.dart';
+import 'package:copper_launcher/ui/pages/home/home_page.dart';
+import 'package:copper_launcher/ui/pages/setting/setting_page.dart';
 import 'package:copper_launcher/ui/pages/setting/license_page.dart';
 import 'package:copper_launcher/ui/pages/setting/mobile_runtime_page.dart';
-import 'package:copper_launcher/ui/pages/test.dart';
+import 'package:copper_launcher/ui/pages/debug/test_page.dart';
 import 'package:flutter/cupertino.dart';
 
 ///路由映射

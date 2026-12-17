@@ -46,8 +46,8 @@ import 'package:copper_launcher/ui/components/version/version_section_header.dar
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
-import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
-import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
+import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
+import 'package:copper_launcher/ui/page_framework/page_navigation_rail.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -72,9 +72,9 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
-part 'version_select/version_select_actions.dart';
-part 'version_select/version_select_header.dart';
-part 'version_select/version_select_stage.dart';
+part 'actions.dart';
+part 'header.dart';
+part 'stage.dart';
 
 ////version_select
 const versionSelectPageRouteKey = '/version_select';

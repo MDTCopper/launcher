@@ -26,11 +26,11 @@ import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.da
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/ui/pages/overview/home_board.dart';
+import 'package:copper_launcher/ui/pages/home/home_board.dart';
 import 'package:copper_launcher/ui/shell/parts/dynamic_background.dart';
-import 'package:copper_launcher/ui/pages/overview/home_guide_strip.dart';
-import 'package:copper_launcher/ui/pages/overview/home_launch_dock.dart';
-import 'package:copper_launcher/ui/pages/overview/version_setting.dart';
+import 'package:copper_launcher/ui/pages/home/home_guide_strip.dart';
+import 'package:copper_launcher/ui/pages/home/home_launch_dock.dart';
+import 'package:copper_launcher/ui/pages/versions/setting/version_setting_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';

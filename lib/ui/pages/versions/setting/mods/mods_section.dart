@@ -1,4 +1,4 @@
-part of '../version_setting.dart';
+part of '../version_setting_page.dart';
 
 /// 模组段：无框紧凑筛选工具栏、多视图集合（列表 / 卡片）、平滑复选列、拖出分享与右键底栏菜单
 

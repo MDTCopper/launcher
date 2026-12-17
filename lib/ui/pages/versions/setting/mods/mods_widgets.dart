@@ -1,4 +1,4 @@
-part of '../version_setting.dart';
+part of '../version_setting_page.dart';
 
 /// 40×40 模组图标：内层圆角裁剪 + 前景描边，桌面悬停时高亮边框提示可点击直入多选
 class _ModIconAvatar extends StatefulWidget {

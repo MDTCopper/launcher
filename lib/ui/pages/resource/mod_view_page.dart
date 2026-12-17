@@ -38,7 +38,7 @@ import 'package:string_similarity/string_similarity.dart';
 
 import '../../../core/app_config.dart';
 import '../../vars.dart';
-import '../setting/setting.dart';
+import '../setting/setting_page.dart';
 
 /// 模组浏览页面：官方 GitHub 模组列表的检索 / 筛选 / 排序 / 翻页
 class ModViewPage extends StatefulWidget {

@@ -1,4 +1,4 @@
-part of '../version_select.dart';
+part of 'version_select_page.dart';
 
 extension _VersionSelectStage on _VersionSelectPageState {
   /// - 中层 `SectionStage` 响应目录 / 分类（按 Tab 左右方向滑）/ 收藏 / 排序 / 骨架与空态切换；

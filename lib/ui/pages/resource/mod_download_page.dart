@@ -43,7 +43,7 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../setting/setting.dart';
+import '../setting/setting_page.dart';
 
 /// 版本列表拉取结果
 ///

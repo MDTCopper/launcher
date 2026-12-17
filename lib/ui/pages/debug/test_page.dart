@@ -15,7 +15,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.da
 import 'package:copper_launcher/ui/components/overlay_layer/guide/cu_guide.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
-import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
+import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;

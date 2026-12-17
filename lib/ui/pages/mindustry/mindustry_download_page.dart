@@ -32,8 +32,8 @@ import 'package:copper_launcher/ui/components/version/version_action_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_section_header.dart';
 import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
-import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';
-import 'package:copper_launcher/ui/page_framwork/page_navigation_rail.dart';
+import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
+import 'package:copper_launcher/ui/page_framework/page_navigation_rail.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -60,9 +60,9 @@ import '../../../domain/tasks/mindustry_download_task.dart';
 import '../../vars.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
-part 'mindustry_download_actions.dart';
-part 'mindustry_download_dialogs.dart';
-part 'mindustry_download_views.dart';
+part 'actions.dart';
+part 'dialogs.dart';
+part 'views.dart';
 
 /// 版本列表排序方式
 enum _ReleaseSortMode {

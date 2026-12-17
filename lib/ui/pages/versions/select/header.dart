@@ -1,4 +1,4 @@
-part of '../version_select.dart';
+part of 'version_select_page.dart';
 
 extension _VersionSelectHeader on _VersionSelectPageState {
   /// 页内骨架区块的统一入场 / 退场包装：挂接外层路由舞台时间轴（四态全联动）

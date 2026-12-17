@@ -1,9 +1,9 @@
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
-import 'package:copper_launcher/ui/pages/overview/home_board.dart';
-import 'package:copper_launcher/ui/pages/overview/home_guide_strip.dart';
-import 'package:copper_launcher/ui/pages/overview/home_launch_dock.dart';
+import 'package:copper_launcher/ui/pages/home/home_board.dart';
+import 'package:copper_launcher/ui/pages/home/home_guide_strip.dart';
+import 'package:copper_launcher/ui/pages/home/home_launch_dock.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';

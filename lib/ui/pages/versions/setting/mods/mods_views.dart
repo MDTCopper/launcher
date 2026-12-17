@@ -1,4 +1,4 @@
-part of '../version_setting.dart';
+part of '../version_setting_page.dart';
 
 extension _ModsViews on _ModsState {
   /// 顶部无框筛选工具栏：对齐版本选择页（页签 + Copper 过滤 + 搜索框 + 视图切换 + 操作）

@@ -1,4 +1,4 @@
-﻿part of '../version_setting.dart';
+﻿part of 'version_setting_page.dart';
 
 /// 快捷与诊断：数据文件夹、快捷方式、导入导出、崩溃日志、版本信息、图标与变体
 

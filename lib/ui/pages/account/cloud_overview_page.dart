@@ -23,7 +23,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/dialog/cloud_tag_conflict_dialog.dart';
 import 'package:copper_launcher/ui/dialog/missing_mods_dialog.dart';
-import 'package:copper_launcher/ui/pages/overview/version_setting.dart';
+import 'package:copper_launcher/ui/pages/versions/setting/version_setting_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';

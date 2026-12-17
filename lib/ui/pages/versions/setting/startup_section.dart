@@ -1,4 +1,4 @@
-part of '../version_setting.dart';
+part of 'version_setting_page.dart';
 
 /// 启动设置：性能卡、启动选项与高级选项；含安卓桥参数
 
