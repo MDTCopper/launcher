@@ -22,6 +22,7 @@ import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/dialog/cloud_tag_conflict_dialog.dart';
+import 'package:copper_launcher/ui/dialog/missing_mods_dialog.dart';
 import 'package:copper_launcher/ui/pages/overview/version_setting.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
@@ -225,6 +226,9 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         tone: CuNoticeTone.success,
       );
       setState(() {});
+      if (task.missingMods.isNotEmpty) {
+        await showMissingModsDialog(context, task.missingMods);
+      }
     } else {
       showFeedbackNotice(
         context: context,

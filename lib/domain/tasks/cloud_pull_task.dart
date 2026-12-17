@@ -192,10 +192,8 @@ class CloudPullTask extends CloudSyncTask {
       dataPath: version.dataPath,
       manifest: report.manifest,
     );
-    // 默认数据目录那份不补全游戏：它就是本机现有数据，补全没有意义
-    if (version.isolation) {
-      await _fillMods(version: version, report: report);
-    }
+    // 默认数据目录同样自动补齐缺失模组（游戏版本本身不在这里重装）
+    await _fillMods(version: version, report: report);
     updateQueueItem(item, done: true);
 
     final parts = ['已拉取 ${slot.name}', '写入 ${version.dataPath}'];
