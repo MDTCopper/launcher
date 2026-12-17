@@ -958,5 +958,528 @@
     }
   },
   "variantNewTagLabel": "新版本标签",
-  "variantInheritData": "要继承的数据"
+  "variantInheritData": "要继承的数据",
+  "commonView": "查看",
+  "commonSelect": "选择",
+  "commonDelete": "删除",
+  "commonSearch": "搜索",
+  "commonAccept": "接受",
+  "commonDecline": "拒绝",
+  "commonIgnore": "忽略",
+  "commonRestore": "还原",
+  "commonGotIt": "知道了",
+  "commonOpenSettings": "前往设置",
+  "commonFirstPage": "第一页",
+  "commonPrevPage": "上一页",
+  "commonNextPage": "下一页",
+  "commonLastPage": "最后一页",
+  "commonPageOf": "第 {current} / {total} 页",
+  "@commonPageOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "commonUpdatedAgo": "更新于 {time}",
+  "@commonUpdatedAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "commonLoadMore": "加载更多",
+  "commonEndOfList": "已经到底了",
+  "commonLoading": "正在加载…",
+  "modSortHeat": "热度",
+  "modSortExplore": "探索",
+  "modSortUpdated": "最近更新",
+  "modSortDownloads": "下载量",
+  "modSortStars": "星标",
+  "modSortNewest": "最新发布",
+  "modIndexEmptyError": "模组索引为空或无法解析",
+  "modListHeroTitle": "Mindustry 模组列表",
+  "modListSourceCompact": "MDTCopper/mindustry-data-index · 公共索引",
+  "modListSourceFull": "MDTCopper/mindustry-data-index · 公共数据索引 · 点标题切换数据来源",
+  "modListStatsBar": "共 {total} 个模组 · 当前显示 {visible} 个 · 第 {page} 页",
+  "@modListStatsBar": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "visible": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "modListClickHint": "单击查看版本与下载",
+  "modListRefreshHint": "刷新模组列表",
+  "modListSourceMenuHeader": "数据来源 · MDTCopper/mindustry-data-index",
+  "modListAdjustMirror": "前往设置调整 GitHub 镜像",
+  "modListVersionHint": "游戏版本",
+  "modListVersionAny": "不限版本",
+  "modListVersionCurrent": "当前版本 {release}",
+  "@modListVersionCurrent": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "modListVersionV154": "v154 及以上",
+  "modListVersionV147": "v147 及以上",
+  "modListSearchCompact": "搜索模组…",
+  "modListSearchFull": "搜索模组名称、作者或简介…",
+  "modListSortHint": "排序",
+  "modListOrderDescHint": "当前降序，点击升序",
+  "modListOrderAscHint": "当前升序，点击降序",
+  "modListSearchBtnHint": "按关键词搜索模组",
+  "modListAllTypes": "全部类型",
+  "modListMirrorNotice": "国内访问github受限，可去设置调整github镜像策略",
+  "modListCachedFallback": "刷新失败，正在显示缓存的模组列表",
+  "modListEmptyTitle": "没有找到任何模组",
+  "modListEmptyMsg": "换个关键词或调整版本 / 类型筛选试试",
+  "modListFetchFailedTitle": "模组列表获取失败",
+  "modListFetchFailedMsg": "检查网络或代理后重试；国内网络可到设置调整 GitHub 镜像策略",
+  "modListSectionTitle": "模组列表",
+  "modListSectionStats": "共 {total} 个 · 第 {page} 页",
+  "@modListSectionStats": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "modDlMissingTitle": "缺少模组信息",
+  "modDlMissingMsg": "请从模组列表重新进入该页面",
+  "modDlTagScripts": "脚本",
+  "modDlNoVersion": "未获取版本",
+  "modDlLatestTag": "最新 {tag}",
+  "@modDlLatestTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "modDlDownloadSource": "下载源码",
+  "modDlDownloadLatest": "下载最新版本",
+  "modDlDetails": "模组详情",
+  "modDlLinksHeader": "模组链接",
+  "modDlRepoLink": "源码仓库",
+  "modDlAuthorLink": "作者主页",
+  "modDlGithubReleases": "在 GitHub 查看发布",
+  "modDlIndexNotice": "模组版本数据来自公共数据索引（GitHub raw），国内访问受限时可去设置调整 GitHub 镜像策略",
+  "modDlFetchFailedTitle": "版本数据获取失败",
+  "modDlFetchFailedMsg": "没能从公共数据索引取到该模组的版本文件；检查网络 / 代理后点「重试」",
+  "modDlNoReleaseTitle": "该模组没有可用的发布版本",
+  "modDlNotIndexedTitle": "索引里没有该模组的版本数据",
+  "modDlNotIndexedMsg": "公共数据索引还没收录这个模组的版本，稍后再试或从 GitHub 查看",
+  "modDlJavaNoJarMsg": "版本文件里只有已删除的留档版本；Java 模组需要编译后的 jar 才能载入",
+  "modDlSourceFallbackMsg": "可以点「下载最新版本」获取仓库源码；开发中的模组可能无法正常载入",
+  "modDlReleasesTitle": "发布版本",
+  "modDlReleasesHint": "单击选择下载文件 · 右键更多操作",
+  "modDlDownloadCount": "{count} 次",
+  "@modDlDownloadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "modDlReleaseDetails": "版本详情",
+  "modDlMetaVersionRange": "版本范围",
+  "modDlMetaTotalDownloads": "总下载量",
+  "modDlMetaType": "类型",
+  "modDlMetaLatest": "最新版本",
+  "modDlMetaNotIndexed": "索引未收录版本数据",
+  "modDlMetaNoRelease": "没有可用的发布版本",
+  "modDlMetaFetchErr": "获取失败（网络或数据索引问题）",
+  "modDlDescription": "描述",
+  "modDlWarningTitle": "警告！",
+  "modDlSheetTitle": "下载 : {name} {tag}",
+  "@modDlSheetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "modDlSheetTitleSource": "下载源码 : {name} {tag}",
+  "@modDlSheetTitleSource": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "modDlPickOtherPath": "选择其他路径",
+  "modDlJavaSourceWarn": "注意：未经编译的 java 源码无法直接载入",
+  "modDlNoAssetWarn": "该版本未发布资源，请尝试下载其他版本",
+  "modDlNoAssetAutoSource": "该版本未发布资源，将自动下载该版本的源码",
+  "modDlPickFileHint": "选择要下载的文件，体积最大一般为 mod 本体",
+  "modDlUnknownSize": "大小未知",
+  "modDlNoVersionSelected": "未选中任何版本，请先选择版本或自定义存储路径",
+  "modDlSavePath": "存储路径",
+  "modDlTargetCurrentVersion": "将下载到当前选中的版本",
+  "modDlUnisolatedWarn": "当前版本未隔离，将下载至默认路径，建议到设置中开启隔离模式",
+  "mapModeSurvival": "生存",
+  "mapModeSandbox": "沙盒",
+  "mapModeAttack": "进攻",
+  "mapModeUnknown": "未标注",
+  "mapFetchFailedMsg": "地图列表获取失败，检查网络或代理后重试",
+  "mapHeroTitle": "mindustry.top 地图站",
+  "mapSourceBadge": "社区源",
+  "mapSourceCompact": "社区地图 · 按发布时间排序",
+  "mapSourceFull": "社区地图 · 按最新发布排序 · 点标题切换数据来源",
+  "mapStatsLine": "已加载 {loaded} 张 · 显示 {visible} 张",
+  "@mapStatsLine": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "visible": {
+        "type": "int"
+      }
+    }
+  },
+  "mapStatsNoTarget": " · 未选下载版本",
+  "mapStatsTarget": " · 下载至 {tag}",
+  "@mapStatsTarget": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRefreshHint": "刷新地图列表",
+  "mapSourceMenuHeader": "数据来源 · mindustry.top 社区地图站",
+  "mapClearAndRefresh": "清空筛选并刷新",
+  "mapSearchCompact": "搜索地图…",
+  "mapSearchFull": "搜索地图名称或简介…",
+  "mapAllVersions": "全部版本",
+  "mapSearchBtnHint": "按关键词搜索地图",
+  "mapFetchFailedTitle": "地图列表获取失败",
+  "mapEmptyNoneTitle": "还没有加载到地图",
+  "mapEmptyNoMatchTitle": "没有匹配的地图",
+  "mapEmptyNoneMsg": "点上方「刷新」重新拉取社区地图列表",
+  "mapEmptyNoMatchMsg": "换个关键词或清空玩法 / 版本筛选试试",
+  "mapSectionTitle": "地图列表",
+  "mapSectionStats": "已加载 {loaded} 张，显示 {visible} 张",
+  "@mapSectionStats": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "visible": {
+        "type": "int"
+      }
+    }
+  },
+  "mapSectionHint": "单击查详情 · 行尾直接下载",
+  "mapNoDescription": "暂无简介",
+  "mapDownloadToCurrent": "下载到当前版本",
+  "mapPickVersionTitle": "先选一个版本",
+  "mapPickVersionContent": "地图要放进某个版本的地图目录，先在主页选一个版本",
+  "mapUnsupportedTitle": "该版本不支持",
+  "mapUnsupportedContent": "[{tag}] 是 v126 之前的版本，无法指定游戏数据目录，放进去游戏读不到",
+  "@mapUnsupportedContent": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "mapDetailFailed": "详情获取失败，检查网络或代理后重试",
+  "mapDetailLoading": "载入详情…",
+  "mapMetaAuthor": "作者：{author}",
+  "@mapMetaAuthor": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaInternalName": "地图内部名：{name}",
+  "@mapMetaInternalName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaBuild": "保存时 build：{build}",
+  "@mapMetaBuild": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaSavedAt": "保存时间：{time}",
+  "@mapMetaSavedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaWave": "波次：{wave}",
+  "@mapMetaWave": {
+    "placeholders": {
+      "wave": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaMods": "依赖 mod：{mods}",
+  "@mapMetaMods": {
+    "placeholders": {
+      "mods": {
+        "type": "String"
+      }
+    }
+  },
+  "blueprintComingSoon": "蓝图站接入中，暂未开放",
+  "accountNameEmptyError": "游戏内名称不能为空",
+  "accountIdentitySaved": "已保存游戏内身份：{name}",
+  "@accountIdentitySaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountNameColorTitle": "名字颜色",
+  "accountBbsLoggedIn": "已登录 BBS",
+  "accountLoginFailedTitle": "登录没成功",
+  "accountLoginLinkCopied": "已复制登录链接",
+  "accountLogoutTitle": "退出 BBS 账号？",
+  "accountLogoutMsg": "会撤销这个启动器的登录凭证并清掉本地账号信息；云端存档不受影响",
+  "accountLogoutBtn": "退出登录",
+  "accountCommunityTitle": "社区账号",
+  "accountNotSignedIn": "未登录",
+  "accountSignedIn": "已登录",
+  "accountSigningIn": "登录中…",
+  "accountSignInBbs": "登录 BBS",
+  "accountCommunityUnconfigured": "社区功能未配置",
+  "accountOverrideOffSub": "不覆写：按游戏内设置",
+  "accountOverrideOnBbsSub": "启动前覆写 settings.bin（默认使用 BBS 用户名）",
+  "accountOverrideOnSub": "启动前覆写 settings.bin",
+  "accountIdentityTitle": "游戏内身份",
+  "accountPlayerName": "游戏内名称",
+  "accountPlayerNameBbsHint": "默认使用 BBS 用户名（{name}）",
+  "@accountPlayerNameBbsHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOverrideOnLaunch": "启动前覆写",
+  "accountNoClientIdHint": "这个构建没配 BBS client_id，社区功能不可用",
+  "accountLoginMethod": "登录方式",
+  "accountLoginBrowser": "系统浏览器授权",
+  "accountLoginLink": "登录链接",
+  "accountPhoneLabel": "手机号",
+  "accountVerified": "已验证",
+  "accountUnverified": "未验证",
+  "accountProfileLabel": "账号资料",
+  "accountPhoneUnverifiedWarn": "手机号未验证时云端写操作会被拒，去 BBS 完成验证",
+  "accountCommunitySubIn": "云存档、联机与好友都用这个账号",
+  "accountCommunitySubOut": "登录后可同步云存档、联机与加好友",
+  "friendsUserFallback": "用户 {id}",
+  "@friendsUserFallback": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "friendsDeleteTitle": "删除好友",
+  "friendsDeleteMsg": "确定把 {name} 从好友列表删掉？",
+  "@friendsDeleteMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsSearchHint": "搜索好友",
+  "friendsAddHint": "添加好友",
+  "friendsTitle": "好友",
+  "friendsSignInTitle": "登录后查看好友",
+  "friendsSignInMsg": "登录社区账号后才能加好友、看到谁在线",
+  "friendsGoSignIn": "去登录",
+  "friendsRequestsTitle": "好友请求",
+  "friendsRequestsPending": "{count} 条待处理",
+  "@friendsRequestsPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "friendsOnlineSummary": "在线 {online} / 共 {total}",
+  "@friendsOnlineSummary": {
+    "placeholders": {
+      "online": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "friendsRefreshing": "刷新中…",
+  "friendsLoading": "正在读取好友…",
+  "friendsEmptyTitle": "还没有好友",
+  "friendsEmptyNoMatch": "没有匹配的好友",
+  "friendsEmptyMsg": "点右上角按用户名或数字 ID 添加好友",
+  "friendsEmptyNoMatchMsg": "换个关键词试试",
+  "friendsAddTip": "加好友可以按用户名搜，搜不到再填数字用户 ID",
+  "friendsSomeone": "有玩家",
+  "friendsWantsToAdd": "{name} 想加你为好友",
+  "@friendsWantsToAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsOnline": "在线",
+  "friendsPlaying": "正在玩 {activity}",
+  "@friendsPlaying": {
+    "placeholders": {
+      "activity": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsOffline": "离线",
+  "friendsInRoom": "已在房间",
+  "friendsInvited": "已邀请",
+  "friendsCooldown": "冷却 {sec}s",
+  "@friendsCooldown": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "friendsInvite": "邀请",
+  "friendsJoin": "加入",
+  "friendsRequestJoin": "申请加入",
+  "friendsCannotJoin": "不可进",
+  "friendsAddDialogMsg": "按用户名搜人；搜不到也可以直接填对方的数字用户 ID",
+  "friendsEnterUsernameErr": "输入用户名再搜",
+  "friendsNotLoggedInErr": "还没登录或连不上服务器",
+  "friendsNoSearchResult": "没搜到人（服务端已排除自己和已有好友）",
+  "friendsUsernameOrIdHint": "用户名 / 数字 ID",
+  "friendsSearching": "搜索中…",
+  "friendsAddById": "按 ID 添加用户 {id}",
+  "@friendsAddById": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "notifyTitle": "账户通知",
+  "notifyUnreadCount": "未读 {count} 条",
+  "@notifyUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifyMarkAllRead": "全部已读",
+  "notifyEmptyTitle": "还没有通知",
+  "notifyEmptyMsg": "好友请求、联机邀请会出现在这里",
+  "notifyUnreadBadge": "未读",
+  "notifyProcessing": "处理中…",
+  "notifyAcceptInvite": "接受邀请",
+  "notifyNotLoggedIn": "还没登录",
+  "notifyFriendAccepted": "已同意好友请求",
+  "notifyFriendDeclined": "已拒绝好友请求",
+  "notifyJoinFailed": "没进得去，详情看提示",
+  "notifyJoinedRoom": "已进入房间",
+  "notifyIgnoreFailed": "没忽略掉，详情看提示",
+  "notifyIgnoredInvite": "已忽略这条邀请",
+  "notifyActionFailedTitle": "没成功",
+  "loaderJarLabel": "Copper 加载器",
+  "loaderPickerTitle": "选择 Copper 加载器",
+  "loaderPickLocal": "选本地 jar…",
+  "loaderCopyFailed": "无法把加载器复制进加载器库",
+  "loaderRecommendedTag": "  ·  推荐",
+  "loaderUnsupportedTag": "  ·  不支持当前游戏版本",
+  "loaderNoneVanilla": "不用加载器（原版启动）",
+  "loaderDownloaded": "（已下载）",
+  "loaderDownloadedCurrent": "（已下载，当前在用）",
+  "loaderDownloadTag": "{tag}（下载）",
+  "@loaderDownloadTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "loaderMinCompatDesc": "最低兼容 Mindustry v{ver}；库里已有的直接复用，不重复下载",
+  "@loaderMinCompatDesc": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "loaderGameCompatDesc": "当前游戏版本 {ver}；库里已有的直接复用，不重复下载",
+  "@loaderGameCompatDesc": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "loaderNoCompatWarn": "适配表里没有标记兼容 {ver} 的加载器，选了可能启动失败",
+  "@loaderNoCompatWarn": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "loaderSelectHint": "选一个加载器",
+  "loaderQueryingRemote": "正在查询远程版本…",
+  "missingModsTitle": "这些模组没补回来",
+  "cloudBackupTargetFallback": "这个版本",
+  "cloudBackupTitle": "本机自备份",
+  "cloudBackupDesc": "{target}每次被云端存档覆盖之前，都会先把本机那份留在这里（只保留最近 {keep} 份）。选一份就能把本机覆盖回去 —— 覆盖前还会再留一份新的，所以这一步同样能退回去。",
+  "@cloudBackupDesc": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "keep": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudBackupEmpty": "还没有备份。每次用云端存档覆盖本机时会自动留一份。"
 }

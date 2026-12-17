@@ -3351,6 +3351,1494 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'要继承的数据'**
   String get variantInheritData;
+
+  /// No description provided for @commonView.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看'**
+  String get commonView;
+
+  /// No description provided for @commonSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择'**
+  String get commonSelect;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get commonDelete;
+
+  /// No description provided for @commonSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索'**
+  String get commonSearch;
+
+  /// No description provided for @commonAccept.
+  ///
+  /// In zh, this message translates to:
+  /// **'接受'**
+  String get commonAccept;
+
+  /// No description provided for @commonDecline.
+  ///
+  /// In zh, this message translates to:
+  /// **'拒绝'**
+  String get commonDecline;
+
+  /// No description provided for @commonIgnore.
+  ///
+  /// In zh, this message translates to:
+  /// **'忽略'**
+  String get commonIgnore;
+
+  /// No description provided for @commonRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'还原'**
+  String get commonRestore;
+
+  /// No description provided for @commonGotIt.
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get commonGotIt;
+
+  /// No description provided for @commonOpenSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往设置'**
+  String get commonOpenSettings;
+
+  /// No description provided for @commonFirstPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一页'**
+  String get commonFirstPage;
+
+  /// No description provided for @commonPrevPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一页'**
+  String get commonPrevPage;
+
+  /// No description provided for @commonNextPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一页'**
+  String get commonNextPage;
+
+  /// No description provided for @commonLastPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'最后一页'**
+  String get commonLastPage;
+
+  /// No description provided for @commonPageOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {current} / {total} 页'**
+  String commonPageOf(int current, int total);
+
+  /// No description provided for @commonUpdatedAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新于 {time}'**
+  String commonUpdatedAgo(String time);
+
+  /// No description provided for @commonLoadMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get commonLoadMore;
+
+  /// No description provided for @commonEndOfList.
+  ///
+  /// In zh, this message translates to:
+  /// **'已经到底了'**
+  String get commonEndOfList;
+
+  /// No description provided for @commonLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载…'**
+  String get commonLoading;
+
+  /// No description provided for @modSortHeat.
+  ///
+  /// In zh, this message translates to:
+  /// **'热度'**
+  String get modSortHeat;
+
+  /// No description provided for @modSortExplore.
+  ///
+  /// In zh, this message translates to:
+  /// **'探索'**
+  String get modSortExplore;
+
+  /// No description provided for @modSortUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近更新'**
+  String get modSortUpdated;
+
+  /// No description provided for @modSortDownloads.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载量'**
+  String get modSortDownloads;
+
+  /// No description provided for @modSortStars.
+  ///
+  /// In zh, this message translates to:
+  /// **'星标'**
+  String get modSortStars;
+
+  /// No description provided for @modSortNewest.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新发布'**
+  String get modSortNewest;
+
+  /// No description provided for @modIndexEmptyError.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组索引为空或无法解析'**
+  String get modIndexEmptyError;
+
+  /// No description provided for @modListHeroTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Mindustry 模组列表'**
+  String get modListHeroTitle;
+
+  /// No description provided for @modListSourceCompact.
+  ///
+  /// In zh, this message translates to:
+  /// **'MDTCopper/mindustry-data-index · 公共索引'**
+  String get modListSourceCompact;
+
+  /// No description provided for @modListSourceFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'MDTCopper/mindustry-data-index · 公共数据索引 · 点标题切换数据来源'**
+  String get modListSourceFull;
+
+  /// No description provided for @modListStatsBar.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {total} 个模组 · 当前显示 {visible} 个 · 第 {page} 页'**
+  String modListStatsBar(int total, int visible, int page);
+
+  /// No description provided for @modListClickHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'单击查看版本与下载'**
+  String get modListClickHint;
+
+  /// No description provided for @modListRefreshHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新模组列表'**
+  String get modListRefreshHint;
+
+  /// No description provided for @modListSourceMenuHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据来源 · MDTCopper/mindustry-data-index'**
+  String get modListSourceMenuHeader;
+
+  /// No description provided for @modListAdjustMirror.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往设置调整 GitHub 镜像'**
+  String get modListAdjustMirror;
+
+  /// No description provided for @modListVersionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏版本'**
+  String get modListVersionHint;
+
+  /// No description provided for @modListVersionAny.
+  ///
+  /// In zh, this message translates to:
+  /// **'不限版本'**
+  String get modListVersionAny;
+
+  /// No description provided for @modListVersionCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本 {release}'**
+  String modListVersionCurrent(String release);
+
+  /// No description provided for @modListVersionV154.
+  ///
+  /// In zh, this message translates to:
+  /// **'v154 及以上'**
+  String get modListVersionV154;
+
+  /// No description provided for @modListVersionV147.
+  ///
+  /// In zh, this message translates to:
+  /// **'v147 及以上'**
+  String get modListVersionV147;
+
+  /// No description provided for @modListSearchCompact.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模组…'**
+  String get modListSearchCompact;
+
+  /// No description provided for @modListSearchFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模组名称、作者或简介…'**
+  String get modListSearchFull;
+
+  /// No description provided for @modListSortHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'排序'**
+  String get modListSortHint;
+
+  /// No description provided for @modListOrderDescHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前降序，点击升序'**
+  String get modListOrderDescHint;
+
+  /// No description provided for @modListOrderAscHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前升序，点击降序'**
+  String get modListOrderAscHint;
+
+  /// No description provided for @modListSearchBtnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按关键词搜索模组'**
+  String get modListSearchBtnHint;
+
+  /// No description provided for @modListAllTypes.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部类型'**
+  String get modListAllTypes;
+
+  /// No description provided for @modListMirrorNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'国内访问github受限，可去设置调整github镜像策略'**
+  String get modListMirrorNotice;
+
+  /// No description provided for @modListCachedFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新失败，正在显示缓存的模组列表'**
+  String get modListCachedFallback;
+
+  /// No description provided for @modListEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到任何模组'**
+  String get modListEmptyTitle;
+
+  /// No description provided for @modListEmptyMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'换个关键词或调整版本 / 类型筛选试试'**
+  String get modListEmptyMsg;
+
+  /// No description provided for @modListFetchFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组列表获取失败'**
+  String get modListFetchFailedTitle;
+
+  /// No description provided for @modListFetchFailedMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查网络或代理后重试；国内网络可到设置调整 GitHub 镜像策略'**
+  String get modListFetchFailedMsg;
+
+  /// No description provided for @modListSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组列表'**
+  String get modListSectionTitle;
+
+  /// No description provided for @modListSectionStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {total} 个 · 第 {page} 页'**
+  String modListSectionStats(int total, int page);
+
+  /// No description provided for @modDlMissingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺少模组信息'**
+  String get modDlMissingTitle;
+
+  /// No description provided for @modDlMissingMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'请从模组列表重新进入该页面'**
+  String get modDlMissingMsg;
+
+  /// No description provided for @modDlTagScripts.
+  ///
+  /// In zh, this message translates to:
+  /// **'脚本'**
+  String get modDlTagScripts;
+
+  /// No description provided for @modDlNoVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'未获取版本'**
+  String get modDlNoVersion;
+
+  /// No description provided for @modDlLatestTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新 {tag}'**
+  String modDlLatestTag(String tag);
+
+  /// No description provided for @modDlDownloadSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载源码'**
+  String get modDlDownloadSource;
+
+  /// No description provided for @modDlDownloadLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载最新版本'**
+  String get modDlDownloadLatest;
+
+  /// No description provided for @modDlDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组详情'**
+  String get modDlDetails;
+
+  /// No description provided for @modDlLinksHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组链接'**
+  String get modDlLinksHeader;
+
+  /// No description provided for @modDlRepoLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'源码仓库'**
+  String get modDlRepoLink;
+
+  /// No description provided for @modDlAuthorLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'作者主页'**
+  String get modDlAuthorLink;
+
+  /// No description provided for @modDlGithubReleases.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 GitHub 查看发布'**
+  String get modDlGithubReleases;
+
+  /// No description provided for @modDlIndexNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组版本数据来自公共数据索引（GitHub raw），国内访问受限时可去设置调整 GitHub 镜像策略'**
+  String get modDlIndexNotice;
+
+  /// No description provided for @modDlFetchFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本数据获取失败'**
+  String get modDlFetchFailedTitle;
+
+  /// No description provided for @modDlFetchFailedMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能从公共数据索引取到该模组的版本文件；检查网络 / 代理后点「重试」'**
+  String get modDlFetchFailedMsg;
+
+  /// No description provided for @modDlNoReleaseTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'该模组没有可用的发布版本'**
+  String get modDlNoReleaseTitle;
+
+  /// No description provided for @modDlNotIndexedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'索引里没有该模组的版本数据'**
+  String get modDlNotIndexedTitle;
+
+  /// No description provided for @modDlNotIndexedMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'公共数据索引还没收录这个模组的版本，稍后再试或从 GitHub 查看'**
+  String get modDlNotIndexedMsg;
+
+  /// No description provided for @modDlJavaNoJarMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本文件里只有已删除的留档版本；Java 模组需要编译后的 jar 才能载入'**
+  String get modDlJavaNoJarMsg;
+
+  /// No description provided for @modDlSourceFallbackMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以点「下载最新版本」获取仓库源码；开发中的模组可能无法正常载入'**
+  String get modDlSourceFallbackMsg;
+
+  /// No description provided for @modDlReleasesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布版本'**
+  String get modDlReleasesTitle;
+
+  /// No description provided for @modDlReleasesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'单击选择下载文件 · 右键更多操作'**
+  String get modDlReleasesHint;
+
+  /// No description provided for @modDlDownloadCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 次'**
+  String modDlDownloadCount(int count);
+
+  /// No description provided for @modDlReleaseDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本详情'**
+  String get modDlReleaseDetails;
+
+  /// No description provided for @modDlMetaVersionRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本范围'**
+  String get modDlMetaVersionRange;
+
+  /// No description provided for @modDlMetaTotalDownloads.
+  ///
+  /// In zh, this message translates to:
+  /// **'总下载量'**
+  String get modDlMetaTotalDownloads;
+
+  /// No description provided for @modDlMetaType.
+  ///
+  /// In zh, this message translates to:
+  /// **'类型'**
+  String get modDlMetaType;
+
+  /// No description provided for @modDlMetaLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新版本'**
+  String get modDlMetaLatest;
+
+  /// No description provided for @modDlMetaNotIndexed.
+  ///
+  /// In zh, this message translates to:
+  /// **'索引未收录版本数据'**
+  String get modDlMetaNotIndexed;
+
+  /// No description provided for @modDlMetaNoRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可用的发布版本'**
+  String get modDlMetaNoRelease;
+
+  /// No description provided for @modDlMetaFetchErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取失败（网络或数据索引问题）'**
+  String get modDlMetaFetchErr;
+
+  /// No description provided for @modDlDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'描述'**
+  String get modDlDescription;
+
+  /// No description provided for @modDlWarningTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'警告！'**
+  String get modDlWarningTitle;
+
+  /// No description provided for @modDlSheetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载 : {name} {tag}'**
+  String modDlSheetTitle(String name, String tag);
+
+  /// No description provided for @modDlSheetTitleSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载源码 : {name} {tag}'**
+  String modDlSheetTitleSource(String name, String tag);
+
+  /// No description provided for @modDlPickOtherPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择其他路径'**
+  String get modDlPickOtherPath;
+
+  /// No description provided for @modDlJavaSourceWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'注意：未经编译的 java 源码无法直接载入'**
+  String get modDlJavaSourceWarn;
+
+  /// No description provided for @modDlNoAssetWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'该版本未发布资源，请尝试下载其他版本'**
+  String get modDlNoAssetWarn;
+
+  /// No description provided for @modDlNoAssetAutoSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'该版本未发布资源，将自动下载该版本的源码'**
+  String get modDlNoAssetAutoSource;
+
+  /// No description provided for @modDlPickFileHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要下载的文件，体积最大一般为 mod 本体'**
+  String get modDlPickFileHint;
+
+  /// No description provided for @modDlUnknownSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'大小未知'**
+  String get modDlUnknownSize;
+
+  /// No description provided for @modDlNoVersionSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'未选中任何版本，请先选择版本或自定义存储路径'**
+  String get modDlNoVersionSelected;
+
+  /// No description provided for @modDlSavePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'存储路径'**
+  String get modDlSavePath;
+
+  /// No description provided for @modDlTargetCurrentVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'将下载到当前选中的版本'**
+  String get modDlTargetCurrentVersion;
+
+  /// No description provided for @modDlUnisolatedWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本未隔离，将下载至默认路径，建议到设置中开启隔离模式'**
+  String get modDlUnisolatedWarn;
+
+  /// No description provided for @mapModeSurvival.
+  ///
+  /// In zh, this message translates to:
+  /// **'生存'**
+  String get mapModeSurvival;
+
+  /// No description provided for @mapModeSandbox.
+  ///
+  /// In zh, this message translates to:
+  /// **'沙盒'**
+  String get mapModeSandbox;
+
+  /// No description provided for @mapModeAttack.
+  ///
+  /// In zh, this message translates to:
+  /// **'进攻'**
+  String get mapModeAttack;
+
+  /// No description provided for @mapModeUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未标注'**
+  String get mapModeUnknown;
+
+  /// No description provided for @mapFetchFailedMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图列表获取失败，检查网络或代理后重试'**
+  String get mapFetchFailedMsg;
+
+  /// No description provided for @mapHeroTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'mindustry.top 地图站'**
+  String get mapHeroTitle;
+
+  /// No description provided for @mapSourceBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'社区源'**
+  String get mapSourceBadge;
+
+  /// No description provided for @mapSourceCompact.
+  ///
+  /// In zh, this message translates to:
+  /// **'社区地图 · 按发布时间排序'**
+  String get mapSourceCompact;
+
+  /// No description provided for @mapSourceFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'社区地图 · 按最新发布排序 · 点标题切换数据来源'**
+  String get mapSourceFull;
+
+  /// No description provided for @mapStatsLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {loaded} 张 · 显示 {visible} 张'**
+  String mapStatsLine(int loaded, int visible);
+
+  /// No description provided for @mapStatsNoTarget.
+  ///
+  /// In zh, this message translates to:
+  /// **' · 未选下载版本'**
+  String get mapStatsNoTarget;
+
+  /// No description provided for @mapStatsTarget.
+  ///
+  /// In zh, this message translates to:
+  /// **' · 下载至 {tag}'**
+  String mapStatsTarget(String tag);
+
+  /// No description provided for @mapRefreshHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新地图列表'**
+  String get mapRefreshHint;
+
+  /// No description provided for @mapSourceMenuHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据来源 · mindustry.top 社区地图站'**
+  String get mapSourceMenuHeader;
+
+  /// No description provided for @mapClearAndRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空筛选并刷新'**
+  String get mapClearAndRefresh;
+
+  /// No description provided for @mapSearchCompact.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索地图…'**
+  String get mapSearchCompact;
+
+  /// No description provided for @mapSearchFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索地图名称或简介…'**
+  String get mapSearchFull;
+
+  /// No description provided for @mapAllVersions.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部版本'**
+  String get mapAllVersions;
+
+  /// No description provided for @mapSearchBtnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按关键词搜索地图'**
+  String get mapSearchBtnHint;
+
+  /// No description provided for @mapFetchFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图列表获取失败'**
+  String get mapFetchFailedTitle;
+
+  /// No description provided for @mapEmptyNoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有加载到地图'**
+  String get mapEmptyNoneTitle;
+
+  /// No description provided for @mapEmptyNoMatchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的地图'**
+  String get mapEmptyNoMatchTitle;
+
+  /// No description provided for @mapEmptyNoneMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'点上方「刷新」重新拉取社区地图列表'**
+  String get mapEmptyNoneMsg;
+
+  /// No description provided for @mapEmptyNoMatchMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'换个关键词或清空玩法 / 版本筛选试试'**
+  String get mapEmptyNoMatchMsg;
+
+  /// No description provided for @mapSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图列表'**
+  String get mapSectionTitle;
+
+  /// No description provided for @mapSectionStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {loaded} 张，显示 {visible} 张'**
+  String mapSectionStats(int loaded, int visible);
+
+  /// No description provided for @mapSectionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'单击查详情 · 行尾直接下载'**
+  String get mapSectionHint;
+
+  /// No description provided for @mapNoDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无简介'**
+  String get mapNoDescription;
+
+  /// No description provided for @mapDownloadToCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载到当前版本'**
+  String get mapDownloadToCurrent;
+
+  /// No description provided for @mapPickVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'先选一个版本'**
+  String get mapPickVersionTitle;
+
+  /// No description provided for @mapPickVersionContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图要放进某个版本的地图目录，先在主页选一个版本'**
+  String get mapPickVersionContent;
+
+  /// No description provided for @mapUnsupportedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'该版本不支持'**
+  String get mapUnsupportedTitle;
+
+  /// No description provided for @mapUnsupportedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'[{tag}] 是 v126 之前的版本，无法指定游戏数据目录，放进去游戏读不到'**
+  String mapUnsupportedContent(String tag);
+
+  /// No description provided for @mapDetailFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'详情获取失败，检查网络或代理后重试'**
+  String get mapDetailFailed;
+
+  /// No description provided for @mapDetailLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'载入详情…'**
+  String get mapDetailLoading;
+
+  /// No description provided for @mapMetaAuthor.
+  ///
+  /// In zh, this message translates to:
+  /// **'作者：{author}'**
+  String mapMetaAuthor(String author);
+
+  /// No description provided for @mapMetaInternalName.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图内部名：{name}'**
+  String mapMetaInternalName(String name);
+
+  /// No description provided for @mapMetaBuild.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存时 build：{build}'**
+  String mapMetaBuild(String build);
+
+  /// No description provided for @mapMetaSavedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存时间：{time}'**
+  String mapMetaSavedAt(String time);
+
+  /// No description provided for @mapMetaWave.
+  ///
+  /// In zh, this message translates to:
+  /// **'波次：{wave}'**
+  String mapMetaWave(String wave);
+
+  /// No description provided for @mapMetaMods.
+  ///
+  /// In zh, this message translates to:
+  /// **'依赖 mod：{mods}'**
+  String mapMetaMods(String mods);
+
+  /// No description provided for @blueprintComingSoon.
+  ///
+  /// In zh, this message translates to:
+  /// **'蓝图站接入中，暂未开放'**
+  String get blueprintComingSoon;
+
+  /// No description provided for @accountNameEmptyError.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏内名称不能为空'**
+  String get accountNameEmptyError;
+
+  /// No description provided for @accountIdentitySaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存游戏内身份：{name}'**
+  String accountIdentitySaved(String name);
+
+  /// No description provided for @accountNameColorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'名字颜色'**
+  String get accountNameColorTitle;
+
+  /// No description provided for @accountBbsLoggedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'已登录 BBS'**
+  String get accountBbsLoggedIn;
+
+  /// No description provided for @accountLoginFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录没成功'**
+  String get accountLoginFailedTitle;
+
+  /// No description provided for @accountLoginLinkCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制登录链接'**
+  String get accountLoginLinkCopied;
+
+  /// No description provided for @accountLogoutTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出 BBS 账号？'**
+  String get accountLogoutTitle;
+
+  /// No description provided for @accountLogoutMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'会撤销这个启动器的登录凭证并清掉本地账号信息；云端存档不受影响'**
+  String get accountLogoutMsg;
+
+  /// No description provided for @accountLogoutBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出登录'**
+  String get accountLogoutBtn;
+
+  /// No description provided for @accountCommunityTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'社区账号'**
+  String get accountCommunityTitle;
+
+  /// No description provided for @accountNotSignedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'未登录'**
+  String get accountNotSignedIn;
+
+  /// No description provided for @accountSignedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'已登录'**
+  String get accountSignedIn;
+
+  /// No description provided for @accountSigningIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录中…'**
+  String get accountSigningIn;
+
+  /// No description provided for @accountSignInBbs.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录 BBS'**
+  String get accountSignInBbs;
+
+  /// No description provided for @accountCommunityUnconfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'社区功能未配置'**
+  String get accountCommunityUnconfigured;
+
+  /// No description provided for @accountOverrideOffSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'不覆写：按游戏内设置'**
+  String get accountOverrideOffSub;
+
+  /// No description provided for @accountOverrideOnBbsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动前覆写 settings.bin（默认使用 BBS 用户名）'**
+  String get accountOverrideOnBbsSub;
+
+  /// No description provided for @accountOverrideOnSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动前覆写 settings.bin'**
+  String get accountOverrideOnSub;
+
+  /// No description provided for @accountIdentityTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏内身份'**
+  String get accountIdentityTitle;
+
+  /// No description provided for @accountPlayerName.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏内名称'**
+  String get accountPlayerName;
+
+  /// No description provided for @accountPlayerNameBbsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认使用 BBS 用户名（{name}）'**
+  String accountPlayerNameBbsHint(String name);
+
+  /// No description provided for @accountOverrideOnLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动前覆写'**
+  String get accountOverrideOnLaunch;
+
+  /// No description provided for @accountNoClientIdHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个构建没配 BBS client_id，社区功能不可用'**
+  String get accountNoClientIdHint;
+
+  /// No description provided for @accountLoginMethod.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录方式'**
+  String get accountLoginMethod;
+
+  /// No description provided for @accountLoginBrowser.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统浏览器授权'**
+  String get accountLoginBrowser;
+
+  /// No description provided for @accountLoginLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录链接'**
+  String get accountLoginLink;
+
+  /// No description provided for @accountPhoneLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机号'**
+  String get accountPhoneLabel;
+
+  /// No description provided for @accountVerified.
+  ///
+  /// In zh, this message translates to:
+  /// **'已验证'**
+  String get accountVerified;
+
+  /// No description provided for @accountUnverified.
+  ///
+  /// In zh, this message translates to:
+  /// **'未验证'**
+  String get accountUnverified;
+
+  /// No description provided for @accountProfileLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号资料'**
+  String get accountProfileLabel;
+
+  /// No description provided for @accountPhoneUnverifiedWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机号未验证时云端写操作会被拒，去 BBS 完成验证'**
+  String get accountPhoneUnverifiedWarn;
+
+  /// No description provided for @accountCommunitySubIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档、联机与好友都用这个账号'**
+  String get accountCommunitySubIn;
+
+  /// No description provided for @accountCommunitySubOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后可同步云存档、联机与加好友'**
+  String get accountCommunitySubOut;
+
+  /// No description provided for @friendsUserFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户 {id}'**
+  String friendsUserFallback(int id);
+
+  /// No description provided for @friendsDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除好友'**
+  String get friendsDeleteTitle;
+
+  /// No description provided for @friendsDeleteMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定把 {name} 从好友列表删掉？'**
+  String friendsDeleteMsg(String name);
+
+  /// No description provided for @friendsSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索好友'**
+  String get friendsSearchHint;
+
+  /// No description provided for @friendsAddHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加好友'**
+  String get friendsAddHint;
+
+  /// No description provided for @friendsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友'**
+  String get friendsTitle;
+
+  /// No description provided for @friendsSignInTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看好友'**
+  String get friendsSignInTitle;
+
+  /// No description provided for @friendsSignInMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录社区账号后才能加好友、看到谁在线'**
+  String get friendsSignInMsg;
+
+  /// No description provided for @friendsGoSignIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'去登录'**
+  String get friendsGoSignIn;
+
+  /// No description provided for @friendsRequestsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友请求'**
+  String get friendsRequestsTitle;
+
+  /// No description provided for @friendsRequestsPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 条待处理'**
+  String friendsRequestsPending(int count);
+
+  /// No description provided for @friendsOnlineSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线 {online} / 共 {total}'**
+  String friendsOnlineSummary(int online, int total);
+
+  /// No description provided for @friendsRefreshing.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新中…'**
+  String get friendsRefreshing;
+
+  /// No description provided for @friendsLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取好友…'**
+  String get friendsLoading;
+
+  /// No description provided for @friendsEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有好友'**
+  String get friendsEmptyTitle;
+
+  /// No description provided for @friendsEmptyNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的好友'**
+  String get friendsEmptyNoMatch;
+
+  /// No description provided for @friendsEmptyMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'点右上角按用户名或数字 ID 添加好友'**
+  String get friendsEmptyMsg;
+
+  /// No description provided for @friendsEmptyNoMatchMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'换个关键词试试'**
+  String get friendsEmptyNoMatchMsg;
+
+  /// No description provided for @friendsAddTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'加好友可以按用户名搜，搜不到再填数字用户 ID'**
+  String get friendsAddTip;
+
+  /// No description provided for @friendsSomeone.
+  ///
+  /// In zh, this message translates to:
+  /// **'有玩家'**
+  String get friendsSomeone;
+
+  /// No description provided for @friendsWantsToAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 想加你为好友'**
+  String friendsWantsToAdd(String name);
+
+  /// No description provided for @friendsOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线'**
+  String get friendsOnline;
+
+  /// No description provided for @friendsPlaying.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在玩 {activity}'**
+  String friendsPlaying(String activity);
+
+  /// No description provided for @friendsOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线'**
+  String get friendsOffline;
+
+  /// No description provided for @friendsInRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'已在房间'**
+  String get friendsInRoom;
+
+  /// No description provided for @friendsInvited.
+  ///
+  /// In zh, this message translates to:
+  /// **'已邀请'**
+  String get friendsInvited;
+
+  /// No description provided for @friendsCooldown.
+  ///
+  /// In zh, this message translates to:
+  /// **'冷却 {sec}s'**
+  String friendsCooldown(int sec);
+
+  /// No description provided for @friendsInvite.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请'**
+  String get friendsInvite;
+
+  /// No description provided for @friendsJoin.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入'**
+  String get friendsJoin;
+
+  /// No description provided for @friendsRequestJoin.
+  ///
+  /// In zh, this message translates to:
+  /// **'申请加入'**
+  String get friendsRequestJoin;
+
+  /// No description provided for @friendsCannotJoin.
+  ///
+  /// In zh, this message translates to:
+  /// **'不可进'**
+  String get friendsCannotJoin;
+
+  /// No description provided for @friendsAddDialogMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'按用户名搜人；搜不到也可以直接填对方的数字用户 ID'**
+  String get friendsAddDialogMsg;
+
+  /// No description provided for @friendsEnterUsernameErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入用户名再搜'**
+  String get friendsEnterUsernameErr;
+
+  /// No description provided for @friendsNotLoggedInErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没登录或连不上服务器'**
+  String get friendsNotLoggedInErr;
+
+  /// No description provided for @friendsNoSearchResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'没搜到人（服务端已排除自己和已有好友）'**
+  String get friendsNoSearchResult;
+
+  /// No description provided for @friendsUsernameOrIdHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户名 / 数字 ID'**
+  String get friendsUsernameOrIdHint;
+
+  /// No description provided for @friendsSearching.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索中…'**
+  String get friendsSearching;
+
+  /// No description provided for @friendsAddById.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 ID 添加用户 {id}'**
+  String friendsAddById(int id);
+
+  /// No description provided for @notifyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'账户通知'**
+  String get notifyTitle;
+
+  /// No description provided for @notifyUnreadCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'未读 {count} 条'**
+  String notifyUnreadCount(int count);
+
+  /// No description provided for @notifyMarkAllRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部已读'**
+  String get notifyMarkAllRead;
+
+  /// No description provided for @notifyEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有通知'**
+  String get notifyEmptyTitle;
+
+  /// No description provided for @notifyEmptyMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友请求、联机邀请会出现在这里'**
+  String get notifyEmptyMsg;
+
+  /// No description provided for @notifyUnreadBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'未读'**
+  String get notifyUnreadBadge;
+
+  /// No description provided for @notifyProcessing.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理中…'**
+  String get notifyProcessing;
+
+  /// No description provided for @notifyAcceptInvite.
+  ///
+  /// In zh, this message translates to:
+  /// **'接受邀请'**
+  String get notifyAcceptInvite;
+
+  /// No description provided for @notifyNotLoggedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没登录'**
+  String get notifyNotLoggedIn;
+
+  /// No description provided for @notifyFriendAccepted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已同意好友请求'**
+  String get notifyFriendAccepted;
+
+  /// No description provided for @notifyFriendDeclined.
+  ///
+  /// In zh, this message translates to:
+  /// **'已拒绝好友请求'**
+  String get notifyFriendDeclined;
+
+  /// No description provided for @notifyJoinFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没进得去，详情看提示'**
+  String get notifyJoinFailed;
+
+  /// No description provided for @notifyJoinedRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'已进入房间'**
+  String get notifyJoinedRoom;
+
+  /// No description provided for @notifyIgnoreFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没忽略掉，详情看提示'**
+  String get notifyIgnoreFailed;
+
+  /// No description provided for @notifyIgnoredInvite.
+  ///
+  /// In zh, this message translates to:
+  /// **'已忽略这条邀请'**
+  String get notifyIgnoredInvite;
+
+  /// No description provided for @notifyActionFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没成功'**
+  String get notifyActionFailedTitle;
+
+  /// No description provided for @loaderJarLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper 加载器'**
+  String get loaderJarLabel;
+
+  /// No description provided for @loaderPickerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择 Copper 加载器'**
+  String get loaderPickerTitle;
+
+  /// No description provided for @loaderPickLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'选本地 jar…'**
+  String get loaderPickLocal;
+
+  /// No description provided for @loaderCopyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法把加载器复制进加载器库'**
+  String get loaderCopyFailed;
+
+  /// No description provided for @loaderRecommendedTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'  ·  推荐'**
+  String get loaderRecommendedTag;
+
+  /// No description provided for @loaderUnsupportedTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'  ·  不支持当前游戏版本'**
+  String get loaderUnsupportedTag;
+
+  /// No description provided for @loaderNoneVanilla.
+  ///
+  /// In zh, this message translates to:
+  /// **'不用加载器（原版启动）'**
+  String get loaderNoneVanilla;
+
+  /// No description provided for @loaderDownloaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'（已下载）'**
+  String get loaderDownloaded;
+
+  /// No description provided for @loaderDownloadedCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'（已下载，当前在用）'**
+  String get loaderDownloadedCurrent;
+
+  /// No description provided for @loaderDownloadTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'{tag}（下载）'**
+  String loaderDownloadTag(String tag);
+
+  /// No description provided for @loaderMinCompatDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'最低兼容 Mindustry v{ver}；库里已有的直接复用，不重复下载'**
+  String loaderMinCompatDesc(String ver);
+
+  /// No description provided for @loaderGameCompatDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前游戏版本 {ver}；库里已有的直接复用，不重复下载'**
+  String loaderGameCompatDesc(String ver);
+
+  /// No description provided for @loaderNoCompatWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'适配表里没有标记兼容 {ver} 的加载器，选了可能启动失败'**
+  String loaderNoCompatWarn(String ver);
+
+  /// No description provided for @loaderSelectHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选一个加载器'**
+  String get loaderSelectHint;
+
+  /// No description provided for @loaderQueryingRemote.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在查询远程版本…'**
+  String get loaderQueryingRemote;
+
+  /// No description provided for @missingModsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这些模组没补回来'**
+  String get missingModsTitle;
+
+  /// No description provided for @cloudBackupTargetFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个版本'**
+  String get cloudBackupTargetFallback;
+
+  /// No description provided for @cloudBackupTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机自备份'**
+  String get cloudBackupTitle;
+
+  /// No description provided for @cloudBackupDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'{target}每次被云端存档覆盖之前，都会先把本机那份留在这里（只保留最近 {keep} 份）。选一份就能把本机覆盖回去 —— 覆盖前还会再留一份新的，所以这一步同样能退回去。'**
+  String cloudBackupDesc(String target, int keep);
+
+  /// No description provided for @cloudBackupEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有备份。每次用云端存档覆盖本机时会自动留一份。'**
+  String get cloudBackupEmpty;
 }
 
 class _AppLocalizationsDelegate

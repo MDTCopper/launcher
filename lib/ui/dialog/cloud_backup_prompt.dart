@@ -7,6 +7,8 @@ import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/date_time_format.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 列本机「覆盖前自备份」，玩家点哪份就把本机覆盖回哪份
@@ -24,22 +26,21 @@ Future<CloudBackupFile?> showCloudBackupPrompt({
     throw StateError('Context没有找到，请提供Context或在AppShell中使用');
   }
 
-  final target = versionTag == null ? '这个版本' : '「$versionTag」';
+  final target = versionTag == null ? AppL10n.current.cloudBackupTargetFallback : '[$versionTag]';
   return CuDialog.showPanel<CloudBackupFile>(
     resolvedContext,
     kind: CuDialogKind.content,
     icon: CuIcons.history,
-    title: '本机自备份',
+    title: AppL10n.current.cloudBackupTitle,
     maxWidth: 480,
     message:
-        '$target每次被云端存档覆盖之前，都会先把本机那份留在这里（只保留最近 $keepCount 份）。'
-        '选一份就能把本机覆盖回去 —— 覆盖前还会再留一份新的，所以这一步同样能退回去。',
+        AppL10n.current.cloudBackupDesc(target, keepCount),
     builder: (dialogContext) => _CloudBackupList(
       backups: backups,
       onSelect: (backup) => Navigator.of(dialogContext).pop(backup),
     ),
-    actions: const [
-      CuDialogAction<CloudBackupFile>(label: '关闭', value: null),
+    actions: [
+      CuDialogAction<CloudBackupFile>(label: AppL10n.current.commonClose, value: null),
     ],
   );
 }
@@ -60,7 +61,7 @@ class _CloudBackupList extends StatelessWidget {
 
     if (backups.isEmpty) {
       return Text(
-        '还没有备份。每次用云端存档覆盖本机时会自动留一份。',
+        AppLocalizations.of(context).cloudBackupEmpty,
         style: textTheme.bodySmall?.copyWith(color: skin.textSecondary),
       );
     }
@@ -124,7 +125,7 @@ class _CloudBackupList extends StatelessWidget {
             CuButton(
               kind: CuButtonKind.plain,
               icon: CuIcons.history,
-              label: '还原',
+              label: AppLocalizations.of(context).commonRestore,
               onTap: () => onSelect(backup),
             ),
           ],

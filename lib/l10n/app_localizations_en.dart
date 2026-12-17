@@ -1834,4 +1834,855 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get variantInheritData => 'Data to Inherit';
+
+  @override
+  String get commonView => 'View';
+
+  @override
+  String get commonSelect => 'Select';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get commonSearch => 'Search';
+
+  @override
+  String get commonAccept => 'Accept';
+
+  @override
+  String get commonDecline => 'Decline';
+
+  @override
+  String get commonIgnore => 'Ignore';
+
+  @override
+  String get commonRestore => 'Restore';
+
+  @override
+  String get commonGotIt => 'Got it';
+
+  @override
+  String get commonOpenSettings => 'Open Settings';
+
+  @override
+  String get commonFirstPage => 'First page';
+
+  @override
+  String get commonPrevPage => 'Previous page';
+
+  @override
+  String get commonNextPage => 'Next page';
+
+  @override
+  String get commonLastPage => 'Last page';
+
+  @override
+  String commonPageOf(int current, int total) {
+    return 'Page $current / $total';
+  }
+
+  @override
+  String commonUpdatedAgo(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get commonLoadMore => 'Load More';
+
+  @override
+  String get commonEndOfList => 'End of list';
+
+  @override
+  String get commonLoading => 'Loading...';
+
+  @override
+  String get modSortHeat => 'Trending';
+
+  @override
+  String get modSortExplore => 'Explore';
+
+  @override
+  String get modSortUpdated => 'Updated';
+
+  @override
+  String get modSortDownloads => 'Downloads';
+
+  @override
+  String get modSortStars => 'Stars';
+
+  @override
+  String get modSortNewest => 'Newest';
+
+  @override
+  String get modIndexEmptyError => 'Mod index is empty or invalid';
+
+  @override
+  String get modListHeroTitle => 'Mindustry Mods';
+
+  @override
+  String get modListSourceCompact =>
+      'MDTCopper/mindustry-data-index · Public Index';
+
+  @override
+  String get modListSourceFull =>
+      'MDTCopper/mindustry-data-index · Public Index · Click title for source';
+
+  @override
+  String modListStatsBar(int total, int visible, int page) {
+    return '$total mods · Showing $visible · Page $page';
+  }
+
+  @override
+  String get modListClickHint => 'Click a mod to view releases & download';
+
+  @override
+  String get modListRefreshHint => 'Refresh mod list';
+
+  @override
+  String get modListSourceMenuHeader =>
+      'Source · MDTCopper/mindustry-data-index';
+
+  @override
+  String get modListAdjustMirror => 'Configure GitHub Mirrors in Settings';
+
+  @override
+  String get modListVersionHint => 'Game version';
+
+  @override
+  String get modListVersionAny => 'Any version';
+
+  @override
+  String modListVersionCurrent(String release) {
+    return 'Current $release';
+  }
+
+  @override
+  String get modListVersionV154 => 'v154+';
+
+  @override
+  String get modListVersionV147 => 'v147+';
+
+  @override
+  String get modListSearchCompact => 'Search mods...';
+
+  @override
+  String get modListSearchFull => 'Search mod name, author, or description...';
+
+  @override
+  String get modListSortHint => 'Sort by';
+
+  @override
+  String get modListOrderDescHint => 'Descending — click for ascending';
+
+  @override
+  String get modListOrderAscHint => 'Ascending — click for descending';
+
+  @override
+  String get modListSearchBtnHint => 'Search mods';
+
+  @override
+  String get modListAllTypes => 'All Types';
+
+  @override
+  String get modListMirrorNotice =>
+      'If GitHub is slow or blocked, adjust GitHub mirror policy in Settings';
+
+  @override
+  String get modListCachedFallback =>
+      'Refresh failed — showing cached mod list';
+
+  @override
+  String get modListEmptyTitle => 'No Mods Found';
+
+  @override
+  String get modListEmptyMsg =>
+      'Try another keyword or adjust version / type filters';
+
+  @override
+  String get modListFetchFailedTitle => 'Failed to Load Mods';
+
+  @override
+  String get modListFetchFailedMsg =>
+      'Check your network or proxy and retry, or configure GitHub mirrors in Settings';
+
+  @override
+  String get modListSectionTitle => 'Mods';
+
+  @override
+  String modListSectionStats(int total, int page) {
+    return '$total total · Page $page';
+  }
+
+  @override
+  String get modDlMissingTitle => 'Missing Mod Info';
+
+  @override
+  String get modDlMissingMsg => 'Please open this page from the Mod list';
+
+  @override
+  String get modDlTagScripts => 'Scripts';
+
+  @override
+  String get modDlNoVersion => 'No release';
+
+  @override
+  String modDlLatestTag(String tag) {
+    return 'Latest $tag';
+  }
+
+  @override
+  String get modDlDownloadSource => 'Download Source';
+
+  @override
+  String get modDlDownloadLatest => 'Download Latest';
+
+  @override
+  String get modDlDetails => 'Details';
+
+  @override
+  String get modDlLinksHeader => 'Mod Links';
+
+  @override
+  String get modDlRepoLink => 'Repository';
+
+  @override
+  String get modDlAuthorLink => 'Author Profile';
+
+  @override
+  String get modDlGithubReleases => 'View Releases on GitHub';
+
+  @override
+  String get modDlIndexNotice =>
+      'Release data is loaded from the public GitHub index; adjust mirror policy in Settings if needed';
+
+  @override
+  String get modDlFetchFailedTitle => 'Failed to Load Releases';
+
+  @override
+  String get modDlFetchFailedMsg =>
+      'Could not fetch release metadata from the index. Check network/proxy and retry.';
+
+  @override
+  String get modDlNoReleaseTitle => 'No Available Releases';
+
+  @override
+  String get modDlNotIndexedTitle => 'No Indexed Release Data';
+
+  @override
+  String get modDlNotIndexedMsg =>
+      'This mod\'s releases aren\'t indexed yet. Try again later or check GitHub.';
+
+  @override
+  String get modDlJavaNoJarMsg =>
+      'Only archived entries found; Java mods require a compiled .jar to load.';
+
+  @override
+  String get modDlSourceFallbackMsg =>
+      'You can download the repository source; in-development mods may not load cleanly.';
+
+  @override
+  String get modDlReleasesTitle => 'Releases';
+
+  @override
+  String get modDlReleasesHint => 'Click to pick file · Right-click for more';
+
+  @override
+  String modDlDownloadCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get modDlReleaseDetails => 'Release Notes';
+
+  @override
+  String get modDlMetaVersionRange => 'Game Version';
+
+  @override
+  String get modDlMetaTotalDownloads => 'Downloads';
+
+  @override
+  String get modDlMetaType => 'Type';
+
+  @override
+  String get modDlMetaLatest => 'Latest';
+
+  @override
+  String get modDlMetaNotIndexed => 'Not indexed';
+
+  @override
+  String get modDlMetaNoRelease => 'No releases';
+
+  @override
+  String get modDlMetaFetchErr => 'Fetch failed';
+
+  @override
+  String get modDlDescription => 'Description';
+
+  @override
+  String get modDlWarningTitle => 'Warning';
+
+  @override
+  String modDlSheetTitle(String name, String tag) {
+    return 'Download: $name $tag';
+  }
+
+  @override
+  String modDlSheetTitleSource(String name, String tag) {
+    return 'Download Source: $name $tag';
+  }
+
+  @override
+  String get modDlPickOtherPath => 'Choose Custom Path';
+
+  @override
+  String get modDlJavaSourceWarn =>
+      'Note: Uncompiled Java source cannot be loaded directly';
+
+  @override
+  String get modDlNoAssetWarn =>
+      'This release has no assets — try another release';
+
+  @override
+  String get modDlNoAssetAutoSource =>
+      'No release assets attached; downloading source archive instead';
+
+  @override
+  String get modDlPickFileHint =>
+      'Select a file to download (the largest is usually the mod)';
+
+  @override
+  String get modDlUnknownSize => 'Unknown size';
+
+  @override
+  String get modDlNoVersionSelected =>
+      'No game version selected — pick a version or custom save path';
+
+  @override
+  String get modDlSavePath => 'Save Path';
+
+  @override
+  String get modDlTargetCurrentVersion =>
+      'Will install to the currently selected version';
+
+  @override
+  String get modDlUnisolatedWarn =>
+      'Current version is not isolated; saving to default directory';
+
+  @override
+  String get mapModeSurvival => 'Survival';
+
+  @override
+  String get mapModeSandbox => 'Sandbox';
+
+  @override
+  String get mapModeAttack => 'Attack';
+
+  @override
+  String get mapModeUnknown => 'Unknown';
+
+  @override
+  String get mapFetchFailedMsg =>
+      'Failed to load maps — check network/proxy and retry';
+
+  @override
+  String get mapHeroTitle => 'mindustry.top Maps';
+
+  @override
+  String get mapSourceBadge => 'Community';
+
+  @override
+  String get mapSourceCompact => 'Community maps · Sorted by newest';
+
+  @override
+  String get mapSourceFull =>
+      'Community maps · Sorted by newest · Click title for source';
+
+  @override
+  String mapStatsLine(int loaded, int visible) {
+    return 'Loaded $loaded · Showing $visible';
+  }
+
+  @override
+  String get mapStatsNoTarget => ' · No target version';
+
+  @override
+  String mapStatsTarget(String tag) {
+    return ' · Target: $tag';
+  }
+
+  @override
+  String get mapRefreshHint => 'Refresh maps';
+
+  @override
+  String get mapSourceMenuHeader => 'Source · mindustry.top Community Maps';
+
+  @override
+  String get mapClearAndRefresh => 'Clear Filters & Refresh';
+
+  @override
+  String get mapSearchCompact => 'Search maps...';
+
+  @override
+  String get mapSearchFull => 'Search map name or description...';
+
+  @override
+  String get mapAllVersions => 'All Versions';
+
+  @override
+  String get mapSearchBtnHint => 'Search maps';
+
+  @override
+  String get mapFetchFailedTitle => 'Failed to Load Maps';
+
+  @override
+  String get mapEmptyNoneTitle => 'No Maps Loaded';
+
+  @override
+  String get mapEmptyNoMatchTitle => 'No Matching Maps';
+
+  @override
+  String get mapEmptyNoneMsg => 'Click Refresh above to fetch community maps';
+
+  @override
+  String get mapEmptyNoMatchMsg =>
+      'Try another keyword or clear mode / version filters';
+
+  @override
+  String get mapSectionTitle => 'Maps';
+
+  @override
+  String mapSectionStats(int loaded, int visible) {
+    return 'Loaded $loaded, showing $visible';
+  }
+
+  @override
+  String get mapSectionHint => 'Click for details · Download on the right';
+
+  @override
+  String get mapNoDescription => 'No description';
+
+  @override
+  String get mapDownloadToCurrent => 'Download to Current';
+
+  @override
+  String get mapPickVersionTitle => 'Select a Version First';
+
+  @override
+  String get mapPickVersionContent =>
+      'Select a game version on Home first so the map knows where to install';
+
+  @override
+  String get mapUnsupportedTitle => 'Unsupported Version';
+
+  @override
+  String mapUnsupportedContent(String tag) {
+    return '[$tag] is older than v126 and cannot use a custom data directory';
+  }
+
+  @override
+  String get mapDetailFailed =>
+      'Failed to load details — check network/proxy and retry';
+
+  @override
+  String get mapDetailLoading => 'Loading details...';
+
+  @override
+  String mapMetaAuthor(String author) {
+    return 'Author: $author';
+  }
+
+  @override
+  String mapMetaInternalName(String name) {
+    return 'Internal name: $name';
+  }
+
+  @override
+  String mapMetaBuild(String build) {
+    return 'Saved build: $build';
+  }
+
+  @override
+  String mapMetaSavedAt(String time) {
+    return 'Saved at: $time';
+  }
+
+  @override
+  String mapMetaWave(String wave) {
+    return 'Wave: $wave';
+  }
+
+  @override
+  String mapMetaMods(String mods) {
+    return 'Required mods: $mods';
+  }
+
+  @override
+  String get blueprintComingSoon => 'Schematics hub is coming soon';
+
+  @override
+  String get accountNameEmptyError => 'In-game name cannot be empty';
+
+  @override
+  String accountIdentitySaved(String name) {
+    return 'Saved in-game identity: $name';
+  }
+
+  @override
+  String get accountNameColorTitle => 'Name Color';
+
+  @override
+  String get accountBbsLoggedIn => 'Signed in to BBS';
+
+  @override
+  String get accountLoginFailedTitle => 'Sign-In Failed';
+
+  @override
+  String get accountLoginLinkCopied => 'Sign-in link copied';
+
+  @override
+  String get accountLogoutTitle => 'Sign Out of BBS?';
+
+  @override
+  String get accountLogoutMsg =>
+      'Revokes this launcher\'s session and clears local account info. Cloud saves stay safe.';
+
+  @override
+  String get accountLogoutBtn => 'Sign Out';
+
+  @override
+  String get accountCommunityTitle => 'Community Account';
+
+  @override
+  String get accountNotSignedIn => 'Not signed in';
+
+  @override
+  String get accountSignedIn => 'Signed in';
+
+  @override
+  String get accountSigningIn => 'Signing in...';
+
+  @override
+  String get accountSignInBbs => 'Sign In to BBS';
+
+  @override
+  String get accountCommunityUnconfigured => 'Community not configured';
+
+  @override
+  String get accountOverrideOffSub => 'Off: uses in-game settings';
+
+  @override
+  String get accountOverrideOnBbsSub =>
+      'Writes settings.bin on launch (defaults to BBS username)';
+
+  @override
+  String get accountOverrideOnSub => 'Writes settings.bin on launch';
+
+  @override
+  String get accountIdentityTitle => 'In-Game Identity';
+
+  @override
+  String get accountPlayerName => 'Player Name';
+
+  @override
+  String accountPlayerNameBbsHint(String name) {
+    return 'Defaults to BBS username ($name)';
+  }
+
+  @override
+  String get accountOverrideOnLaunch => 'Override on Launch';
+
+  @override
+  String get accountNoClientIdHint =>
+      'This build has no BBS client_id; community features unavailable';
+
+  @override
+  String get accountLoginMethod => 'Sign-In Method';
+
+  @override
+  String get accountLoginBrowser => 'System Browser OAuth';
+
+  @override
+  String get accountLoginLink => 'Sign-In Link';
+
+  @override
+  String get accountPhoneLabel => 'Phone';
+
+  @override
+  String get accountVerified => 'Verified';
+
+  @override
+  String get accountUnverified => 'Unverified';
+
+  @override
+  String get accountProfileLabel => 'Profile';
+
+  @override
+  String get accountPhoneUnverifiedWarn =>
+      'Cloud uploads require a verified phone number on BBS';
+
+  @override
+  String get accountCommunitySubIn =>
+      'Used for Cloud Saves, Multiplayer, and Friends';
+
+  @override
+  String get accountCommunitySubOut =>
+      'Sign in to sync Cloud Saves, play Online, and add Friends';
+
+  @override
+  String friendsUserFallback(int id) {
+    return 'User $id';
+  }
+
+  @override
+  String get friendsDeleteTitle => 'Remove Friend';
+
+  @override
+  String friendsDeleteMsg(String name) {
+    return 'Remove $name from your friends list?';
+  }
+
+  @override
+  String get friendsSearchHint => 'Search friends';
+
+  @override
+  String get friendsAddHint => 'Add friend';
+
+  @override
+  String get friendsTitle => 'Friends';
+
+  @override
+  String get friendsSignInTitle => 'Sign In to View Friends';
+
+  @override
+  String get friendsSignInMsg =>
+      'Sign in to your community account to add friends and see who\'s online';
+
+  @override
+  String get friendsGoSignIn => 'Sign In';
+
+  @override
+  String get friendsRequestsTitle => 'Friend Requests';
+
+  @override
+  String friendsRequestsPending(int count) {
+    return '$count pending';
+  }
+
+  @override
+  String friendsOnlineSummary(int online, int total) {
+    return '$online online / $total total';
+  }
+
+  @override
+  String get friendsRefreshing => 'Refreshing...';
+
+  @override
+  String get friendsLoading => 'Loading friends...';
+
+  @override
+  String get friendsEmptyTitle => 'No Friends Yet';
+
+  @override
+  String get friendsEmptyNoMatch => 'No Matching Friends';
+
+  @override
+  String get friendsEmptyMsg =>
+      'Tap Add Friend above to search by username or numeric ID';
+
+  @override
+  String get friendsEmptyNoMatchMsg => 'Try another keyword';
+
+  @override
+  String get friendsAddTip =>
+      'Search by username, or enter a numeric user ID directly';
+
+  @override
+  String get friendsSomeone => 'A player';
+
+  @override
+  String friendsWantsToAdd(String name) {
+    return '$name wants to add you as a friend';
+  }
+
+  @override
+  String get friendsOnline => 'Online';
+
+  @override
+  String friendsPlaying(String activity) {
+    return 'Playing $activity';
+  }
+
+  @override
+  String get friendsOffline => 'Offline';
+
+  @override
+  String get friendsInRoom => 'In Room';
+
+  @override
+  String get friendsInvited => 'Invited';
+
+  @override
+  String friendsCooldown(int sec) {
+    return 'Wait ${sec}s';
+  }
+
+  @override
+  String get friendsInvite => 'Invite';
+
+  @override
+  String get friendsJoin => 'Join';
+
+  @override
+  String get friendsRequestJoin => 'Request';
+
+  @override
+  String get friendsCannotJoin => 'Closed';
+
+  @override
+  String get friendsAddDialogMsg =>
+      'Search by username, or enter a numeric user ID directly';
+
+  @override
+  String get friendsEnterUsernameErr => 'Enter a username to search';
+
+  @override
+  String get friendsNotLoggedInErr => 'Not signed in or cannot reach server';
+
+  @override
+  String get friendsNoSearchResult =>
+      'No users found (excludes yourself and existing friends)';
+
+  @override
+  String get friendsUsernameOrIdHint => 'Username / User ID';
+
+  @override
+  String get friendsSearching => 'Searching...';
+
+  @override
+  String friendsAddById(int id) {
+    return 'Add user #$id by ID';
+  }
+
+  @override
+  String get notifyTitle => 'Notifications';
+
+  @override
+  String notifyUnreadCount(int count) {
+    return '$count unread';
+  }
+
+  @override
+  String get notifyMarkAllRead => 'Mark All Read';
+
+  @override
+  String get notifyEmptyTitle => 'No Notifications';
+
+  @override
+  String get notifyEmptyMsg =>
+      'Friend requests and multiplayer invites appear here';
+
+  @override
+  String get notifyUnreadBadge => 'Unread';
+
+  @override
+  String get notifyProcessing => 'Processing...';
+
+  @override
+  String get notifyAcceptInvite => 'Join Room';
+
+  @override
+  String get notifyNotLoggedIn => 'Not signed in';
+
+  @override
+  String get notifyFriendAccepted => 'Friend request accepted';
+
+  @override
+  String get notifyFriendDeclined => 'Friend request declined';
+
+  @override
+  String get notifyJoinFailed => 'Could not join room — see notice';
+
+  @override
+  String get notifyJoinedRoom => 'Joined room';
+
+  @override
+  String get notifyIgnoreFailed => 'Could not ignore invite — see notice';
+
+  @override
+  String get notifyIgnoredInvite => 'Invite ignored';
+
+  @override
+  String get notifyActionFailedTitle => 'Action Failed';
+
+  @override
+  String get loaderJarLabel => 'Copper Loader';
+
+  @override
+  String get loaderPickerTitle => 'Select Copper Loader';
+
+  @override
+  String get loaderPickLocal => 'Pick local .jar...';
+
+  @override
+  String get loaderCopyFailed => 'Could not copy loader into library';
+
+  @override
+  String get loaderRecommendedTag => '  ·  Recommended';
+
+  @override
+  String get loaderUnsupportedTag => '  ·  Incompatible with this version';
+
+  @override
+  String get loaderNoneVanilla => 'No Loader (Vanilla)';
+
+  @override
+  String get loaderDownloaded => ' (Installed)';
+
+  @override
+  String get loaderDownloadedCurrent => ' (Installed, Active)';
+
+  @override
+  String loaderDownloadTag(String tag) {
+    return '$tag (Download)';
+  }
+
+  @override
+  String loaderMinCompatDesc(String ver) {
+    return 'Requires Mindustry v$ver+; cached loaders are reused automatically';
+  }
+
+  @override
+  String loaderGameCompatDesc(String ver) {
+    return 'Target version $ver; cached loaders are reused automatically';
+  }
+
+  @override
+  String loaderNoCompatWarn(String ver) {
+    return 'No loader marked compatible with $ver; launching may fail';
+  }
+
+  @override
+  String get loaderSelectHint => 'Select a loader';
+
+  @override
+  String get loaderQueryingRemote => 'Fetching remote releases...';
+
+  @override
+  String get missingModsTitle => 'Some Mods Could Not Be Restored';
+
+  @override
+  String get cloudBackupTargetFallback => 'This version';
+
+  @override
+  String get cloudBackupTitle => 'Local Auto-Backups';
+
+  @override
+  String cloudBackupDesc(String target, int keep) {
+    return 'Before cloud saves overwrite $target, a local copy is saved here (keeps last $keep). Restoring also saves a new backup first, so it\'s always reversible.';
+  }
+
+  @override
+  String get cloudBackupEmpty =>
+      'No backups yet. A copy is saved automatically before each cloud restore.';
 }

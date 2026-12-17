@@ -29,6 +29,8 @@ import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/foundation.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:string_similarity/string_similarity.dart';
@@ -462,7 +464,7 @@ class _ModViewPageState extends State<ModViewPage> {
         refresh: forceRefresh,
       );
       final entries = index?.mods ?? const <DataIndexModEntry>[];
-      if (entries.isEmpty) throw Exception('模组索引为空或无法解析');
+      if (entries.isEmpty) throw Exception(AppL10n.current.modIndexEmptyError);
       // 排序菜单跟着索引走；索引没给（旧缓存 / 解析失败）就回落硬编码
       sortOptionList = index?.sortOptions ?? const [];
       if (index case final data? when data.defaultSort.isNotEmpty) {
@@ -684,7 +686,7 @@ class _ModViewPageState extends State<ModViewPage> {
                       children: [
                         Flexible(
                           child: Text(
-                            'Mindustry 模组列表',
+                            AppLocalizations.of(context).modListHeroTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.titleLarge?.copyWith(
@@ -701,8 +703,8 @@ class _ModViewPageState extends State<ModViewPage> {
                     ),
                     Text(
                       compact
-                          ? 'MDTCopper/mindustry-data-index · 公共索引'
-                          : 'MDTCopper/mindustry-data-index · 公共数据索引 · 点标题切换数据来源',
+                          ? AppLocalizations.of(context).modListSourceCompact
+                          : AppLocalizations.of(context).modListSourceFull,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
@@ -746,8 +748,7 @@ class _ModViewPageState extends State<ModViewPage> {
       children: [
         Expanded(
           child: Text(
-            '共 ${modMetas.length} 个模组 · 当前显示 $visibleCount 个'
-            ' · 第 $index 页',
+            AppLocalizations.of(context).modListStatsBar(modMetas.length, visibleCount, index),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
@@ -756,7 +757,7 @@ class _ModViewPageState extends State<ModViewPage> {
         if (showHint)
           Flexible(
             child: Text(
-              '单击查看版本与下载',
+              AppLocalizations.of(context).modListClickHint,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
@@ -767,7 +768,7 @@ class _ModViewPageState extends State<ModViewPage> {
           icon: CuIcons.refresh,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
-          hint: '刷新模组列表',
+          hint: AppLocalizations.of(context).modListRefreshHint,
           onTap: _refreshList,
         ),
       ],
@@ -777,16 +778,16 @@ class _ModViewPageState extends State<ModViewPage> {
   /// 打开数据来源菜单：窄屏走底部菜单，桌面走正下方上下文菜单
   void _openSourceMenu(BuildContext anchorContext) {
     final entries = <ContextMenuEntry>[
-      const ContextMenuHeader('数据来源 · MDTCopper/mindustry-data-index'),
+      ContextMenuHeader(AppLocalizations.of(context).modListSourceMenuHeader),
       const ContextMenuDivider(),
       ContextMenuAction(
         icon: CuIcons.refresh,
-        label: '刷新模组列表',
+        label: AppLocalizations.of(context).modListRefreshHint,
         onSelected: _refreshList,
       ),
       ContextMenuAction(
         icon: CuIcons.tune,
-        label: '前往设置调整 GitHub 镜像',
+        label: AppLocalizations.of(context).modListAdjustMirror,
         onSelected: () =>
             Navigator.pushNamed(context, otherSettingPageRouteKey),
       ),
@@ -816,27 +817,27 @@ class _ModViewPageState extends State<ModViewPage> {
       value: _versionOptions.contains(effectiveVersion) ? effectiveVersion : -1,
       expanded: stackToolbar,
       width: stackToolbar ? null : 184,
-      hint: '游戏版本',
+      hint: AppLocalizations.of(context).modListVersionHint,
       options: [
-        const CuSelectOption(
+        CuSelectOption(
           value: -1,
-          label: '不限版本',
+          label: AppLocalizations.of(context).modListVersionAny,
           icon: CuIcons.layers,
         ),
         if (selectedVersion != null)
           CuSelectOption(
             value: -2,
-            label: '当前版本 ${selectedVersion.release}',
+            label: AppLocalizations.of(context).modListVersionCurrent('${selectedVersion.release}'),
             icon: Icons.play_circle_outline_rounded,
           ),
-        const CuSelectOption(
+        CuSelectOption(
           value: 154,
-          label: 'v154 及以上',
+          label: AppLocalizations.of(context).modListVersionV154,
           icon: CuIcons.memoryChip,
         ),
-        const CuSelectOption(
+        CuSelectOption(
           value: 147,
-          label: 'v147 及以上',
+          label: AppLocalizations.of(context).modListVersionV147,
           icon: CuIcons.memoryChip,
         ),
       ],
@@ -845,7 +846,7 @@ class _ModViewPageState extends State<ModViewPage> {
 
     final searchField = CuSearchField(
       controller: searchTextController,
-      hintText: compact ? '搜索模组…' : '搜索模组名称、作者或简介…',
+      hintText: compact ? AppLocalizations.of(context).modListSearchCompact : AppLocalizations.of(context).modListSearchFull,
       onChanged: (value) => searchString = value.trim(),
       onSubmitted: (_) => setState(() {}),
       onClear: () => setState(() {}),
@@ -867,7 +868,7 @@ class _ModViewPageState extends State<ModViewPage> {
           : sortMenu.first.key,
       expanded: stackToolbar,
       width: stackToolbar ? null : 148,
-      hint: '排序',
+      hint: AppLocalizations.of(context).modListSortHint,
       options: [
         for (final option in sortMenu)
           CuSelectOption(
@@ -881,7 +882,7 @@ class _ModViewPageState extends State<ModViewPage> {
 
     final orderButton = CuIconButton(
       icon: CuIcons.arrowDown,
-      hint: order ? '当前降序，点击升序' : '当前升序，点击降序',
+      hint: order ? AppLocalizations.of(context).modListOrderDescHint : AppLocalizations.of(context).modListOrderAscHint,
       rotationTurns: order ? 0.0 : 0.5,
       onTap: _toggleOrder,
     );
@@ -894,12 +895,12 @@ class _ModViewPageState extends State<ModViewPage> {
     final searchAction = CuIconButton(
       icon: CuIcons.search,
       size: AppControlHeight.standard,
-      hint: '按关键词搜索模组',
+      hint: AppLocalizations.of(context).modListSearchBtnHint,
       onTap: () => setState(() {}),
     );
 
     final resetAction = CuButton(
-      label: '重置',
+      label: AppLocalizations.of(context).commonReset,
       icon: CuIcons.refresh,
       kind: CuButtonKind.quiet,
       size: CuButtonSize.compact,
@@ -913,7 +914,7 @@ class _ModViewPageState extends State<ModViewPage> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         CuChip(
-          label: '全部类型',
+          label: AppLocalizations.of(context).modListAllTypes,
           selected: modTypeSet.isEmpty,
           onTap: modTypeSet.isEmpty ? null : () => _toggleType(''),
         ),
@@ -1002,9 +1003,9 @@ class _ModViewPageState extends State<ModViewPage> {
         padding: const EdgeInsets.only(top: AppSpacing.related),
         child: CuNotice(
           tone: CuNoticeTone.note,
-          text: '国内访问github受限，可去设置调整github镜像策略',
+          text: AppLocalizations.of(context).modListMirrorNotice,
           action: CuButton(
-            label: '前往设置',
+            label: AppLocalizations.of(context).commonOpenSettings,
             icon: CuIcons.openInNew,
             kind: CuButtonKind.quiet,
             size: CuButtonSize.compact,
@@ -1067,9 +1068,9 @@ class _ModViewPageState extends State<ModViewPage> {
               CuNotice(
                 tone: CuNoticeTone.warning,
                 icon: CuIcons.cloudOff,
-                text: '刷新失败，正在显示缓存的模组列表',
+                text: AppLocalizations.of(context).modListCachedFallback,
                 action: CuButton(
-                  label: '重试',
+                  label: AppLocalizations.of(context).commonRetry,
                   icon: CuIcons.refresh,
                   kind: CuButtonKind.quiet,
                   size: CuButtonSize.compact,
@@ -1090,11 +1091,11 @@ class _ModViewPageState extends State<ModViewPage> {
               ),
               empty: CuEmptyState(
                 icon: Icons.search_off_rounded,
-                title: '没有找到任何模组',
-                message: '换个关键词或调整版本 / 类型筛选试试',
+                title: AppLocalizations.of(context).modListEmptyTitle,
+                message: AppLocalizations.of(context).modListEmptyMsg,
                 action: CuButton(
                   kind: CuButtonKind.plain,
-                  label: '清空筛选',
+                  label: AppLocalizations.of(context).commonClearFilters,
                   icon: CuIcons.filterOff,
                   onTap: _resetFilters,
                 ),
@@ -1149,10 +1150,10 @@ class _ModViewPageState extends State<ModViewPage> {
         vertical: AppSpacing.page,
       ),
       child: CuErrorState(
-        title: '模组列表获取失败',
-        message: '检查网络或代理后重试；国内网络可到设置调整 GitHub 镜像策略',
+        title: AppLocalizations.of(context).modListFetchFailedTitle,
+        message: AppLocalizations.of(context).modListFetchFailedMsg,
         action: CuButton(
-          label: '重试',
+          label: AppLocalizations.of(context).commonRetry,
           icon: CuIcons.refresh,
           onTap: _refreshList,
         ),
@@ -1186,7 +1187,7 @@ class _ModViewPageState extends State<ModViewPage> {
         spacing: AppSpacing.related,
         children: [
           Text(
-            '模组列表',
+            AppLocalizations.of(context).modListSectionTitle,
             style: textTheme.titleSmall?.copyWith(
               color: colors.itemPrimary,
               fontWeight: FontWeight.w600,
@@ -1194,7 +1195,7 @@ class _ModViewPageState extends State<ModViewPage> {
           ),
           Expanded(
             child: Text(
-              '共 ${modMetas.length} 个 · 第 $index 页',
+              AppLocalizations.of(context).modListSectionStats(modMetas.length, index),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
@@ -1203,7 +1204,7 @@ class _ModViewPageState extends State<ModViewPage> {
           if (showHint)
             Flexible(
               child: Text(
-                '单击查看版本与下载',
+                AppLocalizations.of(context).modListClickHint,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
@@ -1263,7 +1264,7 @@ class _ModViewPageState extends State<ModViewPage> {
               _buildMetaText(CuIcons.star, '${mod.stars}'),
               _buildMetaText(
                 Icons.update_rounded,
-                '更新于 ${timeSince(mod.lastUpdated)}',
+                AppLocalizations.of(context).commonUpdatedAgo(timeSince(mod.lastUpdated)),
               ),
               ?_downloadCountMeta(mod),
               if (_versionSupportLabel(mod) case final versionLabel
@@ -1278,7 +1279,7 @@ class _ModViewPageState extends State<ModViewPage> {
         ],
       ),
       trailing: CuButton(
-        label: '查看',
+        label: AppLocalizations.of(context).commonView,
         icon: CuIcons.arrowForward,
         kind: CuButtonKind.plain,
         size: compact ? CuButtonSize.compact : CuButtonSize.standard,
@@ -1379,7 +1380,7 @@ class _ModViewPageState extends State<ModViewPage> {
                         ),
                 ),
                 CuButton(
-                  label: '查看',
+                  label: AppLocalizations.of(context).commonView,
                   icon: CuIcons.arrowForward,
                   kind: CuButtonKind.plain,
                   size: CuButtonSize.compact,
@@ -1406,7 +1407,7 @@ class _ModViewPageState extends State<ModViewPage> {
           icon: Icons.keyboard_double_arrow_left_rounded,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
-          hint: '第一页',
+          hint: AppLocalizations.of(context).commonFirstPage,
           enabled: index > 1,
           onTap: index > 1 ? () => _move(1) : null,
         ),
@@ -1414,14 +1415,14 @@ class _ModViewPageState extends State<ModViewPage> {
           icon: CuIcons.chevronLeft,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
-          hint: '上一页',
+          hint: AppLocalizations.of(context).commonPrevPage,
           enabled: index > 1,
           onTap: index > 1 ? () => _move(index - 1) : null,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
           child: Text(
-            '第 $index / $endIndex 页',
+            AppLocalizations.of(context).commonPageOf(index, endIndex),
             style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
           ),
         ),
@@ -1429,7 +1430,7 @@ class _ModViewPageState extends State<ModViewPage> {
           icon: CuIcons.chevronRight,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
-          hint: '下一页',
+          hint: AppLocalizations.of(context).commonNextPage,
           enabled: index < endIndex,
           onTap: index < endIndex ? () => _move(index + 1) : null,
         ),
@@ -1437,7 +1438,7 @@ class _ModViewPageState extends State<ModViewPage> {
           icon: Icons.keyboard_double_arrow_right_rounded,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline,
-          hint: '最后一页',
+          hint: AppLocalizations.of(context).commonLastPage,
           enabled: index < endIndex,
           onTap: index < endIndex ? () => _move(endIndex) : null,
         ),

@@ -11,6 +11,8 @@ import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
@@ -28,15 +30,15 @@ Future<LoaderChoice?> pickLoaderChoice(
   bool allowNone = false,
 }) => CuDialog.showPanel<LoaderChoice>(
   context,
-  title: '选择 Copper 加载器',
+  title: AppL10n.current.loaderPickerTitle,
   icon: CuIcons.mod,
   maxWidth: 520,
-  leadingAction: const CuDialogAction<LoaderChoice>(
-    label: '选本地 jar…',
+  leadingAction: CuDialogAction<LoaderChoice>(
+    label: AppL10n.current.loaderPickLocal,
     icon: CuIcons.folder,
     value: LoaderChoice.localFile(),
   ),
-  actions: const [CuDialogAction<LoaderChoice>(label: '取消')],
+  actions: [CuDialogAction<LoaderChoice>(label: AppL10n.current.commonCancel)],
   builder: (_) => _LoaderPickerBody(
     currentLoaderPath: currentLoaderPath,
     gameVersion: gameVersion,
@@ -55,7 +57,7 @@ Future<String?> resolveLoaderChoiceLocally(LoaderChoice choice) async {
   try {
     return await LoaderLibrary.importIntoLibrary(File(localFile));
   } catch (e) {
-    addNotice(icon: CuIcons.close, title: '添加失败', content: '无法把加载器复制进加载器库');
+    addNotice(icon: CuIcons.close, title: AppL10n.current.launchSettingAddJavaFailTitle, content: AppL10n.current.loaderCopyFailed);
     debugPrint('添加加载器失败：$e');
     return null;
   }
@@ -112,8 +114,8 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
 
   /// 兼容标注：兼容的第一个标「推荐」，明确不兼容的标出来（仍可选）
   String _compatibilityLabel(bool? supported, {required bool recommended}) {
-    if (supported == true) return recommended ? '  ·  推荐' : '';
-    if (supported == false) return '  ·  不支持当前游戏版本';
+    if (supported == true) return recommended ? AppL10n.current.loaderRecommendedTag : '';
+    if (supported == false) return AppL10n.current.loaderUnsupportedTag;
     return '';
   }
 
@@ -149,7 +151,7 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
     if (widget.allowNone) {
       items.add((
         choice: const LoaderChoice.none(),
-        label: '不用加载器（原版启动）',
+        label: AppLocalizations.of(context).loaderNoneVanilla,
         icon: CuIcons.rocket,
       ));
     }
@@ -168,9 +170,7 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
       items.add((
         choice: choice,
         label:
-            '${version ?? p.basename(jar.path)}'
-            '（已下载${isCurrent ? '，当前在用' : ''}）'
-            '${_compatibilityLabel(supported, recommended: isRecommended)}',
+            '${version ?? p.basename(jar.path)}''${isCurrent ? AppLocalizations.of(context).loaderDownloadedCurrent : AppLocalizations.of(context).loaderDownloaded}''${_compatibilityLabel(supported, recommended: isRecommended)}',
         icon: supported == false
             ? CuIcons.warning
             : CuIcons.checkCircle,
@@ -186,8 +186,7 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
       items.add((
         choice: LoaderChoice.download(tag: release.tag, url: release.url),
         label:
-            '${release.tag}（下载）'
-            '${_compatibilityLabel(supported, recommended: isRecommended)}',
+            '${AppLocalizations.of(context).loaderDownloadTag(release.tag)}${_compatibilityLabel(supported, recommended: isRecommended)}',
         icon: supported == false
             ? CuIcons.warning
             : CuIcons.download,
@@ -203,10 +202,8 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
       children: [
         Text(
           widget.gameVersion == null
-              ? '最低兼容 Mindustry v${Mindustry.loaderMinRelease}；'
-                    '库里已有的直接复用，不重复下载'
-              : '当前游戏版本 ${widget.gameVersion}；'
-                    '库里已有的直接复用，不重复下载',
+              ? AppLocalizations.of(context).loaderMinCompatDesc('${Mindustry.loaderMinRelease}')
+              : AppLocalizations.of(context).loaderGameCompatDesc('${widget.gameVersion}'),
           style: TemplateType.caption.copyWith(
             color: skin.textSecondary,
             fontSize: 13,
@@ -216,7 +213,7 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
         //适配表里一个兼容的都没有：仍允许选，但先把话说清楚
         if (widget.gameVersion != null && hasCandidate && !anySupported)
           Text(
-            '适配表里没有标记兼容 ${widget.gameVersion} 的加载器，选了可能启动失败',
+            AppLocalizations.of(context).loaderNoCompatWarn('${widget.gameVersion}'),
             style: TemplateType.caption.copyWith(color: skin.dangerText),
           ),
         //选项走 CuSelect：头部显示当前在用的 / 推荐的那个，点开再挑
@@ -224,7 +221,7 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
           CuSelect<LoaderChoice>(
             expanded: true,
             value: currentChoice ?? items.first.choice,
-            hint: '选一个加载器',
+            hint: AppLocalizations.of(context).loaderSelectHint,
             onChanged: (choice) => Navigator.of(context).pop(choice),
             options: [
               for (final item in items)
@@ -243,7 +240,7 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
             children: [
               const CuProgress(value: 0, indeterminate: true),
               Text(
-                '正在查询远程版本…',
+                AppLocalizations.of(context).loaderQueryingRemote,
                 style: TemplateType.caption.copyWith(color: skin.textSecondary),
               ),
             ],

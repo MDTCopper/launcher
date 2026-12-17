@@ -26,6 +26,8 @@ import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
@@ -119,7 +121,7 @@ class _AccountPageState extends State<AccountPage> {
     final fallbackName = _bbsDefaultName;
     final name = rawName.isNotEmpty ? rawName : (fallbackName ?? '');
     if (name.isEmpty) {
-      setState(() => _nameError = '游戏内名称不能为空');
+      setState(() => _nameError = AppLocalizations.of(context).accountNameEmptyError);
       _nameFocusNode.requestFocus();
       return;
     }
@@ -154,7 +156,7 @@ class _AccountPageState extends State<AccountPage> {
     );
     showToast(
       context: context,
-      text: '已保存游戏内身份：$name',
+      text: AppLocalizations.of(context).accountIdentitySaved(name),
       icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
@@ -172,7 +174,7 @@ class _AccountPageState extends State<AccountPage> {
     final current = resolvePlayerColor(_color);
     final picked = await CuDialog.showPanel<int>(
       context,
-      title: '名字颜色',
+      title: AppLocalizations.of(context).accountNameColorTitle,
       icon: CuIcons.palette,
       maxWidth: 380,
       builder: (dialogContext) => Wrap(
@@ -195,7 +197,7 @@ class _AccountPageState extends State<AccountPage> {
           runSpacing: TemplateSpace.sm,
           children: [
             CuButton(
-              label: '自定义',
+              label: AppLocalizations.of(context).commonCustom,
               icon: Icons.colorize,
               kind: CuButtonKind.plain,
               onTap: () async {
@@ -208,13 +210,13 @@ class _AccountPageState extends State<AccountPage> {
               },
             ),
             CuButton(
-              label: '游戏默认',
+              label: AppLocalizations.of(context).gameSettingGameDefault,
               icon: Icons.restart_alt,
               kind: CuButtonKind.plain,
               onTap: () => Navigator.pop(dialogContext, defaultPlayerColor),
             ),
             CuButton(
-              label: '取消',
+              label: AppLocalizations.of(context).commonCancel,
               icon: CuIcons.close,
               kind: CuButtonKind.plain,
               onTap: () => Navigator.pop(dialogContext),
@@ -270,7 +272,7 @@ class _AccountPageState extends State<AccountPage> {
       if (!mounted) return;
       showToast(
         context: context,
-        text: '已登录 BBS',
+        text: AppL10n.current.accountBbsLoggedIn,
         icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
@@ -279,7 +281,7 @@ class _AccountPageState extends State<AccountPage> {
       addLog(.warning, 'BBS 登录失败：${removeNewlines('$error')}', tag: 'Account');
       showFeedbackNotice(
         context: context,
-        title: '登录没成功',
+        title: AppL10n.current.accountLoginFailedTitle,
         content: removeNewlines('$error'),
         tone: CuNoticeTone.danger,
       );
@@ -297,7 +299,7 @@ class _AccountPageState extends State<AccountPage> {
     if (!mounted) return;
     showToast(
       context: context,
-      text: '已复制登录链接',
+      text: AppLocalizations.of(context).accountLoginLinkCopied,
       icon: CuIcons.link,
       tone: CuNoticeTone.success,
     );
@@ -321,11 +323,11 @@ class _AccountPageState extends State<AccountPage> {
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '退出 BBS 账号？',
-      message: '会撤销这个启动器的登录凭证并清掉本地账号信息；云端存档不受影响',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '退出登录', style: CuDialogActionStyle.danger),
+      title: AppLocalizations.of(context).accountLogoutTitle,
+      message: AppLocalizations.of(context).accountLogoutMsg,
+      actions: [
+        CuDialogAction(label: AppLocalizations.of(context).commonCancel),
+        CuDialogAction(label: AppLocalizations.of(context).accountLogoutBtn, style: CuDialogActionStyle.danger),
       ],
     );
     if (!confirmed || !mounted) return;
@@ -384,8 +386,8 @@ class _AccountPageState extends State<AccountPage> {
     final nickname = _loggedIn
         ? (account.username?.trim().isNotEmpty == true
               ? account.username!
-              : '社区账号')
-        : (gameUser?.name.trim().isNotEmpty == true ? gameUser!.name : '未登录');
+              : AppLocalizations.of(context).accountCommunityTitle)
+        : (gameUser?.name.trim().isNotEmpty == true ? gameUser!.name : AppLocalizations.of(context).accountNotSignedIn);
     final stateTone = !_accounts.isConfigured
         ? CuBadgeTone.neutral
         : _loggedIn
@@ -397,7 +399,7 @@ class _AccountPageState extends State<AccountPage> {
         : _loggedIn
         ? CuButton(
             key: const ValueKey('account-identity-logout'),
-            label: '退出登录',
+            label: AppLocalizations.of(context).accountLogoutBtn,
             icon: CuIcons.logout,
             kind: CuButtonKind.quiet,
             danger: true,
@@ -406,7 +408,7 @@ class _AccountPageState extends State<AccountPage> {
           )
         : CuButton(
             key: const ValueKey('account-identity-login'),
-            label: _busy ? '登录中…' : '登录 BBS',
+            label: _busy ? AppLocalizations.of(context).accountSigningIn : AppLocalizations.of(context).accountSignInBbs,
             icon: CuIcons.login,
             enabled: !_busy,
             onTap: () => unawaited(_login()),
@@ -443,10 +445,10 @@ class _AccountPageState extends State<AccountPage> {
                 ),
                 CuBadge(
                   label: !_accounts.isConfigured
-                      ? '社区功能未配置'
+                      ? AppLocalizations.of(context).accountCommunityUnconfigured
                       : _loggedIn
-                      ? '已登录'
-                      : '未登录',
+                      ? AppLocalizations.of(context).accountSignedIn
+                      : AppLocalizations.of(context).accountNotSignedIn,
                   tone: stateTone,
                 ),
               ],
@@ -463,17 +465,17 @@ class _AccountPageState extends State<AccountPage> {
     final bbsName = _bbsDefaultName;
     final hasCustom = _hasCustomGameName;
     final subtitle = !_override
-        ? '不覆写：按游戏内设置'
+        ? AppLocalizations.of(context).accountOverrideOffSub
         : (!hasCustom && bbsName != null)
-        ? '启动前覆写 settings.bin（默认使用 BBS 用户名）'
-        : '启动前覆写 settings.bin';
+        ? AppLocalizations.of(context).accountOverrideOnBbsSub
+        : AppLocalizations.of(context).accountOverrideOnSub;
     return CuContentPanel(
       key: const ValueKey('account-game-identity'),
-      title: '游戏内身份',
+      title: AppLocalizations.of(context).accountIdentityTitle,
       subtitle: subtitle,
       trailing: CuButton(
         key: const ValueKey('account-identity-save'),
-        label: '保存',
+        label: AppLocalizations.of(context).commonSave,
         icon: Icons.save_outlined,
         kind: CuButtonKind.quiet,
         onTap: _saveIdentity,
@@ -483,11 +485,11 @@ class _AccountPageState extends State<AccountPage> {
       margin: EdgeInsets.zero,
       children: [
         _buildSettingRow(
-          '游戏内名称',
+          AppLocalizations.of(context).accountPlayerName,
           CuTextField(
             controller: _nameController,
             focusNode: _nameFocusNode,
-            hint: bbsName != null ? '默认使用 BBS 用户名（$bbsName）' : '游戏内名称',
+            hint: bbsName != null ? AppLocalizations.of(context).accountPlayerNameBbsHint(bbsName) : AppLocalizations.of(context).accountPlayerName,
             error: _nameError,
             onChanged: (_) {
               _nameEdited = true;
@@ -497,9 +499,9 @@ class _AccountPageState extends State<AccountPage> {
             },
           ),
         ),
-        _buildSettingRow('名字颜色', _buildColorControl()),
+        _buildSettingRow(AppLocalizations.of(context).accountNameColorTitle, _buildColorControl()),
         _buildSettingRow(
-          '启动前覆写',
+          AppLocalizations.of(context).accountOverrideOnLaunch,
           Align(
             alignment: Alignment.centerRight,
             child: CuSwitch(value: _override, onChanged: _setOverride),
@@ -518,15 +520,15 @@ class _AccountPageState extends State<AccountPage> {
     final children = <Widget>[];
 
     if (!configured) {
-      children.add(_buildHintRow('这个构建没配 BBS client_id，社区功能不可用'));
+      children.add(_buildHintRow(AppLocalizations.of(context).accountNoClientIdHint));
     } else if (!_loggedIn) {
       children.add(
         _buildSettingRow(
-          '登录方式',
+          AppLocalizations.of(context).accountLoginMethod,
           Align(
             alignment: Alignment.centerRight,
             child: Text(
-              '系统浏览器授权',
+              AppLocalizations.of(context).accountLoginBrowser,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
@@ -537,12 +539,12 @@ class _AccountPageState extends State<AccountPage> {
       if (_authorizeUrl != null) {
         children.add(
           _buildSettingRow(
-            '登录链接',
+            AppLocalizations.of(context).accountLoginLink,
             Align(
               alignment: Alignment.centerRight,
               child: CuButton(
                 key: const ValueKey('account-copy-authorize-url'),
-                label: '复制',
+                label: AppLocalizations.of(context).commonCopy,
                 icon: CuIcons.copy,
                 kind: CuButtonKind.quiet,
                 onTap: _copyAuthorizeUrl,
@@ -554,11 +556,11 @@ class _AccountPageState extends State<AccountPage> {
     } else {
       children.add(
         _buildSettingRow(
-          '手机号',
+          AppLocalizations.of(context).accountPhoneLabel,
           Align(
             alignment: Alignment.centerRight,
             child: CuBadge(
-              label: account.phoneVerified ? '已验证' : '未验证',
+              label: account.phoneVerified ? AppLocalizations.of(context).accountVerified : AppLocalizations.of(context).accountUnverified,
               tone: account.phoneVerified
                   ? CuBadgeTone.success
                   : CuBadgeTone.warning,
@@ -568,12 +570,12 @@ class _AccountPageState extends State<AccountPage> {
       );
       children.add(
         _buildSettingRow(
-          '账号资料',
+          AppLocalizations.of(context).accountProfileLabel,
           Align(
             alignment: Alignment.centerRight,
             child: CuButton(
               key: const ValueKey('account-refresh-profile'),
-              label: '刷新',
+              label: AppLocalizations.of(context).commonRefresh,
               icon: CuIcons.refresh,
               kind: CuButtonKind.quiet,
               enabled: !_busy,
@@ -589,8 +591,8 @@ class _AccountPageState extends State<AccountPage> {
               horizontal: AppSpacing.group,
               vertical: AppSpacing.related,
             ),
-            child: const CuNotice(
-              text: '手机号未验证时云端写操作会被拒，去 BBS 完成验证',
+            child: CuNotice(
+              text: AppLocalizations.of(context).accountPhoneUnverifiedWarn,
               tone: CuNoticeTone.warning,
             ),
           ),
@@ -600,9 +602,9 @@ class _AccountPageState extends State<AccountPage> {
 
     return CuContentPanel(
       key: const ValueKey('account-community-card'),
-      title: '社区账号',
+      title: AppLocalizations.of(context).accountCommunityTitle,
       subtitle: configured
-          ? (_loggedIn ? '云存档、联机与好友都用这个账号' : '登录后可同步云存档、联机与加好友')
+          ? (_loggedIn ? AppLocalizations.of(context).accountCommunitySubIn : AppLocalizations.of(context).accountCommunitySubOut)
           : null,
       divider: false,
       flush: true,
@@ -682,7 +684,7 @@ class _AccountPageState extends State<AccountPage> {
         ),
         CuButton(
           key: const ValueKey('account-pick-color'),
-          label: '选择',
+          label: AppLocalizations.of(context).commonSelect,
           icon: CuIcons.palette,
           kind: CuButtonKind.quiet,
           onTap: _pickColor,

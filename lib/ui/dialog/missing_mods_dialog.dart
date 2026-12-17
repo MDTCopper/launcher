@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 从云拉取完成后，把没补回来的模组列成一张表
@@ -12,13 +13,13 @@ Future<void> showMissingModsDialog(
   return CuDialog.showPanel<void>(
     context,
     kind: CuDialogKind.content,
-    title: '这些模组没补回来',
+    title: AppL10n.current.missingModsTitle,
     icon: CuIcons.mod,
     maxWidth: 480,
     contentMaxHeight: 360,
-    actions: const [
+    actions: [
       CuDialogAction<void>(
-        label: '知道了',
+        label: AppL10n.current.commonGotIt,
         style: CuDialogActionStyle.primary,
       ),
     ],

@@ -24,6 +24,8 @@ import 'package:copper_launcher/ui/pages/online/online_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 const friendsPageRouteKey = '/friends';
@@ -105,16 +107,16 @@ class _FriendsPageState extends State<FriendsPage> {
 
   Future<void> _removeFriend(MdtbbsFriendEntry entry) async {
     final name = entry.user.username.isEmpty
-        ? '用户 ${entry.user.userId}'
+        ? AppL10n.current.friendsUserFallback(entry.user.userId)
         : entry.user.username;
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '删除好友',
-      message: '确定把 $name 从好友列表删掉？',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '删除', style: CuDialogActionStyle.danger),
+      title: AppLocalizations.of(context).friendsDeleteTitle,
+      message: AppLocalizations.of(context).friendsDeleteMsg(name),
+      actions: [
+        CuDialogAction(label: AppLocalizations.of(context).commonCancel),
+        CuDialogAction(label: AppLocalizations.of(context).commonDelete, style: CuDialogActionStyle.danger),
       ],
     );
     if (!confirmed) return;
@@ -185,7 +187,7 @@ class _FriendsPageState extends State<FriendsPage> {
             child: CuTextField(
               key: const ValueKey('friends-search-field'),
               controller: _searchController,
-              hint: '搜索好友',
+              hint: AppLocalizations.of(context).friendsSearchHint,
               prefix: const Icon(CuIcons.search, size: 16),
               enabled: loggedIn,
             ),
@@ -196,7 +198,7 @@ class _FriendsPageState extends State<FriendsPage> {
             plain: true,
             size: 36,
             iconSize: 18,
-            hint: '添加好友',
+            hint: AppLocalizations.of(context).friendsAddHint,
             enabled: loggedIn,
             onTap: _showAddFriend,
           ),
@@ -207,15 +209,15 @@ class _FriendsPageState extends State<FriendsPage> {
 
   Widget _buildLoginHint() {
     return CuContentPanel(
-      title: '好友',
+      title: AppLocalizations.of(context).friendsTitle,
       margin: EdgeInsets.zero,
       child: CuEmptyState(
         icon: CuIcons.community,
-        title: '登录后查看好友',
-        message: '登录社区账号后才能加好友、看到谁在线',
+        title: AppLocalizations.of(context).friendsSignInTitle,
+        message: AppLocalizations.of(context).friendsSignInMsg,
         action: CuButton(
           key: const ValueKey('friends-go-login'),
-          label: '去登录',
+          label: AppLocalizations.of(context).friendsGoSignIn,
           icon: CuIcons.login,
           onTap:
               widget.onGoToAccount ??
@@ -245,8 +247,8 @@ class _FriendsPageState extends State<FriendsPage> {
       children: [
         if (friends.requests.isNotEmpty)
           CuContentPanel(
-            title: '好友请求',
-            subtitle: '${friends.requests.length} 条待处理',
+            title: AppLocalizations.of(context).friendsRequestsTitle,
+            subtitle: AppLocalizations.of(context).friendsRequestsPending(friends.requests.length),
             divider: false,
             flush: true,
             margin: EdgeInsets.zero,
@@ -262,11 +264,11 @@ class _FriendsPageState extends State<FriendsPage> {
             ],
           ),
         CuContentPanel(
-          title: '好友',
-          subtitle: '在线 ${friends.onlineCount} / 共 ${friends.friends.length}',
+          title: AppLocalizations.of(context).friendsTitle,
+          subtitle: AppLocalizations.of(context).friendsOnlineSummary(friends.onlineCount, friends.friends.length),
           trailing: CuButton(
             key: const ValueKey('friends-refresh-button'),
-            label: friends.loading ? '刷新中…' : '刷新',
+            label: friends.loading ? AppLocalizations.of(context).friendsRefreshing : AppLocalizations.of(context).commonRefresh,
             icon: CuIcons.refresh,
             kind: CuButtonKind.quiet,
             enabled: !friends.loading,
@@ -281,19 +283,19 @@ class _FriendsPageState extends State<FriendsPage> {
           margin: EdgeInsets.zero,
           children: [
             if (friends.loading && visible.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(AppSpacing.group),
-                child: CuLoadingState(message: '正在读取好友…'),
+                child: CuLoadingState(message: AppLocalizations.of(context).friendsLoading),
               )
             else if (visible.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.group),
                 child: CuEmptyState(
                   icon: CuIcons.community,
-                  title: _query.isEmpty ? '还没有好友' : '没有匹配的好友',
+                  title: _query.isEmpty ? AppLocalizations.of(context).friendsEmptyTitle : AppLocalizations.of(context).friendsEmptyNoMatch,
                   message: _query.isEmpty
-                      ? '点右上角按用户名或数字 ID 添加好友'
-                      : '换个关键词试试',
+                      ? AppLocalizations.of(context).friendsEmptyMsg
+                      : AppLocalizations.of(context).friendsEmptyNoMatchMsg,
                 ),
               )
             else
@@ -311,7 +313,7 @@ class _FriendsPageState extends State<FriendsPage> {
                 vertical: AppSpacing.tight,
               ),
               child: Text(
-                '加好友可以按用户名搜，搜不到再填数字用户 ID',
+                AppLocalizations.of(context).friendsAddTip,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: colors.itemHint,
                 ),
@@ -329,14 +331,14 @@ class _FriendsPageState extends State<FriendsPage> {
     final busy = _friends.state.value.busyRequestIds.contains(
       request.requestId,
     );
-    final name = request.user?.username ?? '有玩家';
+    final name = request.user?.username ?? AppLocalizations.of(context).friendsSomeone;
     return Row(
       spacing: AppSpacing.tight,
       children: [
         UserAvatar(url: request.user?.avatarUrl, size: 28),
         Expanded(
           child: Text(
-            '$name 想加你为好友',
+            AppLocalizations.of(context).friendsWantsToAdd(name),
             style: theme.textTheme.bodySmall?.copyWith(
               color: colors.itemPrimary,
             ),
@@ -344,14 +346,14 @@ class _FriendsPageState extends State<FriendsPage> {
           ),
         ),
         CuButton(
-          label: '接受',
+          label: AppLocalizations.of(context).commonAccept,
           icon: CuIcons.check,
           kind: CuButtonKind.plain,
           enabled: !busy,
           onTap: () => _friends.acceptRequest(request.requestId),
         ),
         CuButton(
-          label: '拒绝',
+          label: AppLocalizations.of(context).commonDecline,
           icon: CuIcons.close,
           kind: CuButtonKind.quiet,
           danger: true,
@@ -369,8 +371,8 @@ class _FriendsPageState extends State<FriendsPage> {
     final busy = _friends.state.value.busyUserIds.contains(userId);
     final activity = entry.activity?.name;
     final status = entry.isOnline
-        ? (activity == null || activity.isEmpty ? '在线' : '正在玩 $activity')
-        : '离线';
+        ? (activity == null || activity.isEmpty ? AppLocalizations.of(context).friendsOnline : AppLocalizations.of(context).friendsPlaying(activity))
+        : AppLocalizations.of(context).friendsOffline;
     final multiplayer = _mp.state.value;
     final inRoom = multiplayer.peers.any((peer) => peer.userId == '$userId');
     final invited = multiplayer.sentInvites.any(
@@ -389,12 +391,12 @@ class _FriendsPageState extends State<FriendsPage> {
         (friendRoom.requireApproval == true ||
             friendRoom.canRequestJoin == true);
     final inviteLabel = inRoom
-        ? '已在房间'
+        ? AppLocalizations.of(context).friendsInRoom
         : invited
-        ? '已邀请'
+        ? AppLocalizations.of(context).friendsInvited
         : coolingDown
-        ? '冷却 ${cooldown}s'
-        : '邀请';
+        ? AppLocalizations.of(context).friendsCooldown(cooldown)
+        : AppLocalizations.of(context).friendsInvite;
     return Row(
       spacing: AppSpacing.related,
       children: [
@@ -421,7 +423,7 @@ class _FriendsPageState extends State<FriendsPage> {
             children: [
               Text(
                 entry.user.username.isEmpty
-                    ? '用户 $userId'
+                    ? AppLocalizations.of(context).friendsUserFallback(userId)
                     : entry.user.username,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.itemPrimary,
@@ -452,10 +454,10 @@ class _FriendsPageState extends State<FriendsPage> {
         if (!multiplayer.inSession && friendRoom != null)
           CuButton(
             label: canJoin
-                ? '加入'
+                ? AppLocalizations.of(context).friendsJoin
                 : needsApproval
-                ? '申请加入'
-                : '不可进',
+                ? AppLocalizations.of(context).friendsRequestJoin
+                : AppLocalizations.of(context).friendsCannotJoin,
             icon: Icons.meeting_room_outlined,
             kind: CuButtonKind.plain,
             enabled: !(busy || (!canJoin && !needsApproval)),
@@ -471,7 +473,7 @@ class _FriendsPageState extends State<FriendsPage> {
           ),
         CuIconButton(
           icon: Icons.person_remove_outlined,
-          hint: '删除好友',
+          hint: AppLocalizations.of(context).friendsDeleteTitle,
           enabled: !busy,
           onTap: () => _removeFriend(entry),
         ),
@@ -485,12 +487,12 @@ class _FriendsPageState extends State<FriendsPage> {
 Future<int?> showAddFriendDialogForTest(BuildContext context) =>
     CuDialog.showPanel<int>(
       context,
-      title: '添加好友',
+      title: AppLocalizations.of(context).friendsAddHint,
       icon: CuIcons.personAdd,
-      message: '按用户名搜人；搜不到也可以直接填对方的数字用户 ID',
+      message: AppLocalizations.of(context).friendsAddDialogMsg,
       maxWidth: 420,
       builder: (_) => const _AddFriendBody(),
-      actions: const [CuDialogAction<int>(label: '取消')],
+      actions: [CuDialogAction<int>(label: AppLocalizations.of(context).commonCancel)],
     );
 
 /// 加好友：按用户名搜索（`GET /users/search`），结果里点一下就发请求
@@ -532,7 +534,7 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
   Future<void> _search() async {
     final query = _controller.text.trim();
     if (query.isEmpty) {
-      setState(() => _error = '输入用户名再搜');
+      setState(() => _error = AppLocalizations.of(context).friendsEnterUsernameErr);
       return;
     }
     setState(() {
@@ -542,7 +544,7 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
     });
     try {
       final token = await AccountManager.instance.ensureAccessToken();
-      if (token == null) throw const _SearchError('还没登录或连不上服务器');
+      if (token == null) throw _SearchError(AppL10n.current.friendsNotLoggedInErr);
       final found = await MdtbbsFriendsApi.searchUsers(
         accessToken: token,
         query: query,
@@ -550,7 +552,7 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
       if (!mounted) return;
       setState(() {
         _results = found;
-        _hint = found.isEmpty ? '没搜到人（服务端已排除自己和已有好友）' : null;
+        _hint = found.isEmpty ? AppL10n.current.friendsNoSearchResult : null;
       });
     } on Object catch (error) {
       if (!mounted) return;
@@ -581,7 +583,7 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
               child: CuTextField(
                 controller: _controller,
                 autofocus: true,
-                hint: '用户名 / 数字 ID',
+                hint: AppLocalizations.of(context).friendsUsernameOrIdHint,
                 error: _error,
                 onChanged: (_) {
                   if (_error != null) setState(() => _error = null);
@@ -590,7 +592,7 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
               ),
             ),
             CuButton(
-              label: _searching ? '搜索中…' : '搜索',
+              label: _searching ? AppLocalizations.of(context).friendsSearching : AppLocalizations.of(context).commonSearch,
               icon: CuIcons.search,
               kind: CuButtonKind.plain,
               enabled: !_searching,
@@ -606,13 +608,13 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
               UserAvatar(url: user.avatarUrl, size: 24),
               Expanded(
                 child: Text(
-                  user.username.isEmpty ? '用户 ${user.userId}' : user.username,
+                  user.username.isEmpty ? AppLocalizations.of(context).friendsUserFallback(user.userId) : user.username,
                   style: theme.textTheme.bodyMedium,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               CuButton(
-                label: '添加',
+                label: AppLocalizations.of(context).commonAdd,
                 icon: CuIcons.personAdd,
                 kind: CuButtonKind.plain,
                 onTap: () => _pick(user.userId),
@@ -625,14 +627,14 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
             children: [
               Expanded(
                 child: Text(
-                  '按 ID 添加用户 ${_asUserId!}',
+                  AppLocalizations.of(context).friendsAddById(_asUserId!),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.itemSecondary,
                   ),
                 ),
               ),
               CuButton(
-                label: '添加',
+                label: AppLocalizations.of(context).commonAdd,
                 icon: CuIcons.personAdd,
                 kind: CuButtonKind.plain,
                 onTap: () => _pick(_asUserId!),

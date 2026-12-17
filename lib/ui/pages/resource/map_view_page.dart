@@ -31,6 +31,8 @@ import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:flutter/foundation.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -65,11 +67,11 @@ class MapViewPage extends StatefulWidget {
 
 /// 玩法模式的中文名（页签与瓦片共用）
 String _modeLabel(MindustryTopMapMode mode) => switch (mode) {
-  MindustryTopMapMode.survive => '生存',
+  MindustryTopMapMode.survive => AppL10n.current.mapModeSurvival,
   MindustryTopMapMode.pvp => 'PVP',
-  MindustryTopMapMode.sandbox => '沙盒',
-  MindustryTopMapMode.attack => '进攻',
-  MindustryTopMapMode.unknown => '未标注',
+  MindustryTopMapMode.sandbox => AppL10n.current.mapModeSandbox,
+  MindustryTopMapMode.attack => AppL10n.current.mapModeAttack,
+  MindustryTopMapMode.unknown => AppL10n.current.mapModeUnknown,
 };
 
 /// 已加载地图列表的进程内缓存：资源页切 tab / 离开再回来时复用，不从头拉
@@ -169,7 +171,7 @@ class _MapViewPageState extends State<MapViewPage> {
       if (!mounted || seq != _requestSeq) return;
       MindustryTopMapApi.logFailure(error, context: '列表');
       setState(() {
-        _error = '地图列表获取失败，检查网络或代理后重试';
+        _error = AppL10n.current.mapFetchFailedMsg;
         _loading = false;
       });
     }
@@ -258,7 +260,7 @@ class _MapViewPageState extends State<MapViewPage> {
                   icon: CuIcons.cloudOff,
                   text: _error!,
                   action: CuButton(
-                    label: '重试',
+                    label: AppLocalizations.of(context).commonRetry,
                     icon: CuIcons.refresh,
                     kind: CuButtonKind.quiet,
                     size: CuButtonSize.compact,
@@ -334,7 +336,7 @@ class _MapViewPageState extends State<MapViewPage> {
                       children: [
                         Flexible(
                           child: Text(
-                            'mindustry.top 地图站',
+                            AppLocalizations.of(context).mapHeroTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.titleLarge?.copyWith(
@@ -343,16 +345,16 @@ class _MapViewPageState extends State<MapViewPage> {
                             ),
                           ),
                         ),
-                        const CuBadge(
-                          label: '社区源',
+                        CuBadge(
+                          label: AppLocalizations.of(context).mapSourceBadge,
                           tone: CuBadgeTone.accent,
                         ),
                       ],
                     ),
                     Text(
                       compact
-                          ? '社区地图 · 按发布时间排序'
-                          : '社区地图 · 按最新发布排序 · 点标题切换数据来源',
+                          ? AppLocalizations.of(context).mapSourceCompact
+                          : AppLocalizations.of(context).mapSourceFull,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
@@ -374,8 +376,7 @@ class _MapViewPageState extends State<MapViewPage> {
     );
 
     final stats = Text(
-      '已加载 ${_maps.length} 张 · 显示 ${_visibleMaps.length} 张'
-      '${target == null ? ' · 未选下载版本' : ' · 下载至 ${target.tag}'}',
+      '${AppLocalizations.of(context).mapStatsLine(_maps.length, _visibleMaps.length)}${target == null ? AppLocalizations.of(context).mapStatsNoTarget : AppLocalizations.of(context).mapStatsTarget(target.tag)}',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
@@ -404,7 +405,7 @@ class _MapViewPageState extends State<MapViewPage> {
                   icon: CuIcons.refresh,
                   size: AppControlHeight.compact,
                   iconSize: AppIconSize.inline,
-                  hint: '刷新地图列表',
+                  hint: AppLocalizations.of(context).mapRefreshHint,
                   onTap: _loading ? null : _refresh,
                 ),
               ],
@@ -419,16 +420,16 @@ class _MapViewPageState extends State<MapViewPage> {
   /// 打开数据来源菜单：窄屏走底部菜单，桌面走正下方上下文菜单
   void _openSourceMenu(BuildContext anchorContext) {
     final entries = <ContextMenuEntry>[
-      const ContextMenuHeader('数据来源 · mindustry.top 社区地图站'),
+      ContextMenuHeader(AppLocalizations.of(context).mapSourceMenuHeader),
       const ContextMenuDivider(),
       ContextMenuAction(
         icon: CuIcons.refresh,
-        label: '刷新地图列表',
+        label: AppLocalizations.of(context).mapRefreshHint,
         onSelected: _refresh,
       ),
       ContextMenuAction(
         icon: CuIcons.filterOff,
-        label: '清空筛选并刷新',
+        label: AppLocalizations.of(context).mapClearAndRefresh,
         onSelected: _refresh,
       ),
     ];
@@ -452,7 +453,7 @@ class _MapViewPageState extends State<MapViewPage> {
         ? 0
         : _tabModes.indexOf(_modeFilter!) + 1;
     final tabs = CuTabBar(
-      tabs: ['全部', for (final mode in _tabModes) _modeLabel(mode)],
+      tabs: [AppLocalizations.of(context).commonAll, for (final mode in _tabModes) _modeLabel(mode)],
       value: selectedTab.clamp(0, _tabModes.length),
       onTap: (index) =>
           _setModeFilter(index == 0 ? null : _tabModes[index - 1]),
@@ -460,7 +461,7 @@ class _MapViewPageState extends State<MapViewPage> {
 
     final searchField = CuSearchField(
       controller: _searchController,
-      hintText: compact ? '搜索地图…' : '搜索地图名称或简介…',
+      hintText: compact ? AppLocalizations.of(context).mapSearchCompact : AppLocalizations.of(context).mapSearchFull,
       onSubmitted: (_) => _loadMore(reset: true),
     );
 
@@ -468,9 +469,9 @@ class _MapViewPageState extends State<MapViewPage> {
       value: _versionFilter ?? '',
       expanded: stackToolbar,
       width: stackToolbar ? null : 168,
-      hint: '游戏版本',
+      hint: AppLocalizations.of(context).modListVersionHint,
       options: [
-        const CuSelectOption(value: '', label: '全部版本', icon: CuIcons.layers),
+        CuSelectOption(value: '', label: AppLocalizations.of(context).mapAllVersions, icon: CuIcons.layers),
         for (final version in _availableVersions)
           CuSelectOption(value: version, label: version, icon: CuIcons.memoryChip),
       ],
@@ -486,7 +487,7 @@ class _MapViewPageState extends State<MapViewPage> {
     final searchAction = CuIconButton(
       icon: CuIcons.search,
       size: AppControlHeight.standard,
-      hint: '按关键词搜索地图',
+      hint: AppLocalizations.of(context).mapSearchBtnHint,
       onTap: () => _loadMore(reset: true),
     );
 
@@ -542,23 +543,23 @@ class _MapViewPageState extends State<MapViewPage> {
       ),
       empty: _error != null
           ? CuErrorState(
-              title: '地图列表获取失败',
+              title: AppLocalizations.of(context).mapFetchFailedTitle,
               message: _error!,
               action: CuButton(
-                label: '重试',
+                label: AppLocalizations.of(context).commonRetry,
                 icon: CuIcons.refresh,
                 onTap: _loadMore,
               ),
             )
           : CuEmptyState(
               icon: CuIcons.map,
-              title: _maps.isEmpty ? '还没有加载到地图' : '没有匹配的地图',
+              title: _maps.isEmpty ? AppLocalizations.of(context).mapEmptyNoneTitle : AppLocalizations.of(context).mapEmptyNoMatchTitle,
               message: _maps.isEmpty
-                  ? '点上方「刷新」重新拉取社区地图列表'
-                  : '换个关键词或清空玩法 / 版本筛选试试',
+                  ? AppLocalizations.of(context).mapEmptyNoneMsg
+                  : AppLocalizations.of(context).mapEmptyNoMatchMsg,
               action: CuButton(
                 kind: CuButtonKind.plain,
-                label: '清空筛选',
+                label: AppLocalizations.of(context).commonClearFilters,
                 icon: CuIcons.filterOff,
                 onTap: _refresh,
               ),
@@ -598,7 +599,7 @@ class _MapViewPageState extends State<MapViewPage> {
         spacing: AppSpacing.related,
         children: [
           Text(
-            '地图列表',
+            AppLocalizations.of(context).mapSectionTitle,
             style: textTheme.titleSmall?.copyWith(
               color: colors.itemPrimary,
               fontWeight: FontWeight.w600,
@@ -607,8 +608,8 @@ class _MapViewPageState extends State<MapViewPage> {
           Expanded(
             child: Text(
               _loading
-                  ? '正在加载…'
-                  : '已加载 ${_maps.length} 张，显示 ${_visibleMaps.length} 张',
+                  ? AppLocalizations.of(context).commonLoading
+                  : AppLocalizations.of(context).mapSectionStats(_maps.length, _visibleMaps.length),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
@@ -617,7 +618,7 @@ class _MapViewPageState extends State<MapViewPage> {
           if (showHint)
             Flexible(
               child: Text(
-                '单击查详情 · 行尾直接下载',
+                AppLocalizations.of(context).mapSectionHint,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
@@ -719,7 +720,7 @@ class _MapViewPageState extends State<MapViewPage> {
         spacing: AppSpacing.inline,
         children: [
           Text(
-            description.isEmpty ? '暂无简介' : description,
+            description.isEmpty ? AppLocalizations.of(context).mapNoDescription : description,
             maxLines: compact ? 1 : 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -732,7 +733,7 @@ class _MapViewPageState extends State<MapViewPage> {
         ],
       ),
       trailing: CuButton(
-        label: '下载',
+        label: AppLocalizations.of(context).commonDownload,
         icon: CuIcons.download,
         kind: CuButtonKind.plain,
         size: compact ? CuButtonSize.compact : CuButtonSize.standard,
@@ -812,7 +813,7 @@ class _MapViewPageState extends State<MapViewPage> {
                     ],
                   ),
                   Text(
-                    description.isEmpty ? '暂无简介' : description,
+                    description.isEmpty ? AppLocalizations.of(context).mapNoDescription : description,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodySmall?.copyWith(
@@ -838,7 +839,7 @@ class _MapViewPageState extends State<MapViewPage> {
                         ),
                       ),
                       CuButton(
-                        label: '下载',
+                        label: AppLocalizations.of(context).commonDownload,
                         icon: CuIcons.download,
                         kind: CuButtonKind.plain,
                         size: CuButtonSize.compact,
@@ -868,7 +869,7 @@ class _MapViewPageState extends State<MapViewPage> {
       return Center(
         child: CuButton(
           kind: CuButtonKind.plain,
-          label: '加载更多',
+          label: AppLocalizations.of(context).commonLoadMore,
           icon: CuIcons.chevronDown,
           onTap: _loadMore,
         ),
@@ -877,7 +878,7 @@ class _MapViewPageState extends State<MapViewPage> {
     if (!_hasMore) {
       return Center(
         child: Text(
-          '已经到底了',
+          AppLocalizations.of(context).commonEndOfList,
           style: textTheme.labelMedium?.copyWith(color: colors.itemHint),
         ),
       );
@@ -902,13 +903,13 @@ class _MapViewPageState extends State<MapViewPage> {
         runSpacing: TemplateSpace.sm,
         children: [
           CuButton(
-            label: '关闭',
+            label: AppLocalizations.of(context).commonClose,
             icon: CuIcons.close,
             kind: CuButtonKind.plain,
             onTap: () => Navigator.pop(dialogContext),
           ),
           CuButton(
-            label: '下载到当前版本',
+            label: AppLocalizations.of(context).mapDownloadToCurrent,
             icon: CuIcons.download,
             kind: CuButtonKind.solid,
             onTap: () {
@@ -931,8 +932,8 @@ class _MapViewPageState extends State<MapViewPage> {
       showFeedbackNotice(
         tone: CuNoticeTone.warning,
         icon: CuIcons.info,
-        title: '先选一个版本',
-        content: '地图要放进某个版本的地图目录，先在主页选一个版本',
+        title: AppL10n.current.mapPickVersionTitle,
+        content: AppL10n.current.mapPickVersionContent,
         groupKey: 'map_download_gate',
       );
       return;
@@ -941,8 +942,8 @@ class _MapViewPageState extends State<MapViewPage> {
       showFeedbackNotice(
         tone: CuNoticeTone.danger,
         icon: CuIcons.error,
-        title: '该版本不支持',
-        content: '[${version.tag}] 是 v126 之前的版本，无法指定游戏数据目录，放进去游戏读不到',
+        title: AppL10n.current.mapUnsupportedTitle,
+        content: AppL10n.current.mapUnsupportedContent(version.tag),
         groupKey: 'map_download_gate',
       );
       return;
@@ -1080,13 +1081,13 @@ class _MapDetailBodyState extends State<_MapDetailBody> {
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return Text(
-                '详情获取失败，检查网络或代理后重试',
+                AppLocalizations.of(context).mapDetailFailed,
                 style: theme.textTheme.bodySmall,
               );
             }
             final detail = snapshot.data;
             if (detail == null) {
-              return Text('载入详情…', style: theme.textTheme.bodySmall);
+              return Text(AppLocalizations.of(context).mapDetailLoading, style: theme.textTheme.bodySmall);
             }
             return _buildDetailRows(theme, detail);
           },
@@ -1105,13 +1106,13 @@ class _MapDetailBodyState extends State<_MapDetailBody> {
     final savedAt = info.savedAt;
 
     final rows = <String>[
-      if (author != null && author.isNotEmpty) '作者：$author',
+      if (author != null && author.isNotEmpty) AppLocalizations.of(context).mapMetaAuthor(author),
       if (internalName != null && internalName != widget.map.name)
-        '地图内部名：$internalName',
-      if (info.gameBuild != null) '保存时 build：${info.gameBuild}',
-      if (savedAt != null) '保存时间：${savedAt.toString().split('.').first}',
-      if (info.wave != null) '波次：${info.wave}',
-      if (info.mods.isNotEmpty) '依赖 mod：${info.mods.join('、')}',
+        AppLocalizations.of(context).mapMetaInternalName(internalName),
+      if (info.gameBuild != null) AppLocalizations.of(context).mapMetaBuild('${info.gameBuild}'),
+      if (savedAt != null) AppLocalizations.of(context).mapMetaSavedAt(savedAt.toString().split('.').first),
+      if (info.wave != null) AppLocalizations.of(context).mapMetaWave('${info.wave}'),
+      if (info.mods.isNotEmpty) AppLocalizations.of(context).mapMetaMods(info.mods.join(', ')),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
 

@@ -842,5 +842,528 @@
     }
   },
   "variantNewTagLabel": "New Variant Name",
-  "variantInheritData": "Data to Inherit"
+  "variantInheritData": "Data to Inherit",
+  "commonView": "View",
+  "commonSelect": "Select",
+  "commonDelete": "Delete",
+  "commonSearch": "Search",
+  "commonAccept": "Accept",
+  "commonDecline": "Decline",
+  "commonIgnore": "Ignore",
+  "commonRestore": "Restore",
+  "commonGotIt": "Got it",
+  "commonOpenSettings": "Open Settings",
+  "commonFirstPage": "First page",
+  "commonPrevPage": "Previous page",
+  "commonNextPage": "Next page",
+  "commonLastPage": "Last page",
+  "commonPageOf": "Page {current} / {total}",
+  "@commonPageOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "commonUpdatedAgo": "Updated {time}",
+  "@commonUpdatedAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "commonLoadMore": "Load More",
+  "commonEndOfList": "End of list",
+  "commonLoading": "Loading...",
+  "modSortHeat": "Trending",
+  "modSortExplore": "Explore",
+  "modSortUpdated": "Updated",
+  "modSortDownloads": "Downloads",
+  "modSortStars": "Stars",
+  "modSortNewest": "Newest",
+  "modIndexEmptyError": "Mod index is empty or invalid",
+  "modListHeroTitle": "Mindustry Mods",
+  "modListSourceCompact": "MDTCopper/mindustry-data-index · Public Index",
+  "modListSourceFull": "MDTCopper/mindustry-data-index · Public Index · Click title for source",
+  "modListStatsBar": "{total} mods · Showing {visible} · Page {page}",
+  "@modListStatsBar": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "visible": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "modListClickHint": "Click a mod to view releases & download",
+  "modListRefreshHint": "Refresh mod list",
+  "modListSourceMenuHeader": "Source · MDTCopper/mindustry-data-index",
+  "modListAdjustMirror": "Configure GitHub Mirrors in Settings",
+  "modListVersionHint": "Game version",
+  "modListVersionAny": "Any version",
+  "modListVersionCurrent": "Current {release}",
+  "@modListVersionCurrent": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "modListVersionV154": "v154+",
+  "modListVersionV147": "v147+",
+  "modListSearchCompact": "Search mods...",
+  "modListSearchFull": "Search mod name, author, or description...",
+  "modListSortHint": "Sort by",
+  "modListOrderDescHint": "Descending — click for ascending",
+  "modListOrderAscHint": "Ascending — click for descending",
+  "modListSearchBtnHint": "Search mods",
+  "modListAllTypes": "All Types",
+  "modListMirrorNotice": "If GitHub is slow or blocked, adjust GitHub mirror policy in Settings",
+  "modListCachedFallback": "Refresh failed — showing cached mod list",
+  "modListEmptyTitle": "No Mods Found",
+  "modListEmptyMsg": "Try another keyword or adjust version / type filters",
+  "modListFetchFailedTitle": "Failed to Load Mods",
+  "modListFetchFailedMsg": "Check your network or proxy and retry, or configure GitHub mirrors in Settings",
+  "modListSectionTitle": "Mods",
+  "modListSectionStats": "{total} total · Page {page}",
+  "@modListSectionStats": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "modDlMissingTitle": "Missing Mod Info",
+  "modDlMissingMsg": "Please open this page from the Mod list",
+  "modDlTagScripts": "Scripts",
+  "modDlNoVersion": "No release",
+  "modDlLatestTag": "Latest {tag}",
+  "@modDlLatestTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "modDlDownloadSource": "Download Source",
+  "modDlDownloadLatest": "Download Latest",
+  "modDlDetails": "Details",
+  "modDlLinksHeader": "Mod Links",
+  "modDlRepoLink": "Repository",
+  "modDlAuthorLink": "Author Profile",
+  "modDlGithubReleases": "View Releases on GitHub",
+  "modDlIndexNotice": "Release data is loaded from the public GitHub index; adjust mirror policy in Settings if needed",
+  "modDlFetchFailedTitle": "Failed to Load Releases",
+  "modDlFetchFailedMsg": "Could not fetch release metadata from the index. Check network/proxy and retry.",
+  "modDlNoReleaseTitle": "No Available Releases",
+  "modDlNotIndexedTitle": "No Indexed Release Data",
+  "modDlNotIndexedMsg": "This mod's releases aren't indexed yet. Try again later or check GitHub.",
+  "modDlJavaNoJarMsg": "Only archived entries found; Java mods require a compiled .jar to load.",
+  "modDlSourceFallbackMsg": "You can download the repository source; in-development mods may not load cleanly.",
+  "modDlReleasesTitle": "Releases",
+  "modDlReleasesHint": "Click to pick file · Right-click for more",
+  "modDlDownloadCount": "{count}",
+  "@modDlDownloadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "modDlReleaseDetails": "Release Notes",
+  "modDlMetaVersionRange": "Game Version",
+  "modDlMetaTotalDownloads": "Downloads",
+  "modDlMetaType": "Type",
+  "modDlMetaLatest": "Latest",
+  "modDlMetaNotIndexed": "Not indexed",
+  "modDlMetaNoRelease": "No releases",
+  "modDlMetaFetchErr": "Fetch failed",
+  "modDlDescription": "Description",
+  "modDlWarningTitle": "Warning",
+  "modDlSheetTitle": "Download: {name} {tag}",
+  "@modDlSheetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "modDlSheetTitleSource": "Download Source: {name} {tag}",
+  "@modDlSheetTitleSource": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "modDlPickOtherPath": "Choose Custom Path",
+  "modDlJavaSourceWarn": "Note: Uncompiled Java source cannot be loaded directly",
+  "modDlNoAssetWarn": "This release has no assets — try another release",
+  "modDlNoAssetAutoSource": "No release assets attached; downloading source archive instead",
+  "modDlPickFileHint": "Select a file to download (the largest is usually the mod)",
+  "modDlUnknownSize": "Unknown size",
+  "modDlNoVersionSelected": "No game version selected — pick a version or custom save path",
+  "modDlSavePath": "Save Path",
+  "modDlTargetCurrentVersion": "Will install to the currently selected version",
+  "modDlUnisolatedWarn": "Current version is not isolated; saving to default directory",
+  "mapModeSurvival": "Survival",
+  "mapModeSandbox": "Sandbox",
+  "mapModeAttack": "Attack",
+  "mapModeUnknown": "Unknown",
+  "mapFetchFailedMsg": "Failed to load maps — check network/proxy and retry",
+  "mapHeroTitle": "mindustry.top Maps",
+  "mapSourceBadge": "Community",
+  "mapSourceCompact": "Community maps · Sorted by newest",
+  "mapSourceFull": "Community maps · Sorted by newest · Click title for source",
+  "mapStatsLine": "Loaded {loaded} · Showing {visible}",
+  "@mapStatsLine": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "visible": {
+        "type": "int"
+      }
+    }
+  },
+  "mapStatsNoTarget": " · No target version",
+  "mapStatsTarget": " · Target: {tag}",
+  "@mapStatsTarget": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRefreshHint": "Refresh maps",
+  "mapSourceMenuHeader": "Source · mindustry.top Community Maps",
+  "mapClearAndRefresh": "Clear Filters & Refresh",
+  "mapSearchCompact": "Search maps...",
+  "mapSearchFull": "Search map name or description...",
+  "mapAllVersions": "All Versions",
+  "mapSearchBtnHint": "Search maps",
+  "mapFetchFailedTitle": "Failed to Load Maps",
+  "mapEmptyNoneTitle": "No Maps Loaded",
+  "mapEmptyNoMatchTitle": "No Matching Maps",
+  "mapEmptyNoneMsg": "Click Refresh above to fetch community maps",
+  "mapEmptyNoMatchMsg": "Try another keyword or clear mode / version filters",
+  "mapSectionTitle": "Maps",
+  "mapSectionStats": "Loaded {loaded}, showing {visible}",
+  "@mapSectionStats": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "visible": {
+        "type": "int"
+      }
+    }
+  },
+  "mapSectionHint": "Click for details · Download on the right",
+  "mapNoDescription": "No description",
+  "mapDownloadToCurrent": "Download to Current",
+  "mapPickVersionTitle": "Select a Version First",
+  "mapPickVersionContent": "Select a game version on Home first so the map knows where to install",
+  "mapUnsupportedTitle": "Unsupported Version",
+  "mapUnsupportedContent": "[{tag}] is older than v126 and cannot use a custom data directory",
+  "@mapUnsupportedContent": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "mapDetailFailed": "Failed to load details — check network/proxy and retry",
+  "mapDetailLoading": "Loading details...",
+  "mapMetaAuthor": "Author: {author}",
+  "@mapMetaAuthor": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaInternalName": "Internal name: {name}",
+  "@mapMetaInternalName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaBuild": "Saved build: {build}",
+  "@mapMetaBuild": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaSavedAt": "Saved at: {time}",
+  "@mapMetaSavedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaWave": "Wave: {wave}",
+  "@mapMetaWave": {
+    "placeholders": {
+      "wave": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMetaMods": "Required mods: {mods}",
+  "@mapMetaMods": {
+    "placeholders": {
+      "mods": {
+        "type": "String"
+      }
+    }
+  },
+  "blueprintComingSoon": "Schematics hub is coming soon",
+  "accountNameEmptyError": "In-game name cannot be empty",
+  "accountIdentitySaved": "Saved in-game identity: {name}",
+  "@accountIdentitySaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountNameColorTitle": "Name Color",
+  "accountBbsLoggedIn": "Signed in to BBS",
+  "accountLoginFailedTitle": "Sign-In Failed",
+  "accountLoginLinkCopied": "Sign-in link copied",
+  "accountLogoutTitle": "Sign Out of BBS?",
+  "accountLogoutMsg": "Revokes this launcher's session and clears local account info. Cloud saves stay safe.",
+  "accountLogoutBtn": "Sign Out",
+  "accountCommunityTitle": "Community Account",
+  "accountNotSignedIn": "Not signed in",
+  "accountSignedIn": "Signed in",
+  "accountSigningIn": "Signing in...",
+  "accountSignInBbs": "Sign In to BBS",
+  "accountCommunityUnconfigured": "Community not configured",
+  "accountOverrideOffSub": "Off: uses in-game settings",
+  "accountOverrideOnBbsSub": "Writes settings.bin on launch (defaults to BBS username)",
+  "accountOverrideOnSub": "Writes settings.bin on launch",
+  "accountIdentityTitle": "In-Game Identity",
+  "accountPlayerName": "Player Name",
+  "accountPlayerNameBbsHint": "Defaults to BBS username ({name})",
+  "@accountPlayerNameBbsHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOverrideOnLaunch": "Override on Launch",
+  "accountNoClientIdHint": "This build has no BBS client_id; community features unavailable",
+  "accountLoginMethod": "Sign-In Method",
+  "accountLoginBrowser": "System Browser OAuth",
+  "accountLoginLink": "Sign-In Link",
+  "accountPhoneLabel": "Phone",
+  "accountVerified": "Verified",
+  "accountUnverified": "Unverified",
+  "accountProfileLabel": "Profile",
+  "accountPhoneUnverifiedWarn": "Cloud uploads require a verified phone number on BBS",
+  "accountCommunitySubIn": "Used for Cloud Saves, Multiplayer, and Friends",
+  "accountCommunitySubOut": "Sign in to sync Cloud Saves, play Online, and add Friends",
+  "friendsUserFallback": "User {id}",
+  "@friendsUserFallback": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "friendsDeleteTitle": "Remove Friend",
+  "friendsDeleteMsg": "Remove {name} from your friends list?",
+  "@friendsDeleteMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsSearchHint": "Search friends",
+  "friendsAddHint": "Add friend",
+  "friendsTitle": "Friends",
+  "friendsSignInTitle": "Sign In to View Friends",
+  "friendsSignInMsg": "Sign in to your community account to add friends and see who's online",
+  "friendsGoSignIn": "Sign In",
+  "friendsRequestsTitle": "Friend Requests",
+  "friendsRequestsPending": "{count} pending",
+  "@friendsRequestsPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "friendsOnlineSummary": "{online} online / {total} total",
+  "@friendsOnlineSummary": {
+    "placeholders": {
+      "online": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "friendsRefreshing": "Refreshing...",
+  "friendsLoading": "Loading friends...",
+  "friendsEmptyTitle": "No Friends Yet",
+  "friendsEmptyNoMatch": "No Matching Friends",
+  "friendsEmptyMsg": "Tap Add Friend above to search by username or numeric ID",
+  "friendsEmptyNoMatchMsg": "Try another keyword",
+  "friendsAddTip": "Search by username, or enter a numeric user ID directly",
+  "friendsSomeone": "A player",
+  "friendsWantsToAdd": "{name} wants to add you as a friend",
+  "@friendsWantsToAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsOnline": "Online",
+  "friendsPlaying": "Playing {activity}",
+  "@friendsPlaying": {
+    "placeholders": {
+      "activity": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsOffline": "Offline",
+  "friendsInRoom": "In Room",
+  "friendsInvited": "Invited",
+  "friendsCooldown": "Wait {sec}s",
+  "@friendsCooldown": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "friendsInvite": "Invite",
+  "friendsJoin": "Join",
+  "friendsRequestJoin": "Request",
+  "friendsCannotJoin": "Closed",
+  "friendsAddDialogMsg": "Search by username, or enter a numeric user ID directly",
+  "friendsEnterUsernameErr": "Enter a username to search",
+  "friendsNotLoggedInErr": "Not signed in or cannot reach server",
+  "friendsNoSearchResult": "No users found (excludes yourself and existing friends)",
+  "friendsUsernameOrIdHint": "Username / User ID",
+  "friendsSearching": "Searching...",
+  "friendsAddById": "Add user #{id} by ID",
+  "@friendsAddById": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "notifyTitle": "Notifications",
+  "notifyUnreadCount": "{count} unread",
+  "@notifyUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifyMarkAllRead": "Mark All Read",
+  "notifyEmptyTitle": "No Notifications",
+  "notifyEmptyMsg": "Friend requests and multiplayer invites appear here",
+  "notifyUnreadBadge": "Unread",
+  "notifyProcessing": "Processing...",
+  "notifyAcceptInvite": "Join Room",
+  "notifyNotLoggedIn": "Not signed in",
+  "notifyFriendAccepted": "Friend request accepted",
+  "notifyFriendDeclined": "Friend request declined",
+  "notifyJoinFailed": "Could not join room — see notice",
+  "notifyJoinedRoom": "Joined room",
+  "notifyIgnoreFailed": "Could not ignore invite — see notice",
+  "notifyIgnoredInvite": "Invite ignored",
+  "notifyActionFailedTitle": "Action Failed",
+  "loaderJarLabel": "Copper Loader",
+  "loaderPickerTitle": "Select Copper Loader",
+  "loaderPickLocal": "Pick local .jar...",
+  "loaderCopyFailed": "Could not copy loader into library",
+  "loaderRecommendedTag": "  ·  Recommended",
+  "loaderUnsupportedTag": "  ·  Incompatible with this version",
+  "loaderNoneVanilla": "No Loader (Vanilla)",
+  "loaderDownloaded": " (Installed)",
+  "loaderDownloadedCurrent": " (Installed, Active)",
+  "loaderDownloadTag": "{tag} (Download)",
+  "@loaderDownloadTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "loaderMinCompatDesc": "Requires Mindustry v{ver}+; cached loaders are reused automatically",
+  "@loaderMinCompatDesc": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "loaderGameCompatDesc": "Target version {ver}; cached loaders are reused automatically",
+  "@loaderGameCompatDesc": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "loaderNoCompatWarn": "No loader marked compatible with {ver}; launching may fail",
+  "@loaderNoCompatWarn": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "loaderSelectHint": "Select a loader",
+  "loaderQueryingRemote": "Fetching remote releases...",
+  "missingModsTitle": "Some Mods Could Not Be Restored",
+  "cloudBackupTargetFallback": "This version",
+  "cloudBackupTitle": "Local Auto-Backups",
+  "cloudBackupDesc": "Before cloud saves overwrite {target}, a local copy is saved here (keeps last {keep}). Restoring also saves a new backup first, so it's always reversible.",
+  "@cloudBackupDesc": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "keep": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudBackupEmpty": "No backups yet. A copy is saved automatically before each cloud restore."
 }

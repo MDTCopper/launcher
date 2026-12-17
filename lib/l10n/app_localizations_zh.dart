@@ -1755,4 +1755,820 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get variantInheritData => '要继承的数据';
+
+  @override
+  String get commonView => '查看';
+
+  @override
+  String get commonSelect => '选择';
+
+  @override
+  String get commonDelete => '删除';
+
+  @override
+  String get commonSearch => '搜索';
+
+  @override
+  String get commonAccept => '接受';
+
+  @override
+  String get commonDecline => '拒绝';
+
+  @override
+  String get commonIgnore => '忽略';
+
+  @override
+  String get commonRestore => '还原';
+
+  @override
+  String get commonGotIt => '知道了';
+
+  @override
+  String get commonOpenSettings => '前往设置';
+
+  @override
+  String get commonFirstPage => '第一页';
+
+  @override
+  String get commonPrevPage => '上一页';
+
+  @override
+  String get commonNextPage => '下一页';
+
+  @override
+  String get commonLastPage => '最后一页';
+
+  @override
+  String commonPageOf(int current, int total) {
+    return '第 $current / $total 页';
+  }
+
+  @override
+  String commonUpdatedAgo(String time) {
+    return '更新于 $time';
+  }
+
+  @override
+  String get commonLoadMore => '加载更多';
+
+  @override
+  String get commonEndOfList => '已经到底了';
+
+  @override
+  String get commonLoading => '正在加载…';
+
+  @override
+  String get modSortHeat => '热度';
+
+  @override
+  String get modSortExplore => '探索';
+
+  @override
+  String get modSortUpdated => '最近更新';
+
+  @override
+  String get modSortDownloads => '下载量';
+
+  @override
+  String get modSortStars => '星标';
+
+  @override
+  String get modSortNewest => '最新发布';
+
+  @override
+  String get modIndexEmptyError => '模组索引为空或无法解析';
+
+  @override
+  String get modListHeroTitle => 'Mindustry 模组列表';
+
+  @override
+  String get modListSourceCompact => 'MDTCopper/mindustry-data-index · 公共索引';
+
+  @override
+  String get modListSourceFull =>
+      'MDTCopper/mindustry-data-index · 公共数据索引 · 点标题切换数据来源';
+
+  @override
+  String modListStatsBar(int total, int visible, int page) {
+    return '共 $total 个模组 · 当前显示 $visible 个 · 第 $page 页';
+  }
+
+  @override
+  String get modListClickHint => '单击查看版本与下载';
+
+  @override
+  String get modListRefreshHint => '刷新模组列表';
+
+  @override
+  String get modListSourceMenuHeader => '数据来源 · MDTCopper/mindustry-data-index';
+
+  @override
+  String get modListAdjustMirror => '前往设置调整 GitHub 镜像';
+
+  @override
+  String get modListVersionHint => '游戏版本';
+
+  @override
+  String get modListVersionAny => '不限版本';
+
+  @override
+  String modListVersionCurrent(String release) {
+    return '当前版本 $release';
+  }
+
+  @override
+  String get modListVersionV154 => 'v154 及以上';
+
+  @override
+  String get modListVersionV147 => 'v147 及以上';
+
+  @override
+  String get modListSearchCompact => '搜索模组…';
+
+  @override
+  String get modListSearchFull => '搜索模组名称、作者或简介…';
+
+  @override
+  String get modListSortHint => '排序';
+
+  @override
+  String get modListOrderDescHint => '当前降序，点击升序';
+
+  @override
+  String get modListOrderAscHint => '当前升序，点击降序';
+
+  @override
+  String get modListSearchBtnHint => '按关键词搜索模组';
+
+  @override
+  String get modListAllTypes => '全部类型';
+
+  @override
+  String get modListMirrorNotice => '国内访问github受限，可去设置调整github镜像策略';
+
+  @override
+  String get modListCachedFallback => '刷新失败，正在显示缓存的模组列表';
+
+  @override
+  String get modListEmptyTitle => '没有找到任何模组';
+
+  @override
+  String get modListEmptyMsg => '换个关键词或调整版本 / 类型筛选试试';
+
+  @override
+  String get modListFetchFailedTitle => '模组列表获取失败';
+
+  @override
+  String get modListFetchFailedMsg => '检查网络或代理后重试；国内网络可到设置调整 GitHub 镜像策略';
+
+  @override
+  String get modListSectionTitle => '模组列表';
+
+  @override
+  String modListSectionStats(int total, int page) {
+    return '共 $total 个 · 第 $page 页';
+  }
+
+  @override
+  String get modDlMissingTitle => '缺少模组信息';
+
+  @override
+  String get modDlMissingMsg => '请从模组列表重新进入该页面';
+
+  @override
+  String get modDlTagScripts => '脚本';
+
+  @override
+  String get modDlNoVersion => '未获取版本';
+
+  @override
+  String modDlLatestTag(String tag) {
+    return '最新 $tag';
+  }
+
+  @override
+  String get modDlDownloadSource => '下载源码';
+
+  @override
+  String get modDlDownloadLatest => '下载最新版本';
+
+  @override
+  String get modDlDetails => '模组详情';
+
+  @override
+  String get modDlLinksHeader => '模组链接';
+
+  @override
+  String get modDlRepoLink => '源码仓库';
+
+  @override
+  String get modDlAuthorLink => '作者主页';
+
+  @override
+  String get modDlGithubReleases => '在 GitHub 查看发布';
+
+  @override
+  String get modDlIndexNotice =>
+      '模组版本数据来自公共数据索引（GitHub raw），国内访问受限时可去设置调整 GitHub 镜像策略';
+
+  @override
+  String get modDlFetchFailedTitle => '版本数据获取失败';
+
+  @override
+  String get modDlFetchFailedMsg => '没能从公共数据索引取到该模组的版本文件；检查网络 / 代理后点「重试」';
+
+  @override
+  String get modDlNoReleaseTitle => '该模组没有可用的发布版本';
+
+  @override
+  String get modDlNotIndexedTitle => '索引里没有该模组的版本数据';
+
+  @override
+  String get modDlNotIndexedMsg => '公共数据索引还没收录这个模组的版本，稍后再试或从 GitHub 查看';
+
+  @override
+  String get modDlJavaNoJarMsg => '版本文件里只有已删除的留档版本；Java 模组需要编译后的 jar 才能载入';
+
+  @override
+  String get modDlSourceFallbackMsg => '可以点「下载最新版本」获取仓库源码；开发中的模组可能无法正常载入';
+
+  @override
+  String get modDlReleasesTitle => '发布版本';
+
+  @override
+  String get modDlReleasesHint => '单击选择下载文件 · 右键更多操作';
+
+  @override
+  String modDlDownloadCount(int count) {
+    return '$count 次';
+  }
+
+  @override
+  String get modDlReleaseDetails => '版本详情';
+
+  @override
+  String get modDlMetaVersionRange => '版本范围';
+
+  @override
+  String get modDlMetaTotalDownloads => '总下载量';
+
+  @override
+  String get modDlMetaType => '类型';
+
+  @override
+  String get modDlMetaLatest => '最新版本';
+
+  @override
+  String get modDlMetaNotIndexed => '索引未收录版本数据';
+
+  @override
+  String get modDlMetaNoRelease => '没有可用的发布版本';
+
+  @override
+  String get modDlMetaFetchErr => '获取失败（网络或数据索引问题）';
+
+  @override
+  String get modDlDescription => '描述';
+
+  @override
+  String get modDlWarningTitle => '警告！';
+
+  @override
+  String modDlSheetTitle(String name, String tag) {
+    return '下载 : $name $tag';
+  }
+
+  @override
+  String modDlSheetTitleSource(String name, String tag) {
+    return '下载源码 : $name $tag';
+  }
+
+  @override
+  String get modDlPickOtherPath => '选择其他路径';
+
+  @override
+  String get modDlJavaSourceWarn => '注意：未经编译的 java 源码无法直接载入';
+
+  @override
+  String get modDlNoAssetWarn => '该版本未发布资源，请尝试下载其他版本';
+
+  @override
+  String get modDlNoAssetAutoSource => '该版本未发布资源，将自动下载该版本的源码';
+
+  @override
+  String get modDlPickFileHint => '选择要下载的文件，体积最大一般为 mod 本体';
+
+  @override
+  String get modDlUnknownSize => '大小未知';
+
+  @override
+  String get modDlNoVersionSelected => '未选中任何版本，请先选择版本或自定义存储路径';
+
+  @override
+  String get modDlSavePath => '存储路径';
+
+  @override
+  String get modDlTargetCurrentVersion => '将下载到当前选中的版本';
+
+  @override
+  String get modDlUnisolatedWarn => '当前版本未隔离，将下载至默认路径，建议到设置中开启隔离模式';
+
+  @override
+  String get mapModeSurvival => '生存';
+
+  @override
+  String get mapModeSandbox => '沙盒';
+
+  @override
+  String get mapModeAttack => '进攻';
+
+  @override
+  String get mapModeUnknown => '未标注';
+
+  @override
+  String get mapFetchFailedMsg => '地图列表获取失败，检查网络或代理后重试';
+
+  @override
+  String get mapHeroTitle => 'mindustry.top 地图站';
+
+  @override
+  String get mapSourceBadge => '社区源';
+
+  @override
+  String get mapSourceCompact => '社区地图 · 按发布时间排序';
+
+  @override
+  String get mapSourceFull => '社区地图 · 按最新发布排序 · 点标题切换数据来源';
+
+  @override
+  String mapStatsLine(int loaded, int visible) {
+    return '已加载 $loaded 张 · 显示 $visible 张';
+  }
+
+  @override
+  String get mapStatsNoTarget => ' · 未选下载版本';
+
+  @override
+  String mapStatsTarget(String tag) {
+    return ' · 下载至 $tag';
+  }
+
+  @override
+  String get mapRefreshHint => '刷新地图列表';
+
+  @override
+  String get mapSourceMenuHeader => '数据来源 · mindustry.top 社区地图站';
+
+  @override
+  String get mapClearAndRefresh => '清空筛选并刷新';
+
+  @override
+  String get mapSearchCompact => '搜索地图…';
+
+  @override
+  String get mapSearchFull => '搜索地图名称或简介…';
+
+  @override
+  String get mapAllVersions => '全部版本';
+
+  @override
+  String get mapSearchBtnHint => '按关键词搜索地图';
+
+  @override
+  String get mapFetchFailedTitle => '地图列表获取失败';
+
+  @override
+  String get mapEmptyNoneTitle => '还没有加载到地图';
+
+  @override
+  String get mapEmptyNoMatchTitle => '没有匹配的地图';
+
+  @override
+  String get mapEmptyNoneMsg => '点上方「刷新」重新拉取社区地图列表';
+
+  @override
+  String get mapEmptyNoMatchMsg => '换个关键词或清空玩法 / 版本筛选试试';
+
+  @override
+  String get mapSectionTitle => '地图列表';
+
+  @override
+  String mapSectionStats(int loaded, int visible) {
+    return '已加载 $loaded 张，显示 $visible 张';
+  }
+
+  @override
+  String get mapSectionHint => '单击查详情 · 行尾直接下载';
+
+  @override
+  String get mapNoDescription => '暂无简介';
+
+  @override
+  String get mapDownloadToCurrent => '下载到当前版本';
+
+  @override
+  String get mapPickVersionTitle => '先选一个版本';
+
+  @override
+  String get mapPickVersionContent => '地图要放进某个版本的地图目录，先在主页选一个版本';
+
+  @override
+  String get mapUnsupportedTitle => '该版本不支持';
+
+  @override
+  String mapUnsupportedContent(String tag) {
+    return '[$tag] 是 v126 之前的版本，无法指定游戏数据目录，放进去游戏读不到';
+  }
+
+  @override
+  String get mapDetailFailed => '详情获取失败，检查网络或代理后重试';
+
+  @override
+  String get mapDetailLoading => '载入详情…';
+
+  @override
+  String mapMetaAuthor(String author) {
+    return '作者：$author';
+  }
+
+  @override
+  String mapMetaInternalName(String name) {
+    return '地图内部名：$name';
+  }
+
+  @override
+  String mapMetaBuild(String build) {
+    return '保存时 build：$build';
+  }
+
+  @override
+  String mapMetaSavedAt(String time) {
+    return '保存时间：$time';
+  }
+
+  @override
+  String mapMetaWave(String wave) {
+    return '波次：$wave';
+  }
+
+  @override
+  String mapMetaMods(String mods) {
+    return '依赖 mod：$mods';
+  }
+
+  @override
+  String get blueprintComingSoon => '蓝图站接入中，暂未开放';
+
+  @override
+  String get accountNameEmptyError => '游戏内名称不能为空';
+
+  @override
+  String accountIdentitySaved(String name) {
+    return '已保存游戏内身份：$name';
+  }
+
+  @override
+  String get accountNameColorTitle => '名字颜色';
+
+  @override
+  String get accountBbsLoggedIn => '已登录 BBS';
+
+  @override
+  String get accountLoginFailedTitle => '登录没成功';
+
+  @override
+  String get accountLoginLinkCopied => '已复制登录链接';
+
+  @override
+  String get accountLogoutTitle => '退出 BBS 账号？';
+
+  @override
+  String get accountLogoutMsg => '会撤销这个启动器的登录凭证并清掉本地账号信息；云端存档不受影响';
+
+  @override
+  String get accountLogoutBtn => '退出登录';
+
+  @override
+  String get accountCommunityTitle => '社区账号';
+
+  @override
+  String get accountNotSignedIn => '未登录';
+
+  @override
+  String get accountSignedIn => '已登录';
+
+  @override
+  String get accountSigningIn => '登录中…';
+
+  @override
+  String get accountSignInBbs => '登录 BBS';
+
+  @override
+  String get accountCommunityUnconfigured => '社区功能未配置';
+
+  @override
+  String get accountOverrideOffSub => '不覆写：按游戏内设置';
+
+  @override
+  String get accountOverrideOnBbsSub => '启动前覆写 settings.bin（默认使用 BBS 用户名）';
+
+  @override
+  String get accountOverrideOnSub => '启动前覆写 settings.bin';
+
+  @override
+  String get accountIdentityTitle => '游戏内身份';
+
+  @override
+  String get accountPlayerName => '游戏内名称';
+
+  @override
+  String accountPlayerNameBbsHint(String name) {
+    return '默认使用 BBS 用户名（$name）';
+  }
+
+  @override
+  String get accountOverrideOnLaunch => '启动前覆写';
+
+  @override
+  String get accountNoClientIdHint => '这个构建没配 BBS client_id，社区功能不可用';
+
+  @override
+  String get accountLoginMethod => '登录方式';
+
+  @override
+  String get accountLoginBrowser => '系统浏览器授权';
+
+  @override
+  String get accountLoginLink => '登录链接';
+
+  @override
+  String get accountPhoneLabel => '手机号';
+
+  @override
+  String get accountVerified => '已验证';
+
+  @override
+  String get accountUnverified => '未验证';
+
+  @override
+  String get accountProfileLabel => '账号资料';
+
+  @override
+  String get accountPhoneUnverifiedWarn => '手机号未验证时云端写操作会被拒，去 BBS 完成验证';
+
+  @override
+  String get accountCommunitySubIn => '云存档、联机与好友都用这个账号';
+
+  @override
+  String get accountCommunitySubOut => '登录后可同步云存档、联机与加好友';
+
+  @override
+  String friendsUserFallback(int id) {
+    return '用户 $id';
+  }
+
+  @override
+  String get friendsDeleteTitle => '删除好友';
+
+  @override
+  String friendsDeleteMsg(String name) {
+    return '确定把 $name 从好友列表删掉？';
+  }
+
+  @override
+  String get friendsSearchHint => '搜索好友';
+
+  @override
+  String get friendsAddHint => '添加好友';
+
+  @override
+  String get friendsTitle => '好友';
+
+  @override
+  String get friendsSignInTitle => '登录后查看好友';
+
+  @override
+  String get friendsSignInMsg => '登录社区账号后才能加好友、看到谁在线';
+
+  @override
+  String get friendsGoSignIn => '去登录';
+
+  @override
+  String get friendsRequestsTitle => '好友请求';
+
+  @override
+  String friendsRequestsPending(int count) {
+    return '$count 条待处理';
+  }
+
+  @override
+  String friendsOnlineSummary(int online, int total) {
+    return '在线 $online / 共 $total';
+  }
+
+  @override
+  String get friendsRefreshing => '刷新中…';
+
+  @override
+  String get friendsLoading => '正在读取好友…';
+
+  @override
+  String get friendsEmptyTitle => '还没有好友';
+
+  @override
+  String get friendsEmptyNoMatch => '没有匹配的好友';
+
+  @override
+  String get friendsEmptyMsg => '点右上角按用户名或数字 ID 添加好友';
+
+  @override
+  String get friendsEmptyNoMatchMsg => '换个关键词试试';
+
+  @override
+  String get friendsAddTip => '加好友可以按用户名搜，搜不到再填数字用户 ID';
+
+  @override
+  String get friendsSomeone => '有玩家';
+
+  @override
+  String friendsWantsToAdd(String name) {
+    return '$name 想加你为好友';
+  }
+
+  @override
+  String get friendsOnline => '在线';
+
+  @override
+  String friendsPlaying(String activity) {
+    return '正在玩 $activity';
+  }
+
+  @override
+  String get friendsOffline => '离线';
+
+  @override
+  String get friendsInRoom => '已在房间';
+
+  @override
+  String get friendsInvited => '已邀请';
+
+  @override
+  String friendsCooldown(int sec) {
+    return '冷却 ${sec}s';
+  }
+
+  @override
+  String get friendsInvite => '邀请';
+
+  @override
+  String get friendsJoin => '加入';
+
+  @override
+  String get friendsRequestJoin => '申请加入';
+
+  @override
+  String get friendsCannotJoin => '不可进';
+
+  @override
+  String get friendsAddDialogMsg => '按用户名搜人；搜不到也可以直接填对方的数字用户 ID';
+
+  @override
+  String get friendsEnterUsernameErr => '输入用户名再搜';
+
+  @override
+  String get friendsNotLoggedInErr => '还没登录或连不上服务器';
+
+  @override
+  String get friendsNoSearchResult => '没搜到人（服务端已排除自己和已有好友）';
+
+  @override
+  String get friendsUsernameOrIdHint => '用户名 / 数字 ID';
+
+  @override
+  String get friendsSearching => '搜索中…';
+
+  @override
+  String friendsAddById(int id) {
+    return '按 ID 添加用户 $id';
+  }
+
+  @override
+  String get notifyTitle => '账户通知';
+
+  @override
+  String notifyUnreadCount(int count) {
+    return '未读 $count 条';
+  }
+
+  @override
+  String get notifyMarkAllRead => '全部已读';
+
+  @override
+  String get notifyEmptyTitle => '还没有通知';
+
+  @override
+  String get notifyEmptyMsg => '好友请求、联机邀请会出现在这里';
+
+  @override
+  String get notifyUnreadBadge => '未读';
+
+  @override
+  String get notifyProcessing => '处理中…';
+
+  @override
+  String get notifyAcceptInvite => '接受邀请';
+
+  @override
+  String get notifyNotLoggedIn => '还没登录';
+
+  @override
+  String get notifyFriendAccepted => '已同意好友请求';
+
+  @override
+  String get notifyFriendDeclined => '已拒绝好友请求';
+
+  @override
+  String get notifyJoinFailed => '没进得去，详情看提示';
+
+  @override
+  String get notifyJoinedRoom => '已进入房间';
+
+  @override
+  String get notifyIgnoreFailed => '没忽略掉，详情看提示';
+
+  @override
+  String get notifyIgnoredInvite => '已忽略这条邀请';
+
+  @override
+  String get notifyActionFailedTitle => '没成功';
+
+  @override
+  String get loaderJarLabel => 'Copper 加载器';
+
+  @override
+  String get loaderPickerTitle => '选择 Copper 加载器';
+
+  @override
+  String get loaderPickLocal => '选本地 jar…';
+
+  @override
+  String get loaderCopyFailed => '无法把加载器复制进加载器库';
+
+  @override
+  String get loaderRecommendedTag => '  ·  推荐';
+
+  @override
+  String get loaderUnsupportedTag => '  ·  不支持当前游戏版本';
+
+  @override
+  String get loaderNoneVanilla => '不用加载器（原版启动）';
+
+  @override
+  String get loaderDownloaded => '（已下载）';
+
+  @override
+  String get loaderDownloadedCurrent => '（已下载，当前在用）';
+
+  @override
+  String loaderDownloadTag(String tag) {
+    return '$tag（下载）';
+  }
+
+  @override
+  String loaderMinCompatDesc(String ver) {
+    return '最低兼容 Mindustry v$ver；库里已有的直接复用，不重复下载';
+  }
+
+  @override
+  String loaderGameCompatDesc(String ver) {
+    return '当前游戏版本 $ver；库里已有的直接复用，不重复下载';
+  }
+
+  @override
+  String loaderNoCompatWarn(String ver) {
+    return '适配表里没有标记兼容 $ver 的加载器，选了可能启动失败';
+  }
+
+  @override
+  String get loaderSelectHint => '选一个加载器';
+
+  @override
+  String get loaderQueryingRemote => '正在查询远程版本…';
+
+  @override
+  String get missingModsTitle => '这些模组没补回来';
+
+  @override
+  String get cloudBackupTargetFallback => '这个版本';
+
+  @override
+  String get cloudBackupTitle => '本机自备份';
+
+  @override
+  String cloudBackupDesc(String target, int keep) {
+    return '$target每次被云端存档覆盖之前，都会先把本机那份留在这里（只保留最近 $keep 份）。选一份就能把本机覆盖回去 —— 覆盖前还会再留一份新的，所以这一步同样能退回去。';
+  }
+
+  @override
+  String get cloudBackupEmpty => '还没有备份。每次用云端存档覆盖本机时会自动留一份。';
 }

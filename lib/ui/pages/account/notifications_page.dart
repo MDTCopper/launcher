@@ -21,6 +21,8 @@ import 'package:copper_launcher/util/format/date_time_format.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 const notificationsPageRouteKey = '/notifications';
@@ -53,13 +55,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
       builder: (context, _) {
         final items = _notifications.items.value;
         final panel = CuContentPanel(
-          title: '账户通知',
-          subtitle: items.isEmpty ? null : '未读 ${_notifications.unreadCount} 条',
+          title: AppLocalizations.of(context).notifyTitle,
+          subtitle: items.isEmpty ? null : AppLocalizations.of(context).notifyUnreadCount(_notifications.unreadCount),
           trailing: items.isEmpty
               ? null
               : CuButton(
                   key: const ValueKey('notifications-mark-all-read'),
-                  label: '全部已读',
+                  label: AppLocalizations.of(context).notifyMarkAllRead,
                   icon: Icons.mark_email_read_outlined,
                   kind: CuButtonKind.quiet,
                   enabled: _notifications.unreadCount > 0,
@@ -70,12 +72,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
           margin: EdgeInsets.zero,
           children: [
             if (items.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(AppSpacing.group),
                 child: CuEmptyState(
                   icon: Icons.notifications_none_outlined,
-                  title: '还没有通知',
-                  message: '好友请求、联机邀请会出现在这里',
+                  title: AppLocalizations.of(context).notifyEmptyTitle,
+                  message: AppLocalizations.of(context).notifyEmptyMsg,
                 ),
               )
             else
@@ -148,7 +150,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     ),
                   ),
                   if (!item.read)
-                    const CuBadge(label: '未读', tone: CuBadgeTone.accent),
+                    CuBadge(label: AppLocalizations.of(context).notifyUnreadBadge, tone: CuBadgeTone.accent),
                 ],
               ),
               Text(
@@ -170,7 +172,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       ),
                     ),
                     Text(
-                      '处理中…',
+                      AppLocalizations.of(context).notifyProcessing,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: colors.itemHint,
                       ),
@@ -200,7 +202,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (kind == 'friend') {
       actions.add(
         CuButton(
-          label: '同意',
+          label: AppLocalizations.of(context).commonAccept,
           icon: CuIcons.check,
           kind: CuButtonKind.plain,
           onTap: () => unawaited(_acceptFriend(targetId)),
@@ -208,7 +210,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       );
       actions.add(
         CuButton(
-          label: '拒绝',
+          label: AppLocalizations.of(context).commonDecline,
           icon: CuIcons.close,
           kind: CuButtonKind.quiet,
           danger: true,
@@ -218,7 +220,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     } else if (kind == 'invite') {
       actions.add(
         CuButton(
-          label: '接受邀请',
+          label: AppLocalizations.of(context).notifyAcceptInvite,
           icon: CuIcons.login,
           kind: CuButtonKind.plain,
           onTap: () => unawaited(_acceptInvite(targetId)),
@@ -226,7 +228,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       );
       actions.add(
         CuButton(
-          label: '忽略',
+          label: AppLocalizations.of(context).commonIgnore,
           icon: Icons.visibility_off_outlined,
           kind: CuButtonKind.quiet,
           onTap: () => unawaited(_ignoreInvite(targetId)),
@@ -244,24 +246,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Future<void> _acceptFriend(String requestId) async {
     await _run(requestId, 'friend:$requestId', () async {
       final token = await AccountManager.instance.ensureAccessToken();
-      if (token == null) throw const _NoticeActionError('还没登录');
+      if (token == null) throw _NoticeActionError(AppL10n.current.notifyNotLoggedIn);
       await MdtbbsFriendsApi.acceptRequest(
         accessToken: token,
         requestId: requestId,
       );
-      return '已同意好友请求';
+      return AppL10n.current.notifyFriendAccepted;
     });
   }
 
   Future<void> _rejectFriend(String requestId) async {
     await _run(requestId, 'friend:$requestId', () async {
       final token = await AccountManager.instance.ensureAccessToken();
-      if (token == null) throw const _NoticeActionError('还没登录');
+      if (token == null) throw _NoticeActionError(AppL10n.current.notifyNotLoggedIn);
       await MdtbbsFriendsApi.rejectRequest(
         accessToken: token,
         requestId: requestId,
       );
-      return '已拒绝好友请求';
+      return AppL10n.current.notifyFriendDeclined;
     });
   }
 
@@ -272,11 +274,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
       );
       if (!joined) {
         // 失败原因由联机服务弹过提示了，这里只把这条留在未读里
-        throw const _NoticeActionError('没进得去，详情看提示');
+        throw _NoticeActionError(AppL10n.current.notifyJoinFailed);
       }
       // 进房了就跳到联机页，顺手把抽屉收起来（通知是抽屉里的一页）
       AppNavigation.goTo(onlinePageRouteKey);
-      return '已进入房间';
+      return AppL10n.current.notifyJoinedRoom;
     });
   }
 
@@ -285,8 +287,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
       final declined = await MdtbbsMultiplayerService.instance.declineInvite(
         inviteId,
       );
-      if (!declined) throw const _NoticeActionError('没忽略掉，详情看提示');
-      return '已忽略这条邀请';
+      if (!declined) throw _NoticeActionError(AppL10n.current.notifyIgnoreFailed);
+      return AppL10n.current.notifyIgnoredInvite;
     });
   }
 
@@ -315,7 +317,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       final text = removeNewlines('$error');
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '没成功',
+        title: AppL10n.current.notifyActionFailedTitle,
         content: text,
         tone: CuNoticeTone.danger,
       );
