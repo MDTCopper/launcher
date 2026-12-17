@@ -748,7 +748,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
               runSpacing: AppSpacing.inline,
               children: [
                 if (release.isBe)
-                  const CuBadge(
+                  CuBadge(
                     label: AppLocalizations.of(context).mindustryDlBadgeBe,
                     tone: CuBadgeTone.danger,
                   ),

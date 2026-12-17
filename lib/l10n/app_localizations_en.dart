@@ -806,10 +806,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingWindowDefault => 'Default';
 
   @override
-  String get launchSettingWindowMaximized => 'Maximized';
+  String get launchSettingWindowMaximized => 'Max';
 
   @override
-  String get launchSettingWindowFullscreen => 'Fullscreen';
+  String get launchSettingWindowFullscreen => 'Full';
 
   @override
   String get launchSettingWindowCustom => 'Custom';
