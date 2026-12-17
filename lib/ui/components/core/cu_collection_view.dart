@@ -382,10 +382,14 @@ class CuCollectionView<T> extends StatelessWidget {
       );
     }
 
-    Widget buildDivider(BuildContext _, int _) => Divider(
-      height: AppBorderWidth.hairline,
-      thickness: AppBorderWidth.hairline,
-      color: colors.border,
+    Widget buildDivider(BuildContext _, int index) => StageItem(
+      slot: waveSlot(index, columns: 1, baseSlot: baseSlot),
+      transitionBuilder: StageTransitions.fadeSlide(),
+      child: Divider(
+        height: AppBorderWidth.hairline,
+        thickness: AppBorderWidth.hairline,
+        color: colors.border,
+      ),
     );
 
     final Widget rows = lazy

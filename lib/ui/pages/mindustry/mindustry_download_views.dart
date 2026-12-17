@@ -339,10 +339,14 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
             spacing: AppBorderWidth.hairline,
             cacheKey: 'mindustry-list-$_dataEpoch',
             itemKeyBuilder: (index) => ValueKey(items[index].tag),
-            dividerBuilder: (context, index) => Divider(
-              height: AppBorderWidth.hairline,
-              thickness: AppBorderWidth.hairline,
-              color: colors.border,
+            dividerBuilder: (context, index) => StageItem(
+              slot: CuCollectionView.waveSlot(index, columns: 1, baseSlot: 1),
+              transitionBuilder: StageTransitions.fadeSlide(),
+              child: Divider(
+                height: AppBorderWidth.hairline,
+                thickness: AppBorderWidth.hairline,
+                color: colors.border,
+              ),
             ),
             itemBuilder: (context, index) => StageItem(
               key: ValueKey('mindustry-row-stage-${items[index].tag}'),
