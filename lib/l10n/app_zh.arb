@@ -3212,6 +3212,7 @@
   "vsCreateShortcutTitle": "创建桌面快捷方式",
   "vsImportLocalSavesTitle": "导入本机存档",
   "vsImportLocalSavesDesc": "把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进隔离版本，同名覆盖",
+  "vsImportLocalSavesDescAndroid": "读取手机版 Mindustry 存档数据目录；受分区存储限制时可手动选择目录",
   "vsImportBtn": "导入",
   "vsCrashLogsTitle": "崩溃日志",
   "vsCrashLogsDesc": "日志在游戏默认数据目录的 crashes 文件夹里",

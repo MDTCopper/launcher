@@ -9130,6 +9130,12 @@ abstract class AppLocalizations {
   /// **'把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进隔离版本，同名覆盖'**
   String get vsImportLocalSavesDesc;
 
+  /// No description provided for @vsImportLocalSavesDescAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取手机版 Mindustry 存档数据目录；受分区存储限制时可手动选择目录'**
+  String get vsImportLocalSavesDescAndroid;
+
   /// No description provided for @vsImportBtn.
   ///
   /// In zh, this message translates to:

@@ -595,11 +595,12 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     ];
 
     final rows = <Widget>[
-      _buildActionGridBlock(
-        title: AppLocalizations.of(context).vsDataFoldersTitle,
-        description: AppLocalizations.of(context).vsDataFoldersDesc,
-        items: folderItems,
-      ),
+      if (isDesktop)
+        _buildActionGridBlock(
+          title: AppLocalizations.of(context).vsDataFoldersTitle,
+          description: AppLocalizations.of(context).vsDataFoldersDesc,
+          items: folderItems,
+        ),
       if (!isDesktop)
         _buildActionRow(
           title: AppLocalizations.of(context).vsCreateShortcutTitle,
@@ -617,7 +618,9 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       if (LocalSaveImport.canImport(_mindustry))
         _buildActionRow(
           title: AppLocalizations.of(context).vsImportLocalSavesTitle,
-          description: AppLocalizations.of(context).vsImportLocalSavesDesc,
+          description: Platform.isAndroid
+              ? AppLocalizations.of(context).vsImportLocalSavesDescAndroid
+              : AppLocalizations.of(context).vsImportLocalSavesDesc,
           label: AppLocalizations.of(context).vsImportBtn,
           icon: Icons.download_for_offline_outlined,
           onTap: _importLocalSaves,
@@ -682,12 +685,13 @@ class _AboutState extends State<_About> with _VersionFolderActions {
               icon: CuIcons.article,
               onTap: _viewCrashLogs,
             ),
-            CuButton(
-              kind: CuButtonKind.plain,
-              label: AppLocalizations.of(context).vsLocateBtn,
-              icon: CuIcons.folder,
-              onTap: _locateCrashLogs,
-            ),
+            if (isDesktop)
+              CuButton(
+                kind: CuButtonKind.plain,
+                label: AppLocalizations.of(context).vsLocateBtn,
+                icon: CuIcons.folder,
+                onTap: _locateCrashLogs,
+              ),
             CuButton(
               kind: CuButtonKind.plain,
               label: AppLocalizations.of(context).vsExportBtn,
@@ -794,7 +798,18 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   ///
   /// 破坏性动作：先让用户确认（弹窗里写清源、目标、覆盖范围），跑完给一条带条数的通知
   Future<void> _importLocalSaves() async {
-    final source = LocalSaveImport.sourcePath();
+    String? source;
+    if (Platform.isAndroid) {
+      source = LocalSaveImport.androidOfficialSourcePath();
+      if (source == null) {
+        source = await PathSelector.selectDirectory(
+          confirmButtonText: AppL10n.current.vsImportBtn,
+        );
+        if (source == null || !mounted) return;
+      }
+    } else {
+      source = LocalSaveImport.sourcePath();
+    }
     if (source == null || source.trim().isEmpty) {
       showFeedbackNotice(
         context: context,
@@ -819,7 +834,10 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ],
     );
     if (!confirmed) return;
-    final report = await LocalSaveImport.run(version: _mindustry);
+    final report = await LocalSaveImport.run(
+      version: _mindustry,
+      sourceDataPath: source,
+    );
     if (report == null) {
       showFeedbackNotice(
         context: mounted ? context : null,
@@ -917,16 +935,17 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        VersionSettingCard(
-          enterKey: 'about-shortcuts',
-          order: 1,
-          animate: widget.animate,
-          enterEpoch: widget.enterEpoch,
-          title: AppLocalizations.of(context).vsShortcutsCardTitle,
-          subtitle: AppLocalizations.of(context).vsShortcutsCardSub,
-          dividerAfter: {for (var i = 0; i < shortcutRows.length - 1; i++) i},
-          children: shortcutRows,
-        ),
+        if (shortcutRows.isNotEmpty)
+          VersionSettingCard(
+            enterKey: 'about-shortcuts',
+            order: 1,
+            animate: widget.animate,
+            enterEpoch: widget.enterEpoch,
+            title: AppLocalizations.of(context).vsShortcutsCardTitle,
+            subtitle: AppLocalizations.of(context).vsShortcutsCardSub,
+            dividerAfter: {for (var i = 0; i < shortcutRows.length - 1; i++) i},
+            children: shortcutRows,
+          ),
         VersionSettingCard(
           enterKey: 'about-resources',
           order: 2,

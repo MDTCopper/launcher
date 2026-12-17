@@ -5218,6 +5218,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Copies saves, maps, schematics, and mods from the shared data folder into this isolated version.';
 
   @override
+  String get vsImportLocalSavesDescAndroid =>
+      'Reads data from the phone Mindustry app folder; if restricted by scoped storage, pick the folder manually.';
+
+  @override
   String get vsImportBtn => 'Import';
 
   @override
