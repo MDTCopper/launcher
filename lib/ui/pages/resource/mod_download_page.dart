@@ -12,7 +12,6 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
-import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
@@ -21,6 +20,7 @@ import 'package:copper_launcher/ui/components/future/mod_icon_loader.dart';
 import 'package:copper_launcher/ui/components/future/readme_loader.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/action_slide_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/pager.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
@@ -1027,39 +1027,13 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  /// 翻页条：上一页 / 页码 / 下一页，样式统一走 CuIconButton
+  /// 翻页条：上一页 / 可点击快捷输入页码 / 下一页
   Widget _buildPager({required int totalPages}) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: AppSpacing.tight,
-      children: [
-        CuIconButton(
-          icon: CuIcons.chevronLeft,
-          size: AppControlHeight.compact,
-          iconSize: AppIconSize.inline,
-          hint: AppLocalizations.of(context).commonPrevPage,
-          enabled: index > 1,
-          onTap: index > 1 ? () => _move(index - 1) : null,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
-          child: Text(
-            AppLocalizations.of(context).commonPageOf(index, totalPages),
-            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
-          ),
-        ),
-        CuIconButton(
-          icon: CuIcons.chevronRight,
-          size: AppControlHeight.compact,
-          iconSize: AppIconSize.inline,
-          hint: AppLocalizations.of(context).commonNextPage,
-          enabled: index < totalPages,
-          onTap: index < totalPages ? () => _move(index + 1) : null,
-        ),
-      ],
+    return CuPager(
+      page: index,
+      totalPages: totalPages,
+      showEdgeButtons: false,
+      onPageChanged: _move,
     );
   }
 

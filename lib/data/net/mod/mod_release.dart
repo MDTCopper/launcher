@@ -210,6 +210,28 @@ String formatGameVersionRanges(
   return '$shown 等 ${sorted.length} 段';
 }
 
+/// 汇总大范围适配段（最小支持版本 - 最大支持版本）：
+/// 如 `[135-135, 146-146, 154-160.7]` → `135-160.7`；起止相同返回单版本号 `146`；空返回空串
+String formatGameVersionSpan(List<GameVersionRange> ranges) {
+  if (ranges.isEmpty) return '';
+  var minFrom = ranges.first.from;
+  var maxTo = ranges.first.to;
+  for (final range in ranges.skip(1)) {
+    if (version_strings.compareVersion(range.from, minFrom) < 0) {
+      minFrom = range.from;
+    }
+    if (version_strings.compareVersion(range.to, maxTo) > 0) {
+      maxTo = range.to;
+    }
+  }
+  final from = normalizeGameVersion(minFrom);
+  final to = normalizeGameVersion(maxTo);
+  if (from.isEmpty && to.isEmpty) return '';
+  if (from.isEmpty) return to;
+  if (to.isEmpty || from == to) return from;
+  return '$from-$to';
+}
+
 /// 没有适配区间时的最简回落文案：`minGameVersion` → `154+`；读不出返回空串
 String formatFallbackMinGameVersion(String? minGameVersion) {
   final min = normalizeGameVersion(minGameVersion);

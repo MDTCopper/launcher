@@ -1065,6 +1065,7 @@ class _NoticeItemState extends State<_NoticeItem>
     final (iconColor, defaultIcon) = _toneStyle(colors, item.tone);
     final resolvedIcon = item.icon ?? defaultIcon;
     final action = item.action;
+    final hasContent = item.content != null && item.content!.isNotEmpty;
 
     const radius = 8.0;
     final hideContent = !widget.stackExpanded && widget.stackDepth > 0;
@@ -1074,10 +1075,8 @@ class _NoticeItemState extends State<_NoticeItem>
       borderRadius: BorderRadius.circular(radius),
       clipBehavior: Clip.antiAlias,
       child: Container(
-        constraints: widget.isPortrait
-            ? null
-            : const BoxConstraints(minWidth: 300, maxWidth: 320),
-        padding: const EdgeInsets.all(12),
+        width: widget.isPortrait ? null : 320,
+        padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(color: colors.border),
@@ -1088,87 +1087,104 @@ class _NoticeItemState extends State<_NoticeItem>
               ? Duration.zero
               : const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
-          child: Row(
-          mainAxisSize: widget.isPortrait ? MainAxisSize.max : MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
-          children: [
-            Icon(resolvedIcon, size: 20, color: iconColor),
-            Flexible(
-              fit: widget.isPortrait ? FlexFit.tight : FlexFit.loose,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: hasContent
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                spacing: 10,
                 children: [
-                  Row(
-                    mainAxisSize: widget.isPortrait
-                        ? MainAxisSize.max
-                        : MainAxisSize.min,
-                    spacing: AppSpacing.tight,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: colors.itemPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      if (item.count > 1)
-                        CuBadge(
-                          label: '×${item.count}',
-                          tone: switch (item.tone) {
-                            CuNoticeTone.info => CuBadgeTone.accent,
-                            CuNoticeTone.success => CuBadgeTone.success,
-                            CuNoticeTone.warning => CuBadgeTone.warning,
-                            CuNoticeTone.danger => CuBadgeTone.danger,
-                            CuNoticeTone.note => CuBadgeTone.neutral,
-                          },
-                        ),
-                    ],
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: iconColor.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Icon(resolvedIcon, size: 16, color: iconColor),
                   ),
-                  if (item.content != null && item.content!.isNotEmpty)
-                    Text(
-                      item.content!,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.itemSecondary,
-                        height: 18 / 12,
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: hasContent ? 2 : 0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 3,
+                        children: [
+                          Row(
+                            spacing: AppSpacing.tight,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  item.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: colors.itemPrimary,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              if (item.count > 1)
+                                CuBadge(
+                                  label: '×${item.count}',
+                                  tone: switch (item.tone) {
+                                    CuNoticeTone.info => CuBadgeTone.accent,
+                                    CuNoticeTone.success => CuBadgeTone.success,
+                                    CuNoticeTone.warning => CuBadgeTone.warning,
+                                    CuNoticeTone.danger => CuBadgeTone.danger,
+                                    CuNoticeTone.note => CuBadgeTone.neutral,
+                                  },
+                                ),
+                            ],
+                          ),
+                          if (hasContent)
+                            Text(
+                              item.content!,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colors.itemSecondary,
+                                height: 1.45,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  if (action != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: CuButton(
-                        label: action.label,
-                        icon: action.icon,
-                        kind: action.style == CuNoticeActionStyle.plain
-                            ? CuButtonKind.plain
-                            : CuButtonKind.quiet,
-                        onTap: () {
-                          action.onTap();
-                          if (action.dismissOnTap) {
-                            _dismiss();
-                          }
-                        },
-                      ),
-                    ),
+                  ),
+                  CuIconButton(
+                    icon: CuIcons.close,
+                    size: 24,
+                    iconSize: 14,
+                    hint: (context.maybeL10n ?? AppL10n.current).commonClose,
+                    onTap: _dismiss,
+                  ),
                 ],
               ),
-            ),
-            CuIconButton(
-              icon: CuIcons.close,
-              size: 24,
-              iconSize: 14,
-              hint: (context.maybeL10n ?? AppL10n.current).commonClose,
-              onTap: _dismiss,
-            ),
-          ],
+              if (action != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, left: 38),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: CuButton(
+                      label: action.label,
+                      icon: action.icon,
+                      size: CuButtonSize.compact,
+                      kind: CuButtonKind.plain,
+                      onTap: () {
+                        action.onTap();
+                        if (action.dismissOnTap) {
+                          _dismiss();
+                        }
+                      },
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
