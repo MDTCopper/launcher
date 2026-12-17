@@ -267,7 +267,7 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
   /// 版本发布日期：只取日期部分，空值给占位
   String _releaseDate(MindustryRelease release) {
     final date = release.releaseDate.split('T').first;
-    return date.isEmpty ? '日期未知' : date;
+    return date.isEmpty ? AppL10n.current.dlActDateUnknown : date;
   }
 
   /// 列表行的副标题：大版本 · 日期 · 来源标签
@@ -275,32 +275,38 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     final parts = [
       release.major.label,
       _releaseDate(release),
-      if (release.isBe) '测试 BE',
+      if (release.isBe) AppL10n.current.dlActBeTag,
     ];
     return parts.join(' · ');
   }
 
   /// 当前来源策略的一句话说明
   String _bodySourceLabel() {
+    final l10n = AppLocalizations.of(context);
     return switch (config.setting.downloadOptions.bodySource) {
-      BodySourceStrategy.domesticFirst => '来源：优先国内源',
-      BodySourceStrategy.githubFirst => '来源：优先官方源',
-      BodySourceStrategy.domesticOnly => '来源：只用国内源',
-      BodySourceStrategy.githubOnly => '来源：只用官方源',
+      BodySourceStrategy.domesticFirst => l10n.dlActSourceDomesticFirst,
+      BodySourceStrategy.githubFirst => l10n.dlActSourceGithubFirst,
+      BodySourceStrategy.domesticOnly => l10n.dlActSourceDomesticOnly,
+      BodySourceStrategy.githubOnly => l10n.dlActSourceGithubOnly,
     };
   }
 
   /// 统计行文案：全部时给总数 + 最新，分类时给该版本区间的条数与区间
   String _buildStatsLine() {
+    final l10n = AppL10n.current;
     final total = _totalVersionCount();
     if (_category == 0) {
       final latest = _latestRelease();
       return latest == null
-          ? '共 $total 个版本'
-          : '共 $total 个版本 · 最新 ${latest.name}';
+          ? l10n.dlActStatsTotal(total)
+          : l10n.dlActStatsTotalLatest(total, latest.name);
     }
     final filter = _categories[_category - 1];
-    return '${filter.major.label} · ${filter.count} 个版本 · ${filter.range}';
+    return l10n.dlActStatsCategory(
+      filter.major.label,
+      filter.count,
+      filter.range,
+    );
   }
 
   void _onSearchChanged() {
@@ -370,7 +376,7 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     if (!mounted) return;
     showToast(
       context: context,
-      text: '已复制 ${release.tag}',
+      text: AppLocalizations.of(context).dlActCopiedTag(release.tag),
       icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
@@ -381,7 +387,7 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     try {
       await CuDialog.showPanel<void>(
         context,
-        title: '下载 ${mindustry.name}',
+        title: AppLocalizations.of(context).dlActDownloadTitle(mindustry.name),
         icon: CuIcons.download,
         maxWidth: 460,
         builder: (dialogContext) => _DownloadMindustryBody(
@@ -405,7 +411,7 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     try {
       mindustryMeta = await CuDialog.showPanel<MindustryRelease>(
         context,
-        title: '下载指定 BE 版本',
+        title: AppLocalizations.of(context).dlActDownloadBeTitle,
         icon: Icons.manage_search_rounded,
         maxWidth: 420,
         builder: (dialogContext) =>

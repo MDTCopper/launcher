@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,17 @@ enum VersionSource {
 
   final String label;
   final CuBadgeTone tone;
+
+  String localizedLabel(BuildContext context) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return switch (this) {
+      VersionSource.copper => 'Copper',
+      VersionSource.vanilla => l10n.verRowSourceVanilla,
+      VersionSource.be => l10n.verRowSourceBe,
+      VersionSource.steam => 'Steam',
+      VersionSource.local => l10n.verRowSourceLocal,
+    };
+  }
 }
 
 /// 从版本记录推出来源：Steam > 用户本体（导入 / 扫描）> BE > Copper 加载器 > 原版
@@ -127,8 +139,8 @@ class VersionRow extends StatelessWidget {
             fontWeight: current ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
-        subtitle: _buildMeta(colors, textTheme),
-        trailing: _buildActions(colors, textTheme),
+        subtitle: _buildMeta(context, colors, textTheme),
+        trailing: _buildActions(context, colors, textTheme),
       ),
     );
   }
@@ -155,7 +167,12 @@ class VersionRow extends StatelessWidget {
     );
   }
 
-  Widget _buildMeta(AppColors colors, TextTheme textTheme) {
+  Widget _buildMeta(
+    BuildContext context,
+    AppColors colors,
+    TextTheme textTheme,
+  ) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
     final source = versionSourceOf(version);
     final jarLabel = pathLabel ?? versionJarLabel(version.resolvedJarPath);
     final pathStyle = textTheme.bodySmall?.copyWith(
@@ -163,6 +180,34 @@ class VersionRow extends StatelessWidget {
       fontFamily: 'Consolas',
       fontFamilyFallback: const ['Courier New', 'monospace'],
     );
+
+    final badges = <Widget>[
+      CuBadge(label: source.localizedLabel(context), tone: source.tone),
+      if (version.isolation)
+        CuBadge(label: l10n.verRowBadgeIsolated, tone: CuBadgeTone.neutral),
+      if (cloudSave)
+        CuBadge(label: l10n.verRowBadgeCloudSave, tone: CuBadgeTone.note),
+    ];
+
+    if (!showPath) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        primary: false,
+        physics: const ClampingScrollPhysics(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.tight,
+          children: [
+            Text(
+              version.displayRelease,
+              maxLines: 1,
+              style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+            ),
+            ...badges,
+          ],
+        ),
+      );
+    }
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -176,33 +221,36 @@ class VersionRow extends StatelessWidget {
             style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
           ),
         ),
-        CuBadge(label: source.label, tone: source.tone),
-        if (version.isolation)
-          const CuBadge(label: '隔离', tone: CuBadgeTone.neutral),
-        if (cloudSave) const CuBadge(label: '云存档', tone: CuBadgeTone.note),
-        if (showPath)
-          Flexible(
-            child: Text(
-              jarLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: pathStyle,
-            ),
+        ...badges,
+        Flexible(
+          child: Text(
+            jarLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: pathStyle,
           ),
+        ),
       ],
     );
   }
 
-  Widget _buildActions(AppColors colors, TextTheme textTheme) {
+  Widget _buildActions(
+    BuildContext context,
+    AppColors colors,
+    TextTheme textTheme,
+  ) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.tight,
       children: [
-        if (current) _buildCurrentBadge(colors, textTheme),
+        if (current) _buildCurrentBadge(context, colors, textTheme),
         CuIconButton.compact(
           icon: version.like ? CuIcons.starFilled : CuIcons.star,
           selected: version.like,
-          hint: version.like ? '取消收藏' : '收藏版本',
+          hint: version.like
+              ? l10n.verRowUnfavoriteHint
+              : l10n.verRowFavoriteHint,
           onTap: onToggleLike,
         ),
         if (menuItems.isNotEmpty) CuMenuButton(items: menuItems),
@@ -210,7 +258,12 @@ class VersionRow extends StatelessWidget {
     );
   }
 
-  Widget _buildCurrentBadge(AppColors colors, TextTheme textTheme) {
+  Widget _buildCurrentBadge(
+    BuildContext context,
+    AppColors colors,
+    TextTheme textTheme,
+  ) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.related,
@@ -221,7 +274,7 @@ class VersionRow extends StatelessWidget {
         borderRadius: AppRadius.controlShape,
       ),
       child: Text(
-        '当前',
+        l10n.commonCurrent,
         style: textTheme.labelSmall?.copyWith(
           color: colors.onAccentTint,
           fontWeight: FontWeight.w600,

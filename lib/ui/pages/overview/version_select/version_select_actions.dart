@@ -135,17 +135,18 @@ extension _VersionSelectActions on _VersionSelectPageState {
       debugPrint('没有找到配置信息');
       return;
     }
+    final l10n = AppLocalizations.of(context);
     final tag = version.tag;
     unawaited(
       CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: '确定删除 [$tag]？',
-        message: '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除',
+        title: l10n.verSelDeleteVersionTitle(tag),
+        message: l10n.verSelDeleteVersionMsg(tag),
         actions: [
-          const CuDialogAction(label: '取消'),
+          CuDialogAction(label: l10n.commonCancel),
           CuDialogAction(
-            label: '删除',
+            label: l10n.commonDelete,
             style: CuDialogActionStyle.danger,
             onTap: () async {
               final deleted = await config.versionOptions.deleteVersion(
@@ -167,18 +168,19 @@ extension _VersionSelectActions on _VersionSelectPageState {
 
   Future<void> _renameFold(int index) async {
     if (index < 0 || index >= _versionFolds.length) return;
+    final l10n = AppLocalizations.of(context);
     final fold = _versionFolds[index];
     final tag = await showAnimatedDialog<String>(
       context: context,
       pageBuilder: (_, _, _) => TagInputDialog(
-        title: '重命名目录',
-        label: '目录名称',
+        title: l10n.verSelRenameFolderTitle,
+        label: l10n.verSelFolderNameLabel,
         defaultText: fold.tag,
         validate: (tag) {
           final error = WindowsFileNameValidator.tagValidate(tag);
           if (error != null) return error;
           if (_versionFolds.any((other) => other != fold && other.tag == tag)) {
-            return '名称已存在';
+            return l10n.verSelNameExists;
           }
           return null;
         },
@@ -193,17 +195,18 @@ extension _VersionSelectActions on _VersionSelectPageState {
 
   void _deleteFold(int index) {
     if (index < 0 || index >= _versionFolds.length) return;
+    final l10n = AppLocalizations.of(context);
     final fold = _versionFolds[index];
     unawaited(
       CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: '确定要删除目录 [${fold.tag}] ？',
-        message: '将移除该目录下的所有版本记录',
+        title: l10n.verSelDeleteFolderTitle(fold.tag),
+        message: l10n.verSelDeleteFolderMsg,
         actions: [
-          const CuDialogAction(label: '取消'),
+          CuDialogAction(label: l10n.commonCancel),
           CuDialogAction(
-            label: '删除',
+            label: l10n.commonDelete,
             style: CuDialogActionStyle.danger,
             onTap: () async {
               _invalidateCache(fold);
@@ -289,10 +292,11 @@ extension _VersionSelectActions on _VersionSelectPageState {
 
     if (!await Directory(folderPath).exists()) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context);
         showFeedbackNotice(
           context: context,
-          title: '添加失败',
-          content: '所选路径不是存在的文件夹',
+          title: l10n.verSelAddFolderFailedTitle,
+          content: l10n.verSelAddFolderNotExists,
           tone: CuNoticeTone.danger,
         );
       }
@@ -301,16 +305,19 @@ extension _VersionSelectActions on _VersionSelectPageState {
 
     final defaultTag = folderPath.split(Platform.pathSeparator).last;
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     final tag = await showAnimatedDialog<String>(
       context: context,
       pageBuilder: (_, _, _) => TagInputDialog(
-        title: '添加新目录',
-        label: '目录名称',
+        title: l10n.verSelAddFolderTitle,
+        label: l10n.verSelFolderNameLabel,
         defaultText: defaultTag,
         validate: (tag) {
           final error = WindowsFileNameValidator.tagValidate(tag);
           if (error != null) return error;
-          if (_versionFolds.any((fold) => fold.tag == tag)) return '名称已存在';
+          if (_versionFolds.any((fold) => fold.tag == tag)) {
+            return l10n.verSelNameExists;
+          }
           return null;
         },
       ),
@@ -330,8 +337,8 @@ extension _VersionSelectActions on _VersionSelectPageState {
     showToast(
       context: context,
       text: scanned.isNotEmpty
-          ? '已添加目录，找到 ${scanned.length} 个游戏版本'
-          : '已添加目录',
+          ? l10n.verSelAddFolderFoundToast(scanned.length)
+          : l10n.verSelAddFolderEmptyToast,
       icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
@@ -347,16 +354,19 @@ extension _VersionSelectActions on _VersionSelectPageState {
   }
 
   Future<void> _addNewCategory() async {
+    final l10n = AppLocalizations.of(context);
     final tag = await showAnimatedDialog<String>(
       context: context,
       pageBuilder: (_, _, _) => TagInputDialog(
-        title: '新建分类',
-        label: '分类名称',
-        defaultText: '新的分类',
+        title: l10n.verSelNewCategoryTitle,
+        label: l10n.verSelCategoryNameLabel,
+        defaultText: l10n.verSelCategoryDefaultName,
         validate: (tag) {
           final error = WindowsFileNameValidator.tagValidate(tag);
           if (error != null) return error;
-          if (_versionFolds.any((fold) => fold.tag == tag)) return '名称已存在';
+          if (_versionFolds.any((fold) => fold.tag == tag)) {
+            return l10n.verSelNameExists;
+          }
           return null;
         },
       ),
@@ -373,10 +383,11 @@ extension _VersionSelectActions on _VersionSelectPageState {
         tag: 'Version',
       );
       if (mounted) {
+        final l10n = AppLocalizations.of(context);
         showFeedbackNotice(
           context: context,
-          title: '新建失败',
-          content: '无法在应用目录下创建分类文件夹',
+          title: l10n.verSelNewCategoryFailedTitle,
+          content: l10n.verSelNewCategoryFailedMsg,
           tone: CuNoticeTone.danger,
         );
       }
@@ -498,10 +509,11 @@ extension _VersionSelectActions on _VersionSelectPageState {
 
     if (installs.isEmpty) {
       addLog(.warning, '没有检测到 Steam 版 Mindustry', tag: 'Steam');
+      final l10n = AppLocalizations.of(context);
       showFeedbackNotice(
         context: context,
-        title: '没找到 Steam 版',
-        content: '确认 Steam 里装过 Mindustry；装在别处可以改用「添加新目录」指到它的安装目录',
+        title: l10n.verSelSteamNotFoundTitle,
+        content: l10n.verSelSteamNotFoundMsg,
         tone: CuNoticeTone.warning,
       );
       return;
@@ -521,13 +533,15 @@ extension _VersionSelectActions on _VersionSelectPageState {
     _invalidateCache();
     await _loadFold(steamIndex == -1 ? _VersionSelectPageState._index : steamIndex, forceRefresh: true);
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final sep = l10n.localeName.startsWith('zh') ? '、' : ', ';
     showFeedbackNotice(
       context: context,
       icon: Icons.sports_esports,
-      title: '找到 ${installs.length} 个 Steam 版',
+      title: l10n.verSelSteamFoundTitle(installs.length),
       content: [
-        if (added.isNotEmpty) '已加入：${added.join('、')}',
-        if (refreshed.isNotEmpty) '已刷新：${refreshed.join('、')}',
+        if (added.isNotEmpty) l10n.verSelSteamAdded(added.join(sep)),
+        if (refreshed.isNotEmpty) l10n.verSelSteamRefreshed(refreshed.join(sep)),
       ].join('\n'),
       tone: CuNoticeTone.success,
     );
@@ -652,44 +666,52 @@ extension _VersionSelectActions on _VersionSelectPageState {
   }
 
   String _formatPlayTime(Duration? playTime) {
-    if (playTime == null) return '未游玩';
+    final l10n = AppLocalizations.of(context);
+    if (playTime == null) return l10n.verSelPlayTimeNever;
     final minutes = playTime.inMinutes;
-    if (minutes < 1) return '<1 分钟';
-    if (minutes < 60) return '$minutes 分钟';
-    return '${(minutes / 60).toStringAsFixed(1)} 小时';
+    if (minutes < 1) return l10n.verSelPlayTimeLessMin;
+    if (minutes < 60) return l10n.verSelPlayTimeMinutes(minutes);
+    return l10n.verSelPlayTimeHours((minutes / 60).toStringAsFixed(1));
   }
 
   String _formatLastLaunch(DateTime? time) {
-    if (time == null) return '未启动过';
+    final l10n = AppLocalizations.of(context);
+    if (time == null) return l10n.verSelLastLaunchNever;
     final diff = DateTime.now().difference(time);
-    if (diff.inMinutes < 1) return '刚刚';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} 分钟前';
-    if (diff.inHours < 24) return '${diff.inHours} 小时前';
-    return '${diff.inDays} 天前';
+    if (diff.inMinutes < 1) return l10n.verSelLastLaunchJustNow;
+    if (diff.inMinutes < 60) return l10n.verSelLastLaunchMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.verSelLastLaunchHoursAgo(diff.inHours);
+    return l10n.verSelLastLaunchDaysAgo(diff.inDays);
   }
 
   String _isolationLabel(Mindustry version) {
-    if (version.steam || version.hasExternalDataDir) return '外置数据';
-    return version.isolation ? '隔离存档' : '共享数据';
+    final l10n = AppLocalizations.of(context);
+    if (version.steam || version.hasExternalDataDir) {
+      return l10n.verSelIsolationExternal;
+    }
+    return version.isolation
+        ? l10n.verSelIsolationIsolated
+        : l10n.verSelIsolationShared;
   }
 
   /// 右键菜单与行尾 `···` 共用的菜单项列表
   List<ContextMenuEntry> _versionContextEntries(Mindustry version) {
+    final l10n = AppLocalizations.of(context);
     return [
       ContextMenuAction(
         icon: CuIcons.settings,
-        label: '版本设置',
+        label: l10n.verSelActionSettings,
         onSelected: () => _popToSettingOf(version),
       ),
       ContextMenuAction(
         icon: CuIcons.copy,
-        label: '新建变体',
+        label: l10n.verSelActionCreateVariant,
         onSelected: () => _createVariant(version),
       ),
       const ContextMenuDivider(),
       ContextMenuAction(
         icon: CuIcons.trash,
-        label: '删除版本',
+        label: l10n.verSelActionDeleteVersion,
         danger: true,
         onSelected: () => _delete(version),
       ),
@@ -697,20 +719,21 @@ extension _VersionSelectActions on _VersionSelectPageState {
   }
 
   List<CuMenuItem> _versionMenuItems(Mindustry version) {
+    final l10n = AppLocalizations.of(context);
     return [
       CuMenuItem(
         icon: CuIcons.settings,
-        label: '版本设置',
+        label: l10n.verSelActionSettings,
         onSelected: () => _popToSettingOf(version),
       ),
       CuMenuItem(
         icon: CuIcons.copy,
-        label: '新建变体',
+        label: l10n.verSelActionCreateVariant,
         onSelected: () => _createVariant(version),
       ),
       CuMenuItem(
         icon: CuIcons.trash,
-        label: '删除版本',
+        label: l10n.verSelActionDeleteVersion,
         danger: true,
         onSelected: () => _delete(version),
       ),

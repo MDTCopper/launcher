@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -598,8 +599,9 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
   Widget _buildTooltipCardBody(CuGuideStep step) {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
+    final l10n = context.maybeL10n ?? AppL10n.current;
     final primaryLabel =
-        step.primaryLabel ?? (_displayedIsLast ? '完成' : '下一步');
+        step.primaryLabel ?? (_displayedIsLast ? l10n.commonDone : l10n.guideNext);
     final primaryIcon = _displayedIsLast
         ? CuIcons.check
         : CuIcons.arrowForward;
@@ -641,6 +643,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
   Widget _buildCardHeader() {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
+    final l10n = context.maybeL10n ?? AppL10n.current;
     final total = _displayedStepCount;
     final current = _displayedStepPosition;
 
@@ -678,7 +681,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
           ),
         ] else
           Text(
-            '提示',
+            l10n.guideTipTitle,
             style: theme.textTheme.labelSmall?.copyWith(color: colors.itemHint),
           ),
         const Spacer(),
@@ -687,7 +690,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
           icon: CuIcons.close,
           size: 28,
           iconSize: 16,
-          hint: '关闭引导',
+          hint: l10n.guideCloseHint,
           onTap: () => _controller.dismiss(),
         ),
       ],
@@ -744,6 +747,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
     required String primaryLabel,
     required IconData primaryIcon,
   }) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
     final secondaryLabel = step.secondaryActionLabel;
 
     return Row(
@@ -751,7 +755,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
         if (_displayedIsFirst)
           CuButton(
             key: CuGuideOverlay.prevButtonKey,
-            label: '跳过',
+            label: l10n.guideSkip,
             icon: CuIcons.close,
             kind: CuButtonKind.quiet,
             onTap: () => _controller.dismiss(),
@@ -759,7 +763,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
         else
           CuButton(
             key: CuGuideOverlay.prevButtonKey,
-            label: '上一步',
+            label: l10n.guidePrev,
             icon: CuIcons.arrowBack,
             kind: CuButtonKind.plain,
             onTap: _controller.previous,
@@ -887,7 +891,10 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
                     CuButton(
                       key: CuGuideOverlay.nextButtonKey,
                       label:
-                          step.primaryLabel ?? (_displayedIsLast ? '完成' : '下一步'),
+                          step.primaryLabel ??
+                          (_displayedIsLast
+                              ? (context.maybeL10n ?? AppL10n.current).commonDone
+                              : (context.maybeL10n ?? AppL10n.current).guideNext),
                       icon: _displayedIsLast
                           ? CuIcons.check
                           : CuIcons.arrowForward,
@@ -899,7 +906,7 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
                       icon: CuIcons.close,
                       size: 28,
                       iconSize: 16,
-                      hint: '关闭引导',
+                      hint: (context.maybeL10n ?? AppL10n.current).guideCloseHint,
                       onTap: () => _controller.dismiss(),
                     ),
                   ],

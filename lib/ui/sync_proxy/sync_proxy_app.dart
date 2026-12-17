@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/core/app_locale.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/domain/game_session.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
@@ -128,10 +131,36 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
     }
   }
 
+  Locale get _resolvedLocale {
+    try {
+      final code = config.setting.personalizationOptions.localeCode;
+      return AppLocalePolicy.resolveDisplayLocale(
+        storedLocaleCode: code,
+        systemLocales: AppLocalePolicy.currentSystemLocales(),
+      );
+    } catch (_) {
+      return AppLocalePolicy.defaultLocale;
+    }
+  }
+
+  String _phaseLabel(AppLocalizations l10n, SyncProxyPhase phase) {
+    return switch (phase) {
+      SyncProxyPhase.checking => l10n.syncProxyPhaseChecking,
+      SyncProxyPhase.downloading => l10n.syncProxyPhaseDownloading,
+      SyncProxyPhase.restoring => l10n.syncProxyPhaseRestoring,
+      SyncProxyPhase.finishing => l10n.syncProxyPhaseFinishing,
+      SyncProxyPhase.launching => l10n.syncProxyPhaseLaunching,
+      SyncProxyPhase.needsUi => l10n.syncProxyPhaseNeedsUi,
+      SyncProxyPhase.finished => l10n.syncProxyPhaseFinished,
+    };
+  }
+
   /// 版本名：优先查配置里的 tag，查不到就退回 id 前几位
-  String _versionLabel(SyncProxyStatus? status) {
+  String _versionLabel(AppLocalizations l10n, SyncProxyStatus? status) {
     final versionId = status?.versionId ?? widget.versionId;
-    if (versionId == null || versionId.isEmpty) return '云存档';
+    if (versionId == null || versionId.isEmpty) {
+      return l10n.syncProxyDefaultVersion;
+    }
     try {
       final version = config.versionOptions.findVersionById(versionId);
       if (version != null) return version.tag;
@@ -139,33 +168,42 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
     return versionId.length > 8 ? versionId.substring(0, 8) : versionId;
   }
 
-  String _elapsedLabel(SyncProxyStatus? status) {
-    final elapsed =
-        status?.elapsed ?? const Duration(seconds: 0);
+  String _elapsedLabel(AppLocalizations l10n, SyncProxyStatus? status) {
+    final elapsed = status?.elapsed ?? const Duration(seconds: 0);
     final seconds = elapsed.inSeconds;
     final minutes = seconds ~/ 60;
     final rest = seconds % 60;
-    return minutes == 0 ? '$rest 秒' : '$minutes 分 $rest 秒';
+    return minutes == 0
+        ? l10n.syncProxyElapsedSec(rest)
+        : l10n.syncProxyElapsedMinSec(minutes, rest);
   }
 
-  String _messageLabel(SyncProxyStatus? status) {
+  String _messageLabel(AppLocalizations l10n, SyncProxyStatus? status) {
     final message = status?.message;
-    return message == null || message.isEmpty ? '准备检查云端存档' : message;
+    return message == null || message.isEmpty
+        ? l10n.syncProxyPreparing
+        : message;
   }
 
-  String _cancelLabel(SyncProxyStatus? status) {
-    if (!_cancelRequested) return '取消同步';
-    if (status?.phase == SyncProxyPhase.finishing) return '正在收尾…';
-    return '正在取消…';
+  String _cancelLabel(AppLocalizations l10n, SyncProxyStatus? status) {
+    if (!_cancelRequested) return l10n.syncProxyCancel;
+    if (status?.phase == SyncProxyPhase.finishing) {
+      return l10n.syncProxyFinishing;
+    }
+    return l10n.syncProxyCancelling;
   }
 
   @override
   Widget build(BuildContext context) {
+    final locale = _resolvedLocale;
     // 启动器本身排除语义树；这里同样处理，避免 Windows UIA 客户端触发引擎问题
     return ExcludeSemantics(
       child: MaterialApp(
-        title: '云同步',
+        title: AppL10n.current.syncProxyWindowTitle,
         debugShowCheckedModeBanner: false,
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: buildTheme(Brightness.light, _themeColor),
         darkTheme: buildTheme(Brightness.dark, _themeColor),
         themeMode: _themeMode,
@@ -195,6 +233,7 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
   Widget _buildTitleBar(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onPanStart: (_) => unawaited(_startDragging()),
@@ -214,7 +253,7 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
             ),
             const SizedBox(width: 6),
             Text(
-              '云同步代理',
+              l10n.syncProxyHeaderTitle,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -226,7 +265,7 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
                   ? null
                   : () => unawaited(_requestCancel()),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Text(_cancelLabel(_status)),
+              child: Text(_cancelLabel(l10n, _status)),
             ),
           ],
         ),
@@ -236,6 +275,7 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
 
   Widget _buildBody(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final phase = _status?.phase ?? SyncProxyPhase.checking;
     final progress = _status?.progress;
     return Padding(
@@ -246,21 +286,21 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
           Row(
             children: [
               Text(
-                phase.label,
+                _phaseLabel(l10n, phase),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(width: 10),
               Text(
-                '已耗时 ${_elapsedLabel(_status)}',
+                l10n.syncProxyElapsedPrefix(_elapsedLabel(l10n, _status)),
                 style: theme.textTheme.bodySmall,
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            '${_versionLabel(_status)} · ${_messageLabel(_status)}',
+            '${_versionLabel(l10n, _status)} · ${_messageLabel(l10n, _status)}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall,
@@ -280,13 +320,18 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
 Future<void> runSyncProxy({String? versionId}) async {
   WidgetsFlutterBinding.ensureInitialized();
   await windowManager.ensureInitialized();
-  const options = WindowOptions(
+  final proxyLocale = AppLocalePolicy.resolveDisplayLocale(
+    storedLocaleCode: config.setting.personalizationOptions.localeCode,
+    systemLocales: AppLocalePolicy.currentSystemLocales(),
+  );
+  AppL10n.sync(lookupAppLocalizations(proxyLocale));
+  final options = WindowOptions(
     size: syncProxyWindowSize,
     minimumSize: syncProxyWindowSize,
     maximumSize: syncProxyWindowSize,
     center: true,
     alwaysOnTop: true,
-    title: '云同步',
+    title: AppL10n.current.syncProxyWindowTitle,
     titleBarStyle: TitleBarStyle.hidden,
   );
   // 这里不显示窗口：先 show 会露出窗口默认底色，要等首帧画完再显示；

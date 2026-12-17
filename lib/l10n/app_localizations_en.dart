@@ -5676,4 +5676,625 @@ class AppLocalizationsEn extends AppLocalizations {
   String impImportSelectedBtn(int count) {
     return 'Import ($count)';
   }
+
+  @override
+  String get homeCanvasBoard => 'Canvas Board';
+
+  @override
+  String get homeToolbarBoard => 'Board';
+
+  @override
+  String get homeToolbarLayout => 'Layout';
+
+  @override
+  String get homeToolbarBackground => 'Backdrop';
+
+  @override
+  String get homeMenuAddCard => 'Add Board Card';
+
+  @override
+  String get homeMenuSelectVersion => 'Select Version';
+
+  @override
+  String get homeMenuNoRecentVersions => 'No other recently played versions';
+
+  @override
+  String get homeMenuDockLayout => 'Dock Layout';
+
+  @override
+  String get homeMenuBoardCards => 'Home Board Cards';
+
+  @override
+  String get homeMenuEditBoard => 'Edit Home Board';
+
+  @override
+  String get homeMenuFinishEditBoard => 'Done Editing';
+
+  @override
+  String get homeMenuBackground => 'Home Background';
+
+  @override
+  String get homeMenuDriftingGrid => 'Drifting Grid';
+
+  @override
+  String get homeMenuCustomBgSoon => 'Custom Image (Coming Soon)';
+
+  @override
+  String get homeDockUnknownVersion => 'Unknown';
+
+  @override
+  String get homeDockIsolatedDir => 'Isolated';
+
+  @override
+  String get homeDockOfficialCore => 'Official Core';
+
+  @override
+  String get homeDockSwitchHintDesktop =>
+      'Click to choose · Right-click for recent';
+
+  @override
+  String get homeDockSwitchHintTouch => 'Tap to choose · Hold for recent';
+
+  @override
+  String get homeDockVersionSettingsHint => 'Version Settings';
+
+  @override
+  String get homeDockConfirmForceLaunch =>
+      'Cloud save is syncing. Force launch and cancel sync?';
+
+  @override
+  String get homeDockConfirmStopGame => 'Stop the running game?';
+
+  @override
+  String get homeDockActionForceLaunch => 'Force Launch';
+
+  @override
+  String get homeDockActionStopGame => 'Stop Game';
+
+  @override
+  String get homeDockEmptyTitle => 'No Game Version Selected';
+
+  @override
+  String get homeDockEmptySubtitle => 'Choose an existing version';
+
+  @override
+  String get homeDockEmptySubtitleDesktop =>
+      'Choose a version, or right-click to switch';
+
+  @override
+  String get homeDockEmptySubtitleTouch =>
+      'Choose a version, or hold to switch';
+
+  @override
+  String get homeLaunchAborted => 'Stopped the running game';
+
+  @override
+  String get homeLaunchAbortRequested =>
+      'Requested to stop the running game session';
+
+  @override
+  String get homeLaunchErrorFallbackTitle => 'Game Launch Issue';
+
+  @override
+  String get homeLaunchErrorFallbackDetail =>
+      'Launch failed. Check the run log for details.';
+
+  @override
+  String get homeLaunchActionOpenSettings => 'Settings';
+
+  @override
+  String get homeLaunchActionManageMods => 'Manage Mods';
+
+  @override
+  String get homeLaunchActionViewDiagnostics => 'Diagnostics';
+
+  @override
+  String get homeLaunchActionRelaunch => 'Relaunch';
+
+  @override
+  String get homeCloudCardTitle => 'Cloud Save';
+
+  @override
+  String get homeCloudLoginFirst => 'Sign in to your community account first';
+
+  @override
+  String homeCloudUploadRev(int rev) {
+    return 'Rev $rev';
+  }
+
+  @override
+  String get homeCloudUploadLatestSnap => 'latest snapshot';
+
+  @override
+  String homeCloudUploadResult(String rev, String size) {
+    return 'Uploaded $rev ($size)';
+  }
+
+  @override
+  String get homeCloudUploadDoneTitle => 'Cloud Save Uploaded';
+
+  @override
+  String get homeCloudUploadFailedTitle => 'Cloud Save Upload Failed';
+
+  @override
+  String get homeCloudStatusNoVersion => 'No Version';
+
+  @override
+  String get homeCloudSummaryNoVersion =>
+      'Select a version to view cloud save status';
+
+  @override
+  String get homeCloudStatusLoggedOut => 'Signed Out';
+
+  @override
+  String homeCloudSummaryLoggedOut(String tag) {
+    return 'Sign in to auto-sync \"$tag\" saves';
+  }
+
+  @override
+  String get homeCloudStatusOtherOwner => 'Other Account';
+
+  @override
+  String get homeCloudTrailingLocked => 'Locked';
+
+  @override
+  String get homeCloudSummaryOtherOwner =>
+      'Data directory belongs to another account; claim ownership first';
+
+  @override
+  String get homeCloudStatusDisabled => 'Off';
+
+  @override
+  String get homeCloudSummaryGlobalDisabled =>
+      'Global cloud save switch is off';
+
+  @override
+  String get homeCloudSummaryVersionDisabled =>
+      'Cloud save is off for this version';
+
+  @override
+  String get homeCloudStatusConflict => 'Conflict';
+
+  @override
+  String get homeCloudSummaryConflict =>
+      'Both local and cloud have new progress; compare to resolve';
+
+  @override
+  String get homeCloudActionResolve => 'Resolve';
+
+  @override
+  String get homeCloudStatusPendingUpload => 'Pending Upload';
+
+  @override
+  String homeCloudSummaryPendingUploadCount(int count) {
+    return '$count local change(s) ready to upload';
+  }
+
+  @override
+  String get homeCloudSummaryPendingUpload => 'Local progress ready to upload';
+
+  @override
+  String get homeCloudActionUploadNow => 'Upload';
+
+  @override
+  String get homeCloudStatusPendingDownload => 'Cloud Newer';
+
+  @override
+  String homeCloudSummaryPendingDownloadRev(int rev) {
+    return 'Cloud has newer rev $rev';
+  }
+
+  @override
+  String get homeCloudSummaryPendingDownload =>
+      'Newer cloud progress available';
+
+  @override
+  String get homeCloudActionManage => 'Manage';
+
+  @override
+  String get homeCloudStatusSynced => 'Synced';
+
+  @override
+  String get homeCloudSummarySynced => 'Local and cloud are in sync';
+
+  @override
+  String get homeCloudStatusBoundUnsynced => 'Initial Sync';
+
+  @override
+  String get homeCloudTrailingBound => 'Linked';
+
+  @override
+  String get homeCloudSummaryBoundUnsynced =>
+      'Cloud slot linked; choose initial sync direction';
+
+  @override
+  String get homeCloudSummaryBoundUnsyncedShort =>
+      'Linked; awaiting first sync';
+
+  @override
+  String get homeCloudStatusDefaultSave => 'Default Save';
+
+  @override
+  String get homeCloudStatusUnbound => 'Unlinked';
+
+  @override
+  String get homeCloudSummaryDefaultUnsynced =>
+      'Using shared default save, not uploaded yet';
+
+  @override
+  String get homeCloudSummaryDefaultSave => 'Using shared default save';
+
+  @override
+  String get homeCloudSummaryUnbound => 'Not linked to a cloud save slot';
+
+  @override
+  String get homeCloudSummaryUnboundShort => 'Not linked to cloud save';
+
+  @override
+  String get homeCloudStatusStale => 'Link Invalid';
+
+  @override
+  String get homeCloudSummaryStale => 'Linked cloud save no longer exists';
+
+  @override
+  String get homeCloudStatusChecking => 'Checking';
+
+  @override
+  String get homeCloudTrailingSyncing => 'Syncing';
+
+  @override
+  String get homeCloudSummaryLinkedSlot => 'Linked to cloud save';
+
+  @override
+  String get homeCloudActionGoSettings => 'Settings';
+
+  @override
+  String verSelDeleteVersionTitle(String tag) {
+    return 'Delete [$tag]?';
+  }
+
+  @override
+  String verSelDeleteVersionMsg(String tag) {
+    return 'All game files, saves, mods, packs, schematics, and maps for [$tag] will be deleted.';
+  }
+
+  @override
+  String get verSelRenameFolderTitle => 'Rename Folder';
+
+  @override
+  String get verSelFolderNameLabel => 'Folder Name';
+
+  @override
+  String get verSelNameExists => 'Name already exists';
+
+  @override
+  String verSelDeleteFolderTitle(String tag) {
+    return 'Delete folder [$tag]?';
+  }
+
+  @override
+  String get verSelDeleteFolderMsg =>
+      'All version entries in this folder will be removed.';
+
+  @override
+  String get verSelAddFolderFailedTitle => 'Add Failed';
+
+  @override
+  String get verSelAddFolderNotExists =>
+      'The selected path is not an existing folder.';
+
+  @override
+  String get verSelAddFolderTitle => 'Add Folder';
+
+  @override
+  String verSelAddFolderFoundToast(int count) {
+    return 'Folder added; found $count version(s)';
+  }
+
+  @override
+  String get verSelAddFolderEmptyToast => 'Folder added';
+
+  @override
+  String get verSelNewCategoryTitle => 'New Category';
+
+  @override
+  String get verSelCategoryNameLabel => 'Category Name';
+
+  @override
+  String get verSelCategoryDefaultName => 'New Category';
+
+  @override
+  String get verSelNewCategoryFailedTitle => 'Creation Failed';
+
+  @override
+  String get verSelNewCategoryFailedMsg =>
+      'Unable to create category folder in the app directory.';
+
+  @override
+  String get verSelSteamNotFoundTitle => 'No Steam Edition Found';
+
+  @override
+  String get verSelSteamNotFoundMsg =>
+      'Make sure Mindustry is installed in Steam, or use \"Add Folder\" to point to its install directory.';
+
+  @override
+  String verSelSteamFoundTitle(int count) {
+    return 'Found $count Steam Edition(s)';
+  }
+
+  @override
+  String verSelSteamAdded(String names) {
+    return 'Added: $names';
+  }
+
+  @override
+  String verSelSteamRefreshed(String names) {
+    return 'Refreshed: $names';
+  }
+
+  @override
+  String get verSelPlayTimeNever => 'Never played';
+
+  @override
+  String get verSelPlayTimeLessMin => '<1 min';
+
+  @override
+  String verSelPlayTimeMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String verSelPlayTimeHours(String hours) {
+    return '$hours hr';
+  }
+
+  @override
+  String get verSelLastLaunchNever => 'Never launched';
+
+  @override
+  String get verSelLastLaunchJustNow => 'Just now';
+
+  @override
+  String verSelLastLaunchMinutesAgo(int minutes) {
+    return '${minutes}m ago';
+  }
+
+  @override
+  String verSelLastLaunchHoursAgo(int hours) {
+    return '${hours}h ago';
+  }
+
+  @override
+  String verSelLastLaunchDaysAgo(int days) {
+    return '${days}d ago';
+  }
+
+  @override
+  String get verSelIsolationExternal => 'External Data';
+
+  @override
+  String get verSelIsolationIsolated => 'Isolated';
+
+  @override
+  String get verSelIsolationShared => 'Shared Data';
+
+  @override
+  String get verSelActionSettings => 'Version Settings';
+
+  @override
+  String get verSelActionCreateVariant => 'New Variant';
+
+  @override
+  String get verSelActionDeleteVersion => 'Delete Version';
+
+  @override
+  String get verRowSourceVanilla => 'Vanilla';
+
+  @override
+  String get verRowSourceBe => 'BE';
+
+  @override
+  String get verRowSourceLocal => 'Local';
+
+  @override
+  String get verRowBadgeIsolated => 'Isolated';
+
+  @override
+  String get verRowBadgeCloudSave => 'Cloud';
+
+  @override
+  String get verRowUnfavoriteHint => 'Remove Favorite';
+
+  @override
+  String get verRowFavoriteHint => 'Favorite Version';
+
+  @override
+  String get shellBackAgainToBackground => 'Press back again to minimize';
+
+  @override
+  String get shellWinFormNarrow => 'Narrow Window';
+
+  @override
+  String get shellWinFormStandard => 'Standard Window';
+
+  @override
+  String get shellWinFormWide => 'Wide Window';
+
+  @override
+  String get shellWinMinimize => 'Minimize';
+
+  @override
+  String get shellWinHideToTray => 'Hide to Tray';
+
+  @override
+  String get shellWinCloseCopper => 'Close Copper Launcher';
+
+  @override
+  String get shellAccountSignedIn => 'Signed In';
+
+  @override
+  String get shellAccountSignedOut => 'Signed Out';
+
+  @override
+  String get shellAccountDrawerCloseHint => 'Close Drawer / Back';
+
+  @override
+  String get shellAccountDrawerTitle => 'Account & Community';
+
+  @override
+  String get shellAccountTabAccount => 'Account';
+
+  @override
+  String get shellAccountTabFriends => 'Friends';
+
+  @override
+  String get shellAccountTabCloud => 'Cloud';
+
+  @override
+  String get shellAccountTabNotices => 'Alerts';
+
+  @override
+  String get shellPageNotFound => 'Page Not Found';
+
+  @override
+  String get dlActDateUnknown => 'Unknown date';
+
+  @override
+  String get dlActBeTag => 'BE';
+
+  @override
+  String get dlActSourceDomesticFirst => 'Source: Domestic first';
+
+  @override
+  String get dlActSourceGithubFirst => 'Source: Official first';
+
+  @override
+  String get dlActSourceDomesticOnly => 'Source: Domestic only';
+
+  @override
+  String get dlActSourceGithubOnly => 'Source: Official only';
+
+  @override
+  String dlActStatsTotal(int total) {
+    return '$total versions';
+  }
+
+  @override
+  String dlActStatsTotalLatest(int total, String latest) {
+    return '$total versions · Latest $latest';
+  }
+
+  @override
+  String dlActStatsCategory(String major, int count, String range) {
+    return '$major · $count versions · $range';
+  }
+
+  @override
+  String dlActCopiedTag(String tag) {
+    return 'Copied $tag';
+  }
+
+  @override
+  String dlActDownloadTitle(String name) {
+    return 'Download $name';
+  }
+
+  @override
+  String get dlActDownloadBeTitle => 'Download Specific BE Build';
+
+  @override
+  String get bridgeInstChecking => 'Checking runtime environment…';
+
+  @override
+  String get bridgeInstDetecting => 'Detecting device…';
+
+  @override
+  String get bridgeInstUnknownAbi =>
+      'Unable to detect device ABI to select a matching Java runtime.';
+
+  @override
+  String get bridgeInstIncomplete =>
+      'Installation finished, but runtime files are incomplete. Please retry.';
+
+  @override
+  String get bridgeInstTitle => 'Preparing Runtime';
+
+  @override
+  String get bridgeInstDesc =>
+      'Running desktop Mindustry on Android requires a Java runtime and Copper Bridge. This downloads once on first launch and opens the launcher automatically.';
+
+  @override
+  String get bridgeInstFailed => 'Installation failed';
+
+  @override
+  String get syncProxyWindowTitle => 'Cloud Sync';
+
+  @override
+  String get syncProxyHeaderTitle => 'Cloud Sync Proxy';
+
+  @override
+  String get syncProxyDefaultVersion => 'Cloud Save';
+
+  @override
+  String get syncProxyPreparing => 'Preparing to check cloud saves';
+
+  @override
+  String get syncProxyCancel => 'Cancel Sync';
+
+  @override
+  String get syncProxyFinishing => 'Finishing…';
+
+  @override
+  String get syncProxyCancelling => 'Cancelling…';
+
+  @override
+  String syncProxyElapsedSec(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String syncProxyElapsedMinSec(int minutes, int seconds) {
+    return '${minutes}m ${seconds}s';
+  }
+
+  @override
+  String syncProxyElapsedPrefix(String elapsed) {
+    return 'Elapsed $elapsed';
+  }
+
+  @override
+  String get syncProxyPhaseChecking => 'Checking Cloud';
+
+  @override
+  String get syncProxyPhaseDownloading => 'Downloading Save';
+
+  @override
+  String get syncProxyPhaseRestoring => 'Restoring Save';
+
+  @override
+  String get syncProxyPhaseFinishing => 'Finishing';
+
+  @override
+  String get syncProxyPhaseLaunching => 'Launching Game';
+
+  @override
+  String get syncProxyPhaseNeedsUi => 'Action Required';
+
+  @override
+  String get syncProxyPhaseFinished => 'Sync Complete';
+
+  @override
+  String get guideTipTitle => 'Tip';
+
+  @override
+  String get guideCloseHint => 'Close Guide';
+
+  @override
+  String get guideSkip => 'Skip';
+
+  @override
+  String get guidePrev => 'Back';
+
+  @override
+  String get guideNext => 'Next';
 }

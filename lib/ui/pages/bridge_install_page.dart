@@ -1,6 +1,8 @@
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/components/percent_bar.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
@@ -25,7 +27,7 @@ enum _InstallPhase { installing, failed }
 
 class _BridgeInstallPageState extends State<BridgeInstallPage> {
   _InstallPhase _phase = _InstallPhase.installing;
-  String _status = '正在检查运行环境…';
+  String _status = AppL10n.current.bridgeInstChecking;
   HttpDownloadState? _download;
   String? _error;
 
@@ -42,9 +44,10 @@ class _BridgeInstallPageState extends State<BridgeInstallPage> {
       return;
     }
 
+    final l10n = AppL10n.current;
     setState(() {
       _phase = _InstallPhase.installing;
-      _status = '正在识别设备…';
+      _status = l10n.bridgeInstDetecting;
       _error = null;
       _download = null;
     });
@@ -52,7 +55,7 @@ class _BridgeInstallPageState extends State<BridgeInstallPage> {
     try {
       final abi = await BridgeInstaller.detectDeviceAbi();
       if (abi == null) {
-        throw StateError('认不出这台设备的 ABI，选不了对应的 Java 运行环境');
+        throw StateError(l10n.bridgeInstUnknownAbi);
       }
 
       await BridgeInstaller.installRuntime(
@@ -70,7 +73,7 @@ class _BridgeInstallPageState extends State<BridgeInstallPage> {
       if (!mounted) return;
       // 复核一遍：两项都在才算装好（只解了一个 JRE 包的半成品会被拦下）
       if (!BridgeInstaller.isRuntimeReady()) {
-        throw StateError('装完了但运行环境还不齐，请重试');
+        throw StateError(l10n.bridgeInstIncomplete);
       }
       widget.onReady();
     } catch (error) {
@@ -94,6 +97,7 @@ class _BridgeInstallPageState extends State<BridgeInstallPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    final l10n = AppLocalizations.of(context);
     final download = _download;
     final isFailed = _phase == _InstallPhase.failed;
 
@@ -108,13 +112,12 @@ class _BridgeInstallPageState extends State<BridgeInstallPage> {
             spacing: 12,
             children: [
               Text(
-                '准备运行环境',
+                l10n.bridgeInstTitle,
                 style: theme.textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
               Text(
-                'Android 上要跑桌面版游戏，需要一份 Java 运行环境与 Copper 桥。'
-                '只在首次启动下载一次，装好后自动进入启动器。',
+                l10n.bridgeInstDesc,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.itemSecondary,
                 ),
@@ -141,7 +144,7 @@ class _BridgeInstallPageState extends State<BridgeInstallPage> {
                 ),
               if (isFailed) ...[
                 Text(
-                  _error ?? '安装失败',
+                  _error ?? l10n.bridgeInstFailed,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.error,
                   ),
@@ -149,9 +152,12 @@ class _BridgeInstallPageState extends State<BridgeInstallPage> {
                 ),
                 ReboundButton(
                   onTap: _start,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                    child: Text('重试'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 8,
+                    ),
+                    child: Text(l10n.commonRetry),
                   ),
                 ),
               ],

@@ -29,6 +29,15 @@ enum HomeDockStyle {
   final String label;
   final IconData icon;
 
+  String localizedLabel(BuildContext context) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return switch (this) {
+      HomeDockStyle.island => l10n.homeDockStyleIsland,
+      HomeDockStyle.cornerPod => l10n.homeDockStyleCornerPod,
+      HomeDockStyle.splitAnchors => l10n.homeDockStyleSplitAnchors,
+    };
+  }
+
   static HomeDockStyle fromStorageKey(Object? raw) {
     if (raw is String) {
       for (final value in values) {
@@ -225,16 +234,18 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   _DockPose get _currentPose =>
       _DockPose.lerp(_fromPose, _toPose, _poseCurve.value);
 
-  String _versionBadgeText(Mindustry version) {
+  String _versionBadgeText(BuildContext context, Mindustry version) {
     if (version.steam) return 'Steam ${version.release}';
     if (version.isBe) return 'BE ${version.release}';
-    return version.release.isEmpty ? '未知版本' : version.release;
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return version.release.isEmpty ? l10n.homeDockUnknownVersion : version.release;
   }
 
-  String _versionStorageLabel(Mindustry version) {
+  String _versionStorageLabel(BuildContext context, Mindustry version) {
     if (version.launcher == LauncherType.copper) return 'Copper';
-    if (version.isolation) return '隔离目录';
-    return '官方核心';
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    if (version.isolation) return l10n.homeDockIsolatedDir;
+    return l10n.homeDockOfficialCore;
   }
 
   @override
@@ -436,10 +447,10 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
               mainAxisSize: MainAxisSize.min,
               spacing: AppSpacing.related,
               children: [
-                _buildVersionBadge(_versionBadgeText(version)),
+                _buildVersionBadge(_versionBadgeText(context, version)),
                 Flexible(
                   child: Text(
-                    _versionStorageLabel(version),
+                    _versionStorageLabel(context, version),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.labelSmall?.copyWith(
@@ -508,9 +519,12 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final badgeLabel = _versionBadgeText(version);
-    final storageLabel = _versionStorageLabel(version);
-    final tooltip = isDesktop ? '点击选择版本 · 右键快切最近版本' : '点击选择版本 · 长按快切最近版本';
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    final badgeLabel = _versionBadgeText(context, version);
+    final storageLabel = _versionStorageLabel(context, version);
+    final tooltip = isDesktop
+        ? l10n.homeDockSwitchHintDesktop
+        : l10n.homeDockSwitchHintTouch;
 
     return HintLayer(
       hint: tooltip,
@@ -662,8 +676,9 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   /// 三套布局完全统一的设置按钮
   Widget _buildSettingButton() {
     final colors = AppColors.of(context);
+    final l10n = context.maybeL10n ?? AppL10n.current;
     return HintLayer(
-      hint: '版本设置',
+      hint: l10n.homeDockVersionSettingsHint,
       child: CuPressable(
         onTap: widget.onVersionSettingTap,
         backgroundColor: colors.highBackgroundOnCard,
@@ -868,9 +883,11 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
       child: CuInlineConfirm(
         controller: _actionConfirmController,
         hint: isSyncing
-            ? '云存档正在同步，强制启动将中断同步？'
-            : '确认中断正在运行的游戏？',
-        confirmLabel: isSyncing ? '强制启动' : '中断游戏',
+            ? (context.maybeL10n ?? AppL10n.current).homeDockConfirmForceLaunch
+            : (context.maybeL10n ?? AppL10n.current).homeDockConfirmStopGame,
+        confirmLabel: isSyncing
+            ? (context.maybeL10n ?? AppL10n.current).homeDockActionForceLaunch
+            : (context.maybeL10n ?? AppL10n.current).homeDockActionStopGame,
         onConfirm: () => (isSyncing
                 ? widget.onSyncingForceLaunch
                 : widget.onStopRunningConfirm)
@@ -948,11 +965,12 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   Widget _buildEmptyDock() {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final hintSuffix = !widget.hasAnyVersion
-        ? ''
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    final emptySubtitle = !widget.hasAnyVersion
+        ? l10n.homeDockEmptySubtitle
         : isDesktop
-        ? '，或右键快捷切换'
-        : '，或长按快捷切换';
+        ? l10n.homeDockEmptySubtitleDesktop
+        : l10n.homeDockEmptySubtitleTouch;
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: _emptyDockMaxWidth),
@@ -988,7 +1006,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '尚未选择游戏版本',
+                      l10n.homeDockEmptyTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.titleMedium?.copyWith(
@@ -997,7 +1015,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                     ),
                     const SizedBox(height: AppSpacing.inline),
                     Text(
-                      '选择已有版本$hintSuffix',
+                      emptySubtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
@@ -1029,7 +1047,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                         color: colors.itemOnInteractive,
                       ),
                       Text(
-                        '选择版本',
+                        l10n.homeMenuSelectVersion,
                         style: textTheme.titleMedium?.copyWith(
                           color: colors.itemOnInteractive,
                         ),

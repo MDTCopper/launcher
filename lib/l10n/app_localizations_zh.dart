@@ -5423,4 +5423,605 @@ class AppLocalizationsZh extends AppLocalizations {
   String impImportSelectedBtn(int count) {
     return '导入选中（$count）';
   }
+
+  @override
+  String get homeCanvasBoard => '画布看板';
+
+  @override
+  String get homeToolbarBoard => '看板';
+
+  @override
+  String get homeToolbarLayout => '布局';
+
+  @override
+  String get homeToolbarBackground => '背景';
+
+  @override
+  String get homeMenuAddCard => '添加看板卡片';
+
+  @override
+  String get homeMenuSelectVersion => '选择版本';
+
+  @override
+  String get homeMenuNoRecentVersions => '暂无最近游玩的其他版本';
+
+  @override
+  String get homeMenuDockLayout => '启动区布局';
+
+  @override
+  String get homeMenuBoardCards => '主页看板卡片';
+
+  @override
+  String get homeMenuEditBoard => '编辑主页看板';
+
+  @override
+  String get homeMenuFinishEditBoard => '完成看板编辑';
+
+  @override
+  String get homeMenuBackground => '主页背景';
+
+  @override
+  String get homeMenuDriftingGrid => '动态漂移网格';
+
+  @override
+  String get homeMenuCustomBgSoon => '自定义图片背景（即将支持）';
+
+  @override
+  String get homeDockUnknownVersion => '未知版本';
+
+  @override
+  String get homeDockIsolatedDir => '隔离目录';
+
+  @override
+  String get homeDockOfficialCore => '官方核心';
+
+  @override
+  String get homeDockSwitchHintDesktop => '点击选择版本 · 右键快切最近版本';
+
+  @override
+  String get homeDockSwitchHintTouch => '点击选择版本 · 长按快切最近版本';
+
+  @override
+  String get homeDockVersionSettingsHint => '版本设置';
+
+  @override
+  String get homeDockConfirmForceLaunch => '云存档正在同步，强制启动将中断同步？';
+
+  @override
+  String get homeDockConfirmStopGame => '确认中断正在运行的游戏？';
+
+  @override
+  String get homeDockActionForceLaunch => '强制启动';
+
+  @override
+  String get homeDockActionStopGame => '中断游戏';
+
+  @override
+  String get homeDockEmptyTitle => '尚未选择游戏版本';
+
+  @override
+  String get homeDockEmptySubtitle => '选择已有版本';
+
+  @override
+  String get homeDockEmptySubtitleDesktop => '选择已有版本，或右键快捷切换';
+
+  @override
+  String get homeDockEmptySubtitleTouch => '选择已有版本，或长按快捷切换';
+
+  @override
+  String get homeLaunchAborted => '已中断运行中的游戏';
+
+  @override
+  String get homeLaunchAbortRequested => '已请求中止当前运行中的游戏会话';
+
+  @override
+  String get homeLaunchErrorFallbackTitle => '游戏启动出了点问题';
+
+  @override
+  String get homeLaunchErrorFallbackDetail => '启动失败，请查看运行日志';
+
+  @override
+  String get homeLaunchActionOpenSettings => '打开设置';
+
+  @override
+  String get homeLaunchActionManageMods => '管理模组';
+
+  @override
+  String get homeLaunchActionViewDiagnostics => '查看诊断';
+
+  @override
+  String get homeLaunchActionRelaunch => '重新启动';
+
+  @override
+  String get homeCloudCardTitle => '云存档';
+
+  @override
+  String get homeCloudLoginFirst => '请先登录社区账号';
+
+  @override
+  String homeCloudUploadRev(int rev) {
+    return '第 $rev 版';
+  }
+
+  @override
+  String get homeCloudUploadLatestSnap => '最新快照';
+
+  @override
+  String homeCloudUploadResult(String rev, String size) {
+    return '已上传$rev（$size）';
+  }
+
+  @override
+  String get homeCloudUploadDoneTitle => '云存档上传完成';
+
+  @override
+  String get homeCloudUploadFailedTitle => '云存档上传失败';
+
+  @override
+  String get homeCloudStatusNoVersion => '未选版本';
+
+  @override
+  String get homeCloudSummaryNoVersion => '选择一个游戏版本后查看云存档状态';
+
+  @override
+  String get homeCloudStatusLoggedOut => '未登录';
+
+  @override
+  String homeCloudSummaryLoggedOut(String tag) {
+    return '登录后可自动同步「$tag」的存档';
+  }
+
+  @override
+  String get homeCloudStatusOtherOwner => '归属其他账号';
+
+  @override
+  String get homeCloudTrailingLocked => '已锁定';
+
+  @override
+  String get homeCloudSummaryOtherOwner => '当前数据目录归属其他账号，需先接管归属';
+
+  @override
+  String get homeCloudStatusDisabled => '未开启';
+
+  @override
+  String get homeCloudSummaryGlobalDisabled => '全局云存档总开关已关闭';
+
+  @override
+  String get homeCloudSummaryVersionDisabled => '当前版本未开启云存档';
+
+  @override
+  String get homeCloudStatusConflict => '存在冲突';
+
+  @override
+  String get homeCloudSummaryConflict => '本机与云端均有新进度，请对比处理';
+
+  @override
+  String get homeCloudActionResolve => '去处理';
+
+  @override
+  String get homeCloudStatusPendingUpload => '待上传';
+
+  @override
+  String homeCloudSummaryPendingUploadCount(int count) {
+    return '本机有 $count 处新进度待上传';
+  }
+
+  @override
+  String get homeCloudSummaryPendingUpload => '本机有新进度待上传';
+
+  @override
+  String get homeCloudActionUploadNow => '立即上传';
+
+  @override
+  String get homeCloudStatusPendingDownload => '云端有更新';
+
+  @override
+  String homeCloudSummaryPendingDownloadRev(int rev) {
+    return '云端有第 $rev 版新进度';
+  }
+
+  @override
+  String get homeCloudSummaryPendingDownload => '云端有更新进度可同步';
+
+  @override
+  String get homeCloudActionManage => '去管理';
+
+  @override
+  String get homeCloudStatusSynced => '已同步';
+
+  @override
+  String get homeCloudSummarySynced => '本机与云端已同步';
+
+  @override
+  String get homeCloudStatusBoundUnsynced => '待首次同步';
+
+  @override
+  String get homeCloudTrailingBound => '已关联';
+
+  @override
+  String get homeCloudSummaryBoundUnsynced => '已关联云端存档，请选择首次同步方向';
+
+  @override
+  String get homeCloudSummaryBoundUnsyncedShort => '已关联云端，待首次同步';
+
+  @override
+  String get homeCloudStatusDefaultSave => '默认存档';
+
+  @override
+  String get homeCloudStatusUnbound => '未关联';
+
+  @override
+  String get homeCloudSummaryDefaultUnsynced => '使用未隔离默认存档，尚未上传';
+
+  @override
+  String get homeCloudSummaryDefaultSave => '使用未隔离默认存档';
+
+  @override
+  String get homeCloudSummaryUnbound => '当前版本尚未关联云端存档';
+
+  @override
+  String get homeCloudSummaryUnboundShort => '尚未关联云端存档';
+
+  @override
+  String get homeCloudStatusStale => '关联失效';
+
+  @override
+  String get homeCloudSummaryStale => '关联的云端存档已不存在';
+
+  @override
+  String get homeCloudStatusChecking => '检查中';
+
+  @override
+  String get homeCloudTrailingSyncing => '同步中';
+
+  @override
+  String get homeCloudSummaryLinkedSlot => '已关联云端存档';
+
+  @override
+  String get homeCloudActionGoSettings => '去设置';
+
+  @override
+  String verSelDeleteVersionTitle(String tag) {
+    return '确定删除 [$tag]？';
+  }
+
+  @override
+  String verSelDeleteVersionMsg(String tag) {
+    return '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除';
+  }
+
+  @override
+  String get verSelRenameFolderTitle => '重命名目录';
+
+  @override
+  String get verSelFolderNameLabel => '目录名称';
+
+  @override
+  String get verSelNameExists => '名称已存在';
+
+  @override
+  String verSelDeleteFolderTitle(String tag) {
+    return '确定要删除目录 [$tag] ？';
+  }
+
+  @override
+  String get verSelDeleteFolderMsg => '将移除该目录下的所有版本记录';
+
+  @override
+  String get verSelAddFolderFailedTitle => '添加失败';
+
+  @override
+  String get verSelAddFolderNotExists => '所选路径不是存在的文件夹';
+
+  @override
+  String get verSelAddFolderTitle => '添加新目录';
+
+  @override
+  String verSelAddFolderFoundToast(int count) {
+    return '已添加目录，找到 $count 个游戏版本';
+  }
+
+  @override
+  String get verSelAddFolderEmptyToast => '已添加目录';
+
+  @override
+  String get verSelNewCategoryTitle => '新建分类';
+
+  @override
+  String get verSelCategoryNameLabel => '分类名称';
+
+  @override
+  String get verSelCategoryDefaultName => '新的分类';
+
+  @override
+  String get verSelNewCategoryFailedTitle => '新建失败';
+
+  @override
+  String get verSelNewCategoryFailedMsg => '无法在应用目录下创建分类文件夹';
+
+  @override
+  String get verSelSteamNotFoundTitle => '没找到 Steam 版';
+
+  @override
+  String get verSelSteamNotFoundMsg =>
+      '确认 Steam 里装过 Mindustry；装在别处可以改用「添加新目录」指到它的安装目录';
+
+  @override
+  String verSelSteamFoundTitle(int count) {
+    return '找到 $count 个 Steam 版';
+  }
+
+  @override
+  String verSelSteamAdded(String names) {
+    return '已加入：$names';
+  }
+
+  @override
+  String verSelSteamRefreshed(String names) {
+    return '已刷新：$names';
+  }
+
+  @override
+  String get verSelPlayTimeNever => '未游玩';
+
+  @override
+  String get verSelPlayTimeLessMin => '<1 分钟';
+
+  @override
+  String verSelPlayTimeMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String verSelPlayTimeHours(String hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String get verSelLastLaunchNever => '未启动过';
+
+  @override
+  String get verSelLastLaunchJustNow => '刚刚';
+
+  @override
+  String verSelLastLaunchMinutesAgo(int minutes) {
+    return '$minutes 分钟前';
+  }
+
+  @override
+  String verSelLastLaunchHoursAgo(int hours) {
+    return '$hours 小时前';
+  }
+
+  @override
+  String verSelLastLaunchDaysAgo(int days) {
+    return '$days 天前';
+  }
+
+  @override
+  String get verSelIsolationExternal => '外置数据';
+
+  @override
+  String get verSelIsolationIsolated => '隔离存档';
+
+  @override
+  String get verSelIsolationShared => '共享数据';
+
+  @override
+  String get verSelActionSettings => '版本设置';
+
+  @override
+  String get verSelActionCreateVariant => '新建变体';
+
+  @override
+  String get verSelActionDeleteVersion => '删除版本';
+
+  @override
+  String get verRowSourceVanilla => '原版';
+
+  @override
+  String get verRowSourceBe => '测试';
+
+  @override
+  String get verRowSourceLocal => '本地';
+
+  @override
+  String get verRowBadgeIsolated => '隔离';
+
+  @override
+  String get verRowBadgeCloudSave => '云存档';
+
+  @override
+  String get verRowUnfavoriteHint => '取消收藏';
+
+  @override
+  String get verRowFavoriteHint => '收藏版本';
+
+  @override
+  String get shellBackAgainToBackground => '再按一次返回键退到后台';
+
+  @override
+  String get shellWinFormNarrow => '窄屏窗口';
+
+  @override
+  String get shellWinFormStandard => '标准窗口';
+
+  @override
+  String get shellWinFormWide => '宽屏窗口';
+
+  @override
+  String get shellWinMinimize => '最小化';
+
+  @override
+  String get shellWinHideToTray => '收纳至托盘';
+
+  @override
+  String get shellWinCloseCopper => '关闭 Copper Launcher';
+
+  @override
+  String get shellAccountSignedIn => '已登录';
+
+  @override
+  String get shellAccountSignedOut => '未登录';
+
+  @override
+  String get shellAccountDrawerCloseHint => '关闭抽屉 / 返回';
+
+  @override
+  String get shellAccountDrawerTitle => '账户与社区';
+
+  @override
+  String get shellAccountTabAccount => '账户';
+
+  @override
+  String get shellAccountTabFriends => '好友';
+
+  @override
+  String get shellAccountTabCloud => '云存档';
+
+  @override
+  String get shellAccountTabNotices => '通知';
+
+  @override
+  String get shellPageNotFound => '页面未找到';
+
+  @override
+  String get dlActDateUnknown => '日期未知';
+
+  @override
+  String get dlActBeTag => '测试 BE';
+
+  @override
+  String get dlActSourceDomesticFirst => '来源：优先国内源';
+
+  @override
+  String get dlActSourceGithubFirst => '来源：优先官方源';
+
+  @override
+  String get dlActSourceDomesticOnly => '来源：只用国内源';
+
+  @override
+  String get dlActSourceGithubOnly => '来源：只用官方源';
+
+  @override
+  String dlActStatsTotal(int total) {
+    return '共 $total 个版本';
+  }
+
+  @override
+  String dlActStatsTotalLatest(int total, String latest) {
+    return '共 $total 个版本 · 最新 $latest';
+  }
+
+  @override
+  String dlActStatsCategory(String major, int count, String range) {
+    return '$major · $count 个版本 · $range';
+  }
+
+  @override
+  String dlActCopiedTag(String tag) {
+    return '已复制 $tag';
+  }
+
+  @override
+  String dlActDownloadTitle(String name) {
+    return '下载 $name';
+  }
+
+  @override
+  String get dlActDownloadBeTitle => '下载指定 BE 版本';
+
+  @override
+  String get bridgeInstChecking => '正在检查运行环境…';
+
+  @override
+  String get bridgeInstDetecting => '正在识别设备…';
+
+  @override
+  String get bridgeInstUnknownAbi => '认不出这台设备的 ABI，选不了对应的 Java 运行环境';
+
+  @override
+  String get bridgeInstIncomplete => '装完了但运行环境还不齐，请重试';
+
+  @override
+  String get bridgeInstTitle => '准备运行环境';
+
+  @override
+  String get bridgeInstDesc =>
+      'Android 上要跑桌面版游戏，需要一份 Java 运行环境与 Copper Bridge。只在首次启动下载一次，装好后自动进入启动器。';
+
+  @override
+  String get bridgeInstFailed => '安装失败';
+
+  @override
+  String get syncProxyWindowTitle => '云同步';
+
+  @override
+  String get syncProxyHeaderTitle => '云同步代理';
+
+  @override
+  String get syncProxyDefaultVersion => '云存档';
+
+  @override
+  String get syncProxyPreparing => '准备检查云端存档';
+
+  @override
+  String get syncProxyCancel => '取消同步';
+
+  @override
+  String get syncProxyFinishing => '正在收尾…';
+
+  @override
+  String get syncProxyCancelling => '正在取消…';
+
+  @override
+  String syncProxyElapsedSec(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String syncProxyElapsedMinSec(int minutes, int seconds) {
+    return '$minutes 分 $seconds 秒';
+  }
+
+  @override
+  String syncProxyElapsedPrefix(String elapsed) {
+    return '已耗时 $elapsed';
+  }
+
+  @override
+  String get syncProxyPhaseChecking => '检查云端';
+
+  @override
+  String get syncProxyPhaseDownloading => '下载存档';
+
+  @override
+  String get syncProxyPhaseRestoring => '写入存档';
+
+  @override
+  String get syncProxyPhaseFinishing => '正在收尾';
+
+  @override
+  String get syncProxyPhaseLaunching => '正在启动游戏';
+
+  @override
+  String get syncProxyPhaseNeedsUi => '需要界面处理';
+
+  @override
+  String get syncProxyPhaseFinished => '同步结束';
+
+  @override
+  String get guideTipTitle => '提示';
+
+  @override
+  String get guideCloseHint => '关闭引导';
+
+  @override
+  String get guideSkip => '跳过';
+
+  @override
+  String get guidePrev => '上一步';
+
+  @override
+  String get guideNext => '下一步';
 }

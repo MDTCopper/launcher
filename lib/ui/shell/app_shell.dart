@@ -259,9 +259,10 @@ class AppShellState extends State<AppShell> {
     final last = _lastBackPressedAt;
     if (last == null || now.difference(last) > _backTwiceWindow) {
       _lastBackPressedAt = now;
+      final l10n = context.maybeL10n ?? AppL10n.current;
       showToast(
         context: context,
-        text: '再按一次返回键退到后台',
+        text: l10n.shellBackAgainToBackground,
         icon: Icons.exit_to_app,
         tone: CuNoticeTone.info,
       );
@@ -353,6 +354,7 @@ class AppShellState extends State<AppShell> {
   /// 顶栏右键菜单：形态切换 + 最小化 / 收纳托盘 / 关闭
   void _showTopBarMenu(Offset globalPosition) {
     if (!isDesktop) return;
+    final l10n = context.maybeL10n ?? AppL10n.current;
     final form = WindowSizeController.formFor(
       MediaQuery.sizeOf(context),
     );
@@ -361,36 +363,36 @@ class AppShellState extends State<AppShell> {
       position: globalPosition,
       entries: [
         ContextMenuAction(
-          label: '窄屏窗口',
+          label: l10n.shellWinFormNarrow,
           icon: Icons.crop_portrait_rounded,
           checked: form == WindowForm.narrow,
           onSelected: () => _switchWindowForm(WindowForm.narrow),
         ),
         ContextMenuAction(
-          label: '标准窗口',
+          label: l10n.shellWinFormStandard,
           icon: Icons.crop_landscape_rounded,
           checked: form == WindowForm.standard,
           onSelected: () => _switchWindowForm(WindowForm.standard),
         ),
         ContextMenuAction(
-          label: '宽屏窗口',
+          label: l10n.shellWinFormWide,
           icon: Icons.aspect_ratio_rounded,
           checked: form == WindowForm.wide,
           onSelected: () => _switchWindowForm(WindowForm.wide),
         ),
         const ContextMenuDivider(),
         ContextMenuAction(
-          label: '最小化',
+          label: l10n.shellWinMinimize,
           icon: CuIcons.remove,
           onSelected: _minimizeWindow,
         ),
         ContextMenuAction(
-          label: '收纳至托盘',
+          label: l10n.shellWinHideToTray,
           icon: CuIcons.chevronDown,
           onSelected: _hideWindowToTray,
         ),
         ContextMenuAction(
-          label: '关闭 copper',
+          label: l10n.shellWinCloseCopper,
           icon: CuIcons.close,
           danger: true,
           onSelected: _closeWindow,
@@ -473,10 +475,13 @@ class AppShellState extends State<AppShell> {
         MdtbbsNotificationService.instance.items,
       ]),
       builder: (context, _) {
+        final l10n = context.maybeL10n ?? AppL10n.current;
         final account = AccountManager.instance.snapshot.value;
         return ShellTopBar(
           crumbs: crumbs,
-          accountName: account.loggedIn ? (account.username ?? '已登录') : '未登录',
+          accountName: account.loggedIn
+              ? (account.username ?? l10n.shellAccountSignedIn)
+              : l10n.shellAccountSignedOut,
           avatarUrl: account.avatarUrl,
           unread: MdtbbsNotificationService.instance.unreadCount,
           onWindowMenu: _showTopBarMenu,
@@ -517,6 +522,7 @@ class AppShellState extends State<AppShell> {
   Widget _buildAccountDrawer() {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
+    final l10n = context.maybeL10n ?? AppL10n.current;
     final width = MediaQuery.sizeOf(context).width;
     final isNarrow = width < 420;
     // 账户抽屉按窗口比例取宽：窄屏仍铺满，桌面端不固定 360
@@ -554,12 +560,12 @@ class AppShellState extends State<AppShell> {
                         CuIconButton(
                           key: const ValueKey('account-drawer-close'),
                           icon: CuIcons.arrowBack,
-                          hint: '关闭抽屉 / 返回',
+                          hint: l10n.shellAccountDrawerCloseHint,
                           onTap: _closeAccountDrawer,
                         ),
                       Expanded(
                         child: Text(
-                          '账户与社区',
+                          l10n.shellAccountDrawerTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(
@@ -601,13 +607,19 @@ class AppShellState extends State<AppShell> {
     return ValueListenableBuilder<List<MdtbbsNoticeItem>>(
       valueListenable: MdtbbsNotificationService.instance.items,
       builder: (context, _, _) {
+        final l10n = context.maybeL10n ?? AppL10n.current;
         final unread = MdtbbsNotificationService.instance.unreadCount;
         return Stack(
           clipBehavior: Clip.none,
           children: [
             CuSegment(
               key: const ValueKey('account-drawer-nav'),
-              options: const ['账户', '好友', '云存档', '通知'],
+              options: [
+                l10n.shellAccountTabAccount,
+                l10n.shellAccountTabFriends,
+                l10n.shellAccountTabCloud,
+                l10n.shellAccountTabNotices,
+              ],
               icons: showIcons
                   ? const [
                       CuIcons.person,
@@ -1192,8 +1204,12 @@ class _RouteWatcher extends RouteObserver {
 class _NotFoundPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
     return Center(
-      child: Text('页面未找到', style: Theme.of(context).textTheme.bodyLarge),
+      child: Text(
+        l10n.shellPageNotFound,
+        style: Theme.of(context).textTheme.bodyLarge,
+      ),
     );
   }
 }

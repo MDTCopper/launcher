@@ -23,7 +23,9 @@ import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/overview/home_board.dart';
 import 'package:copper_launcher/ui/pages/overview/home_drifting_grid.dart';
 import 'package:copper_launcher/ui/pages/overview/home_guide_strip.dart';
@@ -287,8 +289,9 @@ class _LaunchPageState extends State<LaunchPage> {
         .where((id) => !_enabledBoardCards.contains(id))
         .toList();
     if (hidden.isEmpty) return;
+    final l10n = AppLocalizations.of(buttonContext);
     _showMenuBelow(buttonContext, [
-      const ContextMenuHeader('添加看板卡片'),
+      ContextMenuHeader(l10n.homeMenuAddCard),
       for (final card in hidden)
         ContextMenuAction(
           icon: card.icon,
@@ -573,8 +576,9 @@ class _LaunchPageState extends State<LaunchPage> {
     } catch (_) {}
     await _refreshExternalSession();
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     showToast(
-      text: killed ? '已中断运行中的游戏' : '已请求中止当前运行中的游戏会话',
+      text: killed ? l10n.homeLaunchAborted : l10n.homeLaunchAbortRequested,
       icon: Icons.stop_circle_outlined,
     );
   }
@@ -594,10 +598,13 @@ class _LaunchPageState extends State<LaunchPage> {
     Mindustry version,
     LaunchMindustryTask task,
   ) async {
+    final l10n = AppLocalizations.of(context);
     final diagnosis = task.lastDiagnosis;
-    final title = diagnosis?.title ?? '游戏启动出了点问题';
+    final title = diagnosis?.title ?? l10n.homeLaunchErrorFallbackTitle;
     final detail =
-        diagnosis?.detail ?? task.lastErrorMessage ?? '启动失败，请查看运行日志';
+        diagnosis?.detail ??
+        task.lastErrorMessage ??
+        l10n.homeLaunchErrorFallbackDetail;
     final suggestions = diagnosis?.suggestions ?? const <String>[];
     final excerpt = diagnosis?.evidenceExcerpt;
     final action = diagnosis?.action ?? CrashAction.none;
@@ -608,7 +615,7 @@ class _LaunchPageState extends State<LaunchPage> {
           CrashAction.raiseMemory ||
           CrashAction.openVersionSettings ||
           CrashAction.reinstallBridge => (
-            '打开设置',
+            l10n.homeLaunchActionOpenSettings,
             CuIcons.settings,
             () => Navigator.pushNamed(
               context,
@@ -617,7 +624,7 @@ class _LaunchPageState extends State<LaunchPage> {
             ),
           ),
           CrashAction.disableMod => (
-            '管理模组',
+            l10n.homeLaunchActionManageMods,
             CuIcons.mod,
             () => Navigator.pushNamed(
               context,
@@ -628,7 +635,7 @@ class _LaunchPageState extends State<LaunchPage> {
           CrashAction.openGameLog ||
           CrashAction.openCrashFolder ||
           CrashAction.exportBundle => (
-            '查看诊断',
+            l10n.homeLaunchActionViewDiagnostics,
             CuIcons.article,
             () => Navigator.pushNamed(
               context,
@@ -637,7 +644,7 @@ class _LaunchPageState extends State<LaunchPage> {
             ),
           ),
           CrashAction.none => (
-            '重新启动',
+            l10n.homeLaunchActionRelaunch,
             CuIcons.refresh,
             _launchSelectedVersion,
           ),
@@ -706,10 +713,10 @@ class _LaunchPageState extends State<LaunchPage> {
       content: body,
       maxWidth: 480,
       actions: [
-        const CuDialogAction(
-          label: '关闭',
+        CuDialogAction(
+          label: l10n.commonClose,
           iconOnlyOnNarrow: true,
-          hint: '关闭',
+          hint: l10n.commonClose,
         ),
         CuDialogAction(
           label: primaryLabel,
@@ -728,11 +735,12 @@ class _LaunchPageState extends State<LaunchPage> {
   }
 
   List<ContextMenuEntry> _buildRecentVersionMenu() {
+    final l10n = AppLocalizations.of(context);
     final recent = _recentVersions();
     return [
-      const ContextMenuHeader('选择版本'),
+      ContextMenuHeader(l10n.homeMenuSelectVersion),
       if (recent.isEmpty)
-        const ContextMenuAction(label: '暂无最近游玩的其他版本', enabled: false)
+        ContextMenuAction(label: l10n.homeMenuNoRecentVersions, enabled: false)
       else
         for (final version in recent)
           ContextMenuAction(
@@ -749,12 +757,13 @@ class _LaunchPageState extends State<LaunchPage> {
   }
 
   void _showDockStyleMenu(BuildContext buttonContext) {
+    final l10n = AppLocalizations.of(buttonContext);
     _showMenuBelow(buttonContext, [
-      const ContextMenuHeader('启动区布局'),
+      ContextMenuHeader(l10n.homeMenuDockLayout),
       for (final style in HomeDockStyle.values)
         ContextMenuAction(
           icon: style.icon,
-          label: style.label,
+          label: style.localizedLabel(buttonContext),
           checked: _dockStyle == style,
           onSelected: () => _setDockStyle(style),
         ),
@@ -762,8 +771,9 @@ class _LaunchPageState extends State<LaunchPage> {
   }
 
   void _showBoardMenu(BuildContext buttonContext) {
+    final l10n = AppLocalizations.of(buttonContext);
     _showMenuBelow(buttonContext, [
-      const ContextMenuHeader('主页看板卡片'),
+      ContextMenuHeader(l10n.homeMenuBoardCards),
       for (final card in HomeBoardCardId.values)
         ContextMenuAction(
           icon: card.icon,
@@ -774,25 +784,28 @@ class _LaunchPageState extends State<LaunchPage> {
       const ContextMenuDivider(),
       ContextMenuAction(
         icon: _editingBoard ? CuIcons.check : CuIcons.edit,
-        label: _editingBoard ? '完成看板编辑' : '编辑主页看板',
+        label: _editingBoard
+            ? l10n.homeMenuFinishEditBoard
+            : l10n.homeMenuEditBoard,
         onSelected: _toggleEditBoard,
       ),
     ]);
   }
 
   void _showBackgroundMenu(BuildContext buttonContext) {
+    final l10n = AppLocalizations.of(buttonContext);
     _showMenuBelow(buttonContext, [
-      const ContextMenuHeader('主页背景'),
+      ContextMenuHeader(l10n.homeMenuBackground),
       ContextMenuAction(
         icon: Icons.grid_4x4_rounded,
-        label: '动态漂移网格',
+        label: l10n.homeMenuDriftingGrid,
         checked: HomeDriftingGrid.enabledNotifier.value,
         onSelected: _toggleGrid,
       ),
       const ContextMenuDivider(),
-      const ContextMenuAction(
+      ContextMenuAction(
         icon: CuIcons.image,
-        label: '自定义图片背景（即将支持）',
+        label: l10n.homeMenuCustomBgSoon,
         enabled: false,
       ),
     ]);
@@ -938,7 +951,7 @@ class _LaunchPageState extends State<LaunchPage> {
           children: [
             Expanded(
               child: Text(
-                '画布看板',
+                AppLocalizations.of(context).homeCanvasBoard,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.labelMedium?.copyWith(color: colors.itemHint),
@@ -1022,6 +1035,7 @@ class _LaunchPageState extends State<LaunchPage> {
 
   /// 竖屏轻量工具栏：折进标题行右侧，不再绝对定位盖住看板
   Widget _buildCompactToolbar() {
+    final l10n = AppLocalizations.of(context);
     return CuFrostedPanel(
       style: CuFrostedStyle.subtle,
       borderRadius: AppRadius.itemShape,
@@ -1033,7 +1047,7 @@ class _LaunchPageState extends State<LaunchPage> {
           Builder(
             builder: (buttonContext) => _buildToolChip(
               icon: Icons.dashboard_customize_outlined,
-              label: '看板',
+              label: l10n.homeToolbarBoard,
               onTap: () => _showBoardMenu(buttonContext),
             ),
           ),
@@ -1041,7 +1055,7 @@ class _LaunchPageState extends State<LaunchPage> {
           Builder(
             builder: (buttonContext) => _buildToolChip(
               icon: Icons.wallpaper_outlined,
-              label: '背景',
+              label: l10n.homeToolbarBackground,
               onTap: () => _showBackgroundMenu(buttonContext),
             ),
           ),
@@ -1051,6 +1065,7 @@ class _LaunchPageState extends State<LaunchPage> {
   }
 
   Widget _buildCornerToolbar() {
+    final l10n = AppLocalizations.of(context);
     return CuFrostedPanel(
       style: CuFrostedStyle.subtle,
       borderRadius: AppRadius.itemShape,
@@ -1062,7 +1077,7 @@ class _LaunchPageState extends State<LaunchPage> {
           Builder(
             builder: (buttonContext) => _buildToolChip(
               icon: Icons.dashboard_customize_outlined,
-              label: '看板',
+              label: l10n.homeToolbarBoard,
               onTap: () => _showBoardMenu(buttonContext),
             ),
           ),
@@ -1070,7 +1085,7 @@ class _LaunchPageState extends State<LaunchPage> {
           Builder(
             builder: (buttonContext) => _buildToolChip(
               icon: Icons.view_carousel_outlined,
-              label: '布局',
+              label: l10n.homeToolbarLayout,
               onTap: () => _showDockStyleMenu(buttonContext),
             ),
           ),
@@ -1078,7 +1093,7 @@ class _LaunchPageState extends State<LaunchPage> {
           Builder(
             builder: (buttonContext) => _buildToolChip(
               icon: Icons.wallpaper_outlined,
-              label: '背景',
+              label: l10n.homeToolbarBackground,
               onTap: () => _showBackgroundMenu(buttonContext),
             ),
           ),
@@ -1244,7 +1259,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
       if (mounted) {
         showToast(
           context: context,
-          text: '请先登录社区账号',
+          text: AppLocalizations.of(context).homeCloudLoginFirst,
           icon: CuIcons.info,
           tone: CuNoticeTone.info,
         );
@@ -1264,22 +1279,28 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             if (total > 0) syncTask.progress = sent / total;
           },
         );
+        final l10n = AppL10n.current;
         final snap = result.snapshot;
-        final revText = snap?.revision != null
-            ? '第 ${snap!.revision} 版'
-            : '最新快照';
-        return '已上传$revText（${formatBytes(snap?.size ?? result.archiveBytes)}）';
+        final rev = snap?.revision;
+        final revText = rev != null
+            ? l10n.homeCloudUploadRev(rev)
+            : l10n.homeCloudUploadLatestSnap;
+        return l10n.homeCloudUploadResult(
+          revText,
+          formatBytes(snap?.size ?? result.archiveBytes),
+        );
       },
     );
     task.cancelWhenLoggedOut();
     addTask(task);
     await task.done;
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     if (task.error == null) {
       showFeedbackNotice(
         context: context,
         icon: CuIcons.cloudUpload,
-        title: '云存档上传完成',
+        title: l10n.homeCloudUploadDoneTitle,
         content: task.result ?? '',
         tone: CuNoticeTone.success,
       );
@@ -1288,7 +1309,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
       showFeedbackNotice(
         context: context,
         icon: CuIcons.error,
-        title: '云存档上传失败',
+        title: l10n.homeCloudUploadFailedTitle,
         content: removeNewlines('${task.error}'),
         tone: CuNoticeTone.danger,
       );
@@ -1307,13 +1328,14 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
   })
   _resolveView(BuildContext context, Mindustry? version) {
     final colors = AppColors.of(context);
+    final l10n = AppLocalizations.of(context);
     if (version == null) {
       return (
-        statusLabel: '未选版本',
+        statusLabel: l10n.homeCloudStatusNoVersion,
         statusColor: null,
         trailingText: null,
-        summary: '选择一个游戏版本后查看云存档状态',
-        actionLabel: '选择版本',
+        summary: l10n.homeCloudSummaryNoVersion,
+        actionLabel: l10n.homeMenuSelectVersion,
         actionKind: CuButtonKind.plain,
         actionIcon: Icons.apps_rounded,
         onAction: widget.onOpenVersionSelect,
@@ -1321,11 +1343,11 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     }
     if (!_accounts.isLoggedIn) {
       return (
-        statusLabel: '未登录',
+        statusLabel: l10n.homeCloudStatusLoggedOut,
         statusColor: null,
         trailingText: null,
-        summary: '登录后可自动同步「${version.tag}」的存档',
-        actionLabel: '去设置',
+        summary: l10n.homeCloudSummaryLoggedOut(version.tag),
+        actionLabel: l10n.homeCloudActionGoSettings,
         actionKind: CuButtonKind.plain,
         actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
@@ -1333,11 +1355,11 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     }
     if (CloudSaveService.isLocked(version)) {
       return (
-        statusLabel: '归属其他账号',
+        statusLabel: l10n.homeCloudStatusOtherOwner,
         statusColor: colors.warning,
-        trailingText: '已锁定',
-        summary: '当前数据目录归属其他账号，需先接管归属',
-        actionLabel: '去设置',
+        trailingText: l10n.homeCloudTrailingLocked,
+        summary: l10n.homeCloudSummaryOtherOwner,
+        actionLabel: l10n.homeCloudActionGoSettings,
         actionKind: CuButtonKind.plain,
         actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
@@ -1346,13 +1368,13 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     if (!CloudSaveService.globallyEnabled ||
         !CloudSaveService.isEnabled(version)) {
       return (
-        statusLabel: '未开启',
+        statusLabel: l10n.homeCloudStatusDisabled,
         statusColor: null,
         trailingText: null,
         summary: !CloudSaveService.globallyEnabled
-            ? '全局云存档总开关已关闭'
-            : '当前版本未开启云存档',
-        actionLabel: '去设置',
+            ? l10n.homeCloudSummaryGlobalDisabled
+            : l10n.homeCloudSummaryVersionDisabled,
+        actionLabel: l10n.homeCloudActionGoSettings,
         actionKind: CuButtonKind.plain,
         actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
@@ -1365,13 +1387,13 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         case CloudSyncStatus.conflicted:
           final remoteAt = outcome.remote?.createdAt;
           return (
-            statusLabel: '存在冲突',
+            statusLabel: l10n.homeCloudStatusConflict,
             statusColor: colors.error,
             trailingText: remoteAt == null
                 ? null
                 : timeSince(remoteAt.toLocal()),
-            summary: '本机与云端均有新进度，请对比处理',
-            actionLabel: '去处理',
+            summary: l10n.homeCloudSummaryConflict,
+            actionLabel: l10n.homeCloudActionResolve,
             actionKind: CuButtonKind.solid,
             actionIcon: Icons.compare_arrows_rounded,
             onAction: widget.onOpenCloudSetting,
@@ -1380,13 +1402,15 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
           final count = outcome.changedFiles.length;
           final savedAt = outcome.local.savedAt;
           return (
-            statusLabel: '待上传',
+            statusLabel: l10n.homeCloudStatusPendingUpload,
             statusColor: colors.warning,
             trailingText: savedAt == null
                 ? null
                 : timeSince(savedAt.toLocal()),
-            summary: count > 0 ? '本机有 $count 处新进度待上传' : '本机有新进度待上传',
-            actionLabel: '立即上传',
+            summary: count > 0
+                ? l10n.homeCloudSummaryPendingUploadCount(count)
+                : l10n.homeCloudSummaryPendingUpload,
+            actionLabel: l10n.homeCloudActionUploadNow,
             actionKind: CuButtonKind.solid,
             actionIcon: CuIcons.cloudUpload,
             onAction: () => unawaited(_triggerQuickUpload(version)),
@@ -1395,13 +1419,15 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
           final rev = outcome.remote?.revision;
           final remoteAt = outcome.remote?.createdAt;
           return (
-            statusLabel: '云端有更新',
+            statusLabel: l10n.homeCloudStatusPendingDownload,
             statusColor: colors.accentText,
             trailingText: remoteAt != null
                 ? timeSince(remoteAt.toLocal())
-                : (rev != null ? '第 $rev 版' : null),
-            summary: rev != null ? '云端有第 $rev 版新进度' : '云端有更新进度可同步',
-            actionLabel: '去管理',
+                : (rev != null ? l10n.homeCloudUploadRev(rev) : null),
+            summary: rev != null
+                ? l10n.homeCloudSummaryPendingDownloadRev(rev)
+                : l10n.homeCloudSummaryPendingDownload,
+            actionLabel: l10n.homeCloudActionManage,
             actionKind: CuButtonKind.solid,
             actionIcon: CuIcons.cloudDownload,
             onAction: widget.onOpenCloudSetting,
@@ -1412,22 +1438,22 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
               ? null
               : timeSince(syncedAt.toLocal());
           return (
-            statusLabel: '已同步',
+            statusLabel: l10n.homeCloudStatusSynced,
             statusColor: null,
             trailingText: timeText,
-            summary: '本机与云端已同步',
-            actionLabel: '去管理',
+            summary: l10n.homeCloudSummarySynced,
+            actionLabel: l10n.homeCloudActionManage,
             actionKind: CuButtonKind.plain,
             actionIcon: CuIcons.tune,
             onAction: widget.onOpenCloudSetting,
           );
         case CloudSyncStatus.boundUnsynced:
           return (
-            statusLabel: '待首次同步',
+            statusLabel: l10n.homeCloudStatusBoundUnsynced,
             statusColor: colors.warning,
-            trailingText: '已关联',
-            summary: '已关联云端存档，请选择首次同步方向',
-            actionLabel: '去设置',
+            trailingText: l10n.homeCloudTrailingBound,
+            summary: l10n.homeCloudSummaryBoundUnsynced,
+            actionLabel: l10n.homeCloudActionGoSettings,
             actionKind: CuButtonKind.solid,
             actionIcon: CuIcons.tune,
             onAction: widget.onOpenCloudSetting,
@@ -1435,11 +1461,15 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         case CloudSyncStatus.noSlot:
           final isDefault = CloudSaveService.profileIdOf(version) == 'default';
           return (
-            statusLabel: isDefault ? '默认存档' : '未关联',
+            statusLabel: isDefault
+                ? l10n.homeCloudStatusDefaultSave
+                : l10n.homeCloudStatusUnbound,
             statusColor: null,
             trailingText: null,
-            summary: isDefault ? '使用未隔离默认存档，尚未上传' : '当前版本尚未关联云端存档',
-            actionLabel: '去设置',
+            summary: isDefault
+                ? l10n.homeCloudSummaryDefaultUnsynced
+                : l10n.homeCloudSummaryUnbound,
+            actionLabel: l10n.homeCloudActionGoSettings,
             actionKind: CuButtonKind.plain,
             actionIcon: CuIcons.tune,
             onAction: widget.onOpenCloudSetting,
@@ -1453,11 +1483,11 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     if (localState != null && localState.hasBaseline) {
       if (localState.stale) {
         return (
-          statusLabel: '关联失效',
+          statusLabel: l10n.homeCloudStatusStale,
           statusColor: colors.warning,
           trailingText: null,
-          summary: '关联的云端存档已不存在',
-          actionLabel: '去设置',
+          summary: l10n.homeCloudSummaryStale,
+          actionLabel: l10n.homeCloudActionGoSettings,
           actionKind: CuButtonKind.solid,
           actionIcon: CuIcons.tune,
           onAction: widget.onOpenCloudSetting,
@@ -1465,13 +1495,15 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
       }
       final slotLabel = localState.slotName;
       return (
-        statusLabel: _refreshing ? '检查中' : '已同步',
+        statusLabel: _refreshing
+            ? l10n.homeCloudStatusChecking
+            : l10n.homeCloudStatusSynced,
         statusColor: null,
-        trailingText: _refreshing ? '同步中' : null,
+        trailingText: _refreshing ? l10n.homeCloudTrailingSyncing : null,
         summary: slotLabel != null && slotLabel.isNotEmpty
             ? slotLabel
-            : '已关联云端存档',
-        actionLabel: '去管理',
+            : l10n.homeCloudSummaryLinkedSlot,
+        actionLabel: l10n.homeCloudActionManage,
         actionKind: CuButtonKind.plain,
         actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
@@ -1479,22 +1511,28 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     }
     if (localState != null) {
       return (
-        statusLabel: '待首次同步',
+        statusLabel: l10n.homeCloudStatusBoundUnsynced,
         statusColor: colors.warning,
-        trailingText: '已关联',
-        summary: '已关联云端，待首次同步',
-        actionLabel: '去设置',
+        trailingText: l10n.homeCloudTrailingBound,
+        summary: l10n.homeCloudSummaryBoundUnsyncedShort,
+        actionLabel: l10n.homeCloudActionGoSettings,
         actionKind: CuButtonKind.plain,
         actionIcon: CuIcons.tune,
         onAction: widget.onOpenCloudSetting,
       );
     }
     return (
-      statusLabel: isDefault ? '默认存档' : (_refreshing ? '检查中' : '未关联'),
+      statusLabel: isDefault
+          ? l10n.homeCloudStatusDefaultSave
+          : (_refreshing
+                ? l10n.homeCloudStatusChecking
+                : l10n.homeCloudStatusUnbound),
       statusColor: null,
-      trailingText: _refreshing ? '同步中' : null,
-      summary: isDefault ? '使用未隔离默认存档' : '尚未关联云端存档',
-      actionLabel: '去设置',
+      trailingText: _refreshing ? l10n.homeCloudTrailingSyncing : null,
+      summary: isDefault
+          ? l10n.homeCloudSummaryDefaultSave
+          : l10n.homeCloudSummaryUnboundShort,
+      actionLabel: l10n.homeCloudActionGoSettings,
       actionKind: CuButtonKind.plain,
       actionIcon: CuIcons.tune,
       onAction: widget.onOpenCloudSetting,
@@ -1527,10 +1565,11 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
       ),
     );
 
+    final cardTitle = AppLocalizations.of(context).homeCloudCardTitle;
     if (!isWide) {
       return HomeBoardCardTemplate(
         icon: HomeBoardCardId.cloudSync.icon,
-        title: '云存档',
+        title: cardTitle,
         trailing: trailing,
         onTap: view.onAction,
         body: statusText,
@@ -1540,7 +1579,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
 
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.cloudSync.icon,
-      title: '云存档',
+      title: cardTitle,
       trailing: trailing,
       body: Row(
         spacing: AppSpacing.related,

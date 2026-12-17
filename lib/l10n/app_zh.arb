@@ -3600,5 +3600,378 @@
         "type": "int"
       }
     }
-  }
+  },
+  "homeCanvasBoard": "画布看板",
+  "homeToolbarBoard": "看板",
+  "homeToolbarLayout": "布局",
+  "homeToolbarBackground": "背景",
+  "homeMenuAddCard": "添加看板卡片",
+  "homeMenuSelectVersion": "选择版本",
+  "homeMenuNoRecentVersions": "暂无最近游玩的其他版本",
+  "homeMenuDockLayout": "启动区布局",
+  "homeMenuBoardCards": "主页看板卡片",
+  "homeMenuEditBoard": "编辑主页看板",
+  "homeMenuFinishEditBoard": "完成看板编辑",
+  "homeMenuBackground": "主页背景",
+  "homeMenuDriftingGrid": "动态漂移网格",
+  "homeMenuCustomBgSoon": "自定义图片背景（即将支持）",
+  "homeDockUnknownVersion": "未知版本",
+  "homeDockIsolatedDir": "隔离目录",
+  "homeDockOfficialCore": "官方核心",
+  "homeDockSwitchHintDesktop": "点击选择版本 · 右键快切最近版本",
+  "homeDockSwitchHintTouch": "点击选择版本 · 长按快切最近版本",
+  "homeDockVersionSettingsHint": "版本设置",
+  "homeDockConfirmForceLaunch": "云存档正在同步，强制启动将中断同步？",
+  "homeDockConfirmStopGame": "确认中断正在运行的游戏？",
+  "homeDockActionForceLaunch": "强制启动",
+  "homeDockActionStopGame": "中断游戏",
+  "homeDockEmptyTitle": "尚未选择游戏版本",
+  "homeDockEmptySubtitle": "选择已有版本",
+  "homeDockEmptySubtitleDesktop": "选择已有版本，或右键快捷切换",
+  "homeDockEmptySubtitleTouch": "选择已有版本，或长按快捷切换",
+  "homeLaunchAborted": "已中断运行中的游戏",
+  "homeLaunchAbortRequested": "已请求中止当前运行中的游戏会话",
+  "homeLaunchErrorFallbackTitle": "游戏启动出了点问题",
+  "homeLaunchErrorFallbackDetail": "启动失败，请查看运行日志",
+  "homeLaunchActionOpenSettings": "打开设置",
+  "homeLaunchActionManageMods": "管理模组",
+  "homeLaunchActionViewDiagnostics": "查看诊断",
+  "homeLaunchActionRelaunch": "重新启动",
+  "homeCloudCardTitle": "云存档",
+  "homeCloudLoginFirst": "请先登录社区账号",
+  "homeCloudUploadRev": "第 {rev} 版",
+  "@homeCloudUploadRev": {
+    "placeholders": {
+      "rev": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCloudUploadLatestSnap": "最新快照",
+  "homeCloudUploadResult": "已上传{rev}（{size}）",
+  "@homeCloudUploadResult": {
+    "placeholders": {
+      "rev": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCloudUploadDoneTitle": "云存档上传完成",
+  "homeCloudUploadFailedTitle": "云存档上传失败",
+  "homeCloudStatusNoVersion": "未选版本",
+  "homeCloudSummaryNoVersion": "选择一个游戏版本后查看云存档状态",
+  "homeCloudStatusLoggedOut": "未登录",
+  "homeCloudSummaryLoggedOut": "登录后可自动同步「{tag}」的存档",
+  "@homeCloudSummaryLoggedOut": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCloudStatusOtherOwner": "归属其他账号",
+  "homeCloudTrailingLocked": "已锁定",
+  "homeCloudSummaryOtherOwner": "当前数据目录归属其他账号，需先接管归属",
+  "homeCloudStatusDisabled": "未开启",
+  "homeCloudSummaryGlobalDisabled": "全局云存档总开关已关闭",
+  "homeCloudSummaryVersionDisabled": "当前版本未开启云存档",
+  "homeCloudStatusConflict": "存在冲突",
+  "homeCloudSummaryConflict": "本机与云端均有新进度，请对比处理",
+  "homeCloudActionResolve": "去处理",
+  "homeCloudStatusPendingUpload": "待上传",
+  "homeCloudSummaryPendingUploadCount": "本机有 {count} 处新进度待上传",
+  "@homeCloudSummaryPendingUploadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCloudSummaryPendingUpload": "本机有新进度待上传",
+  "homeCloudActionUploadNow": "立即上传",
+  "homeCloudStatusPendingDownload": "云端有更新",
+  "homeCloudSummaryPendingDownloadRev": "云端有第 {rev} 版新进度",
+  "@homeCloudSummaryPendingDownloadRev": {
+    "placeholders": {
+      "rev": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCloudSummaryPendingDownload": "云端有更新进度可同步",
+  "homeCloudActionManage": "去管理",
+  "homeCloudStatusSynced": "已同步",
+  "homeCloudSummarySynced": "本机与云端已同步",
+  "homeCloudStatusBoundUnsynced": "待首次同步",
+  "homeCloudTrailingBound": "已关联",
+  "homeCloudSummaryBoundUnsynced": "已关联云端存档，请选择首次同步方向",
+  "homeCloudSummaryBoundUnsyncedShort": "已关联云端，待首次同步",
+  "homeCloudStatusDefaultSave": "默认存档",
+  "homeCloudStatusUnbound": "未关联",
+  "homeCloudSummaryDefaultUnsynced": "使用未隔离默认存档，尚未上传",
+  "homeCloudSummaryDefaultSave": "使用未隔离默认存档",
+  "homeCloudSummaryUnbound": "当前版本尚未关联云端存档",
+  "homeCloudSummaryUnboundShort": "尚未关联云端存档",
+  "homeCloudStatusStale": "关联失效",
+  "homeCloudSummaryStale": "关联的云端存档已不存在",
+  "homeCloudStatusChecking": "检查中",
+  "homeCloudTrailingSyncing": "同步中",
+  "homeCloudSummaryLinkedSlot": "已关联云端存档",
+  "homeCloudActionGoSettings": "去设置",
+  "verSelDeleteVersionTitle": "确定删除 [{tag}]？",
+  "@verSelDeleteVersionTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelDeleteVersionMsg": "[{tag}] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除",
+  "@verSelDeleteVersionMsg": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelRenameFolderTitle": "重命名目录",
+  "verSelFolderNameLabel": "目录名称",
+  "verSelNameExists": "名称已存在",
+  "verSelDeleteFolderTitle": "确定要删除目录 [{tag}] ？",
+  "@verSelDeleteFolderTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelDeleteFolderMsg": "将移除该目录下的所有版本记录",
+  "verSelAddFolderFailedTitle": "添加失败",
+  "verSelAddFolderNotExists": "所选路径不是存在的文件夹",
+  "verSelAddFolderTitle": "添加新目录",
+  "verSelAddFolderFoundToast": "已添加目录，找到 {count} 个游戏版本",
+  "@verSelAddFolderFoundToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "verSelAddFolderEmptyToast": "已添加目录",
+  "verSelNewCategoryTitle": "新建分类",
+  "verSelCategoryNameLabel": "分类名称",
+  "verSelCategoryDefaultName": "新的分类",
+  "verSelNewCategoryFailedTitle": "新建失败",
+  "verSelNewCategoryFailedMsg": "无法在应用目录下创建分类文件夹",
+  "verSelSteamNotFoundTitle": "没找到 Steam 版",
+  "verSelSteamNotFoundMsg": "确认 Steam 里装过 Mindustry；装在别处可以改用「添加新目录」指到它的安装目录",
+  "verSelSteamFoundTitle": "找到 {count} 个 Steam 版",
+  "@verSelSteamFoundTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "verSelSteamAdded": "已加入：{names}",
+  "@verSelSteamAdded": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelSteamRefreshed": "已刷新：{names}",
+  "@verSelSteamRefreshed": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelPlayTimeNever": "未游玩",
+  "verSelPlayTimeLessMin": "<1 分钟",
+  "verSelPlayTimeMinutes": "{minutes} 分钟",
+  "@verSelPlayTimeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "verSelPlayTimeHours": "{hours} 小时",
+  "@verSelPlayTimeHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelLastLaunchNever": "未启动过",
+  "verSelLastLaunchJustNow": "刚刚",
+  "verSelLastLaunchMinutesAgo": "{minutes} 分钟前",
+  "@verSelLastLaunchMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "verSelLastLaunchHoursAgo": "{hours} 小时前",
+  "@verSelLastLaunchHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "verSelLastLaunchDaysAgo": "{days} 天前",
+  "@verSelLastLaunchDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "verSelIsolationExternal": "外置数据",
+  "verSelIsolationIsolated": "隔离存档",
+  "verSelIsolationShared": "共享数据",
+  "verSelActionSettings": "版本设置",
+  "verSelActionCreateVariant": "新建变体",
+  "verSelActionDeleteVersion": "删除版本",
+  "verRowSourceVanilla": "原版",
+  "verRowSourceBe": "测试",
+  "verRowSourceLocal": "本地",
+  "verRowBadgeIsolated": "隔离",
+  "verRowBadgeCloudSave": "云存档",
+  "verRowUnfavoriteHint": "取消收藏",
+  "verRowFavoriteHint": "收藏版本",
+  "shellBackAgainToBackground": "再按一次返回键退到后台",
+  "shellWinFormNarrow": "窄屏窗口",
+  "shellWinFormStandard": "标准窗口",
+  "shellWinFormWide": "宽屏窗口",
+  "shellWinMinimize": "最小化",
+  "shellWinHideToTray": "收纳至托盘",
+  "shellWinCloseCopper": "关闭 Copper Launcher",
+  "shellAccountSignedIn": "已登录",
+  "shellAccountSignedOut": "未登录",
+  "shellAccountDrawerCloseHint": "关闭抽屉 / 返回",
+  "shellAccountDrawerTitle": "账户与社区",
+  "shellAccountTabAccount": "账户",
+  "shellAccountTabFriends": "好友",
+  "shellAccountTabCloud": "云存档",
+  "shellAccountTabNotices": "通知",
+  "shellPageNotFound": "页面未找到",
+  "dlActDateUnknown": "日期未知",
+  "dlActBeTag": "测试 BE",
+  "dlActSourceDomesticFirst": "来源：优先国内源",
+  "dlActSourceGithubFirst": "来源：优先官方源",
+  "dlActSourceDomesticOnly": "来源：只用国内源",
+  "dlActSourceGithubOnly": "来源：只用官方源",
+  "dlActStatsTotal": "共 {total} 个版本",
+  "@dlActStatsTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dlActStatsTotalLatest": "共 {total} 个版本 · 最新 {latest}",
+  "@dlActStatsTotalLatest": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
+  "dlActStatsCategory": "{major} · {count} 个版本 · {range}",
+  "@dlActStatsCategory": {
+    "placeholders": {
+      "major": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "dlActCopiedTag": "已复制 {tag}",
+  "@dlActCopiedTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "dlActDownloadTitle": "下载 {name}",
+  "@dlActDownloadTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dlActDownloadBeTitle": "下载指定 BE 版本",
+  "bridgeInstChecking": "正在检查运行环境…",
+  "bridgeInstDetecting": "正在识别设备…",
+  "bridgeInstUnknownAbi": "认不出这台设备的 ABI，选不了对应的 Java 运行环境",
+  "bridgeInstIncomplete": "装完了但运行环境还不齐，请重试",
+  "bridgeInstTitle": "准备运行环境",
+  "bridgeInstDesc": "Android 上要跑桌面版游戏，需要一份 Java 运行环境与 Copper Bridge。只在首次启动下载一次，装好后自动进入启动器。",
+  "bridgeInstFailed": "安装失败",
+  "syncProxyWindowTitle": "云同步",
+  "syncProxyHeaderTitle": "云同步代理",
+  "syncProxyDefaultVersion": "云存档",
+  "syncProxyPreparing": "准备检查云端存档",
+  "syncProxyCancel": "取消同步",
+  "syncProxyFinishing": "正在收尾…",
+  "syncProxyCancelling": "正在取消…",
+  "syncProxyElapsedSec": "{seconds} 秒",
+  "@syncProxyElapsedSec": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "syncProxyElapsedMinSec": "{minutes} 分 {seconds} 秒",
+  "@syncProxyElapsedMinSec": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "syncProxyElapsedPrefix": "已耗时 {elapsed}",
+  "@syncProxyElapsedPrefix": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "syncProxyPhaseChecking": "检查云端",
+  "syncProxyPhaseDownloading": "下载存档",
+  "syncProxyPhaseRestoring": "写入存档",
+  "syncProxyPhaseFinishing": "正在收尾",
+  "syncProxyPhaseLaunching": "正在启动游戏",
+  "syncProxyPhaseNeedsUi": "需要界面处理",
+  "syncProxyPhaseFinished": "同步结束",
+  "guideTipTitle": "提示",
+  "guideCloseHint": "关闭引导",
+  "guideSkip": "跳过",
+  "guidePrev": "上一步",
+  "guideNext": "下一步"
 }

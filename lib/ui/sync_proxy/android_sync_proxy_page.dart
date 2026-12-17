@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/core/app_locale.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/generated/android_call.g.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
@@ -58,9 +61,35 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
     await SyncProxyStore.requestCancel();
   }
 
-  String _versionLabel(SyncProxyStatus? status) {
+  Locale get _resolvedLocale {
+    try {
+      final code = config.setting.personalizationOptions.localeCode;
+      return AppLocalePolicy.resolveDisplayLocale(
+        storedLocaleCode: code,
+        systemLocales: AppLocalePolicy.currentSystemLocales(),
+      );
+    } catch (_) {
+      return AppLocalePolicy.defaultLocale;
+    }
+  }
+
+  String _phaseLabel(AppLocalizations l10n, SyncProxyPhase phase) {
+    return switch (phase) {
+      SyncProxyPhase.checking => l10n.syncProxyPhaseChecking,
+      SyncProxyPhase.downloading => l10n.syncProxyPhaseDownloading,
+      SyncProxyPhase.restoring => l10n.syncProxyPhaseRestoring,
+      SyncProxyPhase.finishing => l10n.syncProxyPhaseFinishing,
+      SyncProxyPhase.launching => l10n.syncProxyPhaseLaunching,
+      SyncProxyPhase.needsUi => l10n.syncProxyPhaseNeedsUi,
+      SyncProxyPhase.finished => l10n.syncProxyPhaseFinished,
+    };
+  }
+
+  String _versionLabel(AppLocalizations l10n, SyncProxyStatus? status) {
     final versionId = status?.versionId;
-    if (versionId == null || versionId.isEmpty) return '云存档';
+    if (versionId == null || versionId.isEmpty) {
+      return l10n.syncProxyDefaultVersion;
+    }
     try {
       final version = config.versionOptions.findVersionById(versionId);
       if (version != null) return version.tag;
@@ -84,8 +113,11 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
       unawaited(AndroidCall.hide());
     }
     return MaterialApp(
-      title: '云同步',
+      title: AppL10n.current.syncProxyWindowTitle,
       debugShowCheckedModeBanner: false,
+      locale: _resolvedLocale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: buildTheme(Brightness.dark, ThemeColor.copper),
       home: Builder(
         builder: (context) => Scaffold(
@@ -104,6 +136,7 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
   Widget _buildPanel(BuildContext context, SyncProxyStatus status) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return ColoredBox(
       color: colors.pageBackground,
       child: Column(
@@ -124,7 +157,7 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  '云同步代理',
+                  l10n.syncProxyHeaderTitle,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -138,7 +171,11 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
                     horizontal: 8,
                     vertical: 4,
                   ),
-                  child: Text(_cancelRequested ? '正在取消…' : '取消同步'),
+                  child: Text(
+                    _cancelRequested
+                        ? l10n.syncProxyCancelling
+                        : l10n.syncProxyCancel,
+                  ),
                 ),
               ],
             ),
@@ -152,21 +189,21 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
                   Row(
                     children: [
                       Text(
-                        status.phase.label,
+                        _phaseLabel(l10n, status.phase),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        '已耗时 ${_elapsedLabel(status)}',
+                        l10n.syncProxyElapsedPrefix(_elapsedLabel(l10n, status)),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${_versionLabel(status)} · ${_messageLabel(status)}',
+                    '${_versionLabel(l10n, status)} · ${_messageLabel(l10n, status)}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,
@@ -182,15 +219,19 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
     );
   }
 
-  String _elapsedLabel(SyncProxyStatus status) {
+  String _elapsedLabel(AppLocalizations l10n, SyncProxyStatus status) {
     final seconds = DateTime.now().difference(status.startedAt).inSeconds;
     final minutes = seconds ~/ 60;
     final rest = seconds % 60;
-    return minutes == 0 ? '$rest 秒' : '$minutes 分 $rest 秒';
+    return minutes == 0
+        ? l10n.syncProxyElapsedSec(rest)
+        : l10n.syncProxyElapsedMinSec(minutes, rest);
   }
 
-  String _messageLabel(SyncProxyStatus status) {
+  String _messageLabel(AppLocalizations l10n, SyncProxyStatus status) {
     final message = status.message;
-    return message == null || message.isEmpty ? '准备检查云端存档' : message;
+    return message == null || message.isEmpty
+        ? l10n.syncProxyPreparing
+        : message;
   }
 }

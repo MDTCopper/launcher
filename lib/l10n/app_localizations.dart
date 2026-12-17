@@ -9867,6 +9867,1104 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'导入选中（{count}）'**
   String impImportSelectedBtn(int count);
+
+  /// No description provided for @homeCanvasBoard.
+  ///
+  /// In zh, this message translates to:
+  /// **'画布看板'**
+  String get homeCanvasBoard;
+
+  /// No description provided for @homeToolbarBoard.
+  ///
+  /// In zh, this message translates to:
+  /// **'看板'**
+  String get homeToolbarBoard;
+
+  /// No description provided for @homeToolbarLayout.
+  ///
+  /// In zh, this message translates to:
+  /// **'布局'**
+  String get homeToolbarLayout;
+
+  /// No description provided for @homeToolbarBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'背景'**
+  String get homeToolbarBackground;
+
+  /// No description provided for @homeMenuAddCard.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加看板卡片'**
+  String get homeMenuAddCard;
+
+  /// No description provided for @homeMenuSelectVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择版本'**
+  String get homeMenuSelectVersion;
+
+  /// No description provided for @homeMenuNoRecentVersions.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无最近游玩的其他版本'**
+  String get homeMenuNoRecentVersions;
+
+  /// No description provided for @homeMenuDockLayout.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动区布局'**
+  String get homeMenuDockLayout;
+
+  /// No description provided for @homeMenuBoardCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'主页看板卡片'**
+  String get homeMenuBoardCards;
+
+  /// No description provided for @homeMenuEditBoard.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑主页看板'**
+  String get homeMenuEditBoard;
+
+  /// No description provided for @homeMenuFinishEditBoard.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成看板编辑'**
+  String get homeMenuFinishEditBoard;
+
+  /// No description provided for @homeMenuBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'主页背景'**
+  String get homeMenuBackground;
+
+  /// No description provided for @homeMenuDriftingGrid.
+  ///
+  /// In zh, this message translates to:
+  /// **'动态漂移网格'**
+  String get homeMenuDriftingGrid;
+
+  /// No description provided for @homeMenuCustomBgSoon.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义图片背景（即将支持）'**
+  String get homeMenuCustomBgSoon;
+
+  /// No description provided for @homeDockUnknownVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知版本'**
+  String get homeDockUnknownVersion;
+
+  /// No description provided for @homeDockIsolatedDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'隔离目录'**
+  String get homeDockIsolatedDir;
+
+  /// No description provided for @homeDockOfficialCore.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方核心'**
+  String get homeDockOfficialCore;
+
+  /// No description provided for @homeDockSwitchHintDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击选择版本 · 右键快切最近版本'**
+  String get homeDockSwitchHintDesktop;
+
+  /// No description provided for @homeDockSwitchHintTouch.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击选择版本 · 长按快切最近版本'**
+  String get homeDockSwitchHintTouch;
+
+  /// No description provided for @homeDockVersionSettingsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本设置'**
+  String get homeDockVersionSettingsHint;
+
+  /// No description provided for @homeDockConfirmForceLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档正在同步，强制启动将中断同步？'**
+  String get homeDockConfirmForceLaunch;
+
+  /// No description provided for @homeDockConfirmStopGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认中断正在运行的游戏？'**
+  String get homeDockConfirmStopGame;
+
+  /// No description provided for @homeDockActionForceLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'强制启动'**
+  String get homeDockActionForceLaunch;
+
+  /// No description provided for @homeDockActionStopGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'中断游戏'**
+  String get homeDockActionStopGame;
+
+  /// No description provided for @homeDockEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未选择游戏版本'**
+  String get homeDockEmptyTitle;
+
+  /// No description provided for @homeDockEmptySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择已有版本'**
+  String get homeDockEmptySubtitle;
+
+  /// No description provided for @homeDockEmptySubtitleDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择已有版本，或右键快捷切换'**
+  String get homeDockEmptySubtitleDesktop;
+
+  /// No description provided for @homeDockEmptySubtitleTouch.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择已有版本，或长按快捷切换'**
+  String get homeDockEmptySubtitleTouch;
+
+  /// No description provided for @homeLaunchAborted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已中断运行中的游戏'**
+  String get homeLaunchAborted;
+
+  /// No description provided for @homeLaunchAbortRequested.
+  ///
+  /// In zh, this message translates to:
+  /// **'已请求中止当前运行中的游戏会话'**
+  String get homeLaunchAbortRequested;
+
+  /// No description provided for @homeLaunchErrorFallbackTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏启动出了点问题'**
+  String get homeLaunchErrorFallbackTitle;
+
+  /// No description provided for @homeLaunchErrorFallbackDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动失败，请查看运行日志'**
+  String get homeLaunchErrorFallbackDetail;
+
+  /// No description provided for @homeLaunchActionOpenSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开设置'**
+  String get homeLaunchActionOpenSettings;
+
+  /// No description provided for @homeLaunchActionManageMods.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理模组'**
+  String get homeLaunchActionManageMods;
+
+  /// No description provided for @homeLaunchActionViewDiagnostics.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看诊断'**
+  String get homeLaunchActionViewDiagnostics;
+
+  /// No description provided for @homeLaunchActionRelaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新启动'**
+  String get homeLaunchActionRelaunch;
+
+  /// No description provided for @homeCloudCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档'**
+  String get homeCloudCardTitle;
+
+  /// No description provided for @homeCloudLoginFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先登录社区账号'**
+  String get homeCloudLoginFirst;
+
+  /// No description provided for @homeCloudUploadRev.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {rev} 版'**
+  String homeCloudUploadRev(int rev);
+
+  /// No description provided for @homeCloudUploadLatestSnap.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新快照'**
+  String get homeCloudUploadLatestSnap;
+
+  /// No description provided for @homeCloudUploadResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'已上传{rev}（{size}）'**
+  String homeCloudUploadResult(String rev, String size);
+
+  /// No description provided for @homeCloudUploadDoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档上传完成'**
+  String get homeCloudUploadDoneTitle;
+
+  /// No description provided for @homeCloudUploadFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档上传失败'**
+  String get homeCloudUploadFailedTitle;
+
+  /// No description provided for @homeCloudStatusNoVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'未选版本'**
+  String get homeCloudStatusNoVersion;
+
+  /// No description provided for @homeCloudSummaryNoVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择一个游戏版本后查看云存档状态'**
+  String get homeCloudSummaryNoVersion;
+
+  /// No description provided for @homeCloudStatusLoggedOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'未登录'**
+  String get homeCloudStatusLoggedOut;
+
+  /// No description provided for @homeCloudSummaryLoggedOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后可自动同步「{tag}」的存档'**
+  String homeCloudSummaryLoggedOut(String tag);
+
+  /// No description provided for @homeCloudStatusOtherOwner.
+  ///
+  /// In zh, this message translates to:
+  /// **'归属其他账号'**
+  String get homeCloudStatusOtherOwner;
+
+  /// No description provided for @homeCloudTrailingLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已锁定'**
+  String get homeCloudTrailingLocked;
+
+  /// No description provided for @homeCloudSummaryOtherOwner.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前数据目录归属其他账号，需先接管归属'**
+  String get homeCloudSummaryOtherOwner;
+
+  /// No description provided for @homeCloudStatusDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'未开启'**
+  String get homeCloudStatusDisabled;
+
+  /// No description provided for @homeCloudSummaryGlobalDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'全局云存档总开关已关闭'**
+  String get homeCloudSummaryGlobalDisabled;
+
+  /// No description provided for @homeCloudSummaryVersionDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本未开启云存档'**
+  String get homeCloudSummaryVersionDisabled;
+
+  /// No description provided for @homeCloudStatusConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'存在冲突'**
+  String get homeCloudStatusConflict;
+
+  /// No description provided for @homeCloudSummaryConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机与云端均有新进度，请对比处理'**
+  String get homeCloudSummaryConflict;
+
+  /// No description provided for @homeCloudActionResolve.
+  ///
+  /// In zh, this message translates to:
+  /// **'去处理'**
+  String get homeCloudActionResolve;
+
+  /// No description provided for @homeCloudStatusPendingUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'待上传'**
+  String get homeCloudStatusPendingUpload;
+
+  /// No description provided for @homeCloudSummaryPendingUploadCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机有 {count} 处新进度待上传'**
+  String homeCloudSummaryPendingUploadCount(int count);
+
+  /// No description provided for @homeCloudSummaryPendingUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机有新进度待上传'**
+  String get homeCloudSummaryPendingUpload;
+
+  /// No description provided for @homeCloudActionUploadNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即上传'**
+  String get homeCloudActionUploadNow;
+
+  /// No description provided for @homeCloudStatusPendingDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端有更新'**
+  String get homeCloudStatusPendingDownload;
+
+  /// No description provided for @homeCloudSummaryPendingDownloadRev.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端有第 {rev} 版新进度'**
+  String homeCloudSummaryPendingDownloadRev(int rev);
+
+  /// No description provided for @homeCloudSummaryPendingDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端有更新进度可同步'**
+  String get homeCloudSummaryPendingDownload;
+
+  /// No description provided for @homeCloudActionManage.
+  ///
+  /// In zh, this message translates to:
+  /// **'去管理'**
+  String get homeCloudActionManage;
+
+  /// No description provided for @homeCloudStatusSynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'已同步'**
+  String get homeCloudStatusSynced;
+
+  /// No description provided for @homeCloudSummarySynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机与云端已同步'**
+  String get homeCloudSummarySynced;
+
+  /// No description provided for @homeCloudStatusBoundUnsynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'待首次同步'**
+  String get homeCloudStatusBoundUnsynced;
+
+  /// No description provided for @homeCloudTrailingBound.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联'**
+  String get homeCloudTrailingBound;
+
+  /// No description provided for @homeCloudSummaryBoundUnsynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联云端存档，请选择首次同步方向'**
+  String get homeCloudSummaryBoundUnsynced;
+
+  /// No description provided for @homeCloudSummaryBoundUnsyncedShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联云端，待首次同步'**
+  String get homeCloudSummaryBoundUnsyncedShort;
+
+  /// No description provided for @homeCloudStatusDefaultSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认存档'**
+  String get homeCloudStatusDefaultSave;
+
+  /// No description provided for @homeCloudStatusUnbound.
+  ///
+  /// In zh, this message translates to:
+  /// **'未关联'**
+  String get homeCloudStatusUnbound;
+
+  /// No description provided for @homeCloudSummaryDefaultUnsynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用未隔离默认存档，尚未上传'**
+  String get homeCloudSummaryDefaultUnsynced;
+
+  /// No description provided for @homeCloudSummaryDefaultSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用未隔离默认存档'**
+  String get homeCloudSummaryDefaultSave;
+
+  /// No description provided for @homeCloudSummaryUnbound.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本尚未关联云端存档'**
+  String get homeCloudSummaryUnbound;
+
+  /// No description provided for @homeCloudSummaryUnboundShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未关联云端存档'**
+  String get homeCloudSummaryUnboundShort;
+
+  /// No description provided for @homeCloudStatusStale.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联失效'**
+  String get homeCloudStatusStale;
+
+  /// No description provided for @homeCloudSummaryStale.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联的云端存档已不存在'**
+  String get homeCloudSummaryStale;
+
+  /// No description provided for @homeCloudStatusChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查中'**
+  String get homeCloudStatusChecking;
+
+  /// No description provided for @homeCloudTrailingSyncing.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步中'**
+  String get homeCloudTrailingSyncing;
+
+  /// No description provided for @homeCloudSummaryLinkedSlot.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联云端存档'**
+  String get homeCloudSummaryLinkedSlot;
+
+  /// No description provided for @homeCloudActionGoSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'去设置'**
+  String get homeCloudActionGoSettings;
+
+  /// No description provided for @verSelDeleteVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定删除 [{tag}]？'**
+  String verSelDeleteVersionTitle(String tag);
+
+  /// No description provided for @verSelDeleteVersionMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'[{tag}] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除'**
+  String verSelDeleteVersionMsg(String tag);
+
+  /// No description provided for @verSelRenameFolderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名目录'**
+  String get verSelRenameFolderTitle;
+
+  /// No description provided for @verSelFolderNameLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录名称'**
+  String get verSelFolderNameLabel;
+
+  /// No description provided for @verSelNameExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称已存在'**
+  String get verSelNameExists;
+
+  /// No description provided for @verSelDeleteFolderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要删除目录 [{tag}] ？'**
+  String verSelDeleteFolderTitle(String tag);
+
+  /// No description provided for @verSelDeleteFolderMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'将移除该目录下的所有版本记录'**
+  String get verSelDeleteFolderMsg;
+
+  /// No description provided for @verSelAddFolderFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加失败'**
+  String get verSelAddFolderFailedTitle;
+
+  /// No description provided for @verSelAddFolderNotExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选路径不是存在的文件夹'**
+  String get verSelAddFolderNotExists;
+
+  /// No description provided for @verSelAddFolderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加新目录'**
+  String get verSelAddFolderTitle;
+
+  /// No description provided for @verSelAddFolderFoundToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加目录，找到 {count} 个游戏版本'**
+  String verSelAddFolderFoundToast(int count);
+
+  /// No description provided for @verSelAddFolderEmptyToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加目录'**
+  String get verSelAddFolderEmptyToast;
+
+  /// No description provided for @verSelNewCategoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建分类'**
+  String get verSelNewCategoryTitle;
+
+  /// No description provided for @verSelCategoryNameLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类名称'**
+  String get verSelCategoryNameLabel;
+
+  /// No description provided for @verSelCategoryDefaultName.
+  ///
+  /// In zh, this message translates to:
+  /// **'新的分类'**
+  String get verSelCategoryDefaultName;
+
+  /// No description provided for @verSelNewCategoryFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建失败'**
+  String get verSelNewCategoryFailedTitle;
+
+  /// No description provided for @verSelNewCategoryFailedMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法在应用目录下创建分类文件夹'**
+  String get verSelNewCategoryFailedMsg;
+
+  /// No description provided for @verSelSteamNotFoundTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没找到 Steam 版'**
+  String get verSelSteamNotFoundTitle;
+
+  /// No description provided for @verSelSteamNotFoundMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认 Steam 里装过 Mindustry；装在别处可以改用「添加新目录」指到它的安装目录'**
+  String get verSelSteamNotFoundMsg;
+
+  /// No description provided for @verSelSteamFoundTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'找到 {count} 个 Steam 版'**
+  String verSelSteamFoundTitle(int count);
+
+  /// No description provided for @verSelSteamAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入：{names}'**
+  String verSelSteamAdded(String names);
+
+  /// No description provided for @verSelSteamRefreshed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已刷新：{names}'**
+  String verSelSteamRefreshed(String names);
+
+  /// No description provided for @verSelPlayTimeNever.
+  ///
+  /// In zh, this message translates to:
+  /// **'未游玩'**
+  String get verSelPlayTimeNever;
+
+  /// No description provided for @verSelPlayTimeLessMin.
+  ///
+  /// In zh, this message translates to:
+  /// **'<1 分钟'**
+  String get verSelPlayTimeLessMin;
+
+  /// No description provided for @verSelPlayTimeMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟'**
+  String verSelPlayTimeMinutes(int minutes);
+
+  /// No description provided for @verSelPlayTimeHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小时'**
+  String verSelPlayTimeHours(String hours);
+
+  /// No description provided for @verSelLastLaunchNever.
+  ///
+  /// In zh, this message translates to:
+  /// **'未启动过'**
+  String get verSelLastLaunchNever;
+
+  /// No description provided for @verSelLastLaunchJustNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚'**
+  String get verSelLastLaunchJustNow;
+
+  /// No description provided for @verSelLastLaunchMinutesAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟前'**
+  String verSelLastLaunchMinutesAgo(int minutes);
+
+  /// No description provided for @verSelLastLaunchHoursAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小时前'**
+  String verSelLastLaunchHoursAgo(int hours);
+
+  /// No description provided for @verSelLastLaunchDaysAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天前'**
+  String verSelLastLaunchDaysAgo(int days);
+
+  /// No description provided for @verSelIsolationExternal.
+  ///
+  /// In zh, this message translates to:
+  /// **'外置数据'**
+  String get verSelIsolationExternal;
+
+  /// No description provided for @verSelIsolationIsolated.
+  ///
+  /// In zh, this message translates to:
+  /// **'隔离存档'**
+  String get verSelIsolationIsolated;
+
+  /// No description provided for @verSelIsolationShared.
+  ///
+  /// In zh, this message translates to:
+  /// **'共享数据'**
+  String get verSelIsolationShared;
+
+  /// No description provided for @verSelActionSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本设置'**
+  String get verSelActionSettings;
+
+  /// No description provided for @verSelActionCreateVariant.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建变体'**
+  String get verSelActionCreateVariant;
+
+  /// No description provided for @verSelActionDeleteVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除版本'**
+  String get verSelActionDeleteVersion;
+
+  /// No description provided for @verRowSourceVanilla.
+  ///
+  /// In zh, this message translates to:
+  /// **'原版'**
+  String get verRowSourceVanilla;
+
+  /// No description provided for @verRowSourceBe.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试'**
+  String get verRowSourceBe;
+
+  /// No description provided for @verRowSourceLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地'**
+  String get verRowSourceLocal;
+
+  /// No description provided for @verRowBadgeIsolated.
+  ///
+  /// In zh, this message translates to:
+  /// **'隔离'**
+  String get verRowBadgeIsolated;
+
+  /// No description provided for @verRowBadgeCloudSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档'**
+  String get verRowBadgeCloudSave;
+
+  /// No description provided for @verRowUnfavoriteHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏'**
+  String get verRowUnfavoriteHint;
+
+  /// No description provided for @verRowFavoriteHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏版本'**
+  String get verRowFavoriteHint;
+
+  /// No description provided for @shellBackAgainToBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'再按一次返回键退到后台'**
+  String get shellBackAgainToBackground;
+
+  /// No description provided for @shellWinFormNarrow.
+  ///
+  /// In zh, this message translates to:
+  /// **'窄屏窗口'**
+  String get shellWinFormNarrow;
+
+  /// No description provided for @shellWinFormStandard.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准窗口'**
+  String get shellWinFormStandard;
+
+  /// No description provided for @shellWinFormWide.
+  ///
+  /// In zh, this message translates to:
+  /// **'宽屏窗口'**
+  String get shellWinFormWide;
+
+  /// No description provided for @shellWinMinimize.
+  ///
+  /// In zh, this message translates to:
+  /// **'最小化'**
+  String get shellWinMinimize;
+
+  /// No description provided for @shellWinHideToTray.
+  ///
+  /// In zh, this message translates to:
+  /// **'收纳至托盘'**
+  String get shellWinHideToTray;
+
+  /// No description provided for @shellWinCloseCopper.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭 Copper Launcher'**
+  String get shellWinCloseCopper;
+
+  /// No description provided for @shellAccountSignedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'已登录'**
+  String get shellAccountSignedIn;
+
+  /// No description provided for @shellAccountSignedOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'未登录'**
+  String get shellAccountSignedOut;
+
+  /// No description provided for @shellAccountDrawerCloseHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭抽屉 / 返回'**
+  String get shellAccountDrawerCloseHint;
+
+  /// No description provided for @shellAccountDrawerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'账户与社区'**
+  String get shellAccountDrawerTitle;
+
+  /// No description provided for @shellAccountTabAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'账户'**
+  String get shellAccountTabAccount;
+
+  /// No description provided for @shellAccountTabFriends.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友'**
+  String get shellAccountTabFriends;
+
+  /// No description provided for @shellAccountTabCloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档'**
+  String get shellAccountTabCloud;
+
+  /// No description provided for @shellAccountTabNotices.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知'**
+  String get shellAccountTabNotices;
+
+  /// No description provided for @shellPageNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'页面未找到'**
+  String get shellPageNotFound;
+
+  /// No description provided for @dlActDateUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'日期未知'**
+  String get dlActDateUnknown;
+
+  /// No description provided for @dlActBeTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试 BE'**
+  String get dlActBeTag;
+
+  /// No description provided for @dlActSourceDomesticFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源：优先国内源'**
+  String get dlActSourceDomesticFirst;
+
+  /// No description provided for @dlActSourceGithubFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源：优先官方源'**
+  String get dlActSourceGithubFirst;
+
+  /// No description provided for @dlActSourceDomesticOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源：只用国内源'**
+  String get dlActSourceDomesticOnly;
+
+  /// No description provided for @dlActSourceGithubOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源：只用官方源'**
+  String get dlActSourceGithubOnly;
+
+  /// No description provided for @dlActStatsTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {total} 个版本'**
+  String dlActStatsTotal(int total);
+
+  /// No description provided for @dlActStatsTotalLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {total} 个版本 · 最新 {latest}'**
+  String dlActStatsTotalLatest(int total, String latest);
+
+  /// No description provided for @dlActStatsCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'{major} · {count} 个版本 · {range}'**
+  String dlActStatsCategory(String major, int count, String range);
+
+  /// No description provided for @dlActCopiedTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制 {tag}'**
+  String dlActCopiedTag(String tag);
+
+  /// No description provided for @dlActDownloadTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载 {name}'**
+  String dlActDownloadTitle(String name);
+
+  /// No description provided for @dlActDownloadBeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载指定 BE 版本'**
+  String get dlActDownloadBeTitle;
+
+  /// No description provided for @bridgeInstChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查运行环境…'**
+  String get bridgeInstChecking;
+
+  /// No description provided for @bridgeInstDetecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在识别设备…'**
+  String get bridgeInstDetecting;
+
+  /// No description provided for @bridgeInstUnknownAbi.
+  ///
+  /// In zh, this message translates to:
+  /// **'认不出这台设备的 ABI，选不了对应的 Java 运行环境'**
+  String get bridgeInstUnknownAbi;
+
+  /// No description provided for @bridgeInstIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'装完了但运行环境还不齐，请重试'**
+  String get bridgeInstIncomplete;
+
+  /// No description provided for @bridgeInstTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'准备运行环境'**
+  String get bridgeInstTitle;
+
+  /// No description provided for @bridgeInstDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'Android 上要跑桌面版游戏，需要一份 Java 运行环境与 Copper Bridge。只在首次启动下载一次，装好后自动进入启动器。'**
+  String get bridgeInstDesc;
+
+  /// No description provided for @bridgeInstFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装失败'**
+  String get bridgeInstFailed;
+
+  /// No description provided for @syncProxyWindowTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云同步'**
+  String get syncProxyWindowTitle;
+
+  /// No description provided for @syncProxyHeaderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云同步代理'**
+  String get syncProxyHeaderTitle;
+
+  /// No description provided for @syncProxyDefaultVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档'**
+  String get syncProxyDefaultVersion;
+
+  /// No description provided for @syncProxyPreparing.
+  ///
+  /// In zh, this message translates to:
+  /// **'准备检查云端存档'**
+  String get syncProxyPreparing;
+
+  /// No description provided for @syncProxyCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消同步'**
+  String get syncProxyCancel;
+
+  /// No description provided for @syncProxyFinishing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在收尾…'**
+  String get syncProxyFinishing;
+
+  /// No description provided for @syncProxyCancelling.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在取消…'**
+  String get syncProxyCancelling;
+
+  /// No description provided for @syncProxyElapsedSec.
+  ///
+  /// In zh, this message translates to:
+  /// **'{seconds} 秒'**
+  String syncProxyElapsedSec(int seconds);
+
+  /// No description provided for @syncProxyElapsedMinSec.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分 {seconds} 秒'**
+  String syncProxyElapsedMinSec(int minutes, int seconds);
+
+  /// No description provided for @syncProxyElapsedPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'已耗时 {elapsed}'**
+  String syncProxyElapsedPrefix(String elapsed);
+
+  /// No description provided for @syncProxyPhaseChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查云端'**
+  String get syncProxyPhaseChecking;
+
+  /// No description provided for @syncProxyPhaseDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载存档'**
+  String get syncProxyPhaseDownloading;
+
+  /// No description provided for @syncProxyPhaseRestoring.
+  ///
+  /// In zh, this message translates to:
+  /// **'写入存档'**
+  String get syncProxyPhaseRestoring;
+
+  /// No description provided for @syncProxyPhaseFinishing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在收尾'**
+  String get syncProxyPhaseFinishing;
+
+  /// No description provided for @syncProxyPhaseLaunching.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在启动游戏'**
+  String get syncProxyPhaseLaunching;
+
+  /// No description provided for @syncProxyPhaseNeedsUi.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要界面处理'**
+  String get syncProxyPhaseNeedsUi;
+
+  /// No description provided for @syncProxyPhaseFinished.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步结束'**
+  String get syncProxyPhaseFinished;
+
+  /// No description provided for @guideTipTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示'**
+  String get guideTipTitle;
+
+  /// No description provided for @guideCloseHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭引导'**
+  String get guideCloseHint;
+
+  /// No description provided for @guideSkip.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过'**
+  String get guideSkip;
+
+  /// No description provided for @guidePrev.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一步'**
+  String get guidePrev;
+
+  /// No description provided for @guideNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一步'**
+  String get guideNext;
 }
 
 class _AppLocalizationsDelegate
