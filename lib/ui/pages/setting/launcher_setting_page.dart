@@ -785,9 +785,12 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
             onChanged: (value) {
               setState(() => personalizationOptions.fullscreen = value);
               config.save();
+              final isPortrait = AppBreakpoints.isPortraitLayout(
+                MediaQuery.sizeOf(context),
+              );
               unawaited(
                 SystemChrome.setEnabledSystemUIMode(
-                  value
+                  (!isPortrait && value)
                       ? SystemUiMode.immersiveSticky
                       : SystemUiMode.edgeToEdge,
                 ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
@@ -98,6 +99,8 @@ class AppShellState extends State<AppShell> {
   final ShellBottomNavController _bottomNavController =
       ShellBottomNavController();
   double _lastPortraitToastReserve = 0;
+  bool? _lastSystemBarPortrait;
+  bool? _lastSystemBarFullscreen;
 
   /// 顶栏面包屑的横向滚动：长了可以滚动查看整条路由栈
 
@@ -503,6 +506,22 @@ class AppShellState extends State<AppShell> {
     );
   }
 
+  /// Android 竖屏强制常显系统状态栏，横屏才跟随设置里的全屏开关
+  void _syncSystemBarsIfNeeded({required bool isPortrait}) {
+    if (!Platform.isAndroid) return;
+    final wantFullscreen = config.setting.personalizationOptions.fullscreen;
+    if (_lastSystemBarPortrait == isPortrait &&
+        _lastSystemBarFullscreen == wantFullscreen) {
+      return;
+    }
+    _lastSystemBarPortrait = isPortrait;
+    _lastSystemBarFullscreen = wantFullscreen;
+    final mode = (!isPortrait && wantFullscreen)
+        ? SystemUiMode.immersiveSticky
+        : SystemUiMode.edgeToEdge;
+    unawaited(SystemChrome.setEnabledSystemUIMode(mode));
+  }
+
   void _closeAccountDrawer() {
     _scaffoldKey.currentState?.closeDrawer();
   }
@@ -822,6 +841,7 @@ class AppShellState extends State<AppShell> {
     final isPortrait = AppBreakpoints.isPortraitLayout(
       MediaQuery.sizeOf(context),
     );
+    _syncSystemBarsIfNeeded(isPortrait: isPortrait);
 
     final rail = IgnorePointer(
       ignoring: _anyDrawerOpen,
