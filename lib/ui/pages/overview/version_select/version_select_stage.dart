@@ -115,7 +115,7 @@ extension _VersionSelectStage on _VersionSelectPageState {
     final source = versionSourceOf(version);
     final timeInfo = version.playTime != null
         ? '${_formatPlayTime(version.playTime)} · ${_formatLastLaunch(version.lastLaunchTime)}'
-        : '尚未启动过';
+        : AppL10n.current.versionSelectNeverLaunched;
 
     final card = CuContextMenuOrSheet(
       menuBuilder: (_) => _versionContextEntries(version),
@@ -220,7 +220,7 @@ extension _VersionSelectStage on _VersionSelectPageState {
                                 ? CuIcons.starFilled
                                 : CuIcons.star,
                             selected: version.like,
-                            hint: version.like ? '取消收藏' : '收藏版本',
+                            hint: version.like ? AppLocalizations.of(context).versionSelectUnstarHint : AppLocalizations.of(context).versionSelectStarHint,
                             onTap: () => _collect(version),
                           ),
                           CuMenuButton(
@@ -235,9 +235,9 @@ extension _VersionSelectStage on _VersionSelectPageState {
                     spacing: AppSpacing.tight,
                     children: [
                       if (isCurrent)
-                        const CuBadge(label: '当前', tone: CuBadgeTone.accent),
+                        CuBadge(label: AppLocalizations.of(context).commonCurrent, tone: CuBadgeTone.accent),
                       if (_hasCloudSave(version))
-                        const CuBadge(label: '云存档', tone: CuBadgeTone.note),
+                        CuBadge(label: AppLocalizations.of(context).homeBoardCloudSync, tone: CuBadgeTone.note),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.tight + AppSpacing.inline,
@@ -397,7 +397,7 @@ extension _VersionSelectStage on _VersionSelectPageState {
             children: [
               const DotMatrixLoading(size: 36),
               Text(
-                '正在读取版本列表…',
+                AppLocalizations.of(context).versionSelectLoadingList,
                 style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
               ),
             ],
@@ -417,15 +417,15 @@ extension _VersionSelectStage on _VersionSelectPageState {
   Widget _buildEmptyState(bool isPortrait) {
     final hasFilters = _likeOnly || _category != 0 || _searchQuery.isNotEmpty;
     final title = _searchQuery.isNotEmpty
-        ? '没有匹配「$_searchQuery」的版本'
+        ? AppLocalizations.of(context).versionSelectEmptySearchTitle(_searchQuery)
         : _likeOnly
-        ? '还没有收藏的版本'
-        : '这个分类下还没有版本';
+        ? AppLocalizations.of(context).versionSelectEmptyStarredTitle
+        : AppLocalizations.of(context).versionSelectEmptyCategoryTitle;
     final message = _searchQuery.isNotEmpty
-        ? '换个关键词试试，或清空筛选条件'
+        ? AppLocalizations.of(context).versionSelectEmptySearchMsg
         : _likeOnly
-        ? '点版本卡片右上角的星标即可收进收藏'
-        : '导入本地游戏，或添加一个已有游戏目录';
+        ? AppLocalizations.of(context).versionSelectEmptyStarredMsg
+        : AppLocalizations.of(context).versionSelectEmptyCategoryMsg;
 
     final empty = Container(
       decoration: _cardSurfaceDecoration(),
@@ -446,20 +446,20 @@ extension _VersionSelectStage on _VersionSelectPageState {
             children: [
               if (hasFilters)
                 CuButton(
-                  label: '清空筛选',
+                  label: AppLocalizations.of(context).commonClearFilters,
                   icon: CuIcons.filterOff,
                   onTap: _clearFilters,
                 ),
               if (!hasFilters && isDesktop)
                 CuButton(
-                  label: '导入本地游戏',
+                  label: AppLocalizations.of(context).versionSelectImportLocal,
                   icon: CuIcons.upload,
                   onTap: _importLocalGame,
                 ),
               if (!hasFilters)
                 CuButton(
                   kind: CuButtonKind.plain,
-                  label: isDesktop ? '添加新目录' : '新建分类',
+                  label: isDesktop ? AppLocalizations.of(context).versionSelectAddFolder : AppLocalizations.of(context).versionSelectAddCategory,
                   icon: Icons.create_new_folder_outlined,
                   onTap: isDesktop ? _addNewFold : _addNewCategory,
                 ),

@@ -3,6 +3,7 @@ import 'package:copper_launcher/ui/dialog/java_download_dialog.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/io/java/java_compat.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 ///缺 Java 提示：先弹确认弹窗，用户确认后再开「下载 Java」弹窗
 ///
@@ -22,17 +23,15 @@ void showJavaMissingPrompt({required int releaseInt, BuildContext? context}) {
   CuDialog.show(
     targetContext,
     kind: CuDialogKind.warning,
-    title: '缺少 Java',
+    title: AppL10n.current.javaMissingTitle,
     message:
-        '本机没有找到可用的 Java，游戏无法启动。\n'
-        '可以现在下载一个（推荐 Java $recommendedVersion，装好会自动加入列表），'
-        '也可以到「设置 - 启动」里手动添加已有的 Java。',
+        AppL10n.current.javaMissingBody('$recommendedVersion'),
     //纯告知型提示：点遮罩也当取消
     barrierDismissible: true,
     actions: [
-      const CuDialogAction(label: '取消'),
+      CuDialogAction(label: AppL10n.current.commonCancel),
       CuDialogAction(
-        label: '下载 Java',
+        label: AppL10n.current.launchSettingJavaDownload,
         style: CuDialogActionStyle.primary,
         onTap: () {
           showJavaDownloadDialog(

@@ -13,6 +13,8 @@ import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 
 /// UI 入口：弹出新建变体配置弹窗并调用纯业务层的 [createVersionVariant]
 Future<Mindustry?> showCreateVersionVariantDialog({
@@ -73,7 +75,7 @@ Future<({String tag, Set<VersionDataKind> inherit})?> _showVariantDialog({
       targetContext,
       title: title,
       icon: Icons.call_split_rounded,
-      message: '游戏本体与 [${source.tag}] 共用，新版本默认开启存档隔离',
+      message: AppL10n.current.variantSharedJarNotice(source.tag),
       maxWidth: 460,
       builder: (_) => _VariantDialogBody(state: state),
       footerBuilder: (dialogContext) =>
@@ -161,7 +163,7 @@ class _VariantDialogStateModel extends ChangeNotifier {
     final trimmed = tag.trim();
     final err = WindowsFileNameValidator.tagValidate(trimmed);
     if (err != null) return err;
-    if (usedTags.contains(trimmed)) return '名称已存在';
+    if (usedTags.contains(trimmed)) return AppL10n.current.mindustryDlNameExists;
     return null;
   }
 
@@ -221,9 +223,9 @@ class _VariantDialogState extends State<_VariantDialog> {
   Widget build(BuildContext context) {
     return CuDialog<({String tag, Set<VersionDataKind> inherit})>(
       kind: CuDialogKind.content,
-      title: '新建变体',
+      title: AppLocalizations.of(context).variantDialogTitle,
       icon: Icons.call_split_rounded,
-      message: '游戏本体与 [${widget.source.tag}] 共用，新版本默认开启存档隔离',
+      message: AppLocalizations.of(context).variantSharedJarNotice(widget.source.tag),
       maxWidth: 460,
       content: _VariantDialogBody(state: _state),
       footerBuilder: (dialogContext) =>
@@ -272,13 +274,13 @@ class _VariantDialogBodyState extends State<_VariantDialogBody> {
             spacing: TemplateSpace.md,
             children: [
               CuTextField(
-                label: '新版本标签',
+                label: AppLocalizations.of(context).variantNewTagLabel,
                 controller: _controller,
                 error: widget.state.error,
                 autofocus: true,
               ),
               Text(
-                '要继承的数据',
+                AppLocalizations.of(context).variantInheritData,
                 style: TemplateType.caption.copyWith(color: skin.textSecondary),
               ),
               Wrap(
@@ -328,13 +330,13 @@ class _VariantDialogFooter extends StatelessWidget {
             runSpacing: TemplateSpace.sm,
             children: [
               CuButton(
-                label: '取消',
+                label: AppLocalizations.of(context).commonCancel,
                 icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => Navigator.pop(dialogContext),
               ),
               CuButton(
-                label: '创建',
+                label: AppLocalizations.of(context).commonCreate,
                 icon: CuIcons.check,
                 kind: CuButtonKind.solid,
                 enabled: state.error == null,

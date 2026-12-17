@@ -10,6 +10,8 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 主页看板卡片类型（后续新卡片直接在这里追加，再于 [HomeBoard] 注册模板构建）
@@ -394,19 +396,19 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
 
   (String, String) _formatPlayDuration(Duration duration) {
     if (duration.inMinutes < 60) {
-      return ('${duration.inMinutes}', '分钟');
+      return ('${duration.inMinutes}', AppL10n.current.homeBoardUnitMinutes);
     }
     final hours = duration.inMinutes / 60.0;
-    return (hours.toStringAsFixed(1), '小时');
+    return (hours.toStringAsFixed(1), AppL10n.current.homeBoardUnitHours);
   }
 
   String _formatRelativeTime(DateTime time) {
     final now = DateTime.now();
     final diff = now.difference(time);
-    if (diff.inMinutes < 1) return '刚刚';
-    if (diff.inHours < 1) return '${diff.inMinutes} 分钟前';
-    if (diff.inDays < 1) return '${diff.inHours} 小时前';
-    if (diff.inDays < 7) return '${diff.inDays} 天前';
+    if (diff.inMinutes < 1) return AppL10n.current.homeBoardJustNow;
+    if (diff.inHours < 1) return AppL10n.current.homeBoardMinutesAgo(diff.inMinutes);
+    if (diff.inDays < 1) return AppL10n.current.homeBoardHoursAgo(diff.inHours);
+    if (diff.inDays < 7) return AppL10n.current.homeBoardDaysAgo(diff.inDays);
     return '${time.month}/${time.day}';
   }
 
@@ -620,7 +622,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
               ),
               Flexible(
                 child: Text(
-                  '编辑主页看板 · 拖动排序 / 切尺寸',
+                  AppLocalizations.of(context).homeBoardEditHint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.labelMedium?.copyWith(
@@ -633,7 +635,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
           if (hasHidden && widget.onShowAddCardMenu != null)
             Builder(
               builder: (buttonContext) => CuButton(
-                label: '添加卡片',
+                label: AppLocalizations.of(context).homeBoardAddCard,
                 icon: CuIcons.add,
                 kind: CuButtonKind.plain,
                 size: CuButtonSize.compact,
@@ -641,7 +643,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
               ),
             ),
           CuButton(
-            label: '完成',
+            label: AppLocalizations.of(context).commonDone,
             icon: CuIcons.check,
             kind: CuButtonKind.solid,
             size: CuButtonSize.compact,
@@ -660,7 +662,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
       borderRadius: AppRadius.panelShape,
       padding: const EdgeInsets.all(AppSpacing.section),
       child: Text(
-        '当前没有启用任何看板卡片，点击上方「添加卡片」加入主页。',
+        AppLocalizations.of(context).homeBoardEmptyMessage,
         style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
       ),
     );
@@ -787,13 +789,13 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
                             ? Icons.width_normal_outlined
                             : Icons.width_wide_outlined,
                         iconSize: 16,
-                        hint: isWide ? '切换为窄卡 (1×1)' : '切换为宽卡 (2×1)',
+                        hint: isWide ? AppLocalizations.of(context).homeBoardSwitchNarrowHint : AppLocalizations.of(context).homeBoardSwitchWideHint,
                         onTap: () => widget.onToggleSpan?.call(cardId),
                       ),
                       CuIconButton.compact(
                         icon: CuIcons.close,
                         iconSize: 16,
-                        hint: '移除卡片',
+                        hint: AppLocalizations.of(context).homeBoardRemoveCardHint,
                         onTap: () => widget.onRemoveCard?.call(cardId),
                       ),
                     ],
@@ -835,14 +837,14 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
     final latest = _latestPlayedVersion(versions);
     final (valueText, unitText) = _formatPlayDuration(totalDuration);
     final footerText = latest == null
-        ? '启动一次游戏后开始统计'
+        ? AppLocalizations.of(context).homeBoardNoPlayRecord
         : '${_formatRelativeTime(latest.lastLaunchTime!)} · ${latest.tag}';
 
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.recentPlay.icon,
-      title: '最近游玩',
+      title: AppLocalizations.of(context).homeBoardRecentPlay,
       trailing: Text(
-        '累计',
+        AppLocalizations.of(context).homeBoardTotalLabel,
         style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
       ),
       body: Row(
@@ -877,16 +879,16 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
     final textTheme = Theme.of(context).textTheme;
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.onlineStatus.icon,
-      title: '联机状态',
+      title: AppLocalizations.of(context).homeBoardOnlineStatus,
       leadingDotColor: colors.itemHint,
-      trailing: _buildTemplateChip(context, '模板'),
+      trailing: _buildTemplateChip(context, AppLocalizations.of(context).homeBoardPreviewChip),
       body: Text(
-        '待接入联机状态',
+        AppLocalizations.of(context).homeBoardOnlinePending,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: textTheme.titleMedium?.copyWith(color: colors.itemPrimary),
       ),
-      footer: '后续展示好友在线与联机房间',
+      footer: AppLocalizations.of(context).homeBoardOnlineFooter,
     );
   }
 
@@ -901,9 +903,9 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
 
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.quickSwitch.icon,
-      title: '快捷切换',
+      title: AppLocalizations.of(context).homeBoardQuickSwitch,
       trailing: Text(
-        '${candidates.length} 个版本',
+        AppLocalizations.of(context).homeBoardVersionCount(candidates.length),
         style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
       ),
       body: candidates.isEmpty
@@ -945,7 +947,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
           const SizedBox(width: AppSpacing.related),
           Expanded(
             child: Text(
-              '选择或下载一个游戏版本',
+              AppLocalizations.of(context).homeBoardSelectOrDownload,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
@@ -964,7 +966,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final meta = active
-        ? '当前'
+        ? AppLocalizations.of(context).commonCurrent
         : version.lastLaunchTime == null
         ? version.release
         : _formatRelativeTime(version.lastLaunchTime!);
@@ -1012,17 +1014,17 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
     final textTheme = Theme.of(context).textTheme;
     final version = widget.selectedVersion;
     final modeLabel = version == null
-        ? '未选择版本'
+        ? AppLocalizations.of(context).homeBoardNoVersionSelected
         : version.steam
-        ? 'Steam 实例'
+        ? AppLocalizations.of(context).homeBoardSteamInstance
         : version.isolation
-        ? '独立隔离目录'
-        : '共享默认目录';
+        ? AppLocalizations.of(context).homeBoardIsolatedDir
+        : AppLocalizations.of(context).homeBoardSharedDir;
 
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.instanceDigest.icon,
-      title: '实例概览',
-      trailing: _buildTemplateChip(context, '模板'),
+      title: AppLocalizations.of(context).homeBoardInstanceDigest,
+      trailing: _buildTemplateChip(context, AppLocalizations.of(context).homeBoardPreviewChip),
       body: Text(
         version == null ? '--' : version.release,
         maxLines: 1,
@@ -1038,15 +1040,15 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
     final textTheme = Theme.of(context).textTheme;
     return HomeBoardCardTemplate(
       icon: HomeBoardCardId.cloudSync.icon,
-      title: '云存档',
-      trailing: _buildTemplateChip(context, '模板'),
+      title: AppLocalizations.of(context).homeBoardCloudSync,
+      trailing: _buildTemplateChip(context, AppLocalizations.of(context).homeBoardPreviewChip),
       body: Text(
-        '待接入云同步',
+        AppLocalizations.of(context).homeBoardCloudPending,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: textTheme.titleMedium?.copyWith(color: colors.itemPrimary),
       ),
-      footer: '后续展示最近同步与备份状态',
+      footer: AppLocalizations.of(context).homeBoardCloudFooter,
     );
   }
 

@@ -56,11 +56,11 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             VersionSectionHeader(
-              title: '版本分类',
+              title: AppLocalizations.of(context).mindustryDlCategories,
               trailing: [
                 CuIconButton.compact(
                   icon: CuIcons.refresh,
-                  hint: '刷新版本列表',
+                  hint: AppLocalizations.of(context).mindustryDlRefreshList,
                   onTap: _refreshVersions,
                 ),
               ],
@@ -90,9 +90,9 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
     return [
       NavigationTile(
         icon: const Icon(Icons.apps, size: AppIconSize.item),
-        content: '全部',
-        lable: '${_totalVersionCount()} 个版本',
-        hint: '全部版本（${_totalVersionCount()}）',
+        content: AppLocalizations.of(context).commonAll,
+        lable: AppLocalizations.of(context).homeBoardVersionCount(_totalVersionCount()),
+        hint: AppLocalizations.of(context).mindustryDlAllTooltip(_totalVersionCount()),
         selected: _category == 0,
         onTap: () => _setCategory(0),
       ),
@@ -100,7 +100,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         NavigationTile(
           icon: const Icon(CuIcons.layers, size: AppIconSize.item),
           content: _categories[i].major.label,
-          lable: '${_categories[i].count} 个版本',
+          lable: AppLocalizations.of(context).homeBoardVersionCount(_categories[i].count),
           hint: '${_categories[i].major.label}（${_categories[i].count}）',
           selected: _category == i + 1,
           onTap: () => _setCategory(i + 1),
@@ -121,7 +121,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
           BodySourceStrategy.domesticOnly)
         VersionActionTile(
           icon: CuIcons.tag,
-          label: '下载指定 build',
+          label: AppLocalizations.of(context).mindustryDlByBuild,
           onTap: _openBeBuildDownload,
         ),
     ];
@@ -367,7 +367,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         final stackActions = isPortrait || constraints.maxWidth < 540;
         final actions = <Widget>[
           CuButton(
-            label: '刷新',
+            label: AppLocalizations.of(context).commonRefresh,
             icon: CuIcons.refresh,
             kind: CuButtonKind.plain,
             size: CuButtonSize.compact,
@@ -376,7 +376,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
           if (config.setting.downloadOptions.bodySource !=
               BodySourceStrategy.domesticOnly)
             CuButton(
-              label: '下载指定 build',
+              label: AppLocalizations.of(context).mindustryDlByBuild,
               icon: CuIcons.tag,
               kind: CuButtonKind.plain,
               size: CuButtonSize.compact,
@@ -403,7 +403,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
                       spacing: AppSpacing.inline,
                       children: [
                         Text(
-                          'Mindustry 游戏本体',
+                          AppLocalizations.of(context).mindustryDlHeroTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.titleLarge?.copyWith(
@@ -412,7 +412,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
                           ),
                         ),
                         Text(
-                          '选一个版本下载游戏本体，下载时再设置名称与启动方式',
+                          AppLocalizations.of(context).mindustryDlHeroSubtitle,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.bodySmall?.copyWith(
@@ -444,21 +444,21 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
     required MindustryRelease? beta,
   }) {
     return CuContentPanel(
-      title: '最新版本',
-      subtitle: '一键下载最新正式版与预览版',
+      title: AppLocalizations.of(context).mindustryDlLatestTitle,
+      subtitle: AppLocalizations.of(context).mindustryDlLatestSub,
       flush: true,
       divider: true,
       children: [
         if (latest != null)
           _buildLatestTile(
             icon: CuIcons.rocket,
-            label: '最新正式版',
+            label: AppLocalizations.of(context).mindustryDlLatestRelease,
             release: latest,
           ),
         if (beta != null)
           _buildLatestTile(
             icon: Icons.science_outlined,
-            label: '最新预览版',
+            label: AppLocalizations.of(context).mindustryDlLatestBe,
             release: beta,
           ),
       ],
@@ -485,7 +485,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         overflow: TextOverflow.ellipsis,
       ),
       trailing: CuButton(
-        label: '下载',
+        label: AppLocalizations.of(context).commonDownload,
         icon: CuIcons.download,
         kind: CuButtonKind.plain,
         size: CuButtonSize.compact,
@@ -502,7 +502,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
       width: expanded ? double.infinity : 158,
       onChanged: _setCategory,
       options: [
-        CuSelectOption(value: 0, label: '全部 (${_totalVersionCount()})'),
+        CuSelectOption(value: 0, label: AppLocalizations.of(context).mindustryDlAllCount(_totalVersionCount())),
         for (var i = 0; i < _categories.length; i++)
           CuSelectOption(
             value: i + 1,
@@ -517,7 +517,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final stats = Text(
-      _loading ? '正在读取版本列表…' : _statsLine,
+      _loading ? AppLocalizations.of(context).versionSelectLoadingList : _statsLine,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
@@ -551,7 +551,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
     final compact = availableWidth < 620;
     final search = CuSearchField(
       controller: _searchController,
-      hintText: '搜索版本名称或发行号…',
+      hintText: AppLocalizations.of(context).mindustryDlSearchHint,
       height: _MindustryDownloadPageState._toolbarControlHeight,
     );
     final category = showCategory
@@ -628,10 +628,10 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         height: 220,
         child: CuErrorState(
           icon: Icons.wifi_off_rounded,
-          title: '没能拿到版本列表',
-          message: '网络错误，请检查网络环境后再重试',
+          title: AppLocalizations.of(context).mindustryDlErrorTitle,
+          message: AppLocalizations.of(context).mindustryDlErrorMsg,
           action: CuButton(
-            label: '重试',
+            label: AppLocalizations.of(context).commonRetry,
             icon: CuIcons.refresh,
             kind: CuButtonKind.plain,
             onTap: _refreshVersions,
@@ -645,11 +645,11 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
   Widget _buildEmptyState() {
     final hasFilters = _searchQuery.isNotEmpty || _category != 0;
     final title = _searchQuery.isNotEmpty
-        ? '没有匹配「$_searchQuery」的版本'
-        : '这个分类下还没有版本';
+        ? AppLocalizations.of(context).versionSelectEmptySearchTitle(_searchQuery)
+        : AppLocalizations.of(context).versionSelectEmptyCategoryTitle;
     final message = _searchQuery.isNotEmpty
-        ? '换个关键词试试，或清空筛选条件'
-        : '换个分类看看，或刷新版本列表';
+        ? AppLocalizations.of(context).versionSelectEmptySearchMsg
+        : AppLocalizations.of(context).mindustryDlEmptyCategoryMsg;
     return Container(
       decoration: _cardSurfaceDecoration(),
       child: SizedBox(
@@ -661,7 +661,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
           title: title,
           message: message,
           action: CuButton(
-            label: hasFilters ? '清空筛选' : '刷新版本列表',
+            label: hasFilters ? AppLocalizations.of(context).commonClearFilters : AppLocalizations.of(context).mindustryDlRefreshList,
             icon: hasFilters
                 ? CuIcons.filterOff
                 : CuIcons.refresh,
@@ -740,7 +740,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
                   ),
                 ),
                 if (isLatest)
-                  const CuBadge(label: '最新', tone: CuBadgeTone.accent),
+                  CuBadge(label: AppLocalizations.of(context).commonLatest, tone: CuBadgeTone.accent),
               ],
             ),
             Wrap(
@@ -749,14 +749,14 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
               children: [
                 if (release.isBe)
                   const CuBadge(
-                    label: '测试 BE',
+                    label: AppLocalizations.of(context).mindustryDlBadgeBe,
                     tone: CuBadgeTone.danger,
                   ),
                 CuBadge(label: release.major.label, tone: CuBadgeTone.neutral),
               ],
             ),
             Text(
-              '发布于 ${_releaseDate(release)}',
+              AppLocalizations.of(context).mindustryDlReleasedOn(_releaseDate(release)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
@@ -796,9 +796,9 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
           spacing: AppSpacing.inline,
           children: [
             if (isLatest)
-              const CuBadge(label: '最新', tone: CuBadgeTone.accent),
+              CuBadge(label: AppLocalizations.of(context).commonLatest, tone: CuBadgeTone.accent),
             if (release.isBe)
-              const CuBadge(label: '测试 BE', tone: CuBadgeTone.danger),
+              CuBadge(label: AppLocalizations.of(context).mindustryDlBadgeBe, tone: CuBadgeTone.danger),
           ],
         ),
       ),
@@ -811,12 +811,12 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
       ContextMenuHeader(release.name),
       ContextMenuAction(
         icon: CuIcons.download,
-        label: '下载此版本',
+        label: AppLocalizations.of(context).mindustryDlDownloadThis,
         onSelected: () => _buildDownloadPopup(release),
       ),
       ContextMenuAction(
         icon: CuIcons.copy,
-        label: '复制版本号',
+        label: AppLocalizations.of(context).mindustryDlCopyVersion,
         onSelected: () => _copyTag(release),
       ),
     ];

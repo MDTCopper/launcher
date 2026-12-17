@@ -14,6 +14,8 @@ import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/date_time_format.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -32,11 +34,11 @@ Future<void> showLogFileDialog(
       : null;
   return CuDialog.showPanel<void>(
     context,
-    title: '日志文件',
+    title: AppL10n.current.gameLogDialogTitle,
     icon: CuIcons.article,
     maxWidth: 620,
     contentMaxHeight: maxHeight,
-  actions: const [CuDialogAction<void>(label: '关闭')],
+  actions: [CuDialogAction<void>(label: AppL10n.current.commonClose)],
   builder: (dialogContext) {
     final skin = cuSkinOf(dialogContext);
     return Column(
@@ -84,11 +86,11 @@ Future<void> showCrashLogsDialog(
       : null;
   return CuDialog.showPanel<void>(
     context,
-    title: '崩溃日志',
+    title: AppL10n.current.gameLogCrashTitle,
     icon: Icons.bug_report_outlined,
     maxWidth: 680,
     contentMaxHeight: maxHeight,
-    actions: const [CuDialogAction<void>(label: '关闭')],
+    actions: [CuDialogAction<void>(label: AppL10n.current.commonClose)],
     builder: (dialogContext) => _CrashLogsViewer(
       directoryPath: directoryPath,
       files: files,
@@ -131,7 +133,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
     final epoch = ++_loadEpoch;
     try {
       if (!file.existsSync()) {
-        final msg = '读取崩溃日志失败：文件不存在（${p.basename(file.path)}）';
+        final msg = AppL10n.current.gameLogReadNotFound(p.basename(file.path));
         if (fromInit) {
           _error = msg;
           _loading = false;
@@ -160,7 +162,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
         return;
       }
     } catch (e) {
-      final msg = '读取崩溃日志失败：$e';
+      final msg = AppL10n.current.gameLogReadFailed('$e');
       if (fromInit) {
         _error = msg;
         _loading = false;
@@ -199,7 +201,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
     } catch (e) {
       if (!mounted || epoch != _loadEpoch) return;
       setState(() {
-        _error = '读取崩溃日志失败：$e';
+        _error = AppL10n.current.gameLogReadFailed('$e');
         _loading = false;
       });
     }
@@ -221,7 +223,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
     if (text == null || text.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    showToast(text: '已复制崩溃日志', icon: CuIcons.check);
+    showToast(text: AppL10n.current.gameLogCopied, icon: CuIcons.check);
   }
 
   @override
@@ -256,7 +258,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
             spacing: 2,
             children: [
               Text(
-                selected != null ? p.basename(selected.path) : '暂无崩溃日志',
+                selected != null ? p.basename(selected.path) : AppLocalizations.of(context).gameLogNoCrashLogs,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TemplateType.item.copyWith(
@@ -283,7 +285,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
           size: CuButtonSize.compact,
           kind: CuButtonKind.plain,
           icon: CuIcons.copy,
-          label: '复制',
+          label: AppLocalizations.of(context).commonCopy,
           enabled: !_loading && (_content?.isNotEmpty ?? false),
           onTap: _copyContent,
         ),
@@ -291,7 +293,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
           size: CuButtonSize.compact,
           kind: CuButtonKind.plain,
           icon: CuIcons.folder,
-          label: '打开目录',
+          label: AppLocalizations.of(context).commonOpenFolder,
           onTap: () => PathSelector.openFolder(widget.directoryPath),
         ),
       ],
@@ -347,7 +349,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
                   )
                 : SelectableText(
                     (_content == null || _content!.isEmpty)
-                        ? '（文件为空）'
+                        ? AppLocalizations.of(context).gameLogEmptyFile
                         : _content!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontFamily: 'monospace',

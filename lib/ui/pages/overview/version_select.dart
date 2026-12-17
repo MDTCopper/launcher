@@ -57,6 +57,8 @@ import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;

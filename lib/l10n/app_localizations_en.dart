@@ -1358,4 +1358,480 @@ class AppLocalizationsEn extends AppLocalizations {
   String licenseEntryCount(int count) {
     return '$count licenses';
   }
+
+  @override
+  String get commonDone => 'Done';
+
+  @override
+  String get commonRefresh => 'Refresh';
+
+  @override
+  String get commonDownload => 'Download';
+
+  @override
+  String get commonCreate => 'Create';
+
+  @override
+  String get commonLater => 'Later';
+
+  @override
+  String get commonCustom => 'Custom';
+
+  @override
+  String get commonCurrent => 'Current';
+
+  @override
+  String get commonLatest => 'Latest';
+
+  @override
+  String get commonOpenFolder => 'Open Folder';
+
+  @override
+  String get commonClearFilters => 'Clear Filters';
+
+  @override
+  String get homeBoardRecentPlay => 'Recent Play';
+
+  @override
+  String get homeBoardOnlineStatus => 'Online Status';
+
+  @override
+  String get homeBoardQuickSwitch => 'Quick Switch';
+
+  @override
+  String get homeBoardInstanceDigest => 'Instance Info';
+
+  @override
+  String get homeBoardCloudSync => 'Cloud Saves';
+
+  @override
+  String get homeBoardUnitMinutes => 'min';
+
+  @override
+  String get homeBoardUnitHours => 'hr';
+
+  @override
+  String get homeBoardJustNow => 'Just now';
+
+  @override
+  String homeBoardMinutesAgo(int count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String homeBoardHoursAgo(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String homeBoardDaysAgo(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String get homeBoardEditHint => 'Edit Board · Drag to reorder / resize';
+
+  @override
+  String get homeBoardAddCard => 'Add Card';
+
+  @override
+  String get homeBoardEmptyMessage =>
+      'No board cards enabled. Click Add Card above to add one.';
+
+  @override
+  String get homeBoardSwitchNarrowHint => 'Switch to compact (1×1)';
+
+  @override
+  String get homeBoardSwitchWideHint => 'Switch to wide (2×1)';
+
+  @override
+  String get homeBoardRemoveCardHint => 'Remove card';
+
+  @override
+  String get homeBoardNoPlayRecord => 'Launch a game to start tracking';
+
+  @override
+  String get homeBoardTotalLabel => 'Total';
+
+  @override
+  String get homeBoardPreviewChip => 'Preview';
+
+  @override
+  String get homeBoardOnlinePending => 'Online status coming soon';
+
+  @override
+  String get homeBoardOnlineFooter => 'Will show online friends & active rooms';
+
+  @override
+  String homeBoardVersionCount(int count) {
+    return '$count versions';
+  }
+
+  @override
+  String get homeBoardSelectOrDownload => 'Select or download a game version';
+
+  @override
+  String get homeBoardNoVersionSelected => 'No version selected';
+
+  @override
+  String get homeBoardSteamInstance => 'Steam Instance';
+
+  @override
+  String get homeBoardIsolatedDir => 'Isolated Data Dir';
+
+  @override
+  String get homeBoardSharedDir => 'Shared Default Dir';
+
+  @override
+  String get homeBoardCloudPending => 'Cloud sync summary coming soon';
+
+  @override
+  String get homeBoardCloudFooter => 'Will show latest sync & backup status';
+
+  @override
+  String get homeGuideInstallTitle => 'Install Your First Version';
+
+  @override
+  String get homeGuideInstallSub => 'Download or import Mindustry in Versions';
+
+  @override
+  String get homeGuideCloudTitle => 'Sign In for Cloud Saves';
+
+  @override
+  String get homeGuideCloudSub => 'Sync saves and settings across devices';
+
+  @override
+  String get homeGuideBoardTitle => 'Customize Home Board';
+
+  @override
+  String get homeGuideBoardSub => 'Drag cards to reorder or toggle card width';
+
+  @override
+  String get homeGuideTitle => 'Quick Start';
+
+  @override
+  String get homeGuideCollapseAll => 'Dismiss All';
+
+  @override
+  String homeGuideTitleProgress(int current, int total) {
+    return 'Quick Start ($current/$total)';
+  }
+
+  @override
+  String get homeGuideNextHint => 'Next tip';
+
+  @override
+  String get homeGuideDismissHint => 'Dismiss all tips';
+
+  @override
+  String get versionSelectFolderList => 'Folders';
+
+  @override
+  String get versionSelectCategoryList => 'Categories';
+
+  @override
+  String get versionSelectAddFolder => 'Add Folder';
+
+  @override
+  String get versionSelectAddCategory => 'New Category';
+
+  @override
+  String get versionSelectImportLocal => 'Import Local';
+
+  @override
+  String get versionSelectScanSteam => 'Scan Steam';
+
+  @override
+  String versionSelectFolderTooltip(String tag, int count, int liked) {
+    return 'Folder $tag: $count versions, $liked starred — click to switch';
+  }
+
+  @override
+  String versionSelectLikedCount(int count) {
+    return '$count starred';
+  }
+
+  @override
+  String get versionSelectRefreshFolder => 'Refresh folder';
+
+  @override
+  String get versionSelectFolderActions => 'Folder actions';
+
+  @override
+  String get versionSelectRenameFolder => 'Rename Folder';
+
+  @override
+  String get versionSelectDeleteFolder => 'Delete Folder';
+
+  @override
+  String get versionSelectFilterVanilla => 'Vanilla';
+
+  @override
+  String get versionSelectFilterCopper => 'Copper';
+
+  @override
+  String get versionSelectFilterBeta => 'BE';
+
+  @override
+  String get versionSelectSearchHint =>
+      'Search version name, build, or path...';
+
+  @override
+  String versionSelectStarredOnlyHint(int count) {
+    return 'Starred only ($count)';
+  }
+
+  @override
+  String versionSelectStarredChip(int count) {
+    return 'Starred $count';
+  }
+
+  @override
+  String get versionSelectNeverLaunched => 'Never launched';
+
+  @override
+  String get versionSelectUnstarHint => 'Unstar';
+
+  @override
+  String get versionSelectStarHint => 'Star version';
+
+  @override
+  String get versionSelectLoadingList => 'Loading versions...';
+
+  @override
+  String versionSelectEmptySearchTitle(String query) {
+    return 'No versions matching \"$query\"';
+  }
+
+  @override
+  String get versionSelectEmptyStarredTitle => 'No starred versions yet';
+
+  @override
+  String get versionSelectEmptyCategoryTitle => 'No versions in this category';
+
+  @override
+  String get versionSelectEmptySearchMsg =>
+      'Try another keyword or clear filters';
+
+  @override
+  String get versionSelectEmptyStarredMsg =>
+      'Click the star on any version card to favorite it';
+
+  @override
+  String get versionSelectEmptyCategoryMsg =>
+      'Import a local game or add an existing game folder';
+
+  @override
+  String get mindustryDlCategories => 'Categories';
+
+  @override
+  String get mindustryDlRefreshList => 'Refresh version list';
+
+  @override
+  String mindustryDlAllTooltip(int count) {
+    return 'All versions ($count)';
+  }
+
+  @override
+  String get mindustryDlByBuild => 'Download by Build';
+
+  @override
+  String get mindustryDlHeroTitle => 'Mindustry Game';
+
+  @override
+  String get mindustryDlHeroSubtitle =>
+      'Pick a version to download; set name and loader when installing';
+
+  @override
+  String get mindustryDlLatestTitle => 'Latest Releases';
+
+  @override
+  String get mindustryDlLatestSub =>
+      'One-click download for latest Release and BE';
+
+  @override
+  String get mindustryDlLatestRelease => 'Latest Release';
+
+  @override
+  String get mindustryDlLatestBe => 'Latest BE';
+
+  @override
+  String mindustryDlAllCount(int count) {
+    return 'All ($count)';
+  }
+
+  @override
+  String get mindustryDlSearchHint => 'Search version name or build...';
+
+  @override
+  String get mindustryDlErrorTitle => 'Failed to Load Versions';
+
+  @override
+  String get mindustryDlErrorMsg =>
+      'Network error — check your connection and retry';
+
+  @override
+  String get mindustryDlEmptyCategoryMsg =>
+      'Try another category or refresh the list';
+
+  @override
+  String get mindustryDlBadgeBe => 'BE';
+
+  @override
+  String mindustryDlReleasedOn(String date) {
+    return 'Released $date';
+  }
+
+  @override
+  String get mindustryDlDownloadThis => 'Download';
+
+  @override
+  String get mindustryDlCopyVersion => 'Copy Version';
+
+  @override
+  String get mindustryDlNoAsset => 'No game jar in this release';
+
+  @override
+  String get mindustryDlNoSource => 'No download source available';
+
+  @override
+  String get mindustryDlSourceCn => 'CN Mirror';
+
+  @override
+  String get mindustryDlSourceOfficial => 'Official';
+
+  @override
+  String get mindustryDlNameExists => 'Name already exists';
+
+  @override
+  String get mindustryDlGameName => 'Instance Name';
+
+  @override
+  String get mindustryDlLoaderMode => 'Loader';
+
+  @override
+  String get mindustryDlVanillaJar => 'Vanilla Jar';
+
+  @override
+  String mindustryDlSourceLabel(String source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String get mindustryDlStart => 'Download';
+
+  @override
+  String get mindustryDlEnterBuild => 'Enter a build number';
+
+  @override
+  String mindustryDlBuildNotFound(String build) {
+    return 'Build $build not found';
+  }
+
+  @override
+  String mindustryDlFetchFailed(String reason) {
+    return 'Fetch failed: $reason';
+  }
+
+  @override
+  String get mindustryDlBuildLabel => 'Build Number';
+
+  @override
+  String get mindustryDlBuildHint => 'MindustryBuilds release tag, e.g. 27793';
+
+  @override
+  String get mindustryDlQuerying => 'Querying...';
+
+  @override
+  String get mindustryDlQueryVersion => 'Look Up';
+
+  @override
+  String updateDialogCurrentVersion(String version, String build) {
+    return 'Current: $version (Build $build)';
+  }
+
+  @override
+  String get updateDialogChecking => 'Checking for updates...';
+
+  @override
+  String get updateDialogCheckFailed =>
+      'Check failed — verify your connection and retry';
+
+  @override
+  String get updateDialogUpToDate => 'You\'re up to date';
+
+  @override
+  String get updateDialogConfirmTitle => 'Update Now?';
+
+  @override
+  String updateDialogConfirmInstaller(String name) {
+    return 'Downloads and runs installer ($name). The launcher will close during setup.\n\nDo not force-quit while updating.';
+  }
+
+  @override
+  String updateDialogConfirmPackage(String name) {
+    return 'Downloads update package ($name). The launcher will restart and apply automatically; your data stays intact.\n\nDo not force-quit while updating.';
+  }
+
+  @override
+  String get updateDialogNow => 'Update Now';
+
+  @override
+  String get updateDialogOpenPage => 'Download Page';
+
+  @override
+  String get updateDialogDownloadInstall => 'Download & Install';
+
+  @override
+  String get updateDialogDownloadPkg => 'Download Update';
+
+  @override
+  String get gameLogDialogTitle => 'Log File';
+
+  @override
+  String get gameLogCrashTitle => 'Crash Logs';
+
+  @override
+  String gameLogReadNotFound(String name) {
+    return 'Failed to read crash log: file not found ($name)';
+  }
+
+  @override
+  String gameLogReadFailed(String error) {
+    return 'Failed to read crash log: $error';
+  }
+
+  @override
+  String get gameLogCopied => 'Crash log copied';
+
+  @override
+  String get gameLogNoCrashLogs => 'No crash logs';
+
+  @override
+  String get gameLogEmptyFile => '(Empty file)';
+
+  @override
+  String get javaMissingTitle => 'Java Required';
+
+  @override
+  String javaMissingBody(String version) {
+    return 'No usable Java runtime found on this device.\nDownload one now (Java $version recommended; added automatically), or add an existing Java in Settings → Launch.';
+  }
+
+  @override
+  String get variantCopySuffix => 'Copy';
+
+  @override
+  String get variantDialogTitle => 'New Variant';
+
+  @override
+  String variantSharedJarNotice(String tag) {
+    return 'Shares game jar with [$tag]; save isolation is enabled by default';
+  }
+
+  @override
+  String get variantNewTagLabel => 'New Variant Name';
+
+  @override
+  String get variantInheritData => 'Data to Inherit';
 }

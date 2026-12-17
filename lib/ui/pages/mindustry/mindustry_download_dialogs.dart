@@ -194,16 +194,16 @@ class _DownloadMindustryState extends ChangeNotifier {
 
   String get bodySourceLabel {
     final asset = mindustryMeta.desktopJarAsset;
-    if (asset == null) return '该版本没有本体';
+    if (asset == null) return AppL10n.current.mindustryDlNoAsset;
 
     final candidateUrls = asset.urlsFor(
       config.setting.downloadOptions.bodySource,
     );
-    if (candidateUrls.isEmpty) return '没有可用来源';
+    if (candidateUrls.isEmpty) return AppL10n.current.mindustryDlNoSource;
 
     return candidateUrls.first.startsWith(mindustryManifestBase)
-        ? '国内源'
-        : '官方源';
+        ? AppL10n.current.mindustryDlSourceCn
+        : AppL10n.current.mindustryDlSourceOfficial;
   }
 
   String? check(String? tag) {
@@ -214,7 +214,7 @@ class _DownloadMindustryState extends ChangeNotifier {
     for (final versionFold in versionFolds) {
       for (final versions in versionFold.versions) {
         if (versions.tag == tag) {
-          return '名称已存在';
+          return AppL10n.current.mindustryDlNameExists;
         }
       }
     }
@@ -308,7 +308,7 @@ class _DownloadMindustryBodyState extends State<_DownloadMindustryBody> {
             spacing: TemplateSpace.md,
             children: [
               CuTextField(
-                label: '游戏名称',
+                label: AppLocalizations.of(context).mindustryDlGameName,
                 error: widget.state.error,
                 controller: _controller,
                 autofocus: true,
@@ -319,21 +319,21 @@ class _DownloadMindustryBodyState extends State<_DownloadMindustryBody> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    '启动方式',
+                    AppLocalizations.of(context).mindustryDlLoaderMode,
                     style: TemplateType.item.copyWith(color: skin.textPrimary),
                   ),
                   CuButton(
                     icon: (widget.state.loaderChoice?.useNone ?? true)
                         ? CuIcons.rocket
                         : CuIcons.mod,
-                    label: widget.state.loaderChoice?.describe ?? '原版 Jar',
+                    label: widget.state.loaderChoice?.describe ?? AppLocalizations.of(context).mindustryDlVanillaJar,
                     kind: CuButtonKind.plain,
                     onTap: () => unawaited(
                       widget.state.chooseLauncher(widget.dialogContext),
                     ),
                   ),
                   Text(
-                    '下载来源: ${widget.state.bodySourceLabel}',
+                    AppLocalizations.of(context).mindustryDlSourceLabel(widget.state.bodySourceLabel),
                     style: TemplateType.caption.copyWith(
                       color: skin.textSecondary,
                     ),
@@ -372,13 +372,13 @@ class _DownloadMindustryFooter extends StatelessWidget {
             runSpacing: TemplateSpace.sm,
             children: [
               CuButton(
-                label: '取消',
+                label: AppLocalizations.of(context).commonCancel,
                 icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
-                label: '开始下载',
+                label: AppLocalizations.of(context).mindustryDlStart,
                 icon: CuIcons.download,
                 kind: CuButtonKind.solid,
                 enabled: state.error == null,
@@ -423,7 +423,7 @@ class _BeBuildState extends ChangeNotifier {
     if (isLoading) return;
     final build = input.trim();
     if (build.isEmpty) {
-      error = '请输入 build 号';
+      error = AppL10n.current.mindustryDlEnterBuild;
       notifyListeners();
       return;
     }
@@ -440,13 +440,13 @@ class _BeBuildState extends ChangeNotifier {
       final statusCode = err.response?.statusCode;
       isLoading = false;
       error = statusCode == 404
-          ? '没有 build $build 这个版本'
-          : '获取失败：${statusCode ?? err.message}';
+          ? AppL10n.current.mindustryDlBuildNotFound(build)
+          : AppL10n.current.mindustryDlFetchFailed('${statusCode ?? err.message}');
       notifyListeners();
     } catch (err) {
       if (_disposed) return;
       isLoading = false;
-      error = '获取失败：$err';
+      error = AppL10n.current.mindustryDlFetchFailed('$err');
       notifyListeners();
     }
   }
@@ -499,7 +499,7 @@ class _BeBuildBodyState extends State<_BeBuildBody> {
             spacing: TemplateSpace.sm,
             children: [
               CuTextField(
-                label: 'build 号',
+                label: AppLocalizations.of(context).mindustryDlBuildLabel,
                 error: widget.state.error,
                 controller: _controller,
                 enabled: !widget.state.isLoading,
@@ -509,7 +509,7 @@ class _BeBuildBodyState extends State<_BeBuildBody> {
                     unawaited(widget.state.confirm(widget.dialogContext)),
               ),
               Text(
-                'MindustryBuilds 的 tag 即 build 号，例如 27793',
+                AppLocalizations.of(context).mindustryDlBuildHint,
                 style: TemplateType.caption.copyWith(color: skin.textSecondary),
               ),
             ],
@@ -539,14 +539,14 @@ class _BeBuildFooter extends StatelessWidget {
             runSpacing: TemplateSpace.sm,
             children: [
               CuButton(
-                label: '取消',
+                label: AppLocalizations.of(context).commonCancel,
                 icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 enabled: !state.isLoading,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
-                label: state.isLoading ? '查询中' : '查询版本',
+                label: state.isLoading ? AppLocalizations.of(context).mindustryDlQuerying : AppLocalizations.of(context).mindustryDlQueryVersion,
                 icon: Icons.manage_search_rounded,
                 kind: CuButtonKind.solid,
                 enabled: !state.isLoading,

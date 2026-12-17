@@ -529,5 +529,318 @@
         "type": "int"
       }
     }
-  }
+  },
+  "commonDone": "Done",
+  "commonRefresh": "Refresh",
+  "commonDownload": "Download",
+  "commonCreate": "Create",
+  "commonLater": "Later",
+  "commonCustom": "Custom",
+  "commonCurrent": "Current",
+  "commonLatest": "Latest",
+  "commonOpenFolder": "Open Folder",
+  "commonClearFilters": "Clear Filters",
+  "homeBoardRecentPlay": "Recent Play",
+  "homeBoardOnlineStatus": "Online Status",
+  "homeBoardQuickSwitch": "Quick Switch",
+  "homeBoardInstanceDigest": "Instance Info",
+  "homeBoardCloudSync": "Cloud Saves",
+  "homeBoardUnitMinutes": "min",
+  "homeBoardUnitHours": "hr",
+  "homeBoardJustNow": "Just now",
+  "homeBoardMinutesAgo": "{count}m ago",
+  "@homeBoardMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBoardHoursAgo": "{count}h ago",
+  "@homeBoardHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBoardDaysAgo": "{count}d ago",
+  "@homeBoardDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBoardEditHint": "Edit Board · Drag to reorder / resize",
+  "homeBoardAddCard": "Add Card",
+  "homeBoardEmptyMessage": "No board cards enabled. Click Add Card above to add one.",
+  "homeBoardSwitchNarrowHint": "Switch to compact (1×1)",
+  "homeBoardSwitchWideHint": "Switch to wide (2×1)",
+  "homeBoardRemoveCardHint": "Remove card",
+  "homeBoardNoPlayRecord": "Launch a game to start tracking",
+  "homeBoardTotalLabel": "Total",
+  "homeBoardPreviewChip": "Preview",
+  "homeBoardOnlinePending": "Online status coming soon",
+  "homeBoardOnlineFooter": "Will show online friends & active rooms",
+  "homeBoardVersionCount": "{count} versions",
+  "@homeBoardVersionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBoardSelectOrDownload": "Select or download a game version",
+  "homeBoardNoVersionSelected": "No version selected",
+  "homeBoardSteamInstance": "Steam Instance",
+  "homeBoardIsolatedDir": "Isolated Data Dir",
+  "homeBoardSharedDir": "Shared Default Dir",
+  "homeBoardCloudPending": "Cloud sync summary coming soon",
+  "homeBoardCloudFooter": "Will show latest sync & backup status",
+  "homeGuideInstallTitle": "Install Your First Version",
+  "homeGuideInstallSub": "Download or import Mindustry in Versions",
+  "homeGuideCloudTitle": "Sign In for Cloud Saves",
+  "homeGuideCloudSub": "Sync saves and settings across devices",
+  "homeGuideBoardTitle": "Customize Home Board",
+  "homeGuideBoardSub": "Drag cards to reorder or toggle card width",
+  "homeGuideTitle": "Quick Start",
+  "homeGuideCollapseAll": "Dismiss All",
+  "homeGuideTitleProgress": "Quick Start ({current}/{total})",
+  "@homeGuideTitleProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGuideNextHint": "Next tip",
+  "homeGuideDismissHint": "Dismiss all tips",
+  "versionSelectFolderList": "Folders",
+  "versionSelectCategoryList": "Categories",
+  "versionSelectAddFolder": "Add Folder",
+  "versionSelectAddCategory": "New Category",
+  "versionSelectImportLocal": "Import Local",
+  "versionSelectScanSteam": "Scan Steam",
+  "versionSelectFolderTooltip": "Folder {tag}: {count} versions, {liked} starred — click to switch",
+  "@versionSelectFolderTooltip": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "liked": {
+        "type": "int"
+      }
+    }
+  },
+  "versionSelectLikedCount": "{count} starred",
+  "@versionSelectLikedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionSelectRefreshFolder": "Refresh folder",
+  "versionSelectFolderActions": "Folder actions",
+  "versionSelectRenameFolder": "Rename Folder",
+  "versionSelectDeleteFolder": "Delete Folder",
+  "versionSelectFilterVanilla": "Vanilla",
+  "versionSelectFilterCopper": "Copper",
+  "versionSelectFilterBeta": "BE",
+  "versionSelectSearchHint": "Search version name, build, or path...",
+  "versionSelectStarredOnlyHint": "Starred only ({count})",
+  "@versionSelectStarredOnlyHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionSelectStarredChip": "Starred {count}",
+  "@versionSelectStarredChip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionSelectNeverLaunched": "Never launched",
+  "versionSelectUnstarHint": "Unstar",
+  "versionSelectStarHint": "Star version",
+  "versionSelectLoadingList": "Loading versions...",
+  "versionSelectEmptySearchTitle": "No versions matching \"{query}\"",
+  "@versionSelectEmptySearchTitle": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "versionSelectEmptyStarredTitle": "No starred versions yet",
+  "versionSelectEmptyCategoryTitle": "No versions in this category",
+  "versionSelectEmptySearchMsg": "Try another keyword or clear filters",
+  "versionSelectEmptyStarredMsg": "Click the star on any version card to favorite it",
+  "versionSelectEmptyCategoryMsg": "Import a local game or add an existing game folder",
+  "mindustryDlCategories": "Categories",
+  "mindustryDlRefreshList": "Refresh version list",
+  "mindustryDlAllTooltip": "All versions ({count})",
+  "@mindustryDlAllTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mindustryDlByBuild": "Download by Build",
+  "mindustryDlHeroTitle": "Mindustry Game",
+  "mindustryDlHeroSubtitle": "Pick a version to download; set name and loader when installing",
+  "mindustryDlLatestTitle": "Latest Releases",
+  "mindustryDlLatestSub": "One-click download for latest Release and BE",
+  "mindustryDlLatestRelease": "Latest Release",
+  "mindustryDlLatestBe": "Latest BE",
+  "mindustryDlAllCount": "All ({count})",
+  "@mindustryDlAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mindustryDlSearchHint": "Search version name or build...",
+  "mindustryDlErrorTitle": "Failed to Load Versions",
+  "mindustryDlErrorMsg": "Network error — check your connection and retry",
+  "mindustryDlEmptyCategoryMsg": "Try another category or refresh the list",
+  "mindustryDlBadgeBe": "BE",
+  "mindustryDlReleasedOn": "Released {date}",
+  "@mindustryDlReleasedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mindustryDlDownloadThis": "Download",
+  "mindustryDlCopyVersion": "Copy Version",
+  "mindustryDlNoAsset": "No game jar in this release",
+  "mindustryDlNoSource": "No download source available",
+  "mindustryDlSourceCn": "CN Mirror",
+  "mindustryDlSourceOfficial": "Official",
+  "mindustryDlNameExists": "Name already exists",
+  "mindustryDlGameName": "Instance Name",
+  "mindustryDlLoaderMode": "Loader",
+  "mindustryDlVanillaJar": "Vanilla Jar",
+  "mindustryDlSourceLabel": "Source: {source}",
+  "@mindustryDlSourceLabel": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "mindustryDlStart": "Download",
+  "mindustryDlEnterBuild": "Enter a build number",
+  "mindustryDlBuildNotFound": "Build {build} not found",
+  "@mindustryDlBuildNotFound": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "mindustryDlFetchFailed": "Fetch failed: {reason}",
+  "@mindustryDlFetchFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "mindustryDlBuildLabel": "Build Number",
+  "mindustryDlBuildHint": "MindustryBuilds release tag, e.g. 27793",
+  "mindustryDlQuerying": "Querying...",
+  "mindustryDlQueryVersion": "Look Up",
+  "updateDialogCurrentVersion": "Current: {version} (Build {build})",
+  "@updateDialogCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDialogChecking": "Checking for updates...",
+  "updateDialogCheckFailed": "Check failed — verify your connection and retry",
+  "updateDialogUpToDate": "You're up to date",
+  "updateDialogConfirmTitle": "Update Now?",
+  "updateDialogConfirmInstaller": "Downloads and runs installer ({name}). The launcher will close during setup.\n\nDo not force-quit while updating.",
+  "@updateDialogConfirmInstaller": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDialogConfirmPackage": "Downloads update package ({name}). The launcher will restart and apply automatically; your data stays intact.\n\nDo not force-quit while updating.",
+  "@updateDialogConfirmPackage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDialogNow": "Update Now",
+  "updateDialogOpenPage": "Download Page",
+  "updateDialogDownloadInstall": "Download & Install",
+  "updateDialogDownloadPkg": "Download Update",
+  "gameLogDialogTitle": "Log File",
+  "gameLogCrashTitle": "Crash Logs",
+  "gameLogReadNotFound": "Failed to read crash log: file not found ({name})",
+  "@gameLogReadNotFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameLogReadFailed": "Failed to read crash log: {error}",
+  "@gameLogReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "gameLogCopied": "Crash log copied",
+  "gameLogNoCrashLogs": "No crash logs",
+  "gameLogEmptyFile": "(Empty file)",
+  "javaMissingTitle": "Java Required",
+  "javaMissingBody": "No usable Java runtime found on this device.\nDownload one now (Java {version} recommended; added automatically), or add an existing Java in Settings → Launch.",
+  "@javaMissingBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "variantCopySuffix": "Copy",
+  "variantDialogTitle": "New Variant",
+  "variantSharedJarNotice": "Shares game jar with [{tag}]; save isolation is enabled by default",
+  "@variantSharedJarNotice": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "variantNewTagLabel": "New Variant Name",
+  "variantInheritData": "Data to Inherit"
 }

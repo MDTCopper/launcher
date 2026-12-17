@@ -645,5 +645,318 @@
         "type": "int"
       }
     }
-  }
+  },
+  "commonDone": "完成",
+  "commonRefresh": "刷新",
+  "commonDownload": "下载",
+  "commonCreate": "创建",
+  "commonLater": "稍后",
+  "commonCustom": "自定义",
+  "commonCurrent": "当前",
+  "commonLatest": "最新",
+  "commonOpenFolder": "打开目录",
+  "commonClearFilters": "清空筛选",
+  "homeBoardRecentPlay": "最近游玩",
+  "homeBoardOnlineStatus": "联机状态",
+  "homeBoardQuickSwitch": "快捷切换",
+  "homeBoardInstanceDigest": "实例概览",
+  "homeBoardCloudSync": "云存档",
+  "homeBoardUnitMinutes": "分钟",
+  "homeBoardUnitHours": "小时",
+  "homeBoardJustNow": "刚刚",
+  "homeBoardMinutesAgo": "{count} 分钟前",
+  "@homeBoardMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBoardHoursAgo": "{count} 小时前",
+  "@homeBoardHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBoardDaysAgo": "{count} 天前",
+  "@homeBoardDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBoardEditHint": "编辑主页看板 · 拖动排序 / 切尺寸",
+  "homeBoardAddCard": "添加卡片",
+  "homeBoardEmptyMessage": "当前没有启用任何看板卡片，点击上方「添加卡片」加入主页。",
+  "homeBoardSwitchNarrowHint": "切换为窄卡 (1×1)",
+  "homeBoardSwitchWideHint": "切换为宽卡 (2×1)",
+  "homeBoardRemoveCardHint": "移除卡片",
+  "homeBoardNoPlayRecord": "启动一次游戏后开始统计",
+  "homeBoardTotalLabel": "累计",
+  "homeBoardPreviewChip": "模板",
+  "homeBoardOnlinePending": "待接入联机状态",
+  "homeBoardOnlineFooter": "后续展示好友在线与联机房间",
+  "homeBoardVersionCount": "{count} 个版本",
+  "@homeBoardVersionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBoardSelectOrDownload": "选择或下载一个游戏版本",
+  "homeBoardNoVersionSelected": "未选择版本",
+  "homeBoardSteamInstance": "Steam 实例",
+  "homeBoardIsolatedDir": "独立隔离目录",
+  "homeBoardSharedDir": "共享默认目录",
+  "homeBoardCloudPending": "待接入云同步",
+  "homeBoardCloudFooter": "后续展示最近同步与备份状态",
+  "homeGuideInstallTitle": "安装第一个版本",
+  "homeGuideInstallSub": "前往版本选择下载或导入 Mindustry",
+  "homeGuideCloudTitle": "登录开启云存档",
+  "homeGuideCloudSub": "同步存档与跨设备配置",
+  "homeGuideBoardTitle": "自定义主页看板",
+  "homeGuideBoardSub": "拖拽排布卡片，切换窄/宽尺寸",
+  "homeGuideTitle": "快速上手",
+  "homeGuideCollapseAll": "全部收起",
+  "homeGuideTitleProgress": "快速上手 ({current}/{total})",
+  "@homeGuideTitleProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGuideNextHint": "下一条引导",
+  "homeGuideDismissHint": "收起全部引导",
+  "versionSelectFolderList": "目录列表",
+  "versionSelectCategoryList": "分类列表",
+  "versionSelectAddFolder": "添加新目录",
+  "versionSelectAddCategory": "新建分类",
+  "versionSelectImportLocal": "导入本地游戏",
+  "versionSelectScanSteam": "扫描 Steam 版",
+  "versionSelectFolderTooltip": "当前目录 {tag}，{count} 个版本，{liked} 个收藏；点击切换目录",
+  "@versionSelectFolderTooltip": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "liked": {
+        "type": "int"
+      }
+    }
+  },
+  "versionSelectLikedCount": "{count} 个收藏",
+  "@versionSelectLikedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionSelectRefreshFolder": "刷新目录",
+  "versionSelectFolderActions": "目录操作",
+  "versionSelectRenameFolder": "重命名目录",
+  "versionSelectDeleteFolder": "删除目录",
+  "versionSelectFilterVanilla": "原版",
+  "versionSelectFilterCopper": "Copper",
+  "versionSelectFilterBeta": "测试",
+  "versionSelectSearchHint": "搜索版本名称、发行号或路径…",
+  "versionSelectStarredOnlyHint": "只看收藏（{count} 个）",
+  "@versionSelectStarredOnlyHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionSelectStarredChip": "收藏 {count}",
+  "@versionSelectStarredChip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionSelectNeverLaunched": "尚未启动过",
+  "versionSelectUnstarHint": "取消收藏",
+  "versionSelectStarHint": "收藏版本",
+  "versionSelectLoadingList": "正在读取版本列表…",
+  "versionSelectEmptySearchTitle": "没有匹配「{query}」的版本",
+  "@versionSelectEmptySearchTitle": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "versionSelectEmptyStarredTitle": "还没有收藏的版本",
+  "versionSelectEmptyCategoryTitle": "这个分类下还没有版本",
+  "versionSelectEmptySearchMsg": "换个关键词试试，或清空筛选条件",
+  "versionSelectEmptyStarredMsg": "点版本卡片右上角的星标即可收进收藏",
+  "versionSelectEmptyCategoryMsg": "导入本地游戏，或添加一个已有游戏目录",
+  "mindustryDlCategories": "版本分类",
+  "mindustryDlRefreshList": "刷新版本列表",
+  "mindustryDlAllTooltip": "全部版本（{count}）",
+  "@mindustryDlAllTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mindustryDlByBuild": "下载指定 build",
+  "mindustryDlHeroTitle": "Mindustry 游戏本体",
+  "mindustryDlHeroSubtitle": "选一个版本下载游戏本体，下载时再设置名称与启动方式",
+  "mindustryDlLatestTitle": "最新版本",
+  "mindustryDlLatestSub": "一键下载最新正式版与预览版",
+  "mindustryDlLatestRelease": "最新正式版",
+  "mindustryDlLatestBe": "最新预览版",
+  "mindustryDlAllCount": "全部 ({count})",
+  "@mindustryDlAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mindustryDlSearchHint": "搜索版本名称或发行号…",
+  "mindustryDlErrorTitle": "没能拿到版本列表",
+  "mindustryDlErrorMsg": "网络错误，请检查网络环境后再重试",
+  "mindustryDlEmptyCategoryMsg": "换个分类看看，或刷新版本列表",
+  "mindustryDlBadgeBe": "测试 BE",
+  "mindustryDlReleasedOn": "发布于 {date}",
+  "@mindustryDlReleasedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mindustryDlDownloadThis": "下载此版本",
+  "mindustryDlCopyVersion": "复制版本号",
+  "mindustryDlNoAsset": "该版本没有本体",
+  "mindustryDlNoSource": "没有可用来源",
+  "mindustryDlSourceCn": "国内源",
+  "mindustryDlSourceOfficial": "官方源",
+  "mindustryDlNameExists": "名称已存在",
+  "mindustryDlGameName": "游戏名称",
+  "mindustryDlLoaderMode": "启动方式",
+  "mindustryDlVanillaJar": "原版 Jar",
+  "mindustryDlSourceLabel": "下载来源: {source}",
+  "@mindustryDlSourceLabel": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "mindustryDlStart": "开始下载",
+  "mindustryDlEnterBuild": "请输入 build 号",
+  "mindustryDlBuildNotFound": "没有 build {build} 这个版本",
+  "@mindustryDlBuildNotFound": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "mindustryDlFetchFailed": "获取失败：{reason}",
+  "@mindustryDlFetchFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "mindustryDlBuildLabel": "build 号",
+  "mindustryDlBuildHint": "MindustryBuilds 的 tag 即 build 号，例如 27793",
+  "mindustryDlQuerying": "查询中",
+  "mindustryDlQueryVersion": "查询版本",
+  "updateDialogCurrentVersion": "当前版本：{version} (Build {build})",
+  "@updateDialogCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDialogChecking": "正在查询…",
+  "updateDialogCheckFailed": "查询失败，检查网络后重试",
+  "updateDialogUpToDate": "已经是最新版本",
+  "updateDialogConfirmTitle": "现在更新？",
+  "updateDialogConfirmInstaller": "将下载并运行安装程序（{name}）。安装时启动器会退出，装完重新打开即可\n\n更新期间请不要强制关闭启动器",
+  "@updateDialogConfirmInstaller": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDialogConfirmPackage": "将下载更新包（{name}）。下载完启动器会退出、自动覆盖并重新打开，用户数据不受影响\n\n更新期间请不要强制关闭启动器",
+  "@updateDialogConfirmPackage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDialogNow": "现在更新",
+  "updateDialogOpenPage": "前往下载页",
+  "updateDialogDownloadInstall": "下载并安装",
+  "updateDialogDownloadPkg": "下载更新包",
+  "gameLogDialogTitle": "日志文件",
+  "gameLogCrashTitle": "崩溃日志",
+  "gameLogReadNotFound": "读取崩溃日志失败：文件不存在（{name}）",
+  "@gameLogReadNotFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameLogReadFailed": "读取崩溃日志失败：{error}",
+  "@gameLogReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "gameLogCopied": "已复制崩溃日志",
+  "gameLogNoCrashLogs": "暂无崩溃日志",
+  "gameLogEmptyFile": "（文件为空）",
+  "javaMissingTitle": "缺少 Java",
+  "javaMissingBody": "本机没有找到可用的 Java，游戏无法启动。\n可以现在下载一个（推荐 Java {version}，装好会自动加入列表），也可以到「设置 - 启动」里手动添加已有的 Java。",
+  "@javaMissingBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "variantCopySuffix": "副本",
+  "variantDialogTitle": "新建变体",
+  "variantSharedJarNotice": "游戏本体与 [{tag}] 共用，新版本默认开启存档隔离",
+  "@variantSharedJarNotice": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "variantNewTagLabel": "新版本标签",
+  "variantInheritData": "要继承的数据"
 }

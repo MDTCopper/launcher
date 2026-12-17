@@ -14,6 +14,8 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
@@ -24,7 +26,7 @@ Future<void> showLauncherUpdateCheck([BuildContext? context]) async {
   try {
     await CuDialog.showPanel<void>(
       context,
-      title: '检查更新',
+      title: AppL10n.current.aboutCheckUpdate,
       icon: Icons.system_update_alt_rounded,
       maxWidth: 580,
       contentMaxHeight: 460,
@@ -119,7 +121,7 @@ class _LauncherUpdateBody extends StatelessWidget {
           spacing: TemplateSpace.sm,
           children: [
             Text(
-              '当前版本：$appVersion (Build $appBuildNumber)',
+              AppLocalizations.of(context).updateDialogCurrentVersion(appVersion, '$appBuildNumber'),
               style: TemplateType.caption.copyWith(color: skin.textSecondary),
             ),
             ..._buildResult(skin),
@@ -136,7 +138,7 @@ class _LauncherUpdateBody extends StatelessWidget {
           const SizedBox(height: TemplateSpace.xs),
           const CuProgress(value: 0, indeterminate: true),
           Text(
-            '正在查询…',
+            AppL10n.current.updateDialogChecking,
             style: TemplateType.caption.copyWith(color: skin.textSecondary),
           ),
         ];
@@ -144,7 +146,7 @@ class _LauncherUpdateBody extends StatelessWidget {
       case _CheckResult.failed:
         return [
           Text(
-            '查询失败，检查网络后重试',
+            AppL10n.current.updateDialogCheckFailed,
             style: TemplateType.item.copyWith(color: skin.dangerText),
           ),
         ];
@@ -152,7 +154,7 @@ class _LauncherUpdateBody extends StatelessWidget {
       case _CheckResult.upToDate:
         return [
           Text(
-            '已经是最新版本',
+            AppL10n.current.updateDialogUpToDate,
             style: TemplateType.item.copyWith(color: skin.textPrimary),
           ),
         ];
@@ -207,16 +209,16 @@ class _LauncherUpdateFooter extends StatelessWidget {
     final confirmed = await CuDialog.show(
       dialogContext,
       kind: CuDialogKind.confirm,
-      title: '现在更新？',
+      title: AppL10n.current.updateDialogConfirmTitle,
       icon: Icons.system_update_alt_rounded,
       maxWidth: 440,
       message: isSetup
-          ? '将下载并运行安装程序（${release.displayName}）。安装时启动器会退出，装完重新打开即可\n\n更新期间请不要强制关闭启动器'
-          : '将下载更新包（${release.displayName}）。下载完启动器会退出、自动覆盖并重新打开，用户数据不受影响\n\n更新期间请不要强制关闭启动器',
-      actions: const [
-        CuDialogAction(label: '稍后', icon: Icons.schedule_rounded),
+          ? AppL10n.current.updateDialogConfirmInstaller(release.displayName)
+          : AppL10n.current.updateDialogConfirmPackage(release.displayName),
+      actions: [
+      CuDialogAction(label: AppL10n.current.commonLater, icon: Icons.schedule_rounded),
         CuDialogAction(
-          label: '现在更新',
+          label: AppL10n.current.updateDialogNow,
           icon: Icons.system_update_alt_rounded,
           style: CuDialogActionStyle.primary,
         ),
@@ -234,7 +236,7 @@ class _LauncherUpdateFooter extends StatelessWidget {
       listenable: state,
       builder: (context, _) {
         final closeButton = CuButton(
-          label: '关闭',
+          label: AppLocalizations.of(context).commonClose,
           icon: CuIcons.close,
           kind: CuButtonKind.plain,
           onTap: () => Navigator.of(dialogContext).pop(),
@@ -245,7 +247,7 @@ class _LauncherUpdateFooter extends StatelessWidget {
           _CheckResult.failed => [
             closeButton,
             CuButton(
-              label: '重试',
+              label: AppLocalizations.of(context).commonRetry,
               icon: CuIcons.refresh,
               kind: CuButtonKind.solid,
               onTap: state.retry,
@@ -254,14 +256,14 @@ class _LauncherUpdateFooter extends StatelessWidget {
           _CheckResult.available => [
             closeButton,
             CuButton(
-              label: '前往下载页',
+              label: AppLocalizations.of(context).updateDialogOpenPage,
               icon: CuIcons.openInNew,
               kind: CuButtonKind.plain,
               onTap: state.openReleasePage,
             ),
             if (state.asset case final asset?)
               CuButton(
-                label: asset.name.endsWith('-setup.exe') ? '下载并安装' : '下载更新包',
+                label: asset.name.endsWith('-setup.exe') ? AppLocalizations.of(context).updateDialogDownloadInstall : AppLocalizations.of(context).updateDialogDownloadPkg,
                 icon: CuIcons.download,
                 kind: CuButtonKind.solid,
                 onTap: () => _download(asset),

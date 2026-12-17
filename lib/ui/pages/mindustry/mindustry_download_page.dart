@@ -47,6 +47,8 @@ import 'package:copper_launcher/util/io/remote_data.dart';
 import 'package:copper_launcher/util/mindustry_major_version.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/app_config.dart';

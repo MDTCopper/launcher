@@ -91,7 +91,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             VersionSectionHeader(
-              title: isDesktop ? '目录列表' : '分类列表',
+              title: isDesktop ? AppLocalizations.of(context).versionSelectFolderList : AppLocalizations.of(context).versionSelectCategoryList,
               // 刷新按钮从侧栏底部移到标题行，右对齐；按钮本身比顶栏那档小一号
               trailing: [_buildRefreshButton(size: _VersionSelectPageState._railHeaderActionSize)],
               // 追加验收 A：标题左缘对齐目录条目的图标列（条目 icon 左缘），
@@ -139,18 +139,18 @@ extension _VersionSelectHeader on _VersionSelectPageState {
       ),
       VersionActionTile(
         icon: Icons.create_new_folder_outlined,
-        label: isDesktop ? '添加新目录' : '新建分类',
+        label: isDesktop ? AppLocalizations.of(context).versionSelectAddFolder : AppLocalizations.of(context).versionSelectAddCategory,
         onTap: isDesktop ? _addNewFold : _addNewCategory,
       ),
       if (isDesktop) ...[
         VersionActionTile(
           icon: CuIcons.upload,
-          label: '导入本地游戏',
+          label: AppLocalizations.of(context).versionSelectImportLocal,
           onTap: _importLocalGame,
         ),
         VersionActionTile(
           icon: Icons.sports_esports,
-          label: '扫描 Steam 版',
+          label: AppLocalizations.of(context).versionSelectScanSteam,
           onTap: _scanSteamVersions,
         ),
       ],
@@ -166,7 +166,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
             size: AppIconSize.item,
           ),
           content: _versionFolds[i].tag,
-          lable: '${_versionFolds[i].versions.length} 个版本',
+          lable: AppLocalizations.of(context).homeBoardVersionCount(_versionFolds[i].versions.length),
           hint: '${_versionFolds[i].tag}（${_versionFolds[i].versions.length}）',
           selected: i == _VersionSelectPageState._index,
           onTap: () => _switchFold(i),
@@ -321,7 +321,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
         return Semantics(
           button: true,
           label:
-              '当前目录 ${fold.tag}，${fold.versions.length} 个版本，$liked 个收藏；点击切换目录',
+              AppLocalizations.of(context).versionSelectFolderTooltip(fold.tag, fold.versions.length, liked),
           child: FocusableActionDetector(
             focusNode: _directoryCardFocusFor(_VersionSelectPageState._index),
             shortcuts: const {
@@ -479,7 +479,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
               ),
             ),
             CuBadge(
-              label: isDefault ? '默认' : '自定义',
+              label: isDefault ? AppLocalizations.of(context).commonDefault : AppLocalizations.of(context).commonCustom,
               tone: isDefault ? CuBadgeTone.accent : CuBadgeTone.neutral,
             ),
           ],
@@ -508,7 +508,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
       children: [
         Flexible(
           child: Text(
-            '${fold.versions.length} 个版本',
+            AppLocalizations.of(context).homeBoardVersionCount(fold.versions.length),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
@@ -516,7 +516,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
         ),
         Flexible(
           child: Text(
-            '$liked 个收藏',
+            AppLocalizations.of(context).versionSelectLikedCount(liked),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
@@ -532,7 +532,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
   Widget _buildRefreshButton({double size = _VersionSelectPageState._navActionSize}) {
     final colors = AppColors.of(context);
     return HintLayer(
-      hint: '刷新目录',
+      hint: AppLocalizations.of(context).versionSelectRefreshFolder,
       child: CuPressable(
         onTap: () => _updateView(forceRefresh: true),
         borderRadius: AppRadius.controlShape,
@@ -582,25 +582,25 @@ extension _VersionSelectHeader on _VersionSelectPageState {
             color: i == _VersionSelectPageState._index ? colors.interactive : colors.itemSecondary,
           ),
           label:
-              '${_versionFolds[i].tag} · ${_versionFolds[i].versions.length} 个版本',
+              '${_versionFolds[i].tag} · ${AppLocalizations.of(context).homeBoardVersionCount(_versionFolds[i].versions.length)}',
           checked: i == _VersionSelectPageState._index,
           onSelected: () => _switchFold(i),
         ),
       if (isDesktop) const ContextMenuDivider(),
       ContextMenuAction(
         icon: Icons.create_new_folder_outlined,
-        label: isDesktop ? '添加新目录' : '新建分类',
+        label: isDesktop ? AppLocalizations.of(context).versionSelectAddFolder : AppLocalizations.of(context).versionSelectAddCategory,
         onSelected: isDesktop ? _addNewFold : _addNewCategory,
       ),
       if (isDesktop) ...[
         ContextMenuAction(
           icon: CuIcons.upload,
-          label: '导入本地游戏',
+          label: AppLocalizations.of(context).versionSelectImportLocal,
           onSelected: _importLocalGame,
         ),
         ContextMenuAction(
           icon: Icons.sports_esports,
-          label: '扫描 Steam 版',
+          label: AppLocalizations.of(context).versionSelectScanSteam,
           onSelected: _scanSteamVersions,
         ),
       ],
@@ -615,7 +615,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
       children: [
         _buildCardAction(
           icon: CuIcons.refresh,
-          hint: '刷新目录',
+          hint: AppLocalizations.of(context).versionSelectRefreshFolder,
           onTap: () => _updateView(forceRefresh: true),
         ),
         _buildCardMoreMenu(),
@@ -627,17 +627,17 @@ extension _VersionSelectHeader on _VersionSelectPageState {
   Widget _buildCardMoreMenu() {
     return CuMenuButton(
       size: _VersionSelectPageState._navActionSize,
-      hint: '目录操作',
+      hint: AppLocalizations.of(context).versionSelectFolderActions,
       items: [
         CuMenuItem(
           icon: Icons.drive_file_rename_outline,
-          label: '重命名目录',
+          label: AppLocalizations.of(context).versionSelectRenameFolder,
           onSelected: () => _renameFold(_VersionSelectPageState._index),
         ),
         if (_VersionSelectPageState._index != 0)
           CuMenuItem(
             icon: CuIcons.trash,
-            label: '删除目录',
+            label: AppLocalizations.of(context).versionSelectDeleteFolder,
             danger: true,
             onSelected: () => _deleteFold(_VersionSelectPageState._index),
           ),
@@ -657,7 +657,8 @@ extension _VersionSelectHeader on _VersionSelectPageState {
     // 主内容区不足 520（标准窗带左侧目录栏时常见 430~500）改用紧凑标签，避免 CuTabBar 溢出
     final compactTabs = isPortrait || availableWidth < 520;
     final stackControls = isPortrait || availableWidth < 460;
-    final names = const ['全部', '原版', 'Copper', '测试'];
+    final l10n = AppLocalizations.of(context);
+    final names = [l10n.commonAll, l10n.versionSelectFilterVanilla, l10n.versionSelectFilterCopper, l10n.versionSelectFilterBeta];
 
     final search = _sectionEnter(2, _buildSearchField());
     final sort = _sectionEnter(3, _buildSortSelector(expanded: stackControls));
@@ -711,7 +712,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
   Widget _buildSearchField() {
     return CuSearchField(
       controller: _searchController,
-      hintText: '搜索版本名称、发行号或路径…',
+      hintText: AppLocalizations.of(context).versionSelectSearchHint,
       height: _VersionSelectPageState._toolbarControlHeight,
     );
   }
@@ -762,7 +763,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
       return CuIconButton.compact(
         icon: _likeOnly ? CuIcons.starFilled : CuIcons.star,
         selected: _likeOnly,
-        hint: '只看收藏（$liked 个）',
+        hint: AppLocalizations.of(context).versionSelectStarredOnlyHint(liked),
         onTap: _toggleLikeOnly,
       );
     }
@@ -785,7 +786,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
               color: _likeOnly ? colors.interactive : colors.itemSecondary,
             ),
             Text(
-              '收藏 $liked',
+              AppLocalizations.of(context).versionSelectStarredChip(liked),
               style: textTheme.labelMedium?.copyWith(
                 color: _likeOnly ? colors.itemPrimary : colors.itemSecondary,
               ),

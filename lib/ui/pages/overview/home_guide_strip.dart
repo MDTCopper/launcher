@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 主页新手引导横条（对照 onboarding_guide_design.md）
@@ -95,8 +96,8 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
         _GuideItem(
           id: 'get_version',
           icon: CuIcons.download,
-          title: '安装第一个版本',
-          subtitle: '前往版本选择下载或导入 Mindustry',
+          title: AppLocalizations.of(context).homeGuideInstallTitle,
+          subtitle: AppLocalizations.of(context).homeGuideInstallSub,
           onTap: widget.onOpenVersionSelect,
         ),
       if (!AccountManager.instance.isLoggedIn &&
@@ -104,16 +105,16 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
         _GuideItem(
           id: 'connect_account',
           icon: Icons.cloud_sync_outlined,
-          title: '登录开启云存档',
-          subtitle: '同步存档与跨设备配置',
+          title: AppLocalizations.of(context).homeGuideCloudTitle,
+          subtitle: AppLocalizations.of(context).homeGuideCloudSub,
           onTap: widget.onOpenAccount,
         ),
       if (!dismissed.contains('customize_board'))
         _GuideItem(
           id: 'customize_board',
           icon: Icons.dashboard_customize_outlined,
-          title: '自定义主页看板',
-          subtitle: '拖拽排布卡片，切换窄/宽尺寸',
+          title: AppLocalizations.of(context).homeGuideBoardTitle,
+          subtitle: AppLocalizations.of(context).homeGuideBoardSub,
           onTap: () {
             _dismissOne('customize_board');
             widget.onStartEditBoard();
@@ -176,7 +177,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
               color: colors.accentText,
             ),
             Text(
-              '快速上手',
+              AppLocalizations.of(context).homeGuideTitle,
               style: textTheme.labelMedium?.copyWith(
                 color: colors.itemSecondary,
                 fontWeight: FontWeight.w600,
@@ -190,7 +191,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
               ),
               onTap: _dismissAllGuide,
               child: Text(
-                '全部收起',
+                AppLocalizations.of(context).homeGuideCollapseAll,
                 style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
               ),
             ),
@@ -236,7 +237,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
             ),
             const SizedBox(width: AppSpacing.tight),
             Text(
-              '快速上手 (${safeIndex + 1}/${items.length})',
+              AppLocalizations.of(context).homeGuideTitleProgress(safeIndex + 1, items.length),
               style: textTheme.labelSmall?.copyWith(
                 color: colors.itemSecondary,
                 fontWeight: FontWeight.w600,
@@ -247,7 +248,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
               CuIconButton.compact(
                 icon: CuIcons.chevronRight,
                 iconSize: 16,
-                hint: '下一条引导',
+                hint: AppLocalizations.of(context).homeGuideNextHint,
                 onTap: () => setState(
                   () => _narrowIndex = (safeIndex + 1) % items.length,
                 ),
@@ -255,7 +256,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
             CuIconButton.compact(
               icon: CuIcons.close,
               iconSize: 16,
-              hint: '收起全部引导',
+              hint: AppLocalizations.of(context).homeGuideDismissHint,
               onTap: _dismissAllGuide,
             ),
           ],

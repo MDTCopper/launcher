@@ -1289,4 +1289,470 @@ class AppLocalizationsZh extends AppLocalizations {
   String licenseEntryCount(int count) {
     return '$count 份许可';
   }
+
+  @override
+  String get commonDone => '完成';
+
+  @override
+  String get commonRefresh => '刷新';
+
+  @override
+  String get commonDownload => '下载';
+
+  @override
+  String get commonCreate => '创建';
+
+  @override
+  String get commonLater => '稍后';
+
+  @override
+  String get commonCustom => '自定义';
+
+  @override
+  String get commonCurrent => '当前';
+
+  @override
+  String get commonLatest => '最新';
+
+  @override
+  String get commonOpenFolder => '打开目录';
+
+  @override
+  String get commonClearFilters => '清空筛选';
+
+  @override
+  String get homeBoardRecentPlay => '最近游玩';
+
+  @override
+  String get homeBoardOnlineStatus => '联机状态';
+
+  @override
+  String get homeBoardQuickSwitch => '快捷切换';
+
+  @override
+  String get homeBoardInstanceDigest => '实例概览';
+
+  @override
+  String get homeBoardCloudSync => '云存档';
+
+  @override
+  String get homeBoardUnitMinutes => '分钟';
+
+  @override
+  String get homeBoardUnitHours => '小时';
+
+  @override
+  String get homeBoardJustNow => '刚刚';
+
+  @override
+  String homeBoardMinutesAgo(int count) {
+    return '$count 分钟前';
+  }
+
+  @override
+  String homeBoardHoursAgo(int count) {
+    return '$count 小时前';
+  }
+
+  @override
+  String homeBoardDaysAgo(int count) {
+    return '$count 天前';
+  }
+
+  @override
+  String get homeBoardEditHint => '编辑主页看板 · 拖动排序 / 切尺寸';
+
+  @override
+  String get homeBoardAddCard => '添加卡片';
+
+  @override
+  String get homeBoardEmptyMessage => '当前没有启用任何看板卡片，点击上方「添加卡片」加入主页。';
+
+  @override
+  String get homeBoardSwitchNarrowHint => '切换为窄卡 (1×1)';
+
+  @override
+  String get homeBoardSwitchWideHint => '切换为宽卡 (2×1)';
+
+  @override
+  String get homeBoardRemoveCardHint => '移除卡片';
+
+  @override
+  String get homeBoardNoPlayRecord => '启动一次游戏后开始统计';
+
+  @override
+  String get homeBoardTotalLabel => '累计';
+
+  @override
+  String get homeBoardPreviewChip => '模板';
+
+  @override
+  String get homeBoardOnlinePending => '待接入联机状态';
+
+  @override
+  String get homeBoardOnlineFooter => '后续展示好友在线与联机房间';
+
+  @override
+  String homeBoardVersionCount(int count) {
+    return '$count 个版本';
+  }
+
+  @override
+  String get homeBoardSelectOrDownload => '选择或下载一个游戏版本';
+
+  @override
+  String get homeBoardNoVersionSelected => '未选择版本';
+
+  @override
+  String get homeBoardSteamInstance => 'Steam 实例';
+
+  @override
+  String get homeBoardIsolatedDir => '独立隔离目录';
+
+  @override
+  String get homeBoardSharedDir => '共享默认目录';
+
+  @override
+  String get homeBoardCloudPending => '待接入云同步';
+
+  @override
+  String get homeBoardCloudFooter => '后续展示最近同步与备份状态';
+
+  @override
+  String get homeGuideInstallTitle => '安装第一个版本';
+
+  @override
+  String get homeGuideInstallSub => '前往版本选择下载或导入 Mindustry';
+
+  @override
+  String get homeGuideCloudTitle => '登录开启云存档';
+
+  @override
+  String get homeGuideCloudSub => '同步存档与跨设备配置';
+
+  @override
+  String get homeGuideBoardTitle => '自定义主页看板';
+
+  @override
+  String get homeGuideBoardSub => '拖拽排布卡片，切换窄/宽尺寸';
+
+  @override
+  String get homeGuideTitle => '快速上手';
+
+  @override
+  String get homeGuideCollapseAll => '全部收起';
+
+  @override
+  String homeGuideTitleProgress(int current, int total) {
+    return '快速上手 ($current/$total)';
+  }
+
+  @override
+  String get homeGuideNextHint => '下一条引导';
+
+  @override
+  String get homeGuideDismissHint => '收起全部引导';
+
+  @override
+  String get versionSelectFolderList => '目录列表';
+
+  @override
+  String get versionSelectCategoryList => '分类列表';
+
+  @override
+  String get versionSelectAddFolder => '添加新目录';
+
+  @override
+  String get versionSelectAddCategory => '新建分类';
+
+  @override
+  String get versionSelectImportLocal => '导入本地游戏';
+
+  @override
+  String get versionSelectScanSteam => '扫描 Steam 版';
+
+  @override
+  String versionSelectFolderTooltip(String tag, int count, int liked) {
+    return '当前目录 $tag，$count 个版本，$liked 个收藏；点击切换目录';
+  }
+
+  @override
+  String versionSelectLikedCount(int count) {
+    return '$count 个收藏';
+  }
+
+  @override
+  String get versionSelectRefreshFolder => '刷新目录';
+
+  @override
+  String get versionSelectFolderActions => '目录操作';
+
+  @override
+  String get versionSelectRenameFolder => '重命名目录';
+
+  @override
+  String get versionSelectDeleteFolder => '删除目录';
+
+  @override
+  String get versionSelectFilterVanilla => '原版';
+
+  @override
+  String get versionSelectFilterCopper => 'Copper';
+
+  @override
+  String get versionSelectFilterBeta => '测试';
+
+  @override
+  String get versionSelectSearchHint => '搜索版本名称、发行号或路径…';
+
+  @override
+  String versionSelectStarredOnlyHint(int count) {
+    return '只看收藏（$count 个）';
+  }
+
+  @override
+  String versionSelectStarredChip(int count) {
+    return '收藏 $count';
+  }
+
+  @override
+  String get versionSelectNeverLaunched => '尚未启动过';
+
+  @override
+  String get versionSelectUnstarHint => '取消收藏';
+
+  @override
+  String get versionSelectStarHint => '收藏版本';
+
+  @override
+  String get versionSelectLoadingList => '正在读取版本列表…';
+
+  @override
+  String versionSelectEmptySearchTitle(String query) {
+    return '没有匹配「$query」的版本';
+  }
+
+  @override
+  String get versionSelectEmptyStarredTitle => '还没有收藏的版本';
+
+  @override
+  String get versionSelectEmptyCategoryTitle => '这个分类下还没有版本';
+
+  @override
+  String get versionSelectEmptySearchMsg => '换个关键词试试，或清空筛选条件';
+
+  @override
+  String get versionSelectEmptyStarredMsg => '点版本卡片右上角的星标即可收进收藏';
+
+  @override
+  String get versionSelectEmptyCategoryMsg => '导入本地游戏，或添加一个已有游戏目录';
+
+  @override
+  String get mindustryDlCategories => '版本分类';
+
+  @override
+  String get mindustryDlRefreshList => '刷新版本列表';
+
+  @override
+  String mindustryDlAllTooltip(int count) {
+    return '全部版本（$count）';
+  }
+
+  @override
+  String get mindustryDlByBuild => '下载指定 build';
+
+  @override
+  String get mindustryDlHeroTitle => 'Mindustry 游戏本体';
+
+  @override
+  String get mindustryDlHeroSubtitle => '选一个版本下载游戏本体，下载时再设置名称与启动方式';
+
+  @override
+  String get mindustryDlLatestTitle => '最新版本';
+
+  @override
+  String get mindustryDlLatestSub => '一键下载最新正式版与预览版';
+
+  @override
+  String get mindustryDlLatestRelease => '最新正式版';
+
+  @override
+  String get mindustryDlLatestBe => '最新预览版';
+
+  @override
+  String mindustryDlAllCount(int count) {
+    return '全部 ($count)';
+  }
+
+  @override
+  String get mindustryDlSearchHint => '搜索版本名称或发行号…';
+
+  @override
+  String get mindustryDlErrorTitle => '没能拿到版本列表';
+
+  @override
+  String get mindustryDlErrorMsg => '网络错误，请检查网络环境后再重试';
+
+  @override
+  String get mindustryDlEmptyCategoryMsg => '换个分类看看，或刷新版本列表';
+
+  @override
+  String get mindustryDlBadgeBe => '测试 BE';
+
+  @override
+  String mindustryDlReleasedOn(String date) {
+    return '发布于 $date';
+  }
+
+  @override
+  String get mindustryDlDownloadThis => '下载此版本';
+
+  @override
+  String get mindustryDlCopyVersion => '复制版本号';
+
+  @override
+  String get mindustryDlNoAsset => '该版本没有本体';
+
+  @override
+  String get mindustryDlNoSource => '没有可用来源';
+
+  @override
+  String get mindustryDlSourceCn => '国内源';
+
+  @override
+  String get mindustryDlSourceOfficial => '官方源';
+
+  @override
+  String get mindustryDlNameExists => '名称已存在';
+
+  @override
+  String get mindustryDlGameName => '游戏名称';
+
+  @override
+  String get mindustryDlLoaderMode => '启动方式';
+
+  @override
+  String get mindustryDlVanillaJar => '原版 Jar';
+
+  @override
+  String mindustryDlSourceLabel(String source) {
+    return '下载来源: $source';
+  }
+
+  @override
+  String get mindustryDlStart => '开始下载';
+
+  @override
+  String get mindustryDlEnterBuild => '请输入 build 号';
+
+  @override
+  String mindustryDlBuildNotFound(String build) {
+    return '没有 build $build 这个版本';
+  }
+
+  @override
+  String mindustryDlFetchFailed(String reason) {
+    return '获取失败：$reason';
+  }
+
+  @override
+  String get mindustryDlBuildLabel => 'build 号';
+
+  @override
+  String get mindustryDlBuildHint => 'MindustryBuilds 的 tag 即 build 号，例如 27793';
+
+  @override
+  String get mindustryDlQuerying => '查询中';
+
+  @override
+  String get mindustryDlQueryVersion => '查询版本';
+
+  @override
+  String updateDialogCurrentVersion(String version, String build) {
+    return '当前版本：$version (Build $build)';
+  }
+
+  @override
+  String get updateDialogChecking => '正在查询…';
+
+  @override
+  String get updateDialogCheckFailed => '查询失败，检查网络后重试';
+
+  @override
+  String get updateDialogUpToDate => '已经是最新版本';
+
+  @override
+  String get updateDialogConfirmTitle => '现在更新？';
+
+  @override
+  String updateDialogConfirmInstaller(String name) {
+    return '将下载并运行安装程序（$name）。安装时启动器会退出，装完重新打开即可\n\n更新期间请不要强制关闭启动器';
+  }
+
+  @override
+  String updateDialogConfirmPackage(String name) {
+    return '将下载更新包（$name）。下载完启动器会退出、自动覆盖并重新打开，用户数据不受影响\n\n更新期间请不要强制关闭启动器';
+  }
+
+  @override
+  String get updateDialogNow => '现在更新';
+
+  @override
+  String get updateDialogOpenPage => '前往下载页';
+
+  @override
+  String get updateDialogDownloadInstall => '下载并安装';
+
+  @override
+  String get updateDialogDownloadPkg => '下载更新包';
+
+  @override
+  String get gameLogDialogTitle => '日志文件';
+
+  @override
+  String get gameLogCrashTitle => '崩溃日志';
+
+  @override
+  String gameLogReadNotFound(String name) {
+    return '读取崩溃日志失败：文件不存在（$name）';
+  }
+
+  @override
+  String gameLogReadFailed(String error) {
+    return '读取崩溃日志失败：$error';
+  }
+
+  @override
+  String get gameLogCopied => '已复制崩溃日志';
+
+  @override
+  String get gameLogNoCrashLogs => '暂无崩溃日志';
+
+  @override
+  String get gameLogEmptyFile => '（文件为空）';
+
+  @override
+  String get javaMissingTitle => '缺少 Java';
+
+  @override
+  String javaMissingBody(String version) {
+    return '本机没有找到可用的 Java，游戏无法启动。\n可以现在下载一个（推荐 Java $version，装好会自动加入列表），也可以到「设置 - 启动」里手动添加已有的 Java。';
+  }
+
+  @override
+  String get variantCopySuffix => '副本';
+
+  @override
+  String get variantDialogTitle => '新建变体';
+
+  @override
+  String variantSharedJarNotice(String tag) {
+    return '游戏本体与 [$tag] 共用，新版本默认开启存档隔离';
+  }
+
+  @override
+  String get variantNewTagLabel => '新版本标签';
+
+  @override
+  String get variantInheritData => '要继承的数据';
 }

@@ -2511,6 +2511,846 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{count} 份许可'**
   String licenseEntryCount(int count);
+
+  /// No description provided for @commonDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get commonDone;
+
+  /// No description provided for @commonRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get commonRefresh;
+
+  /// No description provided for @commonDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get commonDownload;
+
+  /// No description provided for @commonCreate.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建'**
+  String get commonCreate;
+
+  /// No description provided for @commonLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后'**
+  String get commonLater;
+
+  /// No description provided for @commonCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get commonCustom;
+
+  /// No description provided for @commonCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前'**
+  String get commonCurrent;
+
+  /// No description provided for @commonLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新'**
+  String get commonLatest;
+
+  /// No description provided for @commonOpenFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开目录'**
+  String get commonOpenFolder;
+
+  /// No description provided for @commonClearFilters.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空筛选'**
+  String get commonClearFilters;
+
+  /// No description provided for @homeBoardRecentPlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近游玩'**
+  String get homeBoardRecentPlay;
+
+  /// No description provided for @homeBoardOnlineStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'联机状态'**
+  String get homeBoardOnlineStatus;
+
+  /// No description provided for @homeBoardQuickSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷切换'**
+  String get homeBoardQuickSwitch;
+
+  /// No description provided for @homeBoardInstanceDigest.
+  ///
+  /// In zh, this message translates to:
+  /// **'实例概览'**
+  String get homeBoardInstanceDigest;
+
+  /// No description provided for @homeBoardCloudSync.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档'**
+  String get homeBoardCloudSync;
+
+  /// No description provided for @homeBoardUnitMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'分钟'**
+  String get homeBoardUnitMinutes;
+
+  /// No description provided for @homeBoardUnitHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'小时'**
+  String get homeBoardUnitHours;
+
+  /// No description provided for @homeBoardJustNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚'**
+  String get homeBoardJustNow;
+
+  /// No description provided for @homeBoardMinutesAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 分钟前'**
+  String homeBoardMinutesAgo(int count);
+
+  /// No description provided for @homeBoardHoursAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 小时前'**
+  String homeBoardHoursAgo(int count);
+
+  /// No description provided for @homeBoardDaysAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 天前'**
+  String homeBoardDaysAgo(int count);
+
+  /// No description provided for @homeBoardEditHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑主页看板 · 拖动排序 / 切尺寸'**
+  String get homeBoardEditHint;
+
+  /// No description provided for @homeBoardAddCard.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加卡片'**
+  String get homeBoardAddCard;
+
+  /// No description provided for @homeBoardEmptyMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有启用任何看板卡片，点击上方「添加卡片」加入主页。'**
+  String get homeBoardEmptyMessage;
+
+  /// No description provided for @homeBoardSwitchNarrowHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为窄卡 (1×1)'**
+  String get homeBoardSwitchNarrowHint;
+
+  /// No description provided for @homeBoardSwitchWideHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为宽卡 (2×1)'**
+  String get homeBoardSwitchWideHint;
+
+  /// No description provided for @homeBoardRemoveCardHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除卡片'**
+  String get homeBoardRemoveCardHint;
+
+  /// No description provided for @homeBoardNoPlayRecord.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动一次游戏后开始统计'**
+  String get homeBoardNoPlayRecord;
+
+  /// No description provided for @homeBoardTotalLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计'**
+  String get homeBoardTotalLabel;
+
+  /// No description provided for @homeBoardPreviewChip.
+  ///
+  /// In zh, this message translates to:
+  /// **'模板'**
+  String get homeBoardPreviewChip;
+
+  /// No description provided for @homeBoardOnlinePending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待接入联机状态'**
+  String get homeBoardOnlinePending;
+
+  /// No description provided for @homeBoardOnlineFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'后续展示好友在线与联机房间'**
+  String get homeBoardOnlineFooter;
+
+  /// No description provided for @homeBoardVersionCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个版本'**
+  String homeBoardVersionCount(int count);
+
+  /// No description provided for @homeBoardSelectOrDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择或下载一个游戏版本'**
+  String get homeBoardSelectOrDownload;
+
+  /// No description provided for @homeBoardNoVersionSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'未选择版本'**
+  String get homeBoardNoVersionSelected;
+
+  /// No description provided for @homeBoardSteamInstance.
+  ///
+  /// In zh, this message translates to:
+  /// **'Steam 实例'**
+  String get homeBoardSteamInstance;
+
+  /// No description provided for @homeBoardIsolatedDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'独立隔离目录'**
+  String get homeBoardIsolatedDir;
+
+  /// No description provided for @homeBoardSharedDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'共享默认目录'**
+  String get homeBoardSharedDir;
+
+  /// No description provided for @homeBoardCloudPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待接入云同步'**
+  String get homeBoardCloudPending;
+
+  /// No description provided for @homeBoardCloudFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'后续展示最近同步与备份状态'**
+  String get homeBoardCloudFooter;
+
+  /// No description provided for @homeGuideInstallTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装第一个版本'**
+  String get homeGuideInstallTitle;
+
+  /// No description provided for @homeGuideInstallSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往版本选择下载或导入 Mindustry'**
+  String get homeGuideInstallSub;
+
+  /// No description provided for @homeGuideCloudTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录开启云存档'**
+  String get homeGuideCloudTitle;
+
+  /// No description provided for @homeGuideCloudSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步存档与跨设备配置'**
+  String get homeGuideCloudSub;
+
+  /// No description provided for @homeGuideBoardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义主页看板'**
+  String get homeGuideBoardTitle;
+
+  /// No description provided for @homeGuideBoardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖拽排布卡片，切换窄/宽尺寸'**
+  String get homeGuideBoardSub;
+
+  /// No description provided for @homeGuideTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'快速上手'**
+  String get homeGuideTitle;
+
+  /// No description provided for @homeGuideCollapseAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部收起'**
+  String get homeGuideCollapseAll;
+
+  /// No description provided for @homeGuideTitleProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'快速上手 ({current}/{total})'**
+  String homeGuideTitleProgress(int current, int total);
+
+  /// No description provided for @homeGuideNextHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一条引导'**
+  String get homeGuideNextHint;
+
+  /// No description provided for @homeGuideDismissHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起全部引导'**
+  String get homeGuideDismissHint;
+
+  /// No description provided for @versionSelectFolderList.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录列表'**
+  String get versionSelectFolderList;
+
+  /// No description provided for @versionSelectCategoryList.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类列表'**
+  String get versionSelectCategoryList;
+
+  /// No description provided for @versionSelectAddFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加新目录'**
+  String get versionSelectAddFolder;
+
+  /// No description provided for @versionSelectAddCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建分类'**
+  String get versionSelectAddCategory;
+
+  /// No description provided for @versionSelectImportLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地游戏'**
+  String get versionSelectImportLocal;
+
+  /// No description provided for @versionSelectScanSteam.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描 Steam 版'**
+  String get versionSelectScanSteam;
+
+  /// No description provided for @versionSelectFolderTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前目录 {tag}，{count} 个版本，{liked} 个收藏；点击切换目录'**
+  String versionSelectFolderTooltip(String tag, int count, int liked);
+
+  /// No description provided for @versionSelectLikedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个收藏'**
+  String versionSelectLikedCount(int count);
+
+  /// No description provided for @versionSelectRefreshFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新目录'**
+  String get versionSelectRefreshFolder;
+
+  /// No description provided for @versionSelectFolderActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录操作'**
+  String get versionSelectFolderActions;
+
+  /// No description provided for @versionSelectRenameFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名目录'**
+  String get versionSelectRenameFolder;
+
+  /// No description provided for @versionSelectDeleteFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除目录'**
+  String get versionSelectDeleteFolder;
+
+  /// No description provided for @versionSelectFilterVanilla.
+  ///
+  /// In zh, this message translates to:
+  /// **'原版'**
+  String get versionSelectFilterVanilla;
+
+  /// No description provided for @versionSelectFilterCopper.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper'**
+  String get versionSelectFilterCopper;
+
+  /// No description provided for @versionSelectFilterBeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试'**
+  String get versionSelectFilterBeta;
+
+  /// No description provided for @versionSelectSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索版本名称、发行号或路径…'**
+  String get versionSelectSearchHint;
+
+  /// No description provided for @versionSelectStarredOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只看收藏（{count} 个）'**
+  String versionSelectStarredOnlyHint(int count);
+
+  /// No description provided for @versionSelectStarredChip.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏 {count}'**
+  String versionSelectStarredChip(int count);
+
+  /// No description provided for @versionSelectNeverLaunched.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未启动过'**
+  String get versionSelectNeverLaunched;
+
+  /// No description provided for @versionSelectUnstarHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏'**
+  String get versionSelectUnstarHint;
+
+  /// No description provided for @versionSelectStarHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏版本'**
+  String get versionSelectStarHint;
+
+  /// No description provided for @versionSelectLoadingList.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取版本列表…'**
+  String get versionSelectLoadingList;
+
+  /// No description provided for @versionSelectEmptySearchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配「{query}」的版本'**
+  String versionSelectEmptySearchTitle(String query);
+
+  /// No description provided for @versionSelectEmptyStarredTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收藏的版本'**
+  String get versionSelectEmptyStarredTitle;
+
+  /// No description provided for @versionSelectEmptyCategoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个分类下还没有版本'**
+  String get versionSelectEmptyCategoryTitle;
+
+  /// No description provided for @versionSelectEmptySearchMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'换个关键词试试，或清空筛选条件'**
+  String get versionSelectEmptySearchMsg;
+
+  /// No description provided for @versionSelectEmptyStarredMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'点版本卡片右上角的星标即可收进收藏'**
+  String get versionSelectEmptyStarredMsg;
+
+  /// No description provided for @versionSelectEmptyCategoryMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地游戏，或添加一个已有游戏目录'**
+  String get versionSelectEmptyCategoryMsg;
+
+  /// No description provided for @mindustryDlCategories.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本分类'**
+  String get mindustryDlCategories;
+
+  /// No description provided for @mindustryDlRefreshList.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新版本列表'**
+  String get mindustryDlRefreshList;
+
+  /// No description provided for @mindustryDlAllTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部版本（{count}）'**
+  String mindustryDlAllTooltip(int count);
+
+  /// No description provided for @mindustryDlByBuild.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载指定 build'**
+  String get mindustryDlByBuild;
+
+  /// No description provided for @mindustryDlHeroTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Mindustry 游戏本体'**
+  String get mindustryDlHeroTitle;
+
+  /// No description provided for @mindustryDlHeroSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选一个版本下载游戏本体，下载时再设置名称与启动方式'**
+  String get mindustryDlHeroSubtitle;
+
+  /// No description provided for @mindustryDlLatestTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新版本'**
+  String get mindustryDlLatestTitle;
+
+  /// No description provided for @mindustryDlLatestSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'一键下载最新正式版与预览版'**
+  String get mindustryDlLatestSub;
+
+  /// No description provided for @mindustryDlLatestRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新正式版'**
+  String get mindustryDlLatestRelease;
+
+  /// No description provided for @mindustryDlLatestBe.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新预览版'**
+  String get mindustryDlLatestBe;
+
+  /// No description provided for @mindustryDlAllCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部 ({count})'**
+  String mindustryDlAllCount(int count);
+
+  /// No description provided for @mindustryDlSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索版本名称或发行号…'**
+  String get mindustryDlSearchHint;
+
+  /// No description provided for @mindustryDlErrorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能拿到版本列表'**
+  String get mindustryDlErrorTitle;
+
+  /// No description provided for @mindustryDlErrorMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络错误，请检查网络环境后再重试'**
+  String get mindustryDlErrorMsg;
+
+  /// No description provided for @mindustryDlEmptyCategoryMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'换个分类看看，或刷新版本列表'**
+  String get mindustryDlEmptyCategoryMsg;
+
+  /// No description provided for @mindustryDlBadgeBe.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试 BE'**
+  String get mindustryDlBadgeBe;
+
+  /// No description provided for @mindustryDlReleasedOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布于 {date}'**
+  String mindustryDlReleasedOn(String date);
+
+  /// No description provided for @mindustryDlDownloadThis.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载此版本'**
+  String get mindustryDlDownloadThis;
+
+  /// No description provided for @mindustryDlCopyVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制版本号'**
+  String get mindustryDlCopyVersion;
+
+  /// No description provided for @mindustryDlNoAsset.
+  ///
+  /// In zh, this message translates to:
+  /// **'该版本没有本体'**
+  String get mindustryDlNoAsset;
+
+  /// No description provided for @mindustryDlNoSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可用来源'**
+  String get mindustryDlNoSource;
+
+  /// No description provided for @mindustryDlSourceCn.
+  ///
+  /// In zh, this message translates to:
+  /// **'国内源'**
+  String get mindustryDlSourceCn;
+
+  /// No description provided for @mindustryDlSourceOfficial.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方源'**
+  String get mindustryDlSourceOfficial;
+
+  /// No description provided for @mindustryDlNameExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称已存在'**
+  String get mindustryDlNameExists;
+
+  /// No description provided for @mindustryDlGameName.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏名称'**
+  String get mindustryDlGameName;
+
+  /// No description provided for @mindustryDlLoaderMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动方式'**
+  String get mindustryDlLoaderMode;
+
+  /// No description provided for @mindustryDlVanillaJar.
+  ///
+  /// In zh, this message translates to:
+  /// **'原版 Jar'**
+  String get mindustryDlVanillaJar;
+
+  /// No description provided for @mindustryDlSourceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载来源: {source}'**
+  String mindustryDlSourceLabel(String source);
+
+  /// No description provided for @mindustryDlStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始下载'**
+  String get mindustryDlStart;
+
+  /// No description provided for @mindustryDlEnterBuild.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 build 号'**
+  String get mindustryDlEnterBuild;
+
+  /// No description provided for @mindustryDlBuildNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有 build {build} 这个版本'**
+  String mindustryDlBuildNotFound(String build);
+
+  /// No description provided for @mindustryDlFetchFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取失败：{reason}'**
+  String mindustryDlFetchFailed(String reason);
+
+  /// No description provided for @mindustryDlBuildLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'build 号'**
+  String get mindustryDlBuildLabel;
+
+  /// No description provided for @mindustryDlBuildHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'MindustryBuilds 的 tag 即 build 号，例如 27793'**
+  String get mindustryDlBuildHint;
+
+  /// No description provided for @mindustryDlQuerying.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询中'**
+  String get mindustryDlQuerying;
+
+  /// No description provided for @mindustryDlQueryVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询版本'**
+  String get mindustryDlQueryVersion;
+
+  /// No description provided for @updateDialogCurrentVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本：{version} (Build {build})'**
+  String updateDialogCurrentVersion(String version, String build);
+
+  /// No description provided for @updateDialogChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在查询…'**
+  String get updateDialogChecking;
+
+  /// No description provided for @updateDialogCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询失败，检查网络后重试'**
+  String get updateDialogCheckFailed;
+
+  /// No description provided for @updateDialogUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'已经是最新版本'**
+  String get updateDialogUpToDate;
+
+  /// No description provided for @updateDialogConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'现在更新？'**
+  String get updateDialogConfirmTitle;
+
+  /// No description provided for @updateDialogConfirmInstaller.
+  ///
+  /// In zh, this message translates to:
+  /// **'将下载并运行安装程序（{name}）。安装时启动器会退出，装完重新打开即可\n\n更新期间请不要强制关闭启动器'**
+  String updateDialogConfirmInstaller(String name);
+
+  /// No description provided for @updateDialogConfirmPackage.
+  ///
+  /// In zh, this message translates to:
+  /// **'将下载更新包（{name}）。下载完启动器会退出、自动覆盖并重新打开，用户数据不受影响\n\n更新期间请不要强制关闭启动器'**
+  String updateDialogConfirmPackage(String name);
+
+  /// No description provided for @updateDialogNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'现在更新'**
+  String get updateDialogNow;
+
+  /// No description provided for @updateDialogOpenPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往下载页'**
+  String get updateDialogOpenPage;
+
+  /// No description provided for @updateDialogDownloadInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载并安装'**
+  String get updateDialogDownloadInstall;
+
+  /// No description provided for @updateDialogDownloadPkg.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载更新包'**
+  String get updateDialogDownloadPkg;
+
+  /// No description provided for @gameLogDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'日志文件'**
+  String get gameLogDialogTitle;
+
+  /// No description provided for @gameLogCrashTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'崩溃日志'**
+  String get gameLogCrashTitle;
+
+  /// No description provided for @gameLogReadNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取崩溃日志失败：文件不存在（{name}）'**
+  String gameLogReadNotFound(String name);
+
+  /// No description provided for @gameLogReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取崩溃日志失败：{error}'**
+  String gameLogReadFailed(String error);
+
+  /// No description provided for @gameLogCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制崩溃日志'**
+  String get gameLogCopied;
+
+  /// No description provided for @gameLogNoCrashLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无崩溃日志'**
+  String get gameLogNoCrashLogs;
+
+  /// No description provided for @gameLogEmptyFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'（文件为空）'**
+  String get gameLogEmptyFile;
+
+  /// No description provided for @javaMissingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺少 Java'**
+  String get javaMissingTitle;
+
+  /// No description provided for @javaMissingBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机没有找到可用的 Java，游戏无法启动。\n可以现在下载一个（推荐 Java {version}，装好会自动加入列表），也可以到「设置 - 启动」里手动添加已有的 Java。'**
+  String javaMissingBody(String version);
+
+  /// No description provided for @variantCopySuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **'副本'**
+  String get variantCopySuffix;
+
+  /// No description provided for @variantDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建变体'**
+  String get variantDialogTitle;
+
+  /// No description provided for @variantSharedJarNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏本体与 [{tag}] 共用，新版本默认开启存档隔离'**
+  String variantSharedJarNotice(String tag);
+
+  /// No description provided for @variantNewTagLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'新版本标签'**
+  String get variantNewTagLabel;
+
+  /// No description provided for @variantInheritData.
+  ///
+  /// In zh, this message translates to:
+  /// **'要继承的数据'**
+  String get variantInheritData;
 }
 
 class _AppLocalizationsDelegate
