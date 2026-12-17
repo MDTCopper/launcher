@@ -904,6 +904,21 @@ class AppShellState extends State<AppShell> {
                         ],
                       ),
                     ),
+                    // 竖屏底部系统手势防误触区：吸收贴边上滑，避免拉出任务列表时误滚页面
+                    if (safe.bottom > 0)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: safe.bottom.clamp(16.0, 48.0),
+                        child: GestureDetector(
+                          key: const ValueKey('portrait_bottom_gesture_guard'),
+                          behavior: HitTestBehavior.opaque,
+                          onVerticalDragStart: (_) {},
+                          onVerticalDragUpdate: (_) {},
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
                     // 浮岛不参与布局，压在内容之上，随收纳状态自己变形
                     Positioned(
                       left: 0,
