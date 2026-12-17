@@ -116,20 +116,39 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   void _getRam() async {
     LaunchSettingPage.debugRamReadCount++;
-    final free = await SysInfo.getFreePhysicalMemory();
-    freeMemory = Memory(bytes: free);
-    final total = await SysInfo.getTotalPhysicalMemory();
-    totalMemory = Memory(bytes: total);
-    await _loadAutoModTotal();
-    await _refreshAutoMemoryEstimate();
-    // 上面的读取有多次 await：页面先退了就不要再建定时器
+    final snapshot = await SysInfo.getMemorySnapshot();
     if (!mounted) return;
+    totalMemory = Memory(bytes: snapshot.totalBytes);
+    freeMemory = Memory(bytes: snapshot.freeBytes);
+    _autoMemoryEstimate = AutoMemory.estimate(
+      availableBytes: snapshot.usableBytes,
+      enabledModTotalBytes: _autoModTotalBytes,
+    );
     setState(() {});
+
+    // 模组体积扫描放后台更新，不阻塞首帧与切页动画
+    unawaited(() async {
+      await _loadAutoModTotal();
+      if (!mounted) return;
+      _autoMemoryEstimate = AutoMemory.estimate(
+        availableBytes: snapshot.usableBytes,
+        enabledModTotalBytes: _autoModTotalBytes,
+      );
+      setState(() {});
+    }());
+
+    // 上面的读取有多次 await：页面先退了就不要再建定时器
+    _getMemoryTimer?.cancel();
     _getMemoryTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
-      final free = await SysInfo.getFreePhysicalMemory();
-      freeMemory = Memory(bytes: free);
-      await _refreshAutoMemoryEstimate();
-      if (mounted) setState(() {});
+      final next = await SysInfo.getMemorySnapshot();
+      if (!mounted) return;
+      totalMemory = Memory(bytes: next.totalBytes);
+      freeMemory = Memory(bytes: next.freeBytes);
+      _autoMemoryEstimate = AutoMemory.estimate(
+        availableBytes: next.usableBytes,
+        enabledModTotalBytes: _autoModTotalBytes,
+      );
+      setState(() {});
     });
   }
 
@@ -142,15 +161,6 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             version.modsPaths,
             settingsPath: version.settingPath,
           );
-  }
-
-  /// 用当前可用内存 + 已缓存的 mod 体积刷新自动分配估算值
-  Future<void> _refreshAutoMemoryEstimate() async {
-    final available = await SysInfo.getUsablePhysicalMemory();
-    _autoMemoryEstimate = AutoMemory.estimate(
-      availableBytes: available,
-      enabledModTotalBytes: _autoModTotalBytes,
-    );
   }
 
   String _formatRam(double ram) {
@@ -289,7 +299,9 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   void initState() {
     super.initState();
     LaunchSettingPage.debugInitCount++;
-    _getRam();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _getRam();
+    });
     final size = launchOptions.customWindowSize;
     widthController = TextEditingController(text: '${size.width}')
       ..addListener(() => setState(() {}));
