@@ -73,6 +73,15 @@ enum _ReleaseSortMode {
   const _ReleaseSortMode(this.label);
 
   final String label;
+
+  String localizedLabel(BuildContext context) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return switch (this) {
+      _ReleaseSortMode.latest => l10n.mindustrySortLatest,
+      _ReleaseSortMode.buildAsc => l10n.mindustrySortBuildAsc,
+      _ReleaseSortMode.name => l10n.mindustrySortName,
+    };
+  }
 }
 
 /// 一个大版本的筛选项：标签、条数与版本区间（随列表数据重算并缓存）

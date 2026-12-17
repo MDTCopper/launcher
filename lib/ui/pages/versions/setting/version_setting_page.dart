@@ -1081,7 +1081,7 @@ class _VersionSettingState extends State<VersionSettingPage>
                 ),
               ),
             ),
-            CuBadge(label: source.label, tone: source.tone),
+            CuBadge(label: source.localizedLabel(context), tone: source.tone),
           ],
         ),
         Text(

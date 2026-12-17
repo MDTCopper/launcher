@@ -670,7 +670,6 @@ class _ModViewPageState extends State<ModViewPage> {
           MediaQuery.sizeOf(context),
         );
         final compact = narrow || constraints.maxWidth < 640;
-        final stackToolbar = narrow || constraints.maxWidth < 560;
         final pagePadding = narrow ? AppSpacing.group : AppSpacing.section;
         final availableWidth = constraints.maxWidth - pagePadding * 2;
         // 筛选结果在 build 前算一次（内部带结果缓存），统计 / 列表共用同一份
@@ -686,20 +685,20 @@ class _ModViewPageState extends State<ModViewPage> {
             AppSpacing.section,
           ),
           children: [
-            _sectionEnter(0, _buildIdentityCard(compact: compact)),
-            const SizedBox(height: AppSpacing.related),
             _sectionEnter(
-              1,
-              _buildStatsRow(
+              0,
+              _buildIdentityCard(
                 compact: compact,
-                availableWidth: availableWidth,
                 visibleCount: rows.length,
               ),
             ),
-            const SizedBox(height: AppSpacing.group),
+            const SizedBox(height: AppSpacing.related),
             _sectionEnter(
-              2,
-              _buildToolbar(compact: compact, stackToolbar: stackToolbar),
+              1,
+              _buildToolbar(
+                compact: compact,
+                availableWidth: availableWidth,
+              ),
             ),
             _buildWarningBar(),
             const SizedBox(height: AppSpacing.group),
@@ -715,139 +714,113 @@ class _ModViewPageState extends State<ModViewPage> {
     );
   }
 
-  /// 顶部身份 / 数据来源卡：可点瓦片开菜单，底部统计行 + 刷新
-  Widget _buildIdentityCard({required bool compact}) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    final header = Builder(
-      builder: (anchorContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.tight,
-          AppSpacing.tight,
-          AppSpacing.tight,
-          0,
-        ),
-        child: CuPressable(
-          onTap: () => _openSourceMenu(anchorContext),
-          borderRadius: AppRadius.itemShape,
-          padding: const EdgeInsets.all(AppSpacing.related),
-          child: Row(
-            spacing: AppSpacing.group,
-            children: [
-              Container(
-                width: AppControlHeight.standard,
-                height: AppControlHeight.standard,
-                decoration: BoxDecoration(
-                  color: colors.lowBackgroundOnCard,
-                  borderRadius: AppRadius.itemShape,
-                  border: Border.all(
-                    color: colors.border,
-                    width: AppBorderWidth.hairline,
-                  ),
-                ),
-                child: Icon(
-                  CuIcons.mod,
-                  size: AppIconSize.item,
-                  color: colors.itemSecondary,
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: AppSpacing.inline,
-                  children: [
-                    Row(
-                      spacing: AppSpacing.related,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            AppLocalizations.of(context).modListHeroTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleLarge?.copyWith(
-                              color: colors.itemPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const CuBadge(
-                          label: 'data-index',
-                          tone: CuBadgeTone.accent,
-                        ),
-                      ],
-                    ),
-                    Text(
-                      compact
-                          ? AppLocalizations.of(context).modListSourceCompact
-                          : AppLocalizations.of(context).modListSourceFull,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.itemHint,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                CuIcons.chevronDown,
-                size: AppIconSize.item,
-                color: colors.itemSecondary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    return CuFrostedPanel(
-      style: CuFrostedStyle.subtle,
-      borderRadius: AppRadius.panelShape,
-      padding: EdgeInsets.zero,
-      child: header,
-    );
-  }
-
-  /// 统计行：模组总数 / 当前显示数 / 页码 + 刷新
-  Widget _buildStatsRow({
+  /// 顶部聚合身份栏：标题 + 数据源菜单 + 实时统计 + 刷新按钮合并为单张轻卡，避免多层堆叠
+  Widget _buildIdentityCard({
     required bool compact,
-    required double availableWidth,
     required int visibleCount,
   }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final showHint = !compact && availableWidth >= 900;
+    final l10n = AppLocalizations.of(context);
 
-    return Row(
-      spacing: AppSpacing.related,
-      children: [
-        Expanded(
-          child: Text(
-            AppLocalizations.of(context).modListStatsBar(modMetas.length, visibleCount, index),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodyMedium?.copyWith(color: colors.itemPrimary),
-          ),
-        ),
-        if (showHint)
-          Flexible(
-            child: Text(
-              AppLocalizations.of(context).modListClickHint,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
+    return CuFrostedPanel(
+      style: CuFrostedStyle.subtle,
+      borderRadius: AppRadius.panelShape,
+      padding: const EdgeInsets.all(AppSpacing.tight),
+      child: Row(
+        spacing: AppSpacing.tight,
+        children: [
+          Expanded(
+            child: Builder(
+              builder: (anchorContext) => CuPressable(
+                onTap: () => _openSourceMenu(anchorContext),
+                borderRadius: AppRadius.itemShape,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.related,
+                  vertical: AppSpacing.tight,
+                ),
+                child: Row(
+                  spacing: AppSpacing.related,
+                  children: [
+                    Container(
+                      width: AppControlHeight.standard,
+                      height: AppControlHeight.standard,
+                      decoration: BoxDecoration(
+                        color: colors.lowBackgroundOnCard,
+                        borderRadius: AppRadius.itemShape,
+                        border: Border.all(
+                          color: colors.border,
+                          width: AppBorderWidth.hairline,
+                        ),
+                      ),
+                      child: Icon(
+                        CuIcons.mod,
+                        size: AppIconSize.item,
+                        color: colors.itemSecondary,
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AppSpacing.inline,
+                        children: [
+                          Row(
+                            spacing: AppSpacing.tight,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  l10n.modListHeroTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    color: colors.itemPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const CuBadge(
+                                label: 'data-index',
+                                tone: CuBadgeTone.accent,
+                              ),
+                            ],
+                          ),
+                          Text(
+                            l10n.modListStatsBar(
+                              modMetas.length,
+                              visibleCount,
+                              index,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.itemHint,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      CuIcons.chevronDown,
+                      size: AppIconSize.inline,
+                      color: colors.itemHint,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-        CuIconButton(
-          icon: CuIcons.refresh,
-          size: AppControlHeight.compact,
-          iconSize: AppIconSize.inline,
-          hint: AppLocalizations.of(context).modListRefreshHint,
-          onTap: _refreshList,
-        ),
-      ],
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.tight),
+            child: CuIconButton(
+              icon: CuIcons.refresh,
+              size: AppControlHeight.compact,
+              iconSize: AppIconSize.inline,
+              hint: l10n.modListRefreshHint,
+              onTap: _refreshList,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -879,11 +852,18 @@ class _ModViewPageState extends State<ModViewPage> {
     );
   }
 
-  /// 版本筛选（CuSelect）+ 类型多选 + 搜索 / 排序 / 视图切换工具栏
+  /// 搜索 / 排序 / 视图切换 + 版本 / 类型筛选两层响应式工具栏
+  ///
+  /// - 宽屏（≥ 780）：主行「搜索 + 排序 + 升降序 + 视图切换」，次行「版本筛选 + 类型芯片 + 重置」
+  /// - 中屏（520..779）：主行「搜索 + 视图切换」，次行流式排列「版本 + 排序 + 升降序 + 类型芯片 + 重置」
+  /// - 窄屏（< 520）：首行满宽搜索，次行「排序 + 升降序 + 视图切换」，末行「版本筛选 + 类型芯片」
   Widget _buildToolbar({
     required bool compact,
-    required bool stackToolbar,
+    required double availableWidth,
   }) {
+    final l10n = AppLocalizations.of(context);
+    final wideToolbar = availableWidth >= 780;
+    final narrowToolbar = availableWidth < 520;
     final selectedVersion = config.versionOptions.selectedVersion;
     final effectiveVersion = version == -2 && selectedVersion == null
         ? -1
@@ -891,29 +871,29 @@ class _ModViewPageState extends State<ModViewPage> {
 
     final versionSelect = CuSelect<int>(
       value: _versionOptions.contains(effectiveVersion) ? effectiveVersion : -1,
-      expanded: stackToolbar,
-      width: stackToolbar ? null : 184,
-      hint: AppLocalizations.of(context).modListVersionHint,
+      expanded: narrowToolbar,
+      width: narrowToolbar ? null : 176,
+      hint: l10n.modListVersionHint,
       options: [
         CuSelectOption(
           value: -1,
-          label: AppLocalizations.of(context).modListVersionAny,
+          label: l10n.modListVersionAny,
           icon: CuIcons.layers,
         ),
         if (selectedVersion != null)
           CuSelectOption(
             value: -2,
-            label: AppLocalizations.of(context).modListVersionCurrent('${selectedVersion.release}'),
+            label: l10n.modListVersionCurrent(selectedVersion.release),
             icon: Icons.play_circle_outline_rounded,
           ),
         CuSelectOption(
           value: 154,
-          label: AppLocalizations.of(context).modListVersionV154,
+          label: l10n.modListVersionV154,
           icon: CuIcons.memoryChip,
         ),
         CuSelectOption(
           value: 147,
-          label: AppLocalizations.of(context).modListVersionV147,
+          label: l10n.modListVersionV147,
           icon: CuIcons.memoryChip,
         ),
       ],
@@ -922,10 +902,20 @@ class _ModViewPageState extends State<ModViewPage> {
 
     final searchField = CuSearchField(
       controller: searchTextController,
-      hintText: compact ? AppLocalizations.of(context).modListSearchCompact : AppLocalizations.of(context).modListSearchFull,
-      onChanged: (value) => searchString = value.trim(),
-      onSubmitted: (_) => setState(() {}),
-      onClear: () => setState(() {}),
+      hintText: compact ? l10n.modListSearchCompact : l10n.modListSearchFull,
+      onChanged: (value) {
+        final next = value.trim();
+        if (next == searchString) return;
+        setState(() {
+          searchString = next;
+          index = 1;
+        });
+      },
+      onSubmitted: (_) => setState(() => index = 1),
+      onClear: () => setState(() {
+        searchString = '';
+        index = 1;
+      }),
     );
 
     final sortMenu = _sortMenuOptions;
@@ -938,7 +928,6 @@ class _ModViewPageState extends State<ModViewPage> {
       'newest' => Icons.fiber_new_outlined,
       _ => Icons.sort_rounded,
     };
-    final l10n = AppLocalizations.of(context);
     String sortLabelOf(DataIndexSortOption option) => switch (option.key) {
       'heat' => l10n.modSortHeat,
       'explore' => l10n.modSortExplore,
@@ -952,8 +941,8 @@ class _ModViewPageState extends State<ModViewPage> {
       value: sortMenu.any((option) => option.key == sort)
           ? sort
           : sortMenu.first.key,
-      expanded: stackToolbar,
-      width: stackToolbar ? null : 148,
+      expanded: narrowToolbar,
+      width: narrowToolbar ? null : 148,
       hint: l10n.modListSortHint,
       options: [
         for (final option in sortMenu)
@@ -968,7 +957,7 @@ class _ModViewPageState extends State<ModViewPage> {
 
     final orderButton = CuIconButton(
       icon: CuIcons.arrowDown,
-      hint: order ? AppLocalizations.of(context).modListOrderDescHint : AppLocalizations.of(context).modListOrderAscHint,
+      hint: order ? l10n.modListOrderDescHint : l10n.modListOrderAscHint,
       rotationTurns: order ? 0.0 : 0.5,
       onTap: _toggleOrder,
     );
@@ -978,29 +967,13 @@ class _ModViewPageState extends State<ModViewPage> {
       onChanged: _setViewMode,
     );
 
-    final searchAction = CuIconButton(
-      icon: CuIcons.search,
-      size: AppControlHeight.standard,
-      hint: AppLocalizations.of(context).modListSearchBtnHint,
-      onTap: () => setState(() {}),
-    );
-
-    final resetAction = CuButton(
-      label: AppLocalizations.of(context).commonReset,
-      icon: CuIcons.refresh,
-      kind: CuButtonKind.quiet,
-      size: CuButtonSize.compact,
-      onTap: _hasActiveFilters ? _resetFilters : null,
-      enabled: _hasActiveFilters,
-    );
-
     final typeChips = Wrap(
       spacing: AppSpacing.tight,
       runSpacing: AppSpacing.tight,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         CuChip(
-          label: AppLocalizations.of(context).modListAllTypes,
+          label: l10n.modListAllTypes,
           selected: modTypeSet.isEmpty,
           onTap: modTypeSet.isEmpty ? null : () => _toggleType(''),
         ),
@@ -1023,55 +996,89 @@ class _ModViewPageState extends State<ModViewPage> {
             selected: modTypeSet.contains(value),
             onTap: () => _toggleType(value),
           ),
+        if (_hasActiveFilters)
+          CuButton(
+            label: l10n.commonReset,
+            icon: CuIcons.refresh,
+            kind: CuButtonKind.quiet,
+            size: CuButtonSize.compact,
+            onTap: _resetFilters,
+          ),
       ],
     );
 
-    final controlsRow = Row(
-      spacing: AppSpacing.related,
-      children: [
-        Expanded(child: searchField),
-        if (!stackToolbar) ...[sortSelect, orderButton, viewSwitch],
-        searchAction,
-        resetAction,
-      ],
-    );
-
-    final filterRow = stackToolbar
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (wideToolbar) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          Row(
             spacing: AppSpacing.related,
-            children: [versionSelect, typeChips],
-          )
-        : Row(
+            children: [
+              Expanded(child: searchField),
+              sortSelect,
+              orderButton,
+              viewSwitch,
+            ],
+          ),
+          Row(
             spacing: AppSpacing.related,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              SizedBox(width: 184, child: versionSelect),
+              versionSelect,
               Expanded(child: typeChips),
             ],
-          );
+          ),
+        ],
+      );
+    }
 
+    if (narrowToolbar) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          searchField,
+          Row(
+            spacing: AppSpacing.tight,
+            children: [
+              Expanded(child: sortSelect),
+              orderButton,
+              viewSwitch,
+            ],
+          ),
+          versionSelect,
+          typeChips,
+        ],
+      );
+    }
+
+    // 中屏：搜索 + 视图切换占第一行，筛选与排序自然分两行排开，避免搜索框被挤扁
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.related,
       children: [
-        filterRow,
-        if (stackToolbar) ...[
-          searchField,
-          Row(
-            spacing: AppSpacing.related,
-            children: [
-              Expanded(child: sortSelect),
-              orderButton,
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            spacing: AppSpacing.tight,
-            children: [viewSwitch, searchAction, resetAction],
-          ),
-        ] else
-          controlsRow,
+        Row(
+          spacing: AppSpacing.related,
+          children: [
+            Expanded(child: searchField),
+            viewSwitch,
+          ],
+        ),
+        Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            versionSelect,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.tight,
+              children: [sortSelect, orderButton],
+            ),
+            typeChips,
+          ],
+        ),
       ],
     );
   }
@@ -1171,10 +1178,12 @@ class _ModViewPageState extends State<ModViewPage> {
               stageKey: ValueKey('mod-view-${_viewMode.name}'),
               stageDirection: StageDirection.vertical,
               parentSlotOffset: 3,
-              header: _buildCollectionHeader(
-                compact: compact,
-                availableWidth: availableWidth,
-              ),
+              header: _viewMode == CuCollectionViewMode.list
+                  ? _buildCollectionHeader(
+                      compact: compact,
+                      availableWidth: availableWidth,
+                    )
+                  : null,
               empty: CuEmptyState(
                 icon: Icons.search_off_rounded,
                 title: AppLocalizations.of(context).modListEmptyTitle,

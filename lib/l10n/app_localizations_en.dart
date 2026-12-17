@@ -6538,4 +6538,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeMenuBgMotion => 'Motion Mode';
+
+  @override
+  String get defaultVersionFolderName => 'Default Folder';
+
+  @override
+  String get defaultVersionCategoryName => 'Default Category';
+
+  @override
+  String get versionSortRecentAdded => 'Recently Added';
+
+  @override
+  String get versionSortRecentPlayed => 'Recently Played';
+
+  @override
+  String get versionSortName => 'Version Name';
+
+  @override
+  String get mindustrySortLatest => 'Latest Release';
+
+  @override
+  String get mindustrySortBuildAsc => 'Build Number';
+
+  @override
+  String get mindustrySortName => 'Name';
+
+  @override
+  String get launchSettingWindowTooSmall =>
+      'Window size must be at least 320×160';
 }

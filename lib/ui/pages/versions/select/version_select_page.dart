@@ -88,6 +88,15 @@ enum VersionSortMode {
   const VersionSortMode(this.label);
 
   final String label;
+
+  String localizedLabel(BuildContext context) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return switch (this) {
+      VersionSortMode.recentAdded => l10n.versionSortRecentAdded,
+      VersionSortMode.recentPlayed => l10n.versionSortRecentPlayed,
+      VersionSortMode.name => l10n.versionSortName,
+    };
+  }
 }
 
 /// 版本区展示视图
@@ -414,7 +423,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
       return;
     }
     final safeIndex = _index.clamp(0, _versionFolds.length - 1);
-    PageTopBar.of(context).setSections([_versionFolds[safeIndex].tag]);
+    PageTopBar.of(context).setSections([localizedVersionFoldName(context, _versionFolds[safeIndex].tag)]);
   }
 
   void _onSearchChanged() {

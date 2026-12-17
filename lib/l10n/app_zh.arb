@@ -4135,5 +4135,14 @@
   "settingDynamicBgMotionContinuous": "持续动态",
   "settingDynamicBgMotionTransition": "仅切页动",
   "settingDynamicBgMotionStill": "静止",
-  "homeMenuBgMotion": "动态方式"
+  "homeMenuBgMotion": "动态方式",
+  "defaultVersionFolderName": "默认文件夹",
+  "defaultVersionCategoryName": "默认分类",
+  "versionSortRecentAdded": "最近添加",
+  "versionSortRecentPlayed": "最近游玩",
+  "versionSortName": "版本名称",
+  "mindustrySortLatest": "最新发布",
+  "mindustrySortBuildAsc": "版本号",
+  "mindustrySortName": "名称",
+  "launchSettingWindowTooSmall": "窗口尺寸不能小于 320×160"
 }

@@ -65,3 +65,13 @@ void localeSwitchTo(String localeCode) {
   final display = normalized.isEmpty ? 'system' : normalized;
   addLog(.info, '切换界面语言：$display', tag: 'Setting');
 }
+
+/// 将未改过名的默认版本目录 / 分类名称按当前界面语言展示；用户自定义重命名后的名称原样返回
+String localizedVersionFoldName(BuildContext context, String rawTag) {
+  final l10n = context.maybeL10n ?? AppL10n.current;
+  return switch (rawTag) {
+    '默认文件夹' || 'Default Folder' => l10n.defaultVersionFolderName,
+    '默认分类' || 'Default Category' => l10n.defaultVersionCategoryName,
+    _ => rawTag,
+  };
+}

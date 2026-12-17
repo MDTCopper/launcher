@@ -199,5 +199,43 @@ void main() {
       await tester.pump();
       expect(state.debugIsTicking, isFalse);
     });
+
+    testWidgets('切换不同背景样式时触发快速位移与淡化过渡，结束后恢复单层', (tester) async {
+      final paintFinder = find.descendant(
+        of: find.byType(DynamicBackground),
+        matching: find.byType(CustomPaint),
+      );
+      await tester.pumpWidget(
+        wrap(
+          const DynamicBackground(
+            style: DynamicBackgroundStyle.driftingGrid,
+            motion: DynamicBackgroundMotion.transitionOnly,
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      expect(paintFinder, findsOneWidget);
+
+      await tester.pumpWidget(
+        wrap(
+          const DynamicBackground(
+            style: DynamicBackgroundStyle.hexLattice,
+            motion: DynamicBackgroundMotion.transitionOnly,
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+
+      final state = tester.state(find.byType(DynamicBackground)) as dynamic;
+      expect(state.debugIsStyleTransitioning, isTrue);
+      // 过渡中同时绘制旧样式（淡出）与新样式（淡入）
+      expect(paintFinder, findsNWidgets(2));
+
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      expect(state.debugIsStyleTransitioning, isFalse);
+      expect(paintFinder, findsOneWidget);
+    });
   });
 }

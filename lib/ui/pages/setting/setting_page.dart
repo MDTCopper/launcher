@@ -334,7 +334,12 @@ class _SettingPageState extends State<SettingPage> {
               const SizedBox.shrink()
             else
               Padding(
-                padding: const EdgeInsets.all(AppSpacing.related),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.related,
+                  AppSpacing.related,
+                  0,
+                  AppSpacing.related,
+                ),
                 child: CuPageRail(
                   tier: tier,
                   persistenceKey: 'page-rail.setting',

@@ -29,7 +29,10 @@ class CuOpticalCenter extends ChangeNotifier {
   static const Set<String> _cjkLanguageCodes = <String>{'zh', 'ja', 'ko'};
 
   /// 汉字样本：常用字形，覆盖全角墨迹上下沿；不含标点（标点会把 ink 框拉偏）
-  static const String _sample = '汉字搜索版本名称最近添加';
+  static const String _cjkSample = '汉字搜索版本名称最近添加';
+
+  /// 拉丁样本：覆盖大写与常见小写主体墨迹（不含标点与降部，避免把行内短标签重心拉偏）
+  static const String _latinSample = 'Cards List Default Custom';
 
   /// 光栅倍率：4x 让 ink 上下沿的量化误差 ≤0.125px
   static const double _rasterScale = 4;
@@ -41,25 +44,30 @@ class CuOpticalCenter extends ChangeNotifier {
   final Map<String, double> _heightFactor = <String, double>{};
   final Map<String, Future<void>> _pending = <String, Future<void>>{};
 
-  /// 当前语言是否需要汉字光学居中修正
-  ///
-  /// 拉丁 / 西里尔等带降部文字使用原生行盒对齐；未传 [locale] 时默认按中文处理
-  static bool shouldApplyForLocale(ui.Locale? locale) {
+  /// 当前语言是否使用 CJK 样本（未传 [locale] 时默认按中文处理）
+  static bool isCjkLocale(ui.Locale? locale) {
     if (locale == null) return true;
     return _cjkLanguageCodes.contains(locale.languageCode.toLowerCase());
   }
 
-  /// 光学行高乘数（直接给 [TextStyle.height]）；非 CJK 语言或尚未量完返回 null
+  /// 当前语言对应的光学采样文本：CJK 与拉丁分别采样，避免字体 ascent/cap-height 不对称导致视觉偏下
+  static String sampleForLocale(ui.Locale? locale) =>
+      isCjkLocale(locale) ? _cjkSample : _latinSample;
+
+  /// 光学行高乘数（直接给 [TextStyle.height]）；尚未量完返回 null
   double? heightFactor(
     TextStyle style,
     TextScaler textScaler, {
     ui.Locale? locale,
   }) {
-    if (!shouldApplyForLocale(locale)) return null;
-    final key = _keyOf(style, textScaler);
+    final cjk = isCjkLocale(locale);
+    final key = _keyOf(style, textScaler, cjk: cjk);
     final cached = _heightFactor[key];
     if (cached != null) return cached;
-    _pending.putIfAbsent(key, () => _measure(key, style, textScaler));
+    _pending.putIfAbsent(
+      key,
+      () => _measure(key, style, textScaler, sampleForLocale(locale)),
+    );
     return null;
   }
 
@@ -69,15 +77,19 @@ class CuOpticalCenter extends ChangeNotifier {
     TextScaler textScaler, {
     ui.Locale? locale,
   }) {
-    if (!shouldApplyForLocale(locale)) return Future<void>.value();
-    final key = _keyOf(style, textScaler);
+    final cjk = isCjkLocale(locale);
+    final key = _keyOf(style, textScaler, cjk: cjk);
     if (_heightFactor.containsKey(key)) return Future<void>.value();
-    return _pending.putIfAbsent(key, () => _measure(key, style, textScaler));
+    return _pending.putIfAbsent(
+      key,
+      () => _measure(key, style, textScaler, sampleForLocale(locale)),
+    );
   }
 
-  String _keyOf(TextStyle style, TextScaler textScaler) {
+  String _keyOf(TextStyle style, TextScaler textScaler, {required bool cjk}) {
     final fallback = style.fontFamilyFallback?.join(',') ?? '';
-    return 'cjk|${style.fontFamily}|$fallback|${style.fontSize}|'
+    final script = cjk ? 'cjk' : 'latin';
+    return '$script|${style.fontFamily}|$fallback|${style.fontSize}|'
         '${style.fontWeight}|${style.fontStyle}|${style.letterSpacing}|'
         '${textScaler.scale(100).toStringAsFixed(2)}';
   }
@@ -86,6 +98,7 @@ class CuOpticalCenter extends ChangeNotifier {
     String key,
     TextStyle style,
     TextScaler textScaler,
+    String sample,
   ) async {
     double? factor;
     TextPainter? painter;
@@ -101,7 +114,7 @@ class CuOpticalCenter extends ChangeNotifier {
         color: const Color(0xFF000000),
       );
       painter = TextPainter(
-        text: TextSpan(text: _sample, style: probeStyle),
+        text: TextSpan(text: sample, style: probeStyle),
         textDirection: TextDirection.ltr,
         textScaler: textScaler,
       )..layout();

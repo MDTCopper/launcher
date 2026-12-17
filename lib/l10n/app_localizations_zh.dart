@@ -6261,4 +6261,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeMenuBgMotion => '动态方式';
+
+  @override
+  String get defaultVersionFolderName => '默认文件夹';
+
+  @override
+  String get defaultVersionCategoryName => '默认分类';
+
+  @override
+  String get versionSortRecentAdded => '最近添加';
+
+  @override
+  String get versionSortRecentPlayed => '最近游玩';
+
+  @override
+  String get versionSortName => '版本名称';
+
+  @override
+  String get mindustrySortLatest => '最新发布';
+
+  @override
+  String get mindustrySortBuildAsc => '版本号';
+
+  @override
+  String get mindustrySortName => '名称';
+
+  @override
+  String get launchSettingWindowTooSmall => '窗口尺寸不能小于 320×160';
 }

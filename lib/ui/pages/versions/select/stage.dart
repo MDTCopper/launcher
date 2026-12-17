@@ -206,7 +206,7 @@ extension _VersionSelectStage on _VersionSelectPageState {
                                     ),
                                   ),
                                 ),
-                                CuBadge(label: source.label, tone: source.tone),
+                                CuBadge(label: source.localizedLabel(context), tone: source.tone),
                               ],
                             ),
                           ],

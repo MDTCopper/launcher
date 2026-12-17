@@ -197,7 +197,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     if (width <= 320 || height <= 160) {
       showToast(
         context: context,
-        text: '窗口尺寸不能小于 320×160',
+        text: AppLocalizations.of(context).launchSettingWindowTooSmall,
         icon: CuIcons.warning,
         tone: CuNoticeTone.warning,
       );

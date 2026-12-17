@@ -11382,6 +11382,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'动态方式'**
   String get homeMenuBgMotion;
+
+  /// No description provided for @defaultVersionFolderName.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认文件夹'**
+  String get defaultVersionFolderName;
+
+  /// No description provided for @defaultVersionCategoryName.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认分类'**
+  String get defaultVersionCategoryName;
+
+  /// No description provided for @versionSortRecentAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近添加'**
+  String get versionSortRecentAdded;
+
+  /// No description provided for @versionSortRecentPlayed.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近游玩'**
+  String get versionSortRecentPlayed;
+
+  /// No description provided for @versionSortName.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本名称'**
+  String get versionSortName;
+
+  /// No description provided for @mindustrySortLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新发布'**
+  String get mindustrySortLatest;
+
+  /// No description provided for @mindustrySortBuildAsc.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本号'**
+  String get mindustrySortBuildAsc;
+
+  /// No description provided for @mindustrySortName.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称'**
+  String get mindustrySortName;
+
+  /// No description provided for @launchSettingWindowTooSmall.
+  ///
+  /// In zh, this message translates to:
+  /// **'窗口尺寸不能小于 320×160'**
+  String get launchSettingWindowTooSmall;
 }
 
 class _AppLocalizationsDelegate
