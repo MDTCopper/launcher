@@ -691,11 +691,18 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             usedGB: (totalMemory - freeMemory).inGB,
             allocatedGB: displayedMemory.inGB,
           ),
-          if (overLimit)
-            Text(
-              AppLocalizations.of(context).launchSettingMemoryExceedWarning(_formatRam(freeMemory.inGB)),
-              style: textTheme.bodySmall?.copyWith(color: colors.error),
+          CuExpand(
+            expanded: overLimit,
+            child: Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.inline),
+              child: Text(
+                AppLocalizations.of(context).launchSettingMemoryExceedWarning(
+                  _formatRam(freeMemory.inGB),
+                ),
+                style: textTheme.bodySmall?.copyWith(color: colors.error),
+              ),
             ),
+          ),
         ],
       ),
     );

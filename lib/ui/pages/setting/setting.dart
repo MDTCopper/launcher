@@ -1,4 +1,5 @@
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
@@ -248,27 +249,34 @@ class _SettingPageState extends State<SettingPage> {
       key: const ValueKey('setting_narrow_directory'),
       padding: const EdgeInsets.all(AppSpacing.related),
       children: [
-        CuListPanel(
-          margin: EdgeInsets.zero,
-          children: [
-            for (final meta in _visibleMeta)
-              CuListTile(
-                key: ValueKey('setting_directory_item_${meta.index}'),
-                leading: Icon(
-                  meta.icon,
-                  size: AppIconSize.item,
-                  color: colors.itemSecondary,
+        StageItem(
+          slot: 0,
+          transitionBuilder: StageTransitions.depthSlide(
+            enterBegin: 0.98,
+            exitEnd: 0.985,
+          ),
+          child: CuListPanel(
+            margin: EdgeInsets.zero,
+            children: [
+              for (final meta in _visibleMeta)
+                CuListTile(
+                  key: ValueKey('setting_directory_item_${meta.index}'),
+                  leading: Icon(
+                    meta.icon,
+                    size: AppIconSize.item,
+                    color: colors.itemSecondary,
+                  ),
+                  title: Text(meta.label),
+                  subtitle: Text(meta.subtitle),
+                  trailing: Icon(
+                    CuIcons.chevronRight,
+                    size: AppIconSize.inline,
+                    color: colors.itemHint,
+                  ),
+                  onTap: () => _openFromDirectory(meta.index),
                 ),
-                title: Text(meta.label),
-                subtitle: Text(meta.subtitle),
-                trailing: Icon(
-                  CuIcons.chevronRight,
-                  size: AppIconSize.inline,
-                  color: colors.itemHint,
-                ),
-                onTap: () => _openFromDirectory(meta.index),
-              ),
-          ],
+            ],
+          ),
         ),
       ],
     );

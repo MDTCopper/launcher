@@ -878,14 +878,15 @@ class _ThemeColorChoice extends StatelessWidget {
           colors.interactive,
     );
 
-    return CuPressable(
-      onTap: onTap,
-      selected: selected,
-      borderRadius: AppRadius.controlShape,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.related,
-        vertical: AppSpacing.tight,
-      ),
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final motionDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+
+    return AnimatedContainer(
+      duration: motionDuration,
+      curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         borderRadius: AppRadius.controlShape,
         border: Border.all(
@@ -894,43 +895,71 @@ class _ThemeColorChoice extends StatelessWidget {
         ),
         color: selected ? colors.highBackgroundOnCard : colors.cardBackground,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.related,
-        children: [
-          Container(
-            width: AppIconSize.item,
-            height: AppIconSize.item,
-            padding: const EdgeInsets.all(AppSpacing.inline + 1),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: colors.border,
-                width: AppBorderWidth.hairline,
+      child: CuPressable(
+        onTap: onTap,
+        selected: selected,
+        borderRadius: AppRadius.controlShape,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.related,
+          vertical: AppSpacing.tight,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.related,
+          children: [
+            AnimatedContainer(
+              duration: motionDuration,
+              curve: Curves.easeOutCubic,
+              width: AppIconSize.item,
+              height: AppIconSize.item,
+              padding: const EdgeInsets.all(AppSpacing.inline + 1),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? accent : colors.border,
+                  width: selected
+                      ? AppBorderWidth.emphasis
+                      : AppBorderWidth.hairline,
+                ),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
               ),
             ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodyMedium?.copyWith(
-                color: selected ? colors.interactive : colors.itemPrimary,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            Expanded(
+              child: AnimatedDefaultTextStyle(
+                duration: motionDuration,
+                curve: Curves.easeOutCubic,
+                style: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+                  color: selected ? colors.interactive : colors.itemPrimary,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
-          ),
-          if (selected)
-            Icon(
-              CuIcons.check,
-              size: AppIconSize.inline,
-              color: colors.interactive,
+            AnimatedSwitcher(
+              duration: motionDuration,
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(scale: animation, child: child),
+              ),
+              child: selected
+                  ? Icon(
+                      CuIcons.check,
+                      key: const ValueKey('selected'),
+                      size: AppIconSize.inline,
+                      color: colors.interactive,
+                    )
+                  : const SizedBox.shrink(key: ValueKey('unselected')),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

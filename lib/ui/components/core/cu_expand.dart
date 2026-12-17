@@ -58,6 +58,12 @@ class _CuExpandState extends State<CuExpand>
   void didUpdateWidget(covariant CuExpand oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.expanded == oldWidget.expanded) return;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnimations) {
+      _controller.value = widget.expanded ? 1 : 0;
+      return;
+    }
     if (widget.expanded) {
       _controller.forward();
     } else {

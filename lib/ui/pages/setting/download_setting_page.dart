@@ -711,7 +711,24 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
         size: AppIconSize.item,
       ),
       title: Text(node, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(_latencyText(node)),
+      subtitle: AnimatedSwitcher(
+        duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        layoutBuilder: (currentChild, previousChildren) => Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            ...previousChildren,
+            ?currentChild,
+          ],
+        ),
+        child: Text(
+          _latencyText(node),
+          key: ValueKey(_latencyText(node)),
+        ),
+      ),
       trailing: isCustom
           ? CuIconButton.compact(
               icon: CuIcons.trash,
