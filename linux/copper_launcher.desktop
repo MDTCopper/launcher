@@ -8,4 +8,4 @@ Icon=copper_launcher
 Categories=Game;
 Terminal=false
 StartupNotify=true
-StartupWMClass=copper_launcher
+StartupWMClass=io.github.copper.launcher

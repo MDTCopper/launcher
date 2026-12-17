@@ -14,7 +14,7 @@ class PathSelector {
   static Future<void> openFolder(String path) async {
     final dir = Directory(path);
     if (!(await dir.exists())) {
-      throw Exception("路径不存在：\\$path");
+      throw Exception("路径不存在：$path");
     }
 
     try {
@@ -37,17 +37,16 @@ class PathSelector {
 
   ///在资源管理器中定位选中文件/文件夹
   static Future<void> locatedPath(String path) async {
-    final dir = Directory(path);
-    if (!(await dir.exists())) {
+    if (await FileSystemEntity.type(path) == FileSystemEntityType.notFound) {
       throw Exception("路径不存在：$path");
     }
 
     try {
       if (Platform.isWindows) {
-        ExplorerHelper.locateFile(dir.path);
+        ExplorerHelper.locateFile(path);
       } else if (Platform.isMacOS) {
         // -R 在 Finder 中显示并选中
-        await Process.run('open', ['-R', dir.path]);
+        await Process.run('open', ['-R', path]);
       } else if (Platform.isLinux) {
         await _locateFileOnLinux(path);
       } else if (Platform.isAndroid) {

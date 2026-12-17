@@ -311,9 +311,14 @@ abstract class AppPaths {
     } else if (Platform.isAndroid) {
       _defaultGameDataPath = p.join(copperLauncher, '.mindustry');
     } else if (Platform.isLinux) {
-      final homePath = Platform.environment['HOME'];
-      if (homePath != null) {
-        _defaultGameDataPath = p.join(homePath, '.local', 'share', 'Mindustry');
+      final xdgDataHome = Platform.environment['XDG_DATA_HOME'];
+      if (xdgDataHome != null && xdgDataHome.isNotEmpty) {
+        _defaultGameDataPath = p.join(xdgDataHome, 'Mindustry');
+      } else {
+        final homePath = Platform.environment['HOME'];
+        if (homePath != null && homePath.isNotEmpty) {
+          _defaultGameDataPath = p.join(homePath, '.local', 'share', 'Mindustry');
+        }
       }
     } else if (Platform.isMacOS) {
       final homePath = Platform.environment['HOME'];
