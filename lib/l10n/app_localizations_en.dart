@@ -1545,6 +1545,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get versionSelectScanSteam => 'Scan Steam';
 
   @override
+  String get versionSelectImportAndroidLocal => 'Import Phone Saves';
+
+  @override
+  String get verSelAndroidImportAuthTitle => 'Storage Permission Required';
+
+  @override
+  String get verSelAndroidImportAuthMsg =>
+      'Could not read the phone Mindustry save directory directly. Grant storage access or pick the save folder manually next.';
+
+  @override
+  String get verSelAndroidImportAuthBtn => 'Authorize';
+
+  @override
+  String get verSelAndroidVersionPromptTitle => 'Enter Mindustry Version';
+
+  @override
+  String get verSelAndroidVersionPromptLabel =>
+      'Could not detect the version automatically. Enter it (e.g. v146, v154.3).';
+
+  @override
+  String get verSelAndroidVersionInvalid =>
+      'Enter a valid version such as v146 or 154.3';
+
+  @override
+  String verSelAndroidFetchingRelease(String version) {
+    return 'Matching and downloading $version...';
+  }
+
+  @override
+  String verSelAndroidReleaseNotFound(String version) {
+    return 'Could not find an official release matching $version';
+  }
+
+  @override
+  String get verSelAndroidDownloadFailed =>
+      'Game jar download did not complete; import cancelled';
+
+  @override
+  String get verSelAndroidImportFailedTitle => 'Phone Save Import Failed';
+
+  @override
+  String verSelAndroidImportDoneTitle(String tag) {
+    return 'Created [$tag] and imported phone saves';
+  }
+
+  @override
   String versionSelectFolderTooltip(String tag, int count, int liked) {
     return 'Folder $tag: $count versions, $liked starred — click to switch';
   }
@@ -5216,10 +5262,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get vsImportLocalSavesDesc =>
       'Copies saves, maps, schematics, and mods from the shared data folder into this isolated version.';
-
-  @override
-  String get vsImportLocalSavesDescAndroid =>
-      'Reads data from the phone Mindustry app folder; if restricted by scoped storage, pick the folder manually.';
 
   @override
   String get vsImportBtn => 'Import';

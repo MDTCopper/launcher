@@ -547,6 +547,157 @@ extension _VersionSelectActions on _VersionSelectPageState {
     );
   }
 
+  /// Android：一键导入手机本地 Mindustry 存档并下载对应版本的 jar 创建隔离版本
+  ///
+  /// 流程：先尝试直接读本地存档目录 → 不可读则引导授权（仍受限时允许手动选目录）→
+  /// 读取本地游戏版本号 → 下载对应 jar 创建 tag 为版本号的隔离版本 → 自动导入存档。
+  Future<void> _importAndroidLocalGame() async {
+    if (!Platform.isAndroid) return;
+    final l10n = AppLocalizations.of(context);
+    addLog(.info, '开始导入手机本地 Mindustry 存档', tag: 'Version');
+
+    final installed = await AndroidLocalGameImport.detectInstalled();
+    if (!mounted) return;
+
+    // 1. 先尝试直接读取本地游戏存档目录
+    var sourceDir = AndroidLocalGameImport.probeReadableDataDir(
+      preferredPath: installed?.dataDir,
+    );
+
+    // 2. 读不到时先让玩家授权存储访问，再重探；仍被分区存储拦截时允许手动选择目录
+    if (sourceDir == null) {
+      final authorize = await CuDialog.show(
+        context,
+        kind: CuDialogKind.confirm,
+        title: l10n.verSelAndroidImportAuthTitle,
+        message: l10n.verSelAndroidImportAuthMsg,
+        actions: [
+          CuDialogAction(label: l10n.commonCancel),
+          CuDialogAction(
+            label: l10n.verSelAndroidImportAuthBtn,
+            style: CuDialogActionStyle.primary,
+          ),
+        ],
+      );
+      if (!authorize || !mounted) return;
+
+      await AndroidLocalGameImport.requestStorageAuthorization();
+      if (!mounted) return;
+
+      sourceDir = AndroidLocalGameImport.probeReadableDataDir(
+        preferredPath: installed?.dataDir,
+      );
+      if (sourceDir == null) {
+        final picked = await PathSelector.selectDirectory(
+          confirmButtonText: l10n.vsImportBtn,
+        );
+        if (picked == null || picked.trim().isEmpty || !mounted) return;
+        sourceDir = picked.trim();
+      }
+    }
+
+    // 3. 读取本地游戏版本号；自动识别不到时让玩家输入版本号（如 v146）
+    var releaseTag = AndroidLocalGameImport.resolveVersionTag(
+      installed: installed,
+      sourceDataPath: sourceDir,
+    );
+    if (releaseTag == null) {
+      if (!mounted) return;
+      final input = await showAnimatedDialog<String>(
+        context: context,
+        pageBuilder: (_, _, _) => TagInputDialog(
+          title: l10n.verSelAndroidVersionPromptTitle,
+          label: l10n.verSelAndroidVersionPromptLabel,
+          defaultText: 'v146',
+          validate: (value) {
+            final parsed = AndroidLocalGameImport.parseMindustryVersionTag(
+              value,
+            );
+            return parsed == null ? l10n.verSelAndroidVersionInvalid : null;
+          },
+        ),
+      );
+      if (input == null || !mounted) return;
+      releaseTag = AndroidLocalGameImport.parseMindustryVersionTag(input);
+      if (releaseTag == null) return;
+    }
+
+    showToast(
+      context: context,
+      text: l10n.verSelAndroidFetchingRelease(releaseTag),
+      icon: CuIcons.download,
+      tone: CuNoticeTone.info,
+    );
+
+    // 4. 查找对应 release，下载 jar 并创建 tag 为对应版本号的隔离版本
+    final prep = await prepareGameVersion(
+      game: CloudGameInfo(tag: releaseTag, release: releaseTag),
+      isolation: true,
+    );
+    if (!mounted) return;
+    final meta = prep.task?.mindustryMeta;
+    if (meta == null) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.verSelAndroidImportFailedTitle,
+        content: prep.failure ?? l10n.verSelAndroidReleaseNotFound(releaseTag),
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+
+    final targetTag = AndroidLocalGameImport.uniqueTagFor(meta.tag);
+    final downloadTask = MindustryDownloadTask(
+      mindustryMeta: meta,
+      tag: targetTag,
+      isolation: true,
+    );
+    final finished = Completer<void>();
+    void onTaskUpdate() {
+      if (downloadTask.status != TaskStatus.pending &&
+          downloadTask.status != TaskStatus.process) {
+        downloadTask.removeListener(onTaskUpdate);
+        if (!finished.isCompleted) finished.complete();
+      }
+    }
+
+    downloadTask.addListener(onTaskUpdate);
+    addTask(downloadTask);
+    onTaskUpdate();
+    await finished.future;
+    if (!mounted) return;
+
+    final created = downloadTask.createdVersion;
+    if (downloadTask.status != TaskStatus.completed || created == null) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.verSelAndroidImportFailedTitle,
+        content: downloadTask.statusLabel ?? l10n.verSelAndroidDownloadFailed,
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+
+    // 5. 自动把手机本地存档导入新创建的版本
+    final report = await LocalSaveImport.run(
+      version: created,
+      sourceDataPath: sourceDir,
+    );
+    if (!mounted) return;
+
+    _invalidateCache();
+    await _loadFold(0, forceRefresh: true);
+    if (!mounted) return;
+
+    showFeedbackNotice(
+      context: context,
+      icon: Icons.phone_android,
+      title: l10n.verSelAndroidImportDoneTitle(created.tag),
+      content: report?.summary ?? l10n.vsNothingToImportTitle,
+      tone: CuNoticeTone.success,
+    );
+  }
+
   List<(Mindustry, _VersionEntry)> _visibleEntries() {
     final entries = _read;
     if (entries == null || _versionFolds.isEmpty) return const [];

@@ -154,6 +154,12 @@ extension _VersionSelectHeader on _VersionSelectPageState {
           onTap: _scanSteamVersions,
         ),
       ],
+      if (Platform.isAndroid)
+        VersionActionTile(
+          icon: Icons.phone_android,
+          label: AppLocalizations.of(context).versionSelectImportAndroidLocal,
+          onTap: _importAndroidLocalGame,
+        ),
     ];
   }
 
@@ -586,7 +592,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
           checked: i == _VersionSelectPageState._index,
           onSelected: () => _switchFold(i),
         ),
-      if (isDesktop) const ContextMenuDivider(),
+      if (isDesktop || Platform.isAndroid) const ContextMenuDivider(),
       ContextMenuAction(
         icon: Icons.create_new_folder_outlined,
         label: isDesktop ? AppLocalizations.of(context).versionSelectAddFolder : AppLocalizations.of(context).versionSelectAddCategory,
@@ -604,6 +610,12 @@ extension _VersionSelectHeader on _VersionSelectPageState {
           onSelected: _scanSteamVersions,
         ),
       ],
+      if (Platform.isAndroid)
+        ContextMenuAction(
+          icon: Icons.phone_android,
+          label: AppLocalizations.of(context).versionSelectImportAndroidLocal,
+          onSelected: _importAndroidLocalGame,
+        ),
     ];
   }
 

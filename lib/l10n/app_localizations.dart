@@ -2860,6 +2860,78 @@ abstract class AppLocalizations {
   /// **'扫描 Steam 版'**
   String get versionSelectScanSteam;
 
+  /// No description provided for @versionSelectImportAndroidLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入手机版存档'**
+  String get versionSelectImportAndroidLocal;
+
+  /// No description provided for @verSelAndroidImportAuthTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要授权读取手机存档'**
+  String get verSelAndroidImportAuthTitle;
+
+  /// No description provided for @verSelAndroidImportAuthMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能直接读取手机版 Mindustry 的存档目录。请授予存储访问权限，或在接下来的目录选择器中手动指定存档目录。'**
+  String get verSelAndroidImportAuthMsg;
+
+  /// No description provided for @verSelAndroidImportAuthBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'去授权'**
+  String get verSelAndroidImportAuthBtn;
+
+  /// No description provided for @verSelAndroidVersionPromptTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入手机版 Mindustry 版本号'**
+  String get verSelAndroidVersionPromptTitle;
+
+  /// No description provided for @verSelAndroidVersionPromptLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能自动识别版本，请输入版本号（如 v146、v154.3）'**
+  String get verSelAndroidVersionPromptLabel;
+
+  /// No description provided for @verSelAndroidVersionInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效版本号，例如 v146 或 154.3'**
+  String get verSelAndroidVersionInvalid;
+
+  /// No description provided for @verSelAndroidFetchingRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在匹配并下载 {version} 游戏本体...'**
+  String verSelAndroidFetchingRelease(String version);
+
+  /// No description provided for @verSelAndroidReleaseNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到 {version} 对应的官方游戏本体'**
+  String verSelAndroidReleaseNotFound(String version);
+
+  /// No description provided for @verSelAndroidDownloadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'对应游戏本体下载未完成，已取消导入'**
+  String get verSelAndroidDownloadFailed;
+
+  /// No description provided for @verSelAndroidImportFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入手机版存档失败'**
+  String get verSelAndroidImportFailedTitle;
+
+  /// No description provided for @verSelAndroidImportDoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已创建 [{tag}] 并导入手机存档'**
+  String verSelAndroidImportDoneTitle(String tag);
+
   /// No description provided for @versionSelectFolderTooltip.
   ///
   /// In zh, this message translates to:
@@ -9129,12 +9201,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进隔离版本，同名覆盖'**
   String get vsImportLocalSavesDesc;
-
-  /// No description provided for @vsImportLocalSavesDescAndroid.
-  ///
-  /// In zh, this message translates to:
-  /// **'读取手机版 Mindustry 存档数据目录；受分区存储限制时可手动选择目录'**
-  String get vsImportLocalSavesDescAndroid;
 
   /// No description provided for @vsImportBtn.
   ///

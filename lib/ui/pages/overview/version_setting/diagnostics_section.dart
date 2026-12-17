@@ -615,12 +615,10 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           icon: Icons.add_to_home_screen,
           onTap: _createWindowsDesktopShortcut,
         ),
-      if (LocalSaveImport.canImport(_mindustry))
+      if (isDesktop && LocalSaveImport.canImport(_mindustry))
         _buildActionRow(
           title: AppLocalizations.of(context).vsImportLocalSavesTitle,
-          description: Platform.isAndroid
-              ? AppLocalizations.of(context).vsImportLocalSavesDescAndroid
-              : AppLocalizations.of(context).vsImportLocalSavesDesc,
+          description: AppLocalizations.of(context).vsImportLocalSavesDesc,
           label: AppLocalizations.of(context).vsImportBtn,
           icon: Icons.download_for_offline_outlined,
           onTap: _importLocalSaves,
@@ -798,18 +796,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   ///
   /// 破坏性动作：先让用户确认（弹窗里写清源、目标、覆盖范围），跑完给一条带条数的通知
   Future<void> _importLocalSaves() async {
-    String? source;
-    if (Platform.isAndroid) {
-      source = LocalSaveImport.androidOfficialSourcePath();
-      if (source == null) {
-        source = await PathSelector.selectDirectory(
-          confirmButtonText: AppL10n.current.vsImportBtn,
-        );
-        if (source == null || !mounted) return;
-      }
-    } else {
-      source = LocalSaveImport.sourcePath();
-    }
+    final source = LocalSaveImport.sourcePath();
     if (source == null || source.trim().isEmpty) {
       showFeedbackNotice(
         context: context,
@@ -834,10 +821,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ],
     );
     if (!confirmed) return;
-    final report = await LocalSaveImport.run(
-      version: _mindustry,
-      sourceDataPath: source,
-    );
+    final report = await LocalSaveImport.run(version: _mindustry);
     if (report == null) {
       showFeedbackNotice(
         context: mounted ? context : null,

@@ -28,41 +28,12 @@ class LocalSaveImport {
     VersionDataKind.copperMods,
   ];
 
-  /// Android 上独立版 Mindustry 常见的官方数据目录
-  static const List<String> androidOfficialDataPaths = [
-    '/storage/emulated/0/Android/data/io.anuke.mindustry/files',
-  ];
-
   /// 这个版本能不能用一键导入
-  ///
-  /// 桌面端只给隔离版本用；Android 端也允许把手机独立版 Mindustry 的存档导进默认目录
   static bool canImport(Mindustry version) =>
-      !version.steam &&
-      !version.hasExternalDataDir &&
-      (version.isolation || Platform.isAndroid);
+      version.isolation && !version.steam && !version.hasExternalDataDir;
 
-  /// 探测 Android 手机上可读的官方 Mindustry 数据目录；被分区存储拦截或不存在时返回 null
-  static String? androidOfficialSourcePath() {
-    if (!Platform.isAndroid) return null;
-    for (final candidate in androidOfficialDataPaths) {
-      try {
-        final dir = Directory(candidate);
-        if (!dir.existsSync()) continue;
-        // 触发一次目录枚举确认当前进程确实有读取权限（Android 11+ 分区存储可能仅 exists 为真）
-        dir.listSync(followLinks: false);
-        return candidate;
-      } catch (_) {
-        continue;
-      }
-    }
-    return null;
-  }
-
-  /// 源：Android 优先读手机独立版 Mindustry 目录，其余回落本机共享数据目录
-  static String? sourcePath() =>
-      Platform.isAndroid
-          ? (androidOfficialSourcePath() ?? AppPaths.defaultGameData)
-          : AppPaths.defaultGameData;
+  /// 源：本机共享数据目录；拿不到返回 null
+  static String? sourcePath() => AppPaths.defaultGameData;
 
   /// 跑一次导入：**同名覆盖**；模组按「同一个 mod 只留新文件」去重
   /// （不同名的旧存档 / 地图等文件保留，不做清理）

@@ -1475,6 +1475,50 @@ class AppLocalizationsZh extends AppLocalizations {
   String get versionSelectScanSteam => '扫描 Steam 版';
 
   @override
+  String get versionSelectImportAndroidLocal => '导入手机版存档';
+
+  @override
+  String get verSelAndroidImportAuthTitle => '需要授权读取手机存档';
+
+  @override
+  String get verSelAndroidImportAuthMsg =>
+      '未能直接读取手机版 Mindustry 的存档目录。请授予存储访问权限，或在接下来的目录选择器中手动指定存档目录。';
+
+  @override
+  String get verSelAndroidImportAuthBtn => '去授权';
+
+  @override
+  String get verSelAndroidVersionPromptTitle => '输入手机版 Mindustry 版本号';
+
+  @override
+  String get verSelAndroidVersionPromptLabel =>
+      '未能自动识别版本，请输入版本号（如 v146、v154.3）';
+
+  @override
+  String get verSelAndroidVersionInvalid => '请输入有效版本号，例如 v146 或 154.3';
+
+  @override
+  String verSelAndroidFetchingRelease(String version) {
+    return '正在匹配并下载 $version 游戏本体...';
+  }
+
+  @override
+  String verSelAndroidReleaseNotFound(String version) {
+    return '未找到 $version 对应的官方游戏本体';
+  }
+
+  @override
+  String get verSelAndroidDownloadFailed => '对应游戏本体下载未完成，已取消导入';
+
+  @override
+  String get verSelAndroidImportFailedTitle => '导入手机版存档失败';
+
+  @override
+  String verSelAndroidImportDoneTitle(String tag) {
+    return '已创建 [$tag] 并导入手机存档';
+  }
+
+  @override
   String versionSelectFolderTooltip(String tag, int count, int liked) {
     return '当前目录 $tag，$count 个版本，$liked 个收藏；点击切换目录';
   }
@@ -4988,10 +5032,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsImportLocalSavesDesc => '把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进隔离版本，同名覆盖';
-
-  @override
-  String get vsImportLocalSavesDescAndroid =>
-      '读取手机版 Mindustry 存档数据目录；受分区存储限制时可手动选择目录';
 
   @override
   String get vsImportBtn => '导入';
