@@ -17,6 +17,7 @@ import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
 
 /// 开源许可子路由（从「关于」页进入）
 const licensePageRouteKey = '/setting/license';
@@ -184,22 +185,25 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
                 message: AppLocalizations.of(context).licenseEmptyMessage,
               ),
             )
-          : CuListView.builder(
-              padding: EdgeInsets.zero,
-              // 末尾多一项竖屏底部浮岛占位：滚到底时最后一个包不会被导航岛压住
-              itemCount: packages.length + 1,
-              itemBuilder: (context, index) {
-                if (index == packages.length) {
-                  return const ShellBottomNavSpacer();
-                }
-                final item = packages[index];
-                return _LicensePackageTile(
-                  name: item.key,
-                  text: _packagesText(item.value),
-                  count: item.value.length,
-                  showDivider: index != packages.length - 1,
-                );
-              },
+          : ScrollFadeSurface(
+              color: colors.cardBackground,
+              child: CuListView.builder(
+                padding: EdgeInsets.zero,
+                // 末尾多一项竖屏底部浮岛占位：滚到底时最后一个包不会被导航岛压住
+                itemCount: packages.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == packages.length) {
+                    return const ShellBottomNavSpacer();
+                  }
+                  final item = packages[index];
+                  return _LicensePackageTile(
+                    name: item.key,
+                    text: _packagesText(item.value),
+                    count: item.value.length,
+                    showDivider: index != packages.length - 1,
+                  );
+                },
+              ),
             ),
     );
   }

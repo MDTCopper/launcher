@@ -24,6 +24,7 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
 
 /// 下载设置：下载参数、HTTP 代理与 GitHub 镜像加速
 ///
@@ -680,17 +681,20 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     }
     return SizedBox(
       height: _nodeListHeight,
-      child: CuListView.builder(
-        padding: EdgeInsets.zero,
-        itemCount: nodes.length,
-        itemBuilder: (context, index) {
-          final entry = nodes[index];
-          return _buildNodeTile(
-            entry.node,
-            isCustom: entry.custom,
-            showDivider: index != nodes.length - 1,
-          );
-        },
+      child: ScrollFadeSurface(
+        color: AppColors.of(context).cardBackground,
+        child: CuListView.builder(
+          padding: EdgeInsets.zero,
+          itemCount: nodes.length,
+          itemBuilder: (context, index) {
+            final entry = nodes[index];
+            return _buildNodeTile(
+              entry.node,
+              isCustom: entry.custom,
+              showDivider: index != nodes.length - 1,
+            );
+          },
+        ),
       ),
     );
   }

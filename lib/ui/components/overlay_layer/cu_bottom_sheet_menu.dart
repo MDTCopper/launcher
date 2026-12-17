@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
 
 /// 底部弹层里的一个操作项
 ///
@@ -383,11 +384,14 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
                       transitionBuilder: _buildLevelTransition,
                       child: KeyedSubtree(
                         key: ValueKey(_levels.length),
-                        child: CuSingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: _buildItems(theme, colors, level),
+                        child: ScrollFadeSurface(
+                          color: colors.cardBackground,
+                          child: CuSingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: _buildItems(theme, colors, level),
+                            ),
                           ),
                         ),
                       ),

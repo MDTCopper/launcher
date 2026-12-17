@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
 
 /// 无需传入 `context` 的全局布尔确认弹窗入口（默认走 [PageKeyProvider.shellKey] + root Navigator）
 Future<bool> showCuDialog({
@@ -769,13 +770,15 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
           constraints: BoxConstraints(
             maxHeight: widget.contentMaxHeight ?? double.infinity,
           ),
-          child: CuSingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              TemplateSpace.md,
-              20,
-              hasFooter ? TemplateSpace.lg : 20,
-            ),
+          child: ScrollFadeSurface(
+            color: widget.background == null ? skin.surface : Colors.transparent,
+            child: CuSingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                TemplateSpace.md,
+                20,
+                hasFooter ? TemplateSpace.lg : 20,
+              ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -792,6 +795,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
                   ),
                 ?content,
               ],
+            ),
             ),
           ),
         ),

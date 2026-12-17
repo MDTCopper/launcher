@@ -12,6 +12,7 @@ import '../theme/app_colors.dart';
 import 'parts/rail_resize_handle.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
 
 /// 导航栏中的一个条目
 class RailItem {
@@ -303,10 +304,13 @@ class NavigationRailState extends State<NavigationRail> {
       children: [for (final section in sections) ...buildSection(section)],
     );
 
-    child = CuSingleChildScrollView(
-      showScrollbar: false,
-      padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
-      child: child,
+    child = ScrollFadeSurface(
+      color: AppColors.of(context).cardBackground,
+      child: CuSingleChildScrollView(
+        showScrollbar: false,
+        padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+        child: child,
+      ),
     );
 
     return child;
