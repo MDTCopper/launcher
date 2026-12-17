@@ -1372,6 +1372,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonDownload => 'Download';
 
   @override
+  String get commonDownloaded => 'Downloaded';
+
+  @override
   String get commonCreate => 'Create';
 
   @override
@@ -1558,6 +1561,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verSelAndroidImportAuthBtn => 'Authorize';
 
   @override
+  String get verSelAndroidManualPickWarnTitle =>
+      'Manual Folder Selection Not Recommended';
+
+  @override
+  String get verSelAndroidManualPickWarnMsg =>
+      'Still unable to read the phone Mindustry save directory automatically. If you are not familiar with Android system folders, manual selection is not recommended.\n\nRecommended approach: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a save archive, then import that archive in the launcher.\n\nIf you still want to pick manually, select Android/data/io.anuke.mindustry/files (which contains saves, maps, mods, etc.).';
+
+  @override
+  String get verSelAndroidManualPickContinueBtn => 'Pick Manually Anyway';
+
+  @override
   String get verSelAndroidVersionPromptTitle => 'Enter Mindustry Version';
 
   @override
@@ -1733,6 +1747,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mindustryDlDownloadThis => 'Download';
+
+  @override
+  String get mindustryDlCreateNewVersion => 'Create New Version';
+
+  @override
+  String get mindustryDlReuseBodyNotice =>
+      'This game version is already in your local library. A new instance will be created reusing the existing jar without re-downloading.';
 
   @override
   String get mindustryDlCopyVersion => 'Copy Version';
@@ -6246,6 +6267,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String dlActDownloadTitle(String name) {
     return 'Download $name';
+  }
+
+  @override
+  String dlActCreateVersionTitle(String name) {
+    return 'Create New Version · $name';
   }
 
   @override

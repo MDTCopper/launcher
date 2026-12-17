@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
+import 'package:copper_launcher/domain/mod_install.dart';
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
@@ -176,6 +177,10 @@ class _ModViewPageState extends State<ModViewPage> {
   /// 显式刷新在途标记：避免连点刷新并发拉取
   bool _refreshing = false;
 
+  /// 本地已安装模组的内部名（小写精确集 + 去分隔符归一化集）
+  Set<String> _installedInternalNames = const {};
+  Set<String> _installedNormalizedKeys = const {};
+
   @override
   void initState() {
     super.initState();
@@ -192,6 +197,7 @@ class _ModViewPageState extends State<ModViewPage> {
     }
 
     _metasFuture = _fetchModMetas();
+    unawaited(_refreshInstalledMods());
   }
 
   @override
@@ -203,6 +209,75 @@ class _ModViewPageState extends State<ModViewPage> {
   // ===========================
   //        数据处理
   // ===========================
+
+  static String _normalizeModKey(String raw) => raw
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\s_\-]+'), '');
+
+  /// 扫描当前选中版本（无选中版本时扫描全部版本）的模组目录，标记已下载模组
+  Future<void> _refreshInstalledMods() async {
+    final selected = config.versionOptions.selectedVersion;
+    final modsDirs = <String>[
+      if (selected != null)
+        ...selected.modsPaths
+      else
+        for (final fold in config.versionOptions.versionFolds)
+          for (final v in fold.versions) ...v.modsPaths,
+    ];
+    if (modsDirs.isEmpty) {
+      if (!mounted) return;
+      if (_installedInternalNames.isNotEmpty ||
+          _installedNormalizedKeys.isNotEmpty) {
+        setState(() {
+          _installedInternalNames = const {};
+          _installedNormalizedKeys = const {};
+        });
+      }
+      return;
+    }
+
+    try {
+      final installed = await scanInstalledMods(modsDirs);
+      if (!mounted) return;
+      final exact = <String>{};
+      final normalized = <String>{};
+      for (final file in installed) {
+        final name = file.internalName.trim();
+        if (name.isEmpty) continue;
+        exact.add(name.toLowerCase());
+        final norm = _normalizeModKey(name);
+        if (norm.isNotEmpty) normalized.add(norm);
+      }
+      if (!setEquals(exact, _installedInternalNames) ||
+          !setEquals(normalized, _installedNormalizedKeys)) {
+        setState(() {
+          _installedInternalNames = exact;
+          _installedNormalizedKeys = normalized;
+        });
+      }
+    } catch (_) {}
+  }
+
+  bool _isModInstalled(ModOfficialListEntry mod) {
+    if (_installedInternalNames.isEmpty && _installedNormalizedKeys.isEmpty) {
+      return false;
+    }
+    final internal = mod.internalName?.trim().toLowerCase();
+    if (internal != null && internal.isNotEmpty) {
+      return _installedInternalNames.contains(internal);
+    }
+    final repoTail = mod.repo.split('/').last;
+    if (_installedNormalizedKeys.contains(_normalizeModKey(repoTail))) {
+      return true;
+    }
+    final cleanName = removeColorTags(mod.name);
+    if (cleanName.trim().isNotEmpty &&
+        _installedNormalizedKeys.contains(_normalizeModKey(cleanName))) {
+      return true;
+    }
+    return false;
+  }
 
   void _move(int to) async {
     _controller.animateTo(
@@ -508,6 +583,7 @@ class _ModViewPageState extends State<ModViewPage> {
       _refreshing = false;
     });
     setState(() => _metasFuture = next);
+    unawaited(_refreshInstalledMods());
   }
 
   /// 版本筛选（CuSelect）：不限 / 当前版本 / v154+ / v147+
@@ -1255,6 +1331,11 @@ class _ModViewPageState extends State<ModViewPage> {
             ),
           ),
           _buildTypeBadge(type),
+          if (_isModInstalled(mod))
+            CuBadge(
+              label: AppLocalizations.of(context).commonDownloaded,
+              tone: CuBadgeTone.success,
+            ),
         ],
       ),
       subtitle: Column(
@@ -1365,7 +1446,18 @@ class _ModViewPageState extends State<ModViewPage> {
                     ],
                   ),
                 ),
-                _buildTypeBadge(type),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.inline,
+                  children: [
+                    if (_isModInstalled(mod))
+                      CuBadge(
+                        label: AppLocalizations.of(context).commonDownloaded,
+                        tone: CuBadgeTone.success,
+                      ),
+                    _buildTypeBadge(type),
+                  ],
+                ),
               ],
             ),
             Text(
@@ -1560,10 +1652,14 @@ class _ModViewPageState extends State<ModViewPage> {
   }
 
   void _openDownloadPage(ModOfficialListEntry mod) {
-    Navigator.pushNamed(
-      context,
-      '/mod_view/download',
-      arguments: {'mod': mod},
+    unawaited(
+      Navigator.pushNamed(
+        context,
+        '/mod_view/download',
+        arguments: {'mod': mod},
+      ).then((_) {
+        if (mounted) unawaited(_refreshInstalledMods());
+      }),
     );
   }
 }

@@ -475,12 +475,14 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
     );
   }
 
-  /// 最新版快捷行：名称 + 日期 + 下载按钮
+  /// 最新版快捷行：名称 + 日期 + 下载 / 创建新版本按钮
   Widget _buildLatestTile({
     required IconData icon,
     required String label,
     required MindustryRelease release,
   }) {
+    final l10n = AppLocalizations.of(context);
+    final downloaded = _isReleaseDownloaded(release);
     return CuListTile(
       onTap: () => _buildDownloadPopup(release),
       padding: const EdgeInsets.symmetric(
@@ -488,15 +490,34 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         vertical: AppSpacing.related,
       ),
       leading: _buildReleaseIcon(size: 32),
-      title: Text(label),
+      title: downloaded
+          ? Row(
+              spacing: AppSpacing.tight,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                CuBadge(
+                  label: l10n.commonDownloaded,
+                  tone: CuBadgeTone.success,
+                ),
+              ],
+            )
+          : Text(label),
       subtitle: Text(
         '${release.name} · ${_releaseDate(release)}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
       trailing: CuButton(
-        label: AppLocalizations.of(context).commonDownload,
-        icon: CuIcons.download,
+        label: downloaded
+            ? l10n.mindustryDlCreateNewVersion
+            : l10n.commonDownload,
+        icon: downloaded ? CuIcons.add : CuIcons.download,
         kind: CuButtonKind.plain,
         size: CuButtonSize.compact,
         onTap: () => _buildDownloadPopup(release),
@@ -690,6 +711,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
     final textTheme = Theme.of(context).textTheme;
     final latest = _latestRelease();
     final isLatest = latest != null && latest.tag == release.tag;
+    final downloaded = _isReleaseDownloaded(release);
 
     final card = Container(
       key: ValueKey('mindustry-card-${release.tag}'),
@@ -757,6 +779,11 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
               spacing: AppSpacing.inline,
               runSpacing: AppSpacing.inline,
               children: [
+                if (downloaded)
+                  CuBadge(
+                    label: AppLocalizations.of(context).commonDownloaded,
+                    tone: CuBadgeTone.success,
+                  ),
                 if (release.isBe)
                   CuBadge(
                     label: AppLocalizations.of(context).mindustryDlBadgeBe,
@@ -786,6 +813,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
     MindustryDownloadPage.debugEntryBuildCount++;
     final latest = _latestRelease();
     final isLatest = latest != null && latest.tag == release.tag;
+    final downloaded = _isReleaseDownloaded(release);
     return CuContextMenuOrSheet(
       menuBuilder: (_) => _buildVersionMenu(release),
       child: CuListTile(
@@ -805,6 +833,8 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         trailing: Wrap(
           spacing: AppSpacing.inline,
           children: [
+            if (downloaded)
+              CuBadge(label: AppLocalizations.of(context).commonDownloaded, tone: CuBadgeTone.success),
             if (isLatest)
               CuBadge(label: AppLocalizations.of(context).commonLatest, tone: CuBadgeTone.accent),
             if (release.isBe)
@@ -815,18 +845,22 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
     );
   }
 
-  /// 右键 / 长按菜单：下载当前版本、复制版本号
+  /// 右键 / 长按菜单：下载 / 创建新版本、复制版本号
   List<ContextMenuEntry> _buildVersionMenu(MindustryRelease release) {
+    final l10n = AppLocalizations.of(context);
+    final downloaded = _isReleaseDownloaded(release);
     return [
       ContextMenuHeader(release.name),
       ContextMenuAction(
-        icon: CuIcons.download,
-        label: AppLocalizations.of(context).mindustryDlDownloadThis,
+        icon: downloaded ? CuIcons.add : CuIcons.download,
+        label: downloaded
+            ? l10n.mindustryDlCreateNewVersion
+            : l10n.mindustryDlDownloadThis,
         onSelected: () => _buildDownloadPopup(release),
       ),
       ContextMenuAction(
         icon: CuIcons.copy,
-        label: AppLocalizations.of(context).mindustryDlCopyVersion,
+        label: l10n.mindustryDlCopyVersion,
         onSelected: () => _copyTag(release),
       ),
     ];

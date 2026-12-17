@@ -384,11 +384,14 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
 
   Future<void> _buildDownloadPopup(MindustryRelease mindustry) async {
     final state = _DownloadMindustryState(mindustry);
+    final l10n = AppLocalizations.of(context);
     try {
       await CuDialog.showPanel<void>(
         context,
-        title: AppLocalizations.of(context).dlActDownloadTitle(mindustry.name),
-        icon: CuIcons.download,
+        title: state.hasReusableBody
+            ? l10n.dlActCreateVersionTitle(mindustry.name)
+            : l10n.dlActDownloadTitle(mindustry.name),
+        icon: state.hasReusableBody ? CuIcons.add : CuIcons.download,
         maxWidth: 460,
         builder: (dialogContext) => _DownloadMindustryBody(
           dialogContext: dialogContext,

@@ -5,6 +5,7 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/mindustry/mindustry_release_list_snapshot.dart';
 import 'package:copper_launcher/data/net/mindustry/mindustry_release_manifest.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
+import 'package:copper_launcher/domain/mindustry_body.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
@@ -222,6 +223,14 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
 
 
   void _setState(VoidCallback fn) => setState(fn);
+
+  /// 该版本是否已在本机本体库下载过（可直接复用本地 jar 创建新版本）
+  bool _isReleaseDownloaded(MindustryRelease release) =>
+      MindustryBody.findUsableLibraryBody(
+        isBe: release.isBe,
+        release: release.tag,
+      ) !=
+      null;
 
   @override
   Widget build(BuildContext context) {

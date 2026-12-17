@@ -175,16 +175,38 @@ class _MindustrySkeletonState extends State<_MindustrySkeleton>
 }
 
 class _DownloadMindustryState extends ChangeNotifier {
-  _DownloadMindustryState(this.mindustryMeta) {
-    tag = mindustryMeta.name;
+  _DownloadMindustryState(this.mindustryMeta)
+    : hasReusableBody =
+          MindustryBody.findUsableLibraryBody(
+            isBe: mindustryMeta.isBe,
+            release: mindustryMeta.tag,
+          ) !=
+          null {
+    tag = hasReusableBody
+        ? _suggestUniqueTag(mindustryMeta.name)
+        : mindustryMeta.name;
     error = check(tag);
   }
 
   final MindustryRelease mindustryMeta;
+  final bool hasReusableBody;
   late String tag;
   LoaderChoice? loaderChoice;
   String? error;
   bool _disposed = false;
+
+  static String _suggestUniqueTag(String base) {
+    final used = config.versionOptions.versionFolds
+        .expand((fold) => fold.versions)
+        .map((version) => version.tag)
+        .toSet();
+    if (!used.contains(base)) return base;
+    var index = 2;
+    while (used.contains('$base ($index)')) {
+      index++;
+    }
+    return '$base ($index)';
+  }
 
   void updateTag(String value) {
     tag = value;
@@ -340,6 +362,11 @@ class _DownloadMindustryBodyState extends State<_DownloadMindustryBody> {
                   ),
                 ],
               ),
+              if (widget.state.hasReusableBody)
+                CuNotice(
+                  text: AppLocalizations.of(context).mindustryDlReuseBodyNotice,
+                  tone: CuNoticeTone.info,
+                ),
               if (widget.state.mindustryMeta.era.downloadHint case final hint?)
                 CuNotice(text: hint, tone: CuNoticeTone.warning),
             ],
@@ -378,8 +405,10 @@ class _DownloadMindustryFooter extends StatelessWidget {
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
-                label: AppLocalizations.of(context).mindustryDlStart,
-                icon: CuIcons.download,
+                label: state.hasReusableBody
+                    ? AppLocalizations.of(context).mindustryDlCreateNewVersion
+                    : AppLocalizations.of(context).mindustryDlStart,
+                icon: state.hasReusableBody ? CuIcons.add : CuIcons.download,
                 kind: CuButtonKind.solid,
                 enabled: state.error == null,
                 onTap: () => state.startDownload(dialogContext),

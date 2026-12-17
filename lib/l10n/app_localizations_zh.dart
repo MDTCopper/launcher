@@ -1303,6 +1303,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonDownload => '下载';
 
   @override
+  String get commonDownloaded => '已下载';
+
+  @override
   String get commonCreate => '创建';
 
   @override
@@ -1488,6 +1491,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get verSelAndroidImportAuthBtn => '去授权';
 
   @override
+  String get verSelAndroidManualPickWarnTitle => '不建议手动指定目录';
+
+  @override
+  String get verSelAndroidManualPickWarnMsg =>
+      '仍未能自动读取手机版 Mindustry 的存档目录。如果你不清楚系统目录结构，不建议继续手动选择。\n\n更推荐的做法：直接打开手机上的 Mindustry 游戏，进入「设置 → 游戏数据 → 导出数据」导出存档压缩包，再回到启动器中导入。\n\n如仍要手动指定，请在下一步选择 Android/data/io.anuke.mindustry/files 目录（内含 saves、maps、mods 等文件夹）。';
+
+  @override
+  String get verSelAndroidManualPickContinueBtn => '仍要手动选择';
+
+  @override
   String get verSelAndroidVersionPromptTitle => '输入手机版 Mindustry 版本号';
 
   @override
@@ -1653,6 +1666,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mindustryDlDownloadThis => '下载此版本';
+
+  @override
+  String get mindustryDlCreateNewVersion => '创建新版本';
+
+  @override
+  String get mindustryDlReuseBodyNotice =>
+      '本机本体库已有此版本的游戏文件，将直接复用并创建一个新版本，无需重新下载。';
 
   @override
   String get mindustryDlCopyVersion => '复制版本号';
@@ -5973,6 +5993,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String dlActDownloadTitle(String name) {
     return '下载 $name';
+  }
+
+  @override
+  String dlActCreateVersionTitle(String name) {
+    return '创建新版本 · $name';
   }
 
   @override

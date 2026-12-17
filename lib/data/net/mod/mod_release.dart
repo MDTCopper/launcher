@@ -58,6 +58,10 @@ class ModOfficialListEntry {
   @JsonKey(includeFromJson: false, includeToJson: false)
   final Map<String, int> ranks;
 
+  /// 模组内部名（mod.json / mod.hjson 的 `name`）；数据索引提供，旧上游为空
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final String? internalName;
+
   /// 图标地址：数据索引给了绝对地址就用它，否则回落到旧上游的官方图标位置
   String get officialIconUrl {
     final dataIndexIcon = iconUrl;
@@ -94,6 +98,7 @@ class ModOfficialListEntry {
     this.gameVersionRanges = const [],
     this.heatRank,
     this.ranks = const {},
+    this.internalName,
   });
 
   /// 数据索引条目 → 列表模型
@@ -128,6 +133,7 @@ class ModOfficialListEntry {
       gameVersionRanges: entry.gameVersionRanges,
       heatRank: entry.ranks['heat'],
       ranks: entry.ranks,
+      internalName: entry.internalName,
     );
   }
 

@@ -650,6 +650,7 @@
   "commonDone": "完成",
   "commonRefresh": "刷新",
   "commonDownload": "下载",
+  "commonDownloaded": "已下载",
   "commonCreate": "创建",
   "commonLater": "稍后",
   "commonCustom": "自定义",
@@ -746,6 +747,9 @@
   "verSelAndroidImportAuthTitle": "需要授权读取手机存档",
   "verSelAndroidImportAuthMsg": "未能直接读取手机版 Mindustry 的存档目录。请授予存储访问权限，或在接下来的目录选择器中手动指定存档目录。",
   "verSelAndroidImportAuthBtn": "去授权",
+  "verSelAndroidManualPickWarnTitle": "不建议手动指定目录",
+  "verSelAndroidManualPickWarnMsg": "仍未能自动读取手机版 Mindustry 的存档目录。如果你不清楚系统目录结构，不建议继续手动选择。\n\n更推荐的做法：直接打开手机上的 Mindustry 游戏，进入「设置 → 游戏数据 → 导出数据」导出存档压缩包，再回到启动器中导入。\n\n如仍要手动指定，请在下一步选择 Android/data/io.anuke.mindustry/files 目录（内含 saves、maps、mods 等文件夹）。",
+  "verSelAndroidManualPickContinueBtn": "仍要手动选择",
   "verSelAndroidVersionPromptTitle": "输入手机版 Mindustry 版本号",
   "verSelAndroidVersionPromptLabel": "未能自动识别版本，请输入版本号（如 v146、v154.3）",
   "verSelAndroidVersionInvalid": "请输入有效版本号，例如 v146 或 154.3",
@@ -859,6 +863,8 @@
     }
   },
   "mindustryDlDownloadThis": "下载此版本",
+  "mindustryDlCreateNewVersion": "创建新版本",
+  "mindustryDlReuseBodyNotice": "本机本体库已有此版本的游戏文件，将直接复用并创建一个新版本，无需重新下载。",
   "mindustryDlCopyVersion": "复制版本号",
   "mindustryDlNoAsset": "该版本没有本体",
   "mindustryDlNoSource": "没有可用来源",
@@ -3930,6 +3936,14 @@
   },
   "dlActDownloadTitle": "下载 {name}",
   "@dlActDownloadTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dlActCreateVersionTitle": "创建新版本 · {name}",
+  "@dlActCreateVersionTitle": {
     "placeholders": {
       "name": {
         "type": "String"

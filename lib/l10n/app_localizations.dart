@@ -2536,6 +2536,12 @@ abstract class AppLocalizations {
   /// **'下载'**
   String get commonDownload;
 
+  /// No description provided for @commonDownloaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已下载'**
+  String get commonDownloaded;
+
   /// No description provided for @commonCreate.
   ///
   /// In zh, this message translates to:
@@ -2884,6 +2890,24 @@ abstract class AppLocalizations {
   /// **'去授权'**
   String get verSelAndroidImportAuthBtn;
 
+  /// No description provided for @verSelAndroidManualPickWarnTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'不建议手动指定目录'**
+  String get verSelAndroidManualPickWarnTitle;
+
+  /// No description provided for @verSelAndroidManualPickWarnMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍未能自动读取手机版 Mindustry 的存档目录。如果你不清楚系统目录结构，不建议继续手动选择。\n\n更推荐的做法：直接打开手机上的 Mindustry 游戏，进入「设置 → 游戏数据 → 导出数据」导出存档压缩包，再回到启动器中导入。\n\n如仍要手动指定，请在下一步选择 Android/data/io.anuke.mindustry/files 目录（内含 saves、maps、mods 等文件夹）。'**
+  String get verSelAndroidManualPickWarnMsg;
+
+  /// No description provided for @verSelAndroidManualPickContinueBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍要手动选择'**
+  String get verSelAndroidManualPickContinueBtn;
+
   /// No description provided for @verSelAndroidVersionPromptTitle.
   ///
   /// In zh, this message translates to:
@@ -3171,6 +3195,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'下载此版本'**
   String get mindustryDlDownloadThis;
+
+  /// No description provided for @mindustryDlCreateNewVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建新版本'**
+  String get mindustryDlCreateNewVersion;
+
+  /// No description provided for @mindustryDlReuseBodyNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机本体库已有此版本的游戏文件，将直接复用并创建一个新版本，无需重新下载。'**
+  String get mindustryDlReuseBodyNotice;
 
   /// No description provided for @mindustryDlCopyVersion.
   ///
@@ -10863,6 +10899,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'下载 {name}'**
   String dlActDownloadTitle(String name);
+
+  /// No description provided for @dlActCreateVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建新版本 · {name}'**
+  String dlActCreateVersionTitle(String name);
 
   /// No description provided for @dlActDownloadBeTitle.
   ///

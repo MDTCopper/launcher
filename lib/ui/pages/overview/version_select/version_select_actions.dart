@@ -588,6 +588,21 @@ extension _VersionSelectActions on _VersionSelectPageState {
         preferredPath: installed?.dataDir,
       );
       if (sourceDir == null) {
+        final manualConfirm = await CuDialog.show(
+          context,
+          kind: CuDialogKind.warning,
+          title: l10n.verSelAndroidManualPickWarnTitle,
+          message: l10n.verSelAndroidManualPickWarnMsg,
+          actions: [
+            CuDialogAction(label: l10n.commonCancel),
+            CuDialogAction(
+              label: l10n.verSelAndroidManualPickContinueBtn,
+              style: CuDialogActionStyle.primary,
+            ),
+          ],
+        );
+        if (!manualConfirm || !mounted) return;
+
         final picked = await PathSelector.selectDirectory(
           confirmButtonText: l10n.vsImportBtn,
         );
