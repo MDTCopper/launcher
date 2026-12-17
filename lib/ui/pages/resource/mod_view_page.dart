@@ -18,7 +18,9 @@ import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/back_to_top_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
+import 'package:copper_launcher/ui/components/pager.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
@@ -674,41 +676,51 @@ class _ModViewPageState extends State<ModViewPage> {
         final availableWidth = constraints.maxWidth - pagePadding * 2;
         // 筛选结果在 build 前算一次（内部带结果缓存），统计 / 列表共用同一份
         final rows = _rowsForFilters();
+        final totalPages =
+            rows.length ~/ _perPage + (rows.length % _perPage == 0 ? 0 : 1);
 
-        return CuListView(
-          key: const PageStorageKey<String>('mod-view-scroll'),
+        return BackToTopLayer(
           controller: _controller,
-          padding: EdgeInsets.fromLTRB(
-            pagePadding,
-            pagePadding,
-            pagePadding,
-            AppSpacing.section,
-          ),
-          children: [
-            _sectionEnter(
-              0,
-              _buildIdentityCard(
-                compact: compact,
-                visibleCount: rows.length,
-              ),
+          showThreshold: 600,
+          hideThreshold: 300,
+          currentPage: index,
+          totalPages: totalPages,
+          onPageSelected: _move,
+          child: CuListView(
+            key: const PageStorageKey<String>('mod-view-scroll'),
+            controller: _controller,
+            padding: EdgeInsets.fromLTRB(
+              pagePadding,
+              pagePadding,
+              pagePadding,
+              AppSpacing.section,
             ),
-            const SizedBox(height: AppSpacing.related),
-            _sectionEnter(
-              1,
-              _buildToolbar(
+            children: [
+              _sectionEnter(
+                0,
+                _buildIdentityCard(
+                  compact: compact,
+                  visibleCount: rows.length,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.related),
+              _sectionEnter(
+                1,
+                _buildToolbar(
+                  compact: compact,
+                  availableWidth: availableWidth,
+                ),
+              ),
+              _buildWarningBar(),
+              const SizedBox(height: AppSpacing.group),
+              _buildModStage(
                 compact: compact,
                 availableWidth: availableWidth,
+                rows: rows,
               ),
-            ),
-            _buildWarningBar(),
-            const SizedBox(height: AppSpacing.group),
-            _buildModStage(
-              compact: compact,
-              availableWidth: availableWidth,
-              rows: rows,
-            ),
-            const ShellBottomNavSpacer(),
-          ],
+              const ShellBottomNavSpacer(),
+            ],
+          ),
         );
       },
     );
@@ -1479,55 +1491,13 @@ class _ModViewPageState extends State<ModViewPage> {
     );
   }
 
-  /// 翻页条：首页 / 上一页 / 页码 / 下一页 / 末页，样式统一走 CuIconButton
+  /// 翻页条：首页 / 上一页 / 可点击快捷输入页码 / 下一页 / 末页
   Widget _buildPager({required int index, required int endIndex}) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: AppSpacing.tight,
-      children: [
-        CuIconButton(
-          icon: Icons.keyboard_double_arrow_left_rounded,
-          size: AppControlHeight.compact,
-          iconSize: AppIconSize.inline,
-          hint: AppLocalizations.of(context).commonFirstPage,
-          enabled: index > 1,
-          onTap: index > 1 ? () => _move(1) : null,
-        ),
-        CuIconButton(
-          icon: CuIcons.chevronLeft,
-          size: AppControlHeight.compact,
-          iconSize: AppIconSize.inline,
-          hint: AppLocalizations.of(context).commonPrevPage,
-          enabled: index > 1,
-          onTap: index > 1 ? () => _move(index - 1) : null,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
-          child: Text(
-            AppLocalizations.of(context).commonPageOf(index, endIndex),
-            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
-          ),
-        ),
-        CuIconButton(
-          icon: CuIcons.chevronRight,
-          size: AppControlHeight.compact,
-          iconSize: AppIconSize.inline,
-          hint: AppLocalizations.of(context).commonNextPage,
-          enabled: index < endIndex,
-          onTap: index < endIndex ? () => _move(index + 1) : null,
-        ),
-        CuIconButton(
-          icon: Icons.keyboard_double_arrow_right_rounded,
-          size: AppControlHeight.compact,
-          iconSize: AppIconSize.inline,
-          hint: AppLocalizations.of(context).commonLastPage,
-          enabled: index < endIndex,
-          onTap: index < endIndex ? () => _move(endIndex) : null,
-        ),
-      ],
+    return CuPager(
+      page: index,
+      totalPages: endIndex,
+      showEdgeButtons: true,
+      onPageChanged: _move,
     );
   }
 
@@ -1573,7 +1543,7 @@ class _ModViewPageState extends State<ModViewPage> {
     );
   }
 
-  /// 版本文案：有适配区间显示纯区间 `146-160.7`（多段 ` / `），
+  /// 版本文案：有适配区间显示大范围适配段（最小支持 - 最大支持，如 `135-160.7`），
   /// 无区间回落 `154+`；两样都没有返回空串（不显示）
   String _versionSupportLabel(
     ModOfficialListEntry mod, {
@@ -1581,7 +1551,7 @@ class _ModViewPageState extends State<ModViewPage> {
   }) {
     final ranges = mod.gameVersionRanges;
     if (ranges.isNotEmpty) {
-      return formatGameVersionRanges(ranges, maxSegments: maxSegments);
+      return formatGameVersionSpan(ranges);
     }
     return formatFallbackMinGameVersion(mod.minGameVersion);
   }

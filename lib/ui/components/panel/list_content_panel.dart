@@ -27,6 +27,11 @@ class ListContentPanel extends StatefulWidget {
   /// 是否内置回顶按钮浮层
   final bool showBackToTop;
 
+  /// 可选分页联动（传入后回顶按钮支持长按左右滑动快捷调页）
+  final int? currentPage;
+  final int? totalPages;
+  final ValueChanged<int>? onPageSelected;
+
   const ListContentPanel({
     super.key,
     required this.items,
@@ -38,6 +43,9 @@ class ListContentPanel extends StatefulWidget {
     this.controller,
     this.estimatedMaxScrollExtent,
     this.showBackToTop = true,
+    this.currentPage,
+    this.totalPages,
+    this.onPageSelected,
   });
 
   @override
@@ -76,7 +84,13 @@ class _ListContentPanelState extends State<ListContentPanel> {
     );
 
     if (widget.showBackToTop) {
-      child = BackToTopLayer(controller: _controller, child: child);
+      child = BackToTopLayer(
+        controller: _controller,
+        currentPage: widget.currentPage,
+        totalPages: widget.totalPages,
+        onPageSelected: widget.onPageSelected,
+        child: child,
+      );
     }
     return child;
   }
