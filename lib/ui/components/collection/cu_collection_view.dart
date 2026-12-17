@@ -1,6 +1,7 @@
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
@@ -398,7 +399,7 @@ class CuCollectionView<T> extends StatelessWidget {
       ),
     );
 
-    final Widget rows = lazy
+    final Widget rawRows = lazy
         ? CuLazyColumn(
             itemCount: snapshot.length,
             itemExtent: listItemExtent,
@@ -419,6 +420,9 @@ class CuCollectionView<T> extends StatelessWidget {
               ],
             ],
           );
+    final Widget rows = showListDividers
+        ? CuListTileStyle(borderRadius: BorderRadius.zero, child: rawRows)
+        : rawRows;
 
     if (!listWrappedInCard) {
       if (header == null) return rows;

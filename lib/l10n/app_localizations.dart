@@ -829,6 +829,30 @@ abstract class AppLocalizations {
   /// **'地图'**
   String get resourceTabMaps;
 
+  /// No description provided for @resourceTabModsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览社区模组与多源索引'**
+  String get resourceTabModsSub;
+
+  /// No description provided for @resourceTabPackagesSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取社区整合包与预设配置'**
+  String get resourceTabPackagesSub;
+
+  /// No description provided for @resourceTabBlueprintsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'查找并导入实用工厂蓝图'**
+  String get resourceTabBlueprintsSub;
+
+  /// No description provided for @resourceTabMapsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'探索社区地图与自定义存档'**
+  String get resourceTabMapsSub;
+
   /// No description provided for @homeDockStyleIsland.
   ///
   /// In zh, this message translates to:

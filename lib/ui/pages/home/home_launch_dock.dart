@@ -904,10 +904,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
             ? (0.5 - (sweep - 0.5).abs()) * 2.0
             : 0.0;
 
-        return AnimatedContainer(
+        return DecoratedBox(
           key: HomeLaunchDock.launchSurfaceKey,
-          duration: transitionDuration,
-          curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: AppRadius.controlShape,

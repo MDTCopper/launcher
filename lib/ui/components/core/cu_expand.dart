@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// 可复用的展开 / 收起容器：高度 + 透明度过渡，内容不重建
+/// 可复用的展开 / 收起容器：高度 + 轻位移 + 交错透明度过渡，内容不重建
 ///
-/// - 展开 240ms `easeOutCubic`，收起 160ms（收起更快，收起来不拖沓）
+/// - 展开 280ms `easeOutCubic`，收起 200ms `easeInOutCubic`（平滑落定、不生硬）
+/// - 展开时内容带 8px 轻度纵向滑入与交错淡入，收起时先柔和淡出再收合高度
 /// - 收起动画结束后内容 [Offstage]：完全不参与布局 / 绘制，但 State 保留；
 ///   再次展开时输入框焦点、滚动位置等内部状态还在（child 始终是同一个实例）
 /// - 过渡期间用 [ClipRect] + 高度因子裁剪，不改变 child 的布局宽度
@@ -14,12 +15,13 @@ class CuExpand extends StatefulWidget {
     this.expandDuration = defaultExpandDuration,
     this.collapseDuration = defaultCollapseDuration,
     this.curve = Curves.easeOutCubic,
-    this.collapseCurve = Curves.easeInCubic,
+    this.collapseCurve = Curves.easeInOutCubic,
     this.alignment = Alignment.topCenter,
+    this.slideOffset = 8.0,
   });
 
-  static const Duration defaultExpandDuration = Duration(milliseconds: 240);
-  static const Duration defaultCollapseDuration = Duration(milliseconds: 160);
+  static const Duration defaultExpandDuration = Duration(milliseconds: 280);
+  static const Duration defaultCollapseDuration = Duration(milliseconds: 200);
 
   final bool expanded;
   final Widget child;
@@ -29,6 +31,9 @@ class CuExpand extends StatefulWidget {
   final Curve collapseCurve;
   final AlignmentGeometry alignment;
 
+  /// 展开时的轻度纵向位移距离（逻辑像素）；设为 0 可关闭位移
+  final double slideOffset;
+
   @override
   State<StatefulWidget> createState() => _CuExpandState();
 }
@@ -36,7 +41,8 @@ class CuExpand extends StatefulWidget {
 class _CuExpandState extends State<CuExpand>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final CurvedAnimation _curve;
+  late final CurvedAnimation _sizeCurve;
+  late final CurvedAnimation _opacityCurve;
 
   @override
   void initState() {
@@ -47,10 +53,15 @@ class _CuExpandState extends State<CuExpand>
       reverseDuration: widget.collapseDuration,
       value: widget.expanded ? 1 : 0,
     )..addStatusListener(_onStatus);
-    _curve = CurvedAnimation(
+    _sizeCurve = CurvedAnimation(
       parent: _controller,
       curve: widget.curve,
       reverseCurve: widget.collapseCurve,
+    );
+    _opacityCurve = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.15, 1.0, curve: Curves.easeOut),
+      reverseCurve: const Interval(0.0, 0.75, curve: Curves.easeIn),
     );
   }
 
@@ -85,7 +96,8 @@ class _CuExpandState extends State<CuExpand>
     _controller
       ..removeStatusListener(_onStatus)
       ..dispose();
-    _curve.dispose();
+    _sizeCurve.dispose();
+    _opacityCurve.dispose();
     super.dispose();
   }
 
@@ -96,14 +108,23 @@ class _CuExpandState extends State<CuExpand>
       return Offstage(offstage: true, child: widget.child);
     }
     return AnimatedBuilder(
-      animation: _curve,
-      builder: (context, child) => ClipRect(
-        child: Align(
-          alignment: widget.alignment,
-          heightFactor: _curve.value,
-          child: FadeTransition(opacity: _curve, child: child),
-        ),
-      ),
+      animation: _controller,
+      builder: (context, child) {
+        final progress = _sizeCurve.value;
+        final dy = -widget.slideOffset * (1.0 - progress);
+        return ClipRect(
+          child: Align(
+            alignment: widget.alignment,
+            heightFactor: progress,
+            child: Opacity(
+              opacity: _opacityCurve.value.clamp(0.0, 1.0),
+              child: dy == 0
+                  ? child
+                  : Transform.translate(offset: Offset(0, dy), child: child),
+            ),
+          ),
+        );
+      },
       child: widget.child,
     );
   }

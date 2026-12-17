@@ -628,10 +628,8 @@ class _ShellBottomNavState extends State<ShellBottomNav>
         ? colors.hoverOn(Colors.transparent)
         : Colors.transparent;
 
-    return AnimatedContainer(
+    return DecoratedBox(
       key: ShellBottomNav.ballKey,
-      duration: const Duration(milliseconds: 90),
-      curve: Curves.easeOut,
       decoration: BoxDecoration(color: overlayColor, shape: BoxShape.circle),
       child: Center(
         child: Semantics(

@@ -91,10 +91,10 @@ Widget _buildDockHost({
 }
 
 BoxDecoration _surfaceDecoration(WidgetTester tester) {
-  final surface = tester.widget<AnimatedContainer>(
+  final surface = tester.widget<DecoratedBox>(
     find.byKey(HomeLaunchDock.launchSurfaceKey),
   );
-  return surface.decoration! as BoxDecoration;
+  return surface.decoration as BoxDecoration;
 }
 
 CuPressable _findLaunchPressable(WidgetTester tester) => tester.widget<CuPressable>(

@@ -854,9 +854,9 @@ class _ModViewPageState extends State<ModViewPage> {
 
   /// 搜索 / 排序 / 视图切换 + 版本 / 类型筛选两层响应式工具栏
   ///
-  /// - 宽屏（≥ 780）：主行「搜索 + 排序 + 升降序 + 视图切换」，次行「版本筛选 + 类型芯片 + 重置」
-  /// - 中屏（520..779）：主行「搜索 + 视图切换」，次行流式排列「版本 + 排序 + 升降序 + 类型芯片 + 重置」
-  /// - 窄屏（< 520）：首行满宽搜索，次行「排序 + 升降序 + 视图切换」，末行「版本筛选 + 类型芯片」
+  /// - 宽屏（≥ 780）：主行「搜索 + 排序（内嵌升降序）+ 视图切换」，次行「版本筛选 + 类型芯片 + 重置」
+  /// - 中屏（520..779）：主行「搜索 + 视图切换」，次行流式排列「版本 + 排序（内嵌升降序）+ 类型芯片 + 重置」
+  /// - 窄屏（< 520）：满宽搜索、排序（内嵌升降序）、版本筛选与类型芯片（隐藏视图切换节省空间）
   Widget _buildToolbar({
     required bool compact,
     required double availableWidth,
@@ -942,8 +942,14 @@ class _ModViewPageState extends State<ModViewPage> {
           ? sort
           : sortMenu.first.key,
       expanded: narrowToolbar,
-      width: narrowToolbar ? null : 148,
+      width: narrowToolbar ? null : 172,
       hint: l10n.modListSortHint,
+      sortDescending: order,
+      sortDescendingHint: l10n.modListOrderDescHint,
+      sortAscendingHint: l10n.modListOrderAscHint,
+      onSortOrderChanged: (desc) {
+        if (desc != order) _toggleOrder();
+      },
       options: [
         for (final option in sortMenu)
           CuSelectOption(
@@ -953,13 +959,6 @@ class _ModViewPageState extends State<ModViewPage> {
           ),
       ],
       onChanged: _setSort,
-    );
-
-    final orderButton = CuIconButton(
-      icon: CuIcons.arrowDown,
-      hint: order ? l10n.modListOrderDescHint : l10n.modListOrderAscHint,
-      rotationTurns: order ? 0.0 : 0.5,
-      onTap: _toggleOrder,
     );
 
     final viewSwitch = CuViewModeSwitch(
@@ -1017,7 +1016,6 @@ class _ModViewPageState extends State<ModViewPage> {
             children: [
               Expanded(child: searchField),
               sortSelect,
-              orderButton,
               viewSwitch,
             ],
           ),
@@ -1039,14 +1037,7 @@ class _ModViewPageState extends State<ModViewPage> {
         spacing: AppSpacing.related,
         children: [
           searchField,
-          Row(
-            spacing: AppSpacing.tight,
-            children: [
-              Expanded(child: sortSelect),
-              orderButton,
-              viewSwitch,
-            ],
-          ),
+          sortSelect,
           versionSelect,
           typeChips,
         ],
@@ -1071,11 +1062,7 @@ class _ModViewPageState extends State<ModViewPage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             versionSelect,
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpacing.tight,
-              children: [sortSelect, orderButton],
-            ),
+            sortSelect,
             typeChips,
           ],
         ),
@@ -1175,7 +1162,7 @@ class _ModViewPageState extends State<ModViewPage> {
               mode: _viewMode,
               cardMinWidth: 290,
               maxColumns: 3,
-              stageKey: ValueKey('mod-view-${_viewMode.name}'),
+              stageKey: ValueKey('mod-view-${_viewMode.name}-$sort-$order'),
               stageDirection: StageDirection.vertical,
               parentSlotOffset: 3,
               header: _viewMode == CuCollectionViewMode.list
@@ -1378,13 +1365,6 @@ class _ModViewPageState extends State<ModViewPage> {
           ),
         ],
       ),
-      trailing: CuButton(
-        label: AppLocalizations.of(context).commonView,
-        icon: CuIcons.arrowForward,
-        kind: CuButtonKind.plain,
-        size: compact ? CuButtonSize.compact : CuButtonSize.standard,
-        onTap: () => _openDownloadPage(mod),
-      ),
       onTap: () => _openDownloadPage(mod),
     );
   }
@@ -1490,13 +1470,7 @@ class _ModViewPageState extends State<ModViewPage> {
                           color: _versionMetaColor(mod),
                         ),
                 ),
-                CuButton(
-                  label: AppLocalizations.of(context).commonView,
-                  icon: CuIcons.arrowForward,
-                  kind: CuButtonKind.plain,
-                  size: CuButtonSize.compact,
-                  onTap: () => _openDownloadPage(mod),
-                ),
+
               ],
             ),
           ],

@@ -7,7 +7,8 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
+import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/shell/drawer/task_card_renderer.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -236,25 +237,29 @@ class _TaskListState extends State<TaskList> {
           child: _buildToolbar(context, hasFinished),
         ),
         Expanded(
-          child: CuListView.builder(
+          child: CuSingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.group,
               AppSpacing.tight,
               AppSpacing.group,
               AppSpacing.section,
             ),
-            itemCount: _tasks.length,
-            itemBuilder: (context, index) {
-              final task = _tasks[index];
-              final animateSlot = index < 8;
-              return StageItem(
-                key: ValueKey('task_stage_${task.id}'),
-                slot: animateSlot ? index + 1 : null,
-                animate: animateSlot,
-                transitionBuilder: StageTransitions.depthSlide(distance: 20),
-                child: _buildTaskCard(context, task),
-              );
-            },
+            child: CuLazyColumn(
+              itemCount: _tasks.length,
+              estimatedItemExtent: 112,
+              cacheKey: _tasks.length,
+              itemBuilder: (context, index) {
+                final task = _tasks[index];
+                final animateSlot = index < 8;
+                return StageItem(
+                  key: ValueKey('task_stage_${task.id}'),
+                  slot: animateSlot ? index + 1 : null,
+                  animate: animateSlot,
+                  transitionBuilder: StageTransitions.depthSlide(distance: 20),
+                  child: _buildTaskCard(context, task),
+                );
+              },
+            ),
           ),
         ),
       ],

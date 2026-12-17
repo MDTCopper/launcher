@@ -7,7 +7,8 @@ import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
-import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
+import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -187,22 +188,29 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
             )
           : ScrollFadeSurface(
               color: colors.cardBackground,
-              child: CuListView.builder(
+              child: CuSingleChildScrollView(
                 padding: EdgeInsets.zero,
-                // 末尾多一项竖屏底部浮岛占位：滚到底时最后一个包不会被导航岛压住
-                itemCount: packages.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == packages.length) {
-                    return const ShellBottomNavSpacer();
-                  }
-                  final item = packages[index];
-                  return _LicensePackageTile(
-                    name: item.key,
-                    text: _packagesText(item.value),
-                    count: item.value.length,
-                    showDivider: index != packages.length - 1,
-                  );
-                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CuLazyColumn(
+                      itemCount: packages.length,
+                      estimatedItemExtent: 64,
+                      cacheKey: packages.length,
+                      itemBuilder: (context, index) {
+                        final item = packages[index];
+                        return _LicensePackageTile(
+                          name: item.key,
+                          text: _packagesText(item.value),
+                          count: item.value.length,
+                          showDivider: index != packages.length - 1,
+                        );
+                      },
+                    ),
+                    // 末尾留竖屏底部浮岛占位：滚到底时最后一个包不会被导航岛压住
+                    const ShellBottomNavSpacer(),
+                  ],
+                ),
               ),
             ),
     );
@@ -251,6 +259,7 @@ class _LicensePackageTileState extends State<_LicensePackageTile> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         CuListTile(
+          borderRadius: BorderRadius.zero,
           onTap: _toggle,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.group,

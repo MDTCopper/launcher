@@ -70,8 +70,9 @@ void main() {
     final shortAfter = _cardRect(tester, short);
     final longCard = _cardRect(tester, long);
     expect(longCard.right, closeTo(screen.width - 16, 0.5));
-    expect(shortAfter.right, closeTo(longCard.right, 0.5));
-    expect(shortAfter.bottom, lessThan(longCard.top));
+    // 默认叠放态：旧通知叠在新通知后方并从顶部探出（顶部高于新通知顶部）
+    expect(shortAfter.top, lessThan(longCard.top));
+    expect(shortAfter.bottom, greaterThan(longCard.top));
 
     await _drain(tester);
   });

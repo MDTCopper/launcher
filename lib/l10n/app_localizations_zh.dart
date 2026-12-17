@@ -406,6 +406,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resourceTabMaps => '地图';
 
   @override
+  String get resourceTabModsSub => '浏览社区模组与多源索引';
+
+  @override
+  String get resourceTabPackagesSub => '获取社区整合包与预设配置';
+
+  @override
+  String get resourceTabBlueprintsSub => '查找并导入实用工厂蓝图';
+
+  @override
+  String get resourceTabMapsSub => '探索社区地图与自定义存档';
+
+  @override
   String get homeDockStyleIsland => '底部悬浮岛';
 
   @override

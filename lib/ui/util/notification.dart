@@ -309,13 +309,20 @@ class NotificationWidget extends StatefulWidget {
 }
 
 class _NotificationWidgetState extends State<NotificationWidget> {
-  static const int _desktopMaxVisible = 2;
-  static const int _portraitMaxVisible = 1;
+  static const int _desktopMaxVisible = 3;
+  static const int _portraitMaxVisible = 2;
   static const double _desktopMaxWidth = 360.0;
   static const double _topBarHeight = 40.0;
+  static const double _desktopStackPeek = 12.0;
+  static const double _portraitStackPeek = 10.0;
+  static const double _defaultCardHeight = 68.0;
+  static const Duration _stackAnimDuration = Duration(milliseconds: 240);
 
   final _uuid = const Uuid();
   final List<_NoticeData> _itemList = [];
+  final Map<String, double> _itemHeights = {};
+  bool _stackHovered = false;
+  Timer? _hoverExitTimer;
 
   bool get _isPortrait {
     if (!mounted) return false;
@@ -324,6 +331,40 @@ class _NotificationWidgetState extends State<NotificationWidget> {
 
   int get _maxVisible =>
       _isPortrait ? _portraitMaxVisible : _desktopMaxVisible;
+
+  @override
+  void dispose() {
+    _hoverExitTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onStackHoverEnter() {
+    _hoverExitTimer?.cancel();
+    _hoverExitTimer = null;
+    if (!_stackHovered) {
+      setState(() => _stackHovered = true);
+    }
+  }
+
+  void _onStackHoverExit() {
+    _hoverExitTimer?.cancel();
+    _hoverExitTimer = Timer(const Duration(milliseconds: 120), () {
+      if (!mounted) return;
+      if (_stackHovered) {
+        setState(() => _stackHovered = false);
+      }
+    });
+  }
+
+  void _onItemHeightChanged(String id, double height) {
+    if (height <= 0) return;
+    final prev = _itemHeights[id];
+    if (prev != null && (prev - height).abs() < 0.5) return;
+    _itemHeights[id] = height;
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   void addFeedbackItem({
     required String title,
@@ -338,7 +379,8 @@ class _NotificationWidgetState extends State<NotificationWidget> {
     setState(() {
       if (groupKey != null) {
         final existingIndex = _itemList.indexWhere(
-          (item) => item.groupKey == groupKey && !item.isCustom,
+          (item) =>
+              item.groupKey == groupKey && !item.isCustom && !item.dismissing,
         );
         if (existingIndex >= 0) {
           final existing = _itemList[existingIndex];
@@ -392,41 +434,81 @@ class _NotificationWidgetState extends State<NotificationWidget> {
     });
   }
 
+  int get _activeCount => _itemList.where((item) => !item.dismissing).length;
+
   void _enforceLimit() {
     final limit = _maxVisible;
-    while (_itemList.length > limit) {
-      final evictIndex = _itemList.indexWhere((item) => !item.sticky);
-      if (evictIndex >= 0) {
-        _itemList.removeAt(evictIndex);
-      } else {
-        _itemList.removeAt(0);
+    while (_activeCount > limit) {
+      var evictIndex = _itemList.indexWhere(
+        (item) => !item.dismissing && !item.sticky,
+      );
+      if (evictIndex < 0) {
+        evictIndex = _itemList.indexWhere((item) => !item.dismissing);
       }
+      if (evictIndex < 0) break;
+      _itemList[evictIndex] = _itemList[evictIndex].markDismissing();
     }
   }
 
   void _removeById(String id) {
     final index = _itemList.indexWhere((item) => item.id == id);
     if (index < 0) return;
+    _itemHeights.remove(id);
     setState(() {
       _itemList.removeAt(index);
+      if (_itemList.isEmpty) {
+        _stackHovered = false;
+      }
     });
     if (_itemList.isEmpty) {
       widget.onDismiss();
     }
   }
 
+  double _heightOf(String id) => _itemHeights[id] ?? _defaultCardHeight;
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final safe = MediaQuery.viewPaddingOf(context);
     final isPortrait = AppBreakpoints.isPortraitLayout(size);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final stackDuration = disableAnimations
+        ? Duration.zero
+        : _stackAnimDuration;
 
     if (_itemList.isEmpty) return const SizedBox.shrink();
 
+    final limit = isPortrait ? _portraitMaxVisible : _desktopMaxVisible;
+    if (_activeCount > limit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(_enforceLimit);
+      });
+    }
+
+    // 活跃条目的前→后深度（0 = 最新/最前，1 = 次新/叠在后一层，2 = 再后一层）
+    final activeIds = <String>[
+      for (final item in _itemList)
+        if (!item.dismissing) item.id,
+    ];
+    final depthById = <String, int>{};
+    for (var i = 0; i < activeIds.length; i++) {
+      depthById[activeIds[i]] = activeIds.length - 1 - i;
+    }
+
+    final frontHeight = activeIds.isNotEmpty
+        ? _heightOf(activeIds.last)
+        : _heightOf(_itemList.last.id);
+
     if (isPortrait) {
-      final visibleItems = _itemList.length > _portraitMaxVisible
-          ? _itemList.sublist(_itemList.length - _portraitMaxVisible)
-          : List<_NoticeData>.of(_itemList);
+      final visibleDepthCount = activeIds.length.clamp(1, _portraitMaxVisible);
+      var stackHeight = frontHeight + (visibleDepthCount - 1) * _portraitStackPeek;
+      for (final id in activeIds) {
+        final h = _heightOf(id);
+        if (h > stackHeight) stackHeight = h;
+      }
+
       return Align(
         alignment: Alignment.topCenter,
         child: Padding(
@@ -435,25 +517,48 @@ class _NotificationWidgetState extends State<NotificationWidget> {
             left: AppSpacing.group + safe.left,
             right: AppSpacing.group + safe.right,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final item in visibleItems)
-                _buildNoticeItem(
-                  item: item,
-                  isPortrait: true,
-                  bottomSpacing: 0,
-                ),
-            ],
+          child: AnimatedContainer(
+            duration: stackDuration,
+            curve: Curves.easeOutCubic,
+            height: stackHeight,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.topCenter,
+              children: [
+                for (var i = 0; i < _itemList.length; i++)
+                  _buildStackedItem(
+                    item: _itemList[i],
+                    depth: depthById[_itemList[i].id] ??
+                        (_itemList.length - 1 - i),
+                    isPortrait: true,
+                    expanded: false,
+                    frontHeight: frontHeight,
+                    activeIds: activeIds,
+                    stackDuration: stackDuration,
+                  ),
+              ],
+            ),
           ),
         ),
       );
     }
 
-    final visibleItems = _itemList.length > _desktopMaxVisible
-        ? _itemList.sublist(_itemList.length - _desktopMaxVisible)
-        : List<_NoticeData>.of(_itemList);
+    final expanded = _stackHovered && activeIds.length > 1;
+    double stackHeight;
+    if (expanded) {
+      stackHeight = 0;
+      for (var i = 0; i < activeIds.length; i++) {
+        stackHeight += _heightOf(activeIds[i]);
+        if (i < activeIds.length - 1) stackHeight += AppSpacing.related;
+      }
+    } else {
+      final visibleDepthCount = activeIds.length.clamp(1, _desktopMaxVisible);
+      stackHeight = frontHeight + (visibleDepthCount - 1) * _desktopStackPeek;
+      for (final id in activeIds) {
+        final h = _heightOf(id);
+        if (h > stackHeight) stackHeight = h;
+      }
+    }
 
     return ValueListenableBuilder<double>(
       valueListenable: NotificationManager.extraBottomReserve,
@@ -465,21 +570,31 @@ class _NotificationWidgetState extends State<NotificationWidget> {
               right: AppSpacing.section + safe.right,
               bottom: AppSpacing.section + extraReserve + safe.bottom,
             ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _desktopMaxWidth),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var i = 0; i < visibleItems.length; i++)
-                    _buildNoticeItem(
-                      item: visibleItems[i],
-                      isPortrait: false,
-                      bottomSpacing: i == visibleItems.length - 1
-                          ? 0
-                          : AppSpacing.related,
-                    ),
-                ],
+            child: MouseRegion(
+              onEnter: (_) => _onStackHoverEnter(),
+              onExit: (_) => _onStackHoverExit(),
+              child: AnimatedContainer(
+                duration: stackDuration,
+                curve: Curves.easeOutCubic,
+                width: _desktopMaxWidth,
+                height: stackHeight,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    for (var i = 0; i < _itemList.length; i++)
+                      _buildStackedItem(
+                        item: _itemList[i],
+                        depth: depthById[_itemList[i].id] ??
+                            (_itemList.length - 1 - i),
+                        isPortrait: false,
+                        expanded: expanded,
+                        frontHeight: frontHeight,
+                        activeIds: activeIds,
+                        stackDuration: stackDuration,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -488,19 +603,133 @@ class _NotificationWidgetState extends State<NotificationWidget> {
     );
   }
 
-  Widget _buildNoticeItem({
+  Widget _buildStackedItem({
     required _NoticeData item,
+    required int depth,
     required bool isPortrait,
-    required double bottomSpacing,
+    required bool expanded,
+    required double frontHeight,
+    required List<String> activeIds,
+    required Duration stackDuration,
   }) {
     final id = item.id;
-    return _NoticeItem(
+    final myHeight = _heightOf(id);
+    final clampedDepth = depth.clamp(0, 3);
+
+    double offset;
+    double scale;
+    double stackOpacity;
+    double elevation;
+
+    if (expanded && !isPortrait) {
+      // 悬停展开：按从新到旧向上依次排开，留出标准间距
+      offset = 0;
+      for (var j = activeIds.length - 1; j >= 0; j--) {
+        if (activeIds[j] == id) break;
+        offset += _heightOf(activeIds[j]) + AppSpacing.related;
+      }
+      scale = 1.0;
+      stackOpacity = 1.0;
+      elevation = 4.0;
+    } else {
+      final peek = isPortrait ? _portraitStackPeek : _desktopStackPeek;
+      if (clampedDepth == 0) {
+        offset = 0;
+        scale = 1.0;
+        stackOpacity = 1.0;
+        elevation = 4.0;
+      } else {
+        // 让后层卡片的远端边缘固定露出 depth * peek，同时底/顶缘不越过前卡锚点
+        offset = (frontHeight + clampedDepth * peek - myHeight).clamp(
+          0.0,
+          double.infinity,
+        );
+        scale = (1.0 - clampedDepth * 0.055).clamp(0.84, 1.0);
+        stackOpacity = switch (clampedDepth) {
+          1 => 0.92,
+          2 => 0.80,
+          _ => 0.68,
+        };
+        elevation = clampedDepth == 1 ? 2.5 : 1.5;
+      }
+    }
+
+    final isBehindCollapsed = !expanded && clampedDepth > 0;
+    final noticeChild = _NoticeItem(
       key: ValueKey(id),
       item: item,
       isPortrait: isPortrait,
-      bottomSpacing: bottomSpacing,
+      stackDepth: clampedDepth,
+      stackExpanded: expanded,
+      stackHovered: _stackHovered,
+      cardElevation: elevation,
+      onHeightChanged: (h) => _onItemHeightChanged(id, h),
       onRemove: () => _removeById(id),
     );
+
+    final scaled = AnimatedScale(
+      scale: scale,
+      alignment: isPortrait ? Alignment.bottomCenter : Alignment.topCenter,
+      duration: stackDuration,
+      curve: Curves.easeOutCubic,
+      child: AnimatedOpacity(
+        opacity: stackOpacity,
+        duration: stackDuration,
+        curve: Curves.easeOutCubic,
+        child: IgnorePointer(
+          ignoring: isBehindCollapsed || item.dismissing,
+          child: noticeChild,
+        ),
+      ),
+    );
+
+    if (isPortrait) {
+      return AnimatedPositioned(
+        key: ValueKey('pos_$id'),
+        duration: stackDuration,
+        curve: Curves.easeOutCubic,
+        top: offset,
+        left: 0,
+        right: 0,
+        child: scaled,
+      );
+    }
+
+    return AnimatedPositioned(
+      key: ValueKey('pos_$id'),
+      duration: stackDuration,
+      curve: Curves.easeOutCubic,
+      bottom: offset,
+      right: 0,
+      child: scaled,
+    );
+  }
+}
+
+class _MeasureSize extends StatefulWidget {
+  const _MeasureSize({required this.onChange, required this.child});
+
+  final ValueChanged<Size> onChange;
+  final Widget child;
+
+  @override
+  State<_MeasureSize> createState() => _MeasureSizeState();
+}
+
+class _MeasureSizeState extends State<_MeasureSize> {
+  Size? _lastSize;
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final size = context.size;
+      if (size != null && size != _lastSize) {
+        _lastSize = size;
+        widget.onChange(size);
+      }
+    });
+    return widget.child;
   }
 }
 
@@ -510,13 +739,21 @@ class _NoticeItem extends StatefulWidget {
     required this.item,
     required this.isPortrait,
     required this.onRemove,
-    this.bottomSpacing = 0,
+    required this.onHeightChanged,
+    this.stackDepth = 0,
+    this.stackExpanded = false,
+    this.stackHovered = false,
+    this.cardElevation = 4.0,
   });
 
   final _NoticeData item;
   final bool isPortrait;
   final VoidCallback onRemove;
-  final double bottomSpacing;
+  final ValueChanged<double> onHeightChanged;
+  final int stackDepth;
+  final bool stackExpanded;
+  final bool stackHovered;
+  final double cardElevation;
 
   @override
   State<_NoticeItem> createState() => _NoticeItemState();
@@ -524,17 +761,18 @@ class _NoticeItem extends StatefulWidget {
 
 class _NoticeItemState extends State<_NoticeItem>
     with TickerProviderStateMixin {
-  static const _kEnterDuration = Duration(milliseconds: 180);
-  static const _kExitDuration = Duration(milliseconds: 140);
-  static const _kShrinkDuration = Duration(milliseconds: 140);
+  static const _kEnterDuration = Duration(milliseconds: 240);
+  static const _kExitDuration = Duration(milliseconds: 200);
   static const _kMinResumeDuration = Duration(milliseconds: 1500);
   static const _kDismissDistance = 100.0;
 
   late final AnimationController _enterController;
   late final AnimationController _exitController;
-  late final AnimationController _shrinkController;
   late final AnimationController _dragBackController;
   late final Animation<double> _dragBackCurve;
+  late final CurvedAnimation _enterMotionCurve;
+  late final CurvedAnimation _enterOpacityCurve;
+  late final Animation<double> _enterScaleAnim;
 
   Timer? _timer;
   DateTime? _timerStartedAt;
@@ -543,9 +781,13 @@ class _NoticeItemState extends State<_NoticeItem>
   bool _removing = false;
   double _dragX = 0;
   double _dragBackStart = 0;
+  double _exitStartOpacity = 1.0;
+  double _exitStartScale = 1.0;
 
   bool get _animationsDisabled =>
       mounted && MediaQuery.disableAnimationsOf(context);
+
+  bool get _isPausedByHover => _hovered || widget.stackHovered;
 
   @override
   void initState() {
@@ -554,13 +796,20 @@ class _NoticeItemState extends State<_NoticeItem>
       vsync: this,
       duration: _kEnterDuration,
     );
+    _enterMotionCurve = CurvedAnimation(
+      parent: _enterController,
+      curve: Curves.easeOutCubic,
+    );
+    _enterOpacityCurve = CurvedAnimation(
+      parent: _enterController,
+      curve: const Interval(0.08, 1.0, curve: Curves.easeOutCubic),
+    );
+    _enterScaleAnim = Tween<double>(
+      begin: 0.94,
+      end: 1.0,
+    ).animate(_enterMotionCurve);
     _exitController =
         AnimationController(vsync: this, duration: _kExitDuration)
-          ..addStatusListener((status) {
-            if (status == AnimationStatus.completed) _startShrink();
-          });
-    _shrinkController =
-        AnimationController(vsync: this, duration: _kShrinkDuration)
           ..addStatusListener((status) {
             if (status == AnimationStatus.completed) {
               widget.onRemove();
@@ -582,6 +831,10 @@ class _NoticeItemState extends State<_NoticeItem>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (widget.item.dismissing) {
+        _dismiss();
+        return;
+      }
       if (_animationsDisabled) {
         _enterController.value = 1.0;
       } else {
@@ -595,6 +848,17 @@ class _NoticeItemState extends State<_NoticeItem>
   @override
   void didUpdateWidget(covariant _NoticeItem oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.item.dismissing && !_removing) {
+      _dismiss();
+      return;
+    }
+    if (oldWidget.stackHovered != widget.stackHovered) {
+      if (_isPausedByHover) {
+        _pauseTimer();
+      } else {
+        _resumeTimer();
+      }
+    }
     if (oldWidget.item.revision != widget.item.revision ||
         oldWidget.item.sticky != widget.item.sticky ||
         oldWidget.item.duration != widget.item.duration) {
@@ -605,9 +869,10 @@ class _NoticeItemState extends State<_NoticeItem>
   @override
   void dispose() {
     _timer?.cancel();
+    _enterMotionCurve.dispose();
+    _enterOpacityCurve.dispose();
     _enterController.dispose();
     _exitController.dispose();
-    _shrinkController.dispose();
     _dragBackController.dispose();
     super.dispose();
   }
@@ -617,7 +882,7 @@ class _NoticeItemState extends State<_NoticeItem>
     _timer = null;
     _timerStartedAt = null;
     _remainingDuration = widget.item.sticky ? null : widget.item.duration;
-    if (!_hovered && !_removing) {
+    if (!_isPausedByHover && !_removing) {
       _startTimerIfNeeded();
     }
   }
@@ -645,7 +910,7 @@ class _NoticeItemState extends State<_NoticeItem>
   }
 
   void _resumeTimer() {
-    if (widget.item.sticky || _removing) return;
+    if (widget.item.sticky || _removing || _isPausedByHover) return;
     if (_remainingDuration != null &&
         _remainingDuration! < _kMinResumeDuration) {
       _remainingDuration = _kMinResumeDuration;
@@ -658,24 +923,22 @@ class _NoticeItemState extends State<_NoticeItem>
     _timer?.cancel();
     _timer = null;
     _dragBackController.stop();
+    _enterController.stop();
     if (_animationsDisabled) {
       _removing = true;
       widget.onRemove();
       return;
     }
+    _exitStartOpacity = _enterOpacityCurve.value.clamp(0.0, 1.0);
+    _exitStartScale = _enterScaleAnim.value;
     setState(() {
       _removing = true;
     });
-    _exitController.forward(from: 0);
-  }
-
-  void _startShrink() {
-    if (!mounted || !_removing) return;
-    if (_animationsDisabled) {
+    if (_exitStartOpacity <= 0.01) {
       widget.onRemove();
-      return;
+    } else {
+      _exitController.forward(from: 0);
     }
-    _shrinkController.forward(from: 0);
   }
 
   void _onDragUpdate(DragUpdateDetails d) {
@@ -711,39 +974,28 @@ class _NoticeItemState extends State<_NoticeItem>
   Widget build(BuildContext context) {
     final enterBeginOffset = widget.isPortrait
         ? const Offset(0, -0.22)
-        : const Offset(0.08, 0);
+        : const Offset(0, 0.16);
     final enterPosition = Tween(begin: enterBeginOffset, end: Offset.zero)
-        .animate(
-          CurvedAnimation(
-            parent: _enterController,
-            curve: Curves.easeOutCubic,
-          ),
-        );
-    final enterOpacity = CurvedAnimation(
-      parent: _enterController,
-      curve: Curves.easeOutCubic,
-    );
+        .animate(_enterMotionCurve);
 
+    // 叠在后层被顶掉时向上/下轻退，最前层关闭或滑走时向右/上轻退
     final exitOffset = widget.isPortrait
-        ? const Offset(0, -0.16)
-        : const Offset(0.08, 0);
+        ? const Offset(0, -0.18)
+        : (widget.stackDepth > 0 && !widget.stackExpanded)
+        ? const Offset(0, -0.14)
+        : const Offset(0.12, 0);
+    final exitCurve = CurvedAnimation(
+      parent: _exitController,
+      curve: Curves.easeInCubic,
+    );
     final exitPosition = _removing
-        ? Tween(begin: Offset.zero, end: exitOffset).animate(
-            CurvedAnimation(parent: _exitController, curve: Curves.easeIn),
-          )
+        ? Tween(begin: Offset.zero, end: exitOffset).animate(exitCurve)
         : const AlwaysStoppedAnimation(Offset.zero);
     final exitOpacity = _removing
-        ? Tween(begin: 1.0, end: 0.0).animate(
-            CurvedAnimation(parent: _exitController, curve: Curves.easeIn),
-          )
+        ? Tween(begin: _exitStartOpacity, end: 0.0).animate(exitCurve)
         : const AlwaysStoppedAnimation(1.0);
-    final shrinkSize = _removing
-        ? Tween(begin: 1.0, end: 0.0).animate(
-            CurvedAnimation(
-              parent: _shrinkController,
-              curve: Curves.easeOutCubic,
-            ),
-          )
+    final exitScale = _removing
+        ? Tween(begin: _exitStartScale, end: 0.92).animate(exitCurve)
         : const AlwaysStoppedAnimation(1.0);
 
     final Widget cardWidget;
@@ -763,11 +1015,22 @@ class _NoticeItemState extends State<_NoticeItem>
       cardWidget = _buildFeedbackCard(context);
     }
 
-    Widget content = FadeTransition(
-      opacity: _removing ? exitOpacity : enterOpacity,
+    Widget content = _MeasureSize(
+      onChange: (size) => widget.onHeightChanged(size.height),
+      child: cardWidget,
+    );
+
+    content = FadeTransition(
+      opacity: _removing ? exitOpacity : _enterOpacityCurve,
       child: SlideTransition(
         position: _removing ? exitPosition : enterPosition,
-        child: cardWidget,
+        child: ScaleTransition(
+          scale: _removing ? exitScale : _enterScaleAnim,
+          alignment: widget.isPortrait
+              ? Alignment.topCenter
+              : Alignment.bottomCenter,
+          child: content,
+        ),
       ),
     );
 
@@ -792,14 +1055,7 @@ class _NoticeItemState extends State<_NoticeItem>
       );
     }
 
-    return SizeTransition(
-      sizeFactor: shrinkSize,
-      alignment: widget.isPortrait ? Alignment.topCenter : Alignment.bottomRight,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: widget.bottomSpacing),
-        child: content,
-      ),
-    );
+    return content;
   }
 
   Widget _buildFeedbackCard(BuildContext context) {
@@ -811,21 +1067,28 @@ class _NoticeItemState extends State<_NoticeItem>
     final action = item.action;
 
     const radius = 8.0;
+    final hideContent = !widget.stackExpanded && widget.stackDepth > 0;
     return Material(
       color: colors.cardBackground,
-      elevation: 4,
+      elevation: widget.cardElevation,
       borderRadius: BorderRadius.circular(radius),
       clipBehavior: Clip.antiAlias,
       child: Container(
         constraints: widget.isPortrait
             ? null
-            : const BoxConstraints(maxWidth: 300),
+            : const BoxConstraints(minWidth: 300, maxWidth: 320),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(color: colors.border),
         ),
-        child: Row(
+        child: AnimatedOpacity(
+          opacity: hideContent ? 0.0 : 1.0,
+          duration: _animationsDisabled
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          child: Row(
           mainAxisSize: widget.isPortrait ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 10,
@@ -906,6 +1169,7 @@ class _NoticeItemState extends State<_NoticeItem>
               onTap: _dismiss,
             ),
           ],
+          ),
         ),
       ),
     );
@@ -925,6 +1189,7 @@ class _NoticeData {
     this.duration,
     this.count = 1,
     this.revision = 0,
+    this.dismissing = false,
   }) : customWidget = null,
        isCustom = false;
 
@@ -933,6 +1198,7 @@ class _NoticeData {
     required Widget this.customWidget,
     this.action,
     required this.duration,
+    this.dismissing = false,
   }) : title = '',
        content = null,
        tone = CuNoticeTone.info,
@@ -954,6 +1220,7 @@ class _NoticeData {
   final Duration? duration;
   final int count;
   final int revision;
+  final bool dismissing;
   final Widget? customWidget;
   final bool isCustom;
 
@@ -967,6 +1234,7 @@ class _NoticeData {
     Duration? duration,
     int? count,
     int? revision,
+    bool? dismissing,
   }) {
     return _NoticeData(
       id: id,
@@ -980,7 +1248,22 @@ class _NoticeData {
       duration: duration ?? this.duration,
       count: count ?? this.count,
       revision: revision ?? this.revision,
+      dismissing: dismissing ?? this.dismissing,
     );
+  }
+
+  _NoticeData markDismissing() {
+    if (dismissing) return this;
+    if (isCustom) {
+      return _NoticeData.custom(
+        id: id,
+        customWidget: customWidget!,
+        action: action,
+        duration: duration,
+        dismissing: true,
+      );
+    }
+    return copyWith(dismissing: true);
   }
 }
 

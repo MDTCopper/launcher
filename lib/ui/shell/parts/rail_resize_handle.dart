@@ -377,12 +377,14 @@ class _RailResizeHandleState extends State<RailResizeHandle> {
         curve: Curves.easeOutCubic,
         width: _dragging ? _barThick : _barThin,
         height: _dragging ? _barLong : _barShort,
-        decoration: BoxDecoration(
-          // 常态取 itemHint：它是项目里「这里有可交互提示」的灰（分组标题、tooltip 同源），
-          // 用 border 会跟侧栏自己的分隔线 / 描边混成一条、看不出多出来的把手；
-          // 拖动后转主题强调色，明确「已经抓住了」
-          color: _dragging ? colors.interactive : colors.itemHint,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            // 常态取 itemHint：它是项目里「这里有可交互提示」的灰（分组标题、tooltip 同源），
+            // 用 border 会跟侧栏自己的分隔线 / 描边混成一条、看不出多出来的把手；
+            // 拖动后转主题强调色，明确「已经抓住了」
+            color: _dragging ? colors.interactive : colors.itemHint,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
         ),
       ),
     );

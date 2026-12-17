@@ -38,10 +38,7 @@ class CuListPanel extends StatelessWidget {
       margin: margin,
       flush: true,
       divider: divider,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
+      children: children,
     );
   }
 }

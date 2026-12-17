@@ -418,6 +418,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resourceTabMaps => 'Maps';
 
   @override
+  String get resourceTabModsSub =>
+      'Browse community mods and multi-source indexes';
+
+  @override
+  String get resourceTabPackagesSub => 'Discover curated modpacks and presets';
+
+  @override
+  String get resourceTabBlueprintsSub => 'Find and import factory schematics';
+
+  @override
+  String get resourceTabMapsSub => 'Explore community maps and custom worlds';
+
+  @override
   String get homeDockStyleIsland => 'Floating Island';
 
   @override

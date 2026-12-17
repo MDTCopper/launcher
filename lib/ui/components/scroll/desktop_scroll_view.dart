@@ -745,31 +745,31 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
                 curve: Curves.fastOutSlowIn,
                 width: isVertical ? thickness : mainSize,
                 height: isVertical ? mainSize : thickness,
-                decoration: BoxDecoration(
-                  color: trackColor,
-                  borderRadius: radius,
-                  border: trackBorderColor == null
-                      ? null
-                      : Border.all(color: trackBorderColor),
-                ),
-                child: Align(
-                  alignment: isVertical
-                      ? Alignment.topCenter
-                      : Alignment.centerLeft,
-                  child: Padding(
-                    padding: isVertical
-                        ? EdgeInsets.only(top: thumbOffset)
-                        : EdgeInsets.only(left: thumbOffset),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.fastOutSlowIn,
-                      decoration: BoxDecoration(
-                        color: thumbColor,
-                        borderRadius: radius,
-                      ),
-                      child: SizedBox(
-                        width: isVertical ? thickness : thumbMain,
-                        height: isVertical ? thumbMain : thickness,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: trackColor,
+                    borderRadius: radius,
+                    border: trackBorderColor == null
+                        ? null
+                        : Border.all(color: trackBorderColor),
+                  ),
+                  child: Align(
+                    alignment: isVertical
+                        ? Alignment.topCenter
+                        : Alignment.centerLeft,
+                    child: Padding(
+                      padding: isVertical
+                          ? EdgeInsets.only(top: thumbOffset)
+                          : EdgeInsets.only(left: thumbOffset),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: thumbColor,
+                          borderRadius: radius,
+                        ),
+                        child: SizedBox(
+                          width: isVertical ? thickness : thumbMain,
+                          height: isVertical ? thumbMain : thickness,
+                        ),
                       ),
                     ),
                   ),
@@ -1127,31 +1127,31 @@ class _CuDesktopScrollbarState extends State<CuDesktopScrollbar>
                 curve: Curves.fastOutSlowIn,
                 width: _isVertical ? thickness : mainSize,
                 height: _isVertical ? mainSize : thickness,
-                decoration: BoxDecoration(
-                  color: trackColor,
-                  borderRadius: radius,
-                  border: trackBorderColor == null
-                      ? null
-                      : Border.all(color: trackBorderColor),
-                ),
-                child: Align(
-                  alignment: _isVertical
-                      ? Alignment.topCenter
-                      : Alignment.centerLeft,
-                  child: Padding(
-                    padding: _isVertical
-                        ? EdgeInsets.only(top: thumbOffset)
-                        : EdgeInsets.only(left: thumbOffset),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.fastOutSlowIn,
-                      decoration: BoxDecoration(
-                        color: thumbColor,
-                        borderRadius: radius,
-                      ),
-                      child: SizedBox(
-                        width: _isVertical ? thickness : thumbMain,
-                        height: _isVertical ? thumbMain : thickness,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: trackColor,
+                    borderRadius: radius,
+                    border: trackBorderColor == null
+                        ? null
+                        : Border.all(color: trackBorderColor),
+                  ),
+                  child: Align(
+                    alignment: _isVertical
+                        ? Alignment.topCenter
+                        : Alignment.centerLeft,
+                    child: Padding(
+                      padding: _isVertical
+                          ? EdgeInsets.only(top: thumbOffset)
+                          : EdgeInsets.only(left: thumbOffset),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: thumbColor,
+                          borderRadius: radius,
+                        ),
+                        child: SizedBox(
+                          width: _isVertical ? thickness : thumbMain,
+                          height: _isVertical ? thumbMain : thickness,
+                        ),
                       ),
                     ),
                   ),

@@ -94,7 +94,7 @@ typedef _MajorFilter = ({
 /// Mindustry 游戏本体下载页：按「集合浏览 / 管理页」模板排布
 ///
 /// 页面只负责头部块（身份卡 / 最新版快捷下载 / 统计 / 工具栏）与一个
-/// **惰性版本列表**：`CuListView.builder` 逐行构建，卡片与列表两种视图都
+/// **惰性版本列表**：外层全量滚动 + 内部 `CuLazyColumn` 按需懒加载，卡片与列表两种视图都
 /// 只构建首屏；筛选结果、分类计数与统计文案缓存在字段里，切分类 / 排序 /
 /// 搜索只重算缓存，不重播整页入场，也不重建全部条目
 class MindustryDownloadPage extends StatefulWidget {

@@ -5,6 +5,7 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/tasks/loader_download_task.dart';
 import 'package:copper_launcher/domain/version_variant.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/selection/multi_check_group.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
@@ -284,22 +285,19 @@ class _VariantDialogBodyState extends State<_VariantDialogBody> {
                 AppLocalizations.of(context).variantInheritData,
                 style: TemplateType.caption.copyWith(color: skin.textSecondary),
               ),
-              Wrap(
-                spacing: TemplateSpace.sm,
-                runSpacing: TemplateSpace.sm,
-                children: [
+              MultiCheckGroup<VersionDataKind>(
+                options: [
                   for (final kind in widget.state.kinds)
-                    CuButton(
-                      label: kind.label,
-                      icon: widget.state.inherit.contains(kind)
-                          ? CuIcons.check
-                          : null,
-                      kind: widget.state.inherit.contains(kind)
-                          ? CuButtonKind.solid
-                          : CuButtonKind.plain,
-                      onTap: () => widget.state.toggleKind(kind),
-                    ),
+                    MultiCheckOption(value: kind, label: kind.label),
                 ],
+                selectedValues: widget.state.inherit,
+                onChanged: (next) {
+                  for (final kind in widget.state.kinds) {
+                    final wasIn = widget.state.inherit.contains(kind);
+                    final nowIn = next.contains(kind);
+                    if (wasIn != nowIn) widget.state.toggleKind(kind);
+                  }
+                },
               ),
             ],
           ),

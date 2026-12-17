@@ -63,34 +63,17 @@ class _ListContentPanelState extends State<ListContentPanel> {
 
   @override
   Widget build(BuildContext context) {
-    Widget child;
-    // 惰性模块：只构建可见模块，滚动条用预测
-    if (widget.estimatedMaxScrollExtent != null) {
-      child = RevealListView.builder(
-        itemCount: widget.items.length,
-        itemBuilder: (context, i) => widget.items[i] ?? const SizedBox.shrink(),
-        estimatedMaxScrollExtent: widget.estimatedMaxScrollExtent,
-        delay: widget.delay,
-        interval: widget.interval,
-        itemSpacing: widget.itemSpacing,
-        padding: widget.padding,
-        offset: widget.offset,
-        scrollController: _controller,
-        appearDuration: const Duration(milliseconds: 300),
-      );
-    } else {
-      // 全量模块（模块少时用）
-      child = RevealListView(
-        items: widget.items,
-        delay: widget.delay,
-        interval: widget.interval,
-        itemSpacing: widget.itemSpacing,
-        padding: widget.padding,
-        offset: widget.offset,
-        scrollController: _controller,
-        appearDuration: const Duration(milliseconds: 300),
-      );
-    }
+    Widget child = RevealListView(
+      items: widget.items,
+      estimatedMaxScrollExtent: widget.estimatedMaxScrollExtent,
+      delay: widget.delay,
+      interval: widget.interval,
+      itemSpacing: widget.itemSpacing,
+      padding: widget.padding,
+      offset: widget.offset,
+      scrollController: _controller,
+      appearDuration: const Duration(milliseconds: 300),
+    );
 
     if (widget.showBackToTop) {
       child = BackToTopLayer(controller: _controller, child: child);
