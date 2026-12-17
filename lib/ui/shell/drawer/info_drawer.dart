@@ -127,7 +127,7 @@ class _InfoListState extends State<InfoList> with SingleTickerProviderStateMixin
             spacing: AppSpacing.related,
             children: [
               Text(
-                '任务与日志',
+                (context.maybeL10n ?? AppL10n.current).shellTasksAndLogs,
                 maxLines: 1,
                 softWrap: false,
                 style: (isNarrow

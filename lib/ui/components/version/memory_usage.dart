@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/core/cu_percent_bar.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 内存占用与分配条（**内存领域组件**，不属于 core/`cu_` 通用内核）
 ///
@@ -50,13 +51,19 @@ class MemoryUsageBar extends StatelessWidget {
   double get allocatedRatio =>
       totalGB <= 0 ? 0 : (allocatedGB / totalGB).clamp(0.0, 1.0);
 
-  String get _usedText =>
+  String _usedText(BuildContext context) =>
       usedLabel ??
-      '已占用 ${usedGB.toStringAsFixed(1)} / ${totalGB.toStringAsFixed(1)} GB'
-          '（${(usedRatio * 100).toStringAsFixed(1)}%）';
+      (context.maybeL10n ?? AppL10n.current).memoryUsedSummary(
+        usedGB.toStringAsFixed(1),
+        totalGB.toStringAsFixed(1),
+        (usedRatio * 100).toStringAsFixed(1),
+      );
 
-  String get _allocatedText =>
-      allocatedLabel ?? '将为游戏分配 ${allocatedGB.toStringAsFixed(1)} GB';
+  String _allocatedText(BuildContext context) =>
+      allocatedLabel ??
+      (context.maybeL10n ?? AppL10n.current).memoryAllocatedSummary(
+        allocatedGB.toStringAsFixed(1),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -86,12 +93,12 @@ class MemoryUsageBar extends StatelessWidget {
           segments: [
             CuPercentBarSegment(
               value: usedGB,
-              label: '已占用',
+              label: (context.maybeL10n ?? AppL10n.current).memoryUsedLabel,
               key: usedFillKey,
             ),
             CuPercentBarSegment(
               value: allocatedGB,
-              label: '将为游戏分配',
+              label: (context.maybeL10n ?? AppL10n.current).memoryAllocatedLabel,
               key: allocatedFillKey,
             ),
           ],
@@ -99,8 +106,8 @@ class MemoryUsageBar extends StatelessWidget {
         Row(
           spacing: AppSpacing.related,
           children: [
-            Expanded(child: Text(_usedText, style: secondaryStyle)),
-            Text(_allocatedText, style: secondaryStyle),
+            Expanded(child: Text(_usedText(context), style: secondaryStyle)),
+            Text(_allocatedText(context), style: secondaryStyle),
           ],
         ),
       ],

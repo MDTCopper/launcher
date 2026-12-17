@@ -8,6 +8,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 集合内容展示视图：卡片网格 / 单卡列表
 ///
@@ -23,7 +24,7 @@ class CuSearchField extends StatelessWidget {
     super.key,
     required this.controller,
     this.focusNode,
-    this.hintText = '搜索…',
+    this.hintText,
     this.height = 40.0,
     this.onChanged,
     this.onSubmitted,
@@ -32,7 +33,7 @@ class CuSearchField extends StatelessWidget {
 
   final TextEditingController controller;
   final FocusNode? focusNode;
-  final String hintText;
+  final String? hintText;
   final double height;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -56,7 +57,7 @@ class CuSearchField extends StatelessWidget {
           controller: controller,
           focusNode: focusNode,
           height: height,
-          hint: hintText,
+          hint: hintText ?? (context.maybeL10n ?? AppL10n.current).commonSearchEllipsis,
           onChanged: onChanged,
           onSubmitted: onSubmitted,
           suffix: Icon(
@@ -79,16 +80,16 @@ class CuViewModeSwitch extends StatelessWidget {
     required this.onChanged,
     this.width = 148,
     this.height = 40.0,
-    this.cardsLabel = '卡片',
-    this.listLabel = '列表',
+    this.cardsLabel,
+    this.listLabel,
   });
 
   final CuCollectionViewMode mode;
   final ValueChanged<CuCollectionViewMode> onChanged;
   final double width;
   final double height;
-  final String cardsLabel;
-  final String listLabel;
+  final String? cardsLabel;
+  final String? listLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +97,10 @@ class CuViewModeSwitch extends StatelessWidget {
       width: width,
       height: height,
       child: CuSegment(
-        options: [cardsLabel, listLabel],
+        options: [
+          cardsLabel ?? (context.maybeL10n ?? AppL10n.current).viewModeCards,
+          listLabel ?? (context.maybeL10n ?? AppL10n.current).viewModeList,
+        ],
         icons: const [Icons.grid_view_rounded, Icons.view_agenda_outlined],
         value: mode == CuCollectionViewMode.cards ? 0 : 1,
         onChanged: (index) => onChanged(

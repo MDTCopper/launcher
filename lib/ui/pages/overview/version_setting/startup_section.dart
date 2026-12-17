@@ -245,8 +245,8 @@ class _SettingState extends State<_Setting> {
         return (b.version ?? 0) - (a.version ?? 0);
       });
     final choices = <_JavaChoice>[
-      const _JavaChoice.followSystem(),
-      const _JavaChoice.auto(),
+      _JavaChoice.followSystem(),
+      _JavaChoice.auto(),
       for (final java in sorted)
         if (java.isValid) _JavaChoice.of(java),
     ];

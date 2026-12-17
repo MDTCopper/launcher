@@ -220,7 +220,7 @@ class DropdownLayer<T> extends StatefulWidget {
     required List<DropdownOption<T>> options,
     required Set<T> initialValues,
     required ValueChanged<Set<T>> onMultiSelect,
-    String hintText = '不限',
+    String? hintText,
     double width = double.infinity,
     double menuHeight = 200,
     Widget? headExtra,
@@ -242,7 +242,7 @@ class DropdownLayer<T> extends StatefulWidget {
       options: options,
       initialValues: initialValues,
       onMultiSelect: onMultiSelect,
-      hintText: hintText,
+      hintText: hintText ?? AppL10n.current.commonUnlimited,
       width: width,
       menuHeight: menuHeight,
       headExtra: headExtra,
@@ -277,7 +277,7 @@ class DropdownLayer<T> extends StatefulWidget {
   };
 
   static DropdownTopWidgetBuilder allSelectOrClearTopWidget() =>
-      (_, controller) => Row(
+      (context, controller) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           AnimatedOpacitySize(
@@ -285,7 +285,7 @@ class DropdownLayer<T> extends StatefulWidget {
                 ? IconTextButton(
                     padding: EdgeInsets.symmetric(vertical: 2, horizontal: 4),
                     icon: CuIcons.removeSelection,
-                    content: '清空',
+                    content: (context.maybeL10n ?? AppL10n.current).commonClear,
                     onTap: () => controller.reset(),
                   )
                 : null,
@@ -298,7 +298,7 @@ class DropdownLayer<T> extends StatefulWidget {
                 ? IconTextButton(
                     padding: EdgeInsets.symmetric(vertical: 2, horizontal: 4),
                     icon: Icons.select_all,
-                    content: '全选',
+                    content: (context.maybeL10n ?? AppL10n.current).vsActionSelectAll,
                     onTap: () => controller.selectAll(),
                   )
                 : null,
@@ -875,7 +875,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     // 多选：空集 = 不限；否则显示已选数量
     if (_multiSelection) {
       if (selectValues.isEmpty) return widget.hintText;
-      return '已选 ${selectValues.length} 项';
+      return (context.maybeL10n ?? AppL10n.current).vsSelectedCountBadge(selectValues.length);
     }
     if (selectValue == null) return widget.hintText;
     final DropdownOption<T> o = widget.options.firstWhere(

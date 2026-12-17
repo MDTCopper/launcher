@@ -11,6 +11,7 @@ import 'package:window_manager/window_manager.dart';
 import '../theme/app_colors.dart';
 import 'parts/rail_resize_handle.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 导航栏中的一个条目
 class RailItem {
@@ -218,7 +219,7 @@ class NavigationRailState extends State<NavigationRail> {
               child: Padding(
                 padding: EdgeInsetsGeometry.only(left: 8),
                 child: Text(
-                  '返回',
+                  (context.maybeL10n ?? AppL10n.current).shellBack,
                   style: textTheme.bodyMedium,
                   maxLines: 1,
                   overflow: .ellipsis,

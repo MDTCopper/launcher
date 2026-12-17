@@ -429,9 +429,17 @@ extension _OnlineCards on _OnlinePageState {
       (preset) =>
           preset.visibility == _visibility && preset.joinPolicy == _joinPolicy,
     );
+    final l10n = AppLocalizations.of(context);
+    String presetLabelOf(({String label, String visibility, String joinPolicy}) preset) =>
+        switch (preset.visibility) {
+          'private' => l10n.onlinePresetInviteOnly,
+          'friends' => l10n.onlinePresetFriends,
+          'public' => l10n.onlinePresetPublic,
+          _ => preset.label,
+        };
     final presetLabels = [
-      for (final preset in _roomPresets) preset.label,
-      if (presetIndex < 0) AppLocalizations.of(context).commonCustom,
+      for (final preset in _roomPresets) presetLabelOf(preset),
+      if (presetIndex < 0) l10n.commonCustom,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 输入法上方那条全局辅助输入条
 ///
@@ -279,7 +280,7 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
               ),
             ),
             const SizedBox(width: AppSpacing.related),
-            ActionButton(content: const Text('完成'), onTap: _finish),
+            ActionButton(content: Text((context.maybeL10n ?? AppL10n.current).commonDone), onTap: _finish),
           ],
         ),
       ),

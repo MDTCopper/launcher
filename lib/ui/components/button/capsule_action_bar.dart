@@ -3,6 +3,7 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 胶囊里的一个动作入口
 class CapsuleAction {
@@ -32,8 +33,8 @@ class CapsuleActionBar extends StatefulWidget {
     this.initExpanded = true,
     this.expandIcon = CuIcons.tune,
     this.collapseIcon = CuIcons.close,
-    this.expandHint = '展开',
-    this.collapseHint = '收纳',
+    this.expandHint,
+    this.collapseHint,
     this.buttonSize = 40,
   });
 
@@ -45,8 +46,8 @@ class CapsuleActionBar extends StatefulWidget {
   /// 切换键的图标与提示（按展开状态二选一）
   final IconData expandIcon;
   final IconData collapseIcon;
-  final String expandHint;
-  final String collapseHint;
+  final String? expandHint;
+  final String? collapseHint;
 
   /// 单个按钮的边长，也是胶囊宽度
   final double buttonSize;
@@ -76,7 +77,11 @@ class _CapsuleActionBarState extends State<CapsuleActionBar> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildButton(
-            hint: isExpanded ? widget.collapseHint : widget.expandHint,
+            hint: isExpanded
+                ? (widget.collapseHint ??
+                      (context.maybeL10n ?? AppL10n.current).commonCollapse)
+                : (widget.expandHint ??
+                      (context.maybeL10n ?? AppL10n.current).commonExpand),
             onTap: _toggle,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 
 import 'setting_bar_row.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 class OptionSettingBar<T> extends StatelessWidget {
   final String title;
@@ -33,7 +34,7 @@ class OptionSettingBar<T> extends StatelessWidget {
       title: title,
       titleWide: titleWide ?? 150,
       control: DropdownLayer<T>(
-        hintText: hintText ?? '默认',
+        hintText: hintText ?? (context.maybeL10n ?? AppL10n.current).commonDefault,
         width: double.infinity,
         initialValue: initialValue,
         options: options,

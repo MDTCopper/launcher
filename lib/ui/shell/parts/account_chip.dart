@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 账户入口：头像 + 名字 | 1px 分隔 | 未读角标或进入箭头，点开左侧账户抽屉
 ///
@@ -44,7 +45,7 @@ class AccountChip extends StatelessWidget {
     final colors = AppColors.of(context);
 
     return HintLayer(
-      hint: '账户',
+      hint: (context.maybeL10n ?? AppL10n.current).routeAccount,
       preferPosition: HintPosition.top,
       waitDuration: const Duration(milliseconds: 500),
       child: CuPressable(

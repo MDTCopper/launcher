@@ -6,6 +6,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 侧栏宽度的两档与吸附阈值
 ///
@@ -60,8 +61,8 @@ const double _touchSlop = 18;
 const double _desktopHotZoneWidth = 8;
 const double _touchHotZoneWidth = 32;
 
-const String _dragHint = '拖动调整侧边栏';
-const String _foldHint = '松开后将折叠侧边栏';
+String get _dragHint => AppL10n.current.shellRailDragHint;
+String get _foldHint => AppL10n.current.shellRailFoldHint;
 
 /// 侧栏右边界的拖拽调宽把手（替代原来的折叠按钮）
 ///

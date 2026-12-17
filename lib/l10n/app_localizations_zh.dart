@@ -6024,4 +6024,132 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get guideNext => '下一步';
+
+  @override
+  String get shellBack => '返回';
+
+  @override
+  String get shellSwitchSection => '切换分段';
+
+  @override
+  String shellSwitchSectionA11y(String pageTitle) {
+    return '$pageTitle，切换分段';
+  }
+
+  @override
+  String shellNavMenuA11y(String label) {
+    return '导航菜单，当前页 $label';
+  }
+
+  @override
+  String get shellRailDragHint => '拖动调整侧边栏';
+
+  @override
+  String get shellRailFoldHint => '松开后将折叠侧边栏';
+
+  @override
+  String get shellTasksAndLogs => '任务与日志';
+
+  @override
+  String get taskOpenerBackground => '后台任务 ';
+
+  @override
+  String get taskOpenerError => '出现问题';
+
+  @override
+  String get taskOpenerOpenHint => '打开任务列表';
+
+  @override
+  String get commonPleaseSelect => '请选择';
+
+  @override
+  String get commonSearchEllipsis => '搜索…';
+
+  @override
+  String get commonNoMatches => '没有匹配的条目';
+
+  @override
+  String get commonUnlimited => '不限';
+
+  @override
+  String get commonExpand => '展开';
+
+  @override
+  String get commonCollapse => '收纳';
+
+  @override
+  String get viewModeCards => '卡片';
+
+  @override
+  String get viewModeList => '列表';
+
+  @override
+  String pagerPageOf(int current, int total) {
+    return '第 $current / $total 页';
+  }
+
+  @override
+  String pagerPage(int current) {
+    return '第 $current 页';
+  }
+
+  @override
+  String get colorPickerTitle => '选择颜色';
+
+  @override
+  String get readmeNotFound => '没有找到 README';
+
+  @override
+  String get dragImportTitle => '导入本地资源';
+
+  @override
+  String get dragImportSubtitle => '拖入资源以导入';
+
+  @override
+  String get dragImportHint =>
+      '支持导入游戏本体\nmod(.zip/.jar)  地图(.msav)  蓝图(.msch)  存档(.zip)\n也可以直接导入文件夹';
+
+  @override
+  String get memoryUsedLabel => '已占用';
+
+  @override
+  String get memoryAllocatedLabel => '将为游戏分配';
+
+  @override
+  String memoryUsedSummary(String used, String total, String percent) {
+    return '已占用 $used / $total GB（$percent%）';
+  }
+
+  @override
+  String memoryAllocatedSummary(String allocated) {
+    return '将为游戏分配 $allocated GB';
+  }
+
+  @override
+  String get javaDownloadFetching => '正在获取可用 Java 版本…';
+
+  @override
+  String javaDownloadRecommendedBadge(int version) {
+    return '推荐 Java $version';
+  }
+
+  @override
+  String get javaDownloadRecommendedHint => '当前版本推荐';
+
+  @override
+  String get javaDownloadStartBtn => '开始下载';
+
+  @override
+  String get javaFollowGlobal => '跟随全局';
+
+  @override
+  String get javaAutoSelect => '自动选择';
+
+  @override
+  String get localGameImportTagLabel => '版本标签';
+
+  @override
+  String vsModsDropHint(String tag) {
+    return '松开鼠标即可将模组导入到「$tag」';
+  }
 }

@@ -305,7 +305,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Applies immediately without restarting the launcher';
 
   @override
-  String get settingLanguageSystem => 'System';
+  String get settingLanguageSystem => 'Follow System';
 
   @override
   String get settingThemeTitle => 'Appearance & Language';
@@ -6297,4 +6297,132 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideNext => 'Next';
+
+  @override
+  String get shellBack => 'Back';
+
+  @override
+  String get shellSwitchSection => 'Switch section';
+
+  @override
+  String shellSwitchSectionA11y(String pageTitle) {
+    return '$pageTitle, switch section';
+  }
+
+  @override
+  String shellNavMenuA11y(String label) {
+    return 'Navigation menu, current page $label';
+  }
+
+  @override
+  String get shellRailDragHint => 'Drag to resize sidebar';
+
+  @override
+  String get shellRailFoldHint => 'Release to collapse sidebar';
+
+  @override
+  String get shellTasksAndLogs => 'Tasks & Logs';
+
+  @override
+  String get taskOpenerBackground => 'Tasks ';
+
+  @override
+  String get taskOpenerError => 'Issue';
+
+  @override
+  String get taskOpenerOpenHint => 'Open tasks';
+
+  @override
+  String get commonPleaseSelect => 'Select...';
+
+  @override
+  String get commonSearchEllipsis => 'Search...';
+
+  @override
+  String get commonNoMatches => 'No matching items';
+
+  @override
+  String get commonUnlimited => 'Any';
+
+  @override
+  String get commonExpand => 'Expand';
+
+  @override
+  String get commonCollapse => 'Collapse';
+
+  @override
+  String get viewModeCards => 'Cards';
+
+  @override
+  String get viewModeList => 'List';
+
+  @override
+  String pagerPageOf(int current, int total) {
+    return 'Page $current / $total';
+  }
+
+  @override
+  String pagerPage(int current) {
+    return 'Page $current';
+  }
+
+  @override
+  String get colorPickerTitle => 'Choose Color';
+
+  @override
+  String get readmeNotFound => 'No README found';
+
+  @override
+  String get dragImportTitle => 'Import Local Resources';
+
+  @override
+  String get dragImportSubtitle => 'Drop files to import';
+
+  @override
+  String get dragImportHint =>
+      'Supports game JARs\nMods (.zip/.jar)  Maps (.msav)  Schematics (.msch)  Saves (.zip)\nYou can also drop folders directly';
+
+  @override
+  String get memoryUsedLabel => 'In use';
+
+  @override
+  String get memoryAllocatedLabel => 'Allocated to game';
+
+  @override
+  String memoryUsedSummary(String used, String total, String percent) {
+    return 'In use $used / $total GB ($percent%)';
+  }
+
+  @override
+  String memoryAllocatedSummary(String allocated) {
+    return 'Allocating $allocated GB to game';
+  }
+
+  @override
+  String get javaDownloadFetching => 'Fetching available Java versions...';
+
+  @override
+  String javaDownloadRecommendedBadge(int version) {
+    return 'Recommended Java $version';
+  }
+
+  @override
+  String get javaDownloadRecommendedHint => 'Recommended for this version';
+
+  @override
+  String get javaDownloadStartBtn => 'Download';
+
+  @override
+  String get javaFollowGlobal => 'Follow Global';
+
+  @override
+  String get javaAutoSelect => 'Auto Select';
+
+  @override
+  String get localGameImportTagLabel => 'Version Name';
+
+  @override
+  String vsModsDropHint(String tag) {
+    return 'Release to import mods into \"$tag\"';
+  }
 }

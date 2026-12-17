@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 下拉选项
 class CuSelectOption<T> {
@@ -43,7 +44,7 @@ class CuSelect<T> extends StatelessWidget {
     required this.options,
     required this.value,
     required this.onChanged,
-    this.hint = '请选择',
+    this.hint,
     this.enabled = true,
     this.expanded = false,
     this.width,
@@ -56,7 +57,7 @@ class CuSelect<T> extends StatelessWidget {
   final List<CuSelectOption<T>> options;
   final T? value;
   final ValueChanged<T> onChanged;
-  final String hint;
+  final String? hint;
   final bool enabled;
 
   /// 撑满可用宽度
@@ -83,7 +84,7 @@ class CuSelect<T> extends StatelessWidget {
 
     Widget select = DropdownLayer<T>(
       initialValue: value,
-      hintText: hint,
+      hintText: hint ?? (context.maybeL10n ?? AppL10n.current).commonPleaseSelect,
       headSubtitle: headSubtitle,
       headHint: headHint,
       headTrailing: headTrailing,

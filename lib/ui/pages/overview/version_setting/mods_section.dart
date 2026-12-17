@@ -449,7 +449,7 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
               CuNotice(
                 tone: CuNoticeTone.info,
                 icon: CuIcons.download,
-                text: '松开鼠标即可将模组导入到「${_mindustry.tag}」',
+                text: (context.maybeL10n ?? AppL10n.current).vsModsDropHint(_mindustry.tag),
               ),
             if (!_loading && issueCount > 0) _buildIssueStrip(issueCount),
             _buildCollectionStage(

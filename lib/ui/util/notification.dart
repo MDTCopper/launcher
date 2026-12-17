@@ -14,6 +14,7 @@ import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 壳层系统通知动作按钮样式
 enum CuNoticeActionStyle { quiet, plain }
@@ -252,7 +253,7 @@ class NotificationManager {
       tone: _inferToneFromIcon(icon),
       icon: icon,
       action: onTap != null
-          ? CuNoticeAction(label: '查看', onTap: onTap)
+          ? CuNoticeAction(label: (context?.maybeL10n ?? AppL10n.current).commonView, onTap: onTap)
           : null,
       duration: duration,
     );
@@ -272,7 +273,7 @@ class NotificationManager {
       _globalKey.currentState?.addCustomItem(
         widget: widget,
         action: onTap != null
-            ? CuNoticeAction(label: '查看', onTap: onTap)
+            ? CuNoticeAction(label: (context?.maybeL10n ?? AppL10n.current).commonView, onTap: onTap)
             : null,
         duration: duration,
       );
@@ -901,7 +902,7 @@ class _NoticeItemState extends State<_NoticeItem>
               icon: CuIcons.close,
               size: 24,
               iconSize: 14,
-              hint: '关闭',
+              hint: (context.maybeL10n ?? AppL10n.current).commonClose,
               onTap: _dismiss,
             ),
           ],
@@ -1050,8 +1051,8 @@ void registerDomainFeedbackBridge() {
       ({
         required title,
         required message,
-        confirmLabel = '确认',
-        cancelLabel = '取消',
+        confirmLabel,
+        cancelLabel,
         dangerConfirm = false,
       }) async {
         final targetContext =
@@ -1066,11 +1067,11 @@ void registerDomainFeedbackBridge() {
           message: message,
           actions: [
             CuDialogAction(
-              label: cancelLabel,
+              label: cancelLabel ?? (targetContext.maybeL10n ?? AppL10n.current).commonCancel,
               style: CuDialogActionStyle.secondary,
             ),
             CuDialogAction(
-              label: confirmLabel,
+              label: confirmLabel ?? (targetContext.maybeL10n ?? AppL10n.current).commonConfirm,
               style: dangerConfirm
                   ? CuDialogActionStyle.danger
                   : CuDialogActionStyle.primary,

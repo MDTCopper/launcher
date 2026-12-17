@@ -12,6 +12,7 @@ import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/util/io/java/java_downloader.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 打开 Java 版本选择对话框，选中后创建 [JavaDownloadTask] 下载
 ///
@@ -25,7 +26,7 @@ Future<void> showJavaDownloadDialog(
   try {
     await CuDialog.showPanel<void>(
       context,
-      title: '下载Java',
+      title: (context?.maybeL10n ?? AppL10n.current).launchSettingJavaDownload,
       icon: CuIcons.download,
       maxWidth: 480,
       builder: (_) => _JavaDownloadBody(state: state),
@@ -91,7 +92,7 @@ class _JavaDownloadBody extends StatelessWidget {
             children: [
               const CuProgress(value: 0, indeterminate: true),
               Text(
-                '正在获取可用 Java 版本…',
+                (context.maybeL10n ?? AppL10n.current).javaDownloadFetching,
                 style: TemplateType.caption.copyWith(color: skin.textSecondary),
               ),
             ],
@@ -119,12 +120,12 @@ class _JavaDownloadBody extends StatelessWidget {
                 runSpacing: TemplateSpace.xs,
                 children: [
                   CuBadge(
-                    label: '推荐 Java ${state.recommendedVersion}',
+                    label: (context.maybeL10n ?? AppL10n.current).javaDownloadRecommendedBadge(state.recommendedVersion!),
                     tone: CuBadgeTone.accent,
                     icon: Icons.recommend_outlined,
                   ),
                   Text(
-                    '当前版本推荐',
+                    (context.maybeL10n ?? AppL10n.current).javaDownloadRecommendedHint,
                     style: TemplateType.caption.copyWith(
                       color: skin.textSecondary,
                     ),
@@ -164,13 +165,13 @@ class _JavaDownloadFooter extends StatelessWidget {
             runSpacing: TemplateSpace.sm,
             children: [
               CuButton(
-                label: '取消',
+                label: (context.maybeL10n ?? AppL10n.current).commonCancel,
                 icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
-                label: '开始下载',
+                label: (context.maybeL10n ?? AppL10n.current).javaDownloadStartBtn,
                 icon: CuIcons.download,
                 kind: CuButtonKind.solid,
                 enabled: state.selectedVersion != null,

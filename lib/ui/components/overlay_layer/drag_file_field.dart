@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/dialog/resource_importer.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 class DragFileField extends StatefulWidget {
   const DragFileField({
@@ -133,12 +134,16 @@ class _DragFileFilterState extends State<_DragFileFilter>
                 size: 64,
                 color: theme.colorScheme.onSurface,
               ),
-              Text('导入本地资源', style: theme.textTheme.displayLarge),
-              Text('拖入资源以导入', style: theme.textTheme.bodyLarge),
               Text(
-                '支持导入游戏本体\n'
-                'mod(.zip/.jar)  地图(.msav)  蓝图(.msch)  存档(.zip)\n'
-                '也可以直接导入文件夹',
+                (context.maybeL10n ?? AppL10n.current).dragImportTitle,
+                style: theme.textTheme.displayLarge,
+              ),
+              Text(
+                (context.maybeL10n ?? AppL10n.current).dragImportSubtitle,
+                style: theme.textTheme.bodyLarge,
+              ),
+              Text(
+                (context.maybeL10n ?? AppL10n.current).dragImportHint,
                 style: theme.textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),

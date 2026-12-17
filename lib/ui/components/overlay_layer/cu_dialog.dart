@@ -1003,7 +1003,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
               children: [
                 CuMenuButton(
                   key: CuDialog.moreActionsButtonKey,
-                  hint: '更多操作',
+                  hint: (context.maybeL10n ?? AppL10n.current).commonMoreActions,
                   items: [
                     for (final s in folded.reversed)
                       CuMenuItem(

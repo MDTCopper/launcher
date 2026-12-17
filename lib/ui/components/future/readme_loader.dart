@@ -15,6 +15,7 @@ import 'package:jovial_svg/jovial_svg.dart';
 import '../../vars.dart';
 import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 class ModNetReadmeLoader extends StatefulWidget {
   const ModNetReadmeLoader({
@@ -132,7 +133,7 @@ class _ModNetReadmeLoaderState extends State<ModNetReadmeLoader> {
     key: const ValueKey('readme-content'),
     child: _buildFrame(
       data == null
-          ? Text('没有找到 README', style: Theme.of(context).textTheme.bodyLarge)
+          ? Text((context.maybeL10n ?? AppL10n.current).readmeNotFound, style: Theme.of(context).textTheme.bodyLarge)
           : ReadmeView(data: data, source: ReadmeSource.ofMod(widget.mod)),
     ),
   );

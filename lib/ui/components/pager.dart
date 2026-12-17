@@ -1,6 +1,7 @@
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 class Pager extends StatelessWidget {
   const Pager(
@@ -29,10 +30,11 @@ class Pager extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     String text;
+    final l10n = context.maybeL10n ?? AppL10n.current;
     if (endIndex != null) {
-      text = '第 $index / $endIndex 页';
+      text = l10n.pagerPageOf(index, endIndex!);
     } else {
-      text = '第 $index 页';
+      text = l10n.pagerPage(index);
     }
 
     Widget iconButton(IconData icon, VoidCallback? onTap) => CuPressable(

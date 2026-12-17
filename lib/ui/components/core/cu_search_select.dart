@@ -8,6 +8,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 搜索下拉的选项：label 参与检索，[keywords] 放别名 / 缩写等额外检索词
 class CuSearchSelectOption<T> {
@@ -38,8 +39,8 @@ class CuSearchSelect<T> extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.recommended = const [],
-    this.hint = '搜索…',
-    this.emptyText = '没有匹配的条目',
+    this.hint,
+    this.emptyText,
     this.enabled = true,
     this.maxResults = 8,
     this.width = 240,
@@ -53,8 +54,8 @@ class CuSearchSelect<T> extends StatefulWidget {
   /// 推荐值的顺序；推荐项在检索前后都优先展示
   final List<T> recommended;
 
-  final String hint;
-  final String emptyText;
+  final String? hint;
+  final String? emptyText;
   final bool enabled;
 
   /// 结果数量上限：备选很多时只显示最相关的这些条
@@ -233,7 +234,7 @@ class _CuSearchSelectState<T> extends State<CuSearchSelect<T>> {
         controller: _dropdown,
         takeMenuFocus: false,
         initialValue: widget.value,
-        hintText: widget.hint,
+        hintText: widget.hint ?? (context.maybeL10n ?? AppL10n.current).commonSearchEllipsis,
         onSelect: _onSelect,
         width: widget.width,
         menuHeight: (math.max(1, widget.maxResults) * 40.0).clamp(80.0, 280.0),
@@ -257,7 +258,7 @@ class _CuSearchSelectState<T> extends State<CuSearchSelect<T>> {
             vertical: TemplateSpace.sm,
           ),
           child: Text(
-            widget.emptyText,
+            widget.emptyText ?? (context.maybeL10n ?? AppL10n.current).commonNoMatches,
             textAlign: TextAlign.center,
             style: TemplateType.caption.copyWith(color: skin.textTertiary),
           ),
@@ -267,7 +268,7 @@ class _CuSearchSelectState<T> extends State<CuSearchSelect<T>> {
           child: CuTextField(
             controller: _query,
             focusNode: _focusNode,
-            hint: widget.hint,
+            hint: widget.hint ?? (context.maybeL10n ?? AppL10n.current).commonSearchEllipsis,
             enabled: widget.enabled,
             onChanged: _handleQueryChanged,
             onSubmitted: (_) => _activateActive(),

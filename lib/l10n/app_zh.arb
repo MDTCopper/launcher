@@ -3973,5 +3973,107 @@
   "guideCloseHint": "关闭引导",
   "guideSkip": "跳过",
   "guidePrev": "上一步",
-  "guideNext": "下一步"
+  "guideNext": "下一步",
+  "shellBack": "返回",
+  "shellSwitchSection": "切换分段",
+  "shellSwitchSectionA11y": "{pageTitle}，切换分段",
+  "@shellSwitchSectionA11y": {
+    "placeholders": {
+      "pageTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNavMenuA11y": "导航菜单，当前页 {label}",
+  "@shellNavMenuA11y": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellRailDragHint": "拖动调整侧边栏",
+  "shellRailFoldHint": "松开后将折叠侧边栏",
+  "shellTasksAndLogs": "任务与日志",
+  "taskOpenerBackground": "后台任务 ",
+  "taskOpenerError": "出现问题",
+  "taskOpenerOpenHint": "打开任务列表",
+  "commonPleaseSelect": "请选择",
+  "commonSearchEllipsis": "搜索…",
+  "commonNoMatches": "没有匹配的条目",
+  "commonUnlimited": "不限",
+  "commonExpand": "展开",
+  "commonCollapse": "收纳",
+  "viewModeCards": "卡片",
+  "viewModeList": "列表",
+  "pagerPageOf": "第 {current} / {total} 页",
+  "@pagerPageOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pagerPage": "第 {current} 页",
+  "@pagerPage": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "colorPickerTitle": "选择颜色",
+  "readmeNotFound": "没有找到 README",
+  "dragImportTitle": "导入本地资源",
+  "dragImportSubtitle": "拖入资源以导入",
+  "dragImportHint": "支持导入游戏本体\nmod(.zip/.jar)  地图(.msav)  蓝图(.msch)  存档(.zip)\n也可以直接导入文件夹",
+  "memoryUsedLabel": "已占用",
+  "memoryAllocatedLabel": "将为游戏分配",
+  "memoryUsedSummary": "已占用 {used} / {total} GB（{percent}%）",
+  "@memoryUsedSummary": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryAllocatedSummary": "将为游戏分配 {allocated} GB",
+  "@memoryAllocatedSummary": {
+    "placeholders": {
+      "allocated": {
+        "type": "String"
+      }
+    }
+  },
+  "javaDownloadFetching": "正在获取可用 Java 版本…",
+  "javaDownloadRecommendedBadge": "推荐 Java {version}",
+  "@javaDownloadRecommendedBadge": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "javaDownloadRecommendedHint": "当前版本推荐",
+  "javaDownloadStartBtn": "开始下载",
+  "javaFollowGlobal": "跟随全局",
+  "javaAutoSelect": "自动选择",
+  "localGameImportTagLabel": "版本标签",
+  "vsModsDropHint": "松开鼠标即可将模组导入到「{tag}」",
+  "@vsModsDropHint": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  }
 }

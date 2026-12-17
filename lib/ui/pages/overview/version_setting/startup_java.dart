@@ -25,15 +25,15 @@ class _JavaChoice {
 
   bool get isFollowSystem => path.isEmpty;
 
-  const _JavaChoice.followSystem()
+  _JavaChoice.followSystem()
     : path = '',
-      title = '跟随全局',
+      title = AppL10n.current.javaFollowGlobal,
       type = null,
       fullPath = '';
 
-  const _JavaChoice.auto()
+  _JavaChoice.auto()
     : path = 'auto',
-      title = '自动选择',
+      title = AppL10n.current.javaAutoSelect,
       type = null,
       fullPath = '';
 
@@ -61,7 +61,7 @@ String _javaVersionText(String resolvedPath, int? major) {
   final match = RegExp(r'(\d+\.\d+(?:\.\d+)?(?:_\d+)?)').firstMatch(resolvedPath);
   if (match != null) return 'Java ${match.group(1)}';
   if (major != null) return 'Java $major';
-  return '未知版本';
+  return AppL10n.current.launchSettingJavaUnknown;
 }
 
 /// 类型判断：只按路径能确定的信息判断，判断不了返回 null（只显示版本号）
@@ -132,7 +132,7 @@ class _JavaSelectField extends StatelessWidget {
     return CuSelect<String>(
       expanded: true,
       value: selected.path,
-      hint: '跟随全局',
+      hint: (context.maybeL10n ?? AppL10n.current).javaFollowGlobal,
       headTrailing: _badgeOf(selected),
       headSubtitle: showPath && selected.fullPath.isNotEmpty
           ? selected.fullPath

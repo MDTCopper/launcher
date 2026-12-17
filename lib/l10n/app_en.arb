@@ -86,7 +86,7 @@
   "settingSectionAboutSub": "Version info and open-source licenses",
   "settingLanguageTitle": "Language",
   "settingLanguageDesc": "Applies immediately without restarting the launcher",
-  "settingLanguageSystem": "System",
+  "settingLanguageSystem": "Follow System",
   "settingThemeTitle": "Appearance & Language",
   "settingThemeSubtitle": "Interface language, accent color, theme mode, and background",
   "settingThemeColorTitle": "Accent Color",
@@ -3667,5 +3667,107 @@
   "guideCloseHint": "Close Guide",
   "guideSkip": "Skip",
   "guidePrev": "Back",
-  "guideNext": "Next"
+  "guideNext": "Next",
+  "shellBack": "Back",
+  "shellSwitchSection": "Switch section",
+  "shellSwitchSectionA11y": "{pageTitle}, switch section",
+  "@shellSwitchSectionA11y": {
+    "placeholders": {
+      "pageTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNavMenuA11y": "Navigation menu, current page {label}",
+  "@shellNavMenuA11y": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellRailDragHint": "Drag to resize sidebar",
+  "shellRailFoldHint": "Release to collapse sidebar",
+  "shellTasksAndLogs": "Tasks & Logs",
+  "taskOpenerBackground": "Tasks ",
+  "taskOpenerError": "Issue",
+  "taskOpenerOpenHint": "Open tasks",
+  "commonPleaseSelect": "Select...",
+  "commonSearchEllipsis": "Search...",
+  "commonNoMatches": "No matching items",
+  "commonUnlimited": "Any",
+  "commonExpand": "Expand",
+  "commonCollapse": "Collapse",
+  "viewModeCards": "Cards",
+  "viewModeList": "List",
+  "pagerPageOf": "Page {current} / {total}",
+  "@pagerPageOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pagerPage": "Page {current}",
+  "@pagerPage": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "colorPickerTitle": "Choose Color",
+  "readmeNotFound": "No README found",
+  "dragImportTitle": "Import Local Resources",
+  "dragImportSubtitle": "Drop files to import",
+  "dragImportHint": "Supports game JARs\nMods (.zip/.jar)  Maps (.msav)  Schematics (.msch)  Saves (.zip)\nYou can also drop folders directly",
+  "memoryUsedLabel": "In use",
+  "memoryAllocatedLabel": "Allocated to game",
+  "memoryUsedSummary": "In use {used} / {total} GB ({percent}%)",
+  "@memoryUsedSummary": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryAllocatedSummary": "Allocating {allocated} GB to game",
+  "@memoryAllocatedSummary": {
+    "placeholders": {
+      "allocated": {
+        "type": "String"
+      }
+    }
+  },
+  "javaDownloadFetching": "Fetching available Java versions...",
+  "javaDownloadRecommendedBadge": "Recommended Java {version}",
+  "@javaDownloadRecommendedBadge": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "javaDownloadRecommendedHint": "Recommended for this version",
+  "javaDownloadStartBtn": "Download",
+  "javaFollowGlobal": "Follow Global",
+  "javaAutoSelect": "Auto Select",
+  "localGameImportTagLabel": "Version Name",
+  "vsModsDropHint": "Release to import mods into \"{tag}\"",
+  "@vsModsDropHint": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  }
 }

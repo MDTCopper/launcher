@@ -24,8 +24,8 @@ Future<Mindustry?> showCreateVersionVariantDialog({
   LauncherType? launcher,
   String? launcherPath,
   LoaderDownloadTask? pendingLoader,
-  String tagSuffix = '副本',
-  String dialogTitle = '新建变体',
+  String? tagSuffix,
+  String? dialogTitle,
 }) {
   return createVersionVariant(
     source: source,
@@ -33,8 +33,8 @@ Future<Mindustry?> showCreateVersionVariantDialog({
     launcher: launcher,
     launcherPath: launcherPath,
     pendingLoader: pendingLoader,
-    tagSuffix: tagSuffix,
-    dialogTitle: dialogTitle,
+    tagSuffix: tagSuffix ?? AppL10n.current.variantCopySuffix,
+    dialogTitle: dialogTitle ?? AppL10n.current.variantDialogTitle,
     promptOptions:
         ({
           required source,
@@ -59,8 +59,8 @@ Future<({String tag, Set<VersionDataKind> inherit})?> _showVariantDialog({
   required Mindustry source,
   required Set<String> usedTags,
   required LauncherType launcher,
-  String tagSuffix = '副本',
-  String title = '新建变体',
+  String? tagSuffix,
+  String? title,
 }) async {
   final targetContext = context ?? PageKeyProvider.shellKey.currentContext;
   if (targetContext == null) return null;
@@ -68,12 +68,12 @@ Future<({String tag, Set<VersionDataKind> inherit})?> _showVariantDialog({
     source: source,
     usedTags: usedTags,
     launcher: launcher,
-    tagSuffix: tagSuffix,
+    tagSuffix: tagSuffix ?? AppL10n.current.variantCopySuffix,
   );
   try {
     return await CuDialog.showPanel<({String tag, Set<VersionDataKind> inherit})>(
       targetContext,
-      title: title,
+      title: title ?? AppL10n.current.variantDialogTitle,
       icon: Icons.call_split_rounded,
       message: AppL10n.current.variantSharedJarNotice(source.tag),
       maxWidth: 460,
@@ -92,7 +92,7 @@ Widget buildVariantDialogForTest({
   required Mindustry source,
   required Set<String> usedTags,
   LauncherType launcher = LauncherType.mindustry,
-  String tagSuffix = '副本',
+  String? tagSuffix,
 }) => _VariantDialog(
   source: source,
   usedTags: usedTags,
@@ -119,8 +119,9 @@ class _VariantDialogStateModel extends ChangeNotifier {
     required this.source,
     required this.usedTags,
     required this.launcher,
-    this.tagSuffix = '副本',
-  }) : tag = '${source.tag} $tagSuffix' {
+    String? tagSuffix,
+  }) : tagSuffix = tagSuffix ?? AppL10n.current.variantCopySuffix,
+       tag = '${source.tag} ${tagSuffix ?? AppL10n.current.variantCopySuffix}' {
     _sourceHasCopperMods = _hasCopperMods(source);
     error = _validate(tag);
   }
@@ -193,13 +194,13 @@ class _VariantDialog extends StatefulWidget {
     required this.source,
     required this.usedTags,
     required this.launcher,
-    this.tagSuffix = '副本',
+    this.tagSuffix,
   });
 
   final Mindustry source;
   final Set<String> usedTags;
   final LauncherType launcher;
-  final String tagSuffix;
+  final String? tagSuffix;
 
   @override
   State<_VariantDialog> createState() => _VariantDialogState();

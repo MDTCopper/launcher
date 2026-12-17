@@ -862,18 +862,28 @@ class _ModViewPageState extends State<ModViewPage> {
       'newest' => Icons.fiber_new_outlined,
       _ => Icons.sort_rounded,
     };
+    final l10n = AppLocalizations.of(context);
+    String sortLabelOf(DataIndexSortOption option) => switch (option.key) {
+      'heat' => l10n.modSortHeat,
+      'explore' => l10n.modSortExplore,
+      'updated' => l10n.modSortUpdated,
+      'downloads' => l10n.modSortDownloads,
+      'stars' => l10n.modSortStars,
+      'newest' => l10n.modSortNewest,
+      _ => option.label,
+    };
     final sortSelect = CuSelect<String>(
       value: sortMenu.any((option) => option.key == sort)
           ? sort
           : sortMenu.first.key,
       expanded: stackToolbar,
       width: stackToolbar ? null : 148,
-      hint: AppLocalizations.of(context).modListSortHint,
+      hint: l10n.modListSortHint,
       options: [
         for (final option in sortMenu)
           CuSelectOption(
             value: option.key,
-            label: option.label,
+            label: sortLabelOf(option),
             icon: sortIconOf(option.key),
           ),
       ],

@@ -4,6 +4,7 @@ import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// HSV 取色器：饱和/明度二维面板 + 色相渐变条 + 透明度渐变条（可关）
 ///
@@ -150,13 +151,13 @@ Future<Color?> showColorPickerDialog({
   required BuildContext context,
   required Color initialColor,
   bool showAlpha = true,
-  String title = '选择颜色',
+  String? title,
 }) async {
   final selected = ValueNotifier<Color>(initialColor);
   try {
     return await CuDialog.showPanel<Color>(
       context,
-      title: title,
+      title: title ?? (context.maybeL10n ?? AppL10n.current).colorPickerTitle,
       icon: Icons.colorize_rounded,
       maxWidth: 440,
       contentMaxHeight: 420,
@@ -176,13 +177,13 @@ Future<Color?> showColorPickerDialog({
           runSpacing: TemplateSpace.sm,
           children: [
             CuButton(
-              label: '取消',
+              label: (dialogContext.maybeL10n ?? AppL10n.current).commonCancel,
               icon: CuIcons.close,
               kind: CuButtonKind.plain,
               onTap: () => Navigator.of(dialogContext).pop(),
             ),
             CuButton(
-              label: '确定',
+              label: (dialogContext.maybeL10n ?? AppL10n.current).commonConfirm,
               icon: CuIcons.check,
               kind: CuButtonKind.solid,
               onTap: () => Navigator.of(dialogContext).pop(selected.value),

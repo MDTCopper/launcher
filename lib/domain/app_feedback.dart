@@ -76,8 +76,8 @@ class AppFeedback {
   static Future<bool?> Function({
     required String title,
     required String message,
-    String confirmLabel,
-    String cancelLabel,
+    String? confirmLabel,
+    String? cancelLabel,
     bool dangerConfirm,
   })?
   warningConfirmer;
@@ -139,8 +139,8 @@ class AppFeedback {
   static Future<bool?> confirmWarning({
     required String title,
     required String message,
-    String confirmLabel = '确认',
-    String cancelLabel = '取消',
+    String? confirmLabel,
+    String? cancelLabel,
     bool dangerConfirm = false,
   }) {
     final fn = warningConfirmer;

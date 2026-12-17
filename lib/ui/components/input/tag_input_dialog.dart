@@ -2,6 +2,7 @@ import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 通用标签输入对话框：title / label / 默认值 / 校验器
 ///
@@ -74,9 +75,9 @@ class _TagInputDialogState extends State<TagInputDialog> {
               autofocus: true,
             ),
             actions: [
-              const CuDialogAction<String>(label: '取消'),
+              CuDialogAction<String>(label: (context.maybeL10n ?? AppL10n.current).commonCancel),
               CuDialogAction<String>(
-                label: '确定',
+                label: (context.maybeL10n ?? AppL10n.current).commonConfirm,
                 style: CuDialogActionStyle.primary,
                 enabled: error == null,
                 value: controller.text,

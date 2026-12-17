@@ -20,6 +20,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'shell_breadcrumb.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 外壳顶栏：40 高、可拖窗
 ///
@@ -266,11 +267,12 @@ class ShellTopBar extends StatelessWidget {
 
   /// 竖屏返回键：图标与行为跟左栏顶部那个返回键一致
   Widget _buildBackButton() {
+    final l10n = AppL10n.current;
     return HintLayer(
-      hint: '返回',
+      hint: l10n.shellBack,
       preferPosition: HintPosition.bottom,
       child: Semantics(
-        label: '返回',
+        label: l10n.shellBack,
         button: true,
         child: CuPressable(
           borderRadius: AppRadius.controlShape,
@@ -285,11 +287,13 @@ class ShellTopBar extends StatelessWidget {
   Widget _buildPageTitleSwitcher(BuildContext context) {
     final colors = AppColors.of(context);
     return Builder(
-      builder: (buttonContext) => HintLayer(
-        hint: '切换分段',
+      builder: (buttonContext) {
+        final l10n = buttonContext.maybeL10n ?? AppL10n.current;
+        return HintLayer(
+        hint: l10n.shellSwitchSection,
         preferPosition: HintPosition.bottom,
         child: Semantics(
-          label: '$pageTitle，切换分段',
+          label: l10n.shellSwitchSectionA11y(pageTitle),
           button: true,
           child: CuPressable(
             key: const ValueKey('shell_top_bar_section_switcher'),
@@ -315,7 +319,8 @@ class ShellTopBar extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      );
+      },
     );
   }
 

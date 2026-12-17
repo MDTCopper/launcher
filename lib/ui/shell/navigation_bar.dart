@@ -13,6 +13,7 @@ import 'package:flutter/gestures.dart'
     show DragStartBehavior, PointerCancelEvent;
 import 'package:flutter/material.dart' hide NavigationRail;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 竖屏底部导航的四种停靠形态
 enum _NavPhase {
@@ -283,7 +284,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
     for (final item in items) {
       if (item.route == widget.currentRootRoute) return item.label;
     }
-    return items.isEmpty ? '主页' : items.first.label;
+    return items.isEmpty ? (context.maybeL10n ?? AppL10n.current).navHome : items.first.label;
   }
 
   List<RiseMenuItem> get _menuItems => [
@@ -635,7 +636,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
       child: Center(
         child: Semantics(
           button: true,
-          label: '导航菜单，当前页 $_currentLabel',
+          label: (context.maybeL10n ?? AppL10n.current).shellNavMenuA11y(_currentLabel),
           onTap: _handleTap,
           child: AnimatedScale(
             scale: pressed ? 0.90 : 1.0,

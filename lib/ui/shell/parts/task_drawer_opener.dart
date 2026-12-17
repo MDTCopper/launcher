@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/task.dart';
 import '../../../domain/task_manager.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 enum _OpenerVisualState { idle, process, error, success }
 
@@ -324,7 +325,7 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
           ),
           const SizedBox(width: 6),
           Text(
-            '后台任务 ',
+            (context.maybeL10n ?? AppL10n.current).taskOpenerBackground,
             style: labelStyle,
             softWrap: false,
             maxLines: 1,
@@ -364,7 +365,7 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
           Icon(CuIcons.error, size: AppIconSize.inline, color: colors.error),
           const SizedBox(width: AppSpacing.tight),
           Text(
-            '出现问题',
+            (context.maybeL10n ?? AppL10n.current).taskOpenerError,
             style: theme.labelMedium?.copyWith(color: colors.error),
             softWrap: false,
             maxLines: 1,
@@ -392,7 +393,7 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
           ),
           const SizedBox(width: AppSpacing.tight),
           Text(
-            '已完成',
+            (context.maybeL10n ?? AppL10n.current).taskStatusCompleted,
             style: theme.labelMedium?.copyWith(color: colors.success),
             softWrap: false,
             maxLines: 1,
@@ -497,7 +498,7 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
     final toBg = _bgOpacityFor(_toVisualState);
 
     return HintLayer(
-      hint: '打开任务列表',
+      hint: (context.maybeL10n ?? AppL10n.current).taskOpenerOpenHint,
       child: AnimatedBuilder(
         animation: _styleCurve,
         builder: (context, child) {

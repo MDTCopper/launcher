@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// 顶栏「路由线路」：从根到当前的整条路由栈
 ///
@@ -1175,7 +1176,7 @@ class _BreadcrumbItem extends StatelessWidget {
         final boxedContent = boxed;
         boxed = Builder(
           builder: (buttonContext) => HintLayer(
-            hint: '切换分段',
+            hint: (context.maybeL10n ?? AppL10n.current).shellSwitchSection,
             preferPosition: HintPosition.bottom,
             child: MouseRegion(
               cursor: SystemMouseCursors.click,

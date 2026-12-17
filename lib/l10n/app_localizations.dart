@@ -10965,6 +10965,228 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'下一步'**
   String get guideNext;
+
+  /// No description provided for @shellBack.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回'**
+  String get shellBack;
+
+  /// No description provided for @shellSwitchSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换分段'**
+  String get shellSwitchSection;
+
+  /// No description provided for @shellSwitchSectionA11y.
+  ///
+  /// In zh, this message translates to:
+  /// **'{pageTitle}，切换分段'**
+  String shellSwitchSectionA11y(String pageTitle);
+
+  /// No description provided for @shellNavMenuA11y.
+  ///
+  /// In zh, this message translates to:
+  /// **'导航菜单，当前页 {label}'**
+  String shellNavMenuA11y(String label);
+
+  /// No description provided for @shellRailDragHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖动调整侧边栏'**
+  String get shellRailDragHint;
+
+  /// No description provided for @shellRailFoldHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'松开后将折叠侧边栏'**
+  String get shellRailFoldHint;
+
+  /// No description provided for @shellTasksAndLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'任务与日志'**
+  String get shellTasksAndLogs;
+
+  /// No description provided for @taskOpenerBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台任务 '**
+  String get taskOpenerBackground;
+
+  /// No description provided for @taskOpenerError.
+  ///
+  /// In zh, this message translates to:
+  /// **'出现问题'**
+  String get taskOpenerError;
+
+  /// No description provided for @taskOpenerOpenHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开任务列表'**
+  String get taskOpenerOpenHint;
+
+  /// No description provided for @commonPleaseSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择'**
+  String get commonPleaseSelect;
+
+  /// No description provided for @commonSearchEllipsis.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索…'**
+  String get commonSearchEllipsis;
+
+  /// No description provided for @commonNoMatches.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的条目'**
+  String get commonNoMatches;
+
+  /// No description provided for @commonUnlimited.
+  ///
+  /// In zh, this message translates to:
+  /// **'不限'**
+  String get commonUnlimited;
+
+  /// No description provided for @commonExpand.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开'**
+  String get commonExpand;
+
+  /// No description provided for @commonCollapse.
+  ///
+  /// In zh, this message translates to:
+  /// **'收纳'**
+  String get commonCollapse;
+
+  /// No description provided for @viewModeCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片'**
+  String get viewModeCards;
+
+  /// No description provided for @viewModeList.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表'**
+  String get viewModeList;
+
+  /// No description provided for @pagerPageOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {current} / {total} 页'**
+  String pagerPageOf(int current, int total);
+
+  /// No description provided for @pagerPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {current} 页'**
+  String pagerPage(int current);
+
+  /// No description provided for @colorPickerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择颜色'**
+  String get colorPickerTitle;
+
+  /// No description provided for @readmeNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到 README'**
+  String get readmeNotFound;
+
+  /// No description provided for @dragImportTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地资源'**
+  String get dragImportTitle;
+
+  /// No description provided for @dragImportSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖入资源以导入'**
+  String get dragImportSubtitle;
+
+  /// No description provided for @dragImportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持导入游戏本体\nmod(.zip/.jar)  地图(.msav)  蓝图(.msch)  存档(.zip)\n也可以直接导入文件夹'**
+  String get dragImportHint;
+
+  /// No description provided for @memoryUsedLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已占用'**
+  String get memoryUsedLabel;
+
+  /// No description provided for @memoryAllocatedLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'将为游戏分配'**
+  String get memoryAllocatedLabel;
+
+  /// No description provided for @memoryUsedSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'已占用 {used} / {total} GB（{percent}%）'**
+  String memoryUsedSummary(String used, String total, String percent);
+
+  /// No description provided for @memoryAllocatedSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'将为游戏分配 {allocated} GB'**
+  String memoryAllocatedSummary(String allocated);
+
+  /// No description provided for @javaDownloadFetching.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在获取可用 Java 版本…'**
+  String get javaDownloadFetching;
+
+  /// No description provided for @javaDownloadRecommendedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐 Java {version}'**
+  String javaDownloadRecommendedBadge(int version);
+
+  /// No description provided for @javaDownloadRecommendedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本推荐'**
+  String get javaDownloadRecommendedHint;
+
+  /// No description provided for @javaDownloadStartBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始下载'**
+  String get javaDownloadStartBtn;
+
+  /// No description provided for @javaFollowGlobal.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随全局'**
+  String get javaFollowGlobal;
+
+  /// No description provided for @javaAutoSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动选择'**
+  String get javaAutoSelect;
+
+  /// No description provided for @localGameImportTagLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本标签'**
+  String get localGameImportTagLabel;
+
+  /// No description provided for @vsModsDropHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'松开鼠标即可将模组导入到「{tag}」'**
+  String vsModsDropHint(String tag);
 }
 
 class _AppLocalizationsDelegate

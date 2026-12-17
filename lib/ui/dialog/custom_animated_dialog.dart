@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../util/route/page_key_provider.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 enum DialogAnimation { fade, slide, popup, leapOut }
 
@@ -118,13 +119,13 @@ Future<T?> showConfirmationPopup<T extends Object?>({
   await CuDialog.show(
     context,
     kind: warning ? CuDialogKind.warning : CuDialogKind.confirm,
-    title: title ?? '确认',
+    title: title ?? (context?.maybeL10n ?? AppL10n.current).commonConfirm,
     message: widgetContent == null ? content : null,
     content: widgetContent,
     actions: [
-      const CuDialogAction(label: '取消'),
+      CuDialogAction(label: (context?.maybeL10n ?? AppL10n.current).commonCancel),
       CuDialogAction(
-        label: '确定',
+        label: (context?.maybeL10n ?? AppL10n.current).commonConfirm,
         style: warning
             ? CuDialogActionStyle.danger
             : CuDialogActionStyle.primary,

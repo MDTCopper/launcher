@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/components/input/tag_input_dialog.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
 import 'package:copper_launcher/util/io/file_reader.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 
 /// UI 入口：弹出标签输入框并调用纯业务层的 [importLocalGame]
 Future<Mindustry?> promptAndImportLocalGame({
@@ -20,8 +21,8 @@ Future<Mindustry?> promptAndImportLocalGame({
       return showAnimatedDialog<String>(
         context: context,
         pageBuilder: (_, _, _) => TagInputDialog(
-          title: '导入游戏',
-          label: '版本标签',
+          title: (context?.maybeL10n ?? AppL10n.current).impImportGameTitle,
+          label: (context?.maybeL10n ?? AppL10n.current).localGameImportTagLabel,
           defaultText: defaultTag,
           validate: validate,
         ),
