@@ -78,7 +78,7 @@ class CuViewModeSwitch extends StatelessWidget {
     super.key,
     required this.mode,
     required this.onChanged,
-    this.width = 148,
+    this.width = 176,
     this.height = 40.0,
     this.cardsLabel,
     this.listLabel,

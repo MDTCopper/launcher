@@ -220,10 +220,10 @@ void main() {
         const Locale('en'),
         platform: TargetPlatform.windows,
       );
-      expect(winEn.fontFamily, 'Segoe UI Variable Display');
+      expect(winEn.fontFamily, 'Segoe UI');
       expect(
         winEn.fontFamilyFallback,
-        containsAllInOrder(['Segoe UI', 'Microsoft YaHei UI']),
+        containsAllInOrder(['Segoe UI Variable Text', 'Microsoft YaHei UI']),
       );
 
       final linuxZh = resolveThemeFont(

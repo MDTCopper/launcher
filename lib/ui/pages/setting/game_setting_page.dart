@@ -430,8 +430,8 @@ class _GameSettingPageState extends State<GameSettingPage> {
           cacheKey: Object.hash(_category, _sectionEpoch, specs.length),
           itemKeyBuilder: (index) =>
               ValueKey('game-setting-spec-${specs[index].key}'),
-          dividerBuilder: (_, _) => Padding(
-            key: const ValueKey('version-setting-card-divider'),
+          dividerBuilder: (_, index) => Padding(
+            key: ValueKey('game-setting-divider-${_category.name}-$index'),
             padding: const EdgeInsets.symmetric(
               vertical: VersionSettingCard.dividerPadding,
             ),

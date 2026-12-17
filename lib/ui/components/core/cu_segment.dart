@@ -179,6 +179,7 @@ class _CuSegmentState extends State<CuSegment>
                               slide: _position,
                               highlightFace: highlightFace,
                               enabled: widget.enabled,
+                              compactHorizontal: options.length >= 4,
                               onTap: () => widget.onChanged(i),
                             ),
                           ),
@@ -256,6 +257,7 @@ class _SegmentSlot extends StatefulWidget {
     required this.enabled,
     required this.onTap,
     this.icon,
+    this.compactHorizontal = false,
   });
 
   final TemplateSkin skin;
@@ -270,6 +272,7 @@ class _SegmentSlot extends StatefulWidget {
   /// 高亮块的面色，单格选中时叠层按它算
   final Color highlightFace;
   final bool enabled;
+  final bool compactHorizontal;
   final VoidCallback onTap;
 
   @override
@@ -436,7 +439,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
                     Padding(
                       padding: EdgeInsets.symmetric(
                         vertical: 7,
-                        horizontal: widget.icon == null
+                        horizontal: widget.icon == null && !widget.compactHorizontal
                             ? TemplateSpace.md
                             : TemplateSpace.sm,
                       ),

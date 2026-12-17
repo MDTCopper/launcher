@@ -472,7 +472,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     return _buildRow(
       title: l10n.launchSettingWindowSizeTitle,
       description: l10n.launchSettingWindowSizeDesc,
-      controlWidth: 320,
+      controlWidth: 408,
       control: CuSegment(
         options: labels,
         value: index,

@@ -394,6 +394,7 @@ class _PopupOverlayState extends State<PopupOverlay> {
   Widget build(BuildContext context) {
     return OverlayPortal.overlayChildLayoutBuilder(
       controller: _overlayController,
+      overlayLocation: OverlayChildLocation.rootOverlay,
       overlayChildBuilder: _buildOverlayChild,
       child: widget.child,
     );

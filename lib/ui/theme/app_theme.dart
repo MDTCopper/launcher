@@ -53,9 +53,9 @@ ThemeFontSpec resolveThemeFont(ui.Locale locale, {TargetPlatform? platform}) {
         );
       }
       return (
-        fontFamily: 'Segoe UI Variable Display',
+        fontFamily: 'Segoe UI',
         fontFamilyFallback: const <String>[
-          'Segoe UI',
+          'Segoe UI Variable Text',
           'Microsoft YaHei UI',
           'Microsoft YaHei',
         ],
@@ -212,18 +212,21 @@ ThemeData buildTheme(
         fontWeight: FontWeight.bold,
         color: colors.interactive,
         height: 1.2,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
       displayMedium: TextStyle(
         fontSize: 24,
         fontWeight: FontWeight.bold,
         color: colors.interactive,
         height: 1.2,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
       displaySmall: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.bold,
         color: colors.interactive,
         height: 1.2,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
 
       // ── Headline: 区块标题、模块名称 ──
@@ -231,16 +234,19 @@ ThemeData buildTheme(
         fontSize: 20,
         fontWeight: FontWeight.bold,
         color: colors.itemPrimary,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
       headlineMedium: TextStyle(
         fontSize: 18,
         fontWeight: FontWeight.bold,
         color: colors.itemPrimary,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
       headlineSmall: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.bold,
         color: colors.itemPrimary,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
 
       // ── Title: 卡片标题、列表项标题、次级标题 ──
@@ -248,16 +254,19 @@ ThemeData buildTheme(
         fontSize: 16,
         fontWeight: FontWeight.w600,
         color: colors.itemPrimary,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
       titleMedium: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: colors.itemPrimary,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
       titleSmall: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         color: colors.itemPrimary,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
 
       // ── Body: 正文、说明、注释 ──
@@ -265,22 +274,37 @@ ThemeData buildTheme(
         fontSize: 16,
         color: colors.itemSecondary,
         height: 1.5,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
       bodyMedium: TextStyle(
         fontSize: 14,
         color: colors.itemSecondary,
         height: 1.5,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
       bodySmall: TextStyle(
         fontSize: 12,
         color: colors.itemSecondary,
         height: 1.4,
+        leadingDistribution: TextLeadingDistribution.even,
       ),
 
       // ── Label: 按钮文字、标签、徽标 ──
-      labelLarge: TextStyle(fontSize: 14, color: colors.itemHint),
-      labelMedium: TextStyle(fontSize: 12, color: colors.itemHint),
-      labelSmall: TextStyle(fontSize: 10, color: colors.itemHint),
+      labelLarge: TextStyle(
+        fontSize: 14,
+        color: colors.itemHint,
+        leadingDistribution: TextLeadingDistribution.even,
+      ),
+      labelMedium: TextStyle(
+        fontSize: 12,
+        color: colors.itemHint,
+        leadingDistribution: TextLeadingDistribution.even,
+      ),
+      labelSmall: TextStyle(
+        fontSize: 10,
+        color: colors.itemHint,
+        leadingDistribution: TextLeadingDistribution.even,
+      ),
     ),
 
     // ─────────────────────────────────────────────

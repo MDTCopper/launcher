@@ -401,19 +401,30 @@ class TemplateType {
     fontSize: 20,
     height: 28 / 20,
     fontWeight: FontWeight.w600,
+    leadingDistribution: TextLeadingDistribution.even,
   );
   static const section = TextStyle(
     fontSize: 16,
     height: 22 / 16,
     fontWeight: FontWeight.w600,
+    leadingDistribution: TextLeadingDistribution.even,
   );
-  static const item = TextStyle(fontSize: 14, height: 20 / 14);
-  static const caption = TextStyle(fontSize: 12, height: 16 / 12);
+  static const item = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+  static const caption = TextStyle(
+    fontSize: 12,
+    height: 16 / 12,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
   static const micro = TextStyle(
     fontSize: 11,
     height: 14 / 11,
     fontWeight: FontWeight.w500,
     letterSpacing: 0.3,
+    leadingDistribution: TextLeadingDistribution.even,
   );
 }
 

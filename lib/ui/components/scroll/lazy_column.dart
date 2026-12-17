@@ -685,7 +685,10 @@ class _CuLazyFlexState extends State<CuLazyFlex> with WidgetsBindingObserver {
 
   Widget _buildSeparator(BuildContext context, int index) {
     if (widget.dividerBuilder != null) {
-      return widget.dividerBuilder!(context, index);
+      return KeyedSubtree(
+        key: ValueKey<String>('cu-lazy-sep-$index'),
+        child: widget.dividerBuilder!(context, index),
+      );
     }
     if (widget.spacing > 0) {
       return _buildSpacer(widget.spacing);
