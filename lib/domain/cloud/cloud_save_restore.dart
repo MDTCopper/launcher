@@ -893,7 +893,10 @@ abstract final class _CloudSaveRestore {
     try {
       final export = await _exportWithCache(
         version: version,
-        outputPath: p.join(dirPath, '$CloudSaveService.backupFilePrefix$stamp.zip'),
+        outputPath: p.join(
+          dirPath,
+          '${CloudSaveService.backupFilePrefix}$stamp.zip',
+        ),
         deviceName: CloudSaveService.deviceName,
         // 备份即完整退路：没有来源链接的模组只能靠包里这份字节找回来
         includeBytesWhen: (mod) => !mod.hasSourceLink,
