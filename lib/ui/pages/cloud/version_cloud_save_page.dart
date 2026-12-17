@@ -60,6 +60,8 @@ import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/util/game_process_watch.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/foundation.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -170,10 +172,10 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
       return Center(
         child: Padding(
           padding: EdgeInsets.all(pagePadding),
-          child: const CuEmptyState(
+          child: CuEmptyState(
             icon: CuIcons.cloudOff,
-            title: '还没有选中的版本',
-            message: '先在主页选一个游戏版本，再管理这个版本的云存档',
+            title: AppLocalizations.of(context).cloudNoSelectedVersionTitle,
+            message: AppLocalizations.of(context).cloudNoSelectedVersionMsg,
           ),
         ),
       );
@@ -269,7 +271,7 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
                   ],
                 ),
                 Text(
-                  '${version.displayRelease} · 版本云存档',
+                  AppLocalizations.of(context).cloudVersionPageTitle(version.displayRelease),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
@@ -552,25 +554,25 @@ class _VersionCloudSaveContentState extends State<VersionCloudSaveContent> {
   List<Widget> _buildTopNotices() {
     return [
       if (!_isLoggedIn)
-        const CuNotice(
+        CuNotice(
           tone: CuNoticeTone.info,
-          title: '需要 BBS 账号',
-          text: '云存档按账号存；点顶栏账户入口登录 BBS 后即可上传与恢复',
+          title: AppLocalizations.of(context).cloudNeedBbsTitle,
+          text: AppLocalizations.of(context).cloudNeedBbsText,
         ),
       if (_error != null)
         CuNotice(
           tone: CuNoticeTone.danger,
-          title: '读取云端状态失败',
+          title: AppLocalizations.of(context).cloudLoadStateFailedTitle,
           text: _error!,
           action: CuButton(
             kind: CuButtonKind.quiet,
-            label: '重试',
+            label: AppLocalizations.of(context).commonRetry,
             icon: CuIcons.refresh,
             onTap: _reload,
           ),
         ),
       if (_busy != null)
-        CuNotice(tone: CuNoticeTone.info, title: '同步进行中', text: _busy!),
+        CuNotice(tone: CuNoticeTone.info, title: AppLocalizations.of(context).cloudSyncingTitle, text: _busy!),
     ];
   }
 

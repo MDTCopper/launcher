@@ -5913,6 +5913,2058 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'房间码（MDT-XXXXXX）'**
   String get onlineLanLinkCodeLabel;
+
+  /// No description provided for @commonUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知'**
+  String get commonUnknown;
+
+  /// No description provided for @commonMoreActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多操作'**
+  String get commonMoreActions;
+
+  /// No description provided for @cloudSignInOrCheckNet.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先登录或检查网络连接'**
+  String get cloudSignInOrCheckNet;
+
+  /// No description provided for @cloudDefaultSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认存档'**
+  String get cloudDefaultSave;
+
+  /// No description provided for @cloudSignInPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先登录社区账号'**
+  String get cloudSignInPrompt;
+
+  /// No description provided for @cloudDownloadDoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'从云端下载完成'**
+  String get cloudDownloadDoneTitle;
+
+  /// No description provided for @cloudDownloadFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'从云端下载失败'**
+  String get cloudDownloadFailedTitle;
+
+  /// No description provided for @cloudNoLocalVersions.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机还没有已安装的游戏版本'**
+  String get cloudNoLocalVersions;
+
+  /// No description provided for @cloudBindExistingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联到已有版本'**
+  String get cloudBindExistingTitle;
+
+  /// No description provided for @cloudBindPickPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要与「{slot}」关联的本机版本：'**
+  String cloudBindPickPrompt(String slot);
+
+  /// No description provided for @cloudTagProcessFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理版本标签失败'**
+  String get cloudTagProcessFailed;
+
+  /// No description provided for @cloudUnisolatedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'该版本未开启数据目录隔离'**
+  String get cloudUnisolatedTitle;
+
+  /// No description provided for @cloudUnisolatedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'未隔离版本共用默认目录，关联后不会按独立实例区分；如需独立存档请先开启隔离。'**
+  String get cloudUnisolatedContent;
+
+  /// No description provided for @cloudVersionAlreadyBound.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{tag}」当前已关联「{slot}」'**
+  String cloudVersionAlreadyBound(String tag, String slot);
+
+  /// No description provided for @cloudSlotAlreadyBound.
+  ///
+  /// In zh, this message translates to:
+  /// **'这份云端存档当前已关联 {profile}'**
+  String cloudSlotAlreadyBound(String profile);
+
+  /// No description provided for @cloudOverwriteBindTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖现有关联？'**
+  String get cloudOverwriteBindTitle;
+
+  /// No description provided for @cloudOverwriteBindNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续将建立新的关联，原关联仅解除绑定，不会删除云端或本机存档。'**
+  String get cloudOverwriteBindNote;
+
+  /// No description provided for @cloudConfirmOverwrite.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认覆盖'**
+  String get cloudConfirmOverwrite;
+
+  /// No description provided for @cloudBoundToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联「{tag}」'**
+  String cloudBoundToast(String tag);
+
+  /// No description provided for @cloudBindFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联失败'**
+  String get cloudBindFailedTitle;
+
+  /// No description provided for @cloudUnbindTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'解除本机关联？'**
+  String get cloudUnbindTitle;
+
+  /// No description provided for @cloudUnbindMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅解除当前账号下的本机绑定关系，云端槽位与本机存档文件均会保留。'**
+  String get cloudUnbindMsg;
+
+  /// No description provided for @cloudUnbindBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'解除关联'**
+  String get cloudUnbindBtn;
+
+  /// No description provided for @cloudUnboundToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已解除关联'**
+  String get cloudUnboundToast;
+
+  /// No description provided for @cloudUnbindFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'解除关联失败'**
+  String get cloudUnbindFailedTitle;
+
+  /// No description provided for @cloudDeleteSlotTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除云端存档？'**
+  String get cloudDeleteSlotTitle;
+
+  /// No description provided for @cloudDeleteSlotMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'将永久删除「{slot}」及其全部历史快照，本机存档不受影响。'**
+  String cloudDeleteSlotMsg(String slot);
+
+  /// No description provided for @cloudDeletedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除云端存档'**
+  String get cloudDeletedToast;
+
+  /// No description provided for @cloudDeleteFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除失败'**
+  String get cloudDeleteFailedTitle;
+
+  /// No description provided for @cloudMasterControlTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档总控'**
+  String get cloudMasterControlTitle;
+
+  /// No description provided for @cloudEnableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用云存档'**
+  String get cloudEnableTitle;
+
+  /// No description provided for @cloudEnableOnDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启：各版本按各自云存档开关在启动前拉取、退出后自动上传'**
+  String get cloudEnableOnDesc;
+
+  /// No description provided for @cloudEnableOffDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'总开关已关闭：所有版本暂时都不参与云同步'**
+  String get cloudEnableOffDesc;
+
+  /// No description provided for @cloudQuotaTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号云盘配额'**
+  String get cloudQuotaTitle;
+
+  /// No description provided for @cloudQuotaSignInHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看云端容量与槽位上限'**
+  String get cloudQuotaSignInHint;
+
+  /// No description provided for @cloudQuotaLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取云端容量…'**
+  String get cloudQuotaLoading;
+
+  /// No description provided for @cloudQuotaUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未读取到容量信息'**
+  String get cloudQuotaUnavailable;
+
+  /// No description provided for @cloudQuotaUsed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已用 {used} / {limit}'**
+  String cloudQuotaUsed(String used, String limit);
+
+  /// No description provided for @cloudQuotaSnapshots.
+  ///
+  /// In zh, this message translates to:
+  /// **' · 快照合计 {size}'**
+  String cloudQuotaSnapshots(String size);
+
+  /// No description provided for @cloudQuotaSlots.
+  ///
+  /// In zh, this message translates to:
+  /// **'槽位 {used}/{limit} · 单包上限 {maxFile}'**
+  String cloudQuotaSlots(int used, int limit, String maxFile);
+
+  /// No description provided for @cloudSlotsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端存档'**
+  String get cloudSlotsTitle;
+
+  /// No description provided for @cloudSlotsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'显式管理账号下每份云端存档与本机版本的关联'**
+  String get cloudSlotsSub;
+
+  /// No description provided for @cloudRefreshSlotsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新云端存档'**
+  String get cloudRefreshSlotsHint;
+
+  /// No description provided for @cloudSignInEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'未登录社区账号'**
+  String get cloudSignInEmptyTitle;
+
+  /// No description provided for @cloudSignInEmptyMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后自动加载云端槽位列表'**
+  String get cloudSignInEmptyMsg;
+
+  /// No description provided for @cloudLoadingSlots.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载云端存档…'**
+  String get cloudLoadingSlots;
+
+  /// No description provided for @cloudLoadSlotsFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取云端存档失败'**
+  String get cloudLoadSlotsFailedTitle;
+
+  /// No description provided for @cloudNoOtherSlots.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号下暂无其他独立云端存档'**
+  String get cloudNoOtherSlots;
+
+  /// No description provided for @cloudBadgeInCloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端已有'**
+  String get cloudBadgeInCloud;
+
+  /// No description provided for @cloudBadgeRecorded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已记录'**
+  String get cloudBadgeRecorded;
+
+  /// No description provided for @cloudBadgeNotUploaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'未上传'**
+  String get cloudBadgeNotUploaded;
+
+  /// No description provided for @cloudDefaultBoundUnisolated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联未隔离「{tag}」'**
+  String cloudDefaultBoundUnisolated(String tag);
+
+  /// No description provided for @cloudDefaultSharedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'未隔离目录共用唯一默认存档'**
+  String get cloudDefaultSharedHint;
+
+  /// No description provided for @cloudPullToDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'拉取到默认存档'**
+  String get cloudPullToDefault;
+
+  /// No description provided for @cloudOpenCloudSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开云存档设置'**
+  String get cloudOpenCloudSettings;
+
+  /// No description provided for @cloudDeleteSlotBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除云端存档'**
+  String get cloudDeleteSlotBtn;
+
+  /// No description provided for @cloudOpenSettingsShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开设置'**
+  String get cloudOpenSettingsShort;
+
+  /// No description provided for @cloudPullSaveShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'拉取存档'**
+  String get cloudPullSaveShort;
+
+  /// No description provided for @cloudBadgeBound.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联'**
+  String get cloudBadgeBound;
+
+  /// No description provided for @cloudBoundToTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联「{tag}」'**
+  String cloudBoundToTag(String tag);
+
+  /// No description provided for @cloudBadgeMissingLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机缺失'**
+  String get cloudBadgeMissingLocal;
+
+  /// No description provided for @cloudMissingLocalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'原关联版本已不在本机'**
+  String get cloudMissingLocalHint;
+
+  /// No description provided for @cloudBadgeUnbound.
+  ///
+  /// In zh, this message translates to:
+  /// **'未关联'**
+  String get cloudBadgeUnbound;
+
+  /// No description provided for @cloudUnboundHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'未关联本机任何版本'**
+  String get cloudUnboundHint;
+
+  /// No description provided for @cloudDownloadAsNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载为新版本'**
+  String get cloudDownloadAsNew;
+
+  /// No description provided for @cloudBindExistingMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联到已有版本…'**
+  String get cloudBindExistingMenu;
+
+  /// No description provided for @cloudRebindMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换关联版本…'**
+  String get cloudRebindMenu;
+
+  /// No description provided for @cloudDownloadOverwriteTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载覆盖到「{tag}」'**
+  String cloudDownloadOverwriteTag(String tag);
+
+  /// No description provided for @cloudDirIsolated.
+  ///
+  /// In zh, this message translates to:
+  /// **'独立目录'**
+  String get cloudDirIsolated;
+
+  /// No description provided for @cloudDirDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认目录'**
+  String get cloudDirDefault;
+
+  /// No description provided for @cloudWizardLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取账号下的云端存档…'**
+  String get cloudWizardLoading;
+
+  /// No description provided for @cloudWizardEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可关联的云端存档'**
+  String get cloudWizardEmptyTitle;
+
+  /// No description provided for @cloudWizardEmptyMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号下还没有独立云端槽位；可直接点击「立即新建并上传」创建第一份'**
+  String get cloudWizardEmptyMsg;
+
+  /// No description provided for @cloudWizardNameDiff.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称不同：本机「{local}」vs 云端「{cloud}」'**
+  String cloudWizardNameDiff(String local, String cloud);
+
+  /// No description provided for @cloudWizardFollowCloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随云端改名（推荐）'**
+  String get cloudWizardFollowCloud;
+
+  /// No description provided for @cloudWizardSyncLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步为本机名（改云端）'**
+  String get cloudWizardSyncLocal;
+
+  /// No description provided for @cloudWizardCurrentBound.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前已关联'**
+  String get cloudWizardCurrentBound;
+
+  /// No description provided for @cloudWizardBoundOtherDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联其他目录'**
+  String get cloudWizardBoundOtherDir;
+
+  /// No description provided for @cloudWizardNotBound.
+  ///
+  /// In zh, this message translates to:
+  /// **'未关联本机'**
+  String get cloudWizardNotBound;
+
+  /// No description provided for @cloudRevisionLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {rev} 版'**
+  String cloudRevisionLabel(String rev);
+
+  /// No description provided for @cloudWizardVersionDiff.
+  ///
+  /// In zh, this message translates to:
+  /// **'{release} · 版本不同'**
+  String cloudWizardVersionDiff(String release);
+
+  /// No description provided for @cloudWizardBindOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅关联，稍后同步'**
+  String get cloudWizardBindOnly;
+
+  /// No description provided for @cloudWizardBindUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联并上传本机'**
+  String get cloudWizardBindUpload;
+
+  /// No description provided for @cloudWizardBindDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联并下载云端'**
+  String get cloudWizardBindDownload;
+
+  /// No description provided for @cloudConflictTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档冲突'**
+  String get cloudConflictTitle;
+
+  /// No description provided for @cloudConflictMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'{target}的存档本机与云端均有改动，请选择保留哪一方（覆盖前会自动留一份本机自备份），或跳过同步直接启动；关闭弹窗则取消启动。'**
+  String cloudConflictMsg(String target);
+
+  /// No description provided for @cloudConflictSkipLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过同步并启动'**
+  String get cloudConflictSkipLaunch;
+
+  /// No description provided for @cloudConflictSkipShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过启动'**
+  String get cloudConflictSkipShort;
+
+  /// No description provided for @cloudConflictCancelNoLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消（不启动）'**
+  String get cloudConflictCancelNoLaunch;
+
+  /// No description provided for @cloudConflictUseLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'用本机覆盖云端'**
+  String get cloudConflictUseLocal;
+
+  /// No description provided for @cloudConflictUseLocalShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'用本机'**
+  String get cloudConflictUseLocalShort;
+
+  /// No description provided for @cloudConflictUseCloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'用云端覆盖本机'**
+  String get cloudConflictUseCloud;
+
+  /// No description provided for @cloudConflictUseCloudShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'用云端'**
+  String get cloudConflictUseCloudShort;
+
+  /// No description provided for @cloudTimeoutTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档同步超时'**
+  String get cloudTimeoutTitle;
+
+  /// No description provided for @cloudTimeoutMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'{target}的云存档还没同步完。直接启动就用本机现在的存档，退出游戏后还会再传一次。'**
+  String cloudTimeoutMsg(String target);
+
+  /// No description provided for @cloudLaunchAnyway.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接启动'**
+  String get cloudLaunchAnyway;
+
+  /// No description provided for @cloudCardLocalTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机存档'**
+  String get cloudCardLocalTitle;
+
+  /// No description provided for @cloudCardChangedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个文件变动'**
+  String cloudCardChangedCount(int count);
+
+  /// No description provided for @cloudCardLocalChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机有改动'**
+  String get cloudCardLocalChanged;
+
+  /// No description provided for @cloudCardLatestMap.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近地图'**
+  String get cloudCardLatestMap;
+
+  /// No description provided for @cloudCardSavedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存时间'**
+  String get cloudCardSavedAt;
+
+  /// No description provided for @cloudCardDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源设备'**
+  String get cloudCardDevice;
+
+  /// No description provided for @cloudCardThisDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机设备'**
+  String get cloudCardThisDevice;
+
+  /// No description provided for @cloudCardSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据大小'**
+  String get cloudCardSize;
+
+  /// No description provided for @cloudCardSizeDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'{size} · {files} 份文件'**
+  String cloudCardSizeDetail(String size, int files);
+
+  /// No description provided for @cloudCardCloudTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端存档'**
+  String get cloudCardCloudTitle;
+
+  /// No description provided for @cloudCardCloudSnapshot.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端快照'**
+  String get cloudCardCloudSnapshot;
+
+  /// No description provided for @cloudCardUploadedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传时间'**
+  String get cloudCardUploadedAt;
+
+  /// No description provided for @cloudCardUnknownDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知设备'**
+  String get cloudCardUnknownDevice;
+
+  /// No description provided for @cloudCardNoBaseline.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有上次同步的逐文件记录，判断不了具体改了哪些文件'**
+  String get cloudCardNoBaseline;
+
+  /// No description provided for @cloudCardChangedPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机改了 {count} 个文件'**
+  String cloudCardChangedPrefix(int count);
+
+  /// No description provided for @cloudCardEtcSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **' 等'**
+  String get cloudCardEtcSuffix;
+
+  /// No description provided for @cloudCardNoMap.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无地图记录'**
+  String get cloudCardNoMap;
+
+  /// No description provided for @cloudCardMapWave.
+  ///
+  /// In zh, this message translates to:
+  /// **'{map} · 波次 {wave}'**
+  String cloudCardMapWave(String map, int wave);
+
+  /// No description provided for @cloudGapTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复完成，本机还缺东西'**
+  String get cloudGapTitle;
+
+  /// No description provided for @cloudGapMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'{target}的存档已经解到 {path}，但这份云包里还有本机没有的东西。'**
+  String cloudGapMsg(String target, String path);
+
+  /// No description provided for @cloudGapLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'以后再说'**
+  String get cloudGapLater;
+
+  /// No description provided for @cloudGapFillMods.
+  ///
+  /// In zh, this message translates to:
+  /// **'补全模组（{count}）'**
+  String cloudGapFillMods(int count);
+
+  /// No description provided for @cloudGapFillModsShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'补模组({count})'**
+  String cloudGapFillModsShort(int count);
+
+  /// No description provided for @cloudGapInstallGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'装游戏版本'**
+  String get cloudGapInstallGame;
+
+  /// No description provided for @cloudGapInstallGameShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'装游戏'**
+  String get cloudGapInstallGameShort;
+
+  /// No description provided for @cloudGapMissingModsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺 {count} 个模组'**
+  String cloudGapMissingModsTitle(int count);
+
+  /// No description provided for @cloudGapCanFillTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'能补：{names}'**
+  String cloudGapCanFillTitle(String names);
+
+  /// No description provided for @cloudGapCanFillHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'（按云包里记的来源，或按模组内部名从官方仓库下回来）'**
+  String get cloudGapCanFillHint;
+
+  /// No description provided for @cloudGapManualTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'要你自己装：{names}'**
+  String cloudGapManualTitle(String names);
+
+  /// No description provided for @cloudGapManualHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'（云包没记来源，官方列表里也按内部名对不上 —— 不按显示名猜，同名不同仓库的有好几对）'**
+  String get cloudGapManualHint;
+
+  /// No description provided for @cloudGapRedownloadTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'得重新下载云端快照：{names}'**
+  String cloudGapRedownloadTitle(String names);
+
+  /// No description provided for @cloudGapRedownloadHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'（这些是随包带了字节却没落地的）'**
+  String get cloudGapRedownloadHint;
+
+  /// No description provided for @cloudGapMissingGameTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机没有这个游戏版本'**
+  String get cloudGapMissingGameTitle;
+
+  /// No description provided for @cloudGapMissingGameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点「装游戏版本」直接下回来，或去「下载游戏本体」页自己挑；装完这份存档就能开'**
+  String get cloudGapMissingGameHint;
+
+  /// No description provided for @cloudTagConflictTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端标签与本机不一致'**
+  String get cloudTagConflictTitle;
+
+  /// No description provided for @cloudTagConflictMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'云签名由槽位决定，两个选项都只改可读名字，不改云存档身份。'**
+  String get cloudTagConflictMsg;
+
+  /// No description provided for @cloudTagUseLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用本地标签'**
+  String get cloudTagUseLocal;
+
+  /// No description provided for @cloudTagUseLocalShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'用本地'**
+  String get cloudTagUseLocalShort;
+
+  /// No description provided for @cloudTagUseCloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用云端标签'**
+  String get cloudTagUseCloud;
+
+  /// No description provided for @cloudTagUseCloudShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'用云端'**
+  String get cloudTagUseCloudShort;
+
+  /// No description provided for @cloudTagLocalInstance.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机实例'**
+  String get cloudTagLocalInstance;
+
+  /// No description provided for @cloudTagCloudBinding.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端绑定'**
+  String get cloudTagCloudBinding;
+
+  /// No description provided for @cloudNoSelectedVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有选中的版本'**
+  String get cloudNoSelectedVersionTitle;
+
+  /// No description provided for @cloudNoSelectedVersionMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在主页选一个游戏版本，再管理这个版本的云存档'**
+  String get cloudNoSelectedVersionMsg;
+
+  /// No description provided for @cloudVersionPageTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{release} · 版本云存档'**
+  String cloudVersionPageTitle(String release);
+
+  /// No description provided for @cloudNeedBbsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要 BBS 账号'**
+  String get cloudNeedBbsTitle;
+
+  /// No description provided for @cloudNeedBbsText.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档按账号存；点顶栏账户入口登录 BBS 后即可上传与恢复'**
+  String get cloudNeedBbsText;
+
+  /// No description provided for @cloudLoadStateFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取云端状态失败'**
+  String get cloudLoadStateFailedTitle;
+
+  /// No description provided for @cloudSyncingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步进行中'**
+  String get cloudSyncingTitle;
+
+  /// No description provided for @cloudAutoSyncGlobalOffDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'全局总开关当前关闭；开启此开关时将同时打开全局云同步'**
+  String get cloudAutoSyncGlobalOffDesc;
+
+  /// No description provided for @cloudAutoSyncSharedDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'与另 {count} 个未隔离版本共用默认存档，同时只启一个游戏'**
+  String cloudAutoSyncSharedDesc(int count);
+
+  /// No description provided for @cloudAutoSyncOnDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动前拉取云端，退出后自动上传'**
+  String get cloudAutoSyncOnDesc;
+
+  /// No description provided for @cloudAutoSyncOffDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'不参与自动同步，仍可手动上传或回档'**
+  String get cloudAutoSyncOffDesc;
+
+  /// No description provided for @cloudAutoSyncTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动云同步'**
+  String get cloudAutoSyncTitle;
+
+  /// No description provided for @cloudGlobalOffNoticeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'全局云存档总开关已关闭'**
+  String get cloudGlobalOffNoticeTitle;
+
+  /// No description provided for @cloudGlobalOffNoticeText.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接开启本版本开关或点右侧按钮即可同步打开全局云同步'**
+  String get cloudGlobalOffNoticeText;
+
+  /// No description provided for @cloudEnableWithGlobalBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启云存档（同时打开全局开关）'**
+  String get cloudEnableWithGlobalBtn;
+
+  /// No description provided for @cloudSyncStatusTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云同步状态'**
+  String get cloudSyncStatusTitle;
+
+  /// No description provided for @cloudSyncStatusSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动同步已开启时，启动游戏前拉取云端、退出后自动上传'**
+  String get cloudSyncStatusSub;
+
+  /// No description provided for @cloudSharedWithOthersPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'与另 {count} 个未隔离版本共用一份云存档；'**
+  String cloudSharedWithOthersPrefix(int count);
+
+  /// No description provided for @cloudSharedDefaultPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有未隔离版本共用默认数据目录；'**
+  String get cloudSharedDefaultPrefix;
+
+  /// No description provided for @cloudDormantSlotRestoreHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'{prefix}你之前为该版本保留的独立云存档{tag}仍在，开启隔离即可自动切回'**
+  String cloudDormantSlotRestoreHint(String prefix, String tag);
+
+  /// No description provided for @cloudEnableIsolationHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'{prefix}如需为「{tag}」单独保存进度与云存档，可直接开启存档隔离'**
+  String cloudEnableIsolationHint(String prefix, String tag);
+
+  /// No description provided for @cloudEnableIsolationBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启存档隔离'**
+  String get cloudEnableIsolationBtn;
+
+  /// No description provided for @cloudUsingDefaultNoticeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前正在使用「默认存档」（未开启存档隔离）'**
+  String get cloudUsingDefaultNoticeTitle;
+
+  /// No description provided for @cloudStatusSyncedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已同步'**
+  String get cloudStatusSyncedBadge;
+
+  /// No description provided for @cloudStatusSyncedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机与云端已同步'**
+  String get cloudStatusSyncedTitle;
+
+  /// No description provided for @cloudUploadNowBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即上传'**
+  String get cloudUploadNowBtn;
+
+  /// No description provided for @cloudCheckingStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查云端与本机存档状态…'**
+  String get cloudCheckingStatus;
+
+  /// No description provided for @cloudSyncedFallbackSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本已完成云端同步'**
+  String get cloudSyncedFallbackSub;
+
+  /// No description provided for @cloudRefreshCheckHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新检查'**
+  String get cloudRefreshCheckHint;
+
+  /// No description provided for @cloudCheckingBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查中…'**
+  String get cloudCheckingBtn;
+
+  /// No description provided for @cloudWaveLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'波次 {wave}'**
+  String cloudWaveLabel(int wave);
+
+  /// No description provided for @cloudLocalLatestPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机最新：{detail}'**
+  String cloudLocalLatestPrefix(String detail);
+
+  /// No description provided for @cloudRemoteAtPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端停留：{detail}'**
+  String cloudRemoteAtPrefix(String detail);
+
+  /// No description provided for @cloudStatusPendingUploadBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'待上传'**
+  String get cloudStatusPendingUploadBadge;
+
+  /// No description provided for @cloudPendingUploadCountTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机有 {count} 处新进度待上传'**
+  String cloudPendingUploadCountTitle(int count);
+
+  /// No description provided for @cloudPendingUploadTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机有新进度待上传'**
+  String get cloudPendingUploadTitle;
+
+  /// No description provided for @cloudPendingUploadSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机存档已更新，上传即可同步到云端'**
+  String get cloudPendingUploadSub;
+
+  /// No description provided for @cloudUploadToCloudBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传到云端'**
+  String get cloudUploadToCloudBtn;
+
+  /// No description provided for @cloudFromDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'来自 {device}'**
+  String cloudFromDevice(String device);
+
+  /// No description provided for @cloudAutoBackupBeforeDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载前会自动留一份本机自备份'**
+  String get cloudAutoBackupBeforeDownload;
+
+  /// No description provided for @cloudStatusCloudNewerBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端有更新'**
+  String get cloudStatusCloudNewerBadge;
+
+  /// No description provided for @cloudNewerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端有更新进度'**
+  String get cloudNewerTitle;
+
+  /// No description provided for @cloudNewerDetailTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端有更新进度（{detail}）'**
+  String cloudNewerDetailTitle(String detail);
+
+  /// No description provided for @cloudDownloadOverwriteBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载覆盖本机'**
+  String get cloudDownloadOverwriteBtn;
+
+  /// No description provided for @cloudConflictBannerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机与云端均有新进度（存在冲突）'**
+  String get cloudConflictBannerTitle;
+
+  /// No description provided for @cloudConflictBannerText.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动同步已暂停，不会覆盖你的数据；覆盖前会自动留一份本机自备份'**
+  String get cloudConflictBannerText;
+
+  /// No description provided for @cloudKeepLocalBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留本机'**
+  String get cloudKeepLocalBtn;
+
+  /// No description provided for @cloudUseCloudBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'采用云端'**
+  String get cloudUseCloudBtn;
+
+  /// No description provided for @cloudBoundFirstSyncTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联云端「{slot}」，请选择首次同步方向'**
+  String cloudBoundFirstSyncTitle(String slot);
+
+  /// No description provided for @cloudBoundFirstSyncText.
+  ///
+  /// In zh, this message translates to:
+  /// **'选定方向后将建立同步基线；覆盖本机前会自动留一份本机自备份'**
+  String get cloudBoundFirstSyncText;
+
+  /// No description provided for @cloudCancelBindBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消关联'**
+  String get cloudCancelBindBtn;
+
+  /// No description provided for @cloudLocalShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机'**
+  String get cloudLocalShort;
+
+  /// No description provided for @cloudUploadLocalBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传本机'**
+  String get cloudUploadLocalBtn;
+
+  /// No description provided for @cloudDownloadCloudBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载云端'**
+  String get cloudDownloadCloudBtn;
+
+  /// No description provided for @cloudUploadSourceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传来源'**
+  String get cloudUploadSourceLabel;
+
+  /// No description provided for @cloudNewSlotTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建云端存档'**
+  String get cloudNewSlotTitle;
+
+  /// No description provided for @cloudNewSlotDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'把这台电脑上的当前存档上传为一份新的云端存档，后续自动同步'**
+  String get cloudNewSlotDesc;
+
+  /// No description provided for @cloudNewSlotBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即新建并上传'**
+  String get cloudNewSlotBtn;
+
+  /// No description provided for @cloudBindExistingCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联已有云端存档'**
+  String get cloudBindExistingCardTitle;
+
+  /// No description provided for @cloudBindExistingCardDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'换了新电脑或重装后，直接把云端已有的一份存档接到这个版本上'**
+  String get cloudBindExistingCardDesc;
+
+  /// No description provided for @cloudSelectSlotBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择云端存档…'**
+  String get cloudSelectSlotBtn;
+
+  /// No description provided for @cloudOwnerLockedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'归属锁定'**
+  String get cloudOwnerLockedBadge;
+
+  /// No description provided for @cloudOwnerLockedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'此数据目录当前归属账号 {owner}'**
+  String cloudOwnerLockedTitle(String owner);
+
+  /// No description provided for @cloudOwnerOtherAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他账号'**
+  String get cloudOwnerOtherAccount;
+
+  /// No description provided for @cloudOwnerLockedSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地仍可正常游玩；接管归属后即可用当前账号同步，不会删除对方云端数据'**
+  String get cloudOwnerLockedSub;
+
+  /// No description provided for @cloudTakeOwnershipBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'接管归属到当前账号'**
+  String get cloudTakeOwnershipBtn;
+
+  /// No description provided for @cloudBrokenLinkTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联的云端存档已不存在'**
+  String get cloudBrokenLinkTitle;
+
+  /// No description provided for @cloudBrokenLinkBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联失效'**
+  String get cloudBrokenLinkBadge;
+
+  /// No description provided for @cloudBrokenLinkDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端槽位可能已被删除或无权访问；可重新新建一份云端存档，或改绑其他槽位'**
+  String get cloudBrokenLinkDesc;
+
+  /// No description provided for @cloudRecreateUploadBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新新建并上传'**
+  String get cloudRecreateUploadBtn;
+
+  /// No description provided for @cloudBindOtherSlotBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联其他云端存档…'**
+  String get cloudBindOtherSlotBtn;
+
+  /// No description provided for @cloudClearBrokenLinkBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'解除失效关联'**
+  String get cloudClearBrokenLinkBtn;
+
+  /// No description provided for @cloudQuotaRemaining.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端还剩 {size}'**
+  String cloudQuotaRemaining(String size);
+
+  /// No description provided for @cloudEstimateUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次约 {size}（{files} 份{mods}）'**
+  String cloudEstimateUpload(String size, int files, String mods);
+
+  /// No description provided for @cloudEstimateModsSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **' · {count} 模组'**
+  String cloudEstimateModsSuffix(int count);
+
+  /// No description provided for @cloudQuotaUsedFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端已用 {used} / {limit}'**
+  String cloudQuotaUsedFull(String used, String limit);
+
+  /// No description provided for @cloudQuotaUsedShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端已用'**
+  String get cloudQuotaUsedShort;
+
+  /// No description provided for @cloudEstimateShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次约传'**
+  String get cloudEstimateShort;
+
+  /// No description provided for @cloudQuotaOverflowWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'按未压缩估算超出剩余 {remaining}；上传前会自动清理最旧未固定快照'**
+  String cloudQuotaOverflowWarn(String remaining);
+
+  /// No description provided for @cloudAssocLinkedTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联云端存档「{slot}」'**
+  String cloudAssocLinkedTo(String slot);
+
+  /// No description provided for @cloudAssocBroken.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前关联已失效'**
+  String get cloudAssocBroken;
+
+  /// No description provided for @cloudChangeBindBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换关联'**
+  String get cloudChangeBindBtn;
+
+  /// No description provided for @cloudUnbindHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只删本机绑定，云端槽位与本机存档都不动；之后可重新关联'**
+  String get cloudUnbindHint;
+
+  /// No description provided for @cloudConfirmUnbindBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认解绑'**
+  String get cloudConfirmUnbindBtn;
+
+  /// No description provided for @cloudUnbindShortBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'解绑'**
+  String get cloudUnbindShortBtn;
+
+  /// No description provided for @cloudFillMissingModsBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'补全缺失模组'**
+  String get cloudFillMissingModsBtn;
+
+  /// No description provided for @cloudTabHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端历史 ({count})'**
+  String cloudTabHistory(int count);
+
+  /// No description provided for @cloudTabBackups.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机自备份 ({count})'**
+  String cloudTabBackups(int count);
+
+  /// No description provided for @cloudLoadingHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取云端历史…'**
+  String get cloudLoadingHistory;
+
+  /// No description provided for @cloudNoSlotYetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有云端存档'**
+  String get cloudNoSlotYetTitle;
+
+  /// No description provided for @cloudNoSnapshotsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个槽位还没有历史版本'**
+  String get cloudNoSnapshotsTitle;
+
+  /// No description provided for @cloudNoSlotYetMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'在上方上传一次存档后，历史版本会按时间显示在这里'**
+  String get cloudNoSlotYetMsg;
+
+  /// No description provided for @cloudNoSnapshotsMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传一次存档后，历史版本会按时间顺序显示在这里'**
+  String get cloudNoSnapshotsMsg;
+
+  /// No description provided for @cloudNoBackupsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有本机自备份'**
+  String get cloudNoBackupsTitle;
+
+  /// No description provided for @cloudNoBackupsMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次从云端下载覆盖本机前，都会自动留一份自备份在这里（最多保留 5 份）'**
+  String get cloudNoBackupsMsg;
+
+  /// No description provided for @cloudHistorySectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史版本与回档'**
+  String get cloudHistorySectionTitle;
+
+  /// No description provided for @cloudHistorySectionSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'回档覆盖本机前都会自动留一份本机自备份，出问题随时能退回'**
+  String get cloudHistorySectionSub;
+
+  /// No description provided for @cloudMoreSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多与高级选项'**
+  String get cloudMoreSectionTitle;
+
+  /// No description provided for @cloudMoreSectionSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看数据目录、删除云端存档或阅读保留规则'**
+  String get cloudMoreSectionSub;
+
+  /// No description provided for @cloudMoreCollapse.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起高级选项与规则说明'**
+  String get cloudMoreCollapse;
+
+  /// No description provided for @cloudMoreExpand.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开数据目录、删除槽位与规则说明'**
+  String get cloudMoreExpand;
+
+  /// No description provided for @cloudDataDirTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据目录'**
+  String get cloudDataDirTitle;
+
+  /// No description provided for @cloudSteamNoticeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Steam 云同步提醒'**
+  String get cloudSteamNoticeTitle;
+
+  /// No description provided for @cloudDebugTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'调试工具'**
+  String get cloudDebugTitle;
+
+  /// No description provided for @cloudDebugSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅 debug 模式可见；模拟上传、启动前拉取与冲突，请勿在游戏运行时点击'**
+  String get cloudDebugSub;
+
+  /// No description provided for @cloudDebugActionsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步调试动作'**
+  String get cloudDebugActionsTitle;
+
+  /// No description provided for @cloudDebugActionsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'向数据目录写入假存档或手动触发同步检查'**
+  String get cloudDebugActionsDesc;
+
+  /// No description provided for @cloudDebugFakeSaveBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'伪造假存档'**
+  String get cloudDebugFakeSaveBtn;
+
+  /// No description provided for @cloudDebugFakeSaveDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已写入假存档'**
+  String get cloudDebugFakeSaveDone;
+
+  /// No description provided for @cloudDebugPreLaunchBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动前检查'**
+  String get cloudDebugPreLaunchBtn;
+
+  /// No description provided for @cloudDebugPostExitBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出后上传'**
+  String get cloudDebugPostExitBtn;
+
+  /// No description provided for @cloudDebugClearStateBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'清同步记录'**
+  String get cloudDebugClearStateBtn;
+
+  /// No description provided for @cloudDebugClearedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清掉本机同步记录'**
+  String get cloudDebugClearedTitle;
+
+  /// No description provided for @cloudDebugClearedMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'再改一次本机存档，就会出现「两边都改过」的冲突'**
+  String get cloudDebugClearedMsg;
+
+  /// No description provided for @cloudMapWaveSpace.
+  ///
+  /// In zh, this message translates to:
+  /// **'{map} 波次 {wave}'**
+  String cloudMapWaveSpace(String map, int wave);
+
+  /// No description provided for @cloudBadgeHead.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端最新'**
+  String get cloudBadgeHead;
+
+  /// No description provided for @cloudBadgePinned.
+  ///
+  /// In zh, this message translates to:
+  /// **'已固定'**
+  String get cloudBadgePinned;
+
+  /// No description provided for @cloudRollbackBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'回档'**
+  String get cloudRollbackBtn;
+
+  /// No description provided for @cloudUnpinSnapshot.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消固定'**
+  String get cloudUnpinSnapshot;
+
+  /// No description provided for @cloudPinSnapshot.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定快照'**
+  String get cloudPinSnapshot;
+
+  /// No description provided for @cloudDeleteSnapshot.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除快照'**
+  String get cloudDeleteSnapshot;
+
+  /// No description provided for @cloudDeleteSnapshotHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只删云端这一份历史快照，本机存档与其它快照不动；删了不可恢复'**
+  String get cloudDeleteSnapshotHint;
+
+  /// No description provided for @cloudConfirmDeleteBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认删除'**
+  String get cloudConfirmDeleteBtn;
+
+  /// No description provided for @cloudBackupAtTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{time}的自备份'**
+  String cloudBackupAtTitle(String time);
+
+  /// No description provided for @cloudAuthExpiredOrNetErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录已失效或网络异常，请稍后重试或重新登录'**
+  String get cloudAuthExpiredOrNetErr;
+
+  /// No description provided for @cloudEnabledWithGlobalToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启「{tag}」云存档，并同步打开全局总开关'**
+  String cloudEnabledWithGlobalToast(String tag);
+
+  /// No description provided for @cloudEnabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启「{tag}」云存档'**
+  String cloudEnabledToast(String tag);
+
+  /// No description provided for @cloudDisabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭「{tag}」云存档'**
+  String cloudDisabledToast(String tag);
+
+  /// No description provided for @cloudIsolationEnabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启「{tag}」的存档隔离'**
+  String cloudIsolationEnabledToast(String tag);
+
+  /// No description provided for @cloudOwnershipTakenToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已接管归属到当前账号'**
+  String get cloudOwnershipTakenToast;
+
+  /// No description provided for @cloudOwnershipFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'接管归属失败'**
+  String get cloudOwnershipFailedTitle;
+
+  /// No description provided for @cloudUploadConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传到云端？'**
+  String get cloudUploadConfirmTitle;
+
+  /// No description provided for @cloudUploadConfirmMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'把「{tag}」的数据目录打包传到云端，会新建一个快照；\n只读本机文件，不会改动它们'**
+  String cloudUploadConfirmMsg(String tag);
+
+  /// No description provided for @cloudUploadBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传'**
+  String get cloudUploadBtn;
+
+  /// No description provided for @cloudBusyPrepareUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'准备上传…'**
+  String get cloudBusyPrepareUpload;
+
+  /// No description provided for @cloudPhaseCheckOfficialMods.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查官方列表'**
+  String get cloudPhaseCheckOfficialMods;
+
+  /// No description provided for @cloudArchiveSizeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'云包 {size}'**
+  String cloudArchiveSizeLabel(String size);
+
+  /// No description provided for @cloudBusyUploading.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传中（任务列表可取消）'**
+  String get cloudBusyUploading;
+
+  /// No description provided for @cloudUploadCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消上传'**
+  String get cloudUploadCancelled;
+
+  /// No description provided for @cloudConflictNewerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端已有更新的版本'**
+  String get cloudConflictNewerTitle;
+
+  /// No description provided for @cloudConflictNoRevMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'没读到云端当前版本号，刷新后再试一次'**
+  String get cloudConflictNoRevMsg;
+
+  /// No description provided for @cloudUploadFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传失败'**
+  String get cloudUploadFailedTitle;
+
+  /// No description provided for @cloudDroppedChangedFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 个文件在打包时被改动过，没进包'**
+  String cloudDroppedChangedFiles(int count);
+
+  /// No description provided for @cloudPrunedOldSnapshots.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端空间不够，已清理 {count} 个旧快照、腾出 {freed}'**
+  String cloudPrunedOldSnapshots(int count, String freed);
+
+  /// No description provided for @cloudUploadedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已上传到云端'**
+  String get cloudUploadedTitle;
+
+  /// No description provided for @cloudOverwriteRemoteMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端这份不是本机上次传的那份（可能是另一台设备传的）；\n继续会用本机这份覆盖云端当前版本，云端旧版本仍留在历史里'**
+  String get cloudOverwriteRemoteMsg;
+
+  /// No description provided for @cloudOverwriteBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖'**
+  String get cloudOverwriteBtn;
+
+  /// No description provided for @cloudGameRunningTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏正在运行'**
+  String get cloudGameRunningTitle;
+
+  /// No description provided for @cloudRestoreConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'用云端这份覆盖本机？'**
+  String get cloudRestoreConfirmTitle;
+
+  /// No description provided for @cloudRestoreManifestMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'把云端第 {rev} 版按文件清单覆盖到本机数据目录：只覆盖清单里的文件，其它本机文件不动；覆盖前会先自备份；\nsettings.bin、键位、UI 在清单内时按云端落地，游戏内身份启动时恢复\n\n{path}'**
+  String cloudRestoreManifestMsg(String rev, String path);
+
+  /// No description provided for @cloudRestoreFullMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'把云端第 {rev} 版整份覆盖到本机数据目录；覆盖前会先自备份，出问题可随时还原；\nsettings.bin、键位、UI、身份按云端落地，游戏内身份启动时恢复\n\n{path}'**
+  String cloudRestoreFullMsg(String rev, String path);
+
+  /// No description provided for @cloudBusyPrepareRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'准备恢复…'**
+  String get cloudBusyPrepareRestore;
+
+  /// No description provided for @cloudTaskRestoreTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复云端存档'**
+  String get cloudTaskRestoreTitle;
+
+  /// No description provided for @cloudPhaseDownloadSnapshot.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载云端快照'**
+  String get cloudPhaseDownloadSnapshot;
+
+  /// No description provided for @cloudBusyRestoring.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复中（任务列表可取消）'**
+  String get cloudBusyRestoring;
+
+  /// No description provided for @cloudRestoreCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消恢复'**
+  String get cloudRestoreCancelled;
+
+  /// No description provided for @cloudRestoreFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复失败'**
+  String get cloudRestoreFailedTitle;
+
+  /// No description provided for @cloudRestoredTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已从云端恢复'**
+  String get cloudRestoredTitle;
+
+  /// No description provided for @cloudBusyReadManifest.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取云端清单…'**
+  String get cloudBusyReadManifest;
+
+  /// No description provided for @cloudManifestUnavailableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'读不到这份快照的清单'**
+  String get cloudManifestUnavailableTitle;
+
+  /// No description provided for @cloudFullArchiveNoticeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这份快照是整包'**
+  String get cloudFullArchiveNoticeTitle;
+
+  /// No description provided for @cloudManifestUnavailableMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'快照可能已被删除，刷新后重试'**
+  String get cloudManifestUnavailableMsg;
+
+  /// No description provided for @cloudFullArchiveNoticeMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'整包快照的缺口会在「恢复」时自动补，直接点恢复即可'**
+  String get cloudFullArchiveNoticeMsg;
+
+  /// No description provided for @cloudNothingMissingToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机什么都不缺'**
+  String get cloudNothingMissingToast;
+
+  /// No description provided for @cloudBusyFillMods.
+  ///
+  /// In zh, this message translates to:
+  /// **'补全模组中（任务列表可取消）'**
+  String get cloudBusyFillMods;
+
+  /// No description provided for @cloudFillCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消补全'**
+  String get cloudFillCancelled;
+
+  /// No description provided for @cloudFillFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'补全失败'**
+  String get cloudFillFailedTitle;
+
+  /// No description provided for @cloudFillDoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'补全完成'**
+  String get cloudFillDoneTitle;
+
+  /// No description provided for @cloudTaskGameBaseTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏本体 {release}'**
+  String cloudTaskGameBaseTitle(String release);
+
+  /// No description provided for @cloudPhaseWaitGameChoice.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待选择要不要装游戏版本'**
+  String get cloudPhaseWaitGameChoice;
+
+  /// No description provided for @cloudPhaseFindGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'查找游戏版本'**
+  String get cloudPhaseFindGame;
+
+  /// No description provided for @cloudInstallGameFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'装游戏版本失败'**
+  String get cloudInstallGameFailed;
+
+  /// No description provided for @cloudPhaseDownloadGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载游戏版本 {release}'**
+  String cloudPhaseDownloadGame(String release);
+
+  /// No description provided for @cloudGameNotInstalledPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏版本没装上：'**
+  String get cloudGameNotInstalledPrefix;
+
+  /// No description provided for @cloudGameInstalledNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'已装游戏版本 {release}'**
+  String cloudGameInstalledNote(String release);
+
+  /// No description provided for @cloudTaskFillModsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'补全模组（读取列表…）'**
+  String get cloudTaskFillModsTitle;
+
+  /// No description provided for @cloudPhaseFillMods.
+  ///
+  /// In zh, this message translates to:
+  /// **'补全模组…'**
+  String get cloudPhaseFillMods;
+
+  /// No description provided for @cloudRestoreWrittenCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'写入 {count} 份'**
+  String cloudRestoreWrittenCount(int count);
+
+  /// No description provided for @cloudRestoreUnchangedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容相同跳过 {count} 份'**
+  String cloudRestoreUnchangedCount(int count);
+
+  /// No description provided for @cloudRestoreRejectedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'没进来 {count} 份'**
+  String cloudRestoreRejectedCount(int count);
+
+  /// No description provided for @cloudRollbackConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'回档到这版自备份？'**
+  String get cloudRollbackConfirmTitle;
+
+  /// No description provided for @cloudRollbackConfirmMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'用 {when} 的本机自备份覆盖当前存档；覆盖前会自动再留一份最新自备份，出问题随时能退回\n\n{path}'**
+  String cloudRollbackConfirmMsg(String when, String path);
+
+  /// No description provided for @cloudBusyRollback.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在用自备份回档…'**
+  String get cloudBusyRollback;
+
+  /// No description provided for @cloudRollbackDoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已回档到本机自备份'**
+  String get cloudRollbackDoneTitle;
+
+  /// No description provided for @cloudRollbackDoneDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'{summary}；覆盖前那份留在 {backup}'**
+  String cloudRollbackDoneDetail(String summary, String backup);
+
+  /// No description provided for @cloudRollbackFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'回档失败'**
+  String get cloudRollbackFailedTitle;
+
+  /// No description provided for @cloudSnapshotDeletedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除云端快照'**
+  String get cloudSnapshotDeletedToast;
+
+  /// No description provided for @cloudDeleteSnapshotTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认删除这份快照？'**
+  String get cloudDeleteSnapshotTitle;
+
+  /// No description provided for @cloudDeleteSnapshotMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'只删云端第 {rev} 版这一份历史快照，本机存档与其它快照不动；删了不可恢复'**
+  String cloudDeleteSnapshotMsg(String rev);
+
+  /// No description provided for @cloudLoginBbsFirstTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'先登录 BBS'**
+  String get cloudLoginBbsFirstTitle;
+
+  /// No description provided for @cloudPinNeedsLoginMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定快照需要登录'**
+  String get cloudPinNeedsLoginMsg;
+
+  /// No description provided for @cloudPinFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定状态没改成功'**
+  String get cloudPinFailedTitle;
+
+  /// No description provided for @cloudDeleteEntireSlotTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除整个云端存档？'**
+  String get cloudDeleteEntireSlotTitle;
+
+  /// No description provided for @cloudDeleteEntireSlotMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'会删掉云端「{slot}」这个槽位与它的全部历史快照；本机存档不受影响'**
+  String cloudDeleteEntireSlotMsg(String slot);
+
+  /// No description provided for @cloudUnboundCloudToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已解绑云存档'**
+  String get cloudUnboundCloudToast;
+
+  /// No description provided for @cloudUnlinkFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'解绑失败'**
+  String get cloudUnlinkFailedTitle;
+
+  /// No description provided for @cloudBindNeedsLoginMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联云端存档需要先登录 BBS 账号'**
+  String get cloudBindNeedsLoginMsg;
+
+  /// No description provided for @cloudBindDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联云端存档到「{tag}」'**
+  String cloudBindDialogTitle(String tag);
+
+  /// No description provided for @cloudBindDialogMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'选一份云端存档并决定首次同步方向；覆盖前会自动备份本机'**
+  String get cloudBindDialogMsg;
+
+  /// No description provided for @cloudBusyBinding.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在关联云端存档…'**
+  String get cloudBusyBinding;
+
+  /// No description provided for @cloudBoundDoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联云端存档'**
+  String get cloudBoundDoneTitle;
+
+  /// No description provided for @cloudBoundEmptySlotMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'该槽位还没有快照，可直接上传本机存档'**
+  String get cloudBoundEmptySlotMsg;
+
+  /// No description provided for @cloudBoundNamedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关联云端存档「{slot}」'**
+  String cloudBoundNamedTitle(String slot);
+
+  /// No description provided for @cloudBoundLaterHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'之后可随时点击下载覆盖本机或上传到云端'**
+  String get cloudBoundLaterHint;
 }
 
 class _AppLocalizationsDelegate

@@ -33,6 +33,8 @@ import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 账户抽屉里的「云存档总览」：账号云盘总控台
@@ -136,7 +138,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       final token = await _accounts.ensureAccessToken();
       if (token == null) {
         if (mounted) {
-          setState(() => _slotsError = '请先登录或检查网络连接');
+          setState(() => _slotsError = AppL10n.current.cloudSignInOrCheckNet);
         }
         return;
       }
@@ -182,7 +184,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       _boundProfileOfSlot(slot) == 'default';
 
   String _cloudSlotLabel(CloudSaveSlot slot) {
-    if (_isDefaultSlot(slot)) return '默认存档';
+    if (_isDefaultSlot(slot)) return AppL10n.current.cloudDefaultSave;
     final tag =
         CloudSaveService.boundTagOfSlotName(slot.name) ??
         CloudSaveService.releaseFromSlotName(slot.name);
@@ -202,7 +204,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (mounted) {
         showToast(
           context: context,
-          text: '请先登录社区账号',
+          text: AppL10n.current.cloudSignInPrompt,
           icon: CuIcons.info,
           tone: CuNoticeTone.info,
         );
@@ -218,7 +220,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showFeedbackNotice(
         context: context,
         icon: CuIcons.cloudDownload,
-        title: '从云端下载完成',
+        title: AppL10n.current.cloudDownloadDoneTitle,
         content: task.result ?? '',
         tone: CuNoticeTone.success,
       );
@@ -227,7 +229,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showFeedbackNotice(
         context: context,
         icon: CuIcons.error,
-        title: '从云端下载失败',
+        title: AppL10n.current.cloudDownloadFailedTitle,
         content: removeNewlines('${task.error}'),
         tone: CuNoticeTone.danger,
       );
@@ -239,7 +241,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     if (versions.isEmpty) {
       showToast(
         context: context,
-        text: '本机还没有已安装的游戏版本',
+        text: AppL10n.current.cloudNoLocalVersions,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
@@ -248,11 +250,11 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final currentBoundId = _boundVersionOfSlot(slot)?.id;
     return CuDialog.showPanel<Mindustry>(
       context,
-      title: '关联到已有版本',
+      title: AppL10n.current.cloudBindExistingTitle,
       icon: CuIcons.link,
       maxWidth: 400,
       contentMaxHeight: 360,
-      actions: const [CuDialogAction<Mindustry>(label: '取消')],
+      actions: [CuDialogAction<Mindustry>(label: AppL10n.current.commonCancel)],
       builder: (dialogContext) {
         final colors = AppColors.of(dialogContext);
         final textTheme = Theme.of(dialogContext).textTheme;
@@ -261,7 +263,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
           spacing: AppSpacing.tight,
           children: [
             Text(
-              '选择要与「${_cloudSlotLabel(slot)}」关联的本机版本：',
+              AppL10n.current.cloudBindPickPrompt(_cloudSlotLabel(slot)),
               style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
             ),
             const SizedBox(height: AppSpacing.inline),
@@ -309,7 +311,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showFeedbackNotice(
         context: context,
         icon: CuIcons.error,
-        title: '处理版本标签失败',
+        title: AppL10n.current.cloudTagProcessFailed,
         content: describeMdtbbsError(error),
         tone: CuNoticeTone.danger,
       );
@@ -323,7 +325,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (mounted) {
         showToast(
           context: context,
-          text: '请先登录社区账号',
+          text: AppL10n.current.cloudSignInPrompt,
           icon: CuIcons.info,
           tone: CuNoticeTone.info,
         );
@@ -338,8 +340,8 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showFeedbackNotice(
         context: context,
         icon: CuIcons.info,
-        title: '该版本未开启数据目录隔离',
-        content: '未隔离版本共用默认目录，关联后不会按独立实例区分；如需独立存档请先开启隔离。',
+        title: AppL10n.current.cloudUnisolatedTitle,
+        content: AppL10n.current.cloudUnisolatedContent,
         tone: CuNoticeTone.info,
       );
     }
@@ -353,9 +355,9 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final slotProfile = CloudSaveService.profileIdBoundToSlot(slot.id);
     final conflicts = <String>[
       if (current != null && current.slotId != slot.id)
-        '「${picked.tag}」当前已关联「${current.slotName ?? current.slotId}」',
+        AppL10n.current.cloudVersionAlreadyBound(picked.tag, current.slotName ?? current.slotId),
       if (slotProfile != null && slotProfile != profile)
-        '这份云端存档当前已关联 ${slotProfile == 'default' ? '默认存档' : slotProfile}',
+        AppL10n.current.cloudSlotAlreadyBound(slotProfile == 'default' ? AppL10n.current.cloudDefaultSave : slotProfile),
     ];
 
     if (conflicts.isNotEmpty) {
@@ -363,13 +365,12 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       final confirmed = await CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: '覆盖现有关联？',
+        title: AppL10n.current.cloudOverwriteBindTitle,
         message:
-            '${conflicts.join('；')}。\n'
-            '继续将建立新的关联，原关联仅解除绑定，不会删除云端或本机存档。',
-        actions: const [
-          CuDialogAction(label: '取消'),
-          CuDialogAction(label: '确认覆盖', style: CuDialogActionStyle.danger),
+            '${conflicts.join('；')}。\n${AppL10n.current.cloudOverwriteBindNote}',
+        actions: [
+          CuDialogAction(label: AppL10n.current.commonCancel),
+          CuDialogAction(label: AppL10n.current.cloudConfirmOverwrite, style: CuDialogActionStyle.danger),
         ],
       );
       if (!confirmed || !mounted) return;
@@ -383,7 +384,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (!mounted) return;
       showToast(
         context: context,
-        text: '已关联「${picked.tag}」',
+        text: AppL10n.current.cloudBoundToast(picked.tag),
         icon: CuIcons.link,
         tone: CuNoticeTone.success,
       );
@@ -393,7 +394,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showFeedbackNotice(
         context: context,
         icon: CuIcons.error,
-        title: '关联失败',
+        title: AppL10n.current.cloudBindFailedTitle,
         content: describeMdtbbsError(error),
         tone: CuNoticeTone.danger,
       );
@@ -407,11 +408,11 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '解除本机关联？',
-      message: '仅解除当前账号下的本机绑定关系，云端槽位与本机存档文件均会保留。',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '解除关联', style: CuDialogActionStyle.danger),
+      title: AppL10n.current.cloudUnbindTitle,
+      message: AppL10n.current.cloudUnbindMsg,
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(label: AppL10n.current.cloudUnbindBtn, style: CuDialogActionStyle.danger),
       ],
     );
     if (!confirmed || !mounted) return;
@@ -424,7 +425,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (!mounted) return;
       showToast(
         context: context,
-        text: '已解除关联',
+        text: AppL10n.current.cloudUnboundToast,
         icon: CuIcons.linkOff,
         tone: CuNoticeTone.info,
       );
@@ -434,7 +435,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showFeedbackNotice(
         context: context,
         icon: CuIcons.error,
-        title: '解除关联失败',
+        title: AppL10n.current.cloudUnbindFailedTitle,
         content: describeMdtbbsError(error),
         tone: CuNoticeTone.danger,
       );
@@ -445,11 +446,11 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '删除云端存档？',
-      message: '将永久删除「${_cloudSlotLabel(slot)}」及其全部历史快照，本机存档不受影响。',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '删除', style: CuDialogActionStyle.danger),
+      title: AppL10n.current.cloudDeleteSlotTitle,
+      message: AppL10n.current.cloudDeleteSlotMsg(_cloudSlotLabel(slot)),
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(label: AppL10n.current.commonDelete, style: CuDialogActionStyle.danger),
       ],
     );
     if (!confirmed || !mounted) return;
@@ -466,7 +467,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       });
       showToast(
         context: context,
-        text: '已删除云端存档',
+        text: AppL10n.current.cloudDeletedToast,
         icon: CuIcons.trash,
         tone: CuNoticeTone.info,
       );
@@ -475,7 +476,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       showFeedbackNotice(
         context: context,
         icon: CuIcons.error,
-        title: '删除失败',
+        title: AppL10n.current.cloudDeleteFailedTitle,
         content: describeMdtbbsError(error),
         tone: CuNoticeTone.danger,
       );
@@ -513,12 +514,12 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final colors = AppColors.of(context);
     final enabled = CloudSaveService.globallyEnabled;
     return CuContentPanel(
-      title: '云存档总控',
+      title: AppLocalizations.of(context).cloudMasterControlTitle,
       padding: const EdgeInsets.all(AppSpacing.group),
       margin: EdgeInsets.zero,
       children: [
         CuSettingRow(
-          title: '启用云存档',
+          title: AppLocalizations.of(context).cloudEnableTitle,
           titleWide: 100,
           controlMinWidth: 48,
           control: Align(
@@ -534,8 +535,8 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         ),
         Text(
           enabled
-              ? '已开启：各版本按各自云存档开关在启动前拉取、退出后自动上传'
-              : '总开关已关闭：所有版本暂时都不参与云同步',
+              ? AppLocalizations.of(context).cloudEnableOnDesc
+              : AppLocalizations.of(context).cloudEnableOffDesc,
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.itemSecondary,
           ),
@@ -553,17 +554,17 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final logicalBytes = quota?.logicalBytes;
 
     return CuContentPanel(
-      title: '账号云盘配额',
+      title: AppLocalizations.of(context).cloudQuotaTitle,
       padding: const EdgeInsets.all(AppSpacing.group),
       margin: EdgeInsets.zero,
       child: !loggedIn
           ? Text(
-              '登录后查看云端容量与槽位上限',
+              AppLocalizations.of(context).cloudQuotaSignInHint,
               style: theme.textTheme.bodySmall?.copyWith(color: colors.itemHint),
             )
           : quota == null
           ? Text(
-              _loadingQuota ? '正在读取云端容量…' : '暂未读取到容量信息',
+              _loadingQuota ? AppLocalizations.of(context).cloudQuotaLoading : AppLocalizations.of(context).cloudQuotaUnavailable,
               style: theme.textTheme.bodySmall?.copyWith(color: colors.itemHint),
             )
           : Column(
@@ -575,9 +576,8 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
                   segments: [CuPercentBarSegment(value: used)],
                 ),
                 Text(
-                  '已用 ${formatBytes(quota.usedBytes ?? 0)} / '
-                  '${formatBytes(quota.limitBytes ?? 0)}'
-                  '${logicalBytes == null ? '' : ' · 快照合计 ${formatBytes(logicalBytes)}'}',
+                  '${AppLocalizations.of(context).cloudQuotaUsed(formatBytes(quota.usedBytes ?? 0), formatBytes(quota.limitBytes ?? 0))}'
+                  '${logicalBytes == null ? '' : AppLocalizations.of(context).cloudQuotaSnapshots(formatBytes(logicalBytes))}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -585,8 +585,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
                   ),
                 ),
                 Text(
-                  '槽位 ${quota.slotsUsed ?? 0}/${quota.slotsLimit ?? 0}'
-                  ' · 单包上限 ${formatBytes(quota.maxFileSizeBytes ?? 0)}',
+                  AppLocalizations.of(context).cloudQuotaSlots(quota.slotsUsed ?? 0, quota.slotsLimit ?? 0, formatBytes(quota.maxFileSizeBytes ?? 0)),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -610,14 +609,14 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     ];
 
     return CuContentPanel(
-      title: '云端存档',
-      subtitle: '显式管理账号下每份云端存档与本机版本的关联',
+      title: AppLocalizations.of(context).cloudSlotsTitle,
+      subtitle: AppLocalizations.of(context).cloudSlotsSub,
       padding: const EdgeInsets.all(AppSpacing.group),
       margin: EdgeInsets.zero,
       trailing: loggedIn
           ? CuIconButton(
               icon: CuIcons.refresh,
-              hint: '刷新云端存档',
+              hint: AppLocalizations.of(context).cloudRefreshSlotsHint,
               enabled: !_loadingSlots,
               onTap: () => unawaited(_loadAll()),
             )
@@ -625,22 +624,22 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       children: [
         _buildDefaultSlotCard(defaultSlot),
         if (!loggedIn)
-          const CuEmptyState(
+          CuEmptyState(
             icon: CuIcons.cloudOff,
-            title: '未登录社区账号',
-            message: '登录后自动加载云端槽位列表',
+            title: AppLocalizations.of(context).cloudSignInEmptyTitle,
+            message: AppLocalizations.of(context).cloudSignInEmptyMsg,
           )
         else if (_loadingSlots && slots == null)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.group),
-            child: CuLoadingState(message: '正在加载云端存档…'),
+            child: CuLoadingState(message: AppLocalizations.of(context).cloudLoadingSlots),
           )
         else if (_slotsError != null && slots == null)
           CuErrorState(
-            title: '读取云端存档失败',
+            title: AppLocalizations.of(context).cloudLoadSlotsFailedTitle,
             message: _slotsError,
             action: CuButton(
-              label: '重试',
+              label: AppLocalizations.of(context).commonRetry,
               icon: CuIcons.refresh,
               kind: CuButtonKind.plain,
               onTap: () => unawaited(_loadSlots()),
@@ -650,7 +649,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.tight),
             child: Text(
-              '账号下暂无其他独立云端存档',
+              AppLocalizations.of(context).cloudNoOtherSlots,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: AppColors.of(context).itemHint,
               ),
@@ -670,35 +669,35 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final timeText = updatedAt == null ? null : timeSince(updatedAt.toLocal());
 
     final badgeLabel = defaultSlot != null
-        ? '云端已有'
+        ? AppLocalizations.of(context).cloudBadgeInCloud
         : (defaultVersion != null &&
                   CloudSaveService.localState(defaultVersion) != null)
-              ? '已记录'
-              : '未上传';
+              ? AppLocalizations.of(context).cloudBadgeRecorded
+              : AppLocalizations.of(context).cloudBadgeNotUploaded;
     final badgeTone = defaultSlot != null
         ? CuBadgeTone.success
         : CuBadgeTone.neutral;
 
     final relationText = defaultVersion != null
-        ? '已关联未隔离「${defaultVersion.tag}」'
-        : '未隔离目录共用唯一默认存档';
+        ? AppLocalizations.of(context).cloudDefaultBoundUnisolated(defaultVersion.tag)
+        : AppLocalizations.of(context).cloudDefaultSharedHint;
 
     final menuItems = <CuMenuItem>[
       if (defaultSlot != null)
         CuMenuItem(
-          label: '拉取到默认存档',
+          label: AppLocalizations.of(context).cloudPullToDefault,
           icon: CuIcons.download,
           onSelected: () => unawaited(_pullSlot(defaultSlot)),
         ),
       if (defaultVersion != null)
         CuMenuItem(
-          label: '打开云存档设置',
+          label: AppLocalizations.of(context).cloudOpenCloudSettings,
           icon: CuIcons.tune,
           onSelected: () => _openVersionCloudSetting(defaultVersion),
         ),
       if (defaultSlot != null)
         CuMenuItem(
-          label: '删除云端存档',
+          label: AppLocalizations.of(context).cloudDeleteSlotBtn,
           icon: Icons.delete_forever_outlined,
           danger: true,
           onSelected: () => unawaited(_deleteSlot(defaultSlot)),
@@ -706,21 +705,21 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     ];
 
     return _SlotCompactCard(
-      title: '默认存档',
+      title: AppLocalizations.of(context).cloudDefaultSave,
       badgeLabel: badgeLabel,
       badgeTone: badgeTone,
       timeText: timeText,
       relationText: relationText,
       action: defaultVersion != null
           ? CuButton(
-              label: '打开设置',
+              label: AppLocalizations.of(context).cloudOpenSettingsShort,
               icon: CuIcons.tune,
               kind: CuButtonKind.plain,
               onTap: () => _openVersionCloudSetting(defaultVersion),
             )
           : (defaultSlot != null
                 ? CuButton(
-                    label: '拉取存档',
+                    label: AppLocalizations.of(context).cloudPullSaveShort,
                     icon: CuIcons.download,
                     kind: CuButtonKind.solid,
                     onTap: () => unawaited(_pullSlot(defaultSlot)),
@@ -741,28 +740,28 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final CuBadgeTone badgeTone;
     final String relationText;
     if (boundVersion != null) {
-      badgeLabel = '已关联';
+      badgeLabel = AppLocalizations.of(context).cloudBadgeBound;
       badgeTone = CuBadgeTone.success;
-      relationText = '已关联「${boundVersion.tag}」';
+      relationText = AppLocalizations.of(context).cloudBoundToTag(boundVersion.tag);
     } else if (boundProfile != null) {
-      badgeLabel = '本机缺失';
+      badgeLabel = AppLocalizations.of(context).cloudBadgeMissingLocal;
       badgeTone = CuBadgeTone.warning;
-      relationText = '原关联版本已不在本机';
+      relationText = AppLocalizations.of(context).cloudMissingLocalHint;
     } else {
-      badgeLabel = '未关联';
+      badgeLabel = AppLocalizations.of(context).cloudBadgeUnbound;
       badgeTone = CuBadgeTone.neutral;
-      relationText = '未关联本机任何版本';
+      relationText = AppLocalizations.of(context).cloudUnboundHint;
     }
 
     final action = boundVersion != null
         ? CuButton(
-            label: '打开设置',
+            label: AppLocalizations.of(context).cloudOpenSettingsShort,
             icon: CuIcons.tune,
             kind: CuButtonKind.plain,
             onTap: () => _openVersionCloudSetting(boundVersion),
           )
         : CuButton(
-            label: '下载为新版本',
+            label: AppLocalizations.of(context).cloudDownloadAsNew,
             icon: CuIcons.download,
             kind: CuButtonKind.solid,
             onTap: () => unawaited(_pullSlot(slot)),
@@ -771,30 +770,30 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     final menuItems = <CuMenuItem>[
       if (boundVersion == null)
         CuMenuItem(
-          label: '关联到已有版本…',
+          label: AppLocalizations.of(context).cloudBindExistingMenu,
           icon: CuIcons.link,
           onSelected: () => unawaited(_bindSlotToPickedVersion(slot)),
         )
       else ...[
         CuMenuItem(
-          label: '更换关联版本…',
+          label: AppLocalizations.of(context).cloudRebindMenu,
           icon: Icons.swap_horiz_rounded,
           onSelected: () => unawaited(_bindSlotToPickedVersion(slot)),
         ),
         CuMenuItem(
-          label: '解除关联',
+          label: AppLocalizations.of(context).cloudUnbindBtn,
           icon: CuIcons.linkOff,
           onSelected: () => unawaited(_unbindSlot(slot)),
         ),
       ],
       if (boundVersion != null)
         CuMenuItem(
-          label: '下载覆盖到「${boundVersion.tag}」',
+          label: AppLocalizations.of(context).cloudDownloadOverwriteTag(boundVersion.tag),
           icon: CuIcons.download,
           onSelected: () => unawaited(_pullSlot(slot)),
         ),
       CuMenuItem(
-        label: '删除云端存档',
+        label: AppLocalizations.of(context).cloudDeleteSlotBtn,
         icon: Icons.delete_forever_outlined,
         danger: true,
         onSelected: () => unawaited(_deleteSlot(slot)),
@@ -899,7 +898,7 @@ class _SlotCompactCard extends StatelessWidget {
                   CuMenuButton(
                     items: menuItems,
                     size: 28,
-                    hint: '更多操作',
+                    hint: AppLocalizations.of(context).commonMoreActions,
                   ),
               ],
             ),
@@ -949,7 +948,7 @@ class _VersionPickRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${version.release} · ${version.isolation ? '独立目录' : '默认目录'}',
+                  '${version.release} · ${version.isolation ? AppLocalizations.of(context).cloudDirIsolated : AppLocalizations.of(context).cloudDirDefault}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -960,7 +959,7 @@ class _VersionPickRow extends StatelessWidget {
             ),
           ),
           if (isCurrent)
-            const CuBadge(label: '当前', tone: CuBadgeTone.accent),
+            CuBadge(label: AppLocalizations.of(context).commonCurrent, tone: CuBadgeTone.accent),
         ],
       ),
     );

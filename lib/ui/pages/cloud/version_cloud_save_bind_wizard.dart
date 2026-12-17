@@ -125,9 +125,9 @@ class _BindWizardBody extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         if (controller.loading && controller.slots.isEmpty) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.section),
-            child: CuLoadingState(message: '正在读取账号下的云端存档…'),
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.section),
+            child: CuLoadingState(message: AppL10n.current.cloudWizardLoading),
           );
         }
         if (controller.error != null && controller.slots.isEmpty) {
@@ -135,24 +135,24 @@ class _BindWizardBody extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.group),
             child: CuNotice(
               tone: CuNoticeTone.danger,
-              title: '读取云端存档失败',
+              title: AppL10n.current.cloudLoadSlotsFailedTitle,
               text: controller.error!,
               action: CuButton(
                 kind: CuButtonKind.quiet,
                 icon: CuIcons.refresh,
-                label: '重试',
+                label: AppL10n.current.commonRetry,
                 onTap: () => unawaited(controller.reload()),
               ),
             ),
           );
         }
         if (controller.slots.isEmpty) {
-          return const Padding(
+          return Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.group),
             child: CuEmptyState(
               icon: CuIcons.cloudOff,
-              title: '没有可关联的云端存档',
-              message: '账号下还没有独立云端槽位；可直接点击「立即新建并上传」创建第一份',
+              title: AppL10n.current.cloudWizardEmptyTitle,
+              message: AppL10n.current.cloudWizardEmptyMsg,
             ),
           );
         }
@@ -187,14 +187,14 @@ class _BindWizardBody extends StatelessWidget {
                   spacing: AppSpacing.related,
                   children: [
                     Text(
-                      '名称不同：本机「${version.tag}」vs 云端「$selectedCloudTag」',
+                      AppL10n.current.cloudWizardNameDiff(version.tag, selectedCloudTag),
                       style: textTheme.bodySmall?.copyWith(
                         color: colors.itemPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     CuSegment(
-                      options: const ['跟随云端改名（推荐）', '同步为本机名（改云端）'],
+                      options: [AppL10n.current.cloudWizardFollowCloud, AppL10n.current.cloudWizardSyncLocal],
                       value: controller.tagChoice,
                       onChanged: controller.setTagChoice,
                     ),
@@ -228,21 +228,21 @@ class _BindWizardBody extends StatelessWidget {
     final String statusLabel;
     final CuBadgeTone statusTone;
     if (boundProfile == currentProfile) {
-      statusLabel = '当前已关联';
+      statusLabel = AppL10n.current.cloudWizardCurrentBound;
       statusTone = CuBadgeTone.accent;
     } else if (boundVersion != null) {
-      statusLabel = '已关联「${boundVersion.tag}」';
+      statusLabel = AppL10n.current.cloudBoundToTag(boundVersion.tag);
       statusTone = CuBadgeTone.warning;
     } else if (boundProfile != null) {
-      statusLabel = '已关联其他目录';
+      statusLabel = AppL10n.current.cloudWizardBoundOtherDir;
       statusTone = CuBadgeTone.warning;
     } else {
-      statusLabel = '未关联本机';
+      statusLabel = AppL10n.current.cloudWizardNotBound;
       statusTone = CuBadgeTone.success;
     }
 
     final metaParts = <String>[
-      if (head?.revision != null) '第 ${head!.revision} 版',
+      if (head?.revision != null) AppL10n.current.cloudRevisionLabel(head!.revision.toString()),
       if (head?.createdAt != null) timeSince(head!.createdAt!.toLocal()),
       if (head?.size != null) formatBytes(head!.size!),
       if (head?.deviceId != null && head!.deviceId!.isNotEmpty) head.deviceId!,
@@ -292,7 +292,7 @@ class _BindWizardBody extends StatelessWidget {
                     if (release.isNotEmpty)
                       CuBadge(
                         label: release != version.release
-                            ? '$release · 版本不同'
+                            ? AppL10n.current.cloudWizardVersionDiff(release)
                             : release,
                         tone: release != version.release
                             ? CuBadgeTone.warning
@@ -342,14 +342,14 @@ class _BindWizardFooter extends StatelessWidget {
             CuButton(
               kind: CuButtonKind.quiet,
               icon: Icons.schedule_rounded,
-              label: '仅关联，稍后同步',
+              label: AppL10n.current.cloudWizardBindOnly,
               enabled: hasSelected,
               onTap: hasSelected ? () => onPick(_BindSyncDirection.later) : null,
             ),
             CuButton(
               kind: CuButtonKind.plain,
               icon: CuIcons.cloudUpload,
-              label: '关联并上传本机',
+              label: AppL10n.current.cloudWizardBindUpload,
               enabled: hasSelected,
               onTap: hasSelected
                   ? () => onPick(_BindSyncDirection.upload)
@@ -358,7 +358,7 @@ class _BindWizardFooter extends StatelessWidget {
             CuButton(
               kind: CuButtonKind.solid,
               icon: CuIcons.cloudDownload,
-              label: '关联并下载云端',
+              label: AppL10n.current.cloudWizardBindDownload,
               enabled: canDownload,
               onTap: canDownload
                   ? () => onPick(_BindSyncDirection.download)

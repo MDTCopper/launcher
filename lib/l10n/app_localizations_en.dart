@@ -3310,4 +3310,1228 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineLanLinkCodeLabel => 'Room Code (MDT-XXXXXX)';
+
+  @override
+  String get commonUnknown => 'Unknown';
+
+  @override
+  String get commonMoreActions => 'More actions';
+
+  @override
+  String get cloudSignInOrCheckNet => 'Please sign in or check your network';
+
+  @override
+  String get cloudDefaultSave => 'Default Save';
+
+  @override
+  String get cloudSignInPrompt => 'Please sign in to your community account';
+
+  @override
+  String get cloudDownloadDoneTitle => 'Cloud Download Complete';
+
+  @override
+  String get cloudDownloadFailedTitle => 'Cloud Download Failed';
+
+  @override
+  String get cloudNoLocalVersions =>
+      'No game versions installed on this device';
+
+  @override
+  String get cloudBindExistingTitle => 'Bind to Existing Version';
+
+  @override
+  String cloudBindPickPrompt(String slot) {
+    return 'Choose a local version to bind to [$slot]:';
+  }
+
+  @override
+  String get cloudTagProcessFailed => 'Failed to process version tag';
+
+  @override
+  String get cloudUnisolatedTitle => 'Data Isolation Disabled';
+
+  @override
+  String get cloudUnisolatedContent =>
+      'Unisolated versions share the default data directory. Enable isolation first for an independent save slot.';
+
+  @override
+  String cloudVersionAlreadyBound(String tag, String slot) {
+    return '[$tag] is currently bound to [$slot]';
+  }
+
+  @override
+  String cloudSlotAlreadyBound(String profile) {
+    return 'This cloud slot is currently bound to $profile';
+  }
+
+  @override
+  String get cloudOverwriteBindTitle => 'Replace Existing Binding?';
+
+  @override
+  String get cloudOverwriteBindNote =>
+      'Creates a new binding and unbinds the old one. No cloud or local saves are deleted.';
+
+  @override
+  String get cloudConfirmOverwrite => 'Replace';
+
+  @override
+  String cloudBoundToast(String tag) {
+    return 'Bound to [$tag]';
+  }
+
+  @override
+  String get cloudBindFailedTitle => 'Binding Failed';
+
+  @override
+  String get cloudUnbindTitle => 'Unbind Local Version?';
+
+  @override
+  String get cloudUnbindMsg =>
+      'Unbinds this device only; both cloud slot and local saves stay intact.';
+
+  @override
+  String get cloudUnbindBtn => 'Unbind';
+
+  @override
+  String get cloudUnboundToast => 'Unbound';
+
+  @override
+  String get cloudUnbindFailedTitle => 'Unbind Failed';
+
+  @override
+  String get cloudDeleteSlotTitle => 'Delete Cloud Save?';
+
+  @override
+  String cloudDeleteSlotMsg(String slot) {
+    return 'Permanently deletes [$slot] and all its snapshots. Local saves are unaffected.';
+  }
+
+  @override
+  String get cloudDeletedToast => 'Cloud save deleted';
+
+  @override
+  String get cloudDeleteFailedTitle => 'Delete Failed';
+
+  @override
+  String get cloudMasterControlTitle => 'Cloud Sync';
+
+  @override
+  String get cloudEnableTitle => 'Enable Cloud Saves';
+
+  @override
+  String get cloudEnableOnDesc =>
+      'On: enabled versions pull before launch and upload after exit';
+
+  @override
+  String get cloudEnableOffDesc => 'Off: cloud sync is paused for all versions';
+
+  @override
+  String get cloudQuotaTitle => 'Cloud Storage Quota';
+
+  @override
+  String get cloudQuotaSignInHint =>
+      'Sign in to view cloud storage and slot limits';
+
+  @override
+  String get cloudQuotaLoading => 'Loading cloud quota...';
+
+  @override
+  String get cloudQuotaUnavailable => 'Quota unavailable';
+
+  @override
+  String cloudQuotaUsed(String used, String limit) {
+    return 'Used $used / $limit';
+  }
+
+  @override
+  String cloudQuotaSnapshots(String size) {
+    return ' · Snapshots $size';
+  }
+
+  @override
+  String cloudQuotaSlots(int used, int limit, String maxFile) {
+    return 'Slots $used/$limit · Max package $maxFile';
+  }
+
+  @override
+  String get cloudSlotsTitle => 'Cloud Saves';
+
+  @override
+  String get cloudSlotsSub =>
+      'Manage cloud save slots and local version bindings';
+
+  @override
+  String get cloudRefreshSlotsHint => 'Refresh cloud saves';
+
+  @override
+  String get cloudSignInEmptyTitle => 'Not Signed In';
+
+  @override
+  String get cloudSignInEmptyMsg => 'Sign in to load your cloud save slots';
+
+  @override
+  String get cloudLoadingSlots => 'Loading cloud saves...';
+
+  @override
+  String get cloudLoadSlotsFailedTitle => 'Failed to Load Cloud Saves';
+
+  @override
+  String get cloudNoOtherSlots => 'No other standalone cloud save slots';
+
+  @override
+  String get cloudBadgeInCloud => 'Synced';
+
+  @override
+  String get cloudBadgeRecorded => 'Recorded';
+
+  @override
+  String get cloudBadgeNotUploaded => 'Not Uploaded';
+
+  @override
+  String cloudDefaultBoundUnisolated(String tag) {
+    return 'Bound to unisolated [$tag]';
+  }
+
+  @override
+  String get cloudDefaultSharedHint =>
+      'Unisolated versions share the single Default Save';
+
+  @override
+  String get cloudPullToDefault => 'Pull to Default';
+
+  @override
+  String get cloudOpenCloudSettings => 'Cloud Settings';
+
+  @override
+  String get cloudDeleteSlotBtn => 'Delete Cloud Save';
+
+  @override
+  String get cloudOpenSettingsShort => 'Settings';
+
+  @override
+  String get cloudPullSaveShort => 'Pull';
+
+  @override
+  String get cloudBadgeBound => 'Bound';
+
+  @override
+  String cloudBoundToTag(String tag) {
+    return 'Bound to [$tag]';
+  }
+
+  @override
+  String get cloudBadgeMissingLocal => 'Missing Local';
+
+  @override
+  String get cloudMissingLocalHint =>
+      'Previously bound version is no longer on this device';
+
+  @override
+  String get cloudBadgeUnbound => 'Unbound';
+
+  @override
+  String get cloudUnboundHint => 'Not bound to any local version';
+
+  @override
+  String get cloudDownloadAsNew => 'Download as New';
+
+  @override
+  String get cloudBindExistingMenu => 'Bind to Existing...';
+
+  @override
+  String get cloudRebindMenu => 'Change Binding...';
+
+  @override
+  String cloudDownloadOverwriteTag(String tag) {
+    return 'Overwrite [$tag]';
+  }
+
+  @override
+  String get cloudDirIsolated => 'Isolated';
+
+  @override
+  String get cloudDirDefault => 'Default';
+
+  @override
+  String get cloudWizardLoading => 'Loading cloud save slots...';
+
+  @override
+  String get cloudWizardEmptyTitle => 'No Cloud Saves to Bind';
+
+  @override
+  String get cloudWizardEmptyMsg =>
+      'No standalone cloud slots yet. Click Create & Upload to start one.';
+
+  @override
+  String cloudWizardNameDiff(String local, String cloud) {
+    return 'Name mismatch: Local [$local] vs Cloud [$cloud]';
+  }
+
+  @override
+  String get cloudWizardFollowCloud => 'Rename to Cloud (Recommended)';
+
+  @override
+  String get cloudWizardSyncLocal => 'Use Local Name';
+
+  @override
+  String get cloudWizardCurrentBound => 'Currently bound';
+
+  @override
+  String get cloudWizardBoundOtherDir => 'Bound to another dir';
+
+  @override
+  String get cloudWizardNotBound => 'Unbound';
+
+  @override
+  String cloudRevisionLabel(String rev) {
+    return 'Rev #$rev';
+  }
+
+  @override
+  String cloudWizardVersionDiff(String release) {
+    return '$release · Different version';
+  }
+
+  @override
+  String get cloudWizardBindOnly => 'Bind Only';
+
+  @override
+  String get cloudWizardBindUpload => 'Bind & Upload';
+
+  @override
+  String get cloudWizardBindDownload => 'Bind & Download';
+
+  @override
+  String get cloudConflictTitle => 'Cloud Save Conflict';
+
+  @override
+  String cloudConflictMsg(String target) {
+    return 'Both local and cloud saves for $target have changes. Pick which to keep (a local backup is saved first), or skip sync and launch.';
+  }
+
+  @override
+  String get cloudConflictSkipLaunch => 'Skip Sync & Launch';
+
+  @override
+  String get cloudConflictSkipShort => 'Skip';
+
+  @override
+  String get cloudConflictCancelNoLaunch => 'Cancel (Don\'t Launch)';
+
+  @override
+  String get cloudConflictUseLocal => 'Keep Local (Overwrite Cloud)';
+
+  @override
+  String get cloudConflictUseLocalShort => 'Local';
+
+  @override
+  String get cloudConflictUseCloud => 'Keep Cloud (Overwrite Local)';
+
+  @override
+  String get cloudConflictUseCloudShort => 'Cloud';
+
+  @override
+  String get cloudTimeoutTitle => 'Cloud Sync Timed Out';
+
+  @override
+  String cloudTimeoutMsg(String target) {
+    return 'Cloud sync for $target hasn\'t finished. Launch anyway to use local saves; it will upload again on exit.';
+  }
+
+  @override
+  String get cloudLaunchAnyway => 'Launch Anyway';
+
+  @override
+  String get cloudCardLocalTitle => 'Local Save';
+
+  @override
+  String cloudCardChangedCount(int count) {
+    return '$count changed';
+  }
+
+  @override
+  String get cloudCardLocalChanged => 'Modified';
+
+  @override
+  String get cloudCardLatestMap => 'Latest Map';
+
+  @override
+  String get cloudCardSavedAt => 'Saved';
+
+  @override
+  String get cloudCardDevice => 'Device';
+
+  @override
+  String get cloudCardThisDevice => 'This device';
+
+  @override
+  String get cloudCardSize => 'Size';
+
+  @override
+  String cloudCardSizeDetail(String size, int files) {
+    return '$size · $files files';
+  }
+
+  @override
+  String get cloudCardCloudTitle => 'Cloud Save';
+
+  @override
+  String get cloudCardCloudSnapshot => 'Snapshot';
+
+  @override
+  String get cloudCardUploadedAt => 'Uploaded';
+
+  @override
+  String get cloudCardUnknownDevice => 'Unknown device';
+
+  @override
+  String get cloudCardNoBaseline =>
+      'No previous file baseline to diff individual files';
+
+  @override
+  String cloudCardChangedPrefix(int count) {
+    return '$count local file(s) changed';
+  }
+
+  @override
+  String get cloudCardEtcSuffix => ', etc.';
+
+  @override
+  String get cloudCardNoMap => 'No map recorded';
+
+  @override
+  String cloudCardMapWave(String map, int wave) {
+    return '$map · Wave $wave';
+  }
+
+  @override
+  String get cloudGapTitle => 'Restore Complete — Missing Items';
+
+  @override
+  String cloudGapMsg(String target, String path) {
+    return 'Saves for $target extracted to $path, but some mods or game version are missing locally.';
+  }
+
+  @override
+  String get cloudGapLater => 'Later';
+
+  @override
+  String cloudGapFillMods(int count) {
+    return 'Install Mods ($count)';
+  }
+
+  @override
+  String cloudGapFillModsShort(int count) {
+    return 'Mods ($count)';
+  }
+
+  @override
+  String get cloudGapInstallGame => 'Install Game';
+
+  @override
+  String get cloudGapInstallGameShort => 'Game';
+
+  @override
+  String cloudGapMissingModsTitle(int count) {
+    return '$count Missing Mod(s)';
+  }
+
+  @override
+  String cloudGapCanFillTitle(String names) {
+    return 'Auto-installable: $names';
+  }
+
+  @override
+  String get cloudGapCanFillHint =>
+      '(Downloaded from recorded source or official mod index)';
+
+  @override
+  String cloudGapManualTitle(String names) {
+    return 'Manual install needed: $names';
+  }
+
+  @override
+  String get cloudGapManualHint =>
+      '(No recorded source and no exact internal-name match in official index)';
+
+  @override
+  String cloudGapRedownloadTitle(String names) {
+    return 'Re-download snapshot needed: $names';
+  }
+
+  @override
+  String get cloudGapRedownloadHint =>
+      '(Bundled in snapshot but failed to extract)';
+
+  @override
+  String get cloudGapMissingGameTitle => 'Game Version Not Installed';
+
+  @override
+  String get cloudGapMissingGameHint =>
+      'Click Install Game to download it directly, or pick a version in Mindustry Downloads';
+
+  @override
+  String get cloudTagConflictTitle => 'Cloud & Local Name Mismatch';
+
+  @override
+  String get cloudTagConflictMsg =>
+      'Cloud identity is tied to the slot; either choice only updates the display name.';
+
+  @override
+  String get cloudTagUseLocal => 'Use Local Name';
+
+  @override
+  String get cloudTagUseLocalShort => 'Local';
+
+  @override
+  String get cloudTagUseCloud => 'Use Cloud Name';
+
+  @override
+  String get cloudTagUseCloudShort => 'Cloud';
+
+  @override
+  String get cloudTagLocalInstance => 'Local Instance';
+
+  @override
+  String get cloudTagCloudBinding => 'Cloud Slot';
+
+  @override
+  String get cloudNoSelectedVersionTitle => 'No Version Selected';
+
+  @override
+  String get cloudNoSelectedVersionMsg =>
+      'Select a game version on the Home page first to manage its cloud saves.';
+
+  @override
+  String cloudVersionPageTitle(String release) {
+    return '$release · Cloud Saves';
+  }
+
+  @override
+  String get cloudNeedBbsTitle => 'BBS Account Required';
+
+  @override
+  String get cloudNeedBbsText =>
+      'Cloud saves are tied to your account. Sign in to BBS from the top bar to upload and restore.';
+
+  @override
+  String get cloudLoadStateFailedTitle => 'Failed to Load Cloud Status';
+
+  @override
+  String get cloudSyncingTitle => 'Sync in Progress';
+
+  @override
+  String get cloudAutoSyncGlobalOffDesc =>
+      'Global switch is off; enabling this will also turn on global cloud sync.';
+
+  @override
+  String cloudAutoSyncSharedDesc(int count) {
+    return 'Shares Default Save with $count other unisolated version(s); run only one at a time.';
+  }
+
+  @override
+  String get cloudAutoSyncOnDesc =>
+      'Pulls from cloud before launch and uploads automatically on exit.';
+
+  @override
+  String get cloudAutoSyncOffDesc =>
+      'Excluded from auto-sync; manual upload and rollback still work.';
+
+  @override
+  String get cloudAutoSyncTitle => 'Auto Cloud Sync';
+
+  @override
+  String get cloudGlobalOffNoticeTitle => 'Global Cloud Sync Is Off';
+
+  @override
+  String get cloudGlobalOffNoticeText =>
+      'Toggle this version on or click the button to enable global cloud sync as well.';
+
+  @override
+  String get cloudEnableWithGlobalBtn => 'Enable Cloud Sync (+ Global)';
+
+  @override
+  String get cloudSyncStatusTitle => 'Cloud Sync Status';
+
+  @override
+  String get cloudSyncStatusSub =>
+      'When auto-sync is on, saves pull before launch and upload on exit.';
+
+  @override
+  String cloudSharedWithOthersPrefix(int count) {
+    return 'Shares one cloud save with $count other unisolated version(s); ';
+  }
+
+  @override
+  String get cloudSharedDefaultPrefix =>
+      'All unisolated versions share the default data directory; ';
+
+  @override
+  String cloudDormantSlotRestoreHint(String prefix, String tag) {
+    return '${prefix}your previous isolated cloud save$tag is still intact — enable isolation to reconnect.';
+  }
+
+  @override
+  String cloudEnableIsolationHint(String prefix, String tag) {
+    return '${prefix}enable save isolation to keep progress and cloud saves separate for \"$tag\".';
+  }
+
+  @override
+  String get cloudEnableIsolationBtn => 'Enable Save Isolation';
+
+  @override
+  String get cloudUsingDefaultNoticeTitle =>
+      'Using \"Default Save\" (Isolation Off)';
+
+  @override
+  String get cloudStatusSyncedBadge => 'Synced';
+
+  @override
+  String get cloudStatusSyncedTitle => 'Local and Cloud In Sync';
+
+  @override
+  String get cloudUploadNowBtn => 'Upload Now';
+
+  @override
+  String get cloudCheckingStatus => 'Checking cloud and local save status...';
+
+  @override
+  String get cloudSyncedFallbackSub => 'This version is synced with the cloud.';
+
+  @override
+  String get cloudRefreshCheckHint => 'Refresh Status';
+
+  @override
+  String get cloudCheckingBtn => 'Checking...';
+
+  @override
+  String cloudWaveLabel(int wave) {
+    return 'Wave $wave';
+  }
+
+  @override
+  String cloudLocalLatestPrefix(String detail) {
+    return 'Local: $detail';
+  }
+
+  @override
+  String cloudRemoteAtPrefix(String detail) {
+    return 'Cloud: $detail';
+  }
+
+  @override
+  String get cloudStatusPendingUploadBadge => 'Pending Upload';
+
+  @override
+  String cloudPendingUploadCountTitle(int count) {
+    return '$count Local Change(s) Ready to Upload';
+  }
+
+  @override
+  String get cloudPendingUploadTitle => 'Local Progress Ready to Upload';
+
+  @override
+  String get cloudPendingUploadSub =>
+      'Local save updated. Upload to sync with the cloud.';
+
+  @override
+  String get cloudUploadToCloudBtn => 'Upload to Cloud';
+
+  @override
+  String cloudFromDevice(String device) {
+    return 'from $device';
+  }
+
+  @override
+  String get cloudAutoBackupBeforeDownload =>
+      'A local auto-backup is saved before downloading.';
+
+  @override
+  String get cloudStatusCloudNewerBadge => 'Cloud Newer';
+
+  @override
+  String get cloudNewerTitle => 'Newer Progress in Cloud';
+
+  @override
+  String cloudNewerDetailTitle(String detail) {
+    return 'Newer Progress in Cloud ($detail)';
+  }
+
+  @override
+  String get cloudDownloadOverwriteBtn => 'Download & Overwrite Local';
+
+  @override
+  String get cloudConflictBannerTitle =>
+      'Both Local and Cloud Changed (Conflict)';
+
+  @override
+  String get cloudConflictBannerText =>
+      'Auto-sync is paused to protect your data. A local backup is created before overwriting.';
+
+  @override
+  String get cloudKeepLocalBtn => 'Keep Local';
+
+  @override
+  String get cloudUseCloudBtn => 'Use Cloud';
+
+  @override
+  String cloudBoundFirstSyncTitle(String slot) {
+    return 'Linked to \"$slot\" — Choose Initial Sync Direction';
+  }
+
+  @override
+  String get cloudBoundFirstSyncText =>
+      'Sets the initial sync baseline. A local backup is saved before overwriting local files.';
+
+  @override
+  String get cloudCancelBindBtn => 'Unlink';
+
+  @override
+  String get cloudLocalShort => 'Local';
+
+  @override
+  String get cloudUploadLocalBtn => 'Upload Local';
+
+  @override
+  String get cloudDownloadCloudBtn => 'Download Cloud';
+
+  @override
+  String get cloudUploadSourceLabel => 'Uploaded From';
+
+  @override
+  String get cloudNewSlotTitle => 'New Cloud Save';
+
+  @override
+  String get cloudNewSlotDesc =>
+      'Upload this device\'s current save as a new cloud slot for future auto-sync.';
+
+  @override
+  String get cloudNewSlotBtn => 'Create & Upload';
+
+  @override
+  String get cloudBindExistingCardTitle => 'Link Existing Cloud Save';
+
+  @override
+  String get cloudBindExistingCardDesc =>
+      'Connect an existing cloud save slot to this version after reinstalling or switching PCs.';
+
+  @override
+  String get cloudSelectSlotBtn => 'Select Cloud Save...';
+
+  @override
+  String get cloudOwnerLockedBadge => 'Owner Locked';
+
+  @override
+  String cloudOwnerLockedTitle(String owner) {
+    return 'Data directory belongs to account $owner';
+  }
+
+  @override
+  String get cloudOwnerOtherAccount => 'another account';
+
+  @override
+  String get cloudOwnerLockedSub =>
+      'Local play still works. Taking ownership lets your current account sync without deleting their cloud data.';
+
+  @override
+  String get cloudTakeOwnershipBtn => 'Take Ownership';
+
+  @override
+  String get cloudBrokenLinkTitle => 'Linked Cloud Save No Longer Exists';
+
+  @override
+  String get cloudBrokenLinkBadge => 'Link Broken';
+
+  @override
+  String get cloudBrokenLinkDesc =>
+      'The cloud slot may have been deleted or become inaccessible. Create a new one or link another slot.';
+
+  @override
+  String get cloudRecreateUploadBtn => 'Create New & Upload';
+
+  @override
+  String get cloudBindOtherSlotBtn => 'Link Another Slot...';
+
+  @override
+  String get cloudClearBrokenLinkBtn => 'Clear Broken Link';
+
+  @override
+  String cloudQuotaRemaining(String size) {
+    return '$size remaining in cloud';
+  }
+
+  @override
+  String cloudEstimateUpload(String size, int files, String mods) {
+    return 'Est. $size ($files files$mods)';
+  }
+
+  @override
+  String cloudEstimateModsSuffix(int count) {
+    return ' · $count mods';
+  }
+
+  @override
+  String cloudQuotaUsedFull(String used, String limit) {
+    return 'Cloud used $used / $limit';
+  }
+
+  @override
+  String get cloudQuotaUsedShort => 'Cloud Used';
+
+  @override
+  String get cloudEstimateShort => 'Est. Upload';
+
+  @override
+  String cloudQuotaOverflowWarn(String remaining) {
+    return 'Uncompressed estimate exceeds $remaining left; oldest unpinned snapshots will be pruned before upload.';
+  }
+
+  @override
+  String cloudAssocLinkedTo(String slot) {
+    return 'Linked to cloud save \"$slot\"';
+  }
+
+  @override
+  String get cloudAssocBroken => 'Current link is broken';
+
+  @override
+  String get cloudChangeBindBtn => 'Change Link';
+
+  @override
+  String get cloudUnbindHint =>
+      'Removes local link only; cloud slot and local saves stay intact.';
+
+  @override
+  String get cloudConfirmUnbindBtn => 'Confirm Unlink';
+
+  @override
+  String get cloudUnbindShortBtn => 'Unlink';
+
+  @override
+  String get cloudFillMissingModsBtn => 'Install Missing Mods';
+
+  @override
+  String cloudTabHistory(int count) {
+    return 'Cloud ($count)';
+  }
+
+  @override
+  String cloudTabBackups(int count) {
+    return 'Backups ($count)';
+  }
+
+  @override
+  String get cloudLoadingHistory => 'Loading cloud history...';
+
+  @override
+  String get cloudNoSlotYetTitle => 'No Cloud Save Yet';
+
+  @override
+  String get cloudNoSnapshotsTitle => 'No Snapshots in This Slot';
+
+  @override
+  String get cloudNoSlotYetMsg =>
+      'Upload once above and historical snapshots will appear here chronologically.';
+
+  @override
+  String get cloudNoSnapshotsMsg =>
+      'Historical snapshots will appear here in chronological order after your first upload.';
+
+  @override
+  String get cloudNoBackupsTitle => 'No Local Auto-Backups Yet';
+
+  @override
+  String get cloudNoBackupsMsg =>
+      'Before every cloud overwrite, a local auto-backup is saved here (up to 5 kept).';
+
+  @override
+  String get cloudHistorySectionTitle => 'History & Rollback';
+
+  @override
+  String get cloudHistorySectionSub =>
+      'A local auto-backup is always saved before rolling back.';
+
+  @override
+  String get cloudMoreSectionTitle => 'More & Advanced';
+
+  @override
+  String get cloudMoreSectionSub =>
+      'Inspect data directory, delete cloud slot, or read retention rules.';
+
+  @override
+  String get cloudMoreCollapse => 'Hide Advanced & Retention Rules';
+
+  @override
+  String get cloudMoreExpand => 'Show Data Path, Delete Slot & Rules';
+
+  @override
+  String get cloudDataDirTitle => 'Data Directory';
+
+  @override
+  String get cloudSteamNoticeTitle => 'Steam Cloud Sync Notice';
+
+  @override
+  String get cloudDebugTitle => 'Debug Tools';
+
+  @override
+  String get cloudDebugSub =>
+      'Debug builds only; simulate upload, pre-launch pull, and conflicts. Do not click while game is running.';
+
+  @override
+  String get cloudDebugActionsTitle => 'Sync Debug Actions';
+
+  @override
+  String get cloudDebugActionsDesc =>
+      'Write a fake save to the data directory or trigger sync checks manually.';
+
+  @override
+  String get cloudDebugFakeSaveBtn => 'Write Fake Save';
+
+  @override
+  String get cloudDebugFakeSaveDone => 'Fake Save Written';
+
+  @override
+  String get cloudDebugPreLaunchBtn => 'Pre-Launch Check';
+
+  @override
+  String get cloudDebugPostExitBtn => 'Post-Exit Upload';
+
+  @override
+  String get cloudDebugClearStateBtn => 'Clear Sync State';
+
+  @override
+  String get cloudDebugClearedTitle => 'Local Sync Baseline Cleared';
+
+  @override
+  String get cloudDebugClearedMsg =>
+      'Modify the local save once more to trigger a two-sided conflict.';
+
+  @override
+  String cloudMapWaveSpace(String map, int wave) {
+    return '$map Wave $wave';
+  }
+
+  @override
+  String get cloudBadgeHead => 'Latest';
+
+  @override
+  String get cloudBadgePinned => 'Pinned';
+
+  @override
+  String get cloudRollbackBtn => 'Restore';
+
+  @override
+  String get cloudUnpinSnapshot => 'Unpin';
+
+  @override
+  String get cloudPinSnapshot => 'Pin Snapshot';
+
+  @override
+  String get cloudDeleteSnapshot => 'Delete Snapshot';
+
+  @override
+  String get cloudDeleteSnapshotHint =>
+      'Deletes only this cloud snapshot; local save and other snapshots stay intact. Cannot be undone.';
+
+  @override
+  String get cloudConfirmDeleteBtn => 'Confirm Delete';
+
+  @override
+  String cloudBackupAtTitle(String time) {
+    return 'Auto-backup · $time';
+  }
+
+  @override
+  String get cloudAuthExpiredOrNetErr =>
+      'Session expired or network error. Retry later or sign in again.';
+
+  @override
+  String cloudEnabledWithGlobalToast(String tag) {
+    return 'Enabled cloud saves for \"$tag\" and turned on global sync';
+  }
+
+  @override
+  String cloudEnabledToast(String tag) {
+    return 'Enabled cloud saves for \"$tag\"';
+  }
+
+  @override
+  String cloudDisabledToast(String tag) {
+    return 'Disabled cloud saves for \"$tag\"';
+  }
+
+  @override
+  String cloudIsolationEnabledToast(String tag) {
+    return 'Enabled save isolation for \"$tag\"';
+  }
+
+  @override
+  String get cloudOwnershipTakenToast =>
+      'Ownership transferred to current account';
+
+  @override
+  String get cloudOwnershipFailedTitle => 'Failed to Take Ownership';
+
+  @override
+  String get cloudUploadConfirmTitle => 'Upload to Cloud?';
+
+  @override
+  String cloudUploadConfirmMsg(String tag) {
+    return 'Packages \"$tag\" data directory into a new cloud snapshot.\nLocal files are read-only and will not be modified.';
+  }
+
+  @override
+  String get cloudUploadBtn => 'Upload';
+
+  @override
+  String get cloudBusyPrepareUpload => 'Preparing upload...';
+
+  @override
+  String get cloudPhaseCheckOfficialMods => 'Checking official mod list';
+
+  @override
+  String cloudArchiveSizeLabel(String size) {
+    return 'Archive $size';
+  }
+
+  @override
+  String get cloudBusyUploading => 'Uploading (cancellable in Tasks)';
+
+  @override
+  String get cloudUploadCancelled => 'Upload cancelled';
+
+  @override
+  String get cloudConflictNewerTitle => 'Newer Version in Cloud';
+
+  @override
+  String get cloudConflictNoRevMsg =>
+      'Could not read current cloud revision. Refresh and try again.';
+
+  @override
+  String get cloudUploadFailedTitle => 'Upload Failed';
+
+  @override
+  String cloudDroppedChangedFiles(int count) {
+    return '$count file(s) changed during packaging and were skipped';
+  }
+
+  @override
+  String cloudPrunedOldSnapshots(int count, String freed) {
+    return 'Cloud space low: pruned $count old snapshot(s), freed $freed';
+  }
+
+  @override
+  String get cloudUploadedTitle => 'Uploaded to Cloud';
+
+  @override
+  String get cloudOverwriteRemoteMsg =>
+      'The cloud version differs from your last upload (possibly uploaded from another device).\nContinuing overwrites the current head; the old version stays in history.';
+
+  @override
+  String get cloudOverwriteBtn => 'Overwrite';
+
+  @override
+  String get cloudGameRunningTitle => 'Game Is Running';
+
+  @override
+  String get cloudRestoreConfirmTitle => 'Overwrite Local with Cloud Save?';
+
+  @override
+  String cloudRestoreManifestMsg(String rev, String path) {
+    return 'Applies cloud rev $rev by manifest to local data directory: only listed files are overwritten; auto-backed up first.\nsettings.bin, keybinds, and UI update if listed; in-game ID restores on launch.\n\n$path';
+  }
+
+  @override
+  String cloudRestoreFullMsg(String rev, String path) {
+    return 'Overwrites local data directory with cloud rev $rev; auto-backed up first for easy rollback.\nsettings.bin, keybinds, UI, and identity apply from cloud; in-game ID restores on launch.\n\n$path';
+  }
+
+  @override
+  String get cloudBusyPrepareRestore => 'Preparing restore...';
+
+  @override
+  String get cloudTaskRestoreTitle => 'Restore Cloud Save';
+
+  @override
+  String get cloudPhaseDownloadSnapshot => 'Downloading cloud snapshot';
+
+  @override
+  String get cloudBusyRestoring => 'Restoring (cancellable in Tasks)';
+
+  @override
+  String get cloudRestoreCancelled => 'Restore cancelled';
+
+  @override
+  String get cloudRestoreFailedTitle => 'Restore Failed';
+
+  @override
+  String get cloudRestoredTitle => 'Restored from Cloud';
+
+  @override
+  String get cloudBusyReadManifest => 'Reading cloud manifest...';
+
+  @override
+  String get cloudManifestUnavailableTitle => 'Snapshot Manifest Unavailable';
+
+  @override
+  String get cloudFullArchiveNoticeTitle => 'Full Archive Snapshot';
+
+  @override
+  String get cloudManifestUnavailableMsg =>
+      'The snapshot may have been deleted. Refresh and retry.';
+
+  @override
+  String get cloudFullArchiveNoticeMsg =>
+      'Missing items in a full archive are filled automatically during Restore.';
+
+  @override
+  String get cloudNothingMissingToast => 'Nothing missing locally';
+
+  @override
+  String get cloudBusyFillMods => 'Installing mods (cancellable in Tasks)';
+
+  @override
+  String get cloudFillCancelled => 'Install cancelled';
+
+  @override
+  String get cloudFillFailedTitle => 'Install Failed';
+
+  @override
+  String get cloudFillDoneTitle => 'Install Complete';
+
+  @override
+  String cloudTaskGameBaseTitle(String release) {
+    return 'Mindustry $release';
+  }
+
+  @override
+  String get cloudPhaseWaitGameChoice => 'Waiting for game version choice';
+
+  @override
+  String get cloudPhaseFindGame => 'Finding game version';
+
+  @override
+  String get cloudInstallGameFailed => 'Failed to install game version';
+
+  @override
+  String cloudPhaseDownloadGame(String release) {
+    return 'Downloading Mindustry $release';
+  }
+
+  @override
+  String get cloudGameNotInstalledPrefix => 'Game version not installed: ';
+
+  @override
+  String cloudGameInstalledNote(String release) {
+    return 'Installed Mindustry $release';
+  }
+
+  @override
+  String get cloudTaskFillModsTitle => 'Install Mods (loading list...)';
+
+  @override
+  String get cloudPhaseFillMods => 'Installing mods...';
+
+  @override
+  String cloudRestoreWrittenCount(int count) {
+    return '$count written';
+  }
+
+  @override
+  String cloudRestoreUnchangedCount(int count) {
+    return '$count unchanged';
+  }
+
+  @override
+  String cloudRestoreRejectedCount(int count) {
+    return '$count skipped';
+  }
+
+  @override
+  String get cloudRollbackConfirmTitle => 'Restore This Auto-Backup?';
+
+  @override
+  String cloudRollbackConfirmMsg(String when, String path) {
+    return 'Overwrites current save with the local auto-backup from $when. Another backup is saved first so you can undo.\n\n$path';
+  }
+
+  @override
+  String get cloudBusyRollback => 'Restoring local backup...';
+
+  @override
+  String get cloudRollbackDoneTitle => 'Restored Local Auto-Backup';
+
+  @override
+  String cloudRollbackDoneDetail(String summary, String backup) {
+    return '$summary; previous save backed up to $backup';
+  }
+
+  @override
+  String get cloudRollbackFailedTitle => 'Restore Failed';
+
+  @override
+  String get cloudSnapshotDeletedToast => 'Cloud snapshot deleted';
+
+  @override
+  String get cloudDeleteSnapshotTitle => 'Delete This Snapshot?';
+
+  @override
+  String cloudDeleteSnapshotMsg(String rev) {
+    return 'Deletes only cloud rev $rev. Local save and other snapshots stay intact. Cannot be undone.';
+  }
+
+  @override
+  String get cloudLoginBbsFirstTitle => 'Sign In to BBS First';
+
+  @override
+  String get cloudPinNeedsLoginMsg => 'Sign in to pin or unpin snapshots.';
+
+  @override
+  String get cloudPinFailedTitle => 'Failed to Update Pin';
+
+  @override
+  String get cloudDeleteEntireSlotTitle => 'Delete Entire Cloud Save?';
+
+  @override
+  String cloudDeleteEntireSlotMsg(String slot) {
+    return 'Deletes cloud slot \"$slot\" and all its snapshots. Local saves are unaffected.';
+  }
+
+  @override
+  String get cloudUnboundCloudToast => 'Cloud save unlinked';
+
+  @override
+  String get cloudUnlinkFailedTitle => 'Unlink Failed';
+
+  @override
+  String get cloudBindNeedsLoginMsg =>
+      'Sign in to your BBS account to link a cloud save.';
+
+  @override
+  String cloudBindDialogTitle(String tag) {
+    return 'Link Cloud Save to \"$tag\"';
+  }
+
+  @override
+  String get cloudBindDialogMsg =>
+      'Pick a cloud save and choose the initial sync direction. Local files are backed up before overwriting.';
+
+  @override
+  String get cloudBusyBinding => 'Linking cloud save...';
+
+  @override
+  String get cloudBoundDoneTitle => 'Cloud Save Linked';
+
+  @override
+  String get cloudBoundEmptySlotMsg =>
+      'This slot has no snapshots yet; you can upload your local save now.';
+
+  @override
+  String cloudBoundNamedTitle(String slot) {
+    return 'Linked to Cloud Save \"$slot\"';
+  }
+
+  @override
+  String get cloudBoundLaterHint =>
+      'You can download to local or upload to cloud anytime.';
 }

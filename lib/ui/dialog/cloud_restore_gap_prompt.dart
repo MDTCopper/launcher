@@ -6,6 +6,8 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 恢复完发现本机缺东西时，玩家的选择
@@ -41,37 +43,38 @@ Future<CloudRestoreGapChoice> showRestoreGapPrompt({
 
   final canFill = offerModFill && gap.downloadableMods.isNotEmpty;
   final canInstallGame = offerGameInstall && gap.missingGame != null;
-  final target = versionTag == null ? '这个版本' : '「$versionTag」';
+  final l10n = AppLocalizations.of(resolvedContext);
+  final target = versionTag == null ? l10n.cloudBackupTargetFallback : '「$versionTag」';
 
   final choice = await CuDialog.showValue<CloudRestoreGapChoice>(
     resolvedContext,
     kind: CuDialogKind.content,
     icon: CuIcons.mod,
-    title: '恢复完成，本机还缺东西',
+    title: l10n.cloudGapTitle,
     maxWidth: 480,
-    message: '$target的存档已经解到 ${gap.dataPath}，但这份云包里还有本机没有的东西。',
+    message: l10n.cloudGapMsg(target, gap.dataPath),
     content: _CloudRestoreGapBody(gap: gap),
     actions: [
       CuDialogAction<CloudRestoreGapChoice>(
-        label: canFill || canInstallGame ? '以后再说' : '知道了',
-        shortLabel: canFill || canInstallGame ? '稍后' : '知道了',
+        label: canFill || canInstallGame ? l10n.cloudGapLater : l10n.commonGotIt,
+        shortLabel: canFill || canInstallGame ? l10n.commonLater : l10n.commonGotIt,
         iconOnlyOnNarrow: canFill || canInstallGame,
-        hint: canFill || canInstallGame ? '以后再说' : '知道了',
+        hint: canFill || canInstallGame ? l10n.cloudGapLater : l10n.commonGotIt,
         icon: CuIcons.close,
         value: CloudRestoreGapChoice.later,
       ),
       if (canFill)
         CuDialogAction<CloudRestoreGapChoice>(
-          label: '补全模组（${gap.downloadableMods.length}）',
-          shortLabel: '补模组(${gap.downloadableMods.length})',
+          label: l10n.cloudGapFillMods(gap.downloadableMods.length),
+          shortLabel: l10n.cloudGapFillModsShort(gap.downloadableMods.length),
           icon: CuIcons.download,
           style: CuDialogActionStyle.primary,
           value: CloudRestoreGapChoice.fillMods,
         ),
       if (canInstallGame)
         CuDialogAction<CloudRestoreGapChoice>(
-          label: '装游戏版本',
-          shortLabel: '装游戏',
+          label: l10n.cloudGapInstallGame,
+          shortLabel: l10n.cloudGapInstallGameShort,
           icon: Icons.download_for_offline_outlined,
           style: canFill
               ? CuDialogActionStyle.secondary
@@ -115,22 +118,22 @@ class _CloudRestoreGapBody extends StatelessWidget {
     ];
 
     return _GapSectionCard(
-      title: '缺 ${gap.missingMods.length} 个模组',
+      title: AppLocalizations.of(context).cloudGapMissingModsTitle(gap.missingMods.length),
       children: [
         if (downloadable.isNotEmpty)
           _GapLine(
-            title: '能补：${_names(downloadable)}',
-            hint: '（按云包里记的来源，或按模组内部名从官方仓库下回来）',
+            title: AppLocalizations.of(context).cloudGapCanFillTitle(_names(downloadable)),
+            hint: AppLocalizations.of(context).cloudGapCanFillHint,
           ),
         if (noSource.isNotEmpty)
           _GapLine(
-            title: '要你自己装：${_names(noSource)}',
-            hint: '（云包没记来源，官方列表里也按内部名对不上 —— 不按显示名猜，同名不同仓库的有好几对）',
+            title: AppLocalizations.of(context).cloudGapManualTitle(_names(noSource)),
+            hint: AppLocalizations.of(context).cloudGapManualHint,
           ),
         if (missingButCarried.isNotEmpty)
           _GapLine(
-            title: '得重新下载云端快照：${_names(missingButCarried)}',
-            hint: '（这些是随包带了字节却没落地的）',
+            title: AppLocalizations.of(context).cloudGapRedownloadTitle(_names(missingButCarried)),
+            hint: AppLocalizations.of(context).cloudGapRedownloadHint,
           ),
       ],
     );
@@ -139,12 +142,12 @@ class _CloudRestoreGapBody extends StatelessWidget {
   Widget _buildMissingGame(BuildContext context) {
     final game = gap.missingGame!;
     return _GapSectionCard(
-      title: '本机没有这个游戏版本',
+      title: AppLocalizations.of(context).cloudGapMissingGameTitle,
       children: [
         _GapLine(
           title:
               '${game.tag}（${game.release}${game.build == null ? '' : ' · build ${game.build}'}）',
-          hint: '点「装游戏版本」直接下回来，或去「下载游戏本体」页自己挑；装完这份存档就能开',
+          hint: AppLocalizations.of(context).cloudGapMissingGameHint,
         ),
       ],
     );
@@ -152,7 +155,7 @@ class _CloudRestoreGapBody extends StatelessWidget {
 
   String _names(List<CloudModEntry> mods) {
     final names = mods.take(3).map(CloudRestoreGap.displayNameOf).join('、');
-    return mods.length > 3 ? '$names 等' : names;
+    return mods.length > 3 ? '$names${AppL10n.current.cloudCardEtcSuffix}' : names;
   }
 }
 

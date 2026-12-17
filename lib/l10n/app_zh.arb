@@ -1841,5 +1841,908 @@
       }
     }
   },
-  "onlineLanLinkCodeLabel": "房间码（MDT-XXXXXX）"
+  "onlineLanLinkCodeLabel": "房间码（MDT-XXXXXX）",
+  "commonUnknown": "未知",
+  "commonMoreActions": "更多操作",
+  "cloudSignInOrCheckNet": "请先登录或检查网络连接",
+  "cloudDefaultSave": "默认存档",
+  "cloudSignInPrompt": "请先登录社区账号",
+  "cloudDownloadDoneTitle": "从云端下载完成",
+  "cloudDownloadFailedTitle": "从云端下载失败",
+  "cloudNoLocalVersions": "本机还没有已安装的游戏版本",
+  "cloudBindExistingTitle": "关联到已有版本",
+  "cloudBindPickPrompt": "选择要与「{slot}」关联的本机版本：",
+  "@cloudBindPickPrompt": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudTagProcessFailed": "处理版本标签失败",
+  "cloudUnisolatedTitle": "该版本未开启数据目录隔离",
+  "cloudUnisolatedContent": "未隔离版本共用默认目录，关联后不会按独立实例区分；如需独立存档请先开启隔离。",
+  "cloudVersionAlreadyBound": "「{tag}」当前已关联「{slot}」",
+  "@cloudVersionAlreadyBound": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudSlotAlreadyBound": "这份云端存档当前已关联 {profile}",
+  "@cloudSlotAlreadyBound": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudOverwriteBindTitle": "覆盖现有关联？",
+  "cloudOverwriteBindNote": "继续将建立新的关联，原关联仅解除绑定，不会删除云端或本机存档。",
+  "cloudConfirmOverwrite": "确认覆盖",
+  "cloudBoundToast": "已关联「{tag}」",
+  "@cloudBoundToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBindFailedTitle": "关联失败",
+  "cloudUnbindTitle": "解除本机关联？",
+  "cloudUnbindMsg": "仅解除当前账号下的本机绑定关系，云端槽位与本机存档文件均会保留。",
+  "cloudUnbindBtn": "解除关联",
+  "cloudUnboundToast": "已解除关联",
+  "cloudUnbindFailedTitle": "解除关联失败",
+  "cloudDeleteSlotTitle": "删除云端存档？",
+  "cloudDeleteSlotMsg": "将永久删除「{slot}」及其全部历史快照，本机存档不受影响。",
+  "@cloudDeleteSlotMsg": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDeletedToast": "已删除云端存档",
+  "cloudDeleteFailedTitle": "删除失败",
+  "cloudMasterControlTitle": "云存档总控",
+  "cloudEnableTitle": "启用云存档",
+  "cloudEnableOnDesc": "已开启：各版本按各自云存档开关在启动前拉取、退出后自动上传",
+  "cloudEnableOffDesc": "总开关已关闭：所有版本暂时都不参与云同步",
+  "cloudQuotaTitle": "账号云盘配额",
+  "cloudQuotaSignInHint": "登录后查看云端容量与槽位上限",
+  "cloudQuotaLoading": "正在读取云端容量…",
+  "cloudQuotaUnavailable": "暂未读取到容量信息",
+  "cloudQuotaUsed": "已用 {used} / {limit}",
+  "@cloudQuotaUsed": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudQuotaSnapshots": " · 快照合计 {size}",
+  "@cloudQuotaSnapshots": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudQuotaSlots": "槽位 {used}/{limit} · 单包上限 {maxFile}",
+  "@cloudQuotaSlots": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "maxFile": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudSlotsTitle": "云端存档",
+  "cloudSlotsSub": "显式管理账号下每份云端存档与本机版本的关联",
+  "cloudRefreshSlotsHint": "刷新云端存档",
+  "cloudSignInEmptyTitle": "未登录社区账号",
+  "cloudSignInEmptyMsg": "登录后自动加载云端槽位列表",
+  "cloudLoadingSlots": "正在加载云端存档…",
+  "cloudLoadSlotsFailedTitle": "读取云端存档失败",
+  "cloudNoOtherSlots": "账号下暂无其他独立云端存档",
+  "cloudBadgeInCloud": "云端已有",
+  "cloudBadgeRecorded": "已记录",
+  "cloudBadgeNotUploaded": "未上传",
+  "cloudDefaultBoundUnisolated": "已关联未隔离「{tag}」",
+  "@cloudDefaultBoundUnisolated": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDefaultSharedHint": "未隔离目录共用唯一默认存档",
+  "cloudPullToDefault": "拉取到默认存档",
+  "cloudOpenCloudSettings": "打开云存档设置",
+  "cloudDeleteSlotBtn": "删除云端存档",
+  "cloudOpenSettingsShort": "打开设置",
+  "cloudPullSaveShort": "拉取存档",
+  "cloudBadgeBound": "已关联",
+  "cloudBoundToTag": "已关联「{tag}」",
+  "@cloudBoundToTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBadgeMissingLocal": "本机缺失",
+  "cloudMissingLocalHint": "原关联版本已不在本机",
+  "cloudBadgeUnbound": "未关联",
+  "cloudUnboundHint": "未关联本机任何版本",
+  "cloudDownloadAsNew": "下载为新版本",
+  "cloudBindExistingMenu": "关联到已有版本…",
+  "cloudRebindMenu": "更换关联版本…",
+  "cloudDownloadOverwriteTag": "下载覆盖到「{tag}」",
+  "@cloudDownloadOverwriteTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDirIsolated": "独立目录",
+  "cloudDirDefault": "默认目录",
+  "cloudWizardLoading": "正在读取账号下的云端存档…",
+  "cloudWizardEmptyTitle": "没有可关联的云端存档",
+  "cloudWizardEmptyMsg": "账号下还没有独立云端槽位；可直接点击「立即新建并上传」创建第一份",
+  "cloudWizardNameDiff": "名称不同：本机「{local}」vs 云端「{cloud}」",
+  "@cloudWizardNameDiff": {
+    "placeholders": {
+      "local": {
+        "type": "String"
+      },
+      "cloud": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudWizardFollowCloud": "跟随云端改名（推荐）",
+  "cloudWizardSyncLocal": "同步为本机名（改云端）",
+  "cloudWizardCurrentBound": "当前已关联",
+  "cloudWizardBoundOtherDir": "已关联其他目录",
+  "cloudWizardNotBound": "未关联本机",
+  "cloudRevisionLabel": "第 {rev} 版",
+  "@cloudRevisionLabel": {
+    "placeholders": {
+      "rev": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudWizardVersionDiff": "{release} · 版本不同",
+  "@cloudWizardVersionDiff": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudWizardBindOnly": "仅关联，稍后同步",
+  "cloudWizardBindUpload": "关联并上传本机",
+  "cloudWizardBindDownload": "关联并下载云端",
+  "cloudConflictTitle": "云存档冲突",
+  "cloudConflictMsg": "{target}的存档本机与云端均有改动，请选择保留哪一方（覆盖前会自动留一份本机自备份），或跳过同步直接启动；关闭弹窗则取消启动。",
+  "@cloudConflictMsg": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudConflictSkipLaunch": "跳过同步并启动",
+  "cloudConflictSkipShort": "跳过启动",
+  "cloudConflictCancelNoLaunch": "取消（不启动）",
+  "cloudConflictUseLocal": "用本机覆盖云端",
+  "cloudConflictUseLocalShort": "用本机",
+  "cloudConflictUseCloud": "用云端覆盖本机",
+  "cloudConflictUseCloudShort": "用云端",
+  "cloudTimeoutTitle": "云存档同步超时",
+  "cloudTimeoutMsg": "{target}的云存档还没同步完。直接启动就用本机现在的存档，退出游戏后还会再传一次。",
+  "@cloudTimeoutMsg": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudLaunchAnyway": "直接启动",
+  "cloudCardLocalTitle": "本机存档",
+  "cloudCardChangedCount": "{count} 个文件变动",
+  "@cloudCardChangedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudCardLocalChanged": "本机有改动",
+  "cloudCardLatestMap": "最近地图",
+  "cloudCardSavedAt": "保存时间",
+  "cloudCardDevice": "来源设备",
+  "cloudCardThisDevice": "本机设备",
+  "cloudCardSize": "数据大小",
+  "cloudCardSizeDetail": "{size} · {files} 份文件",
+  "@cloudCardSizeDetail": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudCardCloudTitle": "云端存档",
+  "cloudCardCloudSnapshot": "云端快照",
+  "cloudCardUploadedAt": "上传时间",
+  "cloudCardUnknownDevice": "未知设备",
+  "cloudCardNoBaseline": "没有上次同步的逐文件记录，判断不了具体改了哪些文件",
+  "cloudCardChangedPrefix": "本机改了 {count} 个文件",
+  "@cloudCardChangedPrefix": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudCardEtcSuffix": " 等",
+  "cloudCardNoMap": "暂无地图记录",
+  "cloudCardMapWave": "{map} · 波次 {wave}",
+  "@cloudCardMapWave": {
+    "placeholders": {
+      "map": {
+        "type": "String"
+      },
+      "wave": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudGapTitle": "恢复完成，本机还缺东西",
+  "cloudGapMsg": "{target}的存档已经解到 {path}，但这份云包里还有本机没有的东西。",
+  "@cloudGapMsg": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapLater": "以后再说",
+  "cloudGapFillMods": "补全模组（{count}）",
+  "@cloudGapFillMods": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudGapFillModsShort": "补模组({count})",
+  "@cloudGapFillModsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudGapInstallGame": "装游戏版本",
+  "cloudGapInstallGameShort": "装游戏",
+  "cloudGapMissingModsTitle": "缺 {count} 个模组",
+  "@cloudGapMissingModsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudGapCanFillTitle": "能补：{names}",
+  "@cloudGapCanFillTitle": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapCanFillHint": "（按云包里记的来源，或按模组内部名从官方仓库下回来）",
+  "cloudGapManualTitle": "要你自己装：{names}",
+  "@cloudGapManualTitle": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapManualHint": "（云包没记来源，官方列表里也按内部名对不上 —— 不按显示名猜，同名不同仓库的有好几对）",
+  "cloudGapRedownloadTitle": "得重新下载云端快照：{names}",
+  "@cloudGapRedownloadTitle": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapRedownloadHint": "（这些是随包带了字节却没落地的）",
+  "cloudGapMissingGameTitle": "本机没有这个游戏版本",
+  "cloudGapMissingGameHint": "点「装游戏版本」直接下回来，或去「下载游戏本体」页自己挑；装完这份存档就能开",
+  "cloudTagConflictTitle": "云端标签与本机不一致",
+  "cloudTagConflictMsg": "云签名由槽位决定，两个选项都只改可读名字，不改云存档身份。",
+  "cloudTagUseLocal": "使用本地标签",
+  "cloudTagUseLocalShort": "用本地",
+  "cloudTagUseCloud": "使用云端标签",
+  "cloudTagUseCloudShort": "用云端",
+  "cloudTagLocalInstance": "本机实例",
+  "cloudTagCloudBinding": "云端绑定",
+  "cloudNoSelectedVersionTitle": "还没有选中的版本",
+  "cloudNoSelectedVersionMsg": "先在主页选一个游戏版本，再管理这个版本的云存档",
+  "cloudVersionPageTitle": "{release} · 版本云存档",
+  "@cloudVersionPageTitle": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudNeedBbsTitle": "需要 BBS 账号",
+  "cloudNeedBbsText": "云存档按账号存；点顶栏账户入口登录 BBS 后即可上传与恢复",
+  "cloudLoadStateFailedTitle": "读取云端状态失败",
+  "cloudSyncingTitle": "同步进行中",
+  "cloudAutoSyncGlobalOffDesc": "全局总开关当前关闭；开启此开关时将同时打开全局云同步",
+  "cloudAutoSyncSharedDesc": "与另 {count} 个未隔离版本共用默认存档，同时只启一个游戏",
+  "@cloudAutoSyncSharedDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudAutoSyncOnDesc": "启动前拉取云端，退出后自动上传",
+  "cloudAutoSyncOffDesc": "不参与自动同步，仍可手动上传或回档",
+  "cloudAutoSyncTitle": "自动云同步",
+  "cloudGlobalOffNoticeTitle": "全局云存档总开关已关闭",
+  "cloudGlobalOffNoticeText": "直接开启本版本开关或点右侧按钮即可同步打开全局云同步",
+  "cloudEnableWithGlobalBtn": "开启云存档（同时打开全局开关）",
+  "cloudSyncStatusTitle": "云同步状态",
+  "cloudSyncStatusSub": "自动同步已开启时，启动游戏前拉取云端、退出后自动上传",
+  "cloudSharedWithOthersPrefix": "与另 {count} 个未隔离版本共用一份云存档；",
+  "@cloudSharedWithOthersPrefix": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudSharedDefaultPrefix": "所有未隔离版本共用默认数据目录；",
+  "cloudDormantSlotRestoreHint": "{prefix}你之前为该版本保留的独立云存档{tag}仍在，开启隔离即可自动切回",
+  "@cloudDormantSlotRestoreHint": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEnableIsolationHint": "{prefix}如需为「{tag}」单独保存进度与云存档，可直接开启存档隔离",
+  "@cloudEnableIsolationHint": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEnableIsolationBtn": "开启存档隔离",
+  "cloudUsingDefaultNoticeTitle": "当前正在使用「默认存档」（未开启存档隔离）",
+  "cloudStatusSyncedBadge": "已同步",
+  "cloudStatusSyncedTitle": "本机与云端已同步",
+  "cloudUploadNowBtn": "立即上传",
+  "cloudCheckingStatus": "正在检查云端与本机存档状态…",
+  "cloudSyncedFallbackSub": "当前版本已完成云端同步",
+  "cloudRefreshCheckHint": "刷新检查",
+  "cloudCheckingBtn": "检查中…",
+  "cloudWaveLabel": "波次 {wave}",
+  "@cloudWaveLabel": {
+    "placeholders": {
+      "wave": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudLocalLatestPrefix": "本机最新：{detail}",
+  "@cloudLocalLatestPrefix": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudRemoteAtPrefix": "云端停留：{detail}",
+  "@cloudRemoteAtPrefix": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudStatusPendingUploadBadge": "待上传",
+  "cloudPendingUploadCountTitle": "本机有 {count} 处新进度待上传",
+  "@cloudPendingUploadCountTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudPendingUploadTitle": "本机有新进度待上传",
+  "cloudPendingUploadSub": "本机存档已更新，上传即可同步到云端",
+  "cloudUploadToCloudBtn": "上传到云端",
+  "cloudFromDevice": "来自 {device}",
+  "@cloudFromDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudAutoBackupBeforeDownload": "下载前会自动留一份本机自备份",
+  "cloudStatusCloudNewerBadge": "云端有更新",
+  "cloudNewerTitle": "云端有更新进度",
+  "cloudNewerDetailTitle": "云端有更新进度（{detail}）",
+  "@cloudNewerDetailTitle": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDownloadOverwriteBtn": "下载覆盖本机",
+  "cloudConflictBannerTitle": "本机与云端均有新进度（存在冲突）",
+  "cloudConflictBannerText": "自动同步已暂停，不会覆盖你的数据；覆盖前会自动留一份本机自备份",
+  "cloudKeepLocalBtn": "保留本机",
+  "cloudUseCloudBtn": "采用云端",
+  "cloudBoundFirstSyncTitle": "已关联云端「{slot}」，请选择首次同步方向",
+  "@cloudBoundFirstSyncTitle": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBoundFirstSyncText": "选定方向后将建立同步基线；覆盖本机前会自动留一份本机自备份",
+  "cloudCancelBindBtn": "取消关联",
+  "cloudLocalShort": "本机",
+  "cloudUploadLocalBtn": "上传本机",
+  "cloudDownloadCloudBtn": "下载云端",
+  "cloudUploadSourceLabel": "上传来源",
+  "cloudNewSlotTitle": "新建云端存档",
+  "cloudNewSlotDesc": "把这台电脑上的当前存档上传为一份新的云端存档，后续自动同步",
+  "cloudNewSlotBtn": "立即新建并上传",
+  "cloudBindExistingCardTitle": "关联已有云端存档",
+  "cloudBindExistingCardDesc": "换了新电脑或重装后，直接把云端已有的一份存档接到这个版本上",
+  "cloudSelectSlotBtn": "选择云端存档…",
+  "cloudOwnerLockedBadge": "归属锁定",
+  "cloudOwnerLockedTitle": "此数据目录当前归属账号 {owner}",
+  "@cloudOwnerLockedTitle": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudOwnerOtherAccount": "其他账号",
+  "cloudOwnerLockedSub": "本地仍可正常游玩；接管归属后即可用当前账号同步，不会删除对方云端数据",
+  "cloudTakeOwnershipBtn": "接管归属到当前账号",
+  "cloudBrokenLinkTitle": "关联的云端存档已不存在",
+  "cloudBrokenLinkBadge": "关联失效",
+  "cloudBrokenLinkDesc": "云端槽位可能已被删除或无权访问；可重新新建一份云端存档，或改绑其他槽位",
+  "cloudRecreateUploadBtn": "重新新建并上传",
+  "cloudBindOtherSlotBtn": "关联其他云端存档…",
+  "cloudClearBrokenLinkBtn": "解除失效关联",
+  "cloudQuotaRemaining": "云端还剩 {size}",
+  "@cloudQuotaRemaining": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEstimateUpload": "本次约 {size}（{files} 份{mods}）",
+  "@cloudEstimateUpload": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "files": {
+        "type": "int"
+      },
+      "mods": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEstimateModsSuffix": " · {count} 模组",
+  "@cloudEstimateModsSuffix": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudQuotaUsedFull": "云端已用 {used} / {limit}",
+  "@cloudQuotaUsedFull": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudQuotaUsedShort": "云端已用",
+  "cloudEstimateShort": "本次约传",
+  "cloudQuotaOverflowWarn": "按未压缩估算超出剩余 {remaining}；上传前会自动清理最旧未固定快照",
+  "@cloudQuotaOverflowWarn": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudAssocLinkedTo": "已关联云端存档「{slot}」",
+  "@cloudAssocLinkedTo": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudAssocBroken": "当前关联已失效",
+  "cloudChangeBindBtn": "更换关联",
+  "cloudUnbindHint": "只删本机绑定，云端槽位与本机存档都不动；之后可重新关联",
+  "cloudConfirmUnbindBtn": "确认解绑",
+  "cloudUnbindShortBtn": "解绑",
+  "cloudFillMissingModsBtn": "补全缺失模组",
+  "cloudTabHistory": "云端历史 ({count})",
+  "@cloudTabHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudTabBackups": "本机自备份 ({count})",
+  "@cloudTabBackups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudLoadingHistory": "正在读取云端历史…",
+  "cloudNoSlotYetTitle": "还没有云端存档",
+  "cloudNoSnapshotsTitle": "这个槽位还没有历史版本",
+  "cloudNoSlotYetMsg": "在上方上传一次存档后，历史版本会按时间显示在这里",
+  "cloudNoSnapshotsMsg": "上传一次存档后，历史版本会按时间顺序显示在这里",
+  "cloudNoBackupsTitle": "还没有本机自备份",
+  "cloudNoBackupsMsg": "每次从云端下载覆盖本机前，都会自动留一份自备份在这里（最多保留 5 份）",
+  "cloudHistorySectionTitle": "历史版本与回档",
+  "cloudHistorySectionSub": "回档覆盖本机前都会自动留一份本机自备份，出问题随时能退回",
+  "cloudMoreSectionTitle": "更多与高级选项",
+  "cloudMoreSectionSub": "查看数据目录、删除云端存档或阅读保留规则",
+  "cloudMoreCollapse": "收起高级选项与规则说明",
+  "cloudMoreExpand": "展开数据目录、删除槽位与规则说明",
+  "cloudDataDirTitle": "数据目录",
+  "cloudSteamNoticeTitle": "Steam 云同步提醒",
+  "cloudDebugTitle": "调试工具",
+  "cloudDebugSub": "仅 debug 模式可见；模拟上传、启动前拉取与冲突，请勿在游戏运行时点击",
+  "cloudDebugActionsTitle": "同步调试动作",
+  "cloudDebugActionsDesc": "向数据目录写入假存档或手动触发同步检查",
+  "cloudDebugFakeSaveBtn": "伪造假存档",
+  "cloudDebugFakeSaveDone": "已写入假存档",
+  "cloudDebugPreLaunchBtn": "启动前检查",
+  "cloudDebugPostExitBtn": "退出后上传",
+  "cloudDebugClearStateBtn": "清同步记录",
+  "cloudDebugClearedTitle": "已清掉本机同步记录",
+  "cloudDebugClearedMsg": "再改一次本机存档，就会出现「两边都改过」的冲突",
+  "cloudMapWaveSpace": "{map} 波次 {wave}",
+  "@cloudMapWaveSpace": {
+    "placeholders": {
+      "map": {
+        "type": "String"
+      },
+      "wave": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudBadgeHead": "云端最新",
+  "cloudBadgePinned": "已固定",
+  "cloudRollbackBtn": "回档",
+  "cloudUnpinSnapshot": "取消固定",
+  "cloudPinSnapshot": "固定快照",
+  "cloudDeleteSnapshot": "删除快照",
+  "cloudDeleteSnapshotHint": "只删云端这一份历史快照，本机存档与其它快照不动；删了不可恢复",
+  "cloudConfirmDeleteBtn": "确认删除",
+  "cloudBackupAtTitle": "{time}的自备份",
+  "@cloudBackupAtTitle": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudAuthExpiredOrNetErr": "登录已失效或网络异常，请稍后重试或重新登录",
+  "cloudEnabledWithGlobalToast": "已开启「{tag}」云存档，并同步打开全局总开关",
+  "@cloudEnabledWithGlobalToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEnabledToast": "已开启「{tag}」云存档",
+  "@cloudEnabledToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDisabledToast": "已关闭「{tag}」云存档",
+  "@cloudDisabledToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudIsolationEnabledToast": "已开启「{tag}」的存档隔离",
+  "@cloudIsolationEnabledToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudOwnershipTakenToast": "已接管归属到当前账号",
+  "cloudOwnershipFailedTitle": "接管归属失败",
+  "cloudUploadConfirmTitle": "上传到云端？",
+  "cloudUploadConfirmMsg": "把「{tag}」的数据目录打包传到云端，会新建一个快照；\n只读本机文件，不会改动它们",
+  "@cloudUploadConfirmMsg": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudUploadBtn": "上传",
+  "cloudBusyPrepareUpload": "准备上传…",
+  "cloudPhaseCheckOfficialMods": "检查官方列表",
+  "cloudArchiveSizeLabel": "云包 {size}",
+  "@cloudArchiveSizeLabel": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBusyUploading": "上传中（任务列表可取消）",
+  "cloudUploadCancelled": "已取消上传",
+  "cloudConflictNewerTitle": "云端已有更新的版本",
+  "cloudConflictNoRevMsg": "没读到云端当前版本号，刷新后再试一次",
+  "cloudUploadFailedTitle": "上传失败",
+  "cloudDroppedChangedFiles": "有 {count} 个文件在打包时被改动过，没进包",
+  "@cloudDroppedChangedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudPrunedOldSnapshots": "云端空间不够，已清理 {count} 个旧快照、腾出 {freed}",
+  "@cloudPrunedOldSnapshots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "freed": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudUploadedTitle": "已上传到云端",
+  "cloudOverwriteRemoteMsg": "云端这份不是本机上次传的那份（可能是另一台设备传的）；\n继续会用本机这份覆盖云端当前版本，云端旧版本仍留在历史里",
+  "cloudOverwriteBtn": "覆盖",
+  "cloudGameRunningTitle": "游戏正在运行",
+  "cloudRestoreConfirmTitle": "用云端这份覆盖本机？",
+  "cloudRestoreManifestMsg": "把云端第 {rev} 版按文件清单覆盖到本机数据目录：只覆盖清单里的文件，其它本机文件不动；覆盖前会先自备份；\nsettings.bin、键位、UI 在清单内时按云端落地，游戏内身份启动时恢复\n\n{path}",
+  "@cloudRestoreManifestMsg": {
+    "placeholders": {
+      "rev": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudRestoreFullMsg": "把云端第 {rev} 版整份覆盖到本机数据目录；覆盖前会先自备份，出问题可随时还原；\nsettings.bin、键位、UI、身份按云端落地，游戏内身份启动时恢复\n\n{path}",
+  "@cloudRestoreFullMsg": {
+    "placeholders": {
+      "rev": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBusyPrepareRestore": "准备恢复…",
+  "cloudTaskRestoreTitle": "恢复云端存档",
+  "cloudPhaseDownloadSnapshot": "下载云端快照",
+  "cloudBusyRestoring": "恢复中（任务列表可取消）",
+  "cloudRestoreCancelled": "已取消恢复",
+  "cloudRestoreFailedTitle": "恢复失败",
+  "cloudRestoredTitle": "已从云端恢复",
+  "cloudBusyReadManifest": "读取云端清单…",
+  "cloudManifestUnavailableTitle": "读不到这份快照的清单",
+  "cloudFullArchiveNoticeTitle": "这份快照是整包",
+  "cloudManifestUnavailableMsg": "快照可能已被删除，刷新后重试",
+  "cloudFullArchiveNoticeMsg": "整包快照的缺口会在「恢复」时自动补，直接点恢复即可",
+  "cloudNothingMissingToast": "本机什么都不缺",
+  "cloudBusyFillMods": "补全模组中（任务列表可取消）",
+  "cloudFillCancelled": "已取消补全",
+  "cloudFillFailedTitle": "补全失败",
+  "cloudFillDoneTitle": "补全完成",
+  "cloudTaskGameBaseTitle": "游戏本体 {release}",
+  "@cloudTaskGameBaseTitle": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudPhaseWaitGameChoice": "等待选择要不要装游戏版本",
+  "cloudPhaseFindGame": "查找游戏版本",
+  "cloudInstallGameFailed": "装游戏版本失败",
+  "cloudPhaseDownloadGame": "下载游戏版本 {release}",
+  "@cloudPhaseDownloadGame": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGameNotInstalledPrefix": "游戏版本没装上：",
+  "cloudGameInstalledNote": "已装游戏版本 {release}",
+  "@cloudGameInstalledNote": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudTaskFillModsTitle": "补全模组（读取列表…）",
+  "cloudPhaseFillMods": "补全模组…",
+  "cloudRestoreWrittenCount": "写入 {count} 份",
+  "@cloudRestoreWrittenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudRestoreUnchangedCount": "内容相同跳过 {count} 份",
+  "@cloudRestoreUnchangedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudRestoreRejectedCount": "没进来 {count} 份",
+  "@cloudRestoreRejectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudRollbackConfirmTitle": "回档到这版自备份？",
+  "cloudRollbackConfirmMsg": "用 {when} 的本机自备份覆盖当前存档；覆盖前会自动再留一份最新自备份，出问题随时能退回\n\n{path}",
+  "@cloudRollbackConfirmMsg": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBusyRollback": "正在用自备份回档…",
+  "cloudRollbackDoneTitle": "已回档到本机自备份",
+  "cloudRollbackDoneDetail": "{summary}；覆盖前那份留在 {backup}",
+  "@cloudRollbackDoneDetail": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudRollbackFailedTitle": "回档失败",
+  "cloudSnapshotDeletedToast": "已删除云端快照",
+  "cloudDeleteSnapshotTitle": "确认删除这份快照？",
+  "cloudDeleteSnapshotMsg": "只删云端第 {rev} 版这一份历史快照，本机存档与其它快照不动；删了不可恢复",
+  "@cloudDeleteSnapshotMsg": {
+    "placeholders": {
+      "rev": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudLoginBbsFirstTitle": "先登录 BBS",
+  "cloudPinNeedsLoginMsg": "固定快照需要登录",
+  "cloudPinFailedTitle": "固定状态没改成功",
+  "cloudDeleteEntireSlotTitle": "删除整个云端存档？",
+  "cloudDeleteEntireSlotMsg": "会删掉云端「{slot}」这个槽位与它的全部历史快照；本机存档不受影响",
+  "@cloudDeleteEntireSlotMsg": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudUnboundCloudToast": "已解绑云存档",
+  "cloudUnlinkFailedTitle": "解绑失败",
+  "cloudBindNeedsLoginMsg": "关联云端存档需要先登录 BBS 账号",
+  "cloudBindDialogTitle": "关联云端存档到「{tag}」",
+  "@cloudBindDialogTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBindDialogMsg": "选一份云端存档并决定首次同步方向；覆盖前会自动备份本机",
+  "cloudBusyBinding": "正在关联云端存档…",
+  "cloudBoundDoneTitle": "已关联云端存档",
+  "cloudBoundEmptySlotMsg": "该槽位还没有快照，可直接上传本机存档",
+  "cloudBoundNamedTitle": "已关联云端存档「{slot}」",
+  "@cloudBoundNamedTitle": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBoundLaterHint": "之后可随时点击下载覆盖本机或上传到云端"
 }

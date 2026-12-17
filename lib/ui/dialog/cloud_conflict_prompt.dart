@@ -8,6 +8,8 @@ import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 export 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart'
@@ -31,41 +33,41 @@ Future<CloudConflictChoice> showCloudConflictPrompt({
   BuildContext? context,
 }) async {
   final resolvedContext = _resolveDialogContext(context);
-  final target = versionTag == null ? '这个版本' : '「$versionTag」';
+  final l10n = AppLocalizations.of(resolvedContext);
+  final target = versionTag == null ? l10n.cloudBackupTargetFallback : '「$versionTag」';
   final choice = await CuDialog.showValue<CloudConflictChoice>(
     resolvedContext,
     kind: CuDialogKind.warning,
     icon: CuIcons.warning,
-    title: '云存档冲突',
+    title: l10n.cloudConflictTitle,
     maxWidth: 640,
     message:
-        '$target的存档本机与云端均有改动，请选择保留哪一方（覆盖前会自动留一份本机自备份），'
-        '或跳过同步直接启动；关闭弹窗则取消启动。',
+        l10n.cloudConflictMsg(target),
     content: _CloudConflictCompareView(outcome: outcome),
-    leadingAction: const CuDialogAction<CloudConflictChoice>(
-      label: '跳过同步并启动',
-      shortLabel: '跳过启动',
+    leadingAction: CuDialogAction<CloudConflictChoice>(
+      label: l10n.cloudConflictSkipLaunch,
+      shortLabel: l10n.cloudConflictSkipShort,
       icon: Icons.skip_next_rounded,
       value: CloudConflictChoice.skipAndLaunch,
     ),
-    actions: const [
+    actions: [
       CuDialogAction<CloudConflictChoice>(
-        label: '取消（不启动）',
-        shortLabel: '取消',
+        label: l10n.cloudConflictCancelNoLaunch,
+        shortLabel: l10n.commonCancel,
         iconOnlyOnNarrow: true,
-        hint: '取消（不启动）',
+        hint: l10n.cloudConflictCancelNoLaunch,
         icon: CuIcons.close,
         value: CloudConflictChoice.cancel,
       ),
       CuDialogAction<CloudConflictChoice>(
-        label: '用本机覆盖云端',
-        shortLabel: '用本机',
+        label: l10n.cloudConflictUseLocal,
+        shortLabel: l10n.cloudConflictUseLocalShort,
         icon: CuIcons.cloudUpload,
         value: CloudConflictChoice.useLocal,
       ),
       CuDialogAction<CloudConflictChoice>(
-        label: '用云端覆盖本机',
-        shortLabel: '用云端',
+        label: l10n.cloudConflictUseCloud,
+        shortLabel: l10n.cloudConflictUseCloudShort,
         icon: CuIcons.cloudDownload,
         style: CuDialogActionStyle.primary,
         value: CloudConflictChoice.useCloud,
@@ -83,17 +85,18 @@ Future<bool> showCloudSyncTimeoutPrompt({
   BuildContext? context,
 }) {
   final resolvedContext = _resolveDialogContext(context);
-  final target = versionTag == null ? '这个版本' : '「$versionTag」';
+  final l10n = AppLocalizations.of(resolvedContext);
+  final target = versionTag == null ? l10n.cloudBackupTargetFallback : '「$versionTag」';
   return CuDialog.show(
     resolvedContext,
     kind: CuDialogKind.confirm,
     icon: Icons.sync_problem_rounded,
-    title: '云存档同步超时',
-    message: '$target的云存档还没同步完。直接启动就用本机现在的存档，退出游戏后还会再传一次。',
-    actions: const [
-      CuDialogAction<dynamic>(label: '取消', icon: CuIcons.close),
+    title: l10n.cloudTimeoutTitle,
+    message: l10n.cloudTimeoutMsg(target),
+    actions: [
+      CuDialogAction<dynamic>(label: l10n.commonCancel, icon: CuIcons.close),
       CuDialogAction<dynamic>(
-        label: '直接启动',
+        label: l10n.cloudLaunchAnyway,
         icon: CuIcons.play,
         style: CuDialogActionStyle.primary,
       ),
@@ -116,57 +119,57 @@ class _CloudConflictCompareView extends StatelessWidget {
 
     final localCard = _CompareSideCard(
       icon: CuIcons.computer,
-      title: '本机存档',
-      badge: changedCount > 0 ? '$changedCount 个文件变动' : '本机有改动',
+      title: AppLocalizations.of(context).cloudCardLocalTitle,
+      badge: changedCount > 0 ? AppLocalizations.of(context).cloudCardChangedCount(changedCount) : AppLocalizations.of(context).cloudCardLocalChanged,
       badgeTone: CuBadgeTone.accent,
       rows: [
-        ('最近地图', _formatMapAndWave(local)),
+        (AppLocalizations.of(context).cloudCardLatestMap, _formatMapAndWave(local)),
         (
-          '保存时间',
-          local.savedAt != null ? timeSince(local.savedAt!.toLocal()) : '未知',
+          AppLocalizations.of(context).cloudCardSavedAt,
+          local.savedAt != null ? timeSince(local.savedAt!.toLocal()) : AppLocalizations.of(context).commonUnknown,
         ),
         (
-          '来源设备',
-          (local.deviceName?.isNotEmpty ?? false) ? local.deviceName! : '本机设备',
+          AppLocalizations.of(context).cloudCardDevice,
+          (local.deviceName?.isNotEmpty ?? false) ? local.deviceName! : AppLocalizations.of(context).cloudCardThisDevice,
         ),
-        ('数据大小', '${formatBytes(local.totalBytes)} · ${local.fileCount} 份文件'),
+        (AppLocalizations.of(context).cloudCardSize, AppLocalizations.of(context).cloudCardSizeDetail(formatBytes(local.totalBytes), local.fileCount)),
       ],
     );
 
     final remoteCard = _CompareSideCard(
       icon: CuIcons.cloud,
-      title: '云端存档',
-      badge: remote?.revision != null ? '第 ${remote!.revision} 版' : '云端快照',
+      title: AppLocalizations.of(context).cloudCardCloudTitle,
+      badge: remote?.revision != null ? AppLocalizations.of(context).cloudRevisionLabel(remote!.revision.toString()) : AppLocalizations.of(context).cloudCardCloudSnapshot,
       badgeTone: CuBadgeTone.note,
       rows: [
-        ('最近地图', _formatMapAndWave(remote)),
+        (AppLocalizations.of(context).cloudCardLatestMap, _formatMapAndWave(remote)),
         (
-          '上传时间',
+          AppLocalizations.of(context).cloudCardUploadedAt,
           remote?.createdAt != null
               ? timeSince(remote!.createdAt!.toLocal())
-              : '未知',
+              : AppLocalizations.of(context).commonUnknown,
         ),
         (
-          '来源设备',
+          AppLocalizations.of(context).cloudCardDevice,
           (remote?.deviceName?.isNotEmpty ?? false)
               ? remote!.deviceName!
-              : '未知设备',
+              : AppLocalizations.of(context).cloudCardUnknownDevice,
         ),
         (
-          '数据大小',
+          AppLocalizations.of(context).cloudCardSize,
           remote != null && remote.totalBytes > 0
               ? formatBytes(remote.totalBytes)
-              : '未知',
+              : AppLocalizations.of(context).commonUnknown,
         ),
       ],
     );
 
     final hintText = !outcome.hasBaseline
-        ? '没有上次同步的逐文件记录，判断不了具体改了哪些文件'
+        ? AppLocalizations.of(context).cloudCardNoBaseline
         : outcome.changedFiles.isNotEmpty
-        ? '本机改了 ${outcome.changedFiles.length} 个文件'
+        ? '${AppLocalizations.of(context).cloudCardChangedPrefix(outcome.changedFiles.length)}'
               '（${outcome.changedFiles.take(3).join('、')}'
-              '${outcome.changedFiles.length > 3 ? ' 等' : ''}）'
+              '${outcome.changedFiles.length > 3 ? AppLocalizations.of(context).cloudCardEtcSuffix : ''}）'
         : null;
 
     return Column(
@@ -205,9 +208,9 @@ class _CloudConflictCompareView extends StatelessWidget {
 
   String _formatMapAndWave(CloudSyncSide? side) {
     final mapName = side?.mapName;
-    if (mapName == null || mapName.isEmpty) return '暂无地图记录';
+    if (mapName == null || mapName.isEmpty) return AppL10n.current.cloudCardNoMap;
     final wave = side?.wave;
-    return wave != null ? '$mapName · 波次 $wave' : mapName;
+    return wave != null ? AppL10n.current.cloudCardMapWave(mapName, wave) : mapName;
   }
 }
 

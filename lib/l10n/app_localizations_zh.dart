@@ -3161,4 +3161,1177 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onlineLanLinkCodeLabel => '房间码（MDT-XXXXXX）';
+
+  @override
+  String get commonUnknown => '未知';
+
+  @override
+  String get commonMoreActions => '更多操作';
+
+  @override
+  String get cloudSignInOrCheckNet => '请先登录或检查网络连接';
+
+  @override
+  String get cloudDefaultSave => '默认存档';
+
+  @override
+  String get cloudSignInPrompt => '请先登录社区账号';
+
+  @override
+  String get cloudDownloadDoneTitle => '从云端下载完成';
+
+  @override
+  String get cloudDownloadFailedTitle => '从云端下载失败';
+
+  @override
+  String get cloudNoLocalVersions => '本机还没有已安装的游戏版本';
+
+  @override
+  String get cloudBindExistingTitle => '关联到已有版本';
+
+  @override
+  String cloudBindPickPrompt(String slot) {
+    return '选择要与「$slot」关联的本机版本：';
+  }
+
+  @override
+  String get cloudTagProcessFailed => '处理版本标签失败';
+
+  @override
+  String get cloudUnisolatedTitle => '该版本未开启数据目录隔离';
+
+  @override
+  String get cloudUnisolatedContent => '未隔离版本共用默认目录，关联后不会按独立实例区分；如需独立存档请先开启隔离。';
+
+  @override
+  String cloudVersionAlreadyBound(String tag, String slot) {
+    return '「$tag」当前已关联「$slot」';
+  }
+
+  @override
+  String cloudSlotAlreadyBound(String profile) {
+    return '这份云端存档当前已关联 $profile';
+  }
+
+  @override
+  String get cloudOverwriteBindTitle => '覆盖现有关联？';
+
+  @override
+  String get cloudOverwriteBindNote => '继续将建立新的关联，原关联仅解除绑定，不会删除云端或本机存档。';
+
+  @override
+  String get cloudConfirmOverwrite => '确认覆盖';
+
+  @override
+  String cloudBoundToast(String tag) {
+    return '已关联「$tag」';
+  }
+
+  @override
+  String get cloudBindFailedTitle => '关联失败';
+
+  @override
+  String get cloudUnbindTitle => '解除本机关联？';
+
+  @override
+  String get cloudUnbindMsg => '仅解除当前账号下的本机绑定关系，云端槽位与本机存档文件均会保留。';
+
+  @override
+  String get cloudUnbindBtn => '解除关联';
+
+  @override
+  String get cloudUnboundToast => '已解除关联';
+
+  @override
+  String get cloudUnbindFailedTitle => '解除关联失败';
+
+  @override
+  String get cloudDeleteSlotTitle => '删除云端存档？';
+
+  @override
+  String cloudDeleteSlotMsg(String slot) {
+    return '将永久删除「$slot」及其全部历史快照，本机存档不受影响。';
+  }
+
+  @override
+  String get cloudDeletedToast => '已删除云端存档';
+
+  @override
+  String get cloudDeleteFailedTitle => '删除失败';
+
+  @override
+  String get cloudMasterControlTitle => '云存档总控';
+
+  @override
+  String get cloudEnableTitle => '启用云存档';
+
+  @override
+  String get cloudEnableOnDesc => '已开启：各版本按各自云存档开关在启动前拉取、退出后自动上传';
+
+  @override
+  String get cloudEnableOffDesc => '总开关已关闭：所有版本暂时都不参与云同步';
+
+  @override
+  String get cloudQuotaTitle => '账号云盘配额';
+
+  @override
+  String get cloudQuotaSignInHint => '登录后查看云端容量与槽位上限';
+
+  @override
+  String get cloudQuotaLoading => '正在读取云端容量…';
+
+  @override
+  String get cloudQuotaUnavailable => '暂未读取到容量信息';
+
+  @override
+  String cloudQuotaUsed(String used, String limit) {
+    return '已用 $used / $limit';
+  }
+
+  @override
+  String cloudQuotaSnapshots(String size) {
+    return ' · 快照合计 $size';
+  }
+
+  @override
+  String cloudQuotaSlots(int used, int limit, String maxFile) {
+    return '槽位 $used/$limit · 单包上限 $maxFile';
+  }
+
+  @override
+  String get cloudSlotsTitle => '云端存档';
+
+  @override
+  String get cloudSlotsSub => '显式管理账号下每份云端存档与本机版本的关联';
+
+  @override
+  String get cloudRefreshSlotsHint => '刷新云端存档';
+
+  @override
+  String get cloudSignInEmptyTitle => '未登录社区账号';
+
+  @override
+  String get cloudSignInEmptyMsg => '登录后自动加载云端槽位列表';
+
+  @override
+  String get cloudLoadingSlots => '正在加载云端存档…';
+
+  @override
+  String get cloudLoadSlotsFailedTitle => '读取云端存档失败';
+
+  @override
+  String get cloudNoOtherSlots => '账号下暂无其他独立云端存档';
+
+  @override
+  String get cloudBadgeInCloud => '云端已有';
+
+  @override
+  String get cloudBadgeRecorded => '已记录';
+
+  @override
+  String get cloudBadgeNotUploaded => '未上传';
+
+  @override
+  String cloudDefaultBoundUnisolated(String tag) {
+    return '已关联未隔离「$tag」';
+  }
+
+  @override
+  String get cloudDefaultSharedHint => '未隔离目录共用唯一默认存档';
+
+  @override
+  String get cloudPullToDefault => '拉取到默认存档';
+
+  @override
+  String get cloudOpenCloudSettings => '打开云存档设置';
+
+  @override
+  String get cloudDeleteSlotBtn => '删除云端存档';
+
+  @override
+  String get cloudOpenSettingsShort => '打开设置';
+
+  @override
+  String get cloudPullSaveShort => '拉取存档';
+
+  @override
+  String get cloudBadgeBound => '已关联';
+
+  @override
+  String cloudBoundToTag(String tag) {
+    return '已关联「$tag」';
+  }
+
+  @override
+  String get cloudBadgeMissingLocal => '本机缺失';
+
+  @override
+  String get cloudMissingLocalHint => '原关联版本已不在本机';
+
+  @override
+  String get cloudBadgeUnbound => '未关联';
+
+  @override
+  String get cloudUnboundHint => '未关联本机任何版本';
+
+  @override
+  String get cloudDownloadAsNew => '下载为新版本';
+
+  @override
+  String get cloudBindExistingMenu => '关联到已有版本…';
+
+  @override
+  String get cloudRebindMenu => '更换关联版本…';
+
+  @override
+  String cloudDownloadOverwriteTag(String tag) {
+    return '下载覆盖到「$tag」';
+  }
+
+  @override
+  String get cloudDirIsolated => '独立目录';
+
+  @override
+  String get cloudDirDefault => '默认目录';
+
+  @override
+  String get cloudWizardLoading => '正在读取账号下的云端存档…';
+
+  @override
+  String get cloudWizardEmptyTitle => '没有可关联的云端存档';
+
+  @override
+  String get cloudWizardEmptyMsg => '账号下还没有独立云端槽位；可直接点击「立即新建并上传」创建第一份';
+
+  @override
+  String cloudWizardNameDiff(String local, String cloud) {
+    return '名称不同：本机「$local」vs 云端「$cloud」';
+  }
+
+  @override
+  String get cloudWizardFollowCloud => '跟随云端改名（推荐）';
+
+  @override
+  String get cloudWizardSyncLocal => '同步为本机名（改云端）';
+
+  @override
+  String get cloudWizardCurrentBound => '当前已关联';
+
+  @override
+  String get cloudWizardBoundOtherDir => '已关联其他目录';
+
+  @override
+  String get cloudWizardNotBound => '未关联本机';
+
+  @override
+  String cloudRevisionLabel(String rev) {
+    return '第 $rev 版';
+  }
+
+  @override
+  String cloudWizardVersionDiff(String release) {
+    return '$release · 版本不同';
+  }
+
+  @override
+  String get cloudWizardBindOnly => '仅关联，稍后同步';
+
+  @override
+  String get cloudWizardBindUpload => '关联并上传本机';
+
+  @override
+  String get cloudWizardBindDownload => '关联并下载云端';
+
+  @override
+  String get cloudConflictTitle => '云存档冲突';
+
+  @override
+  String cloudConflictMsg(String target) {
+    return '$target的存档本机与云端均有改动，请选择保留哪一方（覆盖前会自动留一份本机自备份），或跳过同步直接启动；关闭弹窗则取消启动。';
+  }
+
+  @override
+  String get cloudConflictSkipLaunch => '跳过同步并启动';
+
+  @override
+  String get cloudConflictSkipShort => '跳过启动';
+
+  @override
+  String get cloudConflictCancelNoLaunch => '取消（不启动）';
+
+  @override
+  String get cloudConflictUseLocal => '用本机覆盖云端';
+
+  @override
+  String get cloudConflictUseLocalShort => '用本机';
+
+  @override
+  String get cloudConflictUseCloud => '用云端覆盖本机';
+
+  @override
+  String get cloudConflictUseCloudShort => '用云端';
+
+  @override
+  String get cloudTimeoutTitle => '云存档同步超时';
+
+  @override
+  String cloudTimeoutMsg(String target) {
+    return '$target的云存档还没同步完。直接启动就用本机现在的存档，退出游戏后还会再传一次。';
+  }
+
+  @override
+  String get cloudLaunchAnyway => '直接启动';
+
+  @override
+  String get cloudCardLocalTitle => '本机存档';
+
+  @override
+  String cloudCardChangedCount(int count) {
+    return '$count 个文件变动';
+  }
+
+  @override
+  String get cloudCardLocalChanged => '本机有改动';
+
+  @override
+  String get cloudCardLatestMap => '最近地图';
+
+  @override
+  String get cloudCardSavedAt => '保存时间';
+
+  @override
+  String get cloudCardDevice => '来源设备';
+
+  @override
+  String get cloudCardThisDevice => '本机设备';
+
+  @override
+  String get cloudCardSize => '数据大小';
+
+  @override
+  String cloudCardSizeDetail(String size, int files) {
+    return '$size · $files 份文件';
+  }
+
+  @override
+  String get cloudCardCloudTitle => '云端存档';
+
+  @override
+  String get cloudCardCloudSnapshot => '云端快照';
+
+  @override
+  String get cloudCardUploadedAt => '上传时间';
+
+  @override
+  String get cloudCardUnknownDevice => '未知设备';
+
+  @override
+  String get cloudCardNoBaseline => '没有上次同步的逐文件记录，判断不了具体改了哪些文件';
+
+  @override
+  String cloudCardChangedPrefix(int count) {
+    return '本机改了 $count 个文件';
+  }
+
+  @override
+  String get cloudCardEtcSuffix => ' 等';
+
+  @override
+  String get cloudCardNoMap => '暂无地图记录';
+
+  @override
+  String cloudCardMapWave(String map, int wave) {
+    return '$map · 波次 $wave';
+  }
+
+  @override
+  String get cloudGapTitle => '恢复完成，本机还缺东西';
+
+  @override
+  String cloudGapMsg(String target, String path) {
+    return '$target的存档已经解到 $path，但这份云包里还有本机没有的东西。';
+  }
+
+  @override
+  String get cloudGapLater => '以后再说';
+
+  @override
+  String cloudGapFillMods(int count) {
+    return '补全模组（$count）';
+  }
+
+  @override
+  String cloudGapFillModsShort(int count) {
+    return '补模组($count)';
+  }
+
+  @override
+  String get cloudGapInstallGame => '装游戏版本';
+
+  @override
+  String get cloudGapInstallGameShort => '装游戏';
+
+  @override
+  String cloudGapMissingModsTitle(int count) {
+    return '缺 $count 个模组';
+  }
+
+  @override
+  String cloudGapCanFillTitle(String names) {
+    return '能补：$names';
+  }
+
+  @override
+  String get cloudGapCanFillHint => '（按云包里记的来源，或按模组内部名从官方仓库下回来）';
+
+  @override
+  String cloudGapManualTitle(String names) {
+    return '要你自己装：$names';
+  }
+
+  @override
+  String get cloudGapManualHint =>
+      '（云包没记来源，官方列表里也按内部名对不上 —— 不按显示名猜，同名不同仓库的有好几对）';
+
+  @override
+  String cloudGapRedownloadTitle(String names) {
+    return '得重新下载云端快照：$names';
+  }
+
+  @override
+  String get cloudGapRedownloadHint => '（这些是随包带了字节却没落地的）';
+
+  @override
+  String get cloudGapMissingGameTitle => '本机没有这个游戏版本';
+
+  @override
+  String get cloudGapMissingGameHint =>
+      '点「装游戏版本」直接下回来，或去「下载游戏本体」页自己挑；装完这份存档就能开';
+
+  @override
+  String get cloudTagConflictTitle => '云端标签与本机不一致';
+
+  @override
+  String get cloudTagConflictMsg => '云签名由槽位决定，两个选项都只改可读名字，不改云存档身份。';
+
+  @override
+  String get cloudTagUseLocal => '使用本地标签';
+
+  @override
+  String get cloudTagUseLocalShort => '用本地';
+
+  @override
+  String get cloudTagUseCloud => '使用云端标签';
+
+  @override
+  String get cloudTagUseCloudShort => '用云端';
+
+  @override
+  String get cloudTagLocalInstance => '本机实例';
+
+  @override
+  String get cloudTagCloudBinding => '云端绑定';
+
+  @override
+  String get cloudNoSelectedVersionTitle => '还没有选中的版本';
+
+  @override
+  String get cloudNoSelectedVersionMsg => '先在主页选一个游戏版本，再管理这个版本的云存档';
+
+  @override
+  String cloudVersionPageTitle(String release) {
+    return '$release · 版本云存档';
+  }
+
+  @override
+  String get cloudNeedBbsTitle => '需要 BBS 账号';
+
+  @override
+  String get cloudNeedBbsText => '云存档按账号存；点顶栏账户入口登录 BBS 后即可上传与恢复';
+
+  @override
+  String get cloudLoadStateFailedTitle => '读取云端状态失败';
+
+  @override
+  String get cloudSyncingTitle => '同步进行中';
+
+  @override
+  String get cloudAutoSyncGlobalOffDesc => '全局总开关当前关闭；开启此开关时将同时打开全局云同步';
+
+  @override
+  String cloudAutoSyncSharedDesc(int count) {
+    return '与另 $count 个未隔离版本共用默认存档，同时只启一个游戏';
+  }
+
+  @override
+  String get cloudAutoSyncOnDesc => '启动前拉取云端，退出后自动上传';
+
+  @override
+  String get cloudAutoSyncOffDesc => '不参与自动同步，仍可手动上传或回档';
+
+  @override
+  String get cloudAutoSyncTitle => '自动云同步';
+
+  @override
+  String get cloudGlobalOffNoticeTitle => '全局云存档总开关已关闭';
+
+  @override
+  String get cloudGlobalOffNoticeText => '直接开启本版本开关或点右侧按钮即可同步打开全局云同步';
+
+  @override
+  String get cloudEnableWithGlobalBtn => '开启云存档（同时打开全局开关）';
+
+  @override
+  String get cloudSyncStatusTitle => '云同步状态';
+
+  @override
+  String get cloudSyncStatusSub => '自动同步已开启时，启动游戏前拉取云端、退出后自动上传';
+
+  @override
+  String cloudSharedWithOthersPrefix(int count) {
+    return '与另 $count 个未隔离版本共用一份云存档；';
+  }
+
+  @override
+  String get cloudSharedDefaultPrefix => '所有未隔离版本共用默认数据目录；';
+
+  @override
+  String cloudDormantSlotRestoreHint(String prefix, String tag) {
+    return '$prefix你之前为该版本保留的独立云存档$tag仍在，开启隔离即可自动切回';
+  }
+
+  @override
+  String cloudEnableIsolationHint(String prefix, String tag) {
+    return '$prefix如需为「$tag」单独保存进度与云存档，可直接开启存档隔离';
+  }
+
+  @override
+  String get cloudEnableIsolationBtn => '开启存档隔离';
+
+  @override
+  String get cloudUsingDefaultNoticeTitle => '当前正在使用「默认存档」（未开启存档隔离）';
+
+  @override
+  String get cloudStatusSyncedBadge => '已同步';
+
+  @override
+  String get cloudStatusSyncedTitle => '本机与云端已同步';
+
+  @override
+  String get cloudUploadNowBtn => '立即上传';
+
+  @override
+  String get cloudCheckingStatus => '正在检查云端与本机存档状态…';
+
+  @override
+  String get cloudSyncedFallbackSub => '当前版本已完成云端同步';
+
+  @override
+  String get cloudRefreshCheckHint => '刷新检查';
+
+  @override
+  String get cloudCheckingBtn => '检查中…';
+
+  @override
+  String cloudWaveLabel(int wave) {
+    return '波次 $wave';
+  }
+
+  @override
+  String cloudLocalLatestPrefix(String detail) {
+    return '本机最新：$detail';
+  }
+
+  @override
+  String cloudRemoteAtPrefix(String detail) {
+    return '云端停留：$detail';
+  }
+
+  @override
+  String get cloudStatusPendingUploadBadge => '待上传';
+
+  @override
+  String cloudPendingUploadCountTitle(int count) {
+    return '本机有 $count 处新进度待上传';
+  }
+
+  @override
+  String get cloudPendingUploadTitle => '本机有新进度待上传';
+
+  @override
+  String get cloudPendingUploadSub => '本机存档已更新，上传即可同步到云端';
+
+  @override
+  String get cloudUploadToCloudBtn => '上传到云端';
+
+  @override
+  String cloudFromDevice(String device) {
+    return '来自 $device';
+  }
+
+  @override
+  String get cloudAutoBackupBeforeDownload => '下载前会自动留一份本机自备份';
+
+  @override
+  String get cloudStatusCloudNewerBadge => '云端有更新';
+
+  @override
+  String get cloudNewerTitle => '云端有更新进度';
+
+  @override
+  String cloudNewerDetailTitle(String detail) {
+    return '云端有更新进度（$detail）';
+  }
+
+  @override
+  String get cloudDownloadOverwriteBtn => '下载覆盖本机';
+
+  @override
+  String get cloudConflictBannerTitle => '本机与云端均有新进度（存在冲突）';
+
+  @override
+  String get cloudConflictBannerText => '自动同步已暂停，不会覆盖你的数据；覆盖前会自动留一份本机自备份';
+
+  @override
+  String get cloudKeepLocalBtn => '保留本机';
+
+  @override
+  String get cloudUseCloudBtn => '采用云端';
+
+  @override
+  String cloudBoundFirstSyncTitle(String slot) {
+    return '已关联云端「$slot」，请选择首次同步方向';
+  }
+
+  @override
+  String get cloudBoundFirstSyncText => '选定方向后将建立同步基线；覆盖本机前会自动留一份本机自备份';
+
+  @override
+  String get cloudCancelBindBtn => '取消关联';
+
+  @override
+  String get cloudLocalShort => '本机';
+
+  @override
+  String get cloudUploadLocalBtn => '上传本机';
+
+  @override
+  String get cloudDownloadCloudBtn => '下载云端';
+
+  @override
+  String get cloudUploadSourceLabel => '上传来源';
+
+  @override
+  String get cloudNewSlotTitle => '新建云端存档';
+
+  @override
+  String get cloudNewSlotDesc => '把这台电脑上的当前存档上传为一份新的云端存档，后续自动同步';
+
+  @override
+  String get cloudNewSlotBtn => '立即新建并上传';
+
+  @override
+  String get cloudBindExistingCardTitle => '关联已有云端存档';
+
+  @override
+  String get cloudBindExistingCardDesc => '换了新电脑或重装后，直接把云端已有的一份存档接到这个版本上';
+
+  @override
+  String get cloudSelectSlotBtn => '选择云端存档…';
+
+  @override
+  String get cloudOwnerLockedBadge => '归属锁定';
+
+  @override
+  String cloudOwnerLockedTitle(String owner) {
+    return '此数据目录当前归属账号 $owner';
+  }
+
+  @override
+  String get cloudOwnerOtherAccount => '其他账号';
+
+  @override
+  String get cloudOwnerLockedSub => '本地仍可正常游玩；接管归属后即可用当前账号同步，不会删除对方云端数据';
+
+  @override
+  String get cloudTakeOwnershipBtn => '接管归属到当前账号';
+
+  @override
+  String get cloudBrokenLinkTitle => '关联的云端存档已不存在';
+
+  @override
+  String get cloudBrokenLinkBadge => '关联失效';
+
+  @override
+  String get cloudBrokenLinkDesc => '云端槽位可能已被删除或无权访问；可重新新建一份云端存档，或改绑其他槽位';
+
+  @override
+  String get cloudRecreateUploadBtn => '重新新建并上传';
+
+  @override
+  String get cloudBindOtherSlotBtn => '关联其他云端存档…';
+
+  @override
+  String get cloudClearBrokenLinkBtn => '解除失效关联';
+
+  @override
+  String cloudQuotaRemaining(String size) {
+    return '云端还剩 $size';
+  }
+
+  @override
+  String cloudEstimateUpload(String size, int files, String mods) {
+    return '本次约 $size（$files 份$mods）';
+  }
+
+  @override
+  String cloudEstimateModsSuffix(int count) {
+    return ' · $count 模组';
+  }
+
+  @override
+  String cloudQuotaUsedFull(String used, String limit) {
+    return '云端已用 $used / $limit';
+  }
+
+  @override
+  String get cloudQuotaUsedShort => '云端已用';
+
+  @override
+  String get cloudEstimateShort => '本次约传';
+
+  @override
+  String cloudQuotaOverflowWarn(String remaining) {
+    return '按未压缩估算超出剩余 $remaining；上传前会自动清理最旧未固定快照';
+  }
+
+  @override
+  String cloudAssocLinkedTo(String slot) {
+    return '已关联云端存档「$slot」';
+  }
+
+  @override
+  String get cloudAssocBroken => '当前关联已失效';
+
+  @override
+  String get cloudChangeBindBtn => '更换关联';
+
+  @override
+  String get cloudUnbindHint => '只删本机绑定，云端槽位与本机存档都不动；之后可重新关联';
+
+  @override
+  String get cloudConfirmUnbindBtn => '确认解绑';
+
+  @override
+  String get cloudUnbindShortBtn => '解绑';
+
+  @override
+  String get cloudFillMissingModsBtn => '补全缺失模组';
+
+  @override
+  String cloudTabHistory(int count) {
+    return '云端历史 ($count)';
+  }
+
+  @override
+  String cloudTabBackups(int count) {
+    return '本机自备份 ($count)';
+  }
+
+  @override
+  String get cloudLoadingHistory => '正在读取云端历史…';
+
+  @override
+  String get cloudNoSlotYetTitle => '还没有云端存档';
+
+  @override
+  String get cloudNoSnapshotsTitle => '这个槽位还没有历史版本';
+
+  @override
+  String get cloudNoSlotYetMsg => '在上方上传一次存档后，历史版本会按时间显示在这里';
+
+  @override
+  String get cloudNoSnapshotsMsg => '上传一次存档后，历史版本会按时间顺序显示在这里';
+
+  @override
+  String get cloudNoBackupsTitle => '还没有本机自备份';
+
+  @override
+  String get cloudNoBackupsMsg => '每次从云端下载覆盖本机前，都会自动留一份自备份在这里（最多保留 5 份）';
+
+  @override
+  String get cloudHistorySectionTitle => '历史版本与回档';
+
+  @override
+  String get cloudHistorySectionSub => '回档覆盖本机前都会自动留一份本机自备份，出问题随时能退回';
+
+  @override
+  String get cloudMoreSectionTitle => '更多与高级选项';
+
+  @override
+  String get cloudMoreSectionSub => '查看数据目录、删除云端存档或阅读保留规则';
+
+  @override
+  String get cloudMoreCollapse => '收起高级选项与规则说明';
+
+  @override
+  String get cloudMoreExpand => '展开数据目录、删除槽位与规则说明';
+
+  @override
+  String get cloudDataDirTitle => '数据目录';
+
+  @override
+  String get cloudSteamNoticeTitle => 'Steam 云同步提醒';
+
+  @override
+  String get cloudDebugTitle => '调试工具';
+
+  @override
+  String get cloudDebugSub => '仅 debug 模式可见；模拟上传、启动前拉取与冲突，请勿在游戏运行时点击';
+
+  @override
+  String get cloudDebugActionsTitle => '同步调试动作';
+
+  @override
+  String get cloudDebugActionsDesc => '向数据目录写入假存档或手动触发同步检查';
+
+  @override
+  String get cloudDebugFakeSaveBtn => '伪造假存档';
+
+  @override
+  String get cloudDebugFakeSaveDone => '已写入假存档';
+
+  @override
+  String get cloudDebugPreLaunchBtn => '启动前检查';
+
+  @override
+  String get cloudDebugPostExitBtn => '退出后上传';
+
+  @override
+  String get cloudDebugClearStateBtn => '清同步记录';
+
+  @override
+  String get cloudDebugClearedTitle => '已清掉本机同步记录';
+
+  @override
+  String get cloudDebugClearedMsg => '再改一次本机存档，就会出现「两边都改过」的冲突';
+
+  @override
+  String cloudMapWaveSpace(String map, int wave) {
+    return '$map 波次 $wave';
+  }
+
+  @override
+  String get cloudBadgeHead => '云端最新';
+
+  @override
+  String get cloudBadgePinned => '已固定';
+
+  @override
+  String get cloudRollbackBtn => '回档';
+
+  @override
+  String get cloudUnpinSnapshot => '取消固定';
+
+  @override
+  String get cloudPinSnapshot => '固定快照';
+
+  @override
+  String get cloudDeleteSnapshot => '删除快照';
+
+  @override
+  String get cloudDeleteSnapshotHint => '只删云端这一份历史快照，本机存档与其它快照不动；删了不可恢复';
+
+  @override
+  String get cloudConfirmDeleteBtn => '确认删除';
+
+  @override
+  String cloudBackupAtTitle(String time) {
+    return '$time的自备份';
+  }
+
+  @override
+  String get cloudAuthExpiredOrNetErr => '登录已失效或网络异常，请稍后重试或重新登录';
+
+  @override
+  String cloudEnabledWithGlobalToast(String tag) {
+    return '已开启「$tag」云存档，并同步打开全局总开关';
+  }
+
+  @override
+  String cloudEnabledToast(String tag) {
+    return '已开启「$tag」云存档';
+  }
+
+  @override
+  String cloudDisabledToast(String tag) {
+    return '已关闭「$tag」云存档';
+  }
+
+  @override
+  String cloudIsolationEnabledToast(String tag) {
+    return '已开启「$tag」的存档隔离';
+  }
+
+  @override
+  String get cloudOwnershipTakenToast => '已接管归属到当前账号';
+
+  @override
+  String get cloudOwnershipFailedTitle => '接管归属失败';
+
+  @override
+  String get cloudUploadConfirmTitle => '上传到云端？';
+
+  @override
+  String cloudUploadConfirmMsg(String tag) {
+    return '把「$tag」的数据目录打包传到云端，会新建一个快照；\n只读本机文件，不会改动它们';
+  }
+
+  @override
+  String get cloudUploadBtn => '上传';
+
+  @override
+  String get cloudBusyPrepareUpload => '准备上传…';
+
+  @override
+  String get cloudPhaseCheckOfficialMods => '检查官方列表';
+
+  @override
+  String cloudArchiveSizeLabel(String size) {
+    return '云包 $size';
+  }
+
+  @override
+  String get cloudBusyUploading => '上传中（任务列表可取消）';
+
+  @override
+  String get cloudUploadCancelled => '已取消上传';
+
+  @override
+  String get cloudConflictNewerTitle => '云端已有更新的版本';
+
+  @override
+  String get cloudConflictNoRevMsg => '没读到云端当前版本号，刷新后再试一次';
+
+  @override
+  String get cloudUploadFailedTitle => '上传失败';
+
+  @override
+  String cloudDroppedChangedFiles(int count) {
+    return '有 $count 个文件在打包时被改动过，没进包';
+  }
+
+  @override
+  String cloudPrunedOldSnapshots(int count, String freed) {
+    return '云端空间不够，已清理 $count 个旧快照、腾出 $freed';
+  }
+
+  @override
+  String get cloudUploadedTitle => '已上传到云端';
+
+  @override
+  String get cloudOverwriteRemoteMsg =>
+      '云端这份不是本机上次传的那份（可能是另一台设备传的）；\n继续会用本机这份覆盖云端当前版本，云端旧版本仍留在历史里';
+
+  @override
+  String get cloudOverwriteBtn => '覆盖';
+
+  @override
+  String get cloudGameRunningTitle => '游戏正在运行';
+
+  @override
+  String get cloudRestoreConfirmTitle => '用云端这份覆盖本机？';
+
+  @override
+  String cloudRestoreManifestMsg(String rev, String path) {
+    return '把云端第 $rev 版按文件清单覆盖到本机数据目录：只覆盖清单里的文件，其它本机文件不动；覆盖前会先自备份；\nsettings.bin、键位、UI 在清单内时按云端落地，游戏内身份启动时恢复\n\n$path';
+  }
+
+  @override
+  String cloudRestoreFullMsg(String rev, String path) {
+    return '把云端第 $rev 版整份覆盖到本机数据目录；覆盖前会先自备份，出问题可随时还原；\nsettings.bin、键位、UI、身份按云端落地，游戏内身份启动时恢复\n\n$path';
+  }
+
+  @override
+  String get cloudBusyPrepareRestore => '准备恢复…';
+
+  @override
+  String get cloudTaskRestoreTitle => '恢复云端存档';
+
+  @override
+  String get cloudPhaseDownloadSnapshot => '下载云端快照';
+
+  @override
+  String get cloudBusyRestoring => '恢复中（任务列表可取消）';
+
+  @override
+  String get cloudRestoreCancelled => '已取消恢复';
+
+  @override
+  String get cloudRestoreFailedTitle => '恢复失败';
+
+  @override
+  String get cloudRestoredTitle => '已从云端恢复';
+
+  @override
+  String get cloudBusyReadManifest => '读取云端清单…';
+
+  @override
+  String get cloudManifestUnavailableTitle => '读不到这份快照的清单';
+
+  @override
+  String get cloudFullArchiveNoticeTitle => '这份快照是整包';
+
+  @override
+  String get cloudManifestUnavailableMsg => '快照可能已被删除，刷新后重试';
+
+  @override
+  String get cloudFullArchiveNoticeMsg => '整包快照的缺口会在「恢复」时自动补，直接点恢复即可';
+
+  @override
+  String get cloudNothingMissingToast => '本机什么都不缺';
+
+  @override
+  String get cloudBusyFillMods => '补全模组中（任务列表可取消）';
+
+  @override
+  String get cloudFillCancelled => '已取消补全';
+
+  @override
+  String get cloudFillFailedTitle => '补全失败';
+
+  @override
+  String get cloudFillDoneTitle => '补全完成';
+
+  @override
+  String cloudTaskGameBaseTitle(String release) {
+    return '游戏本体 $release';
+  }
+
+  @override
+  String get cloudPhaseWaitGameChoice => '等待选择要不要装游戏版本';
+
+  @override
+  String get cloudPhaseFindGame => '查找游戏版本';
+
+  @override
+  String get cloudInstallGameFailed => '装游戏版本失败';
+
+  @override
+  String cloudPhaseDownloadGame(String release) {
+    return '下载游戏版本 $release';
+  }
+
+  @override
+  String get cloudGameNotInstalledPrefix => '游戏版本没装上：';
+
+  @override
+  String cloudGameInstalledNote(String release) {
+    return '已装游戏版本 $release';
+  }
+
+  @override
+  String get cloudTaskFillModsTitle => '补全模组（读取列表…）';
+
+  @override
+  String get cloudPhaseFillMods => '补全模组…';
+
+  @override
+  String cloudRestoreWrittenCount(int count) {
+    return '写入 $count 份';
+  }
+
+  @override
+  String cloudRestoreUnchangedCount(int count) {
+    return '内容相同跳过 $count 份';
+  }
+
+  @override
+  String cloudRestoreRejectedCount(int count) {
+    return '没进来 $count 份';
+  }
+
+  @override
+  String get cloudRollbackConfirmTitle => '回档到这版自备份？';
+
+  @override
+  String cloudRollbackConfirmMsg(String when, String path) {
+    return '用 $when 的本机自备份覆盖当前存档；覆盖前会自动再留一份最新自备份，出问题随时能退回\n\n$path';
+  }
+
+  @override
+  String get cloudBusyRollback => '正在用自备份回档…';
+
+  @override
+  String get cloudRollbackDoneTitle => '已回档到本机自备份';
+
+  @override
+  String cloudRollbackDoneDetail(String summary, String backup) {
+    return '$summary；覆盖前那份留在 $backup';
+  }
+
+  @override
+  String get cloudRollbackFailedTitle => '回档失败';
+
+  @override
+  String get cloudSnapshotDeletedToast => '已删除云端快照';
+
+  @override
+  String get cloudDeleteSnapshotTitle => '确认删除这份快照？';
+
+  @override
+  String cloudDeleteSnapshotMsg(String rev) {
+    return '只删云端第 $rev 版这一份历史快照，本机存档与其它快照不动；删了不可恢复';
+  }
+
+  @override
+  String get cloudLoginBbsFirstTitle => '先登录 BBS';
+
+  @override
+  String get cloudPinNeedsLoginMsg => '固定快照需要登录';
+
+  @override
+  String get cloudPinFailedTitle => '固定状态没改成功';
+
+  @override
+  String get cloudDeleteEntireSlotTitle => '删除整个云端存档？';
+
+  @override
+  String cloudDeleteEntireSlotMsg(String slot) {
+    return '会删掉云端「$slot」这个槽位与它的全部历史快照；本机存档不受影响';
+  }
+
+  @override
+  String get cloudUnboundCloudToast => '已解绑云存档';
+
+  @override
+  String get cloudUnlinkFailedTitle => '解绑失败';
+
+  @override
+  String get cloudBindNeedsLoginMsg => '关联云端存档需要先登录 BBS 账号';
+
+  @override
+  String cloudBindDialogTitle(String tag) {
+    return '关联云端存档到「$tag」';
+  }
+
+  @override
+  String get cloudBindDialogMsg => '选一份云端存档并决定首次同步方向；覆盖前会自动备份本机';
+
+  @override
+  String get cloudBusyBinding => '正在关联云端存档…';
+
+  @override
+  String get cloudBoundDoneTitle => '已关联云端存档';
+
+  @override
+  String get cloudBoundEmptySlotMsg => '该槽位还没有快照，可直接上传本机存档';
+
+  @override
+  String cloudBoundNamedTitle(String slot) {
+    return '已关联云端存档「$slot」';
+  }
+
+  @override
+  String get cloudBoundLaterHint => '之后可随时点击下载覆盖本机或上传到云端';
 }

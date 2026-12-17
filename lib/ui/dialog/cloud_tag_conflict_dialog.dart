@@ -3,6 +3,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 本地实例 tag 与云端 boundTag 不一致时的选择
@@ -31,27 +32,27 @@ Future<CloudTagChoice> showCloudTagConflictPrompt({
     resolvedContext,
     kind: CuDialogKind.confirm,
     icon: Icons.label_important_outline_rounded,
-    title: '云端标签与本机不一致',
+    title: AppLocalizations.of(resolvedContext).cloudTagConflictTitle,
     maxWidth: 460,
-    message: '云签名由槽位决定，两个选项都只改可读名字，不改云存档身份。',
+    message: AppLocalizations.of(resolvedContext).cloudTagConflictMsg,
     content: _TagCompareCard(localTag: localTag, cloudTag: cloudTag),
-    actions: const [
+    actions: [
       CuDialogAction<CloudTagChoice>(
-        label: '取消',
+        label: AppLocalizations.of(resolvedContext).commonCancel,
         iconOnlyOnNarrow: true,
-        hint: '取消',
+        hint: AppLocalizations.of(resolvedContext).commonCancel,
         icon: CuIcons.close,
         value: CloudTagChoice.cancel,
       ),
       CuDialogAction<CloudTagChoice>(
-        label: '使用本地标签',
-        shortLabel: '用本地',
+        label: AppLocalizations.of(resolvedContext).cloudTagUseLocal,
+        shortLabel: AppLocalizations.of(resolvedContext).cloudTagUseLocalShort,
         icon: CuIcons.computer,
         value: CloudTagChoice.useLocal,
       ),
       CuDialogAction<CloudTagChoice>(
-        label: '使用云端标签',
-        shortLabel: '用云端',
+        label: AppLocalizations.of(resolvedContext).cloudTagUseCloud,
+        shortLabel: AppLocalizations.of(resolvedContext).cloudTagUseCloudShort,
         icon: CuIcons.cloud,
         style: CuDialogActionStyle.primary,
         value: CloudTagChoice.useCloud,
@@ -89,8 +90,8 @@ class _TagCompareCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.related,
           children: [
-            _TagRow(icon: CuIcons.computer, label: '本机实例', value: localTag),
-            _TagRow(icon: CuIcons.cloud, label: '云端绑定', value: cloudTag),
+            _TagRow(icon: CuIcons.computer, label: AppLocalizations.of(context).cloudTagLocalInstance, value: localTag),
+            _TagRow(icon: CuIcons.cloud, label: AppLocalizations.of(context).cloudTagCloudBinding, value: cloudTag),
           ],
         ),
       ),

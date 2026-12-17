@@ -92,7 +92,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       final token = await _accounts.ensureAccessToken();
       if (isStaleRequest()) return;
       if (token == null) {
-        throw const MdtbbsException(message: '登录已失效或网络异常，请稍后重试或重新登录');
+        throw MdtbbsException(message: AppL10n.current.cloudAuthExpiredOrNetErr);
       }
 
       // 走热扫同步状态（约 0.67s），同时拿到槽位与本机/云端两侧摘要
@@ -199,10 +199,10 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       icon: CuIcons.check,
       tone: CuNoticeTone.success,
       text: openedGlobal
-          ? '已开启「${version.tag}」云存档，并同步打开全局总开关'
+          ? AppL10n.current.cloudEnabledWithGlobalToast(version.tag)
           : (value
-                ? '已开启「${version.tag}」云存档'
-                : '已关闭「${version.tag}」云存档'),
+                ? AppL10n.current.cloudEnabledToast(version.tag)
+                : AppL10n.current.cloudDisabledToast(version.tag)),
     );
     addLog(
       .info,
@@ -227,7 +227,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       context: context,
       icon: Icons.folder_copy_outlined,
       tone: CuNoticeTone.success,
-      text: '已开启「${version.tag}」的存档隔离',
+      text: AppL10n.current.cloudIsolationEnabledToast(version.tag),
     );
     _reloadEpoch++;
     _setState(() {
@@ -264,12 +264,12 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
   Future<void> _takeover() async {
     try {
       await CloudSaveService.takeover(_version);
-      addNotice(icon: Icons.swap_horiz, title: '已接管归属到当前账号');
+      addNotice(icon: Icons.swap_horiz, title: AppL10n.current.cloudOwnershipTakenToast);
       unawaited(_reload());
     } catch (error) {
       addNotice(
         icon: CuIcons.error,
-        title: '接管归属失败',
+        title: AppL10n.current.cloudOwnershipFailedTitle,
         content: describeMdtbbsError(error),
       );
     }
@@ -282,14 +282,13 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       CuDialog.show(
         context,
         kind: CuDialogKind.confirm,
-        title: '上传到云端？',
+        title: AppL10n.current.cloudUploadConfirmTitle,
         message:
-            '把「${version.tag}」的数据目录打包传到云端，会新建一个快照；\n'
-            '只读本机文件，不会改动它们',
+            AppL10n.current.cloudUploadConfirmMsg(version.tag),
         actions: [
-          const CuDialogAction(label: '取消'),
+          CuDialogAction(label: AppL10n.current.commonCancel),
           CuDialogAction(
-            label: '上传',
+            label: AppL10n.current.cloudUploadBtn,
             style: CuDialogActionStyle.primary,
             onTap: () => _runUpload(
               version: version,
@@ -305,12 +304,12 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     required Mindustry version,
     String? confirmCurrentSnapshotId,
   }) async {
-    _setState(() => _busy = '准备上传…');
+    _setState(() => _busy = AppL10n.current.cloudBusyPrepareUpload);
 
     try {
       final token = await _accounts.ensureAccessToken();
       if (token == null) {
-        throw const MdtbbsException(message: '登录已失效或网络异常，请稍后重试或重新登录');
+        throw MdtbbsException(message: AppL10n.current.cloudAuthExpiredOrNetErr);
       }
 
       CloudSaveUploadResult? uploaded;
@@ -322,7 +321,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
           // 官方列表里没有的模组恢复时装不回来，上传时把字节一起带上
           var officialKeys = const <String>{};
           try {
-            task.setPhase('检查官方列表');
+            task.setPhase(AppL10n.current.cloudPhaseCheckOfficialMods);
             officialKeys = await officialModKeys();
           } on Object catch (error) {
             addLog(
@@ -345,17 +344,17 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
             onSendProgress: task.acceptBytes,
             cancelToken: task.cancelToken,
           );
-          return '云包 ${formatBytes(uploaded!.archiveBytes)}';
+          return AppL10n.current.cloudArchiveSizeLabel(formatBytes(uploaded!.archiveBytes));
         },
       );
       task.cancelWhenLoggedOut();
       addTask(task);
-      if (mounted) _setState(() => _busy = '上传中（任务列表可取消）');
+      if (mounted) _setState(() => _busy = AppL10n.current.cloudBusyUploading);
       await task.done;
 
       if (!mounted) return;
       if (task.status == TaskStatus.cancel) {
-        addNotice(icon: CuIcons.close, title: '已取消上传');
+        addNotice(icon: CuIcons.close, title: AppL10n.current.cloudUploadCancelled);
         return;
       }
       if (task.error != null) {
@@ -369,8 +368,8 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
           if (headId == null) {
             addNotice(
               icon: CuIcons.error,
-              title: '云端已有更新的版本',
-              content: '没读到云端当前版本号，刷新后再试一次',
+              title: AppL10n.current.cloudConflictNewerTitle,
+              content: AppL10n.current.cloudConflictNoRevMsg,
             );
             return;
           }
@@ -378,7 +377,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         } else {
           addNotice(
             icon: CuIcons.error,
-            title: '上传失败',
+            title: AppL10n.current.cloudUploadFailedTitle,
             content: describeMdtbbsError(error ?? ''),
           );
         }
@@ -389,16 +388,16 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       final dropped = result.dropped;
       final guard = result.quotaGuard;
       final parts = <String>[
-        '云包 ${formatBytes(result.archiveBytes)}',
-        if (dropped.isNotEmpty) '有 ${dropped.length} 个文件在打包时被改动过，没进包',
+        AppL10n.current.cloudArchiveSizeLabel(formatBytes(result.archiveBytes)),
+        if (dropped.isNotEmpty) AppL10n.current.cloudDroppedChangedFiles(dropped.length),
         if (guard.cleaned)
-          '云端空间不够，已清理 ${guard.deletedSnapshots} 个旧快照、腾出 ${formatBytes(guard.freedBytes)}',
+          AppL10n.current.cloudPrunedOldSnapshots(guard.deletedSnapshots, formatBytes(guard.freedBytes)),
         if (guard.remainingBytes != null)
-          '云端还剩 ${formatBytes(guard.remainingBytes!)}',
+          AppL10n.current.cloudQuotaRemaining(formatBytes(guard.remainingBytes!)),
       ];
       addNotice(
         icon: CuIcons.cloudUpload,
-        title: '已上传到云端',
+        title: AppL10n.current.cloudUploadedTitle,
         content: parts.join('；'),
       );
       await _reload();
@@ -409,7 +408,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       } else {
         addNotice(
           icon: CuIcons.error,
-          title: '上传失败',
+          title: AppL10n.current.cloudUploadFailedTitle,
           content: describeMdtbbsError(error),
         );
       }
@@ -417,7 +416,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       if (!mounted) return;
       addNotice(
         icon: CuIcons.error,
-        title: '上传失败',
+        title: AppL10n.current.cloudUploadFailedTitle,
         content: describeMdtbbsError(error),
       );
     } finally {
@@ -431,14 +430,13 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: '云端已有更新的版本',
+        title: AppL10n.current.cloudConflictNewerTitle,
         message:
-            '云端这份不是本机上次传的那份（可能是另一台设备传的）；\n'
-            '继续会用本机这份覆盖云端当前版本，云端旧版本仍留在历史里',
+            AppL10n.current.cloudOverwriteRemoteMsg,
         actions: [
-          const CuDialogAction(label: '取消'),
+          CuDialogAction(label: AppL10n.current.commonCancel),
           CuDialogAction(
-            label: '覆盖',
+            label: AppL10n.current.cloudOverwriteBtn,
             style: CuDialogActionStyle.danger,
             onTap: () => _runUpload(
               version: _version,
@@ -468,7 +466,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     if (_gameRunningWith(version)) {
       addNotice(
         icon: CuIcons.block,
-        title: '游戏正在运行',
+        title: AppL10n.current.cloudGameRunningTitle,
         content: CloudNotes.gameRunningHint,
       );
       return;
@@ -478,20 +476,14 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: '用云端这份覆盖本机？',
+        title: AppL10n.current.cloudRestoreConfirmTitle,
         message: snapshot.isManifest
-            ? '把云端第 ${snapshot.revision ?? '?'} 版按文件清单覆盖到本机数据目录：'
-                  '只覆盖清单里的文件，其它本机文件不动；覆盖前会先自备份；\n'
-                  'settings.bin、键位、UI 在清单内时按云端落地，游戏内身份启动时恢复\n\n'
-                  '${CloudNotes.gameRunningHint}'
-            : '把云端第 ${snapshot.revision ?? '?'} 版整份覆盖到本机数据目录；'
-                  '覆盖前会先自备份，出问题可随时还原；\n'
-                  'settings.bin、键位、UI、身份按云端落地，游戏内身份启动时恢复\n\n'
-                  '${CloudNotes.gameRunningHint}',
+            ? AppL10n.current.cloudRestoreManifestMsg('${snapshot.revision ?? '?'}', CloudNotes.gameRunningHint)
+            : AppL10n.current.cloudRestoreFullMsg('${snapshot.revision ?? '?'}', CloudNotes.gameRunningHint),
         actions: [
-          const CuDialogAction(label: '取消'),
+          CuDialogAction(label: AppL10n.current.commonCancel),
           CuDialogAction(
-            label: '覆盖',
+            label: AppL10n.current.cloudOverwriteBtn,
             style: CuDialogActionStyle.danger,
             onTap: () => _runRestore(version: version, snapshot: snapshot),
           ),
@@ -504,12 +496,12 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     required Mindustry version,
     required CloudSaveSnapshot snapshot,
   }) async {
-    _setState(() => _busy = '准备恢复…');
+    _setState(() => _busy = AppL10n.current.cloudBusyPrepareRestore);
     _restoreMissingMods = [];
     try {
       final token = await _accounts.ensureAccessToken();
       if (token == null) {
-        throw const MdtbbsException(message: '登录已失效或网络异常，请稍后重试或重新登录');
+        throw MdtbbsException(message: AppL10n.current.cloudAuthExpiredOrNetErr);
       }
 
       CloudImportReport? restored;
@@ -518,9 +510,9 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         versionTag: version.tag,
         idOverride: 'cloud_sync_manual_download_${version.tag}',
         onRun: (task) async {
-          final restoreItem = CloudTaskItem(title: '恢复云端存档');
+          final restoreItem = CloudTaskItem(title: AppL10n.current.cloudTaskRestoreTitle);
           task.setQueue([restoreItem]);
-          task.setPhase('下载云端快照');
+          task.setPhase(AppL10n.current.cloudPhaseDownloadSnapshot);
           final result = await CloudSaveService.restore(
             accessToken: token,
             version: version,
@@ -548,25 +540,25 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         },
       );
       addTask(task);
-      if (mounted) _setState(() => _busy = '恢复中（任务列表可取消）');
+      if (mounted) _setState(() => _busy = AppL10n.current.cloudBusyRestoring);
       await task.done;
 
       if (!mounted) return;
       if (task.status == TaskStatus.cancel) {
-        addNotice(icon: CuIcons.close, title: '已取消恢复');
+        addNotice(icon: CuIcons.close, title: AppL10n.current.cloudRestoreCancelled);
         return;
       }
       if (task.error != null) {
         addNotice(
           icon: CuIcons.error,
-          title: '恢复失败',
+          title: AppL10n.current.cloudRestoreFailedTitle,
           content: describeMdtbbsError(task.error!),
         );
         return;
       }
       addNotice(
         icon: CuIcons.cloudDownload,
-        title: '已从云端恢复',
+        title: AppL10n.current.cloudRestoredTitle,
         content: task.result ?? '',
       );
       if (_restoreMissingMods.isNotEmpty) {
@@ -576,7 +568,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       if (!mounted) return;
       addNotice(
         icon: CuIcons.error,
-        title: '恢复失败',
+        title: AppL10n.current.cloudRestoreFailedTitle,
         content: describeMdtbbsError(error),
       );
     } finally {
@@ -591,11 +583,11 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     final head = slot?.currentSnapshot;
     if (slot == null || head == null) return;
 
-    _setState(() => _busy = '读取云端清单…');
+    _setState(() => _busy = AppL10n.current.cloudBusyReadManifest);
     try {
       final token = await _accounts.ensureAccessToken();
       if (token == null) {
-        throw const MdtbbsException(message: '登录已失效或网络异常，请稍后重试或重新登录');
+        throw MdtbbsException(message: AppL10n.current.cloudAuthExpiredOrNetErr);
       }
       final manifest = await CloudSaveService.manifestOfSnapshot(
         accessToken: token,
@@ -606,10 +598,10 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       if (manifest == null) {
         addNotice(
           icon: CuIcons.info,
-          title: head.isManifest ? '读不到这份快照的清单' : '这份快照是整包',
+          title: head.isManifest ? AppL10n.current.cloudManifestUnavailableTitle : AppL10n.current.cloudFullArchiveNoticeTitle,
           content: head.isManifest
-              ? '快照可能已被删除，刷新后重试'
-              : '整包快照的缺口会在「恢复」时自动补，直接点恢复即可',
+              ? AppL10n.current.cloudManifestUnavailableMsg
+              : AppL10n.current.cloudFullArchiveNoticeMsg,
         );
         return;
       }
@@ -623,7 +615,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         ),
       );
       if (gap.isEmpty) {
-        addNotice(icon: CuIcons.check, title: '本机什么都不缺');
+        addNotice(icon: CuIcons.check, title: AppL10n.current.cloudNothingMissingToast);
         return;
       }
 
@@ -633,24 +625,24 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         idSuffix: 'version_page_${version.tag}',
       );
       addTask(task);
-      if (mounted) _setState(() => _busy = '补全模组中（任务列表可取消）');
+      if (mounted) _setState(() => _busy = AppL10n.current.cloudBusyFillMods);
       await task.done;
       if (!mounted) return;
       if (task.status == TaskStatus.cancel) {
-        addNotice(icon: CuIcons.close, title: '已取消补全');
+        addNotice(icon: CuIcons.close, title: AppL10n.current.cloudFillCancelled);
         return;
       }
       if (task.error != null) {
         addNotice(
           icon: CuIcons.error,
-          title: '补全失败',
+          title: AppL10n.current.cloudFillFailedTitle,
           content: describeMdtbbsError(task.error!),
         );
         return;
       }
       addNotice(
         icon: CuIcons.mod,
-        title: '补全完成',
+        title: AppL10n.current.cloudFillDoneTitle,
         content: task.result ?? '',
       );
       if (task.missingMods.isNotEmpty) {
@@ -660,7 +652,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       if (!mounted) return;
       addNotice(
         icon: CuIcons.error,
-        title: '补全失败',
+        title: AppL10n.current.cloudFillFailedTitle,
         content: describeMdtbbsError(error),
       );
     } finally {
@@ -698,11 +690,11 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     final missingGame = gap.missingGame;
     if (missingGame != null && mounted) {
       final placeholder = CloudTaskItem(
-        title: '游戏本体 ${missingGame.release}',
+        title: AppL10n.current.cloudTaskGameBaseTitle(missingGame.release),
         weight: 5,
       );
       task.addQueueItem(placeholder);
-      task.setPhase('等待选择要不要装游戏版本');
+      task.setPhase(AppL10n.current.cloudPhaseWaitGameChoice);
       final choice = await showRestoreGapPrompt(
         gap: gap,
         version: version,
@@ -711,24 +703,23 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         offerGameInstall: true,
       );
       if (choice == CloudRestoreGapChoice.installGame) {
-        task.setPhase('查找游戏版本');
+        task.setPhase(AppL10n.current.cloudPhaseFindGame);
         final prep = await prepareGameVersion(game: missingGame);
         final installTask = prep.task;
         if (installTask == null) {
           task.removeQueueItem(placeholder);
-          notes.add(prep.failure ?? '装游戏版本失败');
+          notes.add(prep.failure ?? AppL10n.current.cloudInstallGameFailed);
         } else {
-          task.setPhase('下载游戏版本 ${missingGame.release}');
+          task.setPhase(AppL10n.current.cloudPhaseDownloadGame(missingGame.release));
           task.bindQueueSubTask(placeholder, installTask);
           await installTask.startAsync();
           if (installTask.status != TaskStatus.completed) {
             notes.add(
-              '游戏版本没装上：'
-              '${installTask.statusLabel ?? installTask.status.name}',
+              '${AppL10n.current.cloudGameNotInstalledPrefix}${installTask.statusLabel ?? installTask.status.name}',
             );
           } else {
             task.updateQueueItem(placeholder, done: true);
-            notes.add('已装游戏版本 ${missingGame.release}');
+            notes.add(AppL10n.current.cloudGameInstalledNote(missingGame.release));
           }
         }
       } else {
@@ -747,13 +738,13 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     if (gap.missingMods.isEmpty) return;
 
     final placeholder = CloudTaskItem(
-      title: '补全模组（读取列表…）',
+      title: AppL10n.current.cloudTaskFillModsTitle,
       weight: gap.downloadableMods.isEmpty
           ? 1
           : gap.downloadableMods.length.toDouble(),
     );
     task.addQueueItem(placeholder);
-    task.setPhase('补全模组…');
+    task.setPhase(AppL10n.current.cloudPhaseFillMods);
     var placeholderRemoved = false;
     final missing = await fillGapMods(
       gap: gap,
@@ -778,12 +769,12 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
   }
 
   String _restoreSummary(CloudImportReport report) {
-    final parts = <String>['写入 ${report.written.length} 份'];
+    final parts = <String>[AppL10n.current.cloudRestoreWrittenCount(report.written.length)];
     if (report.unchanged.isNotEmpty) {
-      parts.add('内容相同跳过 ${report.unchanged.length} 份');
+      parts.add(AppL10n.current.cloudRestoreUnchangedCount(report.unchanged.length));
     }
     if (report.rejected.isNotEmpty) {
-      parts.add('没进来 ${report.rejected.length} 份');
+      parts.add(AppL10n.current.cloudRestoreRejectedCount(report.rejected.length));
     }
     return parts.join('，');
   }
@@ -794,7 +785,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     if (_gameRunningWith(version)) {
       addNotice(
         icon: CuIcons.block,
-        title: '游戏正在运行',
+        title: AppL10n.current.cloudGameRunningTitle,
         content: CloudNotes.gameRunningHint,
       );
       return;
@@ -807,14 +798,13 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: '回档到这版自备份？',
+        title: AppL10n.current.cloudRollbackConfirmTitle,
         message:
-            '用 $when 的本机自备份覆盖当前存档；覆盖前会自动再留一份最新自备份，出问题随时能退回\n\n'
-            '${CloudNotes.gameRunningHint}',
+            AppL10n.current.cloudRollbackConfirmMsg(when, CloudNotes.gameRunningHint),
         actions: [
-          const CuDialogAction(label: '取消'),
+          CuDialogAction(label: AppL10n.current.commonCancel),
           CuDialogAction(
-            label: '回档',
+            label: AppL10n.current.cloudRollbackBtn,
             style: CuDialogActionStyle.danger,
             onTap: () => _runRestoreBackup(version: version, backup: backup),
           ),
@@ -827,7 +817,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     required Mindustry version,
     required CloudBackupFile backup,
   }) async {
-    _setState(() => _busy = '正在用自备份回档…');
+    _setState(() => _busy = AppL10n.current.cloudBusyRollback);
     try {
       final result = await CloudSaveService.restoreBackup(
         version: version,
@@ -836,16 +826,16 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       if (!mounted) return;
       addNotice(
         icon: CuIcons.history,
-        title: '已回档到本机自备份',
+        title: AppL10n.current.cloudRollbackDoneTitle,
         content:
-            '${_restoreSummary(result.report)}；覆盖前那份留在 ${result.backupPath.split(RegExp(r'[\\/]')).last}',
+            AppL10n.current.cloudRollbackDoneDetail(_restoreSummary(result.report), result.backupPath.split(RegExp(r'[\\/]')).last),
       );
       await _reload();
     } catch (error) {
       if (!mounted) return;
       addNotice(
         icon: CuIcons.error,
-        title: '回档失败',
+        title: AppL10n.current.cloudRollbackFailedTitle,
         content: describeMdtbbsError(error),
       );
     } finally {
@@ -863,13 +853,13 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         snapshotId: snapshot.id,
       );
       if (!mounted) return;
-      addNotice(icon: CuIcons.trash, title: '已删除云端快照');
+      addNotice(icon: CuIcons.trash, title: AppL10n.current.cloudSnapshotDeletedToast);
       await _reload();
     } catch (error) {
       if (!mounted) return;
       addNotice(
         icon: CuIcons.error,
-        title: '删除失败',
+        title: AppL10n.current.cloudDeleteFailedTitle,
         content: describeMdtbbsError(error),
       );
     }
@@ -881,12 +871,12 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: '确认删除这份快照？',
-        message: '只删云端第 ${snapshot.revision ?? '?'} 版这一份历史快照，本机存档与其它快照不动；删了不可恢复',
+        title: AppL10n.current.cloudDeleteSnapshotTitle,
+        message: AppL10n.current.cloudDeleteSnapshotMsg('${snapshot.revision ?? '?'}'),
         actions: [
-          const CuDialogAction(label: '取消'),
+          CuDialogAction(label: AppL10n.current.commonCancel),
           CuDialogAction(
-            label: '删除',
+            label: AppL10n.current.commonDelete,
             style: CuDialogActionStyle.danger,
             onTap: () => unawaited(_deleteSnapshot(snapshot)),
           ),
@@ -903,8 +893,8 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     if (token == null) {
       addNotice(
         icon: CuIcons.info,
-        title: '先登录 BBS',
-        content: '固定快照需要登录',
+        title: AppL10n.current.cloudLoginBbsFirstTitle,
+        content: AppL10n.current.cloudPinNeedsLoginMsg,
       );
       return;
     }
@@ -920,7 +910,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       if (!mounted) return;
       addNotice(
         icon: CuIcons.error,
-        title: '固定状态没改成功',
+        title: AppL10n.current.cloudPinFailedTitle,
         content: describeMdtbbsError(error),
       );
     }
@@ -934,12 +924,12 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: '删除整个云端存档？',
-        message: '会删掉云端「${slot.name}」这个槽位与它的全部历史快照；本机存档不受影响',
+        title: AppL10n.current.cloudDeleteEntireSlotTitle,
+        message: AppL10n.current.cloudDeleteEntireSlotMsg(slot.name),
         actions: [
-          const CuDialogAction(label: '取消'),
+          CuDialogAction(label: AppL10n.current.commonCancel),
           CuDialogAction(
-            label: '删除',
+            label: AppL10n.current.commonDelete,
             style: CuDialogActionStyle.danger,
             onTap: () async {
               try {
@@ -950,13 +940,13 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
                   slotId: slot.id,
                 );
                 if (!mounted) return;
-                addNotice(icon: Icons.delete_forever, title: '已删除云端存档');
+                addNotice(icon: Icons.delete_forever, title: AppL10n.current.cloudDeletedToast);
                 await _reload();
               } catch (error) {
                 if (!mounted) return;
                 addNotice(
                   icon: CuIcons.error,
-                  title: '删除失败',
+                  title: AppL10n.current.cloudDeleteFailedTitle,
                   content: describeMdtbbsError(error),
                 );
               }
@@ -970,19 +960,19 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
   Future<void> _unbind() async {
     try {
       await CloudSaveService.unbind(_version);
-      addNotice(icon: CuIcons.linkOff, title: '已解绑云存档');
+      addNotice(icon: CuIcons.linkOff, title: AppL10n.current.cloudUnboundCloudToast);
       unawaited(_reload());
     } catch (error) {
       addNotice(
         icon: CuIcons.error,
-        title: '解绑失败',
+        title: AppL10n.current.cloudUnlinkFailedTitle,
         content: describeMdtbbsError(error),
       );
     }
   }
 
   String _shortSlotLabel(CloudSaveSlot slot) {
-    if (CloudSaveService.isDefaultSlotName(slot.name)) return '默认存档';
+    if (CloudSaveService.isDefaultSlotName(slot.name)) return AppL10n.current.cloudDefaultSave;
     final tag =
         CloudSaveService.boundTagOfSlotName(slot.name) ??
         CloudSaveService.releaseFromSlotName(slot.name);
@@ -996,8 +986,8 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     if (!_isLoggedIn) {
       addNotice(
         icon: CuIcons.info,
-        title: '先登录 BBS',
-        content: '关联云端存档需要先登录 BBS 账号',
+        title: AppL10n.current.cloudLoginBbsFirstTitle,
+        content: AppL10n.current.cloudBindNeedsLoginMsg,
       );
       return;
     }
@@ -1008,7 +998,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       loadSlots: () async {
         final token = await _accounts.ensureAccessToken();
         if (token == null) {
-          throw const MdtbbsException(message: '登录已失效或网络异常，请稍后重试或重新登录');
+          throw MdtbbsException(message: AppL10n.current.cloudAuthExpiredOrNetErr);
         }
         final slots = await CloudSaveService.allSlots(accessToken: token);
         if (mounted) _cloudSlots = slots;
@@ -1018,9 +1008,9 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
 
     final result = await CuDialog.showPanel<_BindWizardResult>(
       context,
-      title: '关联云端存档到「${version.tag}」',
+      title: AppL10n.current.cloudBindDialogTitle(version.tag),
       icon: CuIcons.link,
-      message: '选一份云端存档并决定首次同步方向；覆盖前会自动备份本机',
+      message: AppL10n.current.cloudBindDialogMsg,
       maxWidth: 620,
       builder: (dialogContext) => _BindWizardBody(
         controller: controller,
@@ -1058,11 +1048,11 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     final tagDiffers =
         cloudTag.isNotEmpty && cloudTag.trim() != version.tag.trim();
 
-    _setState(() => _busy = '正在关联云端存档…');
+    _setState(() => _busy = AppL10n.current.cloudBusyBinding);
     try {
       final token = await _accounts.ensureAccessToken();
       if (token == null) {
-        throw const MdtbbsException(message: '登录已失效或网络异常，请稍后重试或重新登录');
+        throw MdtbbsException(message: AppL10n.current.cloudAuthExpiredOrNetErr);
       }
 
       if (tagDiffers) {
@@ -1088,8 +1078,8 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
           } else {
             addNotice(
               icon: CuIcons.link,
-              title: '已关联云端存档',
-              content: '该槽位还没有快照，可直接上传本机存档',
+              title: AppL10n.current.cloudBoundDoneTitle,
+              content: AppL10n.current.cloudBoundEmptySlotMsg,
             );
           }
           await _reload();
@@ -1098,8 +1088,8 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         case _BindSyncDirection.later:
           addNotice(
             icon: CuIcons.link,
-            title: '已关联云端存档「${_shortSlotLabel(slot)}」',
-            content: '之后可随时点击下载覆盖本机或上传到云端',
+            title: AppL10n.current.cloudBoundNamedTitle(_shortSlotLabel(slot)),
+            content: AppL10n.current.cloudBoundLaterHint,
           );
           await _reload();
       }
@@ -1107,7 +1097,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       if (!mounted) return;
       addNotice(
         icon: CuIcons.error,
-        title: '关联失败',
+        title: AppL10n.current.cloudBindFailedTitle,
         content: describeMdtbbsError(error),
       );
     } finally {

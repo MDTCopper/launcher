@@ -7,8 +7,8 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
     final textTheme = Theme.of(context).textTheme;
     final slot = _slot;
     final label = slot != null
-        ? '已关联云端存档「${_shortSlotLabel(slot)}」'
-        : '当前关联已失效';
+        ? AppLocalizations.of(context).cloudAssocLinkedTo(_shortSlotLabel(slot))
+        : AppLocalizations.of(context).cloudAssocBroken;
 
     final actions = Wrap(
       spacing: AppSpacing.related,
@@ -17,7 +17,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
         CuButton(
           kind: CuButtonKind.quiet,
           icon: Icons.swap_horiz_rounded,
-          label: '更换关联',
+          label: AppLocalizations.of(context).cloudChangeBindBtn,
           enabled: _busy == null && _isLoggedIn,
           onTap: (_busy == null && _isLoggedIn)
               ? () => unawaited(_showBindWizardDialog())
@@ -25,21 +25,21 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
         ),
         if (_busy == null)
           CuInlineConfirm(
-            hint: '只删本机绑定，云端槽位与本机存档都不动；之后可重新关联',
-            confirmLabel: '确认解绑',
+            hint: AppLocalizations.of(context).cloudUnbindHint,
+            confirmLabel: AppLocalizations.of(context).cloudConfirmUnbindBtn,
             onConfirm: () => unawaited(_unbind()),
             child: CuButton(
               kind: CuButtonKind.quiet,
               icon: CuIcons.linkOff,
-              label: '解绑',
+              label: AppLocalizations.of(context).cloudUnbindShortBtn,
               onTap: () {},
             ),
           )
         else
-          const CuButton(
+          CuButton(
             kind: CuButtonKind.quiet,
             icon: CuIcons.linkOff,
-            label: '解绑',
+            label: AppLocalizations.of(context).cloudUnbindShortBtn,
             enabled: false,
           ),
       ],
@@ -101,7 +101,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
     final fillGapButton = CuButton(
       kind: CuButtonKind.plain,
       icon: CuIcons.mod,
-      label: '补全缺失模组',
+      label: AppLocalizations.of(context).cloudFillMissingModsBtn,
       enabled: canFillGap,
       onTap: canFillGap ? () => unawaited(_fillLocalGap()) : null,
     );
@@ -117,8 +117,8 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
           width: narrow ? 240 : 272,
           child: CuSegment(
             options: [
-              '云端历史 (${_snapshots.length})',
-              '本机自备份 (${local.backupCount})',
+              AppLocalizations.of(context).cloudTabHistory(_snapshots.length),
+              AppLocalizations.of(context).cloudTabBackups(local.backupCount),
             ],
             value: _historyTab,
             onChanged: (index) => _setState(() => _historyTab = index),
@@ -145,17 +145,17 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
       if (_loading && _snapshots.isEmpty) {
         body = Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.section),
-          child: _buildCloudLoadingBox(message: '正在读取云端历史…'),
+          child: _buildCloudLoadingBox(message: AppLocalizations.of(context).cloudLoadingHistory),
         );
       } else if (_snapshots.isEmpty) {
         body = Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.group),
           child: CuEmptyState(
             icon: Icons.cloud_queue_outlined,
-            title: _slot == null ? '还没有云端存档' : '这个槽位还没有历史版本',
+            title: _slot == null ? AppLocalizations.of(context).cloudNoSlotYetTitle : AppLocalizations.of(context).cloudNoSnapshotsTitle,
             message: _slot == null
-                ? '在上方上传一次存档后，历史版本会按时间显示在这里'
-                : '上传一次存档后，历史版本会按时间顺序显示在这里',
+                ? AppLocalizations.of(context).cloudNoSlotYetMsg
+                : AppLocalizations.of(context).cloudNoSnapshotsMsg,
           ),
         );
       } else {
@@ -171,12 +171,12 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
       }
     } else {
       if (backups.isEmpty) {
-        body = const Padding(
+        body = Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.group),
           child: CuEmptyState(
             icon: CuIcons.history,
-            title: '还没有本机自备份',
-            message: '每次从云端下载覆盖本机前，都会自动留一份自备份在这里（最多保留 5 份）',
+            title: AppLocalizations.of(context).cloudNoBackupsTitle,
+            message: AppLocalizations.of(context).cloudNoBackupsMsg,
           ),
         );
       } else {
@@ -211,8 +211,8 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
       order: 2,
       animate: widget.animate,
       enterEpoch: widget.enterEpoch,
-      title: '历史版本与回档',
-      subtitle: '回档覆盖本机前都会自动留一份本机自备份，出问题随时能退回',
+      title: AppLocalizations.of(context).cloudHistorySectionTitle,
+      subtitle: AppLocalizations.of(context).cloudHistorySectionSub,
       dividerAfter: const {0},
       children: [headerRow, body],
     );
@@ -255,8 +255,8 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
       order: 3,
       animate: widget.animate,
       enterEpoch: widget.enterEpoch,
-      title: '更多与高级选项',
-      subtitle: '查看数据目录、删除云端存档或阅读保留规则',
+      title: AppLocalizations.of(context).cloudMoreSectionTitle,
+      subtitle: AppLocalizations.of(context).cloudMoreSectionSub,
       children: [
         CuPressable(
           borderRadius: AppRadius.itemShape,
@@ -275,7 +275,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
               ),
               Expanded(
                 child: Text(
-                  _moreExpanded ? '收起高级选项与规则说明' : '展开数据目录、删除槽位与规则说明',
+                  _moreExpanded ? AppLocalizations.of(context).cloudMoreCollapse : AppLocalizations.of(context).cloudMoreExpand,
                   style: textTheme.bodyMedium?.copyWith(
                     color: colors.itemPrimary,
                     fontWeight: FontWeight.w500,
@@ -310,7 +310,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
                   spacing: AppSpacing.group,
                   children: [
                     VersionSettingRow(
-                      title: '数据目录',
+                      title: AppLocalizations.of(context).cloudDataDirTitle,
                       description: _version.dataPath,
                       stacked: compact,
                       narrow: compact,
@@ -319,16 +319,16 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
                               kind: CuButtonKind.plain,
                               danger: true,
                               icon: Icons.delete_forever_outlined,
-                              label: '删除云端存档',
+                              label: AppLocalizations.of(context).cloudDeleteSlotBtn,
                               enabled: _busy == null,
                               onTap: _busy == null ? _deleteSlot : null,
                             )
                           : const SizedBox.shrink(),
                     ),
                     if (isSteam)
-                      const CuNotice(
+                      CuNotice(
                         tone: CuNoticeTone.warning,
-                        title: 'Steam 云同步提醒',
+                        title: AppLocalizations.of(context).cloudSteamNoticeTitle,
                         text: CloudNotes.steamCloudHint,
                       ),
                     _buildRuleItem(
@@ -382,12 +382,12 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
       order: 4,
       animate: widget.animate,
       enterEpoch: widget.enterEpoch,
-      title: '调试工具',
-      subtitle: '仅 debug 模式可见；模拟上传、启动前拉取与冲突，请勿在游戏运行时点击',
+      title: AppLocalizations.of(context).cloudDebugTitle,
+      subtitle: AppLocalizations.of(context).cloudDebugSub,
       children: [
         _buildRow(
-          title: '同步调试动作',
-          description: '向数据目录写入假存档或手动触发同步检查',
+          title: AppLocalizations.of(context).cloudDebugActionsTitle,
+          description: AppLocalizations.of(context).cloudDebugActionsDesc,
           controlKind: 'group',
           control: Wrap(
             spacing: AppSpacing.related,
@@ -396,14 +396,14 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
               CuButton(
                 kind: CuButtonKind.plain,
                 icon: Icons.science_outlined,
-                label: '伪造假存档',
+                label: AppLocalizations.of(context).cloudDebugFakeSaveBtn,
                 enabled: _busy == null,
                 onTap: _busy == null
                     ? () {
                         _writeDebugSave(version.dataPath);
                         addNotice(
                           icon: CuIcons.check,
-                          title: '已写入假存档',
+                          title: AppL10n.current.cloudDebugFakeSaveDone,
                           content: 'saves/copper-debug.msav',
                         );
                         unawaited(_reload());
@@ -413,7 +413,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
               CuButton(
                 kind: CuButtonKind.plain,
                 icon: CuIcons.cloudDownload,
-                label: '启动前检查',
+                label: AppLocalizations.of(context).cloudDebugPreLaunchBtn,
                 enabled: _busy == null,
                 onTap: _busy == null
                     ? () async {
@@ -425,7 +425,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
               CuButton(
                 kind: CuButtonKind.plain,
                 icon: CuIcons.cloudUpload,
-                label: '退出后上传',
+                label: AppLocalizations.of(context).cloudDebugPostExitBtn,
                 enabled: _busy == null,
                 onTap: _busy == null
                     ? () async {
@@ -437,7 +437,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
               CuButton(
                 kind: CuButtonKind.plain,
                 icon: CuIcons.linkOff,
-                label: '清同步记录',
+                label: AppLocalizations.of(context).cloudDebugClearStateBtn,
                 enabled: _busy == null,
                 onTap: _busy == null
                     ? () {
@@ -445,8 +445,8 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
                         if (file.existsSync()) file.deleteSync();
                         addNotice(
                           icon: CuIcons.check,
-                          title: '已清掉本机同步记录',
-                          content: '再改一次本机存档，就会出现「两边都改过」的冲突',
+                          title: AppL10n.current.cloudDebugClearedTitle,
+                          content: AppL10n.current.cloudDebugClearedMsg,
                         );
                         unawaited(_reload());
                       }
@@ -493,7 +493,7 @@ class _SnapshotRow extends StatelessWidget {
       if (snapshot.createdAt != null)
         timeSince(snapshot.createdAt!.toLocal()),
       if (save?.mapName != null)
-        '${save!.mapName}${save.wave != null ? ' 波次 ${save.wave}' : ''}',
+        save!.wave != null ? AppLocalizations.of(context).cloudMapWaveSpace(save.mapName!, save.wave!) : save.mapName!,
       if (snapshot.size != null) formatBytes(snapshot.size!),
       if (device != null && device.isNotEmpty) device,
     ].join(' · ');
@@ -522,17 +522,17 @@ class _SnapshotRow extends StatelessWidget {
       runSpacing: AppSpacing.tight,
       children: [
         Text(
-          '第 ${snapshot.revision ?? '?'} 版',
+          AppLocalizations.of(context).cloudRevisionLabel('${snapshot.revision ?? '?'}'),
           style: textTheme.bodyMedium?.copyWith(
             color: colors.itemPrimary,
             fontWeight: isHead ? FontWeight.w600 : FontWeight.w500,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-        if (isHead) const CuBadge(label: '云端最新', tone: CuBadgeTone.accent),
+        if (isHead) CuBadge(label: AppLocalizations.of(context).cloudBadgeHead, tone: CuBadgeTone.accent),
         if (snapshot.pinned)
-          const CuBadge(
-            label: '已固定',
+          CuBadge(
+            label: AppLocalizations.of(context).cloudBadgePinned,
             tone: CuBadgeTone.note,
             icon: CuIcons.pin,
           ),
@@ -595,7 +595,7 @@ class _SnapshotRow extends StatelessWidget {
                   CuButton(
                     kind: CuButtonKind.plain,
                     icon: CuIcons.history,
-                    label: '回档',
+                    label: AppLocalizations.of(context).cloudRollbackBtn,
                     enabled: onRestore != null,
                     onTap: onRestore,
                   ),
@@ -642,13 +642,13 @@ class _SnapshotRow extends StatelessWidget {
         if (onTogglePin != null)
           CuMenuItem(
             icon: snapshot.pinned ? CuIcons.pin : CuIcons.pin,
-            label: snapshot.pinned ? '取消固定' : '固定快照',
+            label: snapshot.pinned ? AppL10n.current.cloudUnpinSnapshot : AppL10n.current.cloudPinSnapshot,
             onSelected: onTogglePin!,
           ),
         if (onDeleteNarrow != null)
           CuMenuItem(
             icon: CuIcons.trash,
-            label: '删除快照',
+            label: AppL10n.current.cloudDeleteSnapshot,
             danger: true,
             onSelected: onDeleteNarrow!,
           ),
@@ -666,30 +666,30 @@ class _SnapshotRow extends StatelessWidget {
           selected: snapshot.pinned,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline + 2,
-          hint: snapshot.pinned ? '取消固定' : '固定快照',
+          hint: snapshot.pinned ? AppL10n.current.cloudUnpinSnapshot : AppL10n.current.cloudPinSnapshot,
           enabled: onTogglePin != null,
           onTap: onTogglePin,
         ),
         CuButton(
           kind: CuButtonKind.plain,
           icon: CuIcons.history,
-          label: '回档',
+          label: AppL10n.current.cloudRollbackBtn,
           enabled: onRestore != null,
           onTap: onRestore,
         ),
         // 单份快照删除影响较小，桌面端走悬停 / 点击气泡二次确认
         if (onDelete == null)
-          const CuIconButton(
+          CuIconButton(
             icon: CuIcons.trash,
             size: AppControlHeight.compact,
             iconSize: AppIconSize.inline + 2,
-            hint: '删除快照',
+            hint: AppL10n.current.cloudDeleteSnapshot,
             enabled: false,
           )
         else
           CuInlineConfirm(
-            hint: '只删云端这一份历史快照，本机存档与其它快照不动；删了不可恢复',
-            confirmLabel: '确认删除',
+            hint: AppL10n.current.cloudDeleteSnapshotHint,
+            confirmLabel: AppL10n.current.cloudConfirmDeleteBtn,
             onConfirm: onDelete!,
             child: CuIconButton(
               icon: CuIcons.trash,
@@ -722,7 +722,7 @@ class _BackupRow extends StatelessWidget {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final created = backup.createdAt?.toLocal();
-    final title = created != null ? '${timeSince(created)}的自备份' : backup.name;
+    final title = created != null ? AppLocalizations.of(context).cloudBackupAtTitle(timeSince(created)) : backup.name;
     final meta = [
       if (created != null) created.format('yyyy-MM-dd HH:mm'),
       formatBytes(backup.bytes),
@@ -793,7 +793,7 @@ class _BackupRow extends StatelessWidget {
             CuButton(
               kind: CuButtonKind.plain,
               icon: CuIcons.history,
-              label: '回档',
+              label: AppLocalizations.of(context).cloudRollbackBtn,
               enabled: onRestore != null,
               onTap: onRestore,
             ),

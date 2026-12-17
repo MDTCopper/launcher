@@ -1725,5 +1725,908 @@
       }
     }
   },
-  "onlineLanLinkCodeLabel": "Room Code (MDT-XXXXXX)"
+  "onlineLanLinkCodeLabel": "Room Code (MDT-XXXXXX)",
+  "commonUnknown": "Unknown",
+  "commonMoreActions": "More actions",
+  "cloudSignInOrCheckNet": "Please sign in or check your network",
+  "cloudDefaultSave": "Default Save",
+  "cloudSignInPrompt": "Please sign in to your community account",
+  "cloudDownloadDoneTitle": "Cloud Download Complete",
+  "cloudDownloadFailedTitle": "Cloud Download Failed",
+  "cloudNoLocalVersions": "No game versions installed on this device",
+  "cloudBindExistingTitle": "Bind to Existing Version",
+  "cloudBindPickPrompt": "Choose a local version to bind to [{slot}]:",
+  "@cloudBindPickPrompt": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudTagProcessFailed": "Failed to process version tag",
+  "cloudUnisolatedTitle": "Data Isolation Disabled",
+  "cloudUnisolatedContent": "Unisolated versions share the default data directory. Enable isolation first for an independent save slot.",
+  "cloudVersionAlreadyBound": "[{tag}] is currently bound to [{slot}]",
+  "@cloudVersionAlreadyBound": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudSlotAlreadyBound": "This cloud slot is currently bound to {profile}",
+  "@cloudSlotAlreadyBound": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudOverwriteBindTitle": "Replace Existing Binding?",
+  "cloudOverwriteBindNote": "Creates a new binding and unbinds the old one. No cloud or local saves are deleted.",
+  "cloudConfirmOverwrite": "Replace",
+  "cloudBoundToast": "Bound to [{tag}]",
+  "@cloudBoundToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBindFailedTitle": "Binding Failed",
+  "cloudUnbindTitle": "Unbind Local Version?",
+  "cloudUnbindMsg": "Unbinds this device only; both cloud slot and local saves stay intact.",
+  "cloudUnbindBtn": "Unbind",
+  "cloudUnboundToast": "Unbound",
+  "cloudUnbindFailedTitle": "Unbind Failed",
+  "cloudDeleteSlotTitle": "Delete Cloud Save?",
+  "cloudDeleteSlotMsg": "Permanently deletes [{slot}] and all its snapshots. Local saves are unaffected.",
+  "@cloudDeleteSlotMsg": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDeletedToast": "Cloud save deleted",
+  "cloudDeleteFailedTitle": "Delete Failed",
+  "cloudMasterControlTitle": "Cloud Sync",
+  "cloudEnableTitle": "Enable Cloud Saves",
+  "cloudEnableOnDesc": "On: enabled versions pull before launch and upload after exit",
+  "cloudEnableOffDesc": "Off: cloud sync is paused for all versions",
+  "cloudQuotaTitle": "Cloud Storage Quota",
+  "cloudQuotaSignInHint": "Sign in to view cloud storage and slot limits",
+  "cloudQuotaLoading": "Loading cloud quota...",
+  "cloudQuotaUnavailable": "Quota unavailable",
+  "cloudQuotaUsed": "Used {used} / {limit}",
+  "@cloudQuotaUsed": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudQuotaSnapshots": " · Snapshots {size}",
+  "@cloudQuotaSnapshots": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudQuotaSlots": "Slots {used}/{limit} · Max package {maxFile}",
+  "@cloudQuotaSlots": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "maxFile": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudSlotsTitle": "Cloud Saves",
+  "cloudSlotsSub": "Manage cloud save slots and local version bindings",
+  "cloudRefreshSlotsHint": "Refresh cloud saves",
+  "cloudSignInEmptyTitle": "Not Signed In",
+  "cloudSignInEmptyMsg": "Sign in to load your cloud save slots",
+  "cloudLoadingSlots": "Loading cloud saves...",
+  "cloudLoadSlotsFailedTitle": "Failed to Load Cloud Saves",
+  "cloudNoOtherSlots": "No other standalone cloud save slots",
+  "cloudBadgeInCloud": "Synced",
+  "cloudBadgeRecorded": "Recorded",
+  "cloudBadgeNotUploaded": "Not Uploaded",
+  "cloudDefaultBoundUnisolated": "Bound to unisolated [{tag}]",
+  "@cloudDefaultBoundUnisolated": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDefaultSharedHint": "Unisolated versions share the single Default Save",
+  "cloudPullToDefault": "Pull to Default",
+  "cloudOpenCloudSettings": "Cloud Settings",
+  "cloudDeleteSlotBtn": "Delete Cloud Save",
+  "cloudOpenSettingsShort": "Settings",
+  "cloudPullSaveShort": "Pull",
+  "cloudBadgeBound": "Bound",
+  "cloudBoundToTag": "Bound to [{tag}]",
+  "@cloudBoundToTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBadgeMissingLocal": "Missing Local",
+  "cloudMissingLocalHint": "Previously bound version is no longer on this device",
+  "cloudBadgeUnbound": "Unbound",
+  "cloudUnboundHint": "Not bound to any local version",
+  "cloudDownloadAsNew": "Download as New",
+  "cloudBindExistingMenu": "Bind to Existing...",
+  "cloudRebindMenu": "Change Binding...",
+  "cloudDownloadOverwriteTag": "Overwrite [{tag}]",
+  "@cloudDownloadOverwriteTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDirIsolated": "Isolated",
+  "cloudDirDefault": "Default",
+  "cloudWizardLoading": "Loading cloud save slots...",
+  "cloudWizardEmptyTitle": "No Cloud Saves to Bind",
+  "cloudWizardEmptyMsg": "No standalone cloud slots yet. Click Create & Upload to start one.",
+  "cloudWizardNameDiff": "Name mismatch: Local [{local}] vs Cloud [{cloud}]",
+  "@cloudWizardNameDiff": {
+    "placeholders": {
+      "local": {
+        "type": "String"
+      },
+      "cloud": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudWizardFollowCloud": "Rename to Cloud (Recommended)",
+  "cloudWizardSyncLocal": "Use Local Name",
+  "cloudWizardCurrentBound": "Currently bound",
+  "cloudWizardBoundOtherDir": "Bound to another dir",
+  "cloudWizardNotBound": "Unbound",
+  "cloudRevisionLabel": "Rev #{rev}",
+  "@cloudRevisionLabel": {
+    "placeholders": {
+      "rev": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudWizardVersionDiff": "{release} · Different version",
+  "@cloudWizardVersionDiff": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudWizardBindOnly": "Bind Only",
+  "cloudWizardBindUpload": "Bind & Upload",
+  "cloudWizardBindDownload": "Bind & Download",
+  "cloudConflictTitle": "Cloud Save Conflict",
+  "cloudConflictMsg": "Both local and cloud saves for {target} have changes. Pick which to keep (a local backup is saved first), or skip sync and launch.",
+  "@cloudConflictMsg": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudConflictSkipLaunch": "Skip Sync & Launch",
+  "cloudConflictSkipShort": "Skip",
+  "cloudConflictCancelNoLaunch": "Cancel (Don't Launch)",
+  "cloudConflictUseLocal": "Keep Local (Overwrite Cloud)",
+  "cloudConflictUseLocalShort": "Local",
+  "cloudConflictUseCloud": "Keep Cloud (Overwrite Local)",
+  "cloudConflictUseCloudShort": "Cloud",
+  "cloudTimeoutTitle": "Cloud Sync Timed Out",
+  "cloudTimeoutMsg": "Cloud sync for {target} hasn't finished. Launch anyway to use local saves; it will upload again on exit.",
+  "@cloudTimeoutMsg": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudLaunchAnyway": "Launch Anyway",
+  "cloudCardLocalTitle": "Local Save",
+  "cloudCardChangedCount": "{count} changed",
+  "@cloudCardChangedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudCardLocalChanged": "Modified",
+  "cloudCardLatestMap": "Latest Map",
+  "cloudCardSavedAt": "Saved",
+  "cloudCardDevice": "Device",
+  "cloudCardThisDevice": "This device",
+  "cloudCardSize": "Size",
+  "cloudCardSizeDetail": "{size} · {files} files",
+  "@cloudCardSizeDetail": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudCardCloudTitle": "Cloud Save",
+  "cloudCardCloudSnapshot": "Snapshot",
+  "cloudCardUploadedAt": "Uploaded",
+  "cloudCardUnknownDevice": "Unknown device",
+  "cloudCardNoBaseline": "No previous file baseline to diff individual files",
+  "cloudCardChangedPrefix": "{count} local file(s) changed",
+  "@cloudCardChangedPrefix": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudCardEtcSuffix": ", etc.",
+  "cloudCardNoMap": "No map recorded",
+  "cloudCardMapWave": "{map} · Wave {wave}",
+  "@cloudCardMapWave": {
+    "placeholders": {
+      "map": {
+        "type": "String"
+      },
+      "wave": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudGapTitle": "Restore Complete — Missing Items",
+  "cloudGapMsg": "Saves for {target} extracted to {path}, but some mods or game version are missing locally.",
+  "@cloudGapMsg": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapLater": "Later",
+  "cloudGapFillMods": "Install Mods ({count})",
+  "@cloudGapFillMods": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudGapFillModsShort": "Mods ({count})",
+  "@cloudGapFillModsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudGapInstallGame": "Install Game",
+  "cloudGapInstallGameShort": "Game",
+  "cloudGapMissingModsTitle": "{count} Missing Mod(s)",
+  "@cloudGapMissingModsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudGapCanFillTitle": "Auto-installable: {names}",
+  "@cloudGapCanFillTitle": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapCanFillHint": "(Downloaded from recorded source or official mod index)",
+  "cloudGapManualTitle": "Manual install needed: {names}",
+  "@cloudGapManualTitle": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapManualHint": "(No recorded source and no exact internal-name match in official index)",
+  "cloudGapRedownloadTitle": "Re-download snapshot needed: {names}",
+  "@cloudGapRedownloadTitle": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapRedownloadHint": "(Bundled in snapshot but failed to extract)",
+  "cloudGapMissingGameTitle": "Game Version Not Installed",
+  "cloudGapMissingGameHint": "Click Install Game to download it directly, or pick a version in Mindustry Downloads",
+  "cloudTagConflictTitle": "Cloud & Local Name Mismatch",
+  "cloudTagConflictMsg": "Cloud identity is tied to the slot; either choice only updates the display name.",
+  "cloudTagUseLocal": "Use Local Name",
+  "cloudTagUseLocalShort": "Local",
+  "cloudTagUseCloud": "Use Cloud Name",
+  "cloudTagUseCloudShort": "Cloud",
+  "cloudTagLocalInstance": "Local Instance",
+  "cloudTagCloudBinding": "Cloud Slot",
+  "cloudNoSelectedVersionTitle": "No Version Selected",
+  "cloudNoSelectedVersionMsg": "Select a game version on the Home page first to manage its cloud saves.",
+  "cloudVersionPageTitle": "{release} · Cloud Saves",
+  "@cloudVersionPageTitle": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudNeedBbsTitle": "BBS Account Required",
+  "cloudNeedBbsText": "Cloud saves are tied to your account. Sign in to BBS from the top bar to upload and restore.",
+  "cloudLoadStateFailedTitle": "Failed to Load Cloud Status",
+  "cloudSyncingTitle": "Sync in Progress",
+  "cloudAutoSyncGlobalOffDesc": "Global switch is off; enabling this will also turn on global cloud sync.",
+  "cloudAutoSyncSharedDesc": "Shares Default Save with {count} other unisolated version(s); run only one at a time.",
+  "@cloudAutoSyncSharedDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudAutoSyncOnDesc": "Pulls from cloud before launch and uploads automatically on exit.",
+  "cloudAutoSyncOffDesc": "Excluded from auto-sync; manual upload and rollback still work.",
+  "cloudAutoSyncTitle": "Auto Cloud Sync",
+  "cloudGlobalOffNoticeTitle": "Global Cloud Sync Is Off",
+  "cloudGlobalOffNoticeText": "Toggle this version on or click the button to enable global cloud sync as well.",
+  "cloudEnableWithGlobalBtn": "Enable Cloud Sync (+ Global)",
+  "cloudSyncStatusTitle": "Cloud Sync Status",
+  "cloudSyncStatusSub": "When auto-sync is on, saves pull before launch and upload on exit.",
+  "cloudSharedWithOthersPrefix": "Shares one cloud save with {count} other unisolated version(s); ",
+  "@cloudSharedWithOthersPrefix": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudSharedDefaultPrefix": "All unisolated versions share the default data directory; ",
+  "cloudDormantSlotRestoreHint": "{prefix}your previous isolated cloud save{tag} is still intact — enable isolation to reconnect.",
+  "@cloudDormantSlotRestoreHint": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEnableIsolationHint": "{prefix}enable save isolation to keep progress and cloud saves separate for \"{tag}\".",
+  "@cloudEnableIsolationHint": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEnableIsolationBtn": "Enable Save Isolation",
+  "cloudUsingDefaultNoticeTitle": "Using \"Default Save\" (Isolation Off)",
+  "cloudStatusSyncedBadge": "Synced",
+  "cloudStatusSyncedTitle": "Local and Cloud In Sync",
+  "cloudUploadNowBtn": "Upload Now",
+  "cloudCheckingStatus": "Checking cloud and local save status...",
+  "cloudSyncedFallbackSub": "This version is synced with the cloud.",
+  "cloudRefreshCheckHint": "Refresh Status",
+  "cloudCheckingBtn": "Checking...",
+  "cloudWaveLabel": "Wave {wave}",
+  "@cloudWaveLabel": {
+    "placeholders": {
+      "wave": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudLocalLatestPrefix": "Local: {detail}",
+  "@cloudLocalLatestPrefix": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudRemoteAtPrefix": "Cloud: {detail}",
+  "@cloudRemoteAtPrefix": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudStatusPendingUploadBadge": "Pending Upload",
+  "cloudPendingUploadCountTitle": "{count} Local Change(s) Ready to Upload",
+  "@cloudPendingUploadCountTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudPendingUploadTitle": "Local Progress Ready to Upload",
+  "cloudPendingUploadSub": "Local save updated. Upload to sync with the cloud.",
+  "cloudUploadToCloudBtn": "Upload to Cloud",
+  "cloudFromDevice": "from {device}",
+  "@cloudFromDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudAutoBackupBeforeDownload": "A local auto-backup is saved before downloading.",
+  "cloudStatusCloudNewerBadge": "Cloud Newer",
+  "cloudNewerTitle": "Newer Progress in Cloud",
+  "cloudNewerDetailTitle": "Newer Progress in Cloud ({detail})",
+  "@cloudNewerDetailTitle": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDownloadOverwriteBtn": "Download & Overwrite Local",
+  "cloudConflictBannerTitle": "Both Local and Cloud Changed (Conflict)",
+  "cloudConflictBannerText": "Auto-sync is paused to protect your data. A local backup is created before overwriting.",
+  "cloudKeepLocalBtn": "Keep Local",
+  "cloudUseCloudBtn": "Use Cloud",
+  "cloudBoundFirstSyncTitle": "Linked to \"{slot}\" — Choose Initial Sync Direction",
+  "@cloudBoundFirstSyncTitle": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBoundFirstSyncText": "Sets the initial sync baseline. A local backup is saved before overwriting local files.",
+  "cloudCancelBindBtn": "Unlink",
+  "cloudLocalShort": "Local",
+  "cloudUploadLocalBtn": "Upload Local",
+  "cloudDownloadCloudBtn": "Download Cloud",
+  "cloudUploadSourceLabel": "Uploaded From",
+  "cloudNewSlotTitle": "New Cloud Save",
+  "cloudNewSlotDesc": "Upload this device's current save as a new cloud slot for future auto-sync.",
+  "cloudNewSlotBtn": "Create & Upload",
+  "cloudBindExistingCardTitle": "Link Existing Cloud Save",
+  "cloudBindExistingCardDesc": "Connect an existing cloud save slot to this version after reinstalling or switching PCs.",
+  "cloudSelectSlotBtn": "Select Cloud Save...",
+  "cloudOwnerLockedBadge": "Owner Locked",
+  "cloudOwnerLockedTitle": "Data directory belongs to account {owner}",
+  "@cloudOwnerLockedTitle": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudOwnerOtherAccount": "another account",
+  "cloudOwnerLockedSub": "Local play still works. Taking ownership lets your current account sync without deleting their cloud data.",
+  "cloudTakeOwnershipBtn": "Take Ownership",
+  "cloudBrokenLinkTitle": "Linked Cloud Save No Longer Exists",
+  "cloudBrokenLinkBadge": "Link Broken",
+  "cloudBrokenLinkDesc": "The cloud slot may have been deleted or become inaccessible. Create a new one or link another slot.",
+  "cloudRecreateUploadBtn": "Create New & Upload",
+  "cloudBindOtherSlotBtn": "Link Another Slot...",
+  "cloudClearBrokenLinkBtn": "Clear Broken Link",
+  "cloudQuotaRemaining": "{size} remaining in cloud",
+  "@cloudQuotaRemaining": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEstimateUpload": "Est. {size} ({files} files{mods})",
+  "@cloudEstimateUpload": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "files": {
+        "type": "int"
+      },
+      "mods": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEstimateModsSuffix": " · {count} mods",
+  "@cloudEstimateModsSuffix": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudQuotaUsedFull": "Cloud used {used} / {limit}",
+  "@cloudQuotaUsedFull": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudQuotaUsedShort": "Cloud Used",
+  "cloudEstimateShort": "Est. Upload",
+  "cloudQuotaOverflowWarn": "Uncompressed estimate exceeds {remaining} left; oldest unpinned snapshots will be pruned before upload.",
+  "@cloudQuotaOverflowWarn": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudAssocLinkedTo": "Linked to cloud save \"{slot}\"",
+  "@cloudAssocLinkedTo": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudAssocBroken": "Current link is broken",
+  "cloudChangeBindBtn": "Change Link",
+  "cloudUnbindHint": "Removes local link only; cloud slot and local saves stay intact.",
+  "cloudConfirmUnbindBtn": "Confirm Unlink",
+  "cloudUnbindShortBtn": "Unlink",
+  "cloudFillMissingModsBtn": "Install Missing Mods",
+  "cloudTabHistory": "Cloud ({count})",
+  "@cloudTabHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudTabBackups": "Backups ({count})",
+  "@cloudTabBackups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudLoadingHistory": "Loading cloud history...",
+  "cloudNoSlotYetTitle": "No Cloud Save Yet",
+  "cloudNoSnapshotsTitle": "No Snapshots in This Slot",
+  "cloudNoSlotYetMsg": "Upload once above and historical snapshots will appear here chronologically.",
+  "cloudNoSnapshotsMsg": "Historical snapshots will appear here in chronological order after your first upload.",
+  "cloudNoBackupsTitle": "No Local Auto-Backups Yet",
+  "cloudNoBackupsMsg": "Before every cloud overwrite, a local auto-backup is saved here (up to 5 kept).",
+  "cloudHistorySectionTitle": "History & Rollback",
+  "cloudHistorySectionSub": "A local auto-backup is always saved before rolling back.",
+  "cloudMoreSectionTitle": "More & Advanced",
+  "cloudMoreSectionSub": "Inspect data directory, delete cloud slot, or read retention rules.",
+  "cloudMoreCollapse": "Hide Advanced & Retention Rules",
+  "cloudMoreExpand": "Show Data Path, Delete Slot & Rules",
+  "cloudDataDirTitle": "Data Directory",
+  "cloudSteamNoticeTitle": "Steam Cloud Sync Notice",
+  "cloudDebugTitle": "Debug Tools",
+  "cloudDebugSub": "Debug builds only; simulate upload, pre-launch pull, and conflicts. Do not click while game is running.",
+  "cloudDebugActionsTitle": "Sync Debug Actions",
+  "cloudDebugActionsDesc": "Write a fake save to the data directory or trigger sync checks manually.",
+  "cloudDebugFakeSaveBtn": "Write Fake Save",
+  "cloudDebugFakeSaveDone": "Fake Save Written",
+  "cloudDebugPreLaunchBtn": "Pre-Launch Check",
+  "cloudDebugPostExitBtn": "Post-Exit Upload",
+  "cloudDebugClearStateBtn": "Clear Sync State",
+  "cloudDebugClearedTitle": "Local Sync Baseline Cleared",
+  "cloudDebugClearedMsg": "Modify the local save once more to trigger a two-sided conflict.",
+  "cloudMapWaveSpace": "{map} Wave {wave}",
+  "@cloudMapWaveSpace": {
+    "placeholders": {
+      "map": {
+        "type": "String"
+      },
+      "wave": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudBadgeHead": "Latest",
+  "cloudBadgePinned": "Pinned",
+  "cloudRollbackBtn": "Restore",
+  "cloudUnpinSnapshot": "Unpin",
+  "cloudPinSnapshot": "Pin Snapshot",
+  "cloudDeleteSnapshot": "Delete Snapshot",
+  "cloudDeleteSnapshotHint": "Deletes only this cloud snapshot; local save and other snapshots stay intact. Cannot be undone.",
+  "cloudConfirmDeleteBtn": "Confirm Delete",
+  "cloudBackupAtTitle": "Auto-backup · {time}",
+  "@cloudBackupAtTitle": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudAuthExpiredOrNetErr": "Session expired or network error. Retry later or sign in again.",
+  "cloudEnabledWithGlobalToast": "Enabled cloud saves for \"{tag}\" and turned on global sync",
+  "@cloudEnabledWithGlobalToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudEnabledToast": "Enabled cloud saves for \"{tag}\"",
+  "@cloudEnabledToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDisabledToast": "Disabled cloud saves for \"{tag}\"",
+  "@cloudDisabledToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudIsolationEnabledToast": "Enabled save isolation for \"{tag}\"",
+  "@cloudIsolationEnabledToast": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudOwnershipTakenToast": "Ownership transferred to current account",
+  "cloudOwnershipFailedTitle": "Failed to Take Ownership",
+  "cloudUploadConfirmTitle": "Upload to Cloud?",
+  "cloudUploadConfirmMsg": "Packages \"{tag}\" data directory into a new cloud snapshot.\nLocal files are read-only and will not be modified.",
+  "@cloudUploadConfirmMsg": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudUploadBtn": "Upload",
+  "cloudBusyPrepareUpload": "Preparing upload...",
+  "cloudPhaseCheckOfficialMods": "Checking official mod list",
+  "cloudArchiveSizeLabel": "Archive {size}",
+  "@cloudArchiveSizeLabel": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBusyUploading": "Uploading (cancellable in Tasks)",
+  "cloudUploadCancelled": "Upload cancelled",
+  "cloudConflictNewerTitle": "Newer Version in Cloud",
+  "cloudConflictNoRevMsg": "Could not read current cloud revision. Refresh and try again.",
+  "cloudUploadFailedTitle": "Upload Failed",
+  "cloudDroppedChangedFiles": "{count} file(s) changed during packaging and were skipped",
+  "@cloudDroppedChangedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudPrunedOldSnapshots": "Cloud space low: pruned {count} old snapshot(s), freed {freed}",
+  "@cloudPrunedOldSnapshots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "freed": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudUploadedTitle": "Uploaded to Cloud",
+  "cloudOverwriteRemoteMsg": "The cloud version differs from your last upload (possibly uploaded from another device).\nContinuing overwrites the current head; the old version stays in history.",
+  "cloudOverwriteBtn": "Overwrite",
+  "cloudGameRunningTitle": "Game Is Running",
+  "cloudRestoreConfirmTitle": "Overwrite Local with Cloud Save?",
+  "cloudRestoreManifestMsg": "Applies cloud rev {rev} by manifest to local data directory: only listed files are overwritten; auto-backed up first.\nsettings.bin, keybinds, and UI update if listed; in-game ID restores on launch.\n\n{path}",
+  "@cloudRestoreManifestMsg": {
+    "placeholders": {
+      "rev": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudRestoreFullMsg": "Overwrites local data directory with cloud rev {rev}; auto-backed up first for easy rollback.\nsettings.bin, keybinds, UI, and identity apply from cloud; in-game ID restores on launch.\n\n{path}",
+  "@cloudRestoreFullMsg": {
+    "placeholders": {
+      "rev": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBusyPrepareRestore": "Preparing restore...",
+  "cloudTaskRestoreTitle": "Restore Cloud Save",
+  "cloudPhaseDownloadSnapshot": "Downloading cloud snapshot",
+  "cloudBusyRestoring": "Restoring (cancellable in Tasks)",
+  "cloudRestoreCancelled": "Restore cancelled",
+  "cloudRestoreFailedTitle": "Restore Failed",
+  "cloudRestoredTitle": "Restored from Cloud",
+  "cloudBusyReadManifest": "Reading cloud manifest...",
+  "cloudManifestUnavailableTitle": "Snapshot Manifest Unavailable",
+  "cloudFullArchiveNoticeTitle": "Full Archive Snapshot",
+  "cloudManifestUnavailableMsg": "The snapshot may have been deleted. Refresh and retry.",
+  "cloudFullArchiveNoticeMsg": "Missing items in a full archive are filled automatically during Restore.",
+  "cloudNothingMissingToast": "Nothing missing locally",
+  "cloudBusyFillMods": "Installing mods (cancellable in Tasks)",
+  "cloudFillCancelled": "Install cancelled",
+  "cloudFillFailedTitle": "Install Failed",
+  "cloudFillDoneTitle": "Install Complete",
+  "cloudTaskGameBaseTitle": "Mindustry {release}",
+  "@cloudTaskGameBaseTitle": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudPhaseWaitGameChoice": "Waiting for game version choice",
+  "cloudPhaseFindGame": "Finding game version",
+  "cloudInstallGameFailed": "Failed to install game version",
+  "cloudPhaseDownloadGame": "Downloading Mindustry {release}",
+  "@cloudPhaseDownloadGame": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGameNotInstalledPrefix": "Game version not installed: ",
+  "cloudGameInstalledNote": "Installed Mindustry {release}",
+  "@cloudGameInstalledNote": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudTaskFillModsTitle": "Install Mods (loading list...)",
+  "cloudPhaseFillMods": "Installing mods...",
+  "cloudRestoreWrittenCount": "{count} written",
+  "@cloudRestoreWrittenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudRestoreUnchangedCount": "{count} unchanged",
+  "@cloudRestoreUnchangedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudRestoreRejectedCount": "{count} skipped",
+  "@cloudRestoreRejectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudRollbackConfirmTitle": "Restore This Auto-Backup?",
+  "cloudRollbackConfirmMsg": "Overwrites current save with the local auto-backup from {when}. Another backup is saved first so you can undo.\n\n{path}",
+  "@cloudRollbackConfirmMsg": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBusyRollback": "Restoring local backup...",
+  "cloudRollbackDoneTitle": "Restored Local Auto-Backup",
+  "cloudRollbackDoneDetail": "{summary}; previous save backed up to {backup}",
+  "@cloudRollbackDoneDetail": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudRollbackFailedTitle": "Restore Failed",
+  "cloudSnapshotDeletedToast": "Cloud snapshot deleted",
+  "cloudDeleteSnapshotTitle": "Delete This Snapshot?",
+  "cloudDeleteSnapshotMsg": "Deletes only cloud rev {rev}. Local save and other snapshots stay intact. Cannot be undone.",
+  "@cloudDeleteSnapshotMsg": {
+    "placeholders": {
+      "rev": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudLoginBbsFirstTitle": "Sign In to BBS First",
+  "cloudPinNeedsLoginMsg": "Sign in to pin or unpin snapshots.",
+  "cloudPinFailedTitle": "Failed to Update Pin",
+  "cloudDeleteEntireSlotTitle": "Delete Entire Cloud Save?",
+  "cloudDeleteEntireSlotMsg": "Deletes cloud slot \"{slot}\" and all its snapshots. Local saves are unaffected.",
+  "@cloudDeleteEntireSlotMsg": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudUnboundCloudToast": "Cloud save unlinked",
+  "cloudUnlinkFailedTitle": "Unlink Failed",
+  "cloudBindNeedsLoginMsg": "Sign in to your BBS account to link a cloud save.",
+  "cloudBindDialogTitle": "Link Cloud Save to \"{tag}\"",
+  "@cloudBindDialogTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBindDialogMsg": "Pick a cloud save and choose the initial sync direction. Local files are backed up before overwriting.",
+  "cloudBusyBinding": "Linking cloud save...",
+  "cloudBoundDoneTitle": "Cloud Save Linked",
+  "cloudBoundEmptySlotMsg": "This slot has no snapshots yet; you can upload your local save now.",
+  "cloudBoundNamedTitle": "Linked to Cloud Save \"{slot}\"",
+  "@cloudBoundNamedTitle": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBoundLaterHint": "You can download to local or upload to cloud anytime."
 }

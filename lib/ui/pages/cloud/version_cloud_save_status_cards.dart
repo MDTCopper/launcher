@@ -12,14 +12,14 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
         !_version.isolation && !_version.steam && !_version.hasExternalDataDir;
 
     final switchDescription = !globalOn
-        ? '全局总开关当前关闭；开启此开关时将同时打开全局云同步'
+        ? AppLocalizations.of(context).cloudAutoSyncGlobalOffDesc
         : (!_version.isolation && local.sharedOthers > 0)
-        ? '与另 ${local.sharedOthers} 个未隔离版本共用默认存档，同时只启一个游戏'
-        : (enabled ? '启动前拉取云端，退出后自动上传' : '不参与自动同步，仍可手动上传或回档');
+        ? AppLocalizations.of(context).cloudAutoSyncSharedDesc(local.sharedOthers)
+        : (enabled ? AppLocalizations.of(context).cloudAutoSyncOnDesc : AppLocalizations.of(context).cloudAutoSyncOffDesc);
 
     final rows = <Widget>[
       _buildRow(
-        title: '自动云同步',
+        title: AppLocalizations.of(context).cloudAutoSyncTitle,
         description: switchDescription,
         controlMinWidth: 52,
         control: CuSwitch(
@@ -34,12 +34,12 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
           padding: const EdgeInsets.only(bottom: AppSpacing.tight),
           child: CuNotice(
             tone: CuNoticeTone.note,
-            title: '全局云存档总开关已关闭',
-            text: '直接开启本版本开关或点右侧按钮即可同步打开全局云同步',
+            title: AppLocalizations.of(context).cloudGlobalOffNoticeTitle,
+            text: AppLocalizations.of(context).cloudGlobalOffNoticeText,
             action: CuButton(
               kind: CuButtonKind.plain,
               icon: CuIcons.cloudDone,
-              label: '开启云存档（同时打开全局开关）',
+              label: AppLocalizations.of(context).cloudEnableWithGlobalBtn,
               enabled: _busy == null,
               onTap: _busy == null
                   ? () => unawaited(_toggleVersionEnabled(true))
@@ -68,8 +68,8 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
       order: 1,
       animate: widget.animate,
       enterEpoch: widget.enterEpoch,
-      title: '云同步状态',
-      subtitle: '自动同步已开启时，启动游戏前拉取云端、退出后自动上传',
+      title: AppLocalizations.of(context).cloudSyncStatusTitle,
+      subtitle: AppLocalizations.of(context).cloudSyncStatusSub,
       dividerAfter: dividerAfter,
       children: rows,
     );
@@ -79,17 +79,16 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
   Widget _buildDefaultIsolationBanner(_LocalCloudContext local) {
     final dormant = local.dormantIsolatedSlot;
     final sharedText = local.sharedOthers > 0
-        ? '与另 ${local.sharedOthers} 个未隔离版本共用一份云存档；'
-        : '所有未隔离版本共用默认数据目录；';
+        ? AppLocalizations.of(context).cloudSharedWithOthersPrefix(local.sharedOthers)
+        : AppLocalizations.of(context).cloudSharedDefaultPrefix;
     final message = dormant != null
-        ? '$sharedText你之前为该版本保留的独立云存档'
-              '${dormant.boundTag != null ? '「${dormant.boundTag}」' : ''}仍在，开启隔离即可自动切回'
-        : '$sharedText如需为「${_version.tag}」单独保存进度与云存档，可直接开启存档隔离';
+        ? AppLocalizations.of(context).cloudDormantSlotRestoreHint(sharedText, dormant.boundTag != null ? '「${dormant.boundTag}」' : '')
+        : AppLocalizations.of(context).cloudEnableIsolationHint(sharedText, _version.tag);
 
     final actionButton = CuButton(
       kind: CuButtonKind.plain,
       icon: Icons.folder_copy_outlined,
-      label: '开启存档隔离',
+      label: AppLocalizations.of(context).cloudEnableIsolationBtn,
       enabled: _busy == null,
       onTap: _busy == null ? () => unawaited(_enableIsolation()) : null,
     );
@@ -106,7 +105,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
           if (!compact) {
             return CuNotice(
               tone: CuNoticeTone.info,
-              title: '当前正在使用「默认存档」（未开启存档隔离）',
+              title: AppLocalizations.of(context).cloudUsingDefaultNoticeTitle,
               text: message,
               action: actionButton,
             );
@@ -117,7 +116,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
             children: [
               CuNotice(
                 tone: CuNoticeTone.info,
-                title: '当前正在使用「默认存档」（未开启存档隔离）',
+                title: AppLocalizations.of(context).cloudUsingDefaultNoticeTitle,
                 text: message,
               ),
               Align(alignment: Alignment.centerRight, child: actionButton),
@@ -142,14 +141,14 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
       _WorkbenchStatus.upToDate => _buildSimpleStatusCard(
         local: local,
         icon: CuIcons.cloudDone,
-        badgeLabel: '已同步',
+        badgeLabel: AppLocalizations.of(context).cloudStatusSyncedBadge,
         badgeTone: CuBadgeTone.success,
-        title: '本机与云端已同步',
+        title: AppLocalizations.of(context).cloudStatusSyncedTitle,
         subtitle: _buildSyncedSubtitle(),
         primaryAction: CuButton(
           kind: CuButtonKind.plain,
           icon: CuIcons.cloudUpload,
-          label: '立即上传',
+          label: AppLocalizations.of(context).cloudUploadNowBtn,
           enabled: _canOperate,
           onTap: _canOperate ? () => _upload() : null,
         ),
@@ -211,7 +210,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
             width: AppBorderWidth.hairline,
           ),
         ),
-        child: _buildCloudLoadingBox(message: '正在检查云端与本机存档状态…'),
+        child: _buildCloudLoadingBox(message: AppLocalizations.of(context).cloudCheckingStatus),
       ),
     );
   }
@@ -225,11 +224,11 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
     final time = remote?.createdAt ?? head?.createdAt;
     final device = remote?.deviceName ?? head?.deviceId;
     final parts = <String>[
-      if (rev != null) '第 $rev 版',
+      if (rev != null) AppL10n.current.cloudRevisionLabel(rev.toString()),
       if (time != null) timeSince(time.toLocal()),
       if (device != null && device.isNotEmpty) device,
     ];
-    return parts.isEmpty ? '当前版本已完成云端同步' : parts.join(' · ');
+    return parts.isEmpty ? AppL10n.current.cloudSyncedFallbackSub : parts.join(' · ');
   }
 
   Widget _buildSimpleStatusCard({
@@ -250,7 +249,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
       icon: CuIcons.refresh,
       size: AppControlHeight.standard,
       iconSize: AppIconSize.item,
-      hint: '刷新检查',
+      hint: AppLocalizations.of(context).cloudRefreshCheckHint,
       enabled: !_loading && _busy == null && _isLoggedIn,
       onTap: (!_loading && _busy == null && _isLoggedIn)
           ? () => unawaited(_reload())
@@ -326,8 +325,8 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
                               ),
                               CuBadge(label: badgeLabel, tone: badgeTone),
                               if (_loading)
-                                const CuBadge(
-                                  label: '检查中…',
+                                CuBadge(
+                                  label: AppLocalizations.of(context).cloudCheckingBtn,
                                   tone: CuBadgeTone.neutral,
                                 ),
                             ],
@@ -384,34 +383,34 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
 
     final localParts = <String>[
       if (localSide?.mapName != null) localSide!.mapName!,
-      if (localSide?.wave != null) '波次 ${localSide!.wave}',
+      if (localSide?.wave != null) AppLocalizations.of(context).cloudWaveLabel(localSide!.wave!),
       if (localSide?.savedAt != null) timeSince(localSide!.savedAt!.toLocal()),
     ];
     final remoteParts = <String>[
       if ((remoteSide?.revision ?? head?.revision) != null)
-        '第 ${remoteSide?.revision ?? head?.revision} 版',
+        AppLocalizations.of(context).cloudRevisionLabel('${remoteSide?.revision ?? head?.revision}'),
       if ((remoteSide?.createdAt ?? head?.createdAt) != null)
         timeSince((remoteSide?.createdAt ?? head?.createdAt)!.toLocal()),
     ];
     final subtitleParts = <String>[
-      if (localParts.isNotEmpty) '本机最新：${localParts.join(' · ')}',
-      if (remoteParts.isNotEmpty) '云端停留：${remoteParts.join(' · ')}',
+      if (localParts.isNotEmpty) AppLocalizations.of(context).cloudLocalLatestPrefix(localParts.join(' · ')),
+      if (remoteParts.isNotEmpty) AppLocalizations.of(context).cloudRemoteAtPrefix(remoteParts.join(' · ')),
     ];
 
     return _buildSimpleStatusCard(
       local: _resolveLocalContext(),
       icon: CuIcons.cloudUpload,
-      badgeLabel: '待上传',
+      badgeLabel: AppLocalizations.of(context).cloudStatusPendingUploadBadge,
       badgeTone: CuBadgeTone.accent,
-      title: changedCount > 0 ? '本机有 $changedCount 处新进度待上传' : '本机有新进度待上传',
+      title: changedCount > 0 ? AppLocalizations.of(context).cloudPendingUploadCountTitle(changedCount) : AppLocalizations.of(context).cloudPendingUploadTitle,
       subtitle: subtitleParts.isEmpty
-          ? '本机存档已更新，上传即可同步到云端'
+          ? AppLocalizations.of(context).cloudPendingUploadSub
           : subtitleParts.join(' · '),
       highlightBorder: true,
       primaryAction: CuButton(
         kind: CuButtonKind.solid,
         icon: CuIcons.cloudUpload,
-        label: '上传到云端',
+        label: AppLocalizations.of(context).cloudUploadToCloudBtn,
         enabled: _canOperate,
         onTap: _canOperate ? () => _upload() : null,
       ),
@@ -427,36 +426,36 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
     final time = remoteSide?.createdAt ?? head?.createdAt;
 
     final titleParts = <String>[
-      if (rev != null) '第 $rev 版',
-      if (device != null && device.isNotEmpty) '来自 $device',
+      if (rev != null) AppLocalizations.of(context).cloudRevisionLabel(rev.toString()),
+      if (device != null && device.isNotEmpty) AppLocalizations.of(context).cloudFromDevice(device),
     ];
     final subtitleParts = <String>[
       if (remoteSide?.mapName != null) remoteSide!.mapName!,
-      if (remoteSide?.wave != null) '波次 ${remoteSide!.wave}',
+      if (remoteSide?.wave != null) AppLocalizations.of(context).cloudWaveLabel(remoteSide!.wave!),
       if (time != null) timeSince(time.toLocal()),
-      '下载前会自动留一份本机自备份',
+      AppLocalizations.of(context).cloudAutoBackupBeforeDownload,
     ];
 
     return _buildSimpleStatusCard(
       local: _resolveLocalContext(),
       icon: CuIcons.cloudDownload,
-      badgeLabel: '云端有更新',
+      badgeLabel: AppLocalizations.of(context).cloudStatusCloudNewerBadge,
       badgeTone: CuBadgeTone.note,
       title: titleParts.isEmpty
-          ? '云端有更新进度'
-          : '云端有更新进度（${titleParts.join(' · ')}）',
+          ? AppLocalizations.of(context).cloudNewerTitle
+          : AppLocalizations.of(context).cloudNewerDetailTitle(titleParts.join(' · ')),
       subtitle: subtitleParts.join(' · '),
       highlightBorder: true,
       primaryAction: CuButton(
         kind: CuButtonKind.solid,
         icon: CuIcons.cloudDownload,
-        label: '下载覆盖本机',
+        label: AppLocalizations.of(context).cloudDownloadOverwriteBtn,
         enabled: _canOperate && head != null,
         onTap: (_canOperate && head != null) ? () => _restore(head) : null,
       ),
       secondaryAction: CuButton(
         kind: CuButtonKind.plain,
-        label: '用本机覆盖云端',
+        label: AppLocalizations.of(context).cloudConflictUseLocal,
         enabled: _canOperate,
         onTap: _canOperate
             ? () => _upload(confirmCurrentSnapshotId: head?.id)
@@ -479,22 +478,22 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.group,
         children: [
-          const CuNotice(
+          CuNotice(
             tone: CuNoticeTone.warning,
-            title: '本机与云端均有新进度（存在冲突）',
-            text: '自动同步已暂停，不会覆盖你的数据；覆盖前会自动留一份本机自备份',
+            title: AppLocalizations.of(context).cloudConflictBannerTitle,
+            text: AppLocalizations.of(context).cloudConflictBannerText,
           ),
           _buildSideComparePair(
-            localBadge: changedCount > 0 ? '$changedCount 个文件变动' : '本机有改动',
+            localBadge: changedCount > 0 ? AppLocalizations.of(context).cloudCardChangedCount(changedCount) : AppLocalizations.of(context).cloudCardLocalChanged,
             localSide: localSide,
             remoteBadge:
-                '第 ${remoteSide?.revision ?? head?.revision ?? '?'} 版',
+                AppLocalizations.of(context).cloudRevisionLabel('${remoteSide?.revision ?? head?.revision ?? '?'}'),
             remoteSide: remoteSide,
             head: head,
             localAction: CuButton(
               kind: CuButtonKind.plain,
               icon: CuIcons.cloudUpload,
-              label: '保留本机',
+              label: AppLocalizations.of(context).cloudKeepLocalBtn,
               expanded: true,
               enabled: _canOperate,
               onTap: _canOperate
@@ -504,7 +503,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
             remoteAction: CuButton(
               kind: CuButtonKind.plain,
               icon: CuIcons.cloudDownload,
-              label: '采用云端',
+              label: AppLocalizations.of(context).cloudUseCloudBtn,
               expanded: true,
               enabled: _canOperate && head != null,
               onTap: (_canOperate && head != null)
@@ -522,7 +521,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
     final outcome = _syncOutcome;
     final slot = _slot;
     final head = slot?.currentSnapshot;
-    final slotLabel = slot != null ? _shortSlotLabel(slot) : '云端存档';
+    final slotLabel = slot != null ? _shortSlotLabel(slot) : AppLocalizations.of(context).cloudCardCloudTitle;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
@@ -532,29 +531,29 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
         children: [
           CuNotice(
             tone: CuNoticeTone.info,
-            title: '已关联云端「$slotLabel」，请选择首次同步方向',
-            text: '选定方向后将建立同步基线；覆盖本机前会自动留一份本机自备份',
+            title: AppLocalizations.of(context).cloudBoundFirstSyncTitle(slotLabel),
+            text: AppLocalizations.of(context).cloudBoundFirstSyncText,
             action: !local.isDefaultProfile
                 ? CuButton(
                     kind: CuButtonKind.quiet,
                     icon: CuIcons.linkOff,
-                    label: '取消关联',
+                    label: AppLocalizations.of(context).cloudCancelBindBtn,
                     enabled: _busy == null,
                     onTap: _busy == null ? () => unawaited(_unbind()) : null,
                   )
                 : null,
           ),
           _buildSideComparePair(
-            localBadge: '本机',
+            localBadge: AppLocalizations.of(context).cloudLocalShort,
             localSide: outcome?.local,
             remoteBadge:
-                '第 ${outcome?.remote?.revision ?? head?.revision ?? '?'} 版',
+                AppLocalizations.of(context).cloudRevisionLabel('${outcome?.remote?.revision ?? head?.revision ?? '?'}'),
             remoteSide: outcome?.remote,
             head: head,
             localAction: CuButton(
               kind: CuButtonKind.plain,
               icon: CuIcons.cloudUpload,
-              label: '上传本机',
+              label: AppLocalizations.of(context).cloudUploadLocalBtn,
               expanded: true,
               enabled: _canOperate,
               onTap: _canOperate ? () => _upload() : null,
@@ -562,7 +561,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
             remoteAction: CuButton(
               kind: CuButtonKind.solid,
               icon: CuIcons.cloudDownload,
-              label: '下载云端',
+              label: AppLocalizations.of(context).cloudDownloadCloudBtn,
               expanded: true,
               enabled: _canOperate && head != null,
               onTap: (_canOperate && head != null)
@@ -586,48 +585,48 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
     required Widget remoteAction,
   }) {
     final localMap = localSide?.mapName != null
-        ? '${localSide!.mapName}${localSide.wave != null ? ' · 波次 ${localSide.wave}' : ''}'
-        : '暂无地图记录';
+        ? (localSide!.wave != null ? AppLocalizations.of(context).cloudCardMapWave(localSide.mapName!, localSide.wave!) : localSide.mapName!)
+        : AppLocalizations.of(context).cloudCardNoMap;
     final localTime = localSide?.savedAt != null
         ? timeSince(localSide!.savedAt!.toLocal())
-        : '未知';
+        : AppLocalizations.of(context).commonUnknown;
     final localSize = localSide != null
-        ? '${formatBytes(localSide.totalBytes)} · ${localSide.fileCount} 份文件'
-        : '未知';
+        ? AppLocalizations.of(context).cloudCardSizeDetail(formatBytes(localSide.totalBytes), localSide.fileCount)
+        : AppLocalizations.of(context).commonUnknown;
 
     final remoteMap = remoteSide?.mapName != null
-        ? '${remoteSide!.mapName}${remoteSide.wave != null ? ' · 波次 ${remoteSide.wave}' : ''}'
-        : '暂无地图记录';
+        ? (remoteSide!.wave != null ? AppLocalizations.of(context).cloudCardMapWave(remoteSide.mapName!, remoteSide.wave!) : remoteSide.mapName!)
+        : AppLocalizations.of(context).cloudCardNoMap;
     final remoteTime = (remoteSide?.createdAt ?? head?.createdAt) != null
         ? timeSince((remoteSide?.createdAt ?? head?.createdAt)!.toLocal())
-        : '未知';
-    final remoteDevice = remoteSide?.deviceName ?? head?.deviceId ?? '未知设备';
+        : AppLocalizations.of(context).commonUnknown;
+    final remoteDevice = remoteSide?.deviceName ?? head?.deviceId ?? AppLocalizations.of(context).cloudCardUnknownDevice;
     final remoteBytes = (remoteSide?.totalBytes ?? 0) > 0
         ? remoteSide!.totalBytes
         : (head?.size ?? 0);
 
     final leftCard = _buildCompareSideCard(
       icon: CuIcons.computer,
-      title: '本机存档',
+      title: AppLocalizations.of(context).cloudCardLocalTitle,
       badge: localBadge,
       badgeTone: CuBadgeTone.accent,
       rows: [
-        ('最近地图', localMap),
-        ('保存时间', localTime),
-        ('数据大小', localSize),
+        (AppLocalizations.of(context).cloudCardLatestMap, localMap),
+        (AppLocalizations.of(context).cloudCardSavedAt, localTime),
+        (AppLocalizations.of(context).cloudCardSize, localSize),
       ],
       action: localAction,
     );
 
     final rightCard = _buildCompareSideCard(
       icon: CuIcons.cloud,
-      title: '云端存档',
+      title: AppLocalizations.of(context).cloudCardCloudTitle,
       badge: remoteBadge,
       badgeTone: CuBadgeTone.note,
       rows: [
-        ('最近地图', remoteMap),
-        ('上传来源', '$remoteDevice · $remoteTime'),
-        ('数据大小', remoteBytes > 0 ? formatBytes(remoteBytes) : '未知'),
+        (AppLocalizations.of(context).cloudCardLatestMap, remoteMap),
+        (AppLocalizations.of(context).cloudUploadSourceLabel, '$remoteDevice · $remoteTime'),
+        (AppLocalizations.of(context).cloudCardSize, remoteBytes > 0 ? formatBytes(remoteBytes) : AppLocalizations.of(context).commonUnknown),
       ],
       action: remoteAction,
     );
@@ -781,12 +780,12 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
       icon: CuIcons.cloudUpload,
       iconColor: colors.interactive,
       borderColor: colors.interactiveLow.withAlpha(110),
-      title: '新建云端存档',
-      description: '把这台电脑上的当前存档上传为一份新的云端存档，后续自动同步',
+      title: AppLocalizations.of(context).cloudNewSlotTitle,
+      description: AppLocalizations.of(context).cloudNewSlotDesc,
       button: CuButton(
         kind: CuButtonKind.solid,
         icon: CuIcons.cloudUpload,
-        label: '立即新建并上传',
+        label: AppLocalizations.of(context).cloudNewSlotBtn,
         expanded: true,
         enabled: _canOperate,
         onTap: _canOperate ? () => _upload() : null,
@@ -804,12 +803,12 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
       icon: CuIcons.link,
       iconColor: colors.itemSecondary,
       borderColor: colors.border,
-      title: '关联已有云端存档',
-      description: '换了新电脑或重装后，直接把云端已有的一份存档接到这个版本上',
+      title: AppLocalizations.of(context).cloudBindExistingCardTitle,
+      description: AppLocalizations.of(context).cloudBindExistingCardDesc,
       button: CuButton(
         kind: CuButtonKind.plain,
         icon: Icons.folder_shared_outlined,
-        label: '选择云端存档…',
+        label: AppLocalizations.of(context).cloudSelectSlotBtn,
         expanded: true,
         enabled: _busy == null && _isLoggedIn,
         onTap: (_busy == null && _isLoggedIn)
@@ -847,14 +846,14 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
     return _buildSimpleStatusCard(
       local: local,
       icon: Icons.lock_outline_rounded,
-      badgeLabel: '归属锁定',
+      badgeLabel: AppLocalizations.of(context).cloudOwnerLockedBadge,
       badgeTone: CuBadgeTone.warning,
-      title: '此数据目录当前归属账号 ${local.lockedOwner ?? '其他账号'}',
-      subtitle: '本地仍可正常游玩；接管归属后即可用当前账号同步，不会删除对方云端数据',
+      title: AppLocalizations.of(context).cloudOwnerLockedTitle(local.lockedOwner ?? AppLocalizations.of(context).cloudOwnerOtherAccount),
+      subtitle: AppLocalizations.of(context).cloudOwnerLockedSub,
       primaryAction: CuButton(
         kind: CuButtonKind.solid,
         icon: Icons.swap_horiz_rounded,
-        label: '接管归属到当前账号',
+        label: AppLocalizations.of(context).cloudTakeOwnershipBtn,
         enabled: _busy == null && _isLoggedIn,
         onTap: (_busy == null && _isLoggedIn)
             ? () => unawaited(_takeover())
@@ -902,20 +901,20 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
-                            '关联的云端存档已不存在',
+                            AppLocalizations.of(context).cloudBrokenLinkTitle,
                             style: textTheme.titleSmall?.copyWith(
                               color: colors.itemPrimary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const CuBadge(
-                            label: '关联失效',
+                          CuBadge(
+                            label: AppLocalizations.of(context).cloudBrokenLinkBadge,
                             tone: CuBadgeTone.danger,
                           ),
                         ],
                       ),
                       Text(
-                        '云端槽位可能已被删除或无权访问；可重新新建一份云端存档，或改绑其他槽位',
+                        AppLocalizations.of(context).cloudBrokenLinkDesc,
                         style: textTheme.bodySmall?.copyWith(
                           color: colors.itemSecondary,
                         ),
@@ -932,7 +931,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
                 CuButton(
                   kind: CuButtonKind.solid,
                   icon: CuIcons.cloudUpload,
-                  label: '重新新建并上传',
+                  label: AppLocalizations.of(context).cloudRecreateUploadBtn,
                   enabled: _busy == null && _isLoggedIn,
                   onTap: (_busy == null && _isLoggedIn)
                       ? () => unawaited(_recreateFromStale())
@@ -942,7 +941,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
                   CuButton(
                     kind: CuButtonKind.plain,
                     icon: Icons.folder_shared_outlined,
-                    label: '关联其他云端存档…',
+                    label: AppLocalizations.of(context).cloudBindOtherSlotBtn,
                     enabled: _busy == null && _isLoggedIn,
                     onTap: (_busy == null && _isLoggedIn)
                         ? () => unawaited(_showBindWizardDialog())
@@ -951,7 +950,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
                 CuButton(
                   kind: CuButtonKind.quiet,
                   icon: CuIcons.linkOff,
-                  label: '解除失效关联',
+                  label: AppLocalizations.of(context).cloudClearBrokenLinkBtn,
                   enabled: _busy == null,
                   onTap: _busy == null
                       ? () async {
@@ -992,9 +991,8 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
     );
 
     final estimateText = estimate == null
-        ? (remaining == null ? '' : '云端还剩 ${formatBytes(remaining)}')
-        : '本次约 ${formatBytes(estimate.bytes)}（${estimate.fileCount} 份'
-              '${estimate.modCount == 0 ? '' : ' · ${estimate.modCount} 模组'}）';
+        ? (remaining == null ? '' : AppLocalizations.of(context).cloudQuotaRemaining(formatBytes(remaining)))
+        : AppLocalizations.of(context).cloudEstimateUpload(formatBytes(estimate.bytes), estimate.fileCount, estimate.modCount == 0 ? '' : AppLocalizations.of(context).cloudEstimateModsSuffix(estimate.modCount));
 
     // 有完整配额上限时画双段占比条，仅有本地预算时退化为单行摘要
     if (used == null || limit == null || limit <= 0) {
@@ -1012,8 +1010,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
         : limitValue;
     final usedPercent = (usedValue / limitValue * 100).clamp(0.0, 100.0);
     final leftText =
-        '云端已用 ${formatBytes(used)} / ${formatBytes(limit)}'
-        '（${usedPercent.toStringAsFixed(1)}%）';
+        '${AppLocalizations.of(context).cloudQuotaUsedFull(formatBytes(used), formatBytes(limit))}（${usedPercent.toStringAsFixed(1)}%）';
     final tooBig =
         estimate != null && remaining != null && estimate.bytes > remaining;
 
@@ -1032,13 +1029,13 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
             segments: [
               CuPercentBarSegment(
                 value: usedValue,
-                label: '云端已用',
+                label: AppLocalizations.of(context).cloudQuotaUsedShort,
                 key: VersionCloudSaveContent.quotaUsedFillKey,
               ),
               if (estBytes > 0)
                 CuPercentBarSegment(
                   value: estBytes,
-                  label: '本次约传',
+                  label: AppLocalizations.of(context).cloudEstimateShort,
                   key: VersionCloudSaveContent.quotaEstimateFillKey,
                 ),
             ],
@@ -1073,7 +1070,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
           ),
           if (tooBig)
             Text(
-              '按未压缩估算超出剩余 ${formatBytes(remaining)}；上传前会自动清理最旧未固定快照',
+              AppLocalizations.of(context).cloudQuotaOverflowWarn(formatBytes(remaining)),
               style: textTheme.bodySmall?.copyWith(color: colors.error),
             ),
         ],
