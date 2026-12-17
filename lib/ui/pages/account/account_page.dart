@@ -10,7 +10,7 @@ import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
-import 'package:copper_launcher/ui/components/core/cu_setting_row.dart';
+import 'package:copper_launcher/ui/components/setting_bar/cu_setting_row.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/color_picker.dart';

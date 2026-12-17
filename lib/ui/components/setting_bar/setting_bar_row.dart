@@ -1,4 +1,4 @@
-import 'package:copper_launcher/ui/components/core/cu_setting_row.dart';
+import 'package:copper_launcher/ui/components/setting_bar/cu_setting_row.dart';
 import 'package:flutter/material.dart';
 
 /// 设置条行：兼容外壳，内部是 [CuSettingRow]

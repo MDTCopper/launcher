@@ -16,7 +16,7 @@ import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_percent_bar.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
-import 'package:copper_launcher/ui/components/core/cu_setting_row.dart';
+import 'package:copper_launcher/ui/components/setting_bar/cu_setting_row.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';

@@ -8,7 +8,7 @@ import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
+import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';

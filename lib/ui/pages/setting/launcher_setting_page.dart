@@ -7,7 +7,7 @@ import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
-import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/selection/adaptive_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
@@ -574,14 +574,6 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       personalizationOptions.localeCode,
     );
 
-    const modes = [ThemeMode.dark, ThemeMode.system, ThemeMode.light];
-    final modeLabels = [
-      l10n.settingThemeModeDark,
-      l10n.settingThemeModeSystem,
-      l10n.settingThemeModeLight,
-    ];
-    final modeIndex = modes.indexOf(themeMode).clamp(0, modes.length - 1);
-
     return VersionSettingCard(
       enterKey: 'launcher-setting-theme',
       order: 3,
@@ -619,11 +611,24 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           title: l10n.settingThemeModeTitle,
           description: l10n.settingThemeModeDesc,
           controlWidth: 320,
-          control: CuSegment(
-            options: modeLabels,
-            value: modeIndex,
-            onChanged: (position) {
-              setState(() => themeSwitchTo(modes[position], themeColor));
+          control: AdaptiveSelect<ThemeMode>(
+            options: [
+              CuSelectOption(
+                value: ThemeMode.dark,
+                label: l10n.settingThemeModeDark,
+              ),
+              CuSelectOption(
+                value: ThemeMode.system,
+                label: l10n.settingThemeModeSystem,
+              ),
+              CuSelectOption(
+                value: ThemeMode.light,
+                label: l10n.settingThemeModeLight,
+              ),
+            ],
+            value: themeMode,
+            onChanged: (mode) {
+              setState(() => themeSwitchTo(mode, themeColor));
             },
           ),
         ),
@@ -631,9 +636,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           title: l10n.settingDynamicBgStyleTitle,
           description: l10n.settingDynamicBgStyleDesc,
           controlWidth: 260,
-          controlKind: 'select',
-          stretchControl: true,
-          control: CuSelect<DynamicBackgroundStyle>(
+          control: AdaptiveSelect<DynamicBackgroundStyle>(
             options: [
               CuSelectOption(
                 value: DynamicBackgroundStyle.driftingGrid,
@@ -671,20 +674,25 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
             title: l10n.settingDynamicBgMotionTitle,
             description: l10n.settingDynamicBgMotionDesc,
             controlWidth: 320,
-            control: CuSegment(
+            control: AdaptiveSelect<DynamicBackgroundMotion>(
               options: [
-                l10n.settingDynamicBgMotionContinuous,
-                l10n.settingDynamicBgMotionTransition,
-                l10n.settingDynamicBgMotionStill,
+                CuSelectOption(
+                  value: DynamicBackgroundMotion.continuous,
+                  label: l10n.settingDynamicBgMotionContinuous,
+                ),
+                CuSelectOption(
+                  value: DynamicBackgroundMotion.transitionOnly,
+                  label: l10n.settingDynamicBgMotionTransition,
+                ),
+                CuSelectOption(
+                  value: DynamicBackgroundMotion.still,
+                  label: l10n.settingDynamicBgMotionStill,
+                ),
               ],
-              value: DynamicBackgroundMotion.values
-                  .indexOf(personalizationOptions.dynamicBackgroundMotion)
-                  .clamp(0, DynamicBackgroundMotion.values.length - 1),
-              onChanged: (position) {
+              value: personalizationOptions.dynamicBackgroundMotion,
+              onChanged: (motion) {
                 setState(() {
-                  DynamicBackground.setMotion(
-                    DynamicBackgroundMotion.values[position],
-                  );
+                  DynamicBackground.setMotion(motion);
                 });
               },
             ),

@@ -7,7 +7,7 @@ import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/selection/adaptive_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_slider.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
@@ -457,28 +457,36 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     );
   }
 
-  /// 游戏窗口大小：四档互斥
+  /// 游戏窗口大小：四档互斥（宽够时显示分段，空间不足时自动退回下拉框）
   Widget _buildWindowSizeRow() {
-    const order = [
-      GameWindowSizeSet.gameDefault,
-      GameWindowSizeSet.maximize,
-      GameWindowSizeSet.fullScreen,
-      GameWindowSizeSet.custom,
-    ];
-    // 分段格宽有限，标签用短词；「默认」= 游戏自己的窗口大小
     final l10n = AppLocalizations.of(context);
-    final labels = [l10n.launchSettingWindowDefault, l10n.launchSettingWindowMaximized, l10n.launchSettingWindowFullscreen, l10n.launchSettingWindowCustom];
-    final index = order.indexOf(gameWindowSizeSet).clamp(0, order.length - 1);
     return _buildRow(
       title: l10n.launchSettingWindowSizeTitle,
       description: l10n.launchSettingWindowSizeDesc,
       controlWidth: 408,
-      control: CuSegment(
-        options: labels,
-        value: index,
-        onChanged: (position) {
+      control: AdaptiveSelect<GameWindowSizeSet>(
+        options: [
+          CuSelectOption(
+            value: GameWindowSizeSet.gameDefault,
+            label: l10n.launchSettingWindowDefault,
+          ),
+          CuSelectOption(
+            value: GameWindowSizeSet.maximize,
+            label: l10n.launchSettingWindowMaximized,
+          ),
+          CuSelectOption(
+            value: GameWindowSizeSet.fullScreen,
+            label: l10n.launchSettingWindowFullscreen,
+          ),
+          CuSelectOption(
+            value: GameWindowSizeSet.custom,
+            label: l10n.launchSettingWindowCustom,
+          ),
+        ],
+        value: gameWindowSizeSet,
+        onChanged: (mode) {
           setState(() {
-            launchOptions.gameWindowSizeSet = order[position];
+            launchOptions.gameWindowSizeSet = mode;
             config.save();
           });
         },

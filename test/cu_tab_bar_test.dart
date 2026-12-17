@@ -1,7 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:copper_launcher/core/app_config.dart';
-import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
+import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_tab_bar.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';

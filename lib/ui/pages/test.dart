@@ -6,7 +6,7 @@ import 'package:copper_launcher/ui/components/button/action_button.dart';
 import 'package:copper_launcher/ui/components/button/icon_text_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_search_select.dart';
+import 'package:copper_launcher/ui/components/selection/cu_search_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';

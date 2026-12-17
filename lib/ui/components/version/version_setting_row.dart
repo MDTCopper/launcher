@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/selection/adaptive_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
@@ -344,6 +345,7 @@ class VersionSettingRow extends StatelessWidget {
   static String _controlKindOf(Widget control) {
     if (control is CuTextField) return 'textfield';
     if (control is CuSegment) return 'segment';
+    if (control is AdaptiveSelect) return 'select';
     if (control is CuSelect) return 'select';
     if (control is CuSwitch) return 'switch';
     if (control is CuButton) return 'button';

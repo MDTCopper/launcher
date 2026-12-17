@@ -1,7 +1,7 @@
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
-import 'package:copper_launcher/ui/components/core/cu_list_panel.dart';
+import 'package:copper_launcher/ui/components/panel/cu_list_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/page_framwork/list_view_page.dart';

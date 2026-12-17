@@ -4,7 +4,7 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
-import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
+import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/pages/overview/version_select.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';

@@ -43,8 +43,8 @@ class CuSegment extends StatefulWidget {
   final int value;
   final ValueChanged<int> onChanged;
 
-  /// 与 [options] 等长的段内图标（可空）
-  final List<IconData>? icons;
+  /// 与 [options] 等长的段内图标（可空；单项也可为 null）
+  final List<IconData?>? icons;
 
   final bool enabled;
 

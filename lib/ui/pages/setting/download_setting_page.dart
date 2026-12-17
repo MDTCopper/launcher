@@ -4,7 +4,7 @@ import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/selection/adaptive_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_slider.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
@@ -437,19 +437,23 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
           title: AppLocalizations.of(context).downloadSettingProxyModeTitle,
           description: AppLocalizations.of(context).downloadSettingProxyModeDesc,
           controlWidth: 300,
-          control: CuSegment(
-            options: [AppLocalizations.of(context).downloadSettingProxySystem, AppLocalizations.of(context).downloadSettingProxyCustom, AppLocalizations.of(context).downloadSettingProxyOff],
-            value: switch (proxyOptions.mode) {
-              ProxyMode.system => 0,
-              ProxyMode.custom => 1,
-              ProxyMode.off => 2,
-            },
-            onChanged: (index) {
-              final mode = switch (index) {
-                0 => ProxyMode.system,
-                1 => ProxyMode.custom,
-                _ => ProxyMode.off,
-              };
+          control: AdaptiveSelect<ProxyMode>(
+            options: [
+              CuSelectOption(
+                value: ProxyMode.system,
+                label: AppLocalizations.of(context).downloadSettingProxySystem,
+              ),
+              CuSelectOption(
+                value: ProxyMode.custom,
+                label: AppLocalizations.of(context).downloadSettingProxyCustom,
+              ),
+              CuSelectOption(
+                value: ProxyMode.off,
+                label: AppLocalizations.of(context).downloadSettingProxyOff,
+              ),
+            ],
+            value: proxyOptions.mode,
+            onChanged: (mode) {
               setState(() {
                 proxyOptions.mode = mode;
                 //切到自定义且没填地址时给常用默认值，避免留下空表单

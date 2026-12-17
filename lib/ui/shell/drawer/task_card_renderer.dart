@@ -6,7 +6,7 @@ import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_log_tile.dart';
+import 'package:copper_launcher/ui/components/tile/cu_log_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_progress.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';

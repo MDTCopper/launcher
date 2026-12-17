@@ -1,5 +1,5 @@
 import 'package:copper_launcher/core/app_config.dart';
-import 'package:copper_launcher/ui/components/core/cu_collection_view.dart';
+import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 
 /// 常用页面视图模式键名，与 [PageViewModeStore] 配合使用
 abstract final class PageViewModeKeys {

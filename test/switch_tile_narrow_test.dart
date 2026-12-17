@@ -1,6 +1,6 @@
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
-import 'package:copper_launcher/ui/components/core/cu_setting_row.dart';
+import 'package:copper_launcher/ui/components/setting_bar/cu_setting_row.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
