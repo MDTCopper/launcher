@@ -23,11 +23,6 @@ class AndroidCall {
     StandardMethodCodec(),
   );
 
-  static Future<void> buildLoader(String loaderPath, List<String> args) async {
-    if (!_isAndroid) return;
-    await _channel.invokeMethod<void>('buildLoader', <Object?>[loaderPath, args]);
-  }
-
   static Future<void> finishLauncher() async {
     if (!_isAndroid) return;
     await _channel.invokeMethod<void>('finishLauncher');
@@ -90,11 +85,6 @@ class AndroidCall {
   static Future<void> launchBridge(String bridgePath, List<String> args) async {
     if (!_isAndroid) return;
     await _channel.invokeMethod<void>('launchBridge', <Object?>[bridgePath, args]);
-  }
-
-  static Future<void> launchLoader(String loaderPath, List<String> args) async {
-    if (!_isAndroid) return;
-    await _channel.invokeMethod<void>('launchLoader', <Object?>[loaderPath, args]);
   }
 
   static Future<bool> moveTaskToBack() async {

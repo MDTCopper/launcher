@@ -255,57 +255,6 @@ class MdtbbsMultiplayerApi {
     );
   }
 
-  // ── 网络候选地址 ────────────────────────────────────────────
-
-  /// 发布自己的候选地址（STUN/NAT 探测由客户端负责）
-  static Future<MdtbbsCandidate> publishCandidate({
-    required String accessToken,
-    required String sessionId,
-    required MdtbbsCandidate candidate,
-    CancelToken? cancelToken,
-  }) async {
-    final data = await MdtbbsClient.postJson(
-      '$_base/sessions/$sessionId/candidates',
-      body: {'candidate': candidate.toRequestJson()},
-      accessToken: accessToken,
-      cancelToken: cancelToken,
-      timeout: _callTimeout,
-    );
-    return MdtbbsCandidate.fromJson(_map(data));
-  }
-
-  /// 读取某个对端发布的候选地址（只在同会话对端之间短期交换）
-  static Future<List<MdtbbsCandidate>> peerCandidates({
-    required String accessToken,
-    required String sessionId,
-    required String peerId,
-    CancelToken? cancelToken,
-  }) async {
-    final data = await MdtbbsClient.getJson(
-      '$_base/sessions/$sessionId/peers/$peerId/candidates',
-      accessToken: accessToken,
-      cancelToken: cancelToken,
-      timeout: _callTimeout,
-    );
-    return _list(data).map(MdtbbsCandidate.fromJson).toList();
-  }
-
-  /// 删除自己发布的一条候选
-  static Future<void> deleteCandidate({
-    required String accessToken,
-    required String sessionId,
-    required String candidateId,
-    CancelToken? cancelToken,
-  }) async {
-    await MdtbbsClient.deleteJson(
-      '$_base/sessions/$sessionId/candidates/$candidateId',
-      body: const {},
-      accessToken: accessToken,
-      cancelToken: cancelToken,
-      timeout: _callTimeout,
-    );
-  }
-
   // ── 邀请 ────────────────────────────────────────────────────
 
   /// 邀请好友进自己的会话；[targetUserId] 是论坛**整数**用户 ID

@@ -389,53 +389,6 @@ class MdtbbsJoinRequestPage {
   }
 }
 
-/// 网络候选地址（STUN/NAT 探测由客户端负责）
-class MdtbbsCandidate {
-  const MdtbbsCandidate({
-    required this.kind,
-    required this.transport,
-    required this.address,
-    required this.port,
-    required this.priority,
-    this.metadata = const {},
-    this.candidateId,
-  });
-
-  /// `public` / `local` 等
-  final String kind;
-
-  /// `udp` / `tcp` / …
-  final String transport;
-  final String address;
-  final int port;
-  final int priority;
-  final Map<String, dynamic> metadata;
-
-  /// 发布后服务端返回的 ID（删除候选时要原样传回）
-  final String? candidateId;
-
-  Map<String, dynamic> toRequestJson() => {
-    'kind': kind,
-    'transport': transport,
-    'address': address,
-    'port': port,
-    'priority': priority,
-    'metadata': metadata,
-  };
-
-  factory MdtbbsCandidate.fromJson(Map<String, dynamic> json) =>
-      MdtbbsCandidate(
-        kind: '${json['kind'] ?? ''}',
-        transport: '${json['transport'] ?? ''}',
-        address: '${json['address'] ?? ''}',
-        port: (json['port'] as num?)?.toInt() ?? 0,
-        priority: (json['priority'] as num?)?.toInt() ?? 0,
-        metadata:
-            (json['metadata'] as Map?)?.cast<String, dynamic>() ?? const {},
-        candidateId: json['candidate_id']?.toString() ?? json['id']?.toString(),
-      );
-}
-
 /// 加入意图：60 秒内首次使用，同一用户与 OAuth 客户端可在 10 分钟内恢复相同结果
 class MdtbbsJoinIntent {
   const MdtbbsJoinIntent({required this.intentId, this.expiresAt});

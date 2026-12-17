@@ -13,7 +13,6 @@ import io.flutter.plugin.common.MethodChannel
 import io.github.copper.launcher.game.GameProcess
 import io.github.copper.launcher.intent.IncomingIntake
 import io.github.copper.launcher.launch.Bridge
-import io.github.copper.launcher.launch.Loader
 import io.github.copper.launcher.shortcut.GameShortcut
 import io.github.copper.launcher.shortcut.GameWidget
 import io.github.copper.launcher.shortcut.LauncherIcon
@@ -40,18 +39,6 @@ object AndroidCall {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             val args = call.arguments as? List<Any?> ?: emptyList()
             when (call.method) {
-                "buildLoader" -> {
-                    Thread {
-                        try {
-                            Loader.buildLoader(args[0] as String, (args[1] as List<String>).toTypedArray())
-                            Handler(Looper.getMainLooper()).post { result.success(null) }
-                        } catch (error: Throwable) {
-                            Handler(Looper.getMainLooper()).post {
-                                result.error("call_failed", error.message, null)
-                            }
-                        }
-                    }.start()
-                }
                 "finishLauncher" -> {
                     try {
                         LauncherWindow.finishLauncher(activity)
@@ -144,14 +131,6 @@ object AndroidCall {
                 "launchBridge" -> {
                     try {
                         Bridge.launchBridge(args[0] as String, activity, (args[1] as List<String>).toTypedArray())
-                        result.success(null)
-                    } catch (error: Throwable) {
-                        result.error("call_failed", error.message, null)
-                    }
-                }
-                "launchLoader" -> {
-                    try {
-                        Loader.launchLoader(args[0] as String, activity, (args[1] as List<String>).toTypedArray())
                         result.success(null)
                     } catch (error: Throwable) {
                         result.error("call_failed", error.message, null)

@@ -14,9 +14,7 @@ import java.io.StringWriter
 /**
  * 应用的 [CoreComponentFactory]：只接管占位 Activity 的实例化。
  *
- * 两种跑游戏的方式都向系统要同一个 [MindustryActivity]，靠 intent extras 区分：
- * 带 `copper_bridge_args` 的走桥（真 JVM），否则走 copper loader（ART）。
- * 其他 Activity 一律交给系统正常创建。
+ * 占位 [MindustryActivity] 统一走桥（真 JVM）；其他 Activity 一律交给系统正常创建。
  */
 @SuppressLint("RestrictedApi")
 class CopperComponentFactory : CoreComponentFactory() {
@@ -29,39 +27,7 @@ class CopperComponentFactory : CoreComponentFactory() {
         // 只有占位 Activity 特殊；其余正常创建
         if (className != PLACEHOLDER) return super.instantiateActivity(cl, className, intent)
 
-        // 两条路径共用一个占位 Activity，extras 是唯一区分依据
-        return if (intent?.hasExtra("copper_bridge_args") == true) {
-            launchBridge(cl, className, intent)
-        } else {
-            launchLoader(cl, className, intent)
-        }
-    }
-
-    /** ART 路径：跑 copper loader，返回游戏自己的主 Activity。 */
-    private fun launchLoader(cl: ClassLoader, className: String, intent: Intent?): Activity {
-        val loaderJar = intent?.getStringExtra("copper_loader_jar")
-        val args = intent?.getStringArrayExtra("copper_args")
-        intent?.removeExtra("copper_loader_jar")
-        intent?.removeExtra("copper_args")
-
-        return try {
-            // 子优先加载器：loader dex 里的类压过宿主同名类
-            val copper = ContainerClassLoader(loaderJar.orEmpty(), cl)
-
-            // 先起 loader，再取游戏主类，拿它当 Activity
-            copper.loadClass("copper.launch.ArtLauncher")
-                .getDeclaredMethod("main", Array<String>::class.java)
-                .invoke(null, args as Any)
-
-            val game = copper.loadClass("copper.loader.Loader")
-                .getDeclaredField("game")
-                .get(null)
-            val main = game.javaClass.getDeclaredMethod("getMainClass").invoke(game) as Class<*>
-            main.getDeclaredConstructor().newInstance() as Activity
-        } catch (error: Throwable) {
-            // 启动失败：把堆栈交给一个 MindustryActivity 显示
-            failure(cl, className, error)
-        }
+        return launchBridge(cl, className, intent)
     }
 
     /**
@@ -142,9 +108,8 @@ class CopperComponentFactory : CoreComponentFactory() {
 
     private companion object {
         /**
-         * 两条路径共用这一个占位名，必须与清单、[io.github.copper.launcher.launch.Bridge] /
-         * [io.github.copper.launcher.launch.Loader] 完全一致；对不上会落到真正的占位 Activity，
-         * 它什么都不说就把自己关掉。
+         * 占位名必须与清单、[io.github.copper.launcher.launch.Bridge] 完全一致；
+         * 对不上会落到真正的占位 Activity，它什么都不说就把自己关掉。
          */
         const val PLACEHOLDER = "io.github.copper.launcher.game.MindustryActivity"
 
