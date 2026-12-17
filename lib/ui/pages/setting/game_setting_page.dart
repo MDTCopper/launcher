@@ -13,7 +13,9 @@ import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_slider.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
+import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
@@ -410,23 +412,45 @@ class _GameSettingPageState extends State<GameSettingPage> {
       );
     }
 
-    // 每个设置项自成一组：整数项的行 + 滑条强相关，组内不放分割线
-    final groups = [for (final spec in specs) _buildSpecGroup(spec)];
-    final children = <Widget>[];
-    final dividerAfter = <int>{};
-    for (var i = 0; i < groups.length; i++) {
-      children.addAll(groups[i]);
-      if (i < groups.length - 1) dividerAfter.add(children.length - 1);
-    }
-
+    // 每个设置项自成一组：整数项的行 + 滑条强相关，组内不放分割线；
+    // 通过 CuLazyColumn 按视口懒加载，避免分类条目较多时切换卡顿
+    final borderColor = AppColors.of(context).border;
     return VersionSettingCard(
       enterKey: 'game-setting-${_category.name}',
       order: 1,
       enterEpoch: _sectionEpoch,
       title: _category.title,
       subtitle: AppLocalizations.of(context).gameSettingCategoryCountSub(specs.length),
-      dividerAfter: dividerAfter,
-      children: children,
+      showDividers: false,
+      children: [
+        CuLazyColumn(
+          itemCount: specs.length,
+          estimatedItemExtent: 76.0,
+          spacing: VersionSettingCard.dividerOccupiedHeight,
+          cacheKey: Object.hash(_category, _sectionEpoch, specs.length),
+          itemKeyBuilder: (index) =>
+              ValueKey('game-setting-spec-${specs[index].key}'),
+          dividerBuilder: (_, _) => Padding(
+            key: const ValueKey('version-setting-card-divider'),
+            padding: const EdgeInsets.symmetric(
+              vertical: VersionSettingCard.dividerPadding,
+            ),
+            child: SizedBox(
+              height: AppBorderWidth.hairline,
+              width: double.infinity,
+              child: ColoredBox(color: borderColor),
+            ),
+          ),
+          itemBuilder: (_, index) {
+            final group = _buildSpecGroup(specs[index]);
+            if (group.length == 1) return group.first;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: group,
+            );
+          },
+        ),
+      ],
     );
   }
 
