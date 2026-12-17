@@ -350,17 +350,20 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
           },
         ),
         CuSlider(
+          key: const ValueKey('downloadSettingThreadsSlider'),
           title: AppLocalizations.of(context).downloadSettingThreadsTitle,
-          value: downloadOptions.maxTread.toDouble(),
+          value: (downloadOptions.maxTread.clamp(1, 16) - 1) / 15,
           min: 1,
           max: 16,
           divisions: 15,
-          valueLabel: AppLocalizations.of(context).downloadSettingThreadsValue(downloadOptions.maxTread),
+          valueLabel: AppLocalizations.of(context).downloadSettingThreadsValue(
+            downloadOptions.maxTread.clamp(1, 16),
+          ),
           minLabel: '1',
           maxLabel: '16',
           onChanged: (value) {
             setState(() {
-              downloadOptions.maxTread = value.round();
+              downloadOptions.maxTread = (1 + value * 15).round().clamp(1, 16);
             });
             _persistAndSync();
           },

@@ -568,12 +568,9 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   /// 外观与语言：语言热切换 / 主题色 / 明暗模式 / 多彩背景
   Widget _buildThemeCard() {
     final l10n = context.maybeL10n ?? AppL10n.current;
-    const localeCodes = ['', 'zh', 'en'];
-    final localeLabels = [l10n.settingLanguageSystem, '简体中文', 'English'];
     final storedLocale = AppLocalePolicy.normalizeStoredCode(
       personalizationOptions.localeCode,
     );
-    final localeIndex = localeCodes.indexOf(storedLocale).clamp(0, 2);
 
     const modes = [ThemeMode.dark, ThemeMode.system, ThemeMode.light];
     final modeLabels = [
@@ -593,13 +590,20 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
         _buildRow(
           title: l10n.settingLanguageTitle,
           description: l10n.settingLanguageDesc,
-          controlWidth: 320,
-          control: CuSegment(
-            key: const ValueKey('launcherLanguageSegment'),
-            options: localeLabels,
-            value: localeIndex,
-            onChanged: (position) {
-              setState(() => localeSwitchTo(localeCodes[position]));
+          controlWidth: 260,
+          controlKind: 'select',
+          stretchControl: true,
+          control: CuSelect<String>(
+            key: const ValueKey('launcherLanguageSelect'),
+            options: [
+              CuSelectOption(value: '', label: l10n.settingLanguageSystem),
+              const CuSelectOption(value: 'zh', label: '简体中文'),
+              const CuSelectOption(value: 'en', label: 'English'),
+            ],
+            value: storedLocale,
+            hint: l10n.settingLanguageSystem,
+            onChanged: (code) {
+              setState(() => localeSwitchTo(code));
             },
           ),
         ),
