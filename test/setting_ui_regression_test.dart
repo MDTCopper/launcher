@@ -83,6 +83,11 @@ void main() {
   testWidgets('LauncherSettingPage 语言切换使用下拉框 CuSelect 且切换生效', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1280, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     config.setting.personalizationOptions.localeCode = '';
 
     await tester.pumpWidget(wrapPage(const LauncherSettingPage()));
