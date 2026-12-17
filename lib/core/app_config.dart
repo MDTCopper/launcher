@@ -609,7 +609,7 @@ class JavaOptions {
   Map<String, dynamic> toJson() => _$JavaOptionsToJson(this);
 }
 
-enum ThemeColor { copper, titanium, thorium, plastanium }
+enum ThemeColor { copper, titanium, thorium, plastanium, system }
 
 ///游戏启动后 Launcher 的行为（桌面端）
 enum LauncherPostLaunchBehavior {

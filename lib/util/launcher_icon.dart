@@ -12,5 +12,7 @@ import 'package:flutter/foundation.dart';
 Future<void> applyLauncherIcon(ThemeColor color) async {
   if (!kReleaseMode) return;
   if (!Platform.isAndroid) return;
-  await AndroidCall.setLauncherIcon(color.name);
+  await AndroidCall.setLauncherIcon(
+    color == ThemeColor.system ? ThemeColor.copper.name : color.name,
+  );
 }

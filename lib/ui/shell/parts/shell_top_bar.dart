@@ -253,6 +253,7 @@ class ShellTopBar extends StatelessWidget {
       ThemeColor.titanium => Images.titanium,
       ThemeColor.thorium => Images.thorium,
       ThemeColor.plastanium => Images.plastanium,
+      ThemeColor.system => Images.copper,
     };
 
     return ClipRRect(

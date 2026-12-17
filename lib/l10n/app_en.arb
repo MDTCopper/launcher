@@ -95,6 +95,7 @@
   "settingColorTitanium": "Titanium",
   "settingColorThorium": "Thorium",
   "settingColorPlastanium": "Plastanium",
+  "settingColorSystem": "System Palette",
   "settingThemeModeTitle": "Theme Mode",
   "settingThemeModeDesc": "Follows your OS dark/light preference when set to System",
   "settingThemeModeDark": "Dark",

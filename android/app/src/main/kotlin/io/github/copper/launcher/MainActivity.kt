@@ -16,6 +16,7 @@ import io.github.copper.launcher.shortcut.DebugPinHandler
 import io.github.copper.launcher.shortcut.GameShortcut
 import io.github.copper.launcher.system.LanDiscoveryLock
 import io.github.copper.launcher.system.ScreenOrientation
+import io.github.copper.launcher.system.SystemDynamicColor
 import io.github.copper.launcher.ui.SilentLaunchOverlay
 
 /**
@@ -99,6 +100,7 @@ open class MainActivity : FlutterActivity() {
         androidMessenger?.let {
             AndroidCall.clear(it)
             AndroidEvent.detach(it)
+            SystemDynamicColor.clear(it)
         }
         androidMessenger = null
         // 黑幕是静态状态，里面存着旧 Activity 的 View，不释放同样会泄漏
@@ -115,6 +117,7 @@ open class MainActivity : FlutterActivity() {
         AndroidCall.register(messenger, this)
         // 事件通道只建一次：send* 不再每次传 messenger，也就不用每次 new MethodChannel
         AndroidEvent.attach(messenger)
+        SystemDynamicColor.register(messenger, applicationContext)
 
         // 冷启动那次 intent：数据已经攒下，Dart 起来后会自己来取；事件这里先推一次
         dispatchIncoming(intent)

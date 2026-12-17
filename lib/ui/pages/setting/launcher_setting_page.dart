@@ -20,6 +20,7 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
+import 'package:copper_launcher/ui/theme/system_theme_color.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
@@ -656,11 +657,15 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   /// 主题色选择：带真实强调色色环的小卡；宽屏一行四枚、窄屏 2×2
   Widget _buildThemeColorChoices() {
     final l10n = context.maybeL10n ?? AppL10n.current;
+    final showSystemColor =
+        (Platform.isAndroid && SystemThemeColor.isSupported) ||
+        themeColor == ThemeColor.system;
     final choices = <(ThemeColor, String)>[
       (ThemeColor.copper, l10n.settingColorCopper),
       (ThemeColor.titanium, l10n.settingColorTitanium),
       (ThemeColor.thorium, l10n.settingColorThorium),
       (ThemeColor.plastanium, l10n.settingColorPlastanium),
+      if (showSystemColor) (ThemeColor.system, l10n.settingColorSystem),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -873,6 +878,7 @@ class _ThemeColorChoice extends StatelessWidget {
       ThemeColor.titanium => Images.titanium,
       ThemeColor.thorium => Images.thorium,
       ThemeColor.plastanium => Images.plastanium,
+      ThemeColor.system => null,
     };
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -906,11 +912,25 @@ class _ThemeColorChoice extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.related,
           children: [
-            Image.asset(
-              asset,
-              width: AppIconSize.item,
-              height: AppIconSize.item,
-            ),
+            if (asset != null)
+              Image.asset(
+                asset,
+                width: AppIconSize.item,
+                height: AppIconSize.item,
+              )
+            else
+              Container(
+                width: AppIconSize.item,
+                height: AppIconSize.item,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: SystemThemeColor.accent ?? const Color(0xFFD89148),
+                  border: Border.all(
+                    color: colors.border,
+                    width: AppBorderWidth.hairline,
+                  ),
+                ),
+              ),
             Expanded(
               child: AnimatedDefaultTextStyle(
                 duration: motionDuration,

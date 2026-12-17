@@ -327,6 +327,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingColorPlastanium => '塑钢绿';
 
   @override
+  String get settingColorSystem => '手机主题色';
+
+  @override
   String get settingThemeModeTitle => '明暗模式';
 
   @override

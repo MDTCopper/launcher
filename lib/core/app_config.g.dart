@@ -277,6 +277,7 @@ const _$ThemeColorEnumMap = {
   ThemeColor.titanium: 'titanium',
   ThemeColor.thorium: 'thorium',
   ThemeColor.plastanium: 'plastanium',
+  ThemeColor.system: 'system',
 };
 
 const _$LauncherPostLaunchBehaviorEnumMap = {

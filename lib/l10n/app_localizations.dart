@@ -670,6 +670,12 @@ abstract class AppLocalizations {
   /// **'塑钢绿'**
   String get settingColorPlastanium;
 
+  /// No description provided for @settingColorSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机主题色'**
+  String get settingColorSystem;
+
   /// No description provided for @settingThemeModeTitle.
   ///
   /// In zh, this message translates to:

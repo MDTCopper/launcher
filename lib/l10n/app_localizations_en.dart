@@ -334,6 +334,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingColorPlastanium => 'Plastanium';
 
   @override
+  String get settingColorSystem => 'System Palette';
+
+  @override
   String get settingThemeModeTitle => 'Theme Mode';
 
   @override

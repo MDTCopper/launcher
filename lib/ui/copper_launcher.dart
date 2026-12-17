@@ -12,6 +12,7 @@ import 'package:copper_launcher/ui/shell/app_shell.dart';
 import 'package:copper_launcher/ui/shell/parts/auxiliary_input_bar.dart';
 import 'package:copper_launcher/ui/startup/startup_page.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
+import 'package:copper_launcher/ui/theme/system_theme_color.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
 
@@ -53,6 +54,7 @@ class CopperLauncherState extends State<CopperLauncher>
     );
     _lastResolvedLanguageCode = _resolvedLocale().languageCode;
     if (Platform.isAndroid) {
+      unawaited(_refreshSystemThemeColor());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_startup());
       });
@@ -78,6 +80,20 @@ class CopperLauncherState extends State<CopperLauncher>
     // 跟随系统时系统语言变化需立刻重算显示语言与字体
     if (localeCode.isEmpty && mounted) {
       setState(() => _triggerLocaleAnimationIfChanged());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && Platform.isAndroid) {
+      unawaited(_refreshSystemThemeColor());
+    }
+  }
+
+  Future<void> _refreshSystemThemeColor() async {
+    final changed = await SystemThemeColor.refresh();
+    if (changed && mounted && themeColor == ThemeColor.system) {
+      setState(() {});
     }
   }
 

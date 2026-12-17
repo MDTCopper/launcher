@@ -155,6 +155,7 @@ class NavigationRailState extends State<NavigationRail> {
       ThemeColor.titanium => Images.titanium,
       ThemeColor.thorium => Images.thorium,
       ThemeColor.plastanium => Images.plastanium,
+      ThemeColor.system => Images.copper,
     };
     return Row(
       key: ValueKey('logo'),

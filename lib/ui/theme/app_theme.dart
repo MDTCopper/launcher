@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'palette.dart';
+import 'system_theme_color.dart';
 
 /// 主题字体与回落链解析结果
 typedef ThemeFontSpec = ({String? fontFamily, List<String> fontFamilyFallback});
@@ -163,6 +164,7 @@ ThemeData buildTheme(
     ThemeColor.titanium => Palette.titanium500,
     ThemeColor.thorium => Palette.thorium500,
     ThemeColor.plastanium => Palette.plastanium500,
+    ThemeColor.system => SystemThemeColor.accent ?? const Color(0xFFD89148),
   };
   final colors = AppColors.seeded(seed: seed, dark: isDark);
 
