@@ -35,7 +35,6 @@ migrate_working_dir/
 .pub/
 /build/
 .metadata
-test/
 
 # Symbolication related
 app.*.symbols

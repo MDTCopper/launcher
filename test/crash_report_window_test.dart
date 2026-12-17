@@ -1,0 +1,115 @@
+import 'dart:io';
+
+import 'package:copper_launcher/domain/crash/crash_diagnoser.dart';
+import 'package:copper_launcher/domain/crash/crash_evidence.dart';
+import 'package:copper_launcher/domain/crash/launch_evidence.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+/// 崩溃报告的时间窗：只有本局启动之后写下的报告才算本局的
+///
+/// 历史报告留在 crashes 目录里，若不分时间窗，一次正常退出也会被判成崩溃
+void main() {
+  late Directory root;
+  late String dataDirPath;
+  late String defaultCrashesPath;
+
+  setUp(() {
+    root = Directory.systemTemp.createTempSync('crash_window');
+    dataDirPath = p.join(root.path, 'data');
+    defaultCrashesPath = p.join(root.path, 'appdata', 'crashes');
+    Directory(dataDirPath).createSync(recursive: true);
+    Directory(defaultCrashesPath).createSync(recursive: true);
+  });
+
+  tearDown(() {
+    if (root.existsSync()) root.deleteSync(recursive: true);
+  });
+
+  /// 在默认崩溃目录里写一份报告并把 mtime 定成 [modifiedAt]
+  File writeReport(DateTime modifiedAt, {String text = 'old report'}) {
+    final file = File(p.join(defaultCrashesPath, 'crash-report-test.txt'))
+      ..writeAsStringSync(text)
+      ..setLastModifiedSync(modifiedAt);
+    return file;
+  }
+
+  test('只有历史报告：正常退出不判崩溃', () {
+    writeReport(DateTime(2026, 1, 1));
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now(),
+      ),
+    );
+
+    expect(evidence.crashReportPath, isNull);
+    expect(evidence.crashReport, isNull);
+    expect(diagnose(evidence), isNull, reason: '历史报告不能算到本局头上');
+  });
+
+  test('本局刚写的报告：照旧算本局崩溃', () {
+    final reportPath = writeReport(DateTime.now().subtract(
+      const Duration(seconds: 30),
+    ));
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now(),
+      ),
+    );
+
+    expect(evidence.crashReportPath, reportPath.path);
+    expect(evidence.crashReport, 'old report');
+    expect(evidence.crashReportOfThisLaunch, 'old report');
+    expect(diagnose(evidence), isNotNull);
+  });
+
+  test('启动时刻往前留了余量：刚过窗口边界的报告仍认', () {
+    final launchStartedAt = DateTime.now();
+    // 落在「启动前 1 分钟」：在 2 分钟余量内
+    writeReport(launchStartedAt.subtract(const Duration(minutes: 1)));
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: launchStartedAt,
+      ),
+    );
+
+    expect(evidence.crashReport, isNotNull);
+  });
+
+  test('手工拼的证据也会挡掉窗口外的报告', () {
+    final evidence = CrashEvidence(
+      exitCode: 0,
+      crashReport: _coordReport,
+      crashReportModifiedAt: DateTime(2026, 1, 1),
+      launchStartedAt: DateTime(2026, 11, 16),
+    );
+
+    expect(evidence.crashReportOfThisLaunch, isNull);
+    expect(evidence.evidenceTexts, isEmpty);
+    expect(diagnose(evidence), isNull);
+  });
+
+  test('没有启动时刻时不做时间窗判断', () {
+    const evidence = CrashEvidence(exitCode: 0, crashReport: _coordReport);
+
+    expect(evidence.crashReportOfThisLaunch, _coordReport);
+  });
+}
+
+const _coordReport =
+    'Mindustry has crashed. How unfortunate.\n'
+    '\n'
+    'java.lang.IllegalStateException: block coordinates out of bounds\n'
+    '\tat mindustry.world.Block.getBuilding(Block.java:1)';
