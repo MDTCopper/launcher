@@ -7,7 +7,7 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/domain/game_session.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -260,10 +260,12 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
             ),
             const SizedBox(width: 8),
             // 取消按钮放标题栏左侧：不依赖右对齐，窗口再窄也不会被裁掉
-            ReboundButton(
+            CuPressable(
+              enabled: !_cancelRequested,
               onTap: _cancelRequested
                   ? null
                   : () => unawaited(_requestCancel()),
+              borderRadius: BorderRadius.circular(6),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Text(_cancelLabel(l10n, _status)),
             ),

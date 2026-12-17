@@ -1,4 +1,4 @@
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -316,9 +316,11 @@ class SlideActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final foreground = color ?? colors.itemSecondary;
-    return ReboundButton(
+    return CuPressable(
       onTap: onTap,
       margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.all(4),
+      borderRadius: BorderRadius.circular(6),
       backgroundColor: backgroundColor,
       child: IconTheme(
         data: IconTheme.of(context).copyWith(color: foreground, size: 18),

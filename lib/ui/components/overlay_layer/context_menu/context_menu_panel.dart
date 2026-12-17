@@ -1,4 +1,4 @@
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_entry.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_host.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_position.dart';
@@ -696,10 +696,9 @@ class _EntryTile extends StatelessWidget {
       softWrap: false,
       style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
     );
-    return ReboundButton(
+    return CuPressable(
+      enabled: enabled,
       onTap: enabled ? () => onTap?.call(context) : null,
-      pressedScale: 0.98,
-      hoverElevation: 0,
       borderRadius: AppRadius.itemShape,
       backgroundColor: active
           ? colors.highBackgroundOnCard

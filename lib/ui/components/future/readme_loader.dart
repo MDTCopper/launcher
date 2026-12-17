@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:jovial_svg/jovial_svg.dart';
 
 import '../../vars.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 
@@ -210,7 +210,9 @@ class _ModNetReadmeLoaderState extends State<ModNetReadmeLoader> {
           Positioned(
             left: 8,
             top: 8,
-            child: ReboundButton(
+            child: CuPressable(
+              padding: const EdgeInsets.all(4),
+              borderRadius: BorderRadius.circular(6),
               onTap: () {
                 Navigator.pop(context);
               },

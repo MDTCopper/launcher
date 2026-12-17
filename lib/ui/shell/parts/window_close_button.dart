@@ -1,4 +1,4 @@
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/vars.dart';
@@ -68,9 +68,9 @@ class _WindowCloseButtonState extends State<WindowCloseButton>
             return SizedBox(
               width: AppControlHeight.compact,
               height: AppControlHeight.compact,
-              child: ReboundButton(
+              child: CuPressable(
                 hoverColor: Colors.transparent,
-                highlightColor: Colors.transparent,
+                pressedColor: Colors.transparent,
                 padding: EdgeInsets.zero,
                 borderRadius: AppRadius.controlShape,
                 backgroundColor: error,

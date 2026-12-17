@@ -3,7 +3,7 @@ import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.da
 import 'package:copper_launcher/ui/components/tile/navigation_tile.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/util/animation/switcher_builder.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/vars.dart';
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
@@ -193,8 +193,7 @@ class NavigationRailState extends State<NavigationRail> {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    return ReboundButton(
-      pressedScale: _contentCollapse ? 0.8 : 0.9,
+    return CuPressable(
       borderRadius: BorderRadius.circular(4),
       backgroundColor: Colors.transparent,
       // 不靠按钮内衬定位：折叠档内容宽只有 24（图标宽），4px 内衬会把图标挤出边界

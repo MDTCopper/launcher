@@ -1,5 +1,5 @@
 import 'package:copper_launcher/core/app_config.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/shell/parts/auxiliary_input_bar.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
@@ -59,7 +59,7 @@ void main() {
               padding: const EdgeInsets.only(top: 100),
               child: SizedBox(
                 width: 320,
-                child: OutlinedTextField(
+                child: CuTextField(
                   key: fieldKey,
                   controller: TextEditingController(text: 'hello world'),
                 ),

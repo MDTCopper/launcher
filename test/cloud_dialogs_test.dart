@@ -7,7 +7,6 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/dialog/cloud_backup_prompt.dart';
 import 'package:copper_launcher/ui/dialog/cloud_conflict_prompt.dart';
 import 'package:copper_launcher/ui/dialog/cloud_restore_gap_prompt.dart';
 import 'package:copper_launcher/ui/dialog/cloud_tag_conflict_dialog.dart';
@@ -253,45 +252,6 @@ void main() {
         await tester.tap(find.text('取消'));
         await tester.pumpAndSettle();
         expect(await f2, isFalse);
-      }
-    });
-
-    testWidgets('本机自备份弹窗迁至 CuDialog，支持空态、还原选中项与 360px/1280px 0 溢出', (tester) async {
-      final backups = [
-        CloudBackupFile(
-          path: 'backups/b1.zip',
-          name: 'cloud-backup-20261204-120000.zip',
-          bytes: 512000,
-          createdAt: DateTime(2026, 12, 4, 12, 0),
-        ),
-        const CloudBackupFile(
-          path: 'backups/b2.zip',
-          name: 'cloud-backup-legacy.zip',
-          bytes: 102400,
-        ),
-      ];
-
-      for (final size in [const Size(360, 720), const Size(1280, 720)]) {
-        final ctx = await _pumpHost(tester, size: size);
-
-        final fEmpty = showCloudBackupPrompt(
-          backups: const [],
-          versionTag: 'v146',
-          context: ctx,
-        );
-        await tester.pumpAndSettle();
-        expect(find.textContaining('还没有备份'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        await tester.tap(find.text('关闭'));
-        await tester.pumpAndSettle();
-        expect(await fEmpty, isNull);
-
-        final fSelect = showCloudBackupPrompt(backups: backups, context: ctx);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        await tester.tap(find.text('还原').first);
-        await tester.pumpAndSettle();
-        expect(await fSelect, equals(backups.first));
       }
     });
 

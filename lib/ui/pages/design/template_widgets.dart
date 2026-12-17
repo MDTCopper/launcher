@@ -1,7 +1,6 @@
 import 'package:copper_launcher/ui/components/core/cu_stable_text.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -447,7 +446,7 @@ class TemplateButton extends StatelessWidget {
     // 实心上的状态要更明显，而且是「压暗」而不是按主题方向（见 solidHoverOn）
     final solid = kind == TemplateButtonKind.solid && enabled;
 
-    final button = ReboundButton(
+    final button = ReboundContainer(
       onTap: enabled ? (onTap ?? () {}) : null,
       backgroundColor: background,
       hoverColor: !enabled

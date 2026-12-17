@@ -1,4 +1,4 @@
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -74,11 +74,19 @@ class _BackToTopLayerState extends State<BackToTopLayer> {
                 scale: _show ? 1.0 : 0.0,
                 curve: Curves.easeOutBack,
                 duration: const Duration(milliseconds: 200),
-                child: ReboundButton(
-                  hoverElevation: 4.0,
-                  elevation: 1.0,
+                child: CuPressable(
                   borderRadius: const BorderRadius.all(Radius.circular(50)),
                   backgroundColor: color.cardBackground,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: color.shadow,
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
                   onTap: () {
                     widget.controller.animateTo(
                       0,

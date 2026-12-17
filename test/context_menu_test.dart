@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:copper_launcher/l10n/app_localizations.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -46,7 +46,7 @@ Rect _panelRect(WidgetTester tester, String label) => tester.getRect(
 /// 条目行的矩形
 Rect _itemRect(WidgetTester tester, String label) => tester.getRect(
   find
-      .ancestor(of: find.text(label), matching: find.byType(ReboundButton))
+      .ancestor(of: find.text(label), matching: find.byType(CuPressable))
       .first,
 );
 
@@ -898,7 +898,7 @@ void main() {
         find
             .ancestor(
               of: find.text('带品牌图'),
-              matching: find.byType(ReboundButton),
+              matching: find.byType(CuPressable),
             )
             .first,
       );

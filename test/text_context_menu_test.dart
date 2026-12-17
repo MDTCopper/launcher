@@ -1,5 +1,5 @@
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
@@ -58,7 +58,7 @@ Future<void> _pumpField(
         body: Center(
           child: SizedBox(
             width: 320,
-            child: OutlinedTextField(controller: controller),
+            child: CuTextField(controller: controller),
           ),
         ),
       ),
@@ -90,10 +90,10 @@ Rect _panelRect(WidgetTester tester, String label) => tester.getRect(
       .first,
 );
 
-/// 条目自己的矩形（瓦片那层 ReboundButton）
+/// 条目自己的矩形（瓦片那层 CuPressable）
 Rect _tileRect(WidgetTester tester, String label) => tester.getRect(
   find
-      .ancestor(of: find.text(label), matching: find.byType(ReboundButton))
+      .ancestor(of: find.text(label), matching: find.byType(CuPressable))
       .first,
 );
 
@@ -225,11 +225,11 @@ void main() {
               children: [
                 SizedBox(
                   width: 320,
-                  child: OutlinedTextField(controller: first),
+                  child: CuTextField(controller: first),
                 ),
                 SizedBox(
                   width: 320,
-                  child: OutlinedTextField(controller: second),
+                  child: CuTextField(controller: second),
                 ),
               ],
             ),

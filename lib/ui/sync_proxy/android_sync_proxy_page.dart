@@ -6,7 +6,7 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/generated/android_call.g.dart';
-import 'package:copper_launcher/ui/components/button/rebound_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -163,10 +163,12 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                ReboundButton(
+                CuPressable(
+                  enabled: !_cancelRequested,
                   onTap: _cancelRequested
                       ? null
                       : () => unawaited(_requestCancel()),
+                  borderRadius: BorderRadius.circular(6),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
                     vertical: 4,
