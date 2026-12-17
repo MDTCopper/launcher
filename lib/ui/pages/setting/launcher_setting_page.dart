@@ -897,9 +897,7 @@ class _ThemeColorChoice extends StatelessWidget {
         ? Duration.zero
         : const Duration(milliseconds: 180);
 
-    return AnimatedContainer(
-      duration: motionDuration,
-      curve: Curves.easeOutCubic,
+    return Container(
       decoration: BoxDecoration(
         borderRadius: AppRadius.controlShape,
         color: selected ? colors.highBackgroundOnCard : colors.cardBackground,
@@ -943,17 +941,13 @@ class _ThemeColorChoice extends StatelessWidget {
                 ),
               ),
             Expanded(
-              child: AnimatedDefaultTextStyle(
-                duration: motionDuration,
-                curve: Curves.easeOutCubic,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
                   color: selected ? colors.interactive : colors.itemPrimary,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),

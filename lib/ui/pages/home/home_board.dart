@@ -712,9 +712,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
         },
         builder: (context, candidateData, _) {
           final isTarget = widget.editing && candidateData.isNotEmpty;
-          return AnimatedContainer(
-            duration: editDuration,
-            curve: Curves.easeOutCubic,
+          return DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: AppRadius.panelShape,
               border: Border.all(

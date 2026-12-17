@@ -259,11 +259,10 @@ class NavigationRailState extends State<NavigationRail> {
                   );
                 }
               },
-              child: AnimatedContainer(
+              child: AnimatedOpacity(
                 duration: animationDuration,
-                color: canPop
-                    ? colors.cardBackground.withAlpha(185)
-                    : colors.cardBackground.withAlpha(0),
+                opacity: canPop ? 1.0 : 0.0,
+                child: ColoredBox(color: colors.cardBackground.withAlpha(185)),
               ),
             ),
           ),
@@ -382,7 +381,8 @@ class NavigationRailState extends State<NavigationRail> {
   }
 }
 
-/// 分组标题
+/// 分组标题：展开态显示分组名，折叠态收成细横线，
+/// 避免英文等较长分组名（如 Overview / Discover）在窄列里被省略号截断
 class _SectionHeader extends StatelessWidget {
   final RailSection section;
   final bool collapse;
@@ -391,42 +391,42 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (section.label == null) {
-      return Divider(
-        height: 8,
-        color: AppColors.of(context).border,
-        indent: 8,
-        endIndent: 8,
-      );
-    } else {
-      final colors = AppColors.of(context);
-      // 折叠档 52：标题居中（内容宽 36，够放两字），展开档回到左对齐；
-      // 两档之间用 AnimatedAlign / AnimatedPadding 平滑过渡，不是硬切
-      return SizedBox(
+    final colors = AppColors.of(context);
+    final divider = Divider(
+      key: const ValueKey('rail-section-divider'),
+      height: 8,
+      color: colors.border,
+      indent: 8,
+      endIndent: 8,
+    );
+    if (section.label == null) return divider;
+
+    return AnimatedCrossFade(
+      duration: animationDuration,
+      firstCurve: Curves.ease,
+      secondCurve: Curves.ease,
+      sizeCurve: Curves.ease,
+      crossFadeState: collapse
+          ? CrossFadeState.showSecond
+          : CrossFadeState.showFirst,
+      firstChild: SizedBox(
         width: double.infinity,
-        child: AnimatedAlign(
-          duration: animationDuration,
-          curve: Curves.ease,
-          alignment: collapse ? Alignment.center : Alignment.centerLeft,
-          child: AnimatedPadding(
-            duration: animationDuration,
-            curve: Curves.ease,
-            padding: collapse
-                ? const EdgeInsets.only(bottom: 4)
-                : const EdgeInsets.fromLTRB(2, 4, 0, 0),
-            child: Text(
-              section.label!,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: colors.itemHint,
-                letterSpacing: 1.2,
-                overflow: TextOverflow.ellipsis,
-              ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(2, 4, 0, 0),
+          child: Text(
+            section.label!,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: colors.itemHint,
+              letterSpacing: 1.2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),
-      );
-    }
+      ),
+      secondChild: divider,
+    );
   }
 }

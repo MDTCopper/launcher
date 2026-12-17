@@ -1038,11 +1038,8 @@ class _SegmentPillState extends State<_SegmentPill> {
         hoverColor: Colors.transparent,
         highlightColor: Colors.transparent,
         splashColor: Colors.transparent,
-        // 一律用渐变（未选中＝同一中性档的零透明）：同类型之间才插值得平滑，
-        // 底色与渐变互换时会硬切
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 130),
-          curve: Curves.easeOut,
+        // 渐变底色瞬间切换，避免切主题时隐式颜色插值慢半拍
+        child: Container(
           padding: EdgeInsets.symmetric(
             vertical: TemplateSpace.sm,
             // 带图标时左右内衬收一档，窄分段里才塞得下图标 + 文字

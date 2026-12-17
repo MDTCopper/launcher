@@ -240,32 +240,34 @@ class _CuPageRailState extends State<CuPageRail> {
         width: width,
         // 让 Column 有确定高度（Stack 里只有 Positioned.fill 时会塌成 0）
         alignment: Alignment.topCenter,
-        clipBehavior: widget.card ? Clip.antiAlias : Clip.none,
-        decoration: widget.card
-            ? BoxDecoration(
-                color: colors.cardBackground,
-                borderRadius: AppRadius.panelShape,
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.shadow,
-                    blurRadius: 12,
-                    offset: const Offset(0, 2),
+        // 仅动画宽度；底色/阴影/描边放到内层 Container，切主题瞬间同步不慢半拍
+        child: Container(
+          clipBehavior: widget.card ? Clip.antiAlias : Clip.none,
+          decoration: widget.card
+              ? BoxDecoration(
+                  color: colors.cardBackground,
+                  borderRadius: AppRadius.panelShape,
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.shadow,
+                      blurRadius: 12,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                )
+              : null,
+          // 描边画在内容之上（foreground）：折叠 56px 时不吃内容宽，
+          // 里层的 40px 图标行才放得下，卡边又不和内容抢 1px
+          foregroundDecoration: widget.card
+              ? BoxDecoration(
+                  borderRadius: AppRadius.panelShape,
+                  border: Border.all(
+                    color: colors.border,
+                    width: AppBorderWidth.hairline,
                   ),
-                ],
-              )
-            : null,
-        // 描边画在内容之上（foreground）：折叠 56px 时不吃内容宽，
-        // 里层的 40px 图标行才放得下，卡边又不和内容抢 1px
-        foregroundDecoration: widget.card
-            ? BoxDecoration(
-                borderRadius: AppRadius.panelShape,
-                border: Border.all(
-                  color: colors.border,
-                  width: AppBorderWidth.hairline,
-                ),
-              )
-            : null,
-        child: Stack(
+                )
+              : null,
+          child: Stack(
           children: [
             Positioned.fill(
               child: ClipRect(
@@ -323,15 +325,18 @@ class _CuPageRailState extends State<CuPageRail> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 120),
                       width: _hoverHandle || _dragging ? 2 : 1,
-                      color: _hoverHandle || _dragging
-                          ? colors.interactive
-                          : colors.border,
+                      child: ColoredBox(
+                        color: _hoverHandle || _dragging
+                            ? colors.interactive
+                            : colors.border,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ],
+        ),
         ),
       ),
     );

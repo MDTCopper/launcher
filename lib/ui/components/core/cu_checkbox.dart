@@ -1,11 +1,23 @@
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
-import 'package:copper_launcher/ui/pages/design/template_shell.dart';
+import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:flutter/material.dart';
 
-/// 复选：搬运设计层 [TemplateCheckbox]，可带文字 / 图标 / 提示
+/// 复选胶囊高度档位：compact(28) / standard(36)
+enum CuCheckboxSize { compact, standard }
+
+/// 复选组件（核心原子控件）
+///
+/// 两种形态共享同一套铜色视觉语言与回弹交互：
+/// - **带文字 / 图标**：呈现为可切换的圆角胶囊按钮（参考版本克隆页的多选按钮：
+///   未选为沉底面，选中为实心主题色 + 左侧勾选图标平滑动效，整块可点）；
+/// - **纯方框（无文字无图标）**：呈现为 20×20 柔角方框，适用于列表多选槽位。
+///
+/// [value] 支持三态：`true` 选中 / `false` 未选 / `null` 半选（不变）。
 class CuCheckbox extends StatelessWidget {
   const CuCheckbox({
     super.key,
@@ -16,57 +28,225 @@ class CuCheckbox extends StatelessWidget {
     this.enabled = true,
     this.hint,
     this.iconColor,
+    this.size = CuCheckboxSize.standard,
   });
 
-  final bool value;
+  /// `true` 选中 / `false` 未选 / `null` 半选（不变）
+  final bool? value;
   final String? label;
   final IconData? icon;
   final ValueChanged<bool>? onChanged;
   final bool enabled;
   final String? hint;
   final Color? iconColor;
+  final CuCheckboxSize size;
+
+  bool get _hasPillContent => label != null || icon != null;
+
+  void _handleTap() {
+    if (!enabled || onChanged == null) return;
+    onChanged!(value != true);
+  }
 
   @override
   Widget build(BuildContext context) {
     final skin = cuSkinOf(context);
     final canTap = enabled && onChanged != null;
 
-    Widget check = TemplateCheckbox(
-      skin: skin,
-      value: value,
-      enabled: enabled,
-      onTap: canTap ? () => onChanged!(!value) : null,
-    );
-
-    if (label != null || icon != null) {
-      check = Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: TemplateSpace.sm,
-        children: [
-          check,
-          if (label != null)
-            Text(
-              label!,
-              style: TemplateType.item.copyWith(
-                color: enabled ? skin.textPrimary : skin.textDisabled,
-              ),
-            ),
-          if (icon != null)
-            Icon(
-              icon,
-              size: TemplateSpace.sm * 2 + 2,
-              color: enabled
-                  ? (iconColor ?? skin.textSecondary)
-                  : skin.textDisabled,
-            ),
-        ],
-      );
-    }
+    Widget widget = _hasPillContent
+        ? _buildPill(skin, canTap: canTap)
+        : _buildBox(skin, canTap: canTap);
 
     final hintText = hint;
-    if (hintText != null) {
-      check = HintLayer(hint: hintText, child: check);
+    if (hintText != null && hintText.isNotEmpty) {
+      widget = HintLayer(hint: hintText, child: widget);
     }
-    return CuPressableHoverGuard(active: canTap, child: check);
+    return CuPressableHoverGuard(active: canTap, child: widget);
+  }
+
+  Widget _buildPill(TemplateSkin skin, {required bool canTap}) {
+    final checked = value == true;
+    final indeterminate = value == null;
+
+    final (height, iconSize, horizontalPadding, gap) = switch (size) {
+      CuCheckboxSize.compact => (AppControlHeight.compact, 15.0, 10.0, 6.0),
+      CuCheckboxSize.standard => (
+        AppControlHeight.standard,
+        16.0,
+        14.0,
+        TemplateSpace.sm,
+      ),
+    };
+
+    final Color background;
+    final Color foreground;
+    final Color? borderColor;
+    if (!enabled) {
+      background = checked
+          ? skin.solidDisabledSurface
+          : skin.standardDisabledSurface;
+      foreground = skin.textDisabled;
+      borderColor = checked ? null : skin.controlBorderDisabled;
+    } else if (checked) {
+      background = skin.accent;
+      foreground = skin.onAccent;
+      borderColor = null;
+    } else if (indeterminate) {
+      background = skin.accentTint;
+      foreground = skin.onAccentTint;
+      borderColor = skin.accent;
+    } else {
+      background = skin.sunken;
+      foreground = skin.textPrimary;
+      borderColor = skin.border;
+    }
+
+    final solidHover = checked && enabled;
+    final radius = BorderRadius.circular(TemplateRadius.control);
+    final showStatusIcon = checked || indeterminate;
+    final statusIcon = indeterminate ? CuIcons.remove : CuIcons.check;
+
+    return ReboundContainer(
+      onTap: canTap ? _handleTap : null,
+      pressedScale: 0.96,
+      borderRadius: radius,
+      backgroundColor: background,
+      hoverColor: !canTap
+          ? Colors.transparent
+          : solidHover
+          ? skin.solidHoverOn(background)
+          : skin.hoverOn(background),
+      highlightColor: !canTap
+          ? Colors.transparent
+          : solidHover
+          ? skin.solidPressedOn(background)
+          : skin.pressedOn(background),
+      padding: EdgeInsets.zero,
+      child: Container(
+        height: height,
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: borderColor == null
+              ? null
+              : Border.all(color: borderColor, width: 1),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            AnimatedSize(
+              duration: const Duration(milliseconds: 140),
+              curve: Curves.easeOutCubic,
+              child: showStatusIcon
+                  ? Padding(
+                      padding: EdgeInsets.only(right: gap),
+                      child: Icon(statusIcon, size: iconSize, color: foreground),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            if (icon != null && !showStatusIcon)
+              Padding(
+                padding: EdgeInsets.only(right: label != null ? gap : 0),
+                child: Icon(
+                  icon,
+                  size: iconSize,
+                  color: enabled
+                      ? (iconColor ?? skin.textSecondary)
+                      : skin.textDisabled,
+                ),
+              ),
+            if (label != null)
+              Text(
+                label!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    (size == CuCheckboxSize.compact
+                            ? TemplateType.caption
+                            : TemplateType.item)
+                        .copyWith(
+                          color: foreground,
+                          fontWeight: checked
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBox(TemplateSkin skin, {required bool canTap}) {
+    const boxSize = 20.0;
+    const boxRadius = BorderRadius.all(Radius.circular(6));
+    final checked = value == true;
+    final indeterminate = value == null;
+
+    final Color fill;
+    final Color? border;
+    if (!enabled) {
+      fill = value == false ? skin.standardDisabledSurface : skin.solidDisabledSurface;
+      border = checked ? null : skin.controlBorderDisabled;
+    } else if (indeterminate) {
+      fill = skin.accentTint;
+      border = skin.accent;
+    } else if (checked) {
+      fill = skin.accent;
+      border = null;
+    } else {
+      fill = skin.sunken;
+      border = skin.controlBorder;
+    }
+
+    final solidHover = checked && enabled;
+
+    return ReboundContainer(
+      onTap: canTap ? _handleTap : null,
+      pressedScale: 0.9,
+      borderRadius: boxRadius,
+      backgroundColor: fill,
+      hoverColor: !canTap
+          ? Colors.transparent
+          : solidHover
+          ? skin.solidHoverOn(fill)
+          : skin.hoverOn(fill),
+      highlightColor: !canTap
+          ? Colors.transparent
+          : solidHover
+          ? skin.solidPressedOn(fill)
+          : skin.pressedOn(fill),
+      padding: EdgeInsets.zero,
+      child: Container(
+        width: boxSize,
+        height: boxSize,
+        decoration: BoxDecoration(
+          borderRadius: boxRadius,
+          border: border == null ? null : Border.all(color: border, width: 1.5),
+        ),
+        child: Center(
+          child: AnimatedScale(
+            scale: value == false ? 0.5 : 1.0,
+            duration: const Duration(milliseconds: 140),
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: value == false ? 0.0 : 1.0,
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOutCubic,
+              child: Icon(
+                indeterminate ? CuIcons.remove : CuIcons.check,
+                size: 13,
+                color: !enabled
+                    ? skin.textDisabled
+                    : indeterminate
+                    ? skin.onAccentTint
+                    : skin.onAccent,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
@@ -54,7 +55,14 @@ class CuContentPanel extends StatelessWidget {
           ],
         ],
       );
-      body = flush ? column : Padding(padding: padding, child: column);
+      Widget content = flush ? column : Padding(padding: padding, child: column);
+      if (divider) {
+        content = CuListTileStyle(
+          borderRadius: BorderRadius.zero,
+          child: content,
+        );
+      }
+      body = content;
     }
 
     return Padding(

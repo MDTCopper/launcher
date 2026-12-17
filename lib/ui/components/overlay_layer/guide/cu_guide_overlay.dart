@@ -660,13 +660,15 @@ class _CuGuideOverlayState extends State<CuGuideOverlay>
                   curve: Curves.easeOutCubic,
                   width: index == current ? 18 : 6,
                   height: 6,
-                  decoration: BoxDecoration(
-                    color: index == current
-                        ? colors.interactive
-                        : index < current
-                        ? colors.interactiveLow
-                        : colors.border,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: index == current
+                          ? colors.interactive
+                          : index < current
+                          ? colors.interactiveLow
+                          : colors.border,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
                   ),
                 ),
             ],

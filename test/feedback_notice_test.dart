@@ -65,7 +65,7 @@ void main() {
     ToastManager.debugReset();
   });
 
-  testWidgets('桌面端最多同时显示 2 条，竖屏最多 1 条', (tester) async {
+  testWidgets('桌面端最多层叠显示 3 条，竖屏最多层叠 2 条', (tester) async {
     tester.view.physicalSize = const Size(880, 495);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -80,14 +80,17 @@ void main() {
     await _waitForText(tester, '第二条');
     showFeedbackNotice(context: ctx, title: '第三条');
     await _waitForText(tester, '第三条');
+    showFeedbackNotice(context: ctx, title: '第四条');
+    await _waitForText(tester, '第四条');
 
     expect(find.text('第一条'), findsNothing);
     expect(find.text('第二条'), findsOneWidget);
     expect(find.text('第三条'), findsOneWidget);
+    expect(find.text('第四条'), findsOneWidget);
 
     await _drain(tester);
 
-    // 切到竖屏验证上限 1 条
+    // 切到竖屏验证上限 2 条层叠
     NotificationManager.debugReset();
     tester.view.physicalSize = const Size(360, 720);
     await tester.pumpWidget(
@@ -112,9 +115,12 @@ void main() {
     await _waitForText(tester, '竖屏1');
     showFeedbackNotice(context: ctx, title: '竖屏2');
     await _waitForText(tester, '竖屏2');
+    showFeedbackNotice(context: ctx, title: '竖屏3');
+    await _waitForText(tester, '竖屏3');
 
     expect(find.text('竖屏1'), findsNothing);
     expect(find.text('竖屏2'), findsOneWidget);
+    expect(find.text('竖屏3'), findsOneWidget);
 
     await _drain(tester);
   });
@@ -420,6 +426,66 @@ void main() {
         )
         .where((c) => c.constraints?.maxWidth == 3);
     expect(threePxBars, isEmpty);
+
+    await _drain(tester);
+  });
+
+  testWidgets('通知卡片不使用 SizeTransition/ClipRect 硬裁切阴影', (tester) async {
+    tester.view.physicalSize = const Size(880, 495);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    late BuildContext ctx;
+    await tester.pumpWidget(_buildHost(onContext: (c) => ctx = c));
+
+    showFeedbackNotice(context: ctx, title: '亮色阴影测试', content: '无边缘硬裁切');
+    await _waitForText(tester, '亮色阴影测试');
+
+    final cardFinder = find
+        .ancestor(of: find.text('亮色阴影测试'), matching: find.byType(Material))
+        .first;
+    expect(
+      find.ancestor(of: cardFinder, matching: find.byType(SizeTransition)),
+      findsNothing,
+    );
+    expect(
+      find.ancestor(of: cardFinder, matching: find.byType(ClipRect)),
+      findsNothing,
+    );
+
+    await _drain(tester);
+  });
+
+  testWidgets('超限顶掉旧通知时播放退场动画而非瞬间消失', (tester) async {
+    tester.view.physicalSize = const Size(880, 495);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    late BuildContext ctx;
+    await tester.pumpWidget(_buildHost(onContext: (c) => ctx = c));
+
+    showFeedbackNotice(context: ctx, title: '通知A');
+    await _waitForText(tester, '通知A');
+    showFeedbackNotice(context: ctx, title: '通知B');
+    await _waitForText(tester, '通知B');
+    showFeedbackNotice(context: ctx, title: '通知C');
+    await _waitForText(tester, '通知C');
+
+    // 发送第 4 条顶掉通知A：动画中途（60ms）通知A仍在执行退场动画而非瞬间消失
+    showFeedbackNotice(context: ctx, title: '通知D');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.text('通知A'), findsOneWidget);
+    expect(find.text('通知D'), findsOneWidget);
+
+    // 动画结束后通知A移除，仅留 B、C、D 三层叠放
+    await tester.pumpAndSettle();
+    expect(find.text('通知A'), findsNothing);
+    expect(find.text('通知B'), findsOneWidget);
+    expect(find.text('通知C'), findsOneWidget);
+    expect(find.text('通知D'), findsOneWidget);
 
     await _drain(tester);
   });

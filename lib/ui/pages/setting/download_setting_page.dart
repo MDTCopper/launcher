@@ -11,6 +11,7 @@ import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
@@ -687,17 +688,19 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
       height: _nodeListHeight,
       child: ScrollFadeSurface(
         color: AppColors.of(context).cardBackground,
-        child: CuListView.builder(
+        child: CuSingleChildScrollView(
           padding: EdgeInsets.zero,
-          itemCount: nodes.length,
-          itemBuilder: (context, index) {
-            final entry = nodes[index];
-            return _buildNodeTile(
-              entry.node,
-              isCustom: entry.custom,
-              showDivider: index != nodes.length - 1,
-            );
-          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var index = 0; index < nodes.length; index++)
+                _buildNodeTile(
+                  nodes[index].node,
+                  isCustom: nodes[index].custom,
+                  showDivider: index != nodes.length - 1,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -710,6 +713,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
   }) {
     final colors = AppColors.of(context);
     return CuListTile(
+      borderRadius: BorderRadius.zero,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.related,
         vertical: AppSpacing.tight,

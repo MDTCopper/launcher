@@ -9,7 +9,8 @@ import 'package:copper_launcher/ui/components/tile/cu_log_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
-import 'package:copper_launcher/ui/components/scroll/list_view.dart';
+import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
+import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
@@ -336,7 +337,7 @@ class _TaskLogListState extends State<TaskLogList> {
                         hasAnyLogs: allEntries.isNotEmpty,
                       ),
                     )
-                  : CuListView.builder(
+                  : CuSingleChildScrollView(
                       controller: _scrollController,
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.group,
@@ -344,20 +345,24 @@ class _TaskLogListState extends State<TaskLogList> {
                         AppSpacing.group,
                         AppSpacing.section,
                       ),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        final entry = filtered[index];
-                        final animateSlot = index < 8;
-                        return StageItem(
-                          key: ValueKey(entry),
-                          slot: animateSlot ? index + 1 : null,
-                          animate: animateSlot,
-                          transitionBuilder: StageTransitions.depthSlide(
-                            distance: 20,
-                          ),
-                          child: _buildLogCard(context, entry),
-                        );
-                      },
+                      child: CuLazyColumn(
+                        itemCount: filtered.length,
+                        estimatedItemExtent: 72,
+                        cacheKey: filtered.length,
+                        itemBuilder: (context, index) {
+                          final entry = filtered[index];
+                          final animateSlot = index < 8;
+                          return StageItem(
+                            key: ValueKey(entry),
+                            slot: animateSlot ? index + 1 : null,
+                            animate: animateSlot,
+                            transitionBuilder: StageTransitions.depthSlide(
+                              distance: 20,
+                            ),
+                            child: _buildLogCard(context, entry),
+                          );
+                        },
+                      ),
                     ),
             ),
           ],

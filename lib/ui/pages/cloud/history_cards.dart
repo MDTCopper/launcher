@@ -245,8 +245,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
 
   /// 卡片 3（底部轻量折叠区）：数据目录、删除云端存档与同步规则说明
   Widget _buildMoreCard(_LocalCloudContext local) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final slot = _slot;
     final isSteam = _version.steam;
 
@@ -255,51 +254,17 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
       order: 3,
       animate: widget.animate,
       enterEpoch: widget.enterEpoch,
-      title: AppLocalizations.of(context).cloudMoreSectionTitle,
-      subtitle: AppLocalizations.of(context).cloudMoreSectionSub,
+      title: l10n.cloudMoreSectionTitle,
+      subtitle: l10n.cloudMoreSectionSub,
       children: [
-        CuPressable(
-          borderRadius: AppRadius.itemShape,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.tight,
-            vertical: AppSpacing.related,
-          ),
-          onTap: () => _setState(() => _moreExpanded = !_moreExpanded),
-          child: Row(
-            spacing: AppSpacing.related,
-            children: [
-              Icon(
-                CuIcons.tune,
-                size: AppIconSize.inline + 2,
-                color: colors.itemSecondary,
-              ),
-              Expanded(
-                child: Text(
-                  _moreExpanded ? AppLocalizations.of(context).cloudMoreCollapse : AppLocalizations.of(context).cloudMoreExpand,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.itemPrimary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              AnimatedRotation(
-                turns: _moreExpanded ? 0.5 : 0.0,
-                duration: const Duration(milliseconds: 180),
-                child: Icon(
-                  CuIcons.chevronDown,
-                  size: AppIconSize.item,
-                  color: colors.itemHint,
-                ),
-              ),
-            ],
-          ),
-        ),
-        CuExpand(
+        ExpandableSection(
+          icon: CuIcons.tune,
+          title: l10n.cloudMoreExpand,
+          expandedTitle: l10n.cloudMoreCollapse,
           expanded: _moreExpanded,
-          child: Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.related),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
+          onChanged: (next) => _setState(() => _moreExpanded = next),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
                 final compact = _isCompactWidth(
                   context,
                   constraints.maxWidth,
@@ -347,7 +312,6 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
                 );
               },
             ),
-          ),
         ),
       ],
     );

@@ -77,7 +77,8 @@ class CuListView extends StatefulWidget {
   }) : itemBuilder = null,
        itemCount = null;
 
-  /// builder 构造：itemBuilder + itemCount 惰性构建
+  /// builder 构造：itemBuilder + itemCount 惰性构建（已废弃，外层 scroll 默认全量构建）
+  @Deprecated('外层 scroll 默认全量构建，内部长列表请按需使用 CuLazyColumn / CuLazyRow / CuCollectionView')
   const CuListView.builder({
     super.key,
     this.scrollDirection = Axis.vertical,

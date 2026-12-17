@@ -62,6 +62,7 @@ class RevealListView extends StatefulWidget {
        itemExtent = null,
        prototypeItem = null;
 
+  @Deprecated('外层 scroll 默认全量构建，请改用默认构造 RevealListView 并在内部按需使用 CuLazyColumn')
   const RevealListView.builder({
     super.key,
     required this.itemCount,
@@ -136,6 +137,7 @@ class _RevealListViewState extends State<RevealListView> {
 
     if (widget.itemBuilder != null) {
       // 惰性：滚动到才构建，配合高度预期精确总长
+      // ignore: deprecated_member_use_from_same_package
       return CuListView.builder(
         controller: _scrollController,
         physics: widget.physics,

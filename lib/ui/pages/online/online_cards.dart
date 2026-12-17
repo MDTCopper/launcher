@@ -607,23 +607,17 @@ extension _OnlineCards on _OnlinePageState {
   Widget _buildAdvancedBlock(MdtbbsMultiplayerCapabilities? caps) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildExpandHeader(
-          icon: CuIcons.tune,
-          label: _advancedExpanded ? AppLocalizations.of(context).onlineCollapseAdvanced : AppLocalizations.of(context).onlineExpandAdvanced,
-          expanded: _advancedExpanded,
-          onTap: () => _setState(() => _advancedExpanded = !_advancedExpanded),
-        ),
-        CuExpand(
-          expanded: _advancedExpanded,
-          child: Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.related),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.group,
-              children: [
+    final l10n = AppLocalizations.of(context);
+    return ExpandableSection(
+      icon: CuIcons.tune,
+      title: l10n.onlineExpandAdvanced,
+      expandedTitle: l10n.onlineCollapseAdvanced,
+      expanded: _advancedExpanded,
+      onChanged: (next) => _setState(() => _advancedExpanded = next),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.group,
+        children: [
                 if (caps == null)
                   Text(
                     AppLocalizations.of(context).onlineLoadingCaps,
@@ -675,11 +669,8 @@ extension _OnlineCards on _OnlinePageState {
                     ),
                   ),
                 ],
-              ],
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1186,44 +1177,38 @@ extension _OnlineCards on _OnlinePageState {
       enterKey: 'rules',
       title: AppLocalizations.of(context).onlineRulesTitle,
       subtitle: AppLocalizations.of(context).onlineRulesSub,
-      dividerAfter: const {0},
       children: [
-        _buildExpandHeader(
+        ExpandableSection(
           icon: Icons.help_outline_rounded,
-          label: _moreExpanded ? AppLocalizations.of(context).onlineCollapseRules : AppLocalizations.of(context).onlineExpandRules,
+          title: AppLocalizations.of(context).onlineExpandRules,
+          expandedTitle: AppLocalizations.of(context).onlineCollapseRules,
           expanded: _moreExpanded,
-          onTap: () => _setState(() => _moreExpanded = !_moreExpanded),
-        ),
-        CuExpand(
-          expanded: _moreExpanded,
-          child: Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.related),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.group,
-              children: [
-                _buildRuleItem(
-                  Icons.key_rounded,
-                  AppLocalizations.of(context).onlineRule1,
-                ),
-                _buildRuleItem(
-                  Icons.visibility_outlined,
-                  AppLocalizations.of(context).onlineRule2,
-                ),
-                _buildRuleItem(
-                  Icons.dns_outlined,
-                  AppLocalizations.of(context).onlineRule3,
-                ),
-                _buildRuleItem(
-                  CuIcons.tune,
-                  AppLocalizations.of(context).onlineRule4,
-                ),
-                _buildRuleItem(
-                  Icons.cable_rounded,
-                  AppLocalizations.of(context).onlineRule5,
-                ),
-              ],
-            ),
+          onChanged: (next) => _setState(() => _moreExpanded = next),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.group,
+            children: [
+              _buildRuleItem(
+                Icons.key_rounded,
+                AppLocalizations.of(context).onlineRule1,
+              ),
+              _buildRuleItem(
+                Icons.visibility_outlined,
+                AppLocalizations.of(context).onlineRule2,
+              ),
+              _buildRuleItem(
+                Icons.dns_outlined,
+                AppLocalizations.of(context).onlineRule3,
+              ),
+              _buildRuleItem(
+                CuIcons.tune,
+                AppLocalizations.of(context).onlineRule4,
+              ),
+              _buildRuleItem(
+                Icons.cable_rounded,
+                AppLocalizations.of(context).onlineRule5,
+              ),
+            ],
           ),
         ),
       ],
@@ -1277,52 +1262,6 @@ extension _OnlineCards on _OnlinePageState {
           narrow: compact,
         );
       },
-    );
-  }
-
-  /// 折叠区标题行：整行可点，箭头跟随展开态旋转
-  Widget _buildExpandHeader({
-    required IconData icon,
-    required String label,
-    required bool expanded,
-    required VoidCallback onTap,
-  }) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 180);
-    return CuPressable(
-      borderRadius: AppRadius.itemShape,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.tight,
-        vertical: AppSpacing.related,
-      ),
-      onTap: onTap,
-      child: Row(
-        spacing: AppSpacing.related,
-        children: [
-          Icon(icon, size: AppIconSize.inline + 2, color: colors.itemSecondary),
-          Expanded(
-            child: Text(
-              label,
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.itemPrimary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          AnimatedRotation(
-            turns: expanded ? 0.5 : 0,
-            duration: duration,
-            child: Icon(
-              CuIcons.chevronDown,
-              size: AppIconSize.item,
-              color: colors.itemHint,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
