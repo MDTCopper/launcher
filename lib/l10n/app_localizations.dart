@@ -2872,6 +2872,18 @@ abstract class AppLocalizations {
   /// **'导入手机版存档'**
   String get versionSelectImportAndroidLocal;
 
+  /// No description provided for @verSelAndroidNotInstalledTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'未检测到手机版 Mindustry'**
+  String get verSelAndroidNotInstalledTitle;
+
+  /// No description provided for @verSelAndroidNotInstalledMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前设备未安装官方手机版 Mindustry（io.anuke.mindustry）。如果已有游戏内导出的存档压缩包，请先下载对应版本后再在版本设置中导入。'**
+  String get verSelAndroidNotInstalledMsg;
+
   /// No description provided for @verSelAndroidImportAuthTitle.
   ///
   /// In zh, this message translates to:

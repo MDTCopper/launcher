@@ -1551,6 +1551,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get versionSelectImportAndroidLocal => 'Import Phone Saves';
 
   @override
+  String get verSelAndroidNotInstalledTitle => 'Mindustry Not Installed';
+
+  @override
+  String get verSelAndroidNotInstalledMsg =>
+      'No installed phone version of Mindustry (io.anuke.mindustry) was found on this device. If you already exported a save archive from the game, download a version first and import it in version settings.';
+
+  @override
   String get verSelAndroidImportAuthTitle => 'Storage Permission Required';
 
   @override

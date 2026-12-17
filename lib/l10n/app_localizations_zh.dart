@@ -1481,6 +1481,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get versionSelectImportAndroidLocal => '导入手机版存档';
 
   @override
+  String get verSelAndroidNotInstalledTitle => '未检测到手机版 Mindustry';
+
+  @override
+  String get verSelAndroidNotInstalledMsg =>
+      '当前设备未安装官方手机版 Mindustry（io.anuke.mindustry）。如果已有游戏内导出的存档压缩包，请先下载对应版本后再在版本设置中导入。';
+
+  @override
   String get verSelAndroidImportAuthTitle => '需要授权读取手机存档';
 
   @override

@@ -556,12 +556,23 @@ extension _VersionSelectActions on _VersionSelectPageState {
     final l10n = AppLocalizations.of(context);
     addLog(.info, '开始导入手机本地 Mindustry 存档', tag: 'Version');
 
+    // 0. 先检查手机上是否安装了手机版 Mindustry
     final installed = await AndroidLocalGameImport.detectInstalled();
     if (!mounted) return;
+    if (installed == null) {
+      addLog(.warning, '未检测到手机上安装 Mindustry', tag: 'Version');
+      showFeedbackNotice(
+        context: context,
+        title: l10n.verSelAndroidNotInstalledTitle,
+        content: l10n.verSelAndroidNotInstalledMsg,
+        tone: CuNoticeTone.warning,
+      );
+      return;
+    }
 
     // 1. 先尝试直接读取本地游戏存档目录
     var sourceDir = AndroidLocalGameImport.probeReadableDataDir(
-      preferredPath: installed?.dataDir,
+      preferredPath: installed.dataDir,
     );
 
     // 2. 读不到时先让玩家授权存储访问，再重探；仍被分区存储拦截时允许手动选择目录
@@ -585,7 +596,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
       if (!mounted) return;
 
       sourceDir = AndroidLocalGameImport.probeReadableDataDir(
-        preferredPath: installed?.dataDir,
+        preferredPath: installed.dataDir,
       );
       if (sourceDir == null) {
         final manualConfirm = await CuDialog.show(

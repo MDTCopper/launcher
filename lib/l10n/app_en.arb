@@ -628,6 +628,8 @@
   "versionSelectImportLocal": "Import Local",
   "versionSelectScanSteam": "Scan Steam",
   "versionSelectImportAndroidLocal": "Import Phone Saves",
+  "verSelAndroidNotInstalledTitle": "Mindustry Not Installed",
+  "verSelAndroidNotInstalledMsg": "No installed phone version of Mindustry (io.anuke.mindustry) was found on this device. If you already exported a save archive from the game, download a version first and import it in version settings.",
   "verSelAndroidImportAuthTitle": "Storage Permission Required",
   "verSelAndroidImportAuthMsg": "Could not read the phone Mindustry save directory directly. Grant storage access or pick the save folder manually next.",
   "verSelAndroidImportAuthBtn": "Authorize",
