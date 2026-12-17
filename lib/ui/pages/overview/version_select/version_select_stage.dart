@@ -378,7 +378,10 @@ extension _VersionSelectStage on _VersionSelectPageState {
     return StageItem(
       key: ValueKey(version.id),
       slot: CuCollectionView.waveSlot(index, columns: 1, baseSlot: 1),
-      transitionBuilder: StageTransitions.fadeSlide(),
+      transitionBuilder: StageTransitions.fadeSlide(
+        enterBegin: 0.98,
+        exitEnd: 0.985,
+      ),
       child: rowWidget,
     );
   }

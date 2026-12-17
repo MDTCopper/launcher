@@ -377,14 +377,20 @@ class CuCollectionView<T> extends StatelessWidget {
     Widget buildListItem(BuildContext rowContext, int index) {
       return StageItem(
         slot: waveSlot(index, columns: 1, baseSlot: baseSlot),
-        transitionBuilder: StageTransitions.fadeSlide(),
+        transitionBuilder: StageTransitions.fadeSlide(
+          enterBegin: 0.98,
+          exitEnd: 0.985,
+        ),
         child: rowBuilder(rowContext, snapshot[index], index),
       );
     }
 
     Widget buildDivider(BuildContext _, int index) => StageItem(
       slot: waveSlot(index, columns: 1, baseSlot: baseSlot),
-      transitionBuilder: StageTransitions.fadeSlide(),
+      transitionBuilder: StageTransitions.fadeSlide(
+        enterBegin: 0.98,
+        exitEnd: 0.985,
+      ),
       child: Divider(
         height: AppBorderWidth.hairline,
         thickness: AppBorderWidth.hairline,
@@ -421,7 +427,10 @@ class CuCollectionView<T> extends StatelessWidget {
         children: [
           StageItem(
             slot: 0,
-            transitionBuilder: StageTransitions.fadeSlide(),
+            transitionBuilder: StageTransitions.fadeSlide(
+              enterBegin: 0.98,
+              exitEnd: 0.985,
+            ),
             child: header!,
           ),
           rows,
@@ -452,7 +461,10 @@ class CuCollectionView<T> extends StatelessWidget {
               if (header != null)
                 StageItem(
                   slot: 0,
-                  transitionBuilder: StageTransitions.fadeSlide(),
+                  transitionBuilder: StageTransitions.fadeSlide(
+                    enterBegin: 0.98,
+                    exitEnd: 0.985,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

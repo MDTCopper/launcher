@@ -341,7 +341,10 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
             itemKeyBuilder: (index) => ValueKey(items[index].tag),
             dividerBuilder: (context, index) => StageItem(
               slot: CuCollectionView.waveSlot(index, columns: 1, baseSlot: 1),
-              transitionBuilder: StageTransitions.fadeSlide(),
+              transitionBuilder: StageTransitions.fadeSlide(
+                enterBegin: 0.98,
+                exitEnd: 0.985,
+              ),
               child: Divider(
                 height: AppBorderWidth.hairline,
                 thickness: AppBorderWidth.hairline,
@@ -351,7 +354,10 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
             itemBuilder: (context, index) => StageItem(
               key: ValueKey('mindustry-row-stage-${items[index].tag}'),
               slot: CuCollectionView.waveSlot(index, columns: 1, baseSlot: 1),
-              transitionBuilder: StageTransitions.fadeSlide(),
+              transitionBuilder: StageTransitions.fadeSlide(
+                enterBegin: 0.98,
+                exitEnd: 0.985,
+              ),
               child: _buildVersionRow(items[index]),
             ),
           ),
