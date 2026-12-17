@@ -1,7 +1,8 @@
-import 'package:copper_launcher/ui/components/button/action_button.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_host.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
@@ -220,8 +221,10 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
       builder: (context, state, _) {
         // 用 AnimatedSwitcher 而不是直接换成 SizedBox：收起要滑下去、淡出去，
         // 而且退场那几帧条还挂在树上（焦点正好在这段时间里被放掉）
+        final disableAnimations =
+            MediaQuery.maybeDisableAnimationsOf(context) ?? false;
         return AnimatedSwitcher(
-          duration: barAnimationDuration,
+          duration: disableAnimations ? Duration.zero : barAnimationDuration,
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (child, animation) => FadeTransition(
@@ -255,32 +258,51 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
 
     return Material(
       color: colors.cardBackground,
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(AppRadius.panel),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Container(
         decoration: BoxDecoration(
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.panel),
+          ),
           border: Border(
             top: BorderSide(
               color: colors.border,
               width: AppBorderWidth.hairline,
             ),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow,
+              blurRadius: 12,
+              offset: const Offset(0, -2),
+            ),
+          ],
         ),
         padding: EdgeInsets.only(
-          left: safe.left + AppSpacing.group,
-          right: safe.right + AppSpacing.group,
-          top: AppSpacing.related,
-          bottom: AppSpacing.related,
+          left: safe.left + AppSpacing.related,
+          right: safe.right + AppSpacing.related,
+          top: AppSpacing.tight,
+          bottom: AppSpacing.tight,
         ),
         child: Row(
+          spacing: AppSpacing.related,
           children: [
             Expanded(
-              child: OutlinedTextField(
+              child: CuTextField(
                 controller: inputController,
                 focusNode: inputFocusNode,
-                onEditingComplete: _finish,
+                onSubmitted: (_) => _finish(),
               ),
             ),
-            const SizedBox(width: AppSpacing.related),
-            ActionButton(content: Text((context.maybeL10n ?? AppL10n.current).commonDone), onTap: _finish),
+            CuButton(
+              label: (context.maybeL10n ?? AppL10n.current).commonDone,
+              icon: CuIcons.check,
+              kind: CuButtonKind.solid,
+              onTap: _finish,
+            ),
           ],
         ),
       ),

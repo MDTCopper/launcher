@@ -1,5 +1,5 @@
 import 'package:copper_launcher/core/app_config.dart';
-import 'package:copper_launcher/ui/components/input/outlined_text_field.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/shell/parts/auxiliary_input_bar.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -68,7 +68,7 @@ void main() {
   }
 
   /// 条里的输入框：应用自己那个用 key 找，两者都是 TextField
-  Finder barField() => find.byType(OutlinedTextField);
+  Finder barField() => find.byType(CuTextField);
 
   testWidgets('输入法没弹起时不显示输入条', (tester) async {
     useFixedScreen(tester);
