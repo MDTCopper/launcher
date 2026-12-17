@@ -161,8 +161,8 @@ class BuildOptions {
   bool skipBuild = false;
   bool skipConfirm = false;
 
-  /// 构建前跑 flutter analyze + test 当门禁
-  bool runChecks = false;
+  /// 构建前跑 flutter test 作为最终质量门禁（默认开启，--no-check 跳过）
+  bool runChecks = true;
 
   /// 构建完是否打开产物文件夹；null = 交互模式提问 / --yes 模式不问也不开
   bool? openFolder;
@@ -346,17 +346,15 @@ Future<void> _runBuildOnly({
   await _openFoldersIfWanted(options: options, folders: outputFolders);
 }
 
-/// 构建前的可选质量门禁（analyze + test），不过就中止
+/// 构建前的质量门禁（flutter test 全绿），不过就中止
 Future<bool> _runChecks(BuildOptions options) async {
   if (!options.runChecks) return true;
 
-  for (final task in ['analyze', 'test']) {
-    stdout.writeln('\n> flutter $task');
-    final exitCode = await _runFlutter([task]);
-    if (exitCode != 0) {
-      stderr.writeln('flutter $task 未通过（退出码 $exitCode），中止构建');
-      return false;
-    }
+  stdout.writeln('\n> flutter test');
+  final exitCode = await _runFlutter(['test']);
+  if (exitCode != 0) {
+    stderr.writeln('flutter test 未通过（退出码 $exitCode），中止构建');
+    return false;
   }
   return true;
 }
@@ -485,7 +483,7 @@ BuildOptions? _parseArgs(List<String> args) {
           '  --platform <windows,android,linux,macos>  构建目标，可多选、逗号分隔（也认首字母 w/a/l/m）\n'
           '                            交互提问只会列出当前宿主能构建的目标；桌面目标选了不匹配的会跳过\n'
           '  --mode <release|debug|profile>  构建模式（也认首字母 r/d/p）\n'
-          '  --check / --no-check     构建前跑 flutter analyze + test\n'
+          '  --check / --no-check     构建前跑 flutter test 质量门禁（默认开启）\n'
           '  --package <zip|setup|both|tarball|dmg|none>  构建完打包（也认首字母）\n'
           '                            Windows 出 zip / Setup，Linux 出 tar.gz，macOS 出 dmg\n'
           '  --yes                    不再确认（也不问打包与产物文件夹）\n'

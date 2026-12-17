@@ -109,14 +109,14 @@ jobs:
           CHANNEL: ${{ needs.resolve.outputs.channel }}
           SEQ: ${{ needs.resolve.outputs.seq }}
         run: |
-          common=(--version "$VERSION" --channel "$CHANNEL" --mode release --no-bump --no-check
+          common=(--version "$VERSION" --channel "$CHANNEL" --mode release --no-bump
                   --yes --no-open-folder --platform linux)
           if [ -n "$SEQ" ]; then common+=(--seq "$SEQ"); fi
 
-          # 先完整构建出 tar.gz，再跳过构建单独打 AppImage
+          # 先完整构建出 tar.gz（内置运行 flutter test 质量门禁），再跳过构建单独打 AppImage
           dart tool/build_release.dart "${common[@]}" --package tarball
           export APPIMAGETOOL=/usr/local/bin/appimagetool
-          dart tool/build_release.dart "${common[@]}" --no-build --package appimage
+          dart tool/build_release.dart "${common[@]}" --no-build --no-check --package appimage
 
       - name: 上传到 Release
         uses: softprops/action-gh-release@v2
@@ -151,7 +151,7 @@ jobs:
           CHANNEL: ${{ needs.resolve.outputs.channel }}
           SEQ: ${{ needs.resolve.outputs.seq }}
         run: |
-          args=(--version "$VERSION" --channel "$CHANNEL" --mode release --no-bump --no-check
+          args=(--version "$VERSION" --channel "$CHANNEL" --mode release --no-bump
                 --yes --no-open-folder --platform windows --package both)
           if [ -n "$SEQ" ]; then args+=(--seq "$SEQ"); fi
           dart tool/build_release.dart "${args[@]}"
@@ -222,7 +222,7 @@ jobs:
           SEQ: ${{ needs.resolve.outputs.seq }}
         run: |
           # 安卓不走打包：脚本自己把 --split-per-abi 出来的 apk 收进 build/dist
-          args=(--version "$VERSION" --channel "$CHANNEL" --mode release --no-bump --no-check
+          args=(--version "$VERSION" --channel "$CHANNEL" --mode release --no-bump
                 --yes --no-open-folder --platform android --package none)
           if [ -n "$SEQ" ]; then args+=(--seq "$SEQ"); fi
           dart tool/build_release.dart "${args[@]}"

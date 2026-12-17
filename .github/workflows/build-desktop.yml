@@ -164,8 +164,7 @@ jobs:
       - name: 拉取依赖
         run: flutter pub get
 
-      # 一律 --no-check：test/ 不入库，CI 里没有测试目录，跑门禁必然失败。
-      # 门禁在本机发布前跑（见 architecture.md 的发布清单）
+      # 构建前由 tool/build_release.dart 默认跑 flutter test 全绿作为最终质量门禁
       - name: 构建并打包
         shell: bash
         env:
@@ -180,7 +179,7 @@ jobs:
             export FLUTTER_XCODE_CODE_SIGNING_ALLOWED=NO
           fi
 
-          args=(--version "$VERSION" --channel "$CHANNEL" --mode release --no-bump --no-check
+          args=(--version "$VERSION" --channel "$CHANNEL" --mode release --no-bump
                 --yes --no-open-folder --platform "$PLATFORM" --package "$PACKAGE")
           if [ -n "$SEQ" ]; then args+=(--seq "$SEQ"); fi
 
