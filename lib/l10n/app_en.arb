@@ -2628,5 +2628,861 @@
       }
     }
   },
-  "cloudBoundLaterHint": "You can download to local or upload to cloud anytime."
+  "cloudBoundLaterHint": "You can download to local or upload to cloud anytime.",
+  "vsNoFolderToast": "This version has no {folder} folder yet",
+  "@vsNoFolderToast": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "vsExportBtn": "Export",
+  "vsExportSuccessTitle": "Export Complete",
+  "vsExportSuccessContent": "Exported to {target}",
+  "@vsExportSuccessContent": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "vsExportFailedTitle": "Export Failed",
+  "vsExportFolderError": "Failed to copy {folder}",
+  "@vsExportFolderError": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "vsSecStartup": "Launch Settings",
+  "vsSecMods": "Mods",
+  "vsSecCloud": "Cloud Saves",
+  "vsSecDiag": "Tools & Diagnostics",
+  "vsSecStartupShort": "Launch",
+  "vsSecModsShort": "Mods",
+  "vsSecCloudShort": "Cloud",
+  "vsSecDiagShort": "Tools",
+  "vsSelectedCountBadge": "{count} selected",
+  "@vsSelectedCountBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsActionUpdate": "Update",
+  "vsActionEnable": "Enable",
+  "vsActionDisable": "Disable",
+  "vsActionShare": "Share",
+  "vsActionDeselectAll": "Deselect All",
+  "vsActionSelectAll": "Select All",
+  "vsSectionsTitle": "Sections",
+  "vsModCountLabel": "{count} mods",
+  "@vsModCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsSummaryNeverLaunched": "{release} · Played {played} · Never launched",
+  "@vsSummaryNeverLaunched": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "played": {
+        "type": "String"
+      }
+    }
+  },
+  "vsSummaryLastLaunchShort": "{release} · Played {played} · Launched {last}",
+  "@vsSummaryLastLaunchShort": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "played": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "vsSummaryLastLaunch": "{release} · Played {played} · Last played {last}",
+  "@vsSummaryLastLaunch": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "played": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "vsPlayedNever": "0m",
+  "vsPlayedLessThanMin": "< 1m",
+  "vsPlayedMinutes": "{minutes}m",
+  "@vsPlayedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "vsPlayedHours": "{hours}h",
+  "@vsPlayedHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "vsLastLaunchNone": "Never",
+  "vsLastLaunchJustNow": "just now",
+  "vsLastLaunchMinutesAgo": "{minutes}m ago",
+  "@vsLastLaunchMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "vsLastLaunchHoursAgo": "{hours}h ago",
+  "@vsLastLaunchHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "vsLastLaunchDaysAgo": "{days}d ago",
+  "@vsLastLaunchDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "vsHintOpenCurrentDir": "Open Data Folder",
+  "vsHintExportResourceDir": "Export Resource Folder",
+  "vsHintUnfavorite": "Remove Favorite",
+  "vsHintFavorite": "Favorite This Version",
+  "vsHintVersionActions": "Version Actions",
+  "vsDebugPackResource": "Pack Resources (Debug)",
+  "vsIsolationTitle": "Save Directory Isolation",
+  "vsIsolationSteamDesc": "Steam edition save locations are managed by Steam.",
+  "vsManagedBySteam": "Managed by Steam",
+  "vsIsolationDesc": "Keeps saves, configs, and mods separate from other versions.",
+  "vsJavaTitle": "Game Java",
+  "vsJavaSteamDesc": "Vanilla Steam edition uses Steam's bundled Java.",
+  "vsSteamBundled": "Steam Bundled",
+  "vsJavaDesc": "Choose the Java runtime used to launch this version.",
+  "vsMemTitle": "Memory Allocation",
+  "vsMemDesc": "Auto estimates based on system RAM and version needs.",
+  "vsFollowGlobal": "Global",
+  "vsAutoAlloc": "Auto",
+  "vsCustomMemLimit": "Custom Memory Limit",
+  "vsFreeMemHint": "Only {gb} GB RAM currently available",
+  "@vsFreeMemHint": {
+    "placeholders": {
+      "gb": {
+        "type": "String"
+      }
+    }
+  },
+  "vsHighPerfGpuTitle": "High-Performance GPU",
+  "vsHighPerfGpuDesc": "Prefer dedicated GPU when launching the game.",
+  "vsJvmArgsTitle": "JVM Arguments",
+  "vsJvmArgsDesc": "Extra startup flags passed to the JVM.",
+  "vsLeaveEmptyDefault": "Leave empty for defaults",
+  "vsLoaderArgsTitle": "Copper Loader Arguments",
+  "vsLoaderArgsDesc": "Extra arguments passed to Copper Loader.",
+  "vsBridgeArgsTitle": "Android Bridge Arguments",
+  "vsBridgeArgsDialogMsg": "Options are saved per version inside the bridge directory.",
+  "vsBridgeArgsDesc": "Renderer backend, logcat, and extra bridge arguments.",
+  "vsSafetyTipTitle": "Safety Notice",
+  "vsSafetyTipText": "If you're unsure what these do, leave them empty.",
+  "vsPerfCardTitle": "Performance",
+  "vsPerfCardSub": "Performance settings used at launch.",
+  "vsLaunchCardTitle": "Launch Options",
+  "vsLaunchCardSub": "Save isolation and Java runtime.",
+  "vsAdvancedCardTitle": "Advanced Options",
+  "vsAdvancedCardSub": "Custom launch arguments.",
+  "vsBridgeRenderer": "Renderer Backend",
+  "vsBridgeLogcat": "logcat Logging",
+  "vsBridgeExtraArgs": "Extra Arguments",
+  "vsBridgeExtraArgsHint": "Extra bridge flags",
+  "vsModsTabUpdatableCount": "Updates ({count})",
+  "@vsModsTabUpdatableCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsTabUpdatable": "Updates",
+  "vsModsTabUpdatableCompactCount": "Upd({count})",
+  "@vsModsTabUpdatableCompactCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsTabAllCount": "All ({count})",
+  "@vsModsTabAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsTabEnabledCount": "On ({count})",
+  "@vsModsTabEnabledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsTabDisabledCount": "Off ({count})",
+  "@vsModsTabDisabledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsRefreshHint": "Refresh Mod List",
+  "vsModsSearchCompact": "Search mods...",
+  "vsModsSearchFull": "Search name, author, dependencies, or conflicts...",
+  "vsModsImportBtn": "Import Mods",
+  "vsModsOpenFolderBtn": "Open Mods Folder",
+  "vsModsRefreshBtn": "Refresh List",
+  "vsModsExitMultiSelect": "Done",
+  "vsModsMultiSelect": "Select",
+  "vsModsIssueBanner": "{count} mod(s) have compatibility issues or conflicts",
+  "@vsModsIssueBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsShowIssuesOnly": "Issues Only",
+  "vsModsHintSelectedDrag": "Drag selected to share · Drop files to import · Esc to exit",
+  "vsModsHintSelected": "Shift+click for range · Drop files to import · Esc to exit",
+  "vsModsHintNormalDrag": "Click to select · Right-click menu · Drag in/out",
+  "vsModsHintNormal": "Click to select · Right-click for more · Drop to import",
+  "vsModsInstalledTitle": "Installed Mods",
+  "vsModsReading": "Loading...",
+  "vsModsEnabledRatio": "{enabled} / {total} enabled",
+  "@vsModsEnabledRatio": {
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsEmptyFilteredTitle": "No Matching Mods",
+  "vsModsEmptyTitle": "No Mods Installed",
+  "vsModsEmptyFilteredMsg": "Try adjusting your search or filters.",
+  "vsModsEmptyMsg": "Supports importing .jar and .zip Mindustry mods.",
+  "vsModsUpdateTo": "Update to {ver}",
+  "@vsModsUpdateTo": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsDepsPrefix": "Deps: {deps}",
+  "@vsModsDepsPrefix": {
+    "placeholders": {
+      "deps": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsBadgeCore": "Core",
+  "vsModsBadgePlugin": "Plugin",
+  "vsModsBadgeIncompatible": "Incompatible",
+  "vsModsBadgeConflict": "Conflicts: {mods}",
+  "@vsModsBadgeConflict": {
+    "placeholders": {
+      "mods": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsBadgeUpdatable": "Update",
+  "vsModsBadgeUpdatableVer": "Update {ver}",
+  "@vsModsBadgeUpdatableVer": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsDisableMod": "Disable Mod",
+  "vsModsEnableMod": "Enable Mod",
+  "vsModsRevealFile": "Reveal File",
+  "vsModsExportMod": "Export Mod",
+  "vsModsShareMod": "Share Mod",
+  "vsModsDeleteMod": "Delete Mod",
+  "vsModsSelectedHeader": "{count} mods selected",
+  "@vsModsSelectedHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsUpdateSelected": "Update Selected",
+  "vsModsEnableSelected": "Enable Selected",
+  "vsModsDisableSelected": "Disable Selected",
+  "vsModsShareSelected": "Share Selected",
+  "vsModsExportSelected": "Export Selected",
+  "vsModsDeleteSelected": "Delete Selected",
+  "vsModsClearSelection": "Clear Selection",
+  "vsModsCoreCannotDisable": "copper-core is managed by the loader and cannot be disabled",
+  "vsModsToggleFailedTitle": "Toggle Failed",
+  "vsModsRenameFailedContent": "Could not rename mod file",
+  "vsModsCoreCannotDelete": "copper-core is managed by the loader and cannot be deleted",
+  "vsModsDeleteConfirmTitle": "Delete mod [{name}]?",
+  "@vsModsDeleteConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsDeleteConfirmMsg": "Deletes the mod file and its enabled state record.",
+  "vsModsDeleteFailedTitle": "Delete Failed",
+  "vsModsDeleteFailedContent": "Could not delete mod file",
+  "vsModsBatchDeleteTitle": "Delete {count} selected mod(s)?",
+  "@vsModsBatchDeleteTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsBatchDeleteMsg": "Deletes these mod files and their enabled state records.",
+  "vsModsExportCountContent": "Exported {count} mod(s) to {dir}",
+  "@vsModsExportCountContent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsExportCopyError": "Failed to copy mod files",
+  "vsModsShareMissingToast": "Mod file not found; cannot share",
+  "vsModsShareText": "Share {count} mod(s)",
+  "@vsModsShareText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsShareFailedTitle": "Share Failed",
+  "vsModsShareFailedContent": "Failed to prepare mod files",
+  "vsModsFileTypeLabel": "Mindustry Mods",
+  "vsModsFileMovedToast": "Mod file was moved or deleted",
+  "vsModsRevealFailedTitle": "Reveal Failed",
+  "vsModsRevealFailedContent": "Could not open mod file location",
+  "vsVanilla": "Vanilla",
+  "vsLoaderMissing": "Copper Loader (Missing)",
+  "vsLoaderInstalledFile": "Loader installed: {file}",
+  "@vsLoaderInstalledFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "vsLoaderInstalledVer": "Loader installed: Copper Loader {ver}",
+  "@vsLoaderInstalledVer": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "vsShortcutRequestedTitle": "Home Screen Shortcut Requested",
+  "vsShortcutRequestedContent": "Tap \"{tag}\" once it appears on your home screen to launch directly.",
+  "@vsShortcutRequestedContent": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsShortcutFailedTitle": "Failed to Add Shortcut",
+  "vsShortcutUnsupported": "Device launcher does not support pinned shortcuts.",
+  "vsShortcutCreatedTitle": "Desktop Shortcut Created",
+  "vsShortcutCreateFailedTitle": "Failed to Create Shortcut",
+  "vsPickIconConfirm": "Use Image",
+  "vsFileTypeImage": "Images",
+  "vsChangeIconFailedTitle": "Failed to Change Icon",
+  "vsChangeIconReadError": "Could not read this image. Try another one.",
+  "vsIconUpdatedToast": "Version icon updated",
+  "vsIconRestoredToast": "Default icon restored",
+  "vsNewWithOtherLauncher": "Clone with Other Launcher",
+  "vsFileTypeSupported": "Supported Files",
+  "vsDeleteVersionTitle": "Delete [{tag}]?",
+  "@vsDeleteVersionTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsDeleteVersionMsg": "All game files, saves, mods, packs, schematics, and maps for [{tag}] will be permanently deleted.",
+  "@vsDeleteVersionMsg": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsDeleteGameFailedContent": "Could not delete game files",
+  "vsNoCrashLogs": "No crash logs found",
+  "vsExportHere": "Export Here",
+  "vsExportCrashError": "Failed to copy crash logs",
+  "vsInstallLoaderBtn": "Install Loader",
+  "vsVersionNameTitle": "Version Name: {tag}",
+  "@vsVersionNameTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsVersionNameDesc": "Changes the display name in the launcher and renames its folder.",
+  "vsRenameBtn": "Rename",
+  "vsVersionIconTitle": "Version Icon",
+  "vsVersionIconDesc": "Used inside the launcher and for new desktop shortcuts.",
+  "vsChangeIconBtn": "Change Icon",
+  "vsRestoreDefaultBtn": "Reset",
+  "vsAddedTimeTitle": "Added",
+  "vsModLoaderTitle": "Mod Loader",
+  "vsLoaderMissingDesc": "Loader file is missing so this version cannot start. Click right to install one.",
+  "vsLoaderDesc": "Loads Copper Loader at startup; Vanilla launches without it.",
+  "vsFavoriteTitle": "Favorite",
+  "vsDeleteVersionRowTitle": "Delete Version",
+  "vsDeleteVersionRowDesc": "Permanently deletes game files, saves, mods, packs, schematics, and maps.",
+  "vsFolderSaves": "Saves",
+  "vsFolderMaps": "Maps",
+  "vsFolderSchematics": "Schematics",
+  "vsDataFoldersTitle": "Data Folders",
+  "vsDataFoldersDesc": "Click to open saves, maps, schematics, or mods folder directly.",
+  "vsCreateShortcutTitle": "Create Desktop Shortcut",
+  "vsImportLocalSavesTitle": "Import Local Saves",
+  "vsImportLocalSavesDesc": "Copies saves, maps, schematics, and mods from the shared data folder into this isolated version.",
+  "vsImportBtn": "Import",
+  "vsCrashLogsTitle": "Crash Logs",
+  "vsCrashLogsDesc": "Stored in the crashes folder of the game data directory.",
+  "vsLocateBtn": "Reveal",
+  "vsNewVariantTitle": "New Variant",
+  "vsNewVariantDesc": "Duplicate this version entry to create a new variant.",
+  "vsOtherLauncherDesc": "Create a new entry using the other launcher mode.",
+  "vsImportResTitle": "Import Resources",
+  "vsImportResDesc": "Auto-detects file types and imports them to the right folder.",
+  "vsPickFileBtn": "Select File",
+  "vsBatchImportBtn": "Batch Import",
+  "vsExportResTitle": "Export Resources",
+  "vsExportResDesc": "Copies into matching subfolders inside the chosen directory.",
+  "vsImportFailedTitle": "Import Failed",
+  "vsSharedDirNotFound": "Could not locate shared local data directory",
+  "vsImportLocalConfirmTitle": "Import local saves into [{tag}]?",
+  "@vsImportLocalConfirmTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsImportLocalConfirmMsg": "From: {src}\nTo: {dst}\n\nImports {kinds} and overwrites files with the same name; other existing files remain untouched.",
+  "@vsImportLocalConfirmMsg": {
+    "placeholders": {
+      "src": {
+        "type": "String"
+      },
+      "dst": {
+        "type": "String"
+      },
+      "kinds": {
+        "type": "String"
+      }
+    }
+  },
+  "vsCannotImportLocal": "This version does not support importing local saves",
+  "vsNothingToImportTitle": "Nothing to Import",
+  "vsImportedLocalTitle": "Local Saves Imported",
+  "vsRenameDialogTitle": "Rename Version",
+  "vsRenameFieldLabel": "Version Tag",
+  "vsRenameDuplicateErr": "A version with this name already exists",
+  "vsRenameFailedTitle": "Rename Failed",
+  "vsRenameTargetExists": "Target folder already exists",
+  "vsRenameFolderError": "Could not rename version folder",
+  "vsShortcutsCardTitle": "Shortcuts",
+  "vsShortcutsCardSub": "Quickly open this version's data folders.",
+  "vsResIoCardTitle": "Import & Export",
+  "vsResIoCardSubDesktop": "Import maps, schematics, and mods — or drag files straight into the window.",
+  "vsResIoCardSubMobile": "Import game maps, schematics, and mods.",
+  "vsResIoUnsupported": "Resource import is not supported for this version.",
+  "vsVariantCardSub": "Shares game JAR; new variants enable save isolation by default.",
+  "vsDiagCardTitle": "Diagnostics",
+  "vsDiagCardSub": "View, locate, and export crash logs.",
+  "vsInfoCardTitle": "Version Info",
+  "vsSelectLauncherHeader": "Select Launcher",
+  "vsLoaderIncompatibleTitle": "Possible Version Incompatibility",
+  "vsLoaderIncompatibleMsg": "Copper Loader requires Mindustry v{minVer} or newer; this version is {curVer}.",
+  "@vsLoaderIncompatibleMsg": {
+    "placeholders": {
+      "minVer": {
+        "type": "String"
+      },
+      "curVer": {
+        "type": "String"
+      }
+    }
+  },
+  "mrTaskQueued": "Queued task: {label}",
+  "@mrTaskQueued": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "mrCleanConfirmTitle": "Clean Mobile Runtime?",
+  "mrCleanConfirmMsg": "Removes Java runtime, Copper Bridge, and loader wrapper ({size} total). Arc native libraries stay; missing parts will re-download on next launch.",
+  "@mrCleanConfirmMsg": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrCleanBtn": "Clean",
+  "mrCleanedToast": "Runtime cleaned; it will re-download on next launch",
+  "mrNotInstalled": "Not Installed",
+  "mrJavaNotInstalled": "Java {ver} · Not Installed",
+  "@mrJavaNotInstalled": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrJavaInstalled": "Java {ver} (Installed)",
+  "@mrJavaInstalled": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrJavaDownloadable": "Java {ver} (Available)",
+  "@mrJavaDownloadable": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrJavaNotInstalledParen": "Java {ver} (Not Installed)",
+  "@mrJavaNotInstalledParen": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrJavaUnavailable": "Java {ver} (Unavailable upstream)",
+  "@mrJavaUnavailable": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrNotAndroidTitle": "Not Needed on This Platform",
+  "mrNotAndroidPrefix": "This runtime is only used on Android. Current platform: ",
+  "mrWhatIsThisTitle": "What Is This?",
+  "mrWhatIsThisSub": "The runtime payload required to run desktop Mindustry on Android.",
+  "mrWhatIsThisDesc": "The full runtime stack for running desktop Mindustry on Android: Java, Copper Bridge, and a mod loader wrapper. Installed once and shared across all versions.",
+  "mrFaqJarQ": "Why .jar instead of APK?",
+  "mrFaqJarA": "The official Android build is a separate project that cannot run desktop mods; this runs the desktop JAR directly.",
+  "mrFaqJavaQ": "Why a custom Java build?",
+  "mrFaqJavaA": "Official JDKs do not ship full Android builds; this runtime is rebuilt for your device ABI.",
+  "mrFaqBridgeQ": "What does Copper Bridge do?",
+  "mrFaqBridgeA": "Launches Java with the right arguments and mod environment, and connects game rendering to Android.",
+  "mrOneClickTitle": "One-Click Setup",
+  "mrOneClickSub": "Installs only missing components; skips anything already ready.",
+  "mrOneClickCaption": "Use this to install whatever is missing without picking versions manually.",
+  "mrInstallAllBtn": "Install Missing Components",
+  "mrJavaTitle": "Java Runtime",
+  "mrJavaSub": "Managed by major Java version.",
+  "mrVersionTitle": "Version",
+  "mrLoadingVersions": "Loading available versions...",
+  "mrJavaVersionDesc": "Follow latest or pin a specific major version.",
+  "mrFollowLatestJava": "Follow Latest (Java {ver})",
+  "@mrFollowLatestJava": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrFollowLatest": "Follow Latest",
+  "mrJavaCaption": "Managed by major version (17 / 25...): Follow Latest tracks upstream; pinned versions install on demand. Device ABI: {abi}",
+  "@mrJavaCaption": {
+    "placeholders": {
+      "abi": {
+        "type": "String"
+      }
+    }
+  },
+  "mrInstallSelectedJavaBtn": "Install / Reinstall Selected",
+  "mrBridgeTitle": "Copper Bridge",
+  "mrBridgeSub": "The core layer that launches and renders the game.",
+  "mrBridgeVersionDesc": "Follow latest or pin a specific tag.",
+  "mrBridgeCaption": "Core launch bridge (upstream currently provides snapshot builds tracking main).",
+  "mrReinstallBridgeBtn": "Reinstall Copper Bridge",
+  "mrWrapperTitle": "Mod Loader Wrapper",
+  "mrWrapperSub": "Only needed for versions running Copper mods.",
+  "mrWrapperCaption": "Only required for Copper Loader versions; Vanilla does not need it (pinned to {ver}).",
+  "@mrWrapperCaption": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrReinstallWrapperBtn": "Reinstall Loader Wrapper",
+  "mrCleanSectionTitle": "Cleanup",
+  "mrCleanSectionSub": "Removes Java, Bridge, and Wrapper; keeps Arc native libraries.",
+  "mrCleanCaption": "Deletes the three components above ({size} total). Arc native libraries stay and missing parts re-download on next launch.",
+  "@mrCleanCaption": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrStatusTitle": "Status",
+  "mrStatusReady": "Ready",
+  "mrStatusIncomplete": "Incomplete",
+  "mrCleanRuntimeBtn": "Clean Runtime",
+  "impNothingTitle": "No Importable Resources",
+  "impUnsupportedTitle": "Resource Import Not Supported",
+  "impUnsupportedPre126": "[{tag}] is older than v126 and cannot use a custom data directory, so imported resources would not be loaded.",
+  "@impUnsupportedPre126": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "impDialogTitle": "Import Local Resources",
+  "impMoreFiles": " and {count} files total",
+  "@impMoreFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "impUnrecognized": "Unrecognized files ({shown}{more}): supports game JARs, mods, maps, and schematics.",
+  "@impUnrecognized": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "more": {
+        "type": "String"
+      }
+    }
+  },
+  "impCopperModNoVersion": "No target version selected: Copper mods only work on versions using Copper Loader.",
+  "impCopperModVanillaWarn": "[{tag}] does not use Copper Loader, so these {count} Copper mod(s) will not load.",
+  "@impCopperModVanillaWarn": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "impImportGameTitle": "Import Game",
+  "impGameImportedMore": "[{tag}] imported; {remaining} more game JAR(s) were skipped.",
+  "@impGameImportedMore": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "impGameImportedDone": "[{tag}] imported",
+  "@impGameImportedDone": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "impExtraResTitle": "{count} More Resource(s)",
+  "@impExtraResTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "impExtraResMsg": "Import them into the newly added [{tag}] as well?",
+  "@impExtraResMsg": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "impImportTogetherBtn": "Import All",
+  "impCopyFailed": "Copy failed: {err}",
+  "@impCopyFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "impNoDataDir": "Game data directory not found",
+  "impGameUseImportGame": "Use \"Import Game\" or drag game JARs into the launcher",
+  "impSettingsUnsupported": "Importing settings files is not supported yet",
+  "impUnrecognizedResource": "Unrecognized resource",
+  "impDoneTitle": "Resource Import",
+  "impDoneAllOk": "Imported {ok} resource(s)",
+  "@impDoneAllOk": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      }
+    }
+  },
+  "impDonePartial": "{ok} imported, {fail} failed: {detail}",
+  "@impDonePartial": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "fail": {
+        "type": "int"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "impTargetDir": "Target folder: {path}",
+  "@impTargetDir": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "impUnisolatedWarn": "This version is not isolated; files will go into the default data directory. Consider enabling isolation in settings.",
+  "impTypeCopperMod": "Copper Mod",
+  "impTypeMod": "Mod",
+  "impItemModMeta": "{kind}  {name}  |  Author  {author}",
+  "@impItemModMeta": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "impItemModVersion": "Version  {ver}   |   minGameVersion {minVer}",
+  "@impItemModVersion": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      },
+      "minVer": {
+        "type": "String"
+      }
+    }
+  },
+  "impItemMapMeta": "Map  {name}  |  Author  {author}",
+  "@impItemMapMeta": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "impItemSchematicMeta": "Schematic  {name}  |  Author  {author}",
+  "@impItemSchematicMeta": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "impSettingsItemTitle": "Settings File (Unsupported)",
+  "impSelectedCount": "Selected {selected} / {total}",
+  "@impSelectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "impImportingBtn": "Importing...",
+  "impImportSelectedBtn": "Import ({count})",
+  "@impImportSelectedBtn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

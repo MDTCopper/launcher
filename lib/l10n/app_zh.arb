@@ -2744,5 +2744,861 @@
       }
     }
   },
-  "cloudBoundLaterHint": "之后可随时点击下载覆盖本机或上传到云端"
+  "cloudBoundLaterHint": "之后可随时点击下载覆盖本机或上传到云端",
+  "vsNoFolderToast": "该版本还没有{folder}目录",
+  "@vsNoFolderToast": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "vsExportBtn": "导出",
+  "vsExportSuccessTitle": "导出成功",
+  "vsExportSuccessContent": "已导出到 {target}",
+  "@vsExportSuccessContent": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "vsExportFailedTitle": "导出失败",
+  "vsExportFolderError": "复制{folder}时出错",
+  "@vsExportFolderError": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "vsSecStartup": "启动设置",
+  "vsSecMods": "模组",
+  "vsSecCloud": "云存档",
+  "vsSecDiag": "快捷与诊断",
+  "vsSecStartupShort": "启动",
+  "vsSecModsShort": "模组",
+  "vsSecCloudShort": "云存档",
+  "vsSecDiagShort": "诊断",
+  "vsSelectedCountBadge": "已选 {count} 项",
+  "@vsSelectedCountBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsActionUpdate": "更新",
+  "vsActionEnable": "启用",
+  "vsActionDisable": "禁用",
+  "vsActionShare": "分享",
+  "vsActionDeselectAll": "取消全选",
+  "vsActionSelectAll": "全选",
+  "vsSectionsTitle": "设置分段",
+  "vsModCountLabel": "{count} 个模组",
+  "@vsModCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsSummaryNeverLaunched": "{release} · 已玩 {played} · 还没启动过",
+  "@vsSummaryNeverLaunched": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "played": {
+        "type": "String"
+      }
+    }
+  },
+  "vsSummaryLastLaunchShort": "{release} · 已玩 {played} · {last}启动",
+  "@vsSummaryLastLaunchShort": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "played": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "vsSummaryLastLaunch": "{release} · 已玩 {played} · 最近启动 {last}",
+  "@vsSummaryLastLaunch": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "played": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "vsPlayedNever": "还没玩过",
+  "vsPlayedLessThanMin": "不到 1 分钟",
+  "vsPlayedMinutes": "{minutes} 分钟",
+  "@vsPlayedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "vsPlayedHours": "{hours} 小时",
+  "@vsPlayedHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "vsLastLaunchNone": "还没有启动记录",
+  "vsLastLaunchJustNow": "刚刚",
+  "vsLastLaunchMinutesAgo": "{minutes} 分钟前",
+  "@vsLastLaunchMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "vsLastLaunchHoursAgo": "{hours} 小时前",
+  "@vsLastLaunchHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "vsLastLaunchDaysAgo": "{days} 天前",
+  "@vsLastLaunchDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "vsHintOpenCurrentDir": "在当前目录打开",
+  "vsHintExportResourceDir": "导出资源目录",
+  "vsHintUnfavorite": "取消收藏",
+  "vsHintFavorite": "收藏这个版本",
+  "vsHintVersionActions": "版本操作",
+  "vsDebugPackResource": "资源打包（调试期）",
+  "vsIsolationTitle": "游戏存档隔离",
+  "vsIsolationSteamDesc": "Steam 版的存档位置由 Steam 管理",
+  "vsManagedBySteam": "由 Steam 管理",
+  "vsIsolationDesc": "开启后该版本的存档、配置、mod 等数据会独立于其它版本",
+  "vsJavaTitle": "游戏 Java",
+  "vsJavaSteamDesc": "Steam 版原版固定用 Steam 自带的 Java",
+  "vsSteamBundled": "Steam 自带",
+  "vsJavaDesc": "选这个版本启动游戏用的 Java",
+  "vsMemTitle": "内存分配",
+  "vsMemDesc": "自动分配会按环境和版本状态估算",
+  "vsFollowGlobal": "跟随全局",
+  "vsAutoAlloc": "自动分配",
+  "vsCustomMemLimit": "自定义内存上限",
+  "vsFreeMemHint": "当前可用内存仅 {gb} GB",
+  "@vsFreeMemHint": {
+    "placeholders": {
+      "gb": {
+        "type": "String"
+      }
+    }
+  },
+  "vsHighPerfGpuTitle": "使用高性能显卡",
+  "vsHighPerfGpuDesc": "让系统用独立显卡跑游戏",
+  "vsJvmArgsTitle": "JVM 参数",
+  "vsJvmArgsDesc": "额外传给 Java 虚拟机的启动参数",
+  "vsLeaveEmptyDefault": "留空使用默认参数",
+  "vsLoaderArgsTitle": "Copper Loader 参数",
+  "vsLoaderArgsDesc": "传给 Copper Loader 的额外参数",
+  "vsBridgeArgsTitle": "安卓桥参数",
+  "vsBridgeArgsDialogMsg": "参数按版本保存在桥目录里",
+  "vsBridgeArgsDesc": "桥的渲染后端、logcat 与附加参数",
+  "vsSafetyTipTitle": "安全提示",
+  "vsSafetyTipText": "若不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。",
+  "vsPerfCardTitle": "性能",
+  "vsPerfCardSub": "启动时使用的性能相关设置",
+  "vsLaunchCardTitle": "启动选项",
+  "vsLaunchCardSub": "存档隔离与 Java 运行时",
+  "vsAdvancedCardTitle": "高级选项",
+  "vsAdvancedCardSub": "自定义启动参数",
+  "vsBridgeRenderer": "渲染后端",
+  "vsBridgeLogcat": "logcat 日志",
+  "vsBridgeExtraArgs": "附加参数",
+  "vsBridgeExtraArgsHint": "额外桥参数",
+  "vsModsTabUpdatableCount": "可更新 ({count})",
+  "@vsModsTabUpdatableCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsTabUpdatable": "可更新",
+  "vsModsTabUpdatableCompactCount": "更新({count})",
+  "@vsModsTabUpdatableCompactCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsTabAllCount": "全部 ({count})",
+  "@vsModsTabAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsTabEnabledCount": "已启用 ({count})",
+  "@vsModsTabEnabledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsTabDisabledCount": "已禁用 ({count})",
+  "@vsModsTabDisabledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsRefreshHint": "刷新模组列表",
+  "vsModsSearchCompact": "搜索模组…",
+  "vsModsSearchFull": "搜索模组名称、作者、依赖或冲突…",
+  "vsModsImportBtn": "导入模组",
+  "vsModsOpenFolderBtn": "打开模组目录",
+  "vsModsRefreshBtn": "刷新列表",
+  "vsModsExitMultiSelect": "退出多选",
+  "vsModsMultiSelect": "多选",
+  "vsModsIssueBanner": "发现 {count} 个模组存在版本不兼容或冲突",
+  "@vsModsIssueBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsShowIssuesOnly": "只看异常",
+  "vsModsHintSelectedDrag": "按住已选项可一起拖出分享 · 拖入文件可导入 · Esc 退出",
+  "vsModsHintSelected": "Shift+点击可连选 · 拖入文件可导入 · Esc 退出",
+  "vsModsHintNormalDrag": "单击多选 · 右键菜单 · 拖入导入 / 拖动拖出",
+  "vsModsHintNormal": "单击多选 · 右键更多操作 · 拖入导入",
+  "vsModsInstalledTitle": "已安装模组",
+  "vsModsReading": "正在读取…",
+  "vsModsEnabledRatio": "{enabled} / {total} 已启用",
+  "@vsModsEnabledRatio": {
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsEmptyFilteredTitle": "没有匹配的模组",
+  "vsModsEmptyTitle": "还没有安装模组",
+  "vsModsEmptyFilteredMsg": "调整搜索关键字或筛选条件试试",
+  "vsModsEmptyMsg": "支持导入 .jar 与 .zip 格式的 Mindustry 模组",
+  "vsModsUpdateTo": "更新到 {ver}",
+  "@vsModsUpdateTo": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsDepsPrefix": "依赖：{deps}",
+  "@vsModsDepsPrefix": {
+    "placeholders": {
+      "deps": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsBadgeCore": "核心",
+  "vsModsBadgePlugin": "插件",
+  "vsModsBadgeIncompatible": "不兼容",
+  "vsModsBadgeConflict": "冲突：{mods}",
+  "@vsModsBadgeConflict": {
+    "placeholders": {
+      "mods": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsBadgeUpdatable": "可更新",
+  "vsModsBadgeUpdatableVer": "可更新 {ver}",
+  "@vsModsBadgeUpdatableVer": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsDisableMod": "禁用模组",
+  "vsModsEnableMod": "启用模组",
+  "vsModsRevealFile": "定位文件",
+  "vsModsExportMod": "导出模组",
+  "vsModsShareMod": "分享模组",
+  "vsModsDeleteMod": "删除模组",
+  "vsModsSelectedHeader": "已选 {count} 个模组",
+  "@vsModsSelectedHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsUpdateSelected": "更新已选",
+  "vsModsEnableSelected": "启用已选",
+  "vsModsDisableSelected": "禁用已选",
+  "vsModsShareSelected": "分享已选",
+  "vsModsExportSelected": "导出已选",
+  "vsModsDeleteSelected": "删除已选",
+  "vsModsClearSelection": "取消选择",
+  "vsModsCoreCannotDisable": "copper-core 由加载器维护，不能禁用",
+  "vsModsToggleFailedTitle": "切换失败",
+  "vsModsRenameFailedContent": "无法重命名模组文件",
+  "vsModsCoreCannotDelete": "copper-core 由加载器维护，不能删除",
+  "vsModsDeleteConfirmTitle": "确定要删除模组 [{name}] ？",
+  "@vsModsDeleteConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsDeleteConfirmMsg": "将删除模组文件及其启用状态记录",
+  "vsModsDeleteFailedTitle": "删除失败",
+  "vsModsDeleteFailedContent": "无法删除模组文件",
+  "vsModsBatchDeleteTitle": "确定要删除选中的 {count} 个模组？",
+  "@vsModsBatchDeleteTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsBatchDeleteMsg": "将删除这些模组文件及其启用状态记录",
+  "vsModsExportCountContent": "已导出 {count} 个模组到 {dir}",
+  "@vsModsExportCountContent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "vsModsExportCopyError": "复制模组文件时出错",
+  "vsModsShareMissingToast": "模组文件不存在，无法分享",
+  "vsModsShareText": "分享 {count} 个模组",
+  "@vsModsShareText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsShareFailedTitle": "分享失败",
+  "vsModsShareFailedContent": "准备模组文件时出错",
+  "vsModsFileTypeLabel": "Mindustry 模组",
+  "vsModsFileMovedToast": "模组文件已被移动或删除",
+  "vsModsRevealFailedTitle": "定位失败",
+  "vsModsRevealFailedContent": "无法打开模组所在位置",
+  "vsVanilla": "原版",
+  "vsLoaderMissing": "Copper Loader（加载器缺失）",
+  "vsLoaderInstalledFile": "加载器已补齐：{file}",
+  "@vsLoaderInstalledFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "vsLoaderInstalledVer": "加载器已补齐：Copper Loader {ver}",
+  "@vsLoaderInstalledVer": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "vsShortcutRequestedTitle": "已请求添加到桌面",
+  "vsShortcutRequestedContent": "桌面出现「{tag}」后，点它直接启动游戏",
+  "@vsShortcutRequestedContent": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsShortcutFailedTitle": "桌面快捷方式添加失败",
+  "vsShortcutUnsupported": "设备桌面不支持创建快捷方式",
+  "vsShortcutCreatedTitle": "已创建桌面快捷方式",
+  "vsShortcutCreateFailedTitle": "创建快捷方式失败",
+  "vsPickIconConfirm": "使用这张图",
+  "vsFileTypeImage": "图片",
+  "vsChangeIconFailedTitle": "更换图标失败",
+  "vsChangeIconReadError": "读不了这张图片，换一张试试",
+  "vsIconUpdatedToast": "版本图标已更新",
+  "vsIconRestoredToast": "已恢复默认图标",
+  "vsNewWithOtherLauncher": "换启动器新建",
+  "vsFileTypeSupported": "支持的文件",
+  "vsDeleteVersionTitle": "确定删除 [{tag}]？",
+  "@vsDeleteVersionTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsDeleteVersionMsg": "[{tag}] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除",
+  "@vsDeleteVersionMsg": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsDeleteGameFailedContent": "无法删除游戏文件",
+  "vsNoCrashLogs": "暂无崩溃日志",
+  "vsExportHere": "导出到此",
+  "vsExportCrashError": "复制崩溃日志时出错",
+  "vsInstallLoaderBtn": "补齐加载器",
+  "vsVersionNameTitle": "版本名称：{tag}",
+  "@vsVersionNameTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsVersionNameDesc": "改的是这个版本在启动器里的显示名，版本文件夹会一起重命名",
+  "vsRenameBtn": "重命名",
+  "vsVersionIconTitle": "版本图标",
+  "vsVersionIconDesc": "启动器内与之后创建的桌面图标都用这张图",
+  "vsChangeIconBtn": "更换图标",
+  "vsRestoreDefaultBtn": "恢复默认",
+  "vsAddedTimeTitle": "添加时间",
+  "vsModLoaderTitle": "模组加载器",
+  "vsLoaderMissingDesc": "加载器文件缺失，这个版本暂时起不来；点右侧补齐一个可用版本",
+  "vsLoaderDesc": "启动时加载 Copper Loader；原版版本不经过加载器",
+  "vsFavoriteTitle": "收藏",
+  "vsDeleteVersionRowTitle": "删除版本",
+  "vsDeleteVersionRowDesc": "删除游戏文件与它的存档 / 模组 / 整合包 / 蓝图 / 地图，不可恢复",
+  "vsFolderSaves": "存档",
+  "vsFolderMaps": "地图",
+  "vsFolderSchematics": "蓝图",
+  "vsDataFoldersTitle": "数据文件夹",
+  "vsDataFoldersDesc": "存档 / 地图 / 蓝图 / 模组，点击直接打开对应目录",
+  "vsCreateShortcutTitle": "创建桌面快捷方式",
+  "vsImportLocalSavesTitle": "导入本机存档",
+  "vsImportLocalSavesDesc": "把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进隔离版本，同名覆盖",
+  "vsImportBtn": "导入",
+  "vsCrashLogsTitle": "崩溃日志",
+  "vsCrashLogsDesc": "日志在游戏默认数据目录的 crashes 文件夹里",
+  "vsLocateBtn": "定位",
+  "vsNewVariantTitle": "新建变体",
+  "vsNewVariantDesc": "复制版本记录新建一个版本",
+  "vsOtherLauncherDesc": "以另一种启动方式新建版本",
+  "vsImportResTitle": "导入资源",
+  "vsImportResDesc": "自动识别文件类型并导入到对应位置",
+  "vsPickFileBtn": "选择文件",
+  "vsBatchImportBtn": "批量导入",
+  "vsExportResTitle": "导出资源",
+  "vsExportResDesc": "复制到所选目录下的同名子目录，不会和目标里已有文件混淆",
+  "vsImportFailedTitle": "导入失败",
+  "vsSharedDirNotFound": "拿不到本机共享数据目录",
+  "vsImportLocalConfirmTitle": "把本机存档导入 [{tag}] ？",
+  "@vsImportLocalConfirmTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vsImportLocalConfirmMsg": "从：{src}\n到：{dst}\n\n会导入{kinds}，同名文件直接覆盖；这个版本里不同名的旧文件会留着。",
+  "@vsImportLocalConfirmMsg": {
+    "placeholders": {
+      "src": {
+        "type": "String"
+      },
+      "dst": {
+        "type": "String"
+      },
+      "kinds": {
+        "type": "String"
+      }
+    }
+  },
+  "vsCannotImportLocal": "这个版本不能导入本机存档",
+  "vsNothingToImportTitle": "没找到可导入的内容",
+  "vsImportedLocalTitle": "已导入本机存档",
+  "vsRenameDialogTitle": "修改版本名称",
+  "vsRenameFieldLabel": "版本标签",
+  "vsRenameDuplicateErr": "该版本名称已存在",
+  "vsRenameFailedTitle": "重命名失败",
+  "vsRenameTargetExists": "目标文件夹已存在",
+  "vsRenameFolderError": "无法重命名版本文件夹",
+  "vsShortcutsCardTitle": "快捷方式",
+  "vsShortcutsCardSub": "一键打开这个版本的各个数据文件夹",
+  "vsResIoCardTitle": "资源导入导出",
+  "vsResIoCardSubDesktop": "支持导入游戏地图、蓝图和模组；可以把文件直接拖进窗口导入",
+  "vsResIoCardSubMobile": "支持导入游戏地图、蓝图和模组",
+  "vsResIoUnsupported": "该版本不支持导入资源",
+  "vsVariantCardSub": "游戏本体共用，新版本默认开启存档隔离",
+  "vsDiagCardTitle": "诊断",
+  "vsDiagCardSub": "崩溃日志的查看、定位与导出",
+  "vsInfoCardTitle": "版本信息",
+  "vsSelectLauncherHeader": "选择启动器",
+  "vsLoaderIncompatibleTitle": "版本可能不兼容",
+  "vsLoaderIncompatibleMsg": "Copper 加载器最低兼容 Mindustry v{minVer}，这个版本是 {curVer}",
+  "@vsLoaderIncompatibleMsg": {
+    "placeholders": {
+      "minVer": {
+        "type": "String"
+      },
+      "curVer": {
+        "type": "String"
+      }
+    }
+  },
+  "mrTaskQueued": "已加入任务：{label}",
+  "@mrTaskQueued": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "mrCleanConfirmTitle": "清理移动端运行环境？",
+  "mrCleanConfirmMsg": "会删掉 Java 运行环境、Copper 桥与模组加载器适配层（当前共 {size}）；arc 原生库保留，下次启动会自动重新下载",
+  "@mrCleanConfirmMsg": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrCleanBtn": "清理",
+  "mrCleanedToast": "已清理运行环境，下次启动会重新下载",
+  "mrNotInstalled": "未安装",
+  "mrJavaNotInstalled": "Java {ver} · 未安装",
+  "@mrJavaNotInstalled": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrJavaInstalled": "Java {ver}（已安装）",
+  "@mrJavaInstalled": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrJavaDownloadable": "Java {ver}（可下载）",
+  "@mrJavaDownloadable": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrJavaNotInstalledParen": "Java {ver}（未安装）",
+  "@mrJavaNotInstalledParen": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrJavaUnavailable": "Java {ver}（上游没有这个版本）",
+  "@mrJavaUnavailable": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrNotAndroidTitle": "当前平台用不到",
+  "mrNotAndroidPrefix": "这份运行环境只在 Android 上用得上，当前平台是",
+  "mrWhatIsThisTitle": "这是什么",
+  "mrWhatIsThisSub": "Android 上跑桌面版游戏要的那套载荷",
+  "mrWhatIsThisDesc": "Android 上跑桌面版游戏要用的一整套运行环境：一份 Java、一层 Copper 桥、一个跑模组时的适配层。与游戏版本无关，装一次所有版本共用。",
+  "mrFaqJarQ": "为什么是 .jar 而不是 apk",
+  "mrFaqJarA": "官方 Android 版是另一套工程，桌面版的模组在它上面跑不了；这里跑的是桌面版本体，所以需要下面这些。",
+  "mrFaqJavaQ": "为什么 Java 是特别定制的",
+  "mrFaqJavaA": "官方 JDK 没有对应 Android 的完整分发，这份是按设备 ABI 重新构建的。",
+  "mrFaqBridgeQ": "Copper 桥是干什么的",
+  "mrFaqBridgeA": "负责把这份 Java 拉起来、摆好参数与模组环境，再把游戏画面接到 Android 上。",
+  "mrOneClickTitle": "一键准备好",
+  "mrOneClickSub": "缺什么装什么，已经齐的不重下",
+  "mrOneClickCaption": "不想逐项挑版本就用这个：缺什么装什么，已经齐的不重下。",
+  "mrInstallAllBtn": "把运行环境装齐",
+  "mrJavaTitle": "Java 运行环境",
+  "mrJavaSub": "按 Java 大版本管理",
+  "mrVersionTitle": "版本",
+  "mrLoadingVersions": "正在读取可下载版本…",
+  "mrJavaVersionDesc": "跟随最新或钉住某个大版本",
+  "mrFollowLatestJava": "跟随最新（当前 Java {ver}）",
+  "@mrFollowLatestJava": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrFollowLatest": "跟随最新",
+  "mrJavaCaption": "按 Java 大版本管理（17 / 25 …）：跟随最新就用上游最新的那份，钉住别的版本会缺哪份装哪份；上游换构建不会自动重下。设备 ABI：{abi}",
+  "@mrJavaCaption": {
+    "placeholders": {
+      "abi": {
+        "type": "String"
+      }
+    }
+  },
+  "mrInstallSelectedJavaBtn": "安装 / 重装所选版本",
+  "mrBridgeTitle": "Copper 桥",
+  "mrBridgeSub": "启动游戏时真正干活的那层",
+  "mrBridgeVersionDesc": "跟随最新或钉住某个 tag",
+  "mrBridgeCaption": "启动游戏时真正干活的那层（现在上游只有 snapshot：跟着 main 走）",
+  "mrReinstallBridgeBtn": "重装 Copper 桥",
+  "mrWrapperTitle": "模组加载器适配层",
+  "mrWrapperSub": "跑 Copper 模组的版本才用得上",
+  "mrWrapperCaption": "只有跑 Copper 模组的版本才用得上，原版启动不需要它（版本固定 {ver}，与加载器一起编译）",
+  "@mrWrapperCaption": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrReinstallWrapperBtn": "重装模组加载器适配层",
+  "mrCleanSectionTitle": "清理",
+  "mrCleanSectionSub": "删掉 Java、桥与适配层，arc 原生库保留",
+  "mrCleanCaption": "删掉上面三项（共 {size}），arc 原生库保留；下次启动会自动重新下载",
+  "@mrCleanCaption": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrStatusTitle": "状态",
+  "mrStatusReady": "已就绪",
+  "mrStatusIncomplete": "不齐（缺件）",
+  "mrCleanRuntimeBtn": "清理运行环境",
+  "impNothingTitle": "没有可导入的资源",
+  "impUnsupportedTitle": "不支持导入资源",
+  "impUnsupportedPre126": "[{tag}] 是 v126 之前的版本，无法指定游戏数据目录，资源导入后游戏读不到",
+  "@impUnsupportedPre126": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "impDialogTitle": "导入本地资源",
+  "impMoreFiles": " 等 {count} 个文件",
+  "@impMoreFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "impUnrecognized": "认不出这些文件（{shown}{more}）：支持游戏本体、模组、地图、蓝图",
+  "@impUnrecognized": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "more": {
+        "type": "String"
+      }
+    }
+  },
+  "impCopperModNoVersion": "这次导入没指定版本：Copper 模组只在走 Copper 加载器的版本里生效",
+  "impCopperModVanillaWarn": "[{tag}] 没用 Copper 启动，这 {count} 个 Copper 模组不会生效",
+  "@impCopperModVanillaWarn": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "impImportGameTitle": "导入游戏",
+  "impGameImportedMore": "[{tag}] 导入完成；本次还有 {remaining} 个游戏本体未处理",
+  "@impGameImportedMore": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "impGameImportedDone": "[{tag}] 导入完成",
+  "@impGameImportedDone": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "impExtraResTitle": "还有 {count} 个资源",
+  "@impExtraResTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "impExtraResMsg": "要一起导入到刚建的 [{tag}] 吗？",
+  "@impExtraResMsg": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "impImportTogetherBtn": "一起导入",
+  "impCopyFailed": "复制失败：{err}",
+  "@impCopyFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "impNoDataDir": "未找到游戏数据目录",
+  "impGameUseImportGame": "游戏本体请用「导入游戏」或拖入启动器",
+  "impSettingsUnsupported": "暂不支持导入设置文件",
+  "impUnrecognizedResource": "无法识别的资源",
+  "impDoneTitle": "资源导入",
+  "impDoneAllOk": "成功导入 {ok} 个资源",
+  "@impDoneAllOk": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      }
+    }
+  },
+  "impDonePartial": "成功 {ok} 个，失败 {fail} 个：{detail}",
+  "@impDonePartial": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "fail": {
+        "type": "int"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "impTargetDir": "目标目录：{path}",
+  "@impTargetDir": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "impUnisolatedWarn": "当前版本未隔离，将导入默认数据目录，建议到设置中开启隔离",
+  "impTypeCopperMod": "Copper 模组",
+  "impTypeMod": "模组",
+  "impItemModMeta": "{kind}  {name}  |  作者  {author}",
+  "@impItemModMeta": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "impItemModVersion": "版本  {ver}   |   minGameVersion {minVer}",
+  "@impItemModVersion": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      },
+      "minVer": {
+        "type": "String"
+      }
+    }
+  },
+  "impItemMapMeta": "地图  {name}  |  作者  {author}",
+  "@impItemMapMeta": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "impItemSchematicMeta": "蓝图  {name}  |  作者  {author}",
+  "@impItemSchematicMeta": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "impSettingsItemTitle": "设置文件（暂不支持导入）",
+  "impSelectedCount": "已选 {selected} / {total}",
+  "@impSelectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "impImportingBtn": "导入中...",
+  "impImportSelectedBtn": "导入选中（{count}）",
+  "@impImportSelectedBtn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

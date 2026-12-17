@@ -23,11 +23,11 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   ///
   /// 加载器信息：原版 / Copper Loader（带版本号，loader 文件不在时标出来）
   String get _loaderInfoText {
-    if (!_mindustry.isViaLoader) return '原版';
+    if (!_mindustry.isViaLoader) return AppL10n.current.vsVanilla;
     final loaderPath = LoaderLibrary.usablePath(
       _mindustry.resolvedLauncherPath,
     );
-    if (loaderPath == null) return 'Copper Loader（加载器缺失）';
+    if (loaderPath == null) return AppL10n.current.vsLoaderMissing;
     final version = LoaderLibrary.versionOf(File(loaderPath));
     return version == null ? 'Copper Loader' : 'Copper Loader $version';
   }
@@ -77,8 +77,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       showToast(
         context: context,
         text: version == null
-            ? '加载器已补齐：${p.basename(loaderPath)}'
-            : '加载器已补齐：Copper Loader $version',
+            ? AppL10n.current.vsLoaderInstalledFile(p.basename(loaderPath))
+            : AppL10n.current.vsLoaderInstalledVer(version),
         icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
@@ -95,16 +95,16 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (requested) {
       showFeedbackNotice(
         context: context,
-        title: '已请求添加到桌面',
-        content: '桌面出现「${_mindustry.tag}」后，点它直接启动游戏',
+        title: AppL10n.current.vsShortcutRequestedTitle,
+        content: AppL10n.current.vsShortcutRequestedContent(_mindustry.tag),
         tone: CuNoticeTone.success,
       );
       return;
     }
     showFeedbackNotice(
       context: context,
-      title: '桌面快捷方式添加失败',
-      content: '设备桌面不支持创建快捷方式',
+      title: AppL10n.current.vsShortcutFailedTitle,
+      content: AppL10n.current.vsShortcutUnsupported,
       tone: CuNoticeTone.warning,
       duration: const Duration(seconds: 10),
     );
@@ -117,7 +117,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       if (!mounted) return;
       showFeedbackNotice(
         context: context,
-        title: '已创建桌面快捷方式',
+        title: AppL10n.current.vsShortcutCreatedTitle,
         content: result.shortcutPath,
         tone: CuNoticeTone.success,
       );
@@ -125,7 +125,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       if (!mounted) return;
       showFeedbackNotice(
         context: context,
-        title: '创建快捷方式失败',
+        title: AppL10n.current.vsShortcutCreateFailedTitle,
         content: removeNewlines('$error'),
         tone: CuNoticeTone.danger,
       );
@@ -135,9 +135,9 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   /// 换版本图标：复制进数据根，启动器内显示与之后创建的桌面图标都用它
   Future<void> _changeVersionIcon() async {
     final path = await PathSelector.selectFile(
-      confirmButtonText: '使用这张图',
-      acceptedTypeGroups: const [
-        XTypeGroup(label: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp']),
+      confirmButtonText: AppL10n.current.vsPickIconConfirm,
+      acceptedTypeGroups: [
+        XTypeGroup(label: AppL10n.current.vsFileTypeImage, extensions: const ['png', 'jpg', 'jpeg', 'webp']),
       ],
     );
     if (path == null || !mounted) return;
@@ -147,8 +147,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     } catch (e) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '更换图标失败',
-        content: '读不了这张图片，换一张试试',
+        title: AppL10n.current.vsChangeIconFailedTitle,
+        content: AppL10n.current.vsChangeIconReadError,
         tone: CuNoticeTone.danger,
       );
       debugPrint('更换版本图标失败：$e');
@@ -158,7 +158,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     setState(() {});
     showToast(
       context: context,
-      text: '版本图标已更新',
+      text: AppL10n.current.vsIconUpdatedToast,
       icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
@@ -172,7 +172,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     setState(() {});
     showToast(
       context: context,
-      text: '已恢复默认图标',
+      text: AppL10n.current.vsIconRestoredToast,
       icon: CuIcons.check,
       tone: CuNoticeTone.success,
     );
@@ -203,15 +203,15 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           ? null
           : AppPaths.toStoredPath(loaderPath),
       pendingLoader: pendingLoader,
-      tagSuffix: launcher == LauncherType.copper ? 'Copper' : '原版',
-      dialogTitle: '换启动器新建',
+      tagSuffix: launcher == LauncherType.copper ? 'Copper' : AppL10n.current.vsVanilla,
+      dialogTitle: AppL10n.current.vsNewWithOtherLauncher,
     );
   }
 
   /// 导入资源：逐个识别 jar/mod/地图/蓝图 文件并导入
   Future<void> _importResources({required bool batch}) async {
-    const typeGroups = [
-      XTypeGroup(label: '支持的文件', extensions: ['jar', 'zip', 'msav', 'msch']),
+    final typeGroups = [
+      XTypeGroup(label: AppL10n.current.vsFileTypeSupported, extensions: ['jar', 'zip', 'msav', 'msch']),
     ];
     final paths = batch
         ? await PathSelector.selectFiles(acceptedTypeGroups: typeGroups)
@@ -237,11 +237,11 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '确定删除 [$tag]？',
-      message: '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '删除', style: CuDialogActionStyle.danger),
+      title: AppL10n.current.vsDeleteVersionTitle(tag),
+      message: AppL10n.current.vsDeleteVersionMsg(tag),
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(label: AppL10n.current.commonDelete, style: CuDialogActionStyle.danger),
       ],
     );
     if (!confirmed) return;
@@ -249,8 +249,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (!deleted) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '删除失败',
-        content: '无法删除游戏文件',
+        title: AppL10n.current.vsModsDeleteFailedTitle,
+        content: AppL10n.current.vsDeleteGameFailedContent,
         tone: CuNoticeTone.danger,
       );
       return;
@@ -265,7 +265,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (!(await dir.exists())) {
       showToast(
         context: mounted ? context : null,
-        text: '暂无崩溃日志',
+        text: AppL10n.current.vsNoCrashLogs,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
@@ -280,7 +280,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (crashFiles.isEmpty) {
       showToast(
         context: mounted ? context : null,
-        text: '暂无崩溃日志',
+        text: AppL10n.current.vsNoCrashLogs,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
@@ -310,7 +310,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (!(await Directory(_crashesPath).exists())) {
       showToast(
         context: mounted ? context : null,
-        text: '暂无崩溃日志',
+        text: AppL10n.current.vsNoCrashLogs,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
@@ -325,14 +325,14 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (!(await source.exists())) {
       showToast(
         context: mounted ? context : null,
-        text: '暂无崩溃日志',
+        text: AppL10n.current.vsNoCrashLogs,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
     }
     final target = await PathSelector.selectDirectory(
-      confirmButtonText: '导出到此',
+      confirmButtonText: AppL10n.current.vsExportHere,
     );
     if (target == null || !mounted) return;
     try {
@@ -351,15 +351,15 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       if (!mounted) return;
       showFeedbackNotice(
         context: context,
-        title: '导出成功',
-        content: '已导出到 $target',
+        title: AppL10n.current.vsExportSuccessTitle,
+        content: AppL10n.current.vsExportSuccessContent(target),
         tone: CuNoticeTone.success,
       );
     } catch (e) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '导出失败',
-        content: '复制崩溃日志时出错',
+        title: AppL10n.current.vsExportFailedTitle,
+        content: AppL10n.current.vsExportCrashError,
         tone: CuNoticeTone.danger,
       );
       debugPrint('导出崩溃日志失败：$e');
@@ -464,7 +464,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           badgeIcon,
           CuButton(
             kind: CuButtonKind.plain,
-            label: '补齐加载器',
+            label: AppLocalizations.of(context).vsInstallLoaderBtn,
             icon: Icons.build_circle_outlined,
             onTap: _repairLoader,
           ),
@@ -486,15 +486,15 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     final loaderMissing = _isLoaderMissing;
     return [
       _buildActionRow(
-        title: '版本名称：${_mindustry.tag}',
-        description: '改的是这个版本在启动器里的显示名，版本文件夹会一起重命名',
-        label: '重命名',
+        title: AppLocalizations.of(context).vsVersionNameTitle(_mindustry.tag),
+        description: AppLocalizations.of(context).vsVersionNameDesc,
+        label: AppLocalizations.of(context).vsRenameBtn,
         icon: Icons.drive_file_rename_outline,
         onTap: _changeVersionTag,
       ),
       _buildRow(
-        title: '版本图标',
-        description: '启动器内与之后创建的桌面图标都用这张图',
+        title: AppLocalizations.of(context).vsVersionIconTitle,
+        description: AppLocalizations.of(context).vsVersionIconDesc,
         controlMinWidth: 210,
         control: Wrap(
           spacing: AppSpacing.related,
@@ -503,13 +503,13 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           children: [
             CuButton(
               kind: CuButtonKind.plain,
-              label: '更换图标',
+              label: AppLocalizations.of(context).vsChangeIconBtn,
               icon: CuIcons.image,
               onTap: _changeVersionIcon,
             ),
             CuButton(
               kind: CuButtonKind.plain,
-              label: '恢复默认',
+              label: AppLocalizations.of(context).vsRestoreDefaultBtn,
               icon: CuIcons.history,
               enabled: _mindustry.iconPath != null,
               onTap: _resetVersionIcon,
@@ -518,22 +518,22 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         ),
       ),
       _buildRow(
-        title: '添加时间',
+        title: AppLocalizations.of(context).vsAddedTimeTitle,
         control: _buildReadOnlyText(
           _mindustry.addTime.toString().split('.').first,
         ),
       ),
       _buildRow(
-        title: '模组加载器',
+        title: AppLocalizations.of(context).vsModLoaderTitle,
         description: loaderMissing
-            ? '加载器文件缺失，这个版本暂时起不来；点右侧补齐一个可用版本'
-            : '启动时加载 Copper Loader；原版版本不经过加载器',
+            ? AppLocalizations.of(context).vsLoaderMissingDesc
+            : AppLocalizations.of(context).vsLoaderDesc,
         fullWidthDescription: true,
         controlMinWidth: loaderMissing ? 150 : 120,
         control: _buildLoaderControl(loaderMissing: loaderMissing),
       ),
       _buildRow(
-        title: '收藏',
+        title: AppLocalizations.of(context).vsFavoriteTitle,
         control: CuSwitch(
           value: _mindustry.like,
           onChanged: (_) => _toggleLike(),
@@ -541,9 +541,9 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         controlMinWidth: 52,
       ),
       _buildActionRow(
-        title: '删除版本',
-        description: '删除游戏文件与它的存档 / 模组 / 整合包 / 蓝图 / 地图，不可恢复',
-        label: '删除',
+        title: AppLocalizations.of(context).vsDeleteVersionRowTitle,
+        description: AppLocalizations.of(context).vsDeleteVersionRowDesc,
+        label: AppLocalizations.of(context).commonDelete,
         icon: CuIcons.trash,
         danger: true,
         onTap: _deleteVersion,
@@ -556,22 +556,22 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     final modsPaths = _mindustry.modsPaths;
     final folderItems = <_QuickActionItem>[
       _QuickActionItem(
-        label: '存档',
+        label: AppLocalizations.of(context).vsFolderSaves,
         icon: Icons.save_outlined,
         onTap: (_) => _openFolder(_mindustry.savesPath),
       ),
       _QuickActionItem(
-        label: '地图',
+        label: AppLocalizations.of(context).vsFolderMaps,
         icon: CuIcons.map,
         onTap: (_) => _openFolder(_mindustry.mapsPath),
       ),
       _QuickActionItem(
-        label: '蓝图',
+        label: AppLocalizations.of(context).vsFolderSchematics,
         icon: Icons.paste,
         onTap: (_) => _openFolder(_mindustry.schematicsPath),
       ),
       _QuickActionItem(
-        label: '模组',
+        label: AppLocalizations.of(context).vsSecMods,
         icon: CuIcons.mod,
         onTap: (tileContext) {
           if (modsPaths.length <= 1) {
@@ -586,7 +586,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
             ),
             ContextMenuAction(
               icon: Icons.widgets_outlined,
-              label: '原版',
+              label: AppLocalizations.of(context).vsVanilla,
               onSelected: () => _openFolder(modsPaths[1]),
             ),
           ]);
@@ -596,29 +596,29 @@ class _AboutState extends State<_About> with _VersionFolderActions {
 
     final rows = <Widget>[
       _buildActionGridBlock(
-        title: '数据文件夹',
-        description: '存档 / 地图 / 蓝图 / 模组，点击直接打开对应目录',
+        title: AppLocalizations.of(context).vsDataFoldersTitle,
+        description: AppLocalizations.of(context).vsDataFoldersDesc,
         items: folderItems,
       ),
       if (!isDesktop)
         _buildActionRow(
-          title: '创建桌面快捷方式',
-          label: '创建',
+          title: AppLocalizations.of(context).vsCreateShortcutTitle,
+          label: AppLocalizations.of(context).commonCreate,
           icon: Icons.add_to_home_screen,
           onTap: _createDesktopShortcut,
         ),
       if (isDesktop && Platform.isWindows)
         _buildActionRow(
-          title: '创建桌面快捷方式',
-          label: '创建',
+          title: AppLocalizations.of(context).vsCreateShortcutTitle,
+          label: AppLocalizations.of(context).commonCreate,
           icon: Icons.add_to_home_screen,
           onTap: _createWindowsDesktopShortcut,
         ),
       if (LocalSaveImport.canImport(_mindustry))
         _buildActionRow(
-          title: '导入本机存档',
-          description: '把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进隔离版本，同名覆盖',
-          label: '导入',
+          title: AppLocalizations.of(context).vsImportLocalSavesTitle,
+          description: AppLocalizations.of(context).vsImportLocalSavesDesc,
+          label: AppLocalizations.of(context).vsImportBtn,
           icon: Icons.download_for_offline_outlined,
           onTap: _importLocalSaves,
         ),
@@ -668,8 +668,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   List<Widget> _buildCrashLogRows() {
     return [
       _buildRow(
-        title: '崩溃日志',
-        description: '日志在游戏默认数据目录的 crashes 文件夹里',
+        title: AppLocalizations.of(context).vsCrashLogsTitle,
+        description: AppLocalizations.of(context).vsCrashLogsDesc,
         controlMinWidth: 260,
         control: Wrap(
           spacing: AppSpacing.related,
@@ -678,19 +678,19 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           children: [
             CuButton(
               kind: CuButtonKind.plain,
-              label: '查看',
+              label: AppLocalizations.of(context).commonView,
               icon: CuIcons.article,
               onTap: _viewCrashLogs,
             ),
             CuButton(
               kind: CuButtonKind.plain,
-              label: '定位',
+              label: AppLocalizations.of(context).vsLocateBtn,
               icon: CuIcons.folder,
               onTap: _locateCrashLogs,
             ),
             CuButton(
               kind: CuButtonKind.plain,
-              label: '导出',
+              label: AppLocalizations.of(context).vsExportBtn,
               icon: Icons.file_copy,
               onTap: _exportCrashLogs,
             ),
@@ -704,15 +704,15 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   List<Widget> _buildVariantRows() {
     return [
       _buildActionRow(
-        title: '新建变体',
-        description: '复制版本记录新建一个版本',
-        label: '新建变体',
+        title: AppLocalizations.of(context).vsNewVariantTitle,
+        description: AppLocalizations.of(context).vsNewVariantDesc,
+        label: AppLocalizations.of(context).vsNewVariantTitle,
         icon: CuIcons.copy,
         onTap: _createVariant,
       ),
       _buildRow(
-        title: '换启动器新建',
-        description: '以另一种启动方式新建版本',
+        title: AppLocalizations.of(context).vsNewWithOtherLauncher,
+        description: AppLocalizations.of(context).vsOtherLauncherDesc,
         control: _LauncherVariantButton(
           mindustry: _mindustry,
           onPick: (launcher, loaderPath, pendingLoader) =>
@@ -731,8 +731,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (!_mindustry.supportsResourceImport) return const [];
     return [
       _buildRow(
-        title: '导入资源',
-        description: '自动识别文件类型并导入到对应位置',
+        title: AppLocalizations.of(context).vsImportResTitle,
+        description: AppLocalizations.of(context).vsImportResDesc,
         controlMinWidth: 230,
         control: Wrap(
           spacing: AppSpacing.related,
@@ -741,13 +741,13 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           children: [
             CuButton(
               kind: CuButtonKind.plain,
-              label: '选择文件',
+              label: AppLocalizations.of(context).vsPickFileBtn,
               icon: CuIcons.layers,
               onTap: () => _importResources(batch: false),
             ),
             CuButton(
               kind: CuButtonKind.plain,
-              label: '批量导入',
+              label: AppLocalizations.of(context).vsBatchImportBtn,
               icon: CuIcons.folder,
               onTap: () => _importResources(batch: true),
             ),
@@ -761,27 +761,27 @@ class _AboutState extends State<_About> with _VersionFolderActions {
   List<Widget> _buildExportRows() {
     return [
       _buildActionGridBlock(
-        title: '导出资源',
-        description: '复制到所选目录下的同名子目录，不会和目标里已有文件混淆',
+        title: AppLocalizations.of(context).vsExportResTitle,
+        description: AppLocalizations.of(context).vsExportResDesc,
         items: [
           _QuickActionItem(
-            label: '存档',
+            label: AppLocalizations.of(context).vsFolderSaves,
             icon: Icons.save,
             onTap: (_) => _exportFolder(_mindustry.savesPath, 'saves'),
           ),
           _QuickActionItem(
-            label: '地图',
+            label: AppLocalizations.of(context).vsFolderMaps,
             icon: CuIcons.map,
             onTap: (_) => _exportFolder(_mindustry.mapsPath, 'maps'),
           ),
           _QuickActionItem(
-            label: '蓝图',
+            label: AppLocalizations.of(context).vsFolderSchematics,
             icon: Icons.paste,
             onTap: (_) =>
                 _exportFolder(_mindustry.schematicsPath, 'schematics'),
           ),
           _QuickActionItem(
-            label: '模组',
+            label: AppLocalizations.of(context).vsSecMods,
             icon: CuIcons.mod,
             onTap: (_) => _exportFolder(_mindustry.modsPaths.first, 'mods'),
           ),
@@ -798,8 +798,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (source == null || source.trim().isEmpty) {
       showFeedbackNotice(
         context: context,
-        title: '导入失败',
-        content: '拿不到本机共享数据目录',
+        title: AppL10n.current.vsImportFailedTitle,
+        content: AppL10n.current.vsSharedDirNotFound,
         tone: CuNoticeTone.danger,
       );
       return;
@@ -811,15 +811,11 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '把本机存档导入 [${_mindustry.tag}] ？',
-      message:
-          '从：$source\n'
-          '到：${_mindustry.dataPath}\n\n'
-          '会导入$kinds，同名文件直接覆盖；'
-          '这个版本里不同名的旧文件会留着。',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '导入', style: CuDialogActionStyle.danger),
+      title: AppL10n.current.vsImportLocalConfirmTitle(_mindustry.tag),
+      message: AppL10n.current.vsImportLocalConfirmMsg(source, _mindustry.dataPath, kinds),
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(label: AppL10n.current.vsImportBtn, style: CuDialogActionStyle.danger),
       ],
     );
     if (!confirmed) return;
@@ -827,8 +823,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     if (report == null) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '导入失败',
-        content: '这个版本不能导入本机存档',
+        title: AppL10n.current.vsImportFailedTitle,
+        content: AppL10n.current.vsCannotImportLocal,
         tone: CuNoticeTone.danger,
       );
       return;
@@ -836,7 +832,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     showFeedbackNotice(
       context: mounted ? context : null,
       icon: Icons.download_done,
-      title: report.total == 0 ? '没找到可导入的内容' : '已导入本机存档',
+      title: report.total == 0 ? AppL10n.current.vsNothingToImportTitle : AppL10n.current.vsImportedLocalTitle,
       content: report.summary,
       tone: report.total == 0 ? CuNoticeTone.info : CuNoticeTone.success,
     );
@@ -847,8 +843,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     final tag = await showAnimatedDialog<String>(
       context: context,
       pageBuilder: (_, _, _) => TagInputDialog(
-        title: '修改版本名称',
-        label: '版本标签',
+        title: AppL10n.current.vsRenameDialogTitle,
+        label: AppL10n.current.vsRenameFieldLabel,
         defaultText: _mindustry.tag,
         validate: (tag) {
           final e = WindowsFileNameValidator.tagValidate(tag);
@@ -859,7 +855,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
             orElse: () => VersionFold(tag: '', path: '', versions: []),
           );
           if (fold.versions.any((v) => v != _mindustry && v.tag == tag)) {
-            return '该版本名称已存在';
+            return AppL10n.current.vsRenameDuplicateErr;
           }
           return null;
         },
@@ -877,8 +873,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         if (mounted) {
           showFeedbackNotice(
             context: context,
-            title: '重命名失败',
-            content: '目标文件夹已存在',
+            title: AppL10n.current.vsRenameFailedTitle,
+            content: AppL10n.current.vsRenameTargetExists,
             tone: CuNoticeTone.danger,
           );
         }
@@ -889,8 +885,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       } catch (e) {
         showFeedbackNotice(
           context: mounted ? context : null,
-          title: '重命名失败',
-          content: '无法重命名版本文件夹',
+          title: AppL10n.current.vsRenameFailedTitle,
+          content: AppL10n.current.vsRenameFolderError,
           tone: CuNoticeTone.danger,
         );
         debugPrint('重命名版本文件夹失败：$e');
@@ -926,8 +922,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           order: 1,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: '快捷方式',
-          subtitle: '一键打开这个版本的各个数据文件夹',
+          title: AppLocalizations.of(context).vsShortcutsCardTitle,
+          subtitle: AppLocalizations.of(context).vsShortcutsCardSub,
           dividerAfter: {for (var i = 0; i < shortcutRows.length - 1; i++) i},
           children: shortcutRows,
         ),
@@ -936,10 +932,10 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           order: 2,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: '资源导入导出',
+          title: AppLocalizations.of(context).vsResIoCardTitle,
           subtitle: importable
-              ? '支持导入游戏地图、蓝图和模组${isDesktop ? '；可以把文件直接拖进窗口导入' : ''}'
-              : '该版本不支持导入资源',
+              ? (isDesktop ? AppLocalizations.of(context).vsResIoCardSubDesktop : AppLocalizations.of(context).vsResIoCardSubMobile)
+              : AppLocalizations.of(context).vsResIoUnsupported,
           dividerAfter: importable ? const {0} : const {},
           children: resourceRows,
         ),
@@ -948,8 +944,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           order: 3,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: '新建变体',
-          subtitle: '游戏本体共用，新版本默认开启存档隔离',
+          title: AppLocalizations.of(context).vsNewVariantTitle,
+          subtitle: AppLocalizations.of(context).vsVariantCardSub,
           dividerAfter: const {0},
           children: _buildVariantRows(),
         ),
@@ -958,8 +954,8 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           order: 4,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: '诊断',
-          subtitle: '崩溃日志的查看、定位与导出',
+          title: AppLocalizations.of(context).vsDiagCardTitle,
+          subtitle: AppLocalizations.of(context).vsDiagCardSub,
           children: _buildCrashLogRows(),
         ),
         VersionSettingCard(
@@ -967,7 +963,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           order: 5,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: '版本信息',
+          title: AppLocalizations.of(context).vsInfoCardTitle,
           dividerAfter: {for (var i = 0; i < infoRows.length - 1; i++) i},
           children: infoRows,
         ),
@@ -1074,12 +1070,12 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
     return CuButton(
       kind: CuButtonKind.plain,
       icon: CuIcons.mod,
-      label: '换启动器新建',
+      label: AppLocalizations.of(context).vsNewWithOtherLauncher,
       onTap: () => _showAdaptiveMenuBelow(context, [
-        ContextMenuHeader('选择启动器'),
+        ContextMenuHeader(AppLocalizations.of(context).vsSelectLauncherHeader),
         ContextMenuAction(
           icon: CuIcons.rocket,
-          label: '原版',
+          label: AppLocalizations.of(context).vsVanilla,
           onSelected: () => widget.onPick(LauncherType.mindustry, null, null),
         ),
         ContextMenuAction(
@@ -1096,10 +1092,9 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
     if (!widget.mindustry.supportsLoader) {
       showFeedbackNotice(
         context: context,
-        title: '版本可能不兼容',
+        title: AppL10n.current.vsLoaderIncompatibleTitle,
         content:
-            'Copper 加载器最低兼容 Mindustry v${Mindustry.loaderMinRelease}，'
-            '这个版本是 ${widget.mindustry.release}',
+            AppL10n.current.vsLoaderIncompatibleMsg(Mindustry.loaderMinRelease.toString(), widget.mindustry.release),
         tone: CuNoticeTone.warning,
       );
     }

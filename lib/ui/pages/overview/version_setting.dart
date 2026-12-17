@@ -90,6 +90,8 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kPrimaryButton;
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -138,13 +140,13 @@ mixin _VersionFolderActions<T extends StatefulWidget> on State<T> {
     if (!(await source.exists())) {
       showToast(
         context: mounted ? context : null,
-        text: '该版本还没有$folderName目录',
+        text: AppL10n.current.vsNoFolderToast(folderName),
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
       return;
     }
-    final target = await PathSelector.selectDirectory(confirmButtonText: '导出');
+    final target = await PathSelector.selectDirectory(confirmButtonText: AppL10n.current.vsExportBtn);
     if (target == null || !mounted) return;
     try {
       final targetFolder = Directory(p.join(target, folderName));
@@ -159,15 +161,15 @@ mixin _VersionFolderActions<T extends StatefulWidget> on State<T> {
       if (!mounted) return;
       showFeedbackNotice(
         context: context,
-        title: '导出成功',
-        content: '已导出到 $target',
+        title: AppL10n.current.vsExportSuccessTitle,
+        content: AppL10n.current.vsExportSuccessContent(target),
         tone: CuNoticeTone.success,
       );
     } catch (e) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '导出失败',
-        content: '复制$folderName时出错',
+        title: AppL10n.current.vsExportFailedTitle,
+        content: AppL10n.current.vsExportFolderError(folderName),
         tone: CuNoticeTone.danger,
       );
       debugPrint('导出$folderName失败：$e');
@@ -230,8 +232,18 @@ class VersionSettingPage extends StatefulWidget {
 class _VersionSettingState extends State<VersionSettingPage>
     with TickerProviderStateMixin, _VersionFolderActions {
   /// 四个分项的名字：分项选卡与宽屏侧栏共用
-  static const List<String> _sectionLabels = ['启动设置', '模组', '云存档', '快捷与诊断'];
-  static const List<String> _sectionShortLabels = ['启动', '模组', '云存档', '诊断'];
+  static List<String> get _sectionLabels => [
+        AppL10n.current.vsSecStartup,
+        AppL10n.current.vsSecMods,
+        AppL10n.current.vsSecCloud,
+        AppL10n.current.vsSecDiag,
+      ];
+  static List<String> get _sectionShortLabels => [
+        AppL10n.current.vsSecStartupShort,
+        AppL10n.current.vsSecModsShort,
+        AppL10n.current.vsSecCloudShort,
+        AppL10n.current.vsSecDiagShort,
+      ];
 
   /// 模组批量浮岛出入场时长（滚动区底部占位同步对齐同一曲线）
   static const Duration _modBatchDockEnterDuration = Duration(
@@ -558,25 +570,25 @@ class _VersionSettingState extends State<VersionSettingPage>
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.tight,
         children: [
-          CuBadge(label: '已选 $selectedCount 项', tone: CuBadgeTone.accent),
+          CuBadge(label: AppLocalizations.of(context).vsSelectedCountBadge(selectedCount), tone: CuBadgeTone.accent),
           divider,
           _buildWideDockAction(
-            label: '更新',
+            label: AppLocalizations.of(context).vsActionUpdate,
             icon: CuIcons.arrowUp,
             onTap: () => modState?._batchUpdate(),
           ),
           _buildWideDockAction(
-            label: '启用',
+            label: AppLocalizations.of(context).vsActionEnable,
             icon: CuIcons.check,
             onTap: () => modState?._batchToggle(true),
           ),
           _buildWideDockAction(
-            label: '禁用',
+            label: AppLocalizations.of(context).vsActionDisable,
             icon: CuIcons.block,
             onTap: () => modState?._batchToggle(false),
           ),
           _buildWideDockAction(
-            label: useShare ? '分享' : '导出',
+            label: useShare ? AppLocalizations.of(context).vsActionShare : AppLocalizations.of(context).vsExportBtn,
             icon: useShare
                 ? CuIcons.share
                 : Icons.drive_file_move_outlined,
@@ -584,14 +596,14 @@ class _VersionSettingState extends State<VersionSettingPage>
                 useShare ? modState?._batchShare() : modState?._batchExport(),
           ),
           _buildWideDockAction(
-            label: '删除',
+            label: AppLocalizations.of(context).commonDelete,
             icon: CuIcons.trash,
             danger: true,
             onTap: () => modState?._batchDelete(),
           ),
           divider,
           _buildWideDockAction(
-            label: allSelected ? '取消全选' : '全选',
+            label: allSelected ? AppLocalizations.of(context).vsActionDeselectAll : AppLocalizations.of(context).vsActionSelectAll,
             icon: Icons.select_all_rounded,
             quiet: true,
             onTap: () => modState?._toggleSelectAll(),
@@ -674,11 +686,11 @@ class _VersionSettingState extends State<VersionSettingPage>
           Row(
             spacing: AppSpacing.tight,
             children: [
-              CuBadge(label: '已选 $selectedCount 项', tone: CuBadgeTone.accent),
+              CuBadge(label: AppLocalizations.of(context).vsSelectedCountBadge(selectedCount), tone: CuBadgeTone.accent),
               const Spacer(),
               CuButton(
                 kind: CuButtonKind.quiet,
-                label: allSelected ? '取消全选' : '全选',
+                label: allSelected ? AppLocalizations.of(context).vsActionDeselectAll : AppLocalizations.of(context).vsActionSelectAll,
                 icon: Icons.select_all_rounded,
                 onTap: () => modState?._toggleSelectAll(),
               ),
@@ -695,28 +707,28 @@ class _VersionSettingState extends State<VersionSettingPage>
             children: [
               Expanded(
                 child: _buildCompactDockAction(
-                  label: '更新',
+                  label: AppLocalizations.of(context).vsActionUpdate,
                   icon: CuIcons.arrowUp,
                   onTap: () => modState?._batchUpdate(),
                 ),
               ),
               Expanded(
                 child: _buildCompactDockAction(
-                  label: '启用',
+                  label: AppLocalizations.of(context).vsActionEnable,
                   icon: CuIcons.check,
                   onTap: () => modState?._batchToggle(true),
                 ),
               ),
               Expanded(
                 child: _buildCompactDockAction(
-                  label: '禁用',
+                  label: AppLocalizations.of(context).vsActionDisable,
                   icon: CuIcons.block,
                   onTap: () => modState?._batchToggle(false),
                 ),
               ),
               Expanded(
                 child: _buildCompactDockAction(
-                  label: useShare ? '分享' : '导出',
+                  label: useShare ? AppLocalizations.of(context).vsActionShare : AppLocalizations.of(context).vsExportBtn,
                   icon: useShare
                       ? CuIcons.share
                       : Icons.drive_file_move_outlined,
@@ -727,7 +739,7 @@ class _VersionSettingState extends State<VersionSettingPage>
               ),
               Expanded(
                 child: _buildCompactDockAction(
-                  label: '删除',
+                  label: AppLocalizations.of(context).commonDelete,
                   icon: CuIcons.trash,
                   danger: true,
                   onTap: () => modState?._batchDelete(),
@@ -853,7 +865,7 @@ class _VersionSettingState extends State<VersionSettingPage>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             VersionSectionHeader(
-              title: '设置分段',
+              title: AppLocalizations.of(context).vsSectionsTitle,
               // 与版本选择页侧栏一致：左内衬取 section，让标题左缘正好对齐
               // 条目图标列（PageNavigationRail 的 8 + NavigationTile 的 8）
               padding: const EdgeInsets.fromLTRB(
@@ -899,7 +911,7 @@ class _VersionSettingState extends State<VersionSettingPage>
           key: ValueKey('version-setting-rail-tile-$i'),
           icon: Icon(icons[i], size: AppIconSize.item),
           content: _sectionLabels[i],
-          lable: i == 1 && modCount != null ? '$modCount 个模组' : null,
+          lable: i == 1 && modCount != null ? AppLocalizations.of(context).vsModCountLabel(modCount) : null,
           selected: i == _section,
           onTap: () => _selectSection(i, horizontal: false),
         ),
@@ -1112,34 +1124,34 @@ class _VersionSettingState extends State<VersionSettingPage>
     final lastLaunch = _mindustry.lastLaunchTime;
     if (stacked) {
       return lastLaunch == null
-          ? '$release · 已玩 $played · 还没启动过'
-          : '$release · 已玩 $played · ${_formatLastLaunch(lastLaunch)}启动';
+          ? AppL10n.current.vsSummaryNeverLaunched(release, played)
+          : AppL10n.current.vsSummaryLastLaunchShort(release, played, _formatLastLaunch(lastLaunch));
     }
-    return '$release · 已玩 $played · 最近启动 ${_formatLastLaunch(lastLaunch)}';
+    return AppL10n.current.vsSummaryLastLaunch(release, played, _formatLastLaunch(lastLaunch));
   }
 
   String _formatPlayTime(Duration? playTime) {
-    if (playTime == null) return '还没玩过';
+    if (playTime == null) return AppL10n.current.vsPlayedNever;
     final minutes = playTime.inMinutes;
-    if (minutes < 1) return '不到 1 分钟';
-    if (minutes < 60) return '$minutes 分钟';
-    return '${(minutes / 60).toStringAsFixed(1)} 小时';
+    if (minutes < 1) return AppL10n.current.vsPlayedLessThanMin;
+    if (minutes < 60) return AppL10n.current.vsPlayedMinutes(minutes);
+    return AppL10n.current.vsPlayedHours((minutes / 60).toStringAsFixed(1));
   }
 
   String _formatLastLaunch(DateTime? time) {
-    if (time == null) return '还没有启动记录';
+    if (time == null) return AppL10n.current.vsLastLaunchNone;
     final diff = DateTime.now().difference(time);
-    if (diff.inMinutes < 1) return '刚刚';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} 分钟前';
-    if (diff.inHours < 24) return '${diff.inHours} 小时前';
-    return '${diff.inDays} 天前';
+    if (diff.inMinutes < 1) return AppL10n.current.vsLastLaunchJustNow;
+    if (diff.inMinutes < 60) return AppL10n.current.vsLastLaunchMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return AppL10n.current.vsLastLaunchHoursAgo(diff.inHours);
+    return AppL10n.current.vsLastLaunchDaysAgo(diff.inDays);
   }
 
   Widget _buildFolderButton(bool isPortrait) {
     return _buildIconAction(
       isPortrait: isPortrait,
       icon: CuIcons.folder,
-      hint: '在当前目录打开',
+      hint: AppLocalizations.of(context).vsHintOpenCurrentDir,
       onTap: _openVersionFolder,
     );
   }
@@ -1148,7 +1160,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     return _buildIconAction(
       isPortrait: isPortrait,
       icon: CuIcons.share,
-      hint: '导出资源目录',
+      hint: AppLocalizations.of(context).vsHintExportResourceDir,
       onTap: _exportVersionFolder,
     );
   }
@@ -1158,7 +1170,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     return _buildIconAction(
       isPortrait: isPortrait,
       icon: liked ? CuIcons.starFilled : CuIcons.star,
-      hint: liked ? '取消收藏' : '收藏这个版本',
+      hint: liked ? AppLocalizations.of(context).vsHintUnfavorite : AppLocalizations.of(context).vsHintFavorite,
       selected: liked,
       onTap: _toggleLike,
     );
@@ -1179,12 +1191,12 @@ class _VersionSettingState extends State<VersionSettingPage>
       child: CuMenuButton(
         icon: CuIcons.moreHoriz,
         size: AppControlHeight.standard,
-        hint: isPortrait ? null : '版本操作',
+        hint: isPortrait ? null : AppLocalizations.of(context).vsHintVersionActions,
         items: [
           if (kDebugMode)
             CuMenuItem(
               icon: Icons.outbox_outlined,
-              label: '资源打包（调试期）',
+              label: AppLocalizations.of(context).vsDebugPackResource,
               onSelected: _openPackageTool,
             ),
         ],

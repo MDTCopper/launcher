@@ -7965,6 +7965,1908 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'之后可随时点击下载覆盖本机或上传到云端'**
   String get cloudBoundLaterHint;
+
+  /// No description provided for @vsNoFolderToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'该版本还没有{folder}目录'**
+  String vsNoFolderToast(String folder);
+
+  /// No description provided for @vsExportBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出'**
+  String get vsExportBtn;
+
+  /// No description provided for @vsExportSuccessTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出成功'**
+  String get vsExportSuccessTitle;
+
+  /// No description provided for @vsExportSuccessContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导出到 {target}'**
+  String vsExportSuccessContent(String target);
+
+  /// No description provided for @vsExportFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出失败'**
+  String get vsExportFailedTitle;
+
+  /// No description provided for @vsExportFolderError.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制{folder}时出错'**
+  String vsExportFolderError(String folder);
+
+  /// No description provided for @vsSecStartup.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动设置'**
+  String get vsSecStartup;
+
+  /// No description provided for @vsSecMods.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组'**
+  String get vsSecMods;
+
+  /// No description provided for @vsSecCloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档'**
+  String get vsSecCloud;
+
+  /// No description provided for @vsSecDiag.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷与诊断'**
+  String get vsSecDiag;
+
+  /// No description provided for @vsSecStartupShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动'**
+  String get vsSecStartupShort;
+
+  /// No description provided for @vsSecModsShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组'**
+  String get vsSecModsShort;
+
+  /// No description provided for @vsSecCloudShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档'**
+  String get vsSecCloudShort;
+
+  /// No description provided for @vsSecDiagShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'诊断'**
+  String get vsSecDiagShort;
+
+  /// No description provided for @vsSelectedCountBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 项'**
+  String vsSelectedCountBadge(int count);
+
+  /// No description provided for @vsActionUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get vsActionUpdate;
+
+  /// No description provided for @vsActionEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用'**
+  String get vsActionEnable;
+
+  /// No description provided for @vsActionDisable.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用'**
+  String get vsActionDisable;
+
+  /// No description provided for @vsActionShare.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享'**
+  String get vsActionShare;
+
+  /// No description provided for @vsActionDeselectAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消全选'**
+  String get vsActionDeselectAll;
+
+  /// No description provided for @vsActionSelectAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get vsActionSelectAll;
+
+  /// No description provided for @vsSectionsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置分段'**
+  String get vsSectionsTitle;
+
+  /// No description provided for @vsModCountLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个模组'**
+  String vsModCountLabel(int count);
+
+  /// No description provided for @vsSummaryNeverLaunched.
+  ///
+  /// In zh, this message translates to:
+  /// **'{release} · 已玩 {played} · 还没启动过'**
+  String vsSummaryNeverLaunched(String release, String played);
+
+  /// No description provided for @vsSummaryLastLaunchShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'{release} · 已玩 {played} · {last}启动'**
+  String vsSummaryLastLaunchShort(String release, String played, String last);
+
+  /// No description provided for @vsSummaryLastLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'{release} · 已玩 {played} · 最近启动 {last}'**
+  String vsSummaryLastLaunch(String release, String played, String last);
+
+  /// No description provided for @vsPlayedNever.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没玩过'**
+  String get vsPlayedNever;
+
+  /// No description provided for @vsPlayedLessThanMin.
+  ///
+  /// In zh, this message translates to:
+  /// **'不到 1 分钟'**
+  String get vsPlayedLessThanMin;
+
+  /// No description provided for @vsPlayedMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟'**
+  String vsPlayedMinutes(int minutes);
+
+  /// No description provided for @vsPlayedHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小时'**
+  String vsPlayedHours(String hours);
+
+  /// No description provided for @vsLastLaunchNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有启动记录'**
+  String get vsLastLaunchNone;
+
+  /// No description provided for @vsLastLaunchJustNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚'**
+  String get vsLastLaunchJustNow;
+
+  /// No description provided for @vsLastLaunchMinutesAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟前'**
+  String vsLastLaunchMinutesAgo(int minutes);
+
+  /// No description provided for @vsLastLaunchHoursAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小时前'**
+  String vsLastLaunchHoursAgo(int hours);
+
+  /// No description provided for @vsLastLaunchDaysAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天前'**
+  String vsLastLaunchDaysAgo(int days);
+
+  /// No description provided for @vsHintOpenCurrentDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'在当前目录打开'**
+  String get vsHintOpenCurrentDir;
+
+  /// No description provided for @vsHintExportResourceDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出资源目录'**
+  String get vsHintExportResourceDir;
+
+  /// No description provided for @vsHintUnfavorite.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏'**
+  String get vsHintUnfavorite;
+
+  /// No description provided for @vsHintFavorite.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏这个版本'**
+  String get vsHintFavorite;
+
+  /// No description provided for @vsHintVersionActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本操作'**
+  String get vsHintVersionActions;
+
+  /// No description provided for @vsDebugPackResource.
+  ///
+  /// In zh, this message translates to:
+  /// **'资源打包（调试期）'**
+  String get vsDebugPackResource;
+
+  /// No description provided for @vsIsolationTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏存档隔离'**
+  String get vsIsolationTitle;
+
+  /// No description provided for @vsIsolationSteamDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'Steam 版的存档位置由 Steam 管理'**
+  String get vsIsolationSteamDesc;
+
+  /// No description provided for @vsManagedBySteam.
+  ///
+  /// In zh, this message translates to:
+  /// **'由 Steam 管理'**
+  String get vsManagedBySteam;
+
+  /// No description provided for @vsIsolationDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后该版本的存档、配置、mod 等数据会独立于其它版本'**
+  String get vsIsolationDesc;
+
+  /// No description provided for @vsJavaTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏 Java'**
+  String get vsJavaTitle;
+
+  /// No description provided for @vsJavaSteamDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'Steam 版原版固定用 Steam 自带的 Java'**
+  String get vsJavaSteamDesc;
+
+  /// No description provided for @vsSteamBundled.
+  ///
+  /// In zh, this message translates to:
+  /// **'Steam 自带'**
+  String get vsSteamBundled;
+
+  /// No description provided for @vsJavaDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'选这个版本启动游戏用的 Java'**
+  String get vsJavaDesc;
+
+  /// No description provided for @vsMemTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'内存分配'**
+  String get vsMemTitle;
+
+  /// No description provided for @vsMemDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动分配会按环境和版本状态估算'**
+  String get vsMemDesc;
+
+  /// No description provided for @vsFollowGlobal.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随全局'**
+  String get vsFollowGlobal;
+
+  /// No description provided for @vsAutoAlloc.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动分配'**
+  String get vsAutoAlloc;
+
+  /// No description provided for @vsCustomMemLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义内存上限'**
+  String get vsCustomMemLimit;
+
+  /// No description provided for @vsFreeMemHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前可用内存仅 {gb} GB'**
+  String vsFreeMemHint(String gb);
+
+  /// No description provided for @vsHighPerfGpuTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用高性能显卡'**
+  String get vsHighPerfGpuTitle;
+
+  /// No description provided for @vsHighPerfGpuDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'让系统用独立显卡跑游戏'**
+  String get vsHighPerfGpuDesc;
+
+  /// No description provided for @vsJvmArgsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 参数'**
+  String get vsJvmArgsTitle;
+
+  /// No description provided for @vsJvmArgsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'额外传给 Java 虚拟机的启动参数'**
+  String get vsJvmArgsDesc;
+
+  /// No description provided for @vsLeaveEmptyDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空使用默认参数'**
+  String get vsLeaveEmptyDefault;
+
+  /// No description provided for @vsLoaderArgsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper Loader 参数'**
+  String get vsLoaderArgsTitle;
+
+  /// No description provided for @vsLoaderArgsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'传给 Copper Loader 的额外参数'**
+  String get vsLoaderArgsDesc;
+
+  /// No description provided for @vsBridgeArgsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'安卓桥参数'**
+  String get vsBridgeArgsTitle;
+
+  /// No description provided for @vsBridgeArgsDialogMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'参数按版本保存在桥目录里'**
+  String get vsBridgeArgsDialogMsg;
+
+  /// No description provided for @vsBridgeArgsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'桥的渲染后端、logcat 与附加参数'**
+  String get vsBridgeArgsDesc;
+
+  /// No description provided for @vsSafetyTipTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全提示'**
+  String get vsSafetyTipTitle;
+
+  /// No description provided for @vsSafetyTipText.
+  ///
+  /// In zh, this message translates to:
+  /// **'若不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。'**
+  String get vsSafetyTipText;
+
+  /// No description provided for @vsPerfCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'性能'**
+  String get vsPerfCardTitle;
+
+  /// No description provided for @vsPerfCardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动时使用的性能相关设置'**
+  String get vsPerfCardSub;
+
+  /// No description provided for @vsLaunchCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动选项'**
+  String get vsLaunchCardTitle;
+
+  /// No description provided for @vsLaunchCardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'存档隔离与 Java 运行时'**
+  String get vsLaunchCardSub;
+
+  /// No description provided for @vsAdvancedCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'高级选项'**
+  String get vsAdvancedCardTitle;
+
+  /// No description provided for @vsAdvancedCardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义启动参数'**
+  String get vsAdvancedCardSub;
+
+  /// No description provided for @vsBridgeRenderer.
+  ///
+  /// In zh, this message translates to:
+  /// **'渲染后端'**
+  String get vsBridgeRenderer;
+
+  /// No description provided for @vsBridgeLogcat.
+  ///
+  /// In zh, this message translates to:
+  /// **'logcat 日志'**
+  String get vsBridgeLogcat;
+
+  /// No description provided for @vsBridgeExtraArgs.
+  ///
+  /// In zh, this message translates to:
+  /// **'附加参数'**
+  String get vsBridgeExtraArgs;
+
+  /// No description provided for @vsBridgeExtraArgsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'额外桥参数'**
+  String get vsBridgeExtraArgsHint;
+
+  /// No description provided for @vsModsTabUpdatableCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'可更新 ({count})'**
+  String vsModsTabUpdatableCount(int count);
+
+  /// No description provided for @vsModsTabUpdatable.
+  ///
+  /// In zh, this message translates to:
+  /// **'可更新'**
+  String get vsModsTabUpdatable;
+
+  /// No description provided for @vsModsTabUpdatableCompactCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新({count})'**
+  String vsModsTabUpdatableCompactCount(int count);
+
+  /// No description provided for @vsModsTabAllCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部 ({count})'**
+  String vsModsTabAllCount(int count);
+
+  /// No description provided for @vsModsTabEnabledCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用 ({count})'**
+  String vsModsTabEnabledCount(int count);
+
+  /// No description provided for @vsModsTabDisabledCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已禁用 ({count})'**
+  String vsModsTabDisabledCount(int count);
+
+  /// No description provided for @vsModsRefreshHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新模组列表'**
+  String get vsModsRefreshHint;
+
+  /// No description provided for @vsModsSearchCompact.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模组…'**
+  String get vsModsSearchCompact;
+
+  /// No description provided for @vsModsSearchFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模组名称、作者、依赖或冲突…'**
+  String get vsModsSearchFull;
+
+  /// No description provided for @vsModsImportBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入模组'**
+  String get vsModsImportBtn;
+
+  /// No description provided for @vsModsOpenFolderBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开模组目录'**
+  String get vsModsOpenFolderBtn;
+
+  /// No description provided for @vsModsRefreshBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新列表'**
+  String get vsModsRefreshBtn;
+
+  /// No description provided for @vsModsExitMultiSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出多选'**
+  String get vsModsExitMultiSelect;
+
+  /// No description provided for @vsModsMultiSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'多选'**
+  String get vsModsMultiSelect;
+
+  /// No description provided for @vsModsIssueBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现 {count} 个模组存在版本不兼容或冲突'**
+  String vsModsIssueBanner(int count);
+
+  /// No description provided for @vsModsShowIssuesOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只看异常'**
+  String get vsModsShowIssuesOnly;
+
+  /// No description provided for @vsModsHintSelectedDrag.
+  ///
+  /// In zh, this message translates to:
+  /// **'按住已选项可一起拖出分享 · 拖入文件可导入 · Esc 退出'**
+  String get vsModsHintSelectedDrag;
+
+  /// No description provided for @vsModsHintSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'Shift+点击可连选 · 拖入文件可导入 · Esc 退出'**
+  String get vsModsHintSelected;
+
+  /// No description provided for @vsModsHintNormalDrag.
+  ///
+  /// In zh, this message translates to:
+  /// **'单击多选 · 右键菜单 · 拖入导入 / 拖动拖出'**
+  String get vsModsHintNormalDrag;
+
+  /// No description provided for @vsModsHintNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'单击多选 · 右键更多操作 · 拖入导入'**
+  String get vsModsHintNormal;
+
+  /// No description provided for @vsModsInstalledTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已安装模组'**
+  String get vsModsInstalledTitle;
+
+  /// No description provided for @vsModsReading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取…'**
+  String get vsModsReading;
+
+  /// No description provided for @vsModsEnabledRatio.
+  ///
+  /// In zh, this message translates to:
+  /// **'{enabled} / {total} 已启用'**
+  String vsModsEnabledRatio(int enabled, int total);
+
+  /// No description provided for @vsModsEmptyFilteredTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的模组'**
+  String get vsModsEmptyFilteredTitle;
+
+  /// No description provided for @vsModsEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有安装模组'**
+  String get vsModsEmptyTitle;
+
+  /// No description provided for @vsModsEmptyFilteredMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'调整搜索关键字或筛选条件试试'**
+  String get vsModsEmptyFilteredMsg;
+
+  /// No description provided for @vsModsEmptyMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持导入 .jar 与 .zip 格式的 Mindustry 模组'**
+  String get vsModsEmptyMsg;
+
+  /// No description provided for @vsModsUpdateTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新到 {ver}'**
+  String vsModsUpdateTo(String ver);
+
+  /// No description provided for @vsModsDepsPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'依赖：{deps}'**
+  String vsModsDepsPrefix(String deps);
+
+  /// No description provided for @vsModsBadgeCore.
+  ///
+  /// In zh, this message translates to:
+  /// **'核心'**
+  String get vsModsBadgeCore;
+
+  /// No description provided for @vsModsBadgePlugin.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件'**
+  String get vsModsBadgePlugin;
+
+  /// No description provided for @vsModsBadgeIncompatible.
+  ///
+  /// In zh, this message translates to:
+  /// **'不兼容'**
+  String get vsModsBadgeIncompatible;
+
+  /// No description provided for @vsModsBadgeConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'冲突：{mods}'**
+  String vsModsBadgeConflict(String mods);
+
+  /// No description provided for @vsModsBadgeUpdatable.
+  ///
+  /// In zh, this message translates to:
+  /// **'可更新'**
+  String get vsModsBadgeUpdatable;
+
+  /// No description provided for @vsModsBadgeUpdatableVer.
+  ///
+  /// In zh, this message translates to:
+  /// **'可更新 {ver}'**
+  String vsModsBadgeUpdatableVer(String ver);
+
+  /// No description provided for @vsModsDisableMod.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用模组'**
+  String get vsModsDisableMod;
+
+  /// No description provided for @vsModsEnableMod.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用模组'**
+  String get vsModsEnableMod;
+
+  /// No description provided for @vsModsRevealFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位文件'**
+  String get vsModsRevealFile;
+
+  /// No description provided for @vsModsExportMod.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出模组'**
+  String get vsModsExportMod;
+
+  /// No description provided for @vsModsShareMod.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享模组'**
+  String get vsModsShareMod;
+
+  /// No description provided for @vsModsDeleteMod.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除模组'**
+  String get vsModsDeleteMod;
+
+  /// No description provided for @vsModsSelectedHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 个模组'**
+  String vsModsSelectedHeader(int count);
+
+  /// No description provided for @vsModsUpdateSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新已选'**
+  String get vsModsUpdateSelected;
+
+  /// No description provided for @vsModsEnableSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用已选'**
+  String get vsModsEnableSelected;
+
+  /// No description provided for @vsModsDisableSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用已选'**
+  String get vsModsDisableSelected;
+
+  /// No description provided for @vsModsShareSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享已选'**
+  String get vsModsShareSelected;
+
+  /// No description provided for @vsModsExportSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出已选'**
+  String get vsModsExportSelected;
+
+  /// No description provided for @vsModsDeleteSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除已选'**
+  String get vsModsDeleteSelected;
+
+  /// No description provided for @vsModsClearSelection.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消选择'**
+  String get vsModsClearSelection;
+
+  /// No description provided for @vsModsCoreCannotDisable.
+  ///
+  /// In zh, this message translates to:
+  /// **'copper-core 由加载器维护，不能禁用'**
+  String get vsModsCoreCannotDisable;
+
+  /// No description provided for @vsModsToggleFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换失败'**
+  String get vsModsToggleFailedTitle;
+
+  /// No description provided for @vsModsRenameFailedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法重命名模组文件'**
+  String get vsModsRenameFailedContent;
+
+  /// No description provided for @vsModsCoreCannotDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'copper-core 由加载器维护，不能删除'**
+  String get vsModsCoreCannotDelete;
+
+  /// No description provided for @vsModsDeleteConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要删除模组 [{name}] ？'**
+  String vsModsDeleteConfirmTitle(String name);
+
+  /// No description provided for @vsModsDeleteConfirmMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'将删除模组文件及其启用状态记录'**
+  String get vsModsDeleteConfirmMsg;
+
+  /// No description provided for @vsModsDeleteFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除失败'**
+  String get vsModsDeleteFailedTitle;
+
+  /// No description provided for @vsModsDeleteFailedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法删除模组文件'**
+  String get vsModsDeleteFailedContent;
+
+  /// No description provided for @vsModsBatchDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要删除选中的 {count} 个模组？'**
+  String vsModsBatchDeleteTitle(int count);
+
+  /// No description provided for @vsModsBatchDeleteMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'将删除这些模组文件及其启用状态记录'**
+  String get vsModsBatchDeleteMsg;
+
+  /// No description provided for @vsModsExportCountContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导出 {count} 个模组到 {dir}'**
+  String vsModsExportCountContent(int count, String dir);
+
+  /// No description provided for @vsModsExportCopyError.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制模组文件时出错'**
+  String get vsModsExportCopyError;
+
+  /// No description provided for @vsModsShareMissingToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组文件不存在，无法分享'**
+  String get vsModsShareMissingToast;
+
+  /// No description provided for @vsModsShareText.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享 {count} 个模组'**
+  String vsModsShareText(int count);
+
+  /// No description provided for @vsModsShareFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享失败'**
+  String get vsModsShareFailedTitle;
+
+  /// No description provided for @vsModsShareFailedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'准备模组文件时出错'**
+  String get vsModsShareFailedContent;
+
+  /// No description provided for @vsModsFileTypeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'Mindustry 模组'**
+  String get vsModsFileTypeLabel;
+
+  /// No description provided for @vsModsFileMovedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组文件已被移动或删除'**
+  String get vsModsFileMovedToast;
+
+  /// No description provided for @vsModsRevealFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位失败'**
+  String get vsModsRevealFailedTitle;
+
+  /// No description provided for @vsModsRevealFailedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开模组所在位置'**
+  String get vsModsRevealFailedContent;
+
+  /// No description provided for @vsVanilla.
+  ///
+  /// In zh, this message translates to:
+  /// **'原版'**
+  String get vsVanilla;
+
+  /// No description provided for @vsLoaderMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper Loader（加载器缺失）'**
+  String get vsLoaderMissing;
+
+  /// No description provided for @vsLoaderInstalledFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载器已补齐：{file}'**
+  String vsLoaderInstalledFile(String file);
+
+  /// No description provided for @vsLoaderInstalledVer.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载器已补齐：Copper Loader {ver}'**
+  String vsLoaderInstalledVer(String ver);
+
+  /// No description provided for @vsShortcutRequestedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已请求添加到桌面'**
+  String get vsShortcutRequestedTitle;
+
+  /// No description provided for @vsShortcutRequestedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面出现「{tag}」后，点它直接启动游戏'**
+  String vsShortcutRequestedContent(String tag);
+
+  /// No description provided for @vsShortcutFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面快捷方式添加失败'**
+  String get vsShortcutFailedTitle;
+
+  /// No description provided for @vsShortcutUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备桌面不支持创建快捷方式'**
+  String get vsShortcutUnsupported;
+
+  /// No description provided for @vsShortcutCreatedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已创建桌面快捷方式'**
+  String get vsShortcutCreatedTitle;
+
+  /// No description provided for @vsShortcutCreateFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建快捷方式失败'**
+  String get vsShortcutCreateFailedTitle;
+
+  /// No description provided for @vsPickIconConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用这张图'**
+  String get vsPickIconConfirm;
+
+  /// No description provided for @vsFileTypeImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片'**
+  String get vsFileTypeImage;
+
+  /// No description provided for @vsChangeIconFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换图标失败'**
+  String get vsChangeIconFailedTitle;
+
+  /// No description provided for @vsChangeIconReadError.
+  ///
+  /// In zh, this message translates to:
+  /// **'读不了这张图片，换一张试试'**
+  String get vsChangeIconReadError;
+
+  /// No description provided for @vsIconUpdatedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本图标已更新'**
+  String get vsIconUpdatedToast;
+
+  /// No description provided for @vsIconRestoredToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已恢复默认图标'**
+  String get vsIconRestoredToast;
+
+  /// No description provided for @vsNewWithOtherLauncher.
+  ///
+  /// In zh, this message translates to:
+  /// **'换启动器新建'**
+  String get vsNewWithOtherLauncher;
+
+  /// No description provided for @vsFileTypeSupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持的文件'**
+  String get vsFileTypeSupported;
+
+  /// No description provided for @vsDeleteVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定删除 [{tag}]？'**
+  String vsDeleteVersionTitle(String tag);
+
+  /// No description provided for @vsDeleteVersionMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'[{tag}] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除'**
+  String vsDeleteVersionMsg(String tag);
+
+  /// No description provided for @vsDeleteGameFailedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法删除游戏文件'**
+  String get vsDeleteGameFailedContent;
+
+  /// No description provided for @vsNoCrashLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无崩溃日志'**
+  String get vsNoCrashLogs;
+
+  /// No description provided for @vsExportHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出到此'**
+  String get vsExportHere;
+
+  /// No description provided for @vsExportCrashError.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制崩溃日志时出错'**
+  String get vsExportCrashError;
+
+  /// No description provided for @vsInstallLoaderBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'补齐加载器'**
+  String get vsInstallLoaderBtn;
+
+  /// No description provided for @vsVersionNameTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本名称：{tag}'**
+  String vsVersionNameTitle(String tag);
+
+  /// No description provided for @vsVersionNameDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'改的是这个版本在启动器里的显示名，版本文件夹会一起重命名'**
+  String get vsVersionNameDesc;
+
+  /// No description provided for @vsRenameBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名'**
+  String get vsRenameBtn;
+
+  /// No description provided for @vsVersionIconTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本图标'**
+  String get vsVersionIconTitle;
+
+  /// No description provided for @vsVersionIconDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动器内与之后创建的桌面图标都用这张图'**
+  String get vsVersionIconDesc;
+
+  /// No description provided for @vsChangeIconBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换图标'**
+  String get vsChangeIconBtn;
+
+  /// No description provided for @vsRestoreDefaultBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复默认'**
+  String get vsRestoreDefaultBtn;
+
+  /// No description provided for @vsAddedTimeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加时间'**
+  String get vsAddedTimeTitle;
+
+  /// No description provided for @vsModLoaderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组加载器'**
+  String get vsModLoaderTitle;
+
+  /// No description provided for @vsLoaderMissingDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载器文件缺失，这个版本暂时起不来；点右侧补齐一个可用版本'**
+  String get vsLoaderMissingDesc;
+
+  /// No description provided for @vsLoaderDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动时加载 Copper Loader；原版版本不经过加载器'**
+  String get vsLoaderDesc;
+
+  /// No description provided for @vsFavoriteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get vsFavoriteTitle;
+
+  /// No description provided for @vsDeleteVersionRowTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除版本'**
+  String get vsDeleteVersionRowTitle;
+
+  /// No description provided for @vsDeleteVersionRowDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除游戏文件与它的存档 / 模组 / 整合包 / 蓝图 / 地图，不可恢复'**
+  String get vsDeleteVersionRowDesc;
+
+  /// No description provided for @vsFolderSaves.
+  ///
+  /// In zh, this message translates to:
+  /// **'存档'**
+  String get vsFolderSaves;
+
+  /// No description provided for @vsFolderMaps.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图'**
+  String get vsFolderMaps;
+
+  /// No description provided for @vsFolderSchematics.
+  ///
+  /// In zh, this message translates to:
+  /// **'蓝图'**
+  String get vsFolderSchematics;
+
+  /// No description provided for @vsDataFoldersTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据文件夹'**
+  String get vsDataFoldersTitle;
+
+  /// No description provided for @vsDataFoldersDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'存档 / 地图 / 蓝图 / 模组，点击直接打开对应目录'**
+  String get vsDataFoldersDesc;
+
+  /// No description provided for @vsCreateShortcutTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建桌面快捷方式'**
+  String get vsCreateShortcutTitle;
+
+  /// No description provided for @vsImportLocalSavesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本机存档'**
+  String get vsImportLocalSavesTitle;
+
+  /// No description provided for @vsImportLocalSavesDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进隔离版本，同名覆盖'**
+  String get vsImportLocalSavesDesc;
+
+  /// No description provided for @vsImportBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入'**
+  String get vsImportBtn;
+
+  /// No description provided for @vsCrashLogsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'崩溃日志'**
+  String get vsCrashLogsTitle;
+
+  /// No description provided for @vsCrashLogsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'日志在游戏默认数据目录的 crashes 文件夹里'**
+  String get vsCrashLogsDesc;
+
+  /// No description provided for @vsLocateBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位'**
+  String get vsLocateBtn;
+
+  /// No description provided for @vsNewVariantTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建变体'**
+  String get vsNewVariantTitle;
+
+  /// No description provided for @vsNewVariantDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制版本记录新建一个版本'**
+  String get vsNewVariantDesc;
+
+  /// No description provided for @vsOtherLauncherDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'以另一种启动方式新建版本'**
+  String get vsOtherLauncherDesc;
+
+  /// No description provided for @vsImportResTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入资源'**
+  String get vsImportResTitle;
+
+  /// No description provided for @vsImportResDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动识别文件类型并导入到对应位置'**
+  String get vsImportResDesc;
+
+  /// No description provided for @vsPickFileBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择文件'**
+  String get vsPickFileBtn;
+
+  /// No description provided for @vsBatchImportBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'批量导入'**
+  String get vsBatchImportBtn;
+
+  /// No description provided for @vsExportResTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出资源'**
+  String get vsExportResTitle;
+
+  /// No description provided for @vsExportResDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制到所选目录下的同名子目录，不会和目标里已有文件混淆'**
+  String get vsExportResDesc;
+
+  /// No description provided for @vsImportFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入失败'**
+  String get vsImportFailedTitle;
+
+  /// No description provided for @vsSharedDirNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'拿不到本机共享数据目录'**
+  String get vsSharedDirNotFound;
+
+  /// No description provided for @vsImportLocalConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'把本机存档导入 [{tag}] ？'**
+  String vsImportLocalConfirmTitle(String tag);
+
+  /// No description provided for @vsImportLocalConfirmMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'从：{src}\n到：{dst}\n\n会导入{kinds}，同名文件直接覆盖；这个版本里不同名的旧文件会留着。'**
+  String vsImportLocalConfirmMsg(String src, String dst, String kinds);
+
+  /// No description provided for @vsCannotImportLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个版本不能导入本机存档'**
+  String get vsCannotImportLocal;
+
+  /// No description provided for @vsNothingToImportTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没找到可导入的内容'**
+  String get vsNothingToImportTitle;
+
+  /// No description provided for @vsImportedLocalTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入本机存档'**
+  String get vsImportedLocalTitle;
+
+  /// No description provided for @vsRenameDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改版本名称'**
+  String get vsRenameDialogTitle;
+
+  /// No description provided for @vsRenameFieldLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本标签'**
+  String get vsRenameFieldLabel;
+
+  /// No description provided for @vsRenameDuplicateErr.
+  ///
+  /// In zh, this message translates to:
+  /// **'该版本名称已存在'**
+  String get vsRenameDuplicateErr;
+
+  /// No description provided for @vsRenameFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名失败'**
+  String get vsRenameFailedTitle;
+
+  /// No description provided for @vsRenameTargetExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标文件夹已存在'**
+  String get vsRenameTargetExists;
+
+  /// No description provided for @vsRenameFolderError.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法重命名版本文件夹'**
+  String get vsRenameFolderError;
+
+  /// No description provided for @vsShortcutsCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷方式'**
+  String get vsShortcutsCardTitle;
+
+  /// No description provided for @vsShortcutsCardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'一键打开这个版本的各个数据文件夹'**
+  String get vsShortcutsCardSub;
+
+  /// No description provided for @vsResIoCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'资源导入导出'**
+  String get vsResIoCardTitle;
+
+  /// No description provided for @vsResIoCardSubDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持导入游戏地图、蓝图和模组；可以把文件直接拖进窗口导入'**
+  String get vsResIoCardSubDesktop;
+
+  /// No description provided for @vsResIoCardSubMobile.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持导入游戏地图、蓝图和模组'**
+  String get vsResIoCardSubMobile;
+
+  /// No description provided for @vsResIoUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'该版本不支持导入资源'**
+  String get vsResIoUnsupported;
+
+  /// No description provided for @vsVariantCardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏本体共用，新版本默认开启存档隔离'**
+  String get vsVariantCardSub;
+
+  /// No description provided for @vsDiagCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'诊断'**
+  String get vsDiagCardTitle;
+
+  /// No description provided for @vsDiagCardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'崩溃日志的查看、定位与导出'**
+  String get vsDiagCardSub;
+
+  /// No description provided for @vsInfoCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本信息'**
+  String get vsInfoCardTitle;
+
+  /// No description provided for @vsSelectLauncherHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择启动器'**
+  String get vsSelectLauncherHeader;
+
+  /// No description provided for @vsLoaderIncompatibleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本可能不兼容'**
+  String get vsLoaderIncompatibleTitle;
+
+  /// No description provided for @vsLoaderIncompatibleMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper 加载器最低兼容 Mindustry v{minVer}，这个版本是 {curVer}'**
+  String vsLoaderIncompatibleMsg(String minVer, String curVer);
+
+  /// No description provided for @mrTaskQueued.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入任务：{label}'**
+  String mrTaskQueued(String label);
+
+  /// No description provided for @mrCleanConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理移动端运行环境？'**
+  String get mrCleanConfirmTitle;
+
+  /// No description provided for @mrCleanConfirmMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'会删掉 Java 运行环境、Copper 桥与模组加载器适配层（当前共 {size}）；arc 原生库保留，下次启动会自动重新下载'**
+  String mrCleanConfirmMsg(String size);
+
+  /// No description provided for @mrCleanBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理'**
+  String get mrCleanBtn;
+
+  /// No description provided for @mrCleanedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清理运行环境，下次启动会重新下载'**
+  String get mrCleanedToast;
+
+  /// No description provided for @mrNotInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'未安装'**
+  String get mrNotInstalled;
+
+  /// No description provided for @mrJavaNotInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'Java {ver} · 未安装'**
+  String mrJavaNotInstalled(String ver);
+
+  /// No description provided for @mrJavaInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'Java {ver}（已安装）'**
+  String mrJavaInstalled(String ver);
+
+  /// No description provided for @mrJavaDownloadable.
+  ///
+  /// In zh, this message translates to:
+  /// **'Java {ver}（可下载）'**
+  String mrJavaDownloadable(String ver);
+
+  /// No description provided for @mrJavaNotInstalledParen.
+  ///
+  /// In zh, this message translates to:
+  /// **'Java {ver}（未安装）'**
+  String mrJavaNotInstalledParen(String ver);
+
+  /// No description provided for @mrJavaUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'Java {ver}（上游没有这个版本）'**
+  String mrJavaUnavailable(String ver);
+
+  /// No description provided for @mrNotAndroidTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前平台用不到'**
+  String get mrNotAndroidTitle;
+
+  /// No description provided for @mrNotAndroidPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'这份运行环境只在 Android 上用得上，当前平台是'**
+  String get mrNotAndroidPrefix;
+
+  /// No description provided for @mrWhatIsThisTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这是什么'**
+  String get mrWhatIsThisTitle;
+
+  /// No description provided for @mrWhatIsThisSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'Android 上跑桌面版游戏要的那套载荷'**
+  String get mrWhatIsThisSub;
+
+  /// No description provided for @mrWhatIsThisDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'Android 上跑桌面版游戏要用的一整套运行环境：一份 Java、一层 Copper 桥、一个跑模组时的适配层。与游戏版本无关，装一次所有版本共用。'**
+  String get mrWhatIsThisDesc;
+
+  /// No description provided for @mrFaqJarQ.
+  ///
+  /// In zh, this message translates to:
+  /// **'为什么是 .jar 而不是 apk'**
+  String get mrFaqJarQ;
+
+  /// No description provided for @mrFaqJarA.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方 Android 版是另一套工程，桌面版的模组在它上面跑不了；这里跑的是桌面版本体，所以需要下面这些。'**
+  String get mrFaqJarA;
+
+  /// No description provided for @mrFaqJavaQ.
+  ///
+  /// In zh, this message translates to:
+  /// **'为什么 Java 是特别定制的'**
+  String get mrFaqJavaQ;
+
+  /// No description provided for @mrFaqJavaA.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方 JDK 没有对应 Android 的完整分发，这份是按设备 ABI 重新构建的。'**
+  String get mrFaqJavaA;
+
+  /// No description provided for @mrFaqBridgeQ.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper 桥是干什么的'**
+  String get mrFaqBridgeQ;
+
+  /// No description provided for @mrFaqBridgeA.
+  ///
+  /// In zh, this message translates to:
+  /// **'负责把这份 Java 拉起来、摆好参数与模组环境，再把游戏画面接到 Android 上。'**
+  String get mrFaqBridgeA;
+
+  /// No description provided for @mrOneClickTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'一键准备好'**
+  String get mrOneClickTitle;
+
+  /// No description provided for @mrOneClickSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺什么装什么，已经齐的不重下'**
+  String get mrOneClickSub;
+
+  /// No description provided for @mrOneClickCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'不想逐项挑版本就用这个：缺什么装什么，已经齐的不重下。'**
+  String get mrOneClickCaption;
+
+  /// No description provided for @mrInstallAllBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'把运行环境装齐'**
+  String get mrInstallAllBtn;
+
+  /// No description provided for @mrJavaTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Java 运行环境'**
+  String get mrJavaTitle;
+
+  /// No description provided for @mrJavaSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 Java 大版本管理'**
+  String get mrJavaSub;
+
+  /// No description provided for @mrVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本'**
+  String get mrVersionTitle;
+
+  /// No description provided for @mrLoadingVersions.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取可下载版本…'**
+  String get mrLoadingVersions;
+
+  /// No description provided for @mrJavaVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随最新或钉住某个大版本'**
+  String get mrJavaVersionDesc;
+
+  /// No description provided for @mrFollowLatestJava.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随最新（当前 Java {ver}）'**
+  String mrFollowLatestJava(String ver);
+
+  /// No description provided for @mrFollowLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随最新'**
+  String get mrFollowLatest;
+
+  /// No description provided for @mrJavaCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 Java 大版本管理（17 / 25 …）：跟随最新就用上游最新的那份，钉住别的版本会缺哪份装哪份；上游换构建不会自动重下。设备 ABI：{abi}'**
+  String mrJavaCaption(String abi);
+
+  /// No description provided for @mrInstallSelectedJavaBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装 / 重装所选版本'**
+  String get mrInstallSelectedJavaBtn;
+
+  /// No description provided for @mrBridgeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper 桥'**
+  String get mrBridgeTitle;
+
+  /// No description provided for @mrBridgeSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动游戏时真正干活的那层'**
+  String get mrBridgeSub;
+
+  /// No description provided for @mrBridgeVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随最新或钉住某个 tag'**
+  String get mrBridgeVersionDesc;
+
+  /// No description provided for @mrBridgeCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动游戏时真正干活的那层（现在上游只有 snapshot：跟着 main 走）'**
+  String get mrBridgeCaption;
+
+  /// No description provided for @mrReinstallBridgeBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'重装 Copper 桥'**
+  String get mrReinstallBridgeBtn;
+
+  /// No description provided for @mrWrapperTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组加载器适配层'**
+  String get mrWrapperTitle;
+
+  /// No description provided for @mrWrapperSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'跑 Copper 模组的版本才用得上'**
+  String get mrWrapperSub;
+
+  /// No description provided for @mrWrapperCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'只有跑 Copper 模组的版本才用得上，原版启动不需要它（版本固定 {ver}，与加载器一起编译）'**
+  String mrWrapperCaption(String ver);
+
+  /// No description provided for @mrReinstallWrapperBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'重装模组加载器适配层'**
+  String get mrReinstallWrapperBtn;
+
+  /// No description provided for @mrCleanSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理'**
+  String get mrCleanSectionTitle;
+
+  /// No description provided for @mrCleanSectionSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'删掉 Java、桥与适配层，arc 原生库保留'**
+  String get mrCleanSectionSub;
+
+  /// No description provided for @mrCleanCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'删掉上面三项（共 {size}），arc 原生库保留；下次启动会自动重新下载'**
+  String mrCleanCaption(String size);
+
+  /// No description provided for @mrStatusTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态'**
+  String get mrStatusTitle;
+
+  /// No description provided for @mrStatusReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'已就绪'**
+  String get mrStatusReady;
+
+  /// No description provided for @mrStatusIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'不齐（缺件）'**
+  String get mrStatusIncomplete;
+
+  /// No description provided for @mrCleanRuntimeBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理运行环境'**
+  String get mrCleanRuntimeBtn;
+
+  /// No description provided for @impNothingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可导入的资源'**
+  String get impNothingTitle;
+
+  /// No description provided for @impUnsupportedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'不支持导入资源'**
+  String get impUnsupportedTitle;
+
+  /// No description provided for @impUnsupportedPre126.
+  ///
+  /// In zh, this message translates to:
+  /// **'[{tag}] 是 v126 之前的版本，无法指定游戏数据目录，资源导入后游戏读不到'**
+  String impUnsupportedPre126(String tag);
+
+  /// No description provided for @impDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地资源'**
+  String get impDialogTitle;
+
+  /// No description provided for @impMoreFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **' 等 {count} 个文件'**
+  String impMoreFiles(int count);
+
+  /// No description provided for @impUnrecognized.
+  ///
+  /// In zh, this message translates to:
+  /// **'认不出这些文件（{shown}{more}）：支持游戏本体、模组、地图、蓝图'**
+  String impUnrecognized(String shown, String more);
+
+  /// No description provided for @impCopperModNoVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次导入没指定版本：Copper 模组只在走 Copper 加载器的版本里生效'**
+  String get impCopperModNoVersion;
+
+  /// No description provided for @impCopperModVanillaWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'[{tag}] 没用 Copper 启动，这 {count} 个 Copper 模组不会生效'**
+  String impCopperModVanillaWarn(String tag, int count);
+
+  /// No description provided for @impImportGameTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入游戏'**
+  String get impImportGameTitle;
+
+  /// No description provided for @impGameImportedMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'[{tag}] 导入完成；本次还有 {remaining} 个游戏本体未处理'**
+  String impGameImportedMore(String tag, int remaining);
+
+  /// No description provided for @impGameImportedDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'[{tag}] 导入完成'**
+  String impGameImportedDone(String tag);
+
+  /// No description provided for @impExtraResTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {count} 个资源'**
+  String impExtraResTitle(int count);
+
+  /// No description provided for @impExtraResMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'要一起导入到刚建的 [{tag}] 吗？'**
+  String impExtraResMsg(String tag);
+
+  /// No description provided for @impImportTogetherBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'一起导入'**
+  String get impImportTogetherBtn;
+
+  /// No description provided for @impCopyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制失败：{err}'**
+  String impCopyFailed(String err);
+
+  /// No description provided for @impNoDataDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到游戏数据目录'**
+  String get impNoDataDir;
+
+  /// No description provided for @impGameUseImportGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏本体请用「导入游戏」或拖入启动器'**
+  String get impGameUseImportGame;
+
+  /// No description provided for @impSettingsUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不支持导入设置文件'**
+  String get impSettingsUnsupported;
+
+  /// No description provided for @impUnrecognizedResource.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法识别的资源'**
+  String get impUnrecognizedResource;
+
+  /// No description provided for @impDoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'资源导入'**
+  String get impDoneTitle;
+
+  /// No description provided for @impDoneAllOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'成功导入 {ok} 个资源'**
+  String impDoneAllOk(int ok);
+
+  /// No description provided for @impDonePartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'成功 {ok} 个，失败 {fail} 个：{detail}'**
+  String impDonePartial(int ok, int fail, String detail);
+
+  /// No description provided for @impTargetDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标目录：{path}'**
+  String impTargetDir(String path);
+
+  /// No description provided for @impUnisolatedWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本未隔离，将导入默认数据目录，建议到设置中开启隔离'**
+  String get impUnisolatedWarn;
+
+  /// No description provided for @impTypeCopperMod.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper 模组'**
+  String get impTypeCopperMod;
+
+  /// No description provided for @impTypeMod.
+  ///
+  /// In zh, this message translates to:
+  /// **'模组'**
+  String get impTypeMod;
+
+  /// No description provided for @impItemModMeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'{kind}  {name}  |  作者  {author}'**
+  String impItemModMeta(String kind, String name, String author);
+
+  /// No description provided for @impItemModVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本  {ver}   |   minGameVersion {minVer}'**
+  String impItemModVersion(String ver, String minVer);
+
+  /// No description provided for @impItemMapMeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图  {name}  |  作者  {author}'**
+  String impItemMapMeta(String name, String author);
+
+  /// No description provided for @impItemSchematicMeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'蓝图  {name}  |  作者  {author}'**
+  String impItemSchematicMeta(String name, String author);
+
+  /// No description provided for @impSettingsItemTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置文件（暂不支持导入）'**
+  String get impSettingsItemTitle;
+
+  /// No description provided for @impSelectedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {selected} / {total}'**
+  String impSelectedCount(int selected, int total);
+
+  /// No description provided for @impImportingBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入中...'**
+  String get impImportingBtn;
+
+  /// No description provided for @impImportSelectedBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入选中（{count}）'**
+  String impImportSelectedBtn(int count);
 }
 
 class _AppLocalizationsDelegate

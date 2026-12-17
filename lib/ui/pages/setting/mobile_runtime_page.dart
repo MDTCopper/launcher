@@ -21,6 +21,8 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
@@ -118,7 +120,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     addTask(task);
     showToast(
       context: context,
-      text: '已加入任务：${target.label}',
+      text: AppL10n.current.mrTaskQueued(target.label),
       icon: Icons.downloading,
       tone: CuNoticeTone.info,
     );
@@ -128,22 +130,19 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '清理移动端运行环境？',
-      message:
-          '会删掉 Java 运行环境、Copper 桥与模组加载器适配层'
-          '（当前共 ${formatBytes(_status?.totalBytes ?? 0)}）；'
-          'arc 原生库保留，下次启动会自动重新下载',
+      title: AppL10n.current.mrCleanConfirmTitle,
+      message: AppL10n.current.mrCleanConfirmMsg(formatBytes(_status?.totalBytes ?? 0)),
       actions: [
-        const CuDialogAction(label: '取消'),
+        CuDialogAction(label: AppL10n.current.commonCancel),
         CuDialogAction(
-          label: '清理',
+          label: AppL10n.current.mrCleanBtn,
           style: CuDialogActionStyle.danger,
           onTap: () async {
             await BridgeInstaller.clearRuntime();
             if (!mounted) return;
             showToast(
               context: context,
-              text: '已清理运行环境，下次启动会重新下载',
+              text: AppL10n.current.mrCleanedToast,
               icon: CuIcons.check,
               tone: CuNoticeTone.success,
             );
@@ -156,13 +155,13 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
 
   /// 一行「版本 · 占用」，没装给「未安装」
   String _installedLine(String? version, int bytes) =>
-      version == null ? '未安装' : '$version · ${formatBytes(bytes)}';
+      version == null ? AppL10n.current.mrNotInstalled : '$version · ${formatBytes(bytes)}';
 
   /// Java 那一行：按大版本显示（`Java 25`），没装给「未安装」
   String _jreLine(BridgeRuntimeStatus? status) {
     final version = status?.jreVersion;
-    if (version == null) return '未安装';
-    if (status?.jreInstalled != true) return 'Java $version · 未安装';
+    if (version == null) return AppL10n.current.mrNotInstalled;
+    if (status?.jreInstalled != true) return AppL10n.current.mrJavaNotInstalled(version.toString());
     return 'Java $version · ${formatBytes(status!.jreBytes)}';
   }
 
@@ -181,12 +180,12 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   /// 下拉里的一项：说清是已装、能下，还是上游根本没有这个版本
   String _jreOptionLabel(String version, BridgeRuntimeStatus? status) {
     if ((status?.jreVersions ?? const <String>[]).contains(version)) {
-      return 'Java $version（已安装）';
+      return AppL10n.current.mrJavaInstalled(version.toString());
     }
-    if (_jreVersions.contains(version)) return 'Java $version（可下载）';
+    if (_jreVersions.contains(version)) return AppL10n.current.mrJavaDownloadable(version.toString());
     // 版本列表没取到（离线）时不乱下结论
-    if (_jreVersions.isEmpty) return 'Java $version（未安装）';
-    return 'Java $version（上游没有这个版本）';
+    if (_jreVersions.isEmpty) return AppL10n.current.mrJavaNotInstalledParen(version.toString());
+    return AppL10n.current.mrJavaUnavailable(version.toString());
   }
 
   /// 设置行：标题 + 最多两行说明 + 右侧控件；空间不够时上下排布
@@ -275,10 +274,9 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
               padding: const EdgeInsets.only(bottom: AppSpacing.section),
               child: CuNotice(
                 tone: CuNoticeTone.warning,
-                title: '当前平台用不到',
+                title: AppLocalizations.of(context).mrNotAndroidTitle,
                 text:
-                    '这份运行环境只在 Android 上用得上，当前平台是'
-                    '${Platform.operatingSystem}',
+                    '${AppLocalizations.of(context).mrNotAndroidPrefix}${Platform.operatingSystem}',
               ),
             ),
           ),
@@ -315,30 +313,27 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
       enterKey: 'mobile-runtime-intro',
       order: 1,
       enterEpoch: _enterEpoch,
-      title: '这是什么',
-      subtitle: 'Android 上跑桌面版游戏要的那套载荷',
+      title: AppLocalizations.of(context).mrWhatIsThisTitle,
+      subtitle: AppLocalizations.of(context).mrWhatIsThisSub,
       dividerAfter: const {0, 1, 2},
       children: [
         Text(
-          'Android 上跑桌面版游戏要用的一整套运行环境：一份 Java、一层 Copper 桥、'
-          '一个跑模组时的适配层。与游戏版本无关，装一次所有版本共用。',
+          AppLocalizations.of(context).mrWhatIsThisDesc,
           style: textTheme.bodyMedium,
         ),
         _buildQaTile(
-          question: '为什么是 .jar 而不是 apk',
-          answer:
-              '官方 Android 版是另一套工程，桌面版的模组在它上面跑不了；'
-              '这里跑的是桌面版本体，所以需要下面这些。',
+          question: AppLocalizations.of(context).mrFaqJarQ,
+          answer: AppLocalizations.of(context).mrFaqJarA,
           hintStyle: hintStyle,
         ),
         _buildQaTile(
-          question: '为什么 Java 是特别定制的',
-          answer: '官方 JDK 没有对应 Android 的完整分发，这份是按设备 ABI 重新构建的。',
+          question: AppLocalizations.of(context).mrFaqJavaQ,
+          answer: AppLocalizations.of(context).mrFaqJavaA,
           hintStyle: hintStyle,
         ),
         _buildQaTile(
-          question: 'Copper 桥是干什么的',
-          answer: '负责把这份 Java 拉起来、摆好参数与模组环境，再把游戏画面接到 Android 上。',
+          question: AppLocalizations.of(context).mrFaqBridgeQ,
+          answer: AppLocalizations.of(context).mrFaqBridgeA,
           hintStyle: hintStyle,
         ),
       ],
@@ -364,13 +359,13 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
       enterKey: 'mobile-runtime-ready',
       order: 2,
       enterEpoch: _enterEpoch,
-      title: '一键准备好',
-      subtitle: '缺什么装什么，已经齐的不重下',
+      title: AppLocalizations.of(context).mrOneClickTitle,
+      subtitle: AppLocalizations.of(context).mrOneClickSub,
       dividerAfter: const {},
       children: [
-        _buildCaption('不想逐项挑版本就用这个：缺什么装什么，已经齐的不重下。'),
+        _buildCaption(AppLocalizations.of(context).mrOneClickCaption),
         _buildPrimaryAction(
-          label: '把运行环境装齐',
+          label: AppLocalizations.of(context).mrInstallAllBtn,
           icon: Icons.download_for_offline_outlined,
           onTap: () => _startTask(BridgeRuntimeTarget.all, force: false),
         ),
@@ -384,18 +379,18 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
       enterKey: 'mobile-runtime-jre',
       order: 3,
       enterEpoch: _enterEpoch,
-      title: 'Java 运行环境',
-      subtitle: '按 Java 大版本管理',
+      title: AppLocalizations.of(context).mrJavaTitle,
+      subtitle: AppLocalizations.of(context).mrJavaSub,
       dividerAfter: const {0, 1},
       children: [
         _buildRow(
-          title: '当前',
+          title: AppLocalizations.of(context).commonCurrent,
           control: _buildReadOnlyText(_jreLine(status)),
           controlMinWidth: 140,
         ),
         _buildRow(
-          title: '版本',
-          description: _isLoadingVersions ? '正在读取可下载版本…' : '跟随最新或钉住某个大版本',
+          title: AppLocalizations.of(context).mrVersionTitle,
+          description: _isLoadingVersions ? AppLocalizations.of(context).mrLoadingVersions : AppLocalizations.of(context).mrJavaVersionDesc,
           controlWidth: 320,
           control: CuSelect<String>(
             value: _options.jreVersion ?? _followLatest,
@@ -408,8 +403,8 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
               CuSelectOption(
                 value: _followLatest,
                 label: (status?.jreVersions.isNotEmpty ?? false)
-                    ? '跟随最新（当前 Java ${status!.jreVersions.first}）'
-                    : '跟随最新',
+                    ? AppLocalizations.of(context).mrFollowLatestJava(status!.jreVersions.first.toString())
+                    : AppLocalizations.of(context).mrFollowLatest,
               ),
               for (final version in _jreChoices(status))
                 CuSelectOption(
@@ -420,12 +415,10 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
           ),
         ),
         _buildCaption(
-          '按 Java 大版本管理（17 / 25 …）：跟随最新就用上游最新的那份，'
-          '钉住别的版本会缺哪份装哪份；上游换构建不会自动重下。'
-          '设备 ABI：${_abi ?? '未知'}',
+          AppLocalizations.of(context).mrJavaCaption(_abi ?? AppLocalizations.of(context).commonUnknown),
         ),
         _buildPrimaryAction(
-          label: '安装 / 重装所选版本',
+          label: AppLocalizations.of(context).mrInstallSelectedJavaBtn,
           icon: Icons.build_circle_outlined,
           onTap: () => _startTask(BridgeRuntimeTarget.jre, force: true),
         ),
@@ -439,20 +432,20 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
       enterKey: 'mobile-runtime-bridge',
       order: 4,
       enterEpoch: _enterEpoch,
-      title: 'Copper 桥',
-      subtitle: '启动游戏时真正干活的那层',
+      title: AppLocalizations.of(context).mrBridgeTitle,
+      subtitle: AppLocalizations.of(context).mrBridgeSub,
       dividerAfter: const {0, 1},
       children: [
         _buildRow(
-          title: '当前',
+          title: AppLocalizations.of(context).commonCurrent,
           control: _buildReadOnlyText(
             _installedLine(status?.bridgeTag, status?.bridgeBytes ?? 0),
           ),
           controlMinWidth: 140,
         ),
         _buildRow(
-          title: '版本',
-          description: _isLoadingVersions ? '正在读取可下载版本…' : '跟随最新或钉住某个 tag',
+          title: AppLocalizations.of(context).mrVersionTitle,
+          description: _isLoadingVersions ? AppLocalizations.of(context).mrLoadingVersions : AppLocalizations.of(context).mrBridgeVersionDesc,
           controlWidth: 320,
           control: CuSelect<String>(
             value: _options.bridgeTag ?? _followLatest,
@@ -462,15 +455,15 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
               _saveOptions();
             },
             options: [
-              const CuSelectOption(value: _followLatest, label: '跟随最新'),
+              CuSelectOption(value: _followLatest, label: AppLocalizations.of(context).mrFollowLatest),
               for (final tag in _bridgeVersions)
                 CuSelectOption(value: tag, label: tag),
             ],
           ),
         ),
-        _buildCaption('启动游戏时真正干活的那层（现在上游只有 snapshot：跟着 main 走）'),
+        _buildCaption(AppLocalizations.of(context).mrBridgeCaption),
         _buildPrimaryAction(
-          label: '重装 Copper 桥',
+          label: AppLocalizations.of(context).mrReinstallBridgeBtn,
           icon: CuIcons.refresh,
           onTap: () => _startTask(BridgeRuntimeTarget.bridge, force: true),
         ),
@@ -484,23 +477,22 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
       enterKey: 'mobile-runtime-wrapper',
       order: 5,
       enterEpoch: _enterEpoch,
-      title: '模组加载器适配层',
-      subtitle: '跑 Copper 模组的版本才用得上',
+      title: AppLocalizations.of(context).mrWrapperTitle,
+      subtitle: AppLocalizations.of(context).mrWrapperSub,
       dividerAfter: const {0},
       children: [
         _buildRow(
-          title: '当前',
+          title: AppLocalizations.of(context).commonCurrent,
           control: _buildReadOnlyText(
             _installedLine(status?.wrapperVersion, status?.wrapperBytes ?? 0),
           ),
           controlMinWidth: 140,
         ),
         _buildCaption(
-          '只有跑 Copper 模组的版本才用得上，原版启动不需要它'
-          '（版本固定 ${BridgePayload.loaderWrapperVersion}，与加载器一起编译）',
+          AppLocalizations.of(context).mrWrapperCaption(BridgePayload.loaderWrapperVersion),
         ),
         _buildPrimaryAction(
-          label: '重装模组加载器适配层',
+          label: AppLocalizations.of(context).mrReinstallWrapperBtn,
           icon: CuIcons.refresh,
           onTap: () => _startTask(BridgeRuntimeTarget.wrapper, force: true),
         ),
@@ -518,24 +510,23 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
       enterKey: 'mobile-runtime-clear',
       order: 6,
       enterEpoch: _enterEpoch,
-      title: '清理',
-      subtitle: '删掉 Java、桥与适配层，arc 原生库保留',
+      title: AppLocalizations.of(context).mrCleanSectionTitle,
+      subtitle: AppLocalizations.of(context).mrCleanSectionSub,
       dividerAfter: const {1},
       children: [
         _buildCaption(
-          '删掉上面三项（共 ${formatBytes(status?.totalBytes ?? 0)}），'
-          'arc 原生库保留；下次启动会自动重新下载',
+          AppLocalizations.of(context).mrCleanCaption(formatBytes(status?.totalBytes ?? 0)),
         ),
         _buildRow(
-          title: '状态',
+          title: AppLocalizations.of(context).mrStatusTitle,
           control: CuBadge(
-            label: isReady ? '已就绪' : '不齐（缺件）',
+            label: isReady ? AppLocalizations.of(context).mrStatusReady : AppLocalizations.of(context).mrStatusIncomplete,
             tone: isReady ? CuBadgeTone.success : CuBadgeTone.danger,
           ),
           controlMinWidth: 110,
         ),
         CuButton(
-          label: '清理运行环境',
+          label: AppLocalizations.of(context).mrCleanRuntimeBtn,
           icon: CuIcons.trash,
           kind: CuButtonKind.plain,
           danger: true,

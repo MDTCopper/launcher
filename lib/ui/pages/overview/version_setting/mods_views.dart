@@ -9,16 +9,16 @@ extension _ModsViews on _ModsState {
     required int disabledCount,
     required int updatableCount,
   }) {
-    final updatableTab = updatableCount > 0 ? '可更新 ($updatableCount)' : '可更新';
+    final updatableTab = updatableCount > 0 ? AppLocalizations.of(context).vsModsTabUpdatableCount(updatableCount) : AppLocalizations.of(context).vsModsTabUpdatable;
     final compactUpdatableTab = updatableCount > 0
-        ? '更新($updatableCount)'
-        : '更新';
+        ? AppLocalizations.of(context).vsModsTabUpdatableCompactCount(updatableCount)
+        : AppLocalizations.of(context).vsActionUpdate;
     final tabs = compact
-        ? ['全部', '启用', '禁用', compactUpdatableTab]
+        ? [AppLocalizations.of(context).commonAll, AppLocalizations.of(context).commonOn, AppLocalizations.of(context).commonOff, compactUpdatableTab]
         : [
-            '全部 (${_entries.length})',
-            '已启用 ($enabledCount)',
-            '已禁用 ($disabledCount)',
+            AppLocalizations.of(context).vsModsTabAllCount(_entries.length),
+            AppLocalizations.of(context).vsModsTabEnabledCount(enabledCount),
+            AppLocalizations.of(context).vsModsTabDisabledCount(disabledCount),
             updatableTab,
           ];
 
@@ -36,7 +36,7 @@ extension _ModsViews on _ModsState {
         copperChip,
         if (!compact)
           HintLayer(
-            hint: '刷新模组列表',
+            hint: AppLocalizations.of(context).vsModsRefreshHint,
             child: CuIconButton(
               icon: CuIcons.refresh,
               size: 32,
@@ -50,7 +50,7 @@ extension _ModsViews on _ModsState {
     final searchField = CuSearchField(
       controller: _searchController,
       focusNode: _searchFocusNode,
-      hintText: compact ? '搜索模组…' : '搜索模组名称、作者、依赖或冲突…',
+      hintText: compact ? AppLocalizations.of(context).vsModsSearchCompact : AppLocalizations.of(context).vsModsSearchFull,
       onChanged: (value) => _setState(() => _searchText = value.trim()),
       onSubmitted: (value) => _setState(() => _searchText = value.trim()),
     );
@@ -87,17 +87,17 @@ extension _ModsViews on _ModsState {
                 items: [
                   CuMenuItem(
                     icon: CuIcons.add,
-                    label: '导入模组',
+                    label: AppLocalizations.of(context).vsModsImportBtn,
                     onSelected: _importMods,
                   ),
                   CuMenuItem(
                     icon: CuIcons.folder,
-                    label: '打开模组目录',
+                    label: AppLocalizations.of(context).vsModsOpenFolderBtn,
                     onSelected: _openModsFolder,
                   ),
                   CuMenuItem(
                     icon: CuIcons.refresh,
-                    label: '刷新列表',
+                    label: AppLocalizations.of(context).vsModsRefreshBtn,
                     onSelected: _refreshMods,
                   ),
                 ],
@@ -110,7 +110,7 @@ extension _ModsViews on _ModsState {
             children: [
               CuButton(
                 kind: _selectionMode ? CuButtonKind.solid : CuButtonKind.plain,
-                label: _selectionMode ? '退出多选' : '多选',
+                label: _selectionMode ? AppLocalizations.of(context).vsModsExitMultiSelect : AppLocalizations.of(context).vsModsMultiSelect,
                 icon: _selectionMode
                     ? CuIcons.close
                     : Icons.checklist_rounded,
@@ -120,12 +120,12 @@ extension _ModsViews on _ModsState {
               ),
               CuButton(
                 kind: CuButtonKind.plain,
-                label: '导入模组',
+                label: AppLocalizations.of(context).vsModsImportBtn,
                 icon: CuIcons.add,
                 onTap: _importMods,
               ),
               HintLayer(
-                hint: '打开模组目录',
+                hint: AppLocalizations.of(context).vsModsOpenFolderBtn,
                 child: CuIconButton(
                   icon: CuIcons.folder,
                   size: AppControlHeight.compact,
@@ -220,7 +220,7 @@ extension _ModsViews on _ModsState {
             Icon(CuIcons.warning, size: 18, color: colors.warning),
             Expanded(
               child: Text(
-                '发现 $issueCount 个模组存在版本不兼容或冲突',
+                AppLocalizations.of(context).vsModsIssueBanner(issueCount),
                 style: textTheme.bodySmall?.copyWith(
                   color: colors.itemPrimary,
                   fontWeight: FontWeight.w500,
@@ -228,7 +228,7 @@ extension _ModsViews on _ModsState {
               ),
             ),
             CuChip(
-              label: '只看异常',
+              label: AppLocalizations.of(context).vsModsShowIssuesOnly,
               selected: _issueOnly,
               onTap: _toggleIssueOnly,
             ),
@@ -290,11 +290,11 @@ extension _ModsViews on _ModsState {
     final inListCard = _viewMode == CuCollectionViewMode.list || _entries.isEmpty;
     final hintText = _selectionMode
         ? (FileDragOut.isSupported
-              ? '按住已选项可一起拖出分享 · 拖入文件可导入 · Esc 退出'
-              : 'Shift+点击可连选 · 拖入文件可导入 · Esc 退出')
+              ? AppLocalizations.of(context).vsModsHintSelectedDrag
+              : AppLocalizations.of(context).vsModsHintSelected)
         : (FileDragOut.isSupported
-              ? '单击多选 · 右键菜单 · 拖入导入 / 拖动拖出'
-              : '单击多选 · 右键更多操作 · 拖入导入');
+              ? AppLocalizations.of(context).vsModsHintNormalDrag
+              : AppLocalizations.of(context).vsModsHintNormal);
 
     return Padding(
       padding: inListCard
@@ -310,14 +310,14 @@ extension _ModsViews on _ModsState {
         spacing: AppSpacing.related,
         children: [
           Text(
-            '已安装模组',
+            AppLocalizations.of(context).vsModsInstalledTitle,
             style: textTheme.titleSmall?.copyWith(
               color: colors.itemPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
           Text(
-            _loading ? '正在读取…' : '$enabledCount / ${_entries.length} 已启用',
+            _loading ? AppLocalizations.of(context).vsModsReading : AppLocalizations.of(context).vsModsEnabledRatio(enabledCount, _entries.length),
             style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
           ),
           const Spacer(),
@@ -358,25 +358,25 @@ extension _ModsViews on _ModsState {
             color: colors.itemHint,
           ),
           Text(
-            hasAnyMods ? '没有匹配的模组' : '还没有安装模组',
+            hasAnyMods ? AppLocalizations.of(context).vsModsEmptyFilteredTitle : AppLocalizations.of(context).vsModsEmptyTitle,
             style: textTheme.titleSmall?.copyWith(color: colors.itemSecondary),
           ),
           Text(
-            hasAnyMods ? '调整搜索关键字或筛选条件试试' : '支持导入 .jar 与 .zip 格式的 Mindustry 模组',
+            hasAnyMods ? AppLocalizations.of(context).vsModsEmptyFilteredMsg : AppLocalizations.of(context).vsModsEmptyMsg,
             style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
           ),
           const SizedBox(height: AppSpacing.inline),
           if (hasAnyMods)
             CuButton(
               kind: CuButtonKind.quiet,
-              label: '清除筛选',
+              label: AppLocalizations.of(context).commonClearFilters,
               icon: CuIcons.refresh,
               onTap: _resetFilters,
             )
           else
             CuButton(
               kind: CuButtonKind.plain,
-              label: '导入模组',
+              label: AppLocalizations.of(context).vsModsImportBtn,
               icon: CuIcons.add,
               onTap: _importMods,
             ),
@@ -432,7 +432,7 @@ extension _ModsViews on _ModsState {
                   update != null &&
                   update.hasUpdate)
                 HintLayer(
-                  hint: '更新到 ${update.latestVersion}',
+                  hint: AppLocalizations.of(context).vsModsUpdateTo(update.latestVersion),
                   child: CuIconButton(
                     icon: CuIcons.arrowUp,
                     size: 32,
@@ -576,7 +576,7 @@ extension _ModsViews on _ModsState {
     final footerParts = <String>[
       if (entry.fileSizeBytes > 0) formatBytes(entry.fileSizeBytes),
       if (entry.mod.dependencies.isNotEmpty)
-        '依赖：${entry.mod.dependencies.join('、')}',
+        AppLocalizations.of(context).vsModsDepsPrefix(entry.mod.dependencies.join(', ')),
     ];
 
     final cardBody = CuPressable(
@@ -715,8 +715,8 @@ extension _ModsViews on _ModsState {
     final badges = <Widget>[];
     if (entry.isCoreMod) {
       badges.add(
-        const CuBadge(
-          label: '核心',
+        CuBadge(
+          label: AppLocalizations.of(context).vsModsBadgeCore,
           icon: Icons.lock_outline_rounded,
           tone: CuBadgeTone.neutral,
         ),
@@ -726,15 +726,15 @@ extension _ModsViews on _ModsState {
       badges.add(const CuBadge(label: 'Copper', tone: CuBadgeTone.accent));
     }
     if (entry.mod.hidden ?? false) {
-      badges.add(const CuBadge(label: '插件', tone: CuBadgeTone.note));
+      badges.add(CuBadge(label: AppLocalizations.of(context).vsModsBadgePlugin, tone: CuBadgeTone.note));
     }
     if (!_satisfiesGameVersion(entry.mod)) {
-      badges.add(const CuBadge(label: '不兼容', tone: CuBadgeTone.danger));
+      badges.add(CuBadge(label: AppLocalizations.of(context).vsModsBadgeIncompatible, tone: CuBadgeTone.danger));
     }
     if (entry.mod.conflicts.isNotEmpty) {
       badges.add(
         CuBadge(
-          label: '冲突：${entry.mod.conflicts.join('、')}',
+          label: AppLocalizations.of(context).vsModsBadgeConflict(entry.mod.conflicts.join(', ')),
           tone: CuBadgeTone.warning,
         ),
       );
@@ -745,7 +745,7 @@ extension _ModsViews on _ModsState {
     if (update != null && update.hasUpdate) {
       badges.add(
         CuBadge(
-          label: compact ? '可更新' : '可更新 ${update.latestVersion}',
+          label: compact ? AppLocalizations.of(context).vsModsBadgeUpdatable : AppLocalizations.of(context).vsModsBadgeUpdatableVer(update.latestVersion),
           icon: CuIcons.arrowUp,
           tone: CuBadgeTone.success,
         ),
@@ -763,29 +763,29 @@ extension _ModsViews on _ModsState {
       if (update != null && update.hasUpdate)
         CuMenuItem(
           icon: CuIcons.arrowUp,
-          label: '更新到 ${update.latestVersion}',
+          label: AppLocalizations.of(context).vsModsUpdateTo(update.latestVersion),
           onSelected: () => _startModUpdateTask([entry]),
         ),
       if (!entry.isCoreMod)
         CuMenuItem(
           icon: entry.enabled ? CuIcons.block : CuIcons.check,
-          label: entry.enabled ? '禁用模组' : '启用模组',
+          label: entry.enabled ? AppLocalizations.of(context).vsModsDisableMod : AppLocalizations.of(context).vsModsEnableMod,
           onSelected: () => _toggleMod(entry, !entry.enabled),
         ),
       CuMenuItem(
         icon: CuIcons.folder,
-        label: '定位文件',
+        label: AppLocalizations.of(context).vsModsRevealFile,
         onSelected: () => _locateModFile(entry),
       ),
       CuMenuItem(
         icon: Icons.drive_file_move_outlined,
-        label: '导出模组',
+        label: AppLocalizations.of(context).vsModsExportMod,
         onSelected: () => _exportMods([entry]),
       ),
       if (!entry.isCoreMod)
         CuMenuItem(
           icon: CuIcons.trash,
-          label: '删除模组',
+          label: AppLocalizations.of(context).vsModsDeleteMod,
           danger: true,
           onSelected: () => _deleteMod(entry),
         ),
@@ -800,40 +800,40 @@ extension _ModsViews on _ModsState {
         _selectedIds.length > 1;
     if (isBatchMenu) {
       return [
-        ContextMenuHeader('已选 ${_selectedIds.length} 个模组'),
+        ContextMenuHeader(AppLocalizations.of(context).vsModsSelectedHeader(_selectedIds.length)),
         ContextMenuAction(
           icon: CuIcons.arrowUp,
-          label: '更新已选',
+          label: AppLocalizations.of(context).vsModsUpdateSelected,
           onSelected: _batchUpdate,
         ),
         ContextMenuAction(
           icon: CuIcons.check,
-          label: '启用已选',
+          label: AppLocalizations.of(context).vsModsEnableSelected,
           onSelected: () => _batchToggle(true),
         ),
         ContextMenuAction(
           icon: CuIcons.block,
-          label: '禁用已选',
+          label: AppLocalizations.of(context).vsModsDisableSelected,
           onSelected: () => _batchToggle(false),
         ),
         ContextMenuAction(
           icon: useShare
               ? CuIcons.share
               : Icons.drive_file_move_outlined,
-          label: useShare ? '分享已选' : '导出已选',
+          label: useShare ? AppLocalizations.of(context).vsModsShareSelected : AppLocalizations.of(context).vsModsExportSelected,
           onSelected: useShare ? _batchShare : _batchExport,
         ),
         const ContextMenuDivider(),
         ContextMenuAction(
           icon: CuIcons.trash,
-          label: '删除已选',
+          label: AppLocalizations.of(context).vsModsDeleteSelected,
           danger: true,
           onSelected: _batchDelete,
         ),
         const ContextMenuDivider(),
         ContextMenuAction(
           icon: CuIcons.close,
-          label: '取消选择',
+          label: AppLocalizations.of(context).vsModsClearSelection,
           onSelected: _exitSelectionMode,
         ),
       ];
@@ -847,33 +847,33 @@ extension _ModsViews on _ModsState {
       if (update != null && update.hasUpdate)
         ContextMenuAction(
           icon: CuIcons.arrowUp,
-          label: '更新到 ${update.latestVersion}',
+          label: AppLocalizations.of(context).vsModsUpdateTo(update.latestVersion),
           onSelected: () => _startModUpdateTask([entry]),
         ),
       if (!entry.isCoreMod)
         ContextMenuAction(
           icon: entry.enabled ? CuIcons.block : CuIcons.check,
-          label: entry.enabled ? '禁用模组' : '启用模组',
+          label: entry.enabled ? AppLocalizations.of(context).vsModsDisableMod : AppLocalizations.of(context).vsModsEnableMod,
           onSelected: () => _toggleMod(entry, !entry.enabled),
         ),
       if (!isMobile)
         ContextMenuAction(
           icon: CuIcons.folder,
-          label: '定位文件',
+          label: AppLocalizations.of(context).vsModsRevealFile,
           onSelected: () => _locateModFile(entry),
         ),
       ContextMenuAction(
         icon: useShare
             ? CuIcons.share
             : Icons.drive_file_move_outlined,
-        label: useShare ? '分享模组' : '导出模组',
+        label: useShare ? AppLocalizations.of(context).vsModsShareMod : AppLocalizations.of(context).vsModsExportMod,
         onSelected: () => useShare ? _shareMods([entry]) : _exportMods([entry]),
       ),
       if (!entry.isCoreMod) ...[
         const ContextMenuDivider(),
         ContextMenuAction(
           icon: CuIcons.trash,
-          label: '删除模组',
+          label: AppLocalizations.of(context).vsModsDeleteMod,
           danger: true,
           onSelected: () => _deleteMod(entry),
         ),

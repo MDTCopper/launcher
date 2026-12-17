@@ -188,7 +188,7 @@ extension _ModsActions on _ModsState {
     if (entry.isCoreMod) {
       showToast(
         context: context,
-        text: 'copper-core 由加载器维护，不能禁用',
+        text: AppL10n.current.vsModsCoreCannotDisable,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
@@ -210,8 +210,8 @@ extension _ModsActions on _ModsState {
         } catch (error) {
           showFeedbackNotice(
             context: mounted ? context : null,
-            title: '切换失败',
-            content: '无法重命名模组文件',
+            title: AppL10n.current.vsModsToggleFailedTitle,
+            content: AppL10n.current.vsModsRenameFailedContent,
             tone: CuNoticeTone.danger,
           );
           debugPrint('重命名模组失败：$error');
@@ -250,7 +250,7 @@ extension _ModsActions on _ModsState {
     if (entry.isCoreMod) {
       showToast(
         context: context,
-        text: 'copper-core 由加载器维护，不能删除',
+        text: AppL10n.current.vsModsCoreCannotDelete,
         icon: CuIcons.info,
         tone: CuNoticeTone.info,
       );
@@ -259,11 +259,11 @@ extension _ModsActions on _ModsState {
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '确定要删除模组 [${removeColorTags(entry.mod.name)}] ？',
-      message: '将删除模组文件及其启用状态记录',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '删除', style: CuDialogActionStyle.danger),
+      title: AppL10n.current.vsModsDeleteConfirmTitle(removeColorTags(entry.mod.name)),
+      message: AppL10n.current.vsModsDeleteConfirmMsg,
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(label: AppL10n.current.commonDelete, style: CuDialogActionStyle.danger),
       ],
     );
     if (!confirmed) return;
@@ -292,8 +292,8 @@ extension _ModsActions on _ModsState {
     } catch (error) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '删除失败',
-        content: '无法删除模组文件',
+        title: AppL10n.current.vsModsDeleteFailedTitle,
+        content: AppL10n.current.vsModsDeleteFailedContent,
         tone: CuNoticeTone.danger,
       );
       debugPrint('删除模组失败：$error');
@@ -453,11 +453,11 @@ extension _ModsActions on _ModsState {
     final confirmed = await CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: '确定要删除选中的 ${targets.length} 个模组？',
-      message: '将删除这些模组文件及其启用状态记录',
-      actions: const [
-        CuDialogAction(label: '取消'),
-        CuDialogAction(label: '删除', style: CuDialogActionStyle.danger),
+      title: AppL10n.current.vsModsBatchDeleteTitle(targets.length),
+      message: AppL10n.current.vsModsBatchDeleteMsg,
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(label: AppL10n.current.commonDelete, style: CuDialogActionStyle.danger),
       ],
     );
     if (!confirmed) return;
@@ -571,7 +571,7 @@ extension _ModsActions on _ModsState {
   Future<void> _exportMods(List<_ModEntry> targets) async {
     if (targets.isEmpty) return;
     final targetDir = await PathSelector.selectDirectory(
-      confirmButtonText: '导出',
+      confirmButtonText: AppL10n.current.vsExportBtn,
     );
     if (targetDir == null || !mounted) return;
 
@@ -589,15 +589,15 @@ extension _ModsActions on _ModsState {
       if (!mounted) return;
       showFeedbackNotice(
         context: context,
-        title: '导出成功',
-        content: '已导出 $exportedCount 个模组到 $targetDir',
+        title: AppL10n.current.vsExportSuccessTitle,
+        content: AppL10n.current.vsModsExportCountContent(exportedCount, targetDir),
         tone: CuNoticeTone.success,
       );
     } catch (error) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '导出失败',
-        content: '复制模组文件时出错',
+        title: AppL10n.current.vsExportFailedTitle,
+        content: AppL10n.current.vsModsExportCopyError,
         tone: CuNoticeTone.danger,
       );
       debugPrint('导出模组失败：$error');
@@ -615,7 +615,7 @@ extension _ModsActions on _ModsState {
         if (mounted) {
           showToast(
             context: context,
-            text: '模组文件不存在，无法分享',
+            text: AppL10n.current.vsModsShareMissingToast,
             icon: CuIcons.info,
             tone: CuNoticeTone.warning,
           );
@@ -624,13 +624,13 @@ extension _ModsActions on _ModsState {
       }
       final title = targets.length == 1
           ? removeColorTags(targets.first.mod.name)
-          : '分享 ${targets.length} 个模组';
+          : AppL10n.current.vsModsShareText(targets.length);
       await ShareOut.shareFiles(sharePaths, title: title);
     } catch (error) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '分享失败',
-        content: '准备模组文件时出错',
+        title: AppL10n.current.vsModsShareFailedTitle,
+        content: AppL10n.current.vsModsShareFailedContent,
         tone: CuNoticeTone.danger,
       );
       debugPrint('分享模组失败：$error');
@@ -679,9 +679,9 @@ extension _ModsActions on _ModsState {
   /// 导入模组：选择 `.jar` / `.zip` 走 [showResourceImporter]
   Future<void> _importMods() async {
     final paths = await PathSelector.selectFiles(
-      confirmButtonText: '导入模组',
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Mindustry 模组', extensions: ['jar', 'zip']),
+      confirmButtonText: AppL10n.current.vsModsImportBtn,
+      acceptedTypeGroups: [
+        XTypeGroup(label: AppL10n.current.vsModsFileTypeLabel, extensions: const ['jar', 'zip']),
       ],
     );
     if (paths.isEmpty || !mounted) return;
@@ -723,7 +723,7 @@ extension _ModsActions on _ModsState {
       if (mounted) {
         showToast(
           context: context,
-          text: '模组文件已被移动或删除',
+          text: AppL10n.current.vsModsFileMovedToast,
           icon: CuIcons.info,
           tone: CuNoticeTone.warning,
         );
@@ -739,8 +739,8 @@ extension _ModsActions on _ModsState {
     } catch (error) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: '定位失败',
-        content: '无法打开模组所在位置',
+        title: AppL10n.current.vsModsRevealFailedTitle,
+        content: AppL10n.current.vsModsRevealFailedContent,
         tone: CuNoticeTone.danger,
       );
       debugPrint('定位模组文件失败：$error');
@@ -882,7 +882,7 @@ extension _ModsActions on _ModsState {
     if (version.isNotEmpty) parts.add(version);
     if (entry.fileSizeBytes > 0) parts.add(formatBytes(entry.fileSizeBytes));
     if (entry.mod.dependencies.isNotEmpty) {
-      parts.add('依赖：${entry.mod.dependencies.join('、')}');
+      parts.add(AppL10n.current.vsModsDepsPrefix(entry.mod.dependencies.join(', ')));
     }
     return parts.join(' · ');
   }

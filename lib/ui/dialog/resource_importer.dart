@@ -14,6 +14,8 @@ import 'package:copper_launcher/ui/dialog/local_game_import_dialog.dart';
 import 'package:copper_launcher/domain/mod_install.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -51,15 +53,15 @@ Future<bool> showResourceImporter(
         CuDialog.show(
           navContext,
           kind: CuDialogKind.content,
-          title: '没有可导入的资源',
+          title: AppL10n.current.impNothingTitle,
           message: content,
-          actions: const [
-            CuDialogAction(label: '知道了', style: CuDialogActionStyle.primary),
+          actions: [
+            CuDialogAction(label: AppL10n.current.commonGotIt, style: CuDialogActionStyle.primary),
           ],
         ),
       );
     } else {
-      addNotice(icon: CuIcons.info, title: '没有可导入的资源', content: content);
+      addNotice(icon: CuIcons.info, title: AppL10n.current.impNothingTitle, content: content);
     }
     return false;
   }
@@ -78,8 +80,8 @@ Future<bool> showResourceImporter(
   if (mindustry != null && !mindustry.supportsResourceImport) {
     addNotice(
       icon: CuIcons.error,
-      title: '不支持导入资源',
-      content: '[${mindustry.tag}] 是 v126 之前的版本，无法指定游戏数据目录，资源导入后游戏读不到',
+      title: AppL10n.current.impUnsupportedTitle,
+      content: AppL10n.current.impUnsupportedPre126(mindustry.tag),
       duration: const Duration(seconds: 6),
     );
     return false;
@@ -100,7 +102,7 @@ Future<bool> showResourceImporter(
   try {
     await CuDialog.showPanel<void>(
       navContext,
-      title: '导入本地资源',
+      title: AppL10n.current.impDialogTitle,
       icon: Icons.drive_folder_upload_outlined,
       maxWidth: 620,
       contentMaxHeight: MediaQuery.sizeOf(navContext).height * 0.65,
@@ -150,9 +152,8 @@ Future<List<FileReader>> _readResources(List<String> files) async {
 String unrecognizedMessage(List<String> files) {
   const maxListed = 3;
   final shown = files.take(maxListed).map((path) => p.basename(path)).join('、');
-  final more = files.length > maxListed ? ' 等 ${files.length} 个文件' : '';
-  return '认不出这些文件（$shown$more）：'
-      '支持游戏本体、模组、地图、蓝图';
+  final more = files.length > maxListed ? AppL10n.current.impMoreFiles(files.length) : '';
+  return AppL10n.current.impUnrecognized(shown, more);
 }
 
 ///Copper 模组导入到不走加载器的版本时的警告；不需要警告时返回 null
@@ -166,11 +167,10 @@ String? copperModWarning({
 }) {
   if (copperModCount <= 0) return null;
   if (version == null) {
-    return '这次导入没指定版本：Copper 模组只在走 Copper 加载器的版本里生效';
+    return AppL10n.current.impCopperModNoVersion;
   }
   if (version.isViaLoader) return null;
-  return '[${version.tag}] 没用 Copper 启动，'
-      '这 $copperModCount 个 Copper 模组不会生效';
+  return AppL10n.current.impCopperModVanillaWarn(version.tag, copperModCount);
 }
 
 ///列表里有游戏本体：这趟只建一个版本（多个本体只取第一个，其余提示未处理），
@@ -201,10 +201,10 @@ Future<bool> _importGameInstead(
 
   addNotice(
     icon: CuIcons.checkCircle,
-    title: '导入游戏',
+    title: AppL10n.current.impImportGameTitle,
     content: games > 1
-        ? '[${version.tag}] 导入完成；本次还有 ${games - 1} 个游戏本体未处理'
-        : '[${version.tag}] 导入完成',
+        ? AppL10n.current.impGameImportedMore(version.tag, games - 1)
+        : AppL10n.current.impGameImportedDone(version.tag),
   );
 
   final navContext = PageKeyProvider.shellKey.currentContext;
@@ -213,12 +213,12 @@ Future<bool> _importGameInstead(
       CuDialog.show(
         navContext,
         kind: CuDialogKind.confirm,
-        title: '还有 ${others.length} 个资源',
-        message: '要一起导入到刚建的 [${version.tag}] 吗？',
+        title: AppL10n.current.impExtraResTitle(others.length),
+        message: AppL10n.current.impExtraResMsg(version.tag),
         actions: [
-          const CuDialogAction(label: '取消'),
+          CuDialogAction(label: AppL10n.current.commonCancel),
           CuDialogAction(
-            label: '一起导入',
+            label: AppL10n.current.impImportTogetherBtn,
             style: CuDialogActionStyle.primary,
             onTap: () =>
                 unawaited(showResourceImporter(others, mindustry: version)),
@@ -355,7 +355,7 @@ class ResourceImporterState extends State<ResourceImporter> {
         '导入资源失败：$source，${removeNewlines('$error')}',
         tag: 'Import',
       );
-      return '复制失败：$error';
+      return AppL10n.current.impCopyFailed('$error');
     }
   }
 
@@ -372,10 +372,10 @@ class ResourceImporterState extends State<ResourceImporter> {
     switch (reader.type) {
       case ResourceType.mod:
         final mod = reader.mod;
-        if (mod == null) return '未找到游戏数据目录';
+        if (mod == null) return AppL10n.current.impNoDataDir;
         final modPath = mod.path;
         if (modPath == null || gameData == null) {
-          return '未找到游戏数据目录';
+          return AppL10n.current.impNoDataDir;
         }
         //同一个 mod 只留这一份新文件：旧版本文件先删掉（不比版本号），
         //Copper 原生模组要进 `<数据目录>/copper/mods`，原版模组进 `mods`
@@ -396,11 +396,11 @@ class ResourceImporterState extends State<ResourceImporter> {
             '导入模组失败：$modPath，${removeNewlines('$error')}',
             tag: 'Import',
           );
-          return '复制失败：$error';
+          return AppL10n.current.impCopyFailed('$error');
         }
       case ResourceType.mapSave:
         if (reader.mapSave?.path == null || gameData == null) {
-          return '未找到游戏数据目录';
+          return AppL10n.current.impNoDataDir;
         }
         return await _copyInto(
           '$gameData${Platform.pathSeparator}maps',
@@ -408,7 +408,7 @@ class ResourceImporterState extends State<ResourceImporter> {
         );
       case ResourceType.schematic:
         if (reader.schematic?.path == null || gameData == null) {
-          return '未找到游戏数据目录';
+          return AppL10n.current.impNoDataDir;
         }
         return await _copyInto(
           '$gameData${Platform.pathSeparator}schematics',
@@ -416,11 +416,11 @@ class ResourceImporterState extends State<ResourceImporter> {
         );
       case ResourceType.mindustry:
         //分流后走不到这里：列表里有游戏本体时 showResourceImporter 直接去建版本了
-        return '游戏本体请用「导入游戏」或拖入启动器';
+        return AppL10n.current.impGameUseImportGame;
       case ResourceType.settings:
-        return '暂不支持导入设置文件';
+        return AppL10n.current.impSettingsUnsupported;
       case null:
-        return '无法识别的资源';
+        return AppL10n.current.impUnrecognizedResource;
     }
   }
 
@@ -459,7 +459,7 @@ class ResourceImporterState extends State<ResourceImporter> {
       if (error == null) {
         ok++;
       } else {
-        failures.add('${reader.type?.name ?? '未知'}：$error');
+        failures.add('${reader.type?.name ?? AppL10n.current.commonUnknown}：$error');
       }
     }
 
@@ -479,10 +479,10 @@ class ResourceImporterState extends State<ResourceImporter> {
 
     addNotice(
       icon: ok > 0 ? CuIcons.checkCircle : CuIcons.error,
-      title: '资源导入',
+      title: AppL10n.current.impDoneTitle,
       content: failures.isEmpty
-          ? '成功导入 $ok 个资源'
-          : '成功 $ok 个，失败 ${failures.length} 个：${failures.join('；')}',
+          ? AppL10n.current.impDoneAllOk(ok)
+          : AppL10n.current.impDonePartial(ok, failures.length, failures.join('；')),
       duration: const Duration(seconds: 6),
     );
 
@@ -530,12 +530,12 @@ class ResourceImporterState extends State<ResourceImporter> {
       spacing: TemplateSpace.sm,
       children: [
         Text(
-          '目标目录：${formatPathForWrap(_targetDataPath)}',
+          AppLocalizations.of(context).impTargetDir(formatPathForWrap(_targetDataPath)),
           style: TemplateType.caption.copyWith(color: skin.textSecondary),
         ),
         if (_isTargetNotIsolated)
           Text(
-            '当前版本未隔离，将导入默认数据目录，建议到设置中开启隔离',
+            AppLocalizations.of(context).impUnisolatedWarn,
             style: TemplateType.caption.copyWith(color: skin.textSecondary),
           ),
         if (_copperModWarning case final warning?)
@@ -636,8 +636,7 @@ class ResourceImporterState extends State<ResourceImporter> {
           onTap: () => _toggleSelected(index),
           leading: leading,
           title: Text(
-            '${mod.copper ? 'Copper 模组' : '模组'}  ${generalizeText(mod.name)}'
-            '  |  作者  ${generalizeText(mod.author)}',
+            AppLocalizations.of(context).impItemModMeta(mod.copper ? AppLocalizations.of(context).impTypeCopperMod : AppLocalizations.of(context).impTypeMod, generalizeText(mod.name), generalizeText(mod.author)),
             style: theme.textTheme.bodyMedium,
           ),
           subtitle: Column(
@@ -645,7 +644,7 @@ class ResourceImporterState extends State<ResourceImporter> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '版本  ${mod.version}   |   minGameVersion ${mod.minGameVersion}',
+                AppLocalizations.of(context).impItemModVersion(mod.version, mod.minGameVersion),
                 style: theme.textTheme.bodySmall,
               ),
               Text(formatPathForWrap(mod.path ?? '')),
@@ -660,7 +659,7 @@ class ResourceImporterState extends State<ResourceImporter> {
           onTap: () => _toggleSelected(index),
           leading: Icon(CuIcons.map, size: 48),
           title: Text(
-            '地图  ${generalizeText(mapState.name)}  |  作者  ${generalizeText(mapState.author)}',
+            AppLocalizations.of(context).impItemMapMeta(generalizeText(mapState.name), generalizeText(mapState.author)),
             style: theme.textTheme.bodyMedium,
           ),
           subtitle: Text(
@@ -676,7 +675,7 @@ class ResourceImporterState extends State<ResourceImporter> {
           onTap: () => _toggleSelected(index),
           leading: Icon(Icons.paste, size: 48),
           title: Text(
-            '蓝图  ${generalizeText(schematic.name)}  |  作者  ${generalizeText(schematic.author)}',
+            AppLocalizations.of(context).impItemSchematicMeta(generalizeText(schematic.name), generalizeText(schematic.author)),
             style: theme.textTheme.bodyMedium,
           ),
           subtitle: Text(
@@ -687,7 +686,7 @@ class ResourceImporterState extends State<ResourceImporter> {
       case ResourceType.settings:
         return ReboundListTile(
           leading: Icon(CuIcons.settings, size: 48),
-          title: Text('设置文件（暂不支持导入）', style: theme.textTheme.bodyMedium),
+          title: Text(AppLocalizations.of(context).impSettingsItemTitle, style: theme.textTheme.bodyMedium),
           subtitle: Text(formatPathForWrap(reader.path)),
         );
     }
@@ -725,12 +724,12 @@ class _ResourceImporterFooter extends StatelessWidget {
           runSpacing: TemplateSpace.xs,
           children: [
             Text(
-              '已选 $selectedCount / $totalCount',
+              AppLocalizations.of(context).impSelectedCount(selectedCount, totalCount),
               style: TemplateType.caption.copyWith(color: skin.textSecondary),
             ),
             if (totalCount > 0)
               CuButton(
-                label: allSelected ? '取消全选' : '全选',
+                label: allSelected ? AppLocalizations.of(context).vsActionDeselectAll : AppLocalizations.of(context).vsActionSelectAll,
                 icon: allSelected
                     ? Icons.deselect_rounded
                     : Icons.select_all_rounded,
@@ -747,14 +746,14 @@ class _ResourceImporterFooter extends StatelessWidget {
           runSpacing: TemplateSpace.sm,
           children: [
             CuButton(
-              label: '取消',
+              label: AppLocalizations.of(context).commonCancel,
               icon: CuIcons.close,
               kind: CuButtonKind.plain,
               enabled: !importing,
               onTap: onCancel,
             ),
             CuButton(
-              label: importing ? '导入中...' : '导入选中（$selectedCount）',
+              label: importing ? AppLocalizations.of(context).impImportingBtn : AppLocalizations.of(context).impImportSelectedBtn(selectedCount),
               icon: Icons.download_done_rounded,
               kind: CuButtonKind.solid,
               enabled: !importing && selectedCount > 0,

@@ -200,15 +200,15 @@ class _SettingState extends State<_Setting> {
   Widget _buildIsolationRow() {
     if (_mindustry.steam) {
       return _buildRow(
-        title: '游戏存档隔离',
-        description: 'Steam 版的存档位置由 Steam 管理',
-        control: _buildReadOnlyText('由 Steam 管理'),
+        title: AppLocalizations.of(context).vsIsolationTitle,
+        description: AppLocalizations.of(context).vsIsolationSteamDesc,
+        control: _buildReadOnlyText(AppLocalizations.of(context).vsManagedBySteam),
         controlMinWidth: 140,
       );
     }
     return _buildRow(
-      title: '游戏存档隔离',
-      description: '开启后该版本的存档、配置、mod 等数据会独立于其它版本',
+      title: AppLocalizations.of(context).vsIsolationTitle,
+      description: AppLocalizations.of(context).vsIsolationDesc,
       control: CuSwitch(
         value: isolation,
         onChanged: (value) {
@@ -232,9 +232,9 @@ class _SettingState extends State<_Setting> {
   Widget _buildJavaRow() {
     if (_mindustry.steam && !_mindustry.isViaLoader) {
       return _buildRow(
-        title: '游戏 Java',
-        description: 'Steam 版原版固定用 Steam 自带的 Java',
-        control: _buildReadOnlyText('Steam 自带'),
+        title: AppLocalizations.of(context).vsJavaTitle,
+        description: AppLocalizations.of(context).vsJavaSteamDesc,
+        control: _buildReadOnlyText(AppLocalizations.of(context).vsSteamBundled),
         controlMinWidth: 140,
       );
     }
@@ -252,10 +252,10 @@ class _SettingState extends State<_Setting> {
     ];
 
     return _buildRow(
-      title: '游戏 Java',
+      title: AppLocalizations.of(context).vsJavaTitle,
       description: _mindustry.steam
           ? SteamVersion.loaderNeedsFullJdk
-          : '选这个版本启动游戏用的 Java ',
+          : AppLocalizations.of(context).vsJavaDesc,
       controlWidth: 300,
       // Java 路径第二行需要更多实际空间：宽屏（>=1200）加宽到 520，
       // 标准 / 窄屏仍是 300；只有这一行传，其它行不受影响
@@ -280,11 +280,11 @@ class _SettingState extends State<_Setting> {
   Widget _buildMemoryModeRow() {
     final selected = autoMemory == null ? 0 : (autoMemory! ? 1 : 2);
     return _buildRow(
-      title: '内存分配',
-      description: '自动分配会按环境和版本状态估算',
+      title: AppLocalizations.of(context).vsMemTitle,
+      description: AppLocalizations.of(context).vsMemDesc,
       controlWidth: VersionSettingRow.controlWidthWide,
       control: CuSegment(
-        options: const ['跟随全局', '自动分配', '自定义'],
+        options: [AppLocalizations.of(context).vsFollowGlobal, AppLocalizations.of(context).vsAutoAlloc, AppLocalizations.of(context).commonCustom],
         value: selected,
         onChanged: (index) {
           setState(() {
@@ -317,7 +317,7 @@ class _SettingState extends State<_Setting> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
       child: CuSlider(
-        title: '自定义内存上限',
+        title: AppLocalizations.of(context).vsCustomMemLimit,
         value: memoryValue,
         divisions: divisions,
         valueLabel: valueLabel,
@@ -367,7 +367,7 @@ class _SettingState extends State<_Setting> {
           ),
           if (overLimit)
             Text(
-              '当前可用内存仅 ${_formatRam(freeMemory.inGB)} GB',
+              AppLocalizations.of(context).vsFreeMemHint(_formatRam(freeMemory.inGB)),
               style: textTheme.bodySmall?.copyWith(color: colors.error),
             ),
         ],
@@ -379,11 +379,11 @@ class _SettingState extends State<_Setting> {
   Widget _buildGpuRow() {
     final selected = useBetterGPU == null ? 0 : (useBetterGPU! ? 2 : 1);
     return _buildRow(
-      title: '使用高性能显卡',
-      description: '让系统用独立显卡跑游戏',
+      title: AppLocalizations.of(context).vsHighPerfGpuTitle,
+      description: AppLocalizations.of(context).vsHighPerfGpuDesc,
       controlWidth: VersionSettingRow.controlWidthWide,
       control: CuSegment(
-        options: const ['跟随全局', '关闭', '开启'],
+        options: [AppLocalizations.of(context).vsFollowGlobal, AppLocalizations.of(context).commonOff, AppLocalizations.of(context).commonOn],
         value: selected,
         onChanged: (index) {
           setState(() {
@@ -402,12 +402,12 @@ class _SettingState extends State<_Setting> {
   /// JVM 参数：固定上下布局 + 多行；回车写回，不回车离开页面也会在 dispose 补存
   Widget _buildJvmRow() {
     return _buildRow(
-      title: 'JVM 参数',
-      description: '额外传给 Java 虚拟机的启动参数',
+      title: AppLocalizations.of(context).vsJvmArgsTitle,
+      description: AppLocalizations.of(context).vsJvmArgsDesc,
       stacked: true,
       control: CuTextField(
         controller: jvmParameterController,
-        hint: '留空使用默认参数',
+        hint: AppLocalizations.of(context).vsLeaveEmptyDefault,
         maxLines: 3,
         minLines: 3,
         onSubmitted: (_) => _persistJvmParameter(),
@@ -420,12 +420,12 @@ class _SettingState extends State<_Setting> {
   /// 只有走 Copper 加载器的版本才有这一项；固定上下布局 + 多行
   Widget _buildLoaderArgsRow() {
     return _buildRow(
-      title: 'Copper Loader 参数',
-      description: '传给 Copper Loader 的额外参数',
+      title: AppLocalizations.of(context).vsLoaderArgsTitle,
+      description: AppLocalizations.of(context).vsLoaderArgsDesc,
       stacked: true,
       control: CuTextField(
         controller: loaderArgsController,
-        hint: '留空使用默认参数',
+        hint: AppLocalizations.of(context).vsLeaveEmptyDefault,
         maxLines: 3,
         minLines: 3,
         onSubmitted: (_) => _saveLoaderArgs(),
@@ -438,15 +438,15 @@ class _SettingState extends State<_Setting> {
     final params = _BridgeParams.loadFor(_mindustry);
     final saved = await CuDialog.showPanel<bool>(
       context,
-      title: '安卓桥参数',
+      title: AppLocalizations.of(context).vsBridgeArgsTitle,
       icon: CuIcons.tune,
-      message: '参数按版本保存在桥目录里',
+      message: AppLocalizations.of(context).vsBridgeArgsDialogMsg,
       maxWidth: 480,
       builder: (_) => _BridgeParamsBody(params: params),
-      actions: const [
-        CuDialogAction<bool>(label: '取消', value: false),
+      actions: [
+        CuDialogAction<bool>(label: AppLocalizations.of(context).commonCancel, value: false),
         CuDialogAction<bool>(
-          label: '保存',
+          label: AppLocalizations.of(context).commonSave,
           icon: CuIcons.check,
           style: CuDialogActionStyle.primary,
           value: true,
@@ -462,12 +462,12 @@ class _SettingState extends State<_Setting> {
   /// 安卓桥参数入口：只在 Android 语义下出现，点开是二级页（对话框）
   Widget _buildAndroidBridgeRow() {
     return _buildRow(
-      title: '安卓桥参数',
-      description: '桥的渲染后端、logcat 与附加参数',
+      title: AppLocalizations.of(context).vsBridgeArgsTitle,
+      description: AppLocalizations.of(context).vsBridgeArgsDesc,
       controlMinWidth: 110,
       control: CuButton(
         kind: CuButtonKind.plain,
-        label: '打开',
+        label: AppLocalizations.of(context).commonOpen,
         icon: CuIcons.openInNew,
         onTap: _openBridgeParams,
       ),
@@ -509,8 +509,8 @@ class _SettingState extends State<_Setting> {
           padding: const EdgeInsets.only(bottom: AppSpacing.related),
           child: CuNotice(
             tone: CuNoticeTone.note,
-            title: '安全提示',
-            text: '若不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。',
+            title: AppLocalizations.of(context).vsSafetyTipTitle,
+            text: AppLocalizations.of(context).vsSafetyTipText,
             onClose: _dismissAdvancedNotice,
           ),
         ),
@@ -527,8 +527,8 @@ class _SettingState extends State<_Setting> {
           order: 1,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: '性能',
-          subtitle: '启动时使用的性能相关设置',
+          title: AppLocalizations.of(context).vsPerfCardTitle,
+          subtitle: AppLocalizations.of(context).vsPerfCardSub,
           // 内存一组、显卡单独一组
           dividerAfter: {performanceRows.length - 2},
           children: performanceRows,
@@ -538,8 +538,8 @@ class _SettingState extends State<_Setting> {
           order: 2,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: '启动选项',
-          subtitle: '存档隔离与 Java 运行时',
+          title: AppLocalizations.of(context).vsLaunchCardTitle,
+          subtitle: AppLocalizations.of(context).vsLaunchCardSub,
           dividerAfter: const {0},
           children: [_buildIsolationRow(), _buildJavaRow()],
         ),
@@ -548,8 +548,8 @@ class _SettingState extends State<_Setting> {
           order: 3,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: '高级选项',
-          subtitle: '自定义启动参数',
+          title: AppLocalizations.of(context).vsAdvancedCardTitle,
+          subtitle: AppLocalizations.of(context).vsAdvancedCardSub,
           dividerAfter: {
             for (
               var i = firstDividerIndex;
@@ -651,7 +651,7 @@ class _BridgeParamsBodyState extends State<_BridgeParamsBody> {
             children: [
               Expanded(
                 child: Text(
-                  '渲染后端',
+                  AppLocalizations.of(context).vsBridgeRenderer,
                   style: textTheme.bodyMedium?.copyWith(
                     color: colors.itemPrimary,
                   ),
@@ -673,7 +673,7 @@ class _BridgeParamsBodyState extends State<_BridgeParamsBody> {
             children: [
               Expanded(
                 child: Text(
-                  'logcat 日志',
+                  AppLocalizations.of(context).vsBridgeLogcat,
                   style: textTheme.bodyMedium?.copyWith(
                     color: colors.itemPrimary,
                   ),
@@ -688,8 +688,8 @@ class _BridgeParamsBodyState extends State<_BridgeParamsBody> {
           ),
           CuTextField(
             controller: _extraController,
-            label: '附加参数',
-            hint: '额外桥参数',
+            label: AppLocalizations.of(context).vsBridgeExtraArgs,
+            hint: AppLocalizations.of(context).vsBridgeExtraArgsHint,
             maxLines: 3,
             minLines: 3,
           ),

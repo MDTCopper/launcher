@@ -4534,4 +4534,1146 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cloudBoundLaterHint =>
       'You can download to local or upload to cloud anytime.';
+
+  @override
+  String vsNoFolderToast(String folder) {
+    return 'This version has no $folder folder yet';
+  }
+
+  @override
+  String get vsExportBtn => 'Export';
+
+  @override
+  String get vsExportSuccessTitle => 'Export Complete';
+
+  @override
+  String vsExportSuccessContent(String target) {
+    return 'Exported to $target';
+  }
+
+  @override
+  String get vsExportFailedTitle => 'Export Failed';
+
+  @override
+  String vsExportFolderError(String folder) {
+    return 'Failed to copy $folder';
+  }
+
+  @override
+  String get vsSecStartup => 'Launch Settings';
+
+  @override
+  String get vsSecMods => 'Mods';
+
+  @override
+  String get vsSecCloud => 'Cloud Saves';
+
+  @override
+  String get vsSecDiag => 'Tools & Diagnostics';
+
+  @override
+  String get vsSecStartupShort => 'Launch';
+
+  @override
+  String get vsSecModsShort => 'Mods';
+
+  @override
+  String get vsSecCloudShort => 'Cloud';
+
+  @override
+  String get vsSecDiagShort => 'Tools';
+
+  @override
+  String vsSelectedCountBadge(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get vsActionUpdate => 'Update';
+
+  @override
+  String get vsActionEnable => 'Enable';
+
+  @override
+  String get vsActionDisable => 'Disable';
+
+  @override
+  String get vsActionShare => 'Share';
+
+  @override
+  String get vsActionDeselectAll => 'Deselect All';
+
+  @override
+  String get vsActionSelectAll => 'Select All';
+
+  @override
+  String get vsSectionsTitle => 'Sections';
+
+  @override
+  String vsModCountLabel(int count) {
+    return '$count mods';
+  }
+
+  @override
+  String vsSummaryNeverLaunched(String release, String played) {
+    return '$release · Played $played · Never launched';
+  }
+
+  @override
+  String vsSummaryLastLaunchShort(String release, String played, String last) {
+    return '$release · Played $played · Launched $last';
+  }
+
+  @override
+  String vsSummaryLastLaunch(String release, String played, String last) {
+    return '$release · Played $played · Last played $last';
+  }
+
+  @override
+  String get vsPlayedNever => '0m';
+
+  @override
+  String get vsPlayedLessThanMin => '< 1m';
+
+  @override
+  String vsPlayedMinutes(int minutes) {
+    return '${minutes}m';
+  }
+
+  @override
+  String vsPlayedHours(String hours) {
+    return '${hours}h';
+  }
+
+  @override
+  String get vsLastLaunchNone => 'Never';
+
+  @override
+  String get vsLastLaunchJustNow => 'just now';
+
+  @override
+  String vsLastLaunchMinutesAgo(int minutes) {
+    return '${minutes}m ago';
+  }
+
+  @override
+  String vsLastLaunchHoursAgo(int hours) {
+    return '${hours}h ago';
+  }
+
+  @override
+  String vsLastLaunchDaysAgo(int days) {
+    return '${days}d ago';
+  }
+
+  @override
+  String get vsHintOpenCurrentDir => 'Open Data Folder';
+
+  @override
+  String get vsHintExportResourceDir => 'Export Resource Folder';
+
+  @override
+  String get vsHintUnfavorite => 'Remove Favorite';
+
+  @override
+  String get vsHintFavorite => 'Favorite This Version';
+
+  @override
+  String get vsHintVersionActions => 'Version Actions';
+
+  @override
+  String get vsDebugPackResource => 'Pack Resources (Debug)';
+
+  @override
+  String get vsIsolationTitle => 'Save Directory Isolation';
+
+  @override
+  String get vsIsolationSteamDesc =>
+      'Steam edition save locations are managed by Steam.';
+
+  @override
+  String get vsManagedBySteam => 'Managed by Steam';
+
+  @override
+  String get vsIsolationDesc =>
+      'Keeps saves, configs, and mods separate from other versions.';
+
+  @override
+  String get vsJavaTitle => 'Game Java';
+
+  @override
+  String get vsJavaSteamDesc =>
+      'Vanilla Steam edition uses Steam\'s bundled Java.';
+
+  @override
+  String get vsSteamBundled => 'Steam Bundled';
+
+  @override
+  String get vsJavaDesc =>
+      'Choose the Java runtime used to launch this version.';
+
+  @override
+  String get vsMemTitle => 'Memory Allocation';
+
+  @override
+  String get vsMemDesc =>
+      'Auto estimates based on system RAM and version needs.';
+
+  @override
+  String get vsFollowGlobal => 'Global';
+
+  @override
+  String get vsAutoAlloc => 'Auto';
+
+  @override
+  String get vsCustomMemLimit => 'Custom Memory Limit';
+
+  @override
+  String vsFreeMemHint(String gb) {
+    return 'Only $gb GB RAM currently available';
+  }
+
+  @override
+  String get vsHighPerfGpuTitle => 'High-Performance GPU';
+
+  @override
+  String get vsHighPerfGpuDesc =>
+      'Prefer dedicated GPU when launching the game.';
+
+  @override
+  String get vsJvmArgsTitle => 'JVM Arguments';
+
+  @override
+  String get vsJvmArgsDesc => 'Extra startup flags passed to the JVM.';
+
+  @override
+  String get vsLeaveEmptyDefault => 'Leave empty for defaults';
+
+  @override
+  String get vsLoaderArgsTitle => 'Copper Loader Arguments';
+
+  @override
+  String get vsLoaderArgsDesc => 'Extra arguments passed to Copper Loader.';
+
+  @override
+  String get vsBridgeArgsTitle => 'Android Bridge Arguments';
+
+  @override
+  String get vsBridgeArgsDialogMsg =>
+      'Options are saved per version inside the bridge directory.';
+
+  @override
+  String get vsBridgeArgsDesc =>
+      'Renderer backend, logcat, and extra bridge arguments.';
+
+  @override
+  String get vsSafetyTipTitle => 'Safety Notice';
+
+  @override
+  String get vsSafetyTipText =>
+      'If you\'re unsure what these do, leave them empty.';
+
+  @override
+  String get vsPerfCardTitle => 'Performance';
+
+  @override
+  String get vsPerfCardSub => 'Performance settings used at launch.';
+
+  @override
+  String get vsLaunchCardTitle => 'Launch Options';
+
+  @override
+  String get vsLaunchCardSub => 'Save isolation and Java runtime.';
+
+  @override
+  String get vsAdvancedCardTitle => 'Advanced Options';
+
+  @override
+  String get vsAdvancedCardSub => 'Custom launch arguments.';
+
+  @override
+  String get vsBridgeRenderer => 'Renderer Backend';
+
+  @override
+  String get vsBridgeLogcat => 'logcat Logging';
+
+  @override
+  String get vsBridgeExtraArgs => 'Extra Arguments';
+
+  @override
+  String get vsBridgeExtraArgsHint => 'Extra bridge flags';
+
+  @override
+  String vsModsTabUpdatableCount(int count) {
+    return 'Updates ($count)';
+  }
+
+  @override
+  String get vsModsTabUpdatable => 'Updates';
+
+  @override
+  String vsModsTabUpdatableCompactCount(int count) {
+    return 'Upd($count)';
+  }
+
+  @override
+  String vsModsTabAllCount(int count) {
+    return 'All ($count)';
+  }
+
+  @override
+  String vsModsTabEnabledCount(int count) {
+    return 'On ($count)';
+  }
+
+  @override
+  String vsModsTabDisabledCount(int count) {
+    return 'Off ($count)';
+  }
+
+  @override
+  String get vsModsRefreshHint => 'Refresh Mod List';
+
+  @override
+  String get vsModsSearchCompact => 'Search mods...';
+
+  @override
+  String get vsModsSearchFull =>
+      'Search name, author, dependencies, or conflicts...';
+
+  @override
+  String get vsModsImportBtn => 'Import Mods';
+
+  @override
+  String get vsModsOpenFolderBtn => 'Open Mods Folder';
+
+  @override
+  String get vsModsRefreshBtn => 'Refresh List';
+
+  @override
+  String get vsModsExitMultiSelect => 'Done';
+
+  @override
+  String get vsModsMultiSelect => 'Select';
+
+  @override
+  String vsModsIssueBanner(int count) {
+    return '$count mod(s) have compatibility issues or conflicts';
+  }
+
+  @override
+  String get vsModsShowIssuesOnly => 'Issues Only';
+
+  @override
+  String get vsModsHintSelectedDrag =>
+      'Drag selected to share · Drop files to import · Esc to exit';
+
+  @override
+  String get vsModsHintSelected =>
+      'Shift+click for range · Drop files to import · Esc to exit';
+
+  @override
+  String get vsModsHintNormalDrag =>
+      'Click to select · Right-click menu · Drag in/out';
+
+  @override
+  String get vsModsHintNormal =>
+      'Click to select · Right-click for more · Drop to import';
+
+  @override
+  String get vsModsInstalledTitle => 'Installed Mods';
+
+  @override
+  String get vsModsReading => 'Loading...';
+
+  @override
+  String vsModsEnabledRatio(int enabled, int total) {
+    return '$enabled / $total enabled';
+  }
+
+  @override
+  String get vsModsEmptyFilteredTitle => 'No Matching Mods';
+
+  @override
+  String get vsModsEmptyTitle => 'No Mods Installed';
+
+  @override
+  String get vsModsEmptyFilteredMsg => 'Try adjusting your search or filters.';
+
+  @override
+  String get vsModsEmptyMsg =>
+      'Supports importing .jar and .zip Mindustry mods.';
+
+  @override
+  String vsModsUpdateTo(String ver) {
+    return 'Update to $ver';
+  }
+
+  @override
+  String vsModsDepsPrefix(String deps) {
+    return 'Deps: $deps';
+  }
+
+  @override
+  String get vsModsBadgeCore => 'Core';
+
+  @override
+  String get vsModsBadgePlugin => 'Plugin';
+
+  @override
+  String get vsModsBadgeIncompatible => 'Incompatible';
+
+  @override
+  String vsModsBadgeConflict(String mods) {
+    return 'Conflicts: $mods';
+  }
+
+  @override
+  String get vsModsBadgeUpdatable => 'Update';
+
+  @override
+  String vsModsBadgeUpdatableVer(String ver) {
+    return 'Update $ver';
+  }
+
+  @override
+  String get vsModsDisableMod => 'Disable Mod';
+
+  @override
+  String get vsModsEnableMod => 'Enable Mod';
+
+  @override
+  String get vsModsRevealFile => 'Reveal File';
+
+  @override
+  String get vsModsExportMod => 'Export Mod';
+
+  @override
+  String get vsModsShareMod => 'Share Mod';
+
+  @override
+  String get vsModsDeleteMod => 'Delete Mod';
+
+  @override
+  String vsModsSelectedHeader(int count) {
+    return '$count mods selected';
+  }
+
+  @override
+  String get vsModsUpdateSelected => 'Update Selected';
+
+  @override
+  String get vsModsEnableSelected => 'Enable Selected';
+
+  @override
+  String get vsModsDisableSelected => 'Disable Selected';
+
+  @override
+  String get vsModsShareSelected => 'Share Selected';
+
+  @override
+  String get vsModsExportSelected => 'Export Selected';
+
+  @override
+  String get vsModsDeleteSelected => 'Delete Selected';
+
+  @override
+  String get vsModsClearSelection => 'Clear Selection';
+
+  @override
+  String get vsModsCoreCannotDisable =>
+      'copper-core is managed by the loader and cannot be disabled';
+
+  @override
+  String get vsModsToggleFailedTitle => 'Toggle Failed';
+
+  @override
+  String get vsModsRenameFailedContent => 'Could not rename mod file';
+
+  @override
+  String get vsModsCoreCannotDelete =>
+      'copper-core is managed by the loader and cannot be deleted';
+
+  @override
+  String vsModsDeleteConfirmTitle(String name) {
+    return 'Delete mod [$name]?';
+  }
+
+  @override
+  String get vsModsDeleteConfirmMsg =>
+      'Deletes the mod file and its enabled state record.';
+
+  @override
+  String get vsModsDeleteFailedTitle => 'Delete Failed';
+
+  @override
+  String get vsModsDeleteFailedContent => 'Could not delete mod file';
+
+  @override
+  String vsModsBatchDeleteTitle(int count) {
+    return 'Delete $count selected mod(s)?';
+  }
+
+  @override
+  String get vsModsBatchDeleteMsg =>
+      'Deletes these mod files and their enabled state records.';
+
+  @override
+  String vsModsExportCountContent(int count, String dir) {
+    return 'Exported $count mod(s) to $dir';
+  }
+
+  @override
+  String get vsModsExportCopyError => 'Failed to copy mod files';
+
+  @override
+  String get vsModsShareMissingToast => 'Mod file not found; cannot share';
+
+  @override
+  String vsModsShareText(int count) {
+    return 'Share $count mod(s)';
+  }
+
+  @override
+  String get vsModsShareFailedTitle => 'Share Failed';
+
+  @override
+  String get vsModsShareFailedContent => 'Failed to prepare mod files';
+
+  @override
+  String get vsModsFileTypeLabel => 'Mindustry Mods';
+
+  @override
+  String get vsModsFileMovedToast => 'Mod file was moved or deleted';
+
+  @override
+  String get vsModsRevealFailedTitle => 'Reveal Failed';
+
+  @override
+  String get vsModsRevealFailedContent => 'Could not open mod file location';
+
+  @override
+  String get vsVanilla => 'Vanilla';
+
+  @override
+  String get vsLoaderMissing => 'Copper Loader (Missing)';
+
+  @override
+  String vsLoaderInstalledFile(String file) {
+    return 'Loader installed: $file';
+  }
+
+  @override
+  String vsLoaderInstalledVer(String ver) {
+    return 'Loader installed: Copper Loader $ver';
+  }
+
+  @override
+  String get vsShortcutRequestedTitle => 'Home Screen Shortcut Requested';
+
+  @override
+  String vsShortcutRequestedContent(String tag) {
+    return 'Tap \"$tag\" once it appears on your home screen to launch directly.';
+  }
+
+  @override
+  String get vsShortcutFailedTitle => 'Failed to Add Shortcut';
+
+  @override
+  String get vsShortcutUnsupported =>
+      'Device launcher does not support pinned shortcuts.';
+
+  @override
+  String get vsShortcutCreatedTitle => 'Desktop Shortcut Created';
+
+  @override
+  String get vsShortcutCreateFailedTitle => 'Failed to Create Shortcut';
+
+  @override
+  String get vsPickIconConfirm => 'Use Image';
+
+  @override
+  String get vsFileTypeImage => 'Images';
+
+  @override
+  String get vsChangeIconFailedTitle => 'Failed to Change Icon';
+
+  @override
+  String get vsChangeIconReadError =>
+      'Could not read this image. Try another one.';
+
+  @override
+  String get vsIconUpdatedToast => 'Version icon updated';
+
+  @override
+  String get vsIconRestoredToast => 'Default icon restored';
+
+  @override
+  String get vsNewWithOtherLauncher => 'Clone with Other Launcher';
+
+  @override
+  String get vsFileTypeSupported => 'Supported Files';
+
+  @override
+  String vsDeleteVersionTitle(String tag) {
+    return 'Delete [$tag]?';
+  }
+
+  @override
+  String vsDeleteVersionMsg(String tag) {
+    return 'All game files, saves, mods, packs, schematics, and maps for [$tag] will be permanently deleted.';
+  }
+
+  @override
+  String get vsDeleteGameFailedContent => 'Could not delete game files';
+
+  @override
+  String get vsNoCrashLogs => 'No crash logs found';
+
+  @override
+  String get vsExportHere => 'Export Here';
+
+  @override
+  String get vsExportCrashError => 'Failed to copy crash logs';
+
+  @override
+  String get vsInstallLoaderBtn => 'Install Loader';
+
+  @override
+  String vsVersionNameTitle(String tag) {
+    return 'Version Name: $tag';
+  }
+
+  @override
+  String get vsVersionNameDesc =>
+      'Changes the display name in the launcher and renames its folder.';
+
+  @override
+  String get vsRenameBtn => 'Rename';
+
+  @override
+  String get vsVersionIconTitle => 'Version Icon';
+
+  @override
+  String get vsVersionIconDesc =>
+      'Used inside the launcher and for new desktop shortcuts.';
+
+  @override
+  String get vsChangeIconBtn => 'Change Icon';
+
+  @override
+  String get vsRestoreDefaultBtn => 'Reset';
+
+  @override
+  String get vsAddedTimeTitle => 'Added';
+
+  @override
+  String get vsModLoaderTitle => 'Mod Loader';
+
+  @override
+  String get vsLoaderMissingDesc =>
+      'Loader file is missing so this version cannot start. Click right to install one.';
+
+  @override
+  String get vsLoaderDesc =>
+      'Loads Copper Loader at startup; Vanilla launches without it.';
+
+  @override
+  String get vsFavoriteTitle => 'Favorite';
+
+  @override
+  String get vsDeleteVersionRowTitle => 'Delete Version';
+
+  @override
+  String get vsDeleteVersionRowDesc =>
+      'Permanently deletes game files, saves, mods, packs, schematics, and maps.';
+
+  @override
+  String get vsFolderSaves => 'Saves';
+
+  @override
+  String get vsFolderMaps => 'Maps';
+
+  @override
+  String get vsFolderSchematics => 'Schematics';
+
+  @override
+  String get vsDataFoldersTitle => 'Data Folders';
+
+  @override
+  String get vsDataFoldersDesc =>
+      'Click to open saves, maps, schematics, or mods folder directly.';
+
+  @override
+  String get vsCreateShortcutTitle => 'Create Desktop Shortcut';
+
+  @override
+  String get vsImportLocalSavesTitle => 'Import Local Saves';
+
+  @override
+  String get vsImportLocalSavesDesc =>
+      'Copies saves, maps, schematics, and mods from the shared data folder into this isolated version.';
+
+  @override
+  String get vsImportBtn => 'Import';
+
+  @override
+  String get vsCrashLogsTitle => 'Crash Logs';
+
+  @override
+  String get vsCrashLogsDesc =>
+      'Stored in the crashes folder of the game data directory.';
+
+  @override
+  String get vsLocateBtn => 'Reveal';
+
+  @override
+  String get vsNewVariantTitle => 'New Variant';
+
+  @override
+  String get vsNewVariantDesc =>
+      'Duplicate this version entry to create a new variant.';
+
+  @override
+  String get vsOtherLauncherDesc =>
+      'Create a new entry using the other launcher mode.';
+
+  @override
+  String get vsImportResTitle => 'Import Resources';
+
+  @override
+  String get vsImportResDesc =>
+      'Auto-detects file types and imports them to the right folder.';
+
+  @override
+  String get vsPickFileBtn => 'Select File';
+
+  @override
+  String get vsBatchImportBtn => 'Batch Import';
+
+  @override
+  String get vsExportResTitle => 'Export Resources';
+
+  @override
+  String get vsExportResDesc =>
+      'Copies into matching subfolders inside the chosen directory.';
+
+  @override
+  String get vsImportFailedTitle => 'Import Failed';
+
+  @override
+  String get vsSharedDirNotFound =>
+      'Could not locate shared local data directory';
+
+  @override
+  String vsImportLocalConfirmTitle(String tag) {
+    return 'Import local saves into [$tag]?';
+  }
+
+  @override
+  String vsImportLocalConfirmMsg(String src, String dst, String kinds) {
+    return 'From: $src\nTo: $dst\n\nImports $kinds and overwrites files with the same name; other existing files remain untouched.';
+  }
+
+  @override
+  String get vsCannotImportLocal =>
+      'This version does not support importing local saves';
+
+  @override
+  String get vsNothingToImportTitle => 'Nothing to Import';
+
+  @override
+  String get vsImportedLocalTitle => 'Local Saves Imported';
+
+  @override
+  String get vsRenameDialogTitle => 'Rename Version';
+
+  @override
+  String get vsRenameFieldLabel => 'Version Tag';
+
+  @override
+  String get vsRenameDuplicateErr => 'A version with this name already exists';
+
+  @override
+  String get vsRenameFailedTitle => 'Rename Failed';
+
+  @override
+  String get vsRenameTargetExists => 'Target folder already exists';
+
+  @override
+  String get vsRenameFolderError => 'Could not rename version folder';
+
+  @override
+  String get vsShortcutsCardTitle => 'Shortcuts';
+
+  @override
+  String get vsShortcutsCardSub => 'Quickly open this version\'s data folders.';
+
+  @override
+  String get vsResIoCardTitle => 'Import & Export';
+
+  @override
+  String get vsResIoCardSubDesktop =>
+      'Import maps, schematics, and mods — or drag files straight into the window.';
+
+  @override
+  String get vsResIoCardSubMobile => 'Import game maps, schematics, and mods.';
+
+  @override
+  String get vsResIoUnsupported =>
+      'Resource import is not supported for this version.';
+
+  @override
+  String get vsVariantCardSub =>
+      'Shares game JAR; new variants enable save isolation by default.';
+
+  @override
+  String get vsDiagCardTitle => 'Diagnostics';
+
+  @override
+  String get vsDiagCardSub => 'View, locate, and export crash logs.';
+
+  @override
+  String get vsInfoCardTitle => 'Version Info';
+
+  @override
+  String get vsSelectLauncherHeader => 'Select Launcher';
+
+  @override
+  String get vsLoaderIncompatibleTitle => 'Possible Version Incompatibility';
+
+  @override
+  String vsLoaderIncompatibleMsg(String minVer, String curVer) {
+    return 'Copper Loader requires Mindustry v$minVer or newer; this version is $curVer.';
+  }
+
+  @override
+  String mrTaskQueued(String label) {
+    return 'Queued task: $label';
+  }
+
+  @override
+  String get mrCleanConfirmTitle => 'Clean Mobile Runtime?';
+
+  @override
+  String mrCleanConfirmMsg(String size) {
+    return 'Removes Java runtime, Copper Bridge, and loader wrapper ($size total). Arc native libraries stay; missing parts will re-download on next launch.';
+  }
+
+  @override
+  String get mrCleanBtn => 'Clean';
+
+  @override
+  String get mrCleanedToast =>
+      'Runtime cleaned; it will re-download on next launch';
+
+  @override
+  String get mrNotInstalled => 'Not Installed';
+
+  @override
+  String mrJavaNotInstalled(String ver) {
+    return 'Java $ver · Not Installed';
+  }
+
+  @override
+  String mrJavaInstalled(String ver) {
+    return 'Java $ver (Installed)';
+  }
+
+  @override
+  String mrJavaDownloadable(String ver) {
+    return 'Java $ver (Available)';
+  }
+
+  @override
+  String mrJavaNotInstalledParen(String ver) {
+    return 'Java $ver (Not Installed)';
+  }
+
+  @override
+  String mrJavaUnavailable(String ver) {
+    return 'Java $ver (Unavailable upstream)';
+  }
+
+  @override
+  String get mrNotAndroidTitle => 'Not Needed on This Platform';
+
+  @override
+  String get mrNotAndroidPrefix =>
+      'This runtime is only used on Android. Current platform: ';
+
+  @override
+  String get mrWhatIsThisTitle => 'What Is This?';
+
+  @override
+  String get mrWhatIsThisSub =>
+      'The runtime payload required to run desktop Mindustry on Android.';
+
+  @override
+  String get mrWhatIsThisDesc =>
+      'The full runtime stack for running desktop Mindustry on Android: Java, Copper Bridge, and a mod loader wrapper. Installed once and shared across all versions.';
+
+  @override
+  String get mrFaqJarQ => 'Why .jar instead of APK?';
+
+  @override
+  String get mrFaqJarA =>
+      'The official Android build is a separate project that cannot run desktop mods; this runs the desktop JAR directly.';
+
+  @override
+  String get mrFaqJavaQ => 'Why a custom Java build?';
+
+  @override
+  String get mrFaqJavaA =>
+      'Official JDKs do not ship full Android builds; this runtime is rebuilt for your device ABI.';
+
+  @override
+  String get mrFaqBridgeQ => 'What does Copper Bridge do?';
+
+  @override
+  String get mrFaqBridgeA =>
+      'Launches Java with the right arguments and mod environment, and connects game rendering to Android.';
+
+  @override
+  String get mrOneClickTitle => 'One-Click Setup';
+
+  @override
+  String get mrOneClickSub =>
+      'Installs only missing components; skips anything already ready.';
+
+  @override
+  String get mrOneClickCaption =>
+      'Use this to install whatever is missing without picking versions manually.';
+
+  @override
+  String get mrInstallAllBtn => 'Install Missing Components';
+
+  @override
+  String get mrJavaTitle => 'Java Runtime';
+
+  @override
+  String get mrJavaSub => 'Managed by major Java version.';
+
+  @override
+  String get mrVersionTitle => 'Version';
+
+  @override
+  String get mrLoadingVersions => 'Loading available versions...';
+
+  @override
+  String get mrJavaVersionDesc =>
+      'Follow latest or pin a specific major version.';
+
+  @override
+  String mrFollowLatestJava(String ver) {
+    return 'Follow Latest (Java $ver)';
+  }
+
+  @override
+  String get mrFollowLatest => 'Follow Latest';
+
+  @override
+  String mrJavaCaption(String abi) {
+    return 'Managed by major version (17 / 25...): Follow Latest tracks upstream; pinned versions install on demand. Device ABI: $abi';
+  }
+
+  @override
+  String get mrInstallSelectedJavaBtn => 'Install / Reinstall Selected';
+
+  @override
+  String get mrBridgeTitle => 'Copper Bridge';
+
+  @override
+  String get mrBridgeSub =>
+      'The core layer that launches and renders the game.';
+
+  @override
+  String get mrBridgeVersionDesc => 'Follow latest or pin a specific tag.';
+
+  @override
+  String get mrBridgeCaption =>
+      'Core launch bridge (upstream currently provides snapshot builds tracking main).';
+
+  @override
+  String get mrReinstallBridgeBtn => 'Reinstall Copper Bridge';
+
+  @override
+  String get mrWrapperTitle => 'Mod Loader Wrapper';
+
+  @override
+  String get mrWrapperSub => 'Only needed for versions running Copper mods.';
+
+  @override
+  String mrWrapperCaption(String ver) {
+    return 'Only required for Copper Loader versions; Vanilla does not need it (pinned to $ver).';
+  }
+
+  @override
+  String get mrReinstallWrapperBtn => 'Reinstall Loader Wrapper';
+
+  @override
+  String get mrCleanSectionTitle => 'Cleanup';
+
+  @override
+  String get mrCleanSectionSub =>
+      'Removes Java, Bridge, and Wrapper; keeps Arc native libraries.';
+
+  @override
+  String mrCleanCaption(String size) {
+    return 'Deletes the three components above ($size total). Arc native libraries stay and missing parts re-download on next launch.';
+  }
+
+  @override
+  String get mrStatusTitle => 'Status';
+
+  @override
+  String get mrStatusReady => 'Ready';
+
+  @override
+  String get mrStatusIncomplete => 'Incomplete';
+
+  @override
+  String get mrCleanRuntimeBtn => 'Clean Runtime';
+
+  @override
+  String get impNothingTitle => 'No Importable Resources';
+
+  @override
+  String get impUnsupportedTitle => 'Resource Import Not Supported';
+
+  @override
+  String impUnsupportedPre126(String tag) {
+    return '[$tag] is older than v126 and cannot use a custom data directory, so imported resources would not be loaded.';
+  }
+
+  @override
+  String get impDialogTitle => 'Import Local Resources';
+
+  @override
+  String impMoreFiles(int count) {
+    return ' and $count files total';
+  }
+
+  @override
+  String impUnrecognized(String shown, String more) {
+    return 'Unrecognized files ($shown$more): supports game JARs, mods, maps, and schematics.';
+  }
+
+  @override
+  String get impCopperModNoVersion =>
+      'No target version selected: Copper mods only work on versions using Copper Loader.';
+
+  @override
+  String impCopperModVanillaWarn(String tag, int count) {
+    return '[$tag] does not use Copper Loader, so these $count Copper mod(s) will not load.';
+  }
+
+  @override
+  String get impImportGameTitle => 'Import Game';
+
+  @override
+  String impGameImportedMore(String tag, int remaining) {
+    return '[$tag] imported; $remaining more game JAR(s) were skipped.';
+  }
+
+  @override
+  String impGameImportedDone(String tag) {
+    return '[$tag] imported';
+  }
+
+  @override
+  String impExtraResTitle(int count) {
+    return '$count More Resource(s)';
+  }
+
+  @override
+  String impExtraResMsg(String tag) {
+    return 'Import them into the newly added [$tag] as well?';
+  }
+
+  @override
+  String get impImportTogetherBtn => 'Import All';
+
+  @override
+  String impCopyFailed(String err) {
+    return 'Copy failed: $err';
+  }
+
+  @override
+  String get impNoDataDir => 'Game data directory not found';
+
+  @override
+  String get impGameUseImportGame =>
+      'Use \"Import Game\" or drag game JARs into the launcher';
+
+  @override
+  String get impSettingsUnsupported =>
+      'Importing settings files is not supported yet';
+
+  @override
+  String get impUnrecognizedResource => 'Unrecognized resource';
+
+  @override
+  String get impDoneTitle => 'Resource Import';
+
+  @override
+  String impDoneAllOk(int ok) {
+    return 'Imported $ok resource(s)';
+  }
+
+  @override
+  String impDonePartial(int ok, int fail, String detail) {
+    return '$ok imported, $fail failed: $detail';
+  }
+
+  @override
+  String impTargetDir(String path) {
+    return 'Target folder: $path';
+  }
+
+  @override
+  String get impUnisolatedWarn =>
+      'This version is not isolated; files will go into the default data directory. Consider enabling isolation in settings.';
+
+  @override
+  String get impTypeCopperMod => 'Copper Mod';
+
+  @override
+  String get impTypeMod => 'Mod';
+
+  @override
+  String impItemModMeta(String kind, String name, String author) {
+    return '$kind  $name  |  Author  $author';
+  }
+
+  @override
+  String impItemModVersion(String ver, String minVer) {
+    return 'Version  $ver   |   minGameVersion $minVer';
+  }
+
+  @override
+  String impItemMapMeta(String name, String author) {
+    return 'Map  $name  |  Author  $author';
+  }
+
+  @override
+  String impItemSchematicMeta(String name, String author) {
+    return 'Schematic  $name  |  Author  $author';
+  }
+
+  @override
+  String get impSettingsItemTitle => 'Settings File (Unsupported)';
+
+  @override
+  String impSelectedCount(int selected, int total) {
+    return 'Selected $selected / $total';
+  }
+
+  @override
+  String get impImportingBtn => 'Importing...';
+
+  @override
+  String impImportSelectedBtn(int count) {
+    return 'Import ($count)';
+  }
 }

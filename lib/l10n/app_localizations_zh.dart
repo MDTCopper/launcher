@@ -4334,4 +4334,1093 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudBoundLaterHint => '之后可随时点击下载覆盖本机或上传到云端';
+
+  @override
+  String vsNoFolderToast(String folder) {
+    return '该版本还没有$folder目录';
+  }
+
+  @override
+  String get vsExportBtn => '导出';
+
+  @override
+  String get vsExportSuccessTitle => '导出成功';
+
+  @override
+  String vsExportSuccessContent(String target) {
+    return '已导出到 $target';
+  }
+
+  @override
+  String get vsExportFailedTitle => '导出失败';
+
+  @override
+  String vsExportFolderError(String folder) {
+    return '复制$folder时出错';
+  }
+
+  @override
+  String get vsSecStartup => '启动设置';
+
+  @override
+  String get vsSecMods => '模组';
+
+  @override
+  String get vsSecCloud => '云存档';
+
+  @override
+  String get vsSecDiag => '快捷与诊断';
+
+  @override
+  String get vsSecStartupShort => '启动';
+
+  @override
+  String get vsSecModsShort => '模组';
+
+  @override
+  String get vsSecCloudShort => '云存档';
+
+  @override
+  String get vsSecDiagShort => '诊断';
+
+  @override
+  String vsSelectedCountBadge(int count) {
+    return '已选 $count 项';
+  }
+
+  @override
+  String get vsActionUpdate => '更新';
+
+  @override
+  String get vsActionEnable => '启用';
+
+  @override
+  String get vsActionDisable => '禁用';
+
+  @override
+  String get vsActionShare => '分享';
+
+  @override
+  String get vsActionDeselectAll => '取消全选';
+
+  @override
+  String get vsActionSelectAll => '全选';
+
+  @override
+  String get vsSectionsTitle => '设置分段';
+
+  @override
+  String vsModCountLabel(int count) {
+    return '$count 个模组';
+  }
+
+  @override
+  String vsSummaryNeverLaunched(String release, String played) {
+    return '$release · 已玩 $played · 还没启动过';
+  }
+
+  @override
+  String vsSummaryLastLaunchShort(String release, String played, String last) {
+    return '$release · 已玩 $played · $last启动';
+  }
+
+  @override
+  String vsSummaryLastLaunch(String release, String played, String last) {
+    return '$release · 已玩 $played · 最近启动 $last';
+  }
+
+  @override
+  String get vsPlayedNever => '还没玩过';
+
+  @override
+  String get vsPlayedLessThanMin => '不到 1 分钟';
+
+  @override
+  String vsPlayedMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String vsPlayedHours(String hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String get vsLastLaunchNone => '还没有启动记录';
+
+  @override
+  String get vsLastLaunchJustNow => '刚刚';
+
+  @override
+  String vsLastLaunchMinutesAgo(int minutes) {
+    return '$minutes 分钟前';
+  }
+
+  @override
+  String vsLastLaunchHoursAgo(int hours) {
+    return '$hours 小时前';
+  }
+
+  @override
+  String vsLastLaunchDaysAgo(int days) {
+    return '$days 天前';
+  }
+
+  @override
+  String get vsHintOpenCurrentDir => '在当前目录打开';
+
+  @override
+  String get vsHintExportResourceDir => '导出资源目录';
+
+  @override
+  String get vsHintUnfavorite => '取消收藏';
+
+  @override
+  String get vsHintFavorite => '收藏这个版本';
+
+  @override
+  String get vsHintVersionActions => '版本操作';
+
+  @override
+  String get vsDebugPackResource => '资源打包（调试期）';
+
+  @override
+  String get vsIsolationTitle => '游戏存档隔离';
+
+  @override
+  String get vsIsolationSteamDesc => 'Steam 版的存档位置由 Steam 管理';
+
+  @override
+  String get vsManagedBySteam => '由 Steam 管理';
+
+  @override
+  String get vsIsolationDesc => '开启后该版本的存档、配置、mod 等数据会独立于其它版本';
+
+  @override
+  String get vsJavaTitle => '游戏 Java';
+
+  @override
+  String get vsJavaSteamDesc => 'Steam 版原版固定用 Steam 自带的 Java';
+
+  @override
+  String get vsSteamBundled => 'Steam 自带';
+
+  @override
+  String get vsJavaDesc => '选这个版本启动游戏用的 Java';
+
+  @override
+  String get vsMemTitle => '内存分配';
+
+  @override
+  String get vsMemDesc => '自动分配会按环境和版本状态估算';
+
+  @override
+  String get vsFollowGlobal => '跟随全局';
+
+  @override
+  String get vsAutoAlloc => '自动分配';
+
+  @override
+  String get vsCustomMemLimit => '自定义内存上限';
+
+  @override
+  String vsFreeMemHint(String gb) {
+    return '当前可用内存仅 $gb GB';
+  }
+
+  @override
+  String get vsHighPerfGpuTitle => '使用高性能显卡';
+
+  @override
+  String get vsHighPerfGpuDesc => '让系统用独立显卡跑游戏';
+
+  @override
+  String get vsJvmArgsTitle => 'JVM 参数';
+
+  @override
+  String get vsJvmArgsDesc => '额外传给 Java 虚拟机的启动参数';
+
+  @override
+  String get vsLeaveEmptyDefault => '留空使用默认参数';
+
+  @override
+  String get vsLoaderArgsTitle => 'Copper Loader 参数';
+
+  @override
+  String get vsLoaderArgsDesc => '传给 Copper Loader 的额外参数';
+
+  @override
+  String get vsBridgeArgsTitle => '安卓桥参数';
+
+  @override
+  String get vsBridgeArgsDialogMsg => '参数按版本保存在桥目录里';
+
+  @override
+  String get vsBridgeArgsDesc => '桥的渲染后端、logcat 与附加参数';
+
+  @override
+  String get vsSafetyTipTitle => '安全提示';
+
+  @override
+  String get vsSafetyTipText => '若不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。';
+
+  @override
+  String get vsPerfCardTitle => '性能';
+
+  @override
+  String get vsPerfCardSub => '启动时使用的性能相关设置';
+
+  @override
+  String get vsLaunchCardTitle => '启动选项';
+
+  @override
+  String get vsLaunchCardSub => '存档隔离与 Java 运行时';
+
+  @override
+  String get vsAdvancedCardTitle => '高级选项';
+
+  @override
+  String get vsAdvancedCardSub => '自定义启动参数';
+
+  @override
+  String get vsBridgeRenderer => '渲染后端';
+
+  @override
+  String get vsBridgeLogcat => 'logcat 日志';
+
+  @override
+  String get vsBridgeExtraArgs => '附加参数';
+
+  @override
+  String get vsBridgeExtraArgsHint => '额外桥参数';
+
+  @override
+  String vsModsTabUpdatableCount(int count) {
+    return '可更新 ($count)';
+  }
+
+  @override
+  String get vsModsTabUpdatable => '可更新';
+
+  @override
+  String vsModsTabUpdatableCompactCount(int count) {
+    return '更新($count)';
+  }
+
+  @override
+  String vsModsTabAllCount(int count) {
+    return '全部 ($count)';
+  }
+
+  @override
+  String vsModsTabEnabledCount(int count) {
+    return '已启用 ($count)';
+  }
+
+  @override
+  String vsModsTabDisabledCount(int count) {
+    return '已禁用 ($count)';
+  }
+
+  @override
+  String get vsModsRefreshHint => '刷新模组列表';
+
+  @override
+  String get vsModsSearchCompact => '搜索模组…';
+
+  @override
+  String get vsModsSearchFull => '搜索模组名称、作者、依赖或冲突…';
+
+  @override
+  String get vsModsImportBtn => '导入模组';
+
+  @override
+  String get vsModsOpenFolderBtn => '打开模组目录';
+
+  @override
+  String get vsModsRefreshBtn => '刷新列表';
+
+  @override
+  String get vsModsExitMultiSelect => '退出多选';
+
+  @override
+  String get vsModsMultiSelect => '多选';
+
+  @override
+  String vsModsIssueBanner(int count) {
+    return '发现 $count 个模组存在版本不兼容或冲突';
+  }
+
+  @override
+  String get vsModsShowIssuesOnly => '只看异常';
+
+  @override
+  String get vsModsHintSelectedDrag => '按住已选项可一起拖出分享 · 拖入文件可导入 · Esc 退出';
+
+  @override
+  String get vsModsHintSelected => 'Shift+点击可连选 · 拖入文件可导入 · Esc 退出';
+
+  @override
+  String get vsModsHintNormalDrag => '单击多选 · 右键菜单 · 拖入导入 / 拖动拖出';
+
+  @override
+  String get vsModsHintNormal => '单击多选 · 右键更多操作 · 拖入导入';
+
+  @override
+  String get vsModsInstalledTitle => '已安装模组';
+
+  @override
+  String get vsModsReading => '正在读取…';
+
+  @override
+  String vsModsEnabledRatio(int enabled, int total) {
+    return '$enabled / $total 已启用';
+  }
+
+  @override
+  String get vsModsEmptyFilteredTitle => '没有匹配的模组';
+
+  @override
+  String get vsModsEmptyTitle => '还没有安装模组';
+
+  @override
+  String get vsModsEmptyFilteredMsg => '调整搜索关键字或筛选条件试试';
+
+  @override
+  String get vsModsEmptyMsg => '支持导入 .jar 与 .zip 格式的 Mindustry 模组';
+
+  @override
+  String vsModsUpdateTo(String ver) {
+    return '更新到 $ver';
+  }
+
+  @override
+  String vsModsDepsPrefix(String deps) {
+    return '依赖：$deps';
+  }
+
+  @override
+  String get vsModsBadgeCore => '核心';
+
+  @override
+  String get vsModsBadgePlugin => '插件';
+
+  @override
+  String get vsModsBadgeIncompatible => '不兼容';
+
+  @override
+  String vsModsBadgeConflict(String mods) {
+    return '冲突：$mods';
+  }
+
+  @override
+  String get vsModsBadgeUpdatable => '可更新';
+
+  @override
+  String vsModsBadgeUpdatableVer(String ver) {
+    return '可更新 $ver';
+  }
+
+  @override
+  String get vsModsDisableMod => '禁用模组';
+
+  @override
+  String get vsModsEnableMod => '启用模组';
+
+  @override
+  String get vsModsRevealFile => '定位文件';
+
+  @override
+  String get vsModsExportMod => '导出模组';
+
+  @override
+  String get vsModsShareMod => '分享模组';
+
+  @override
+  String get vsModsDeleteMod => '删除模组';
+
+  @override
+  String vsModsSelectedHeader(int count) {
+    return '已选 $count 个模组';
+  }
+
+  @override
+  String get vsModsUpdateSelected => '更新已选';
+
+  @override
+  String get vsModsEnableSelected => '启用已选';
+
+  @override
+  String get vsModsDisableSelected => '禁用已选';
+
+  @override
+  String get vsModsShareSelected => '分享已选';
+
+  @override
+  String get vsModsExportSelected => '导出已选';
+
+  @override
+  String get vsModsDeleteSelected => '删除已选';
+
+  @override
+  String get vsModsClearSelection => '取消选择';
+
+  @override
+  String get vsModsCoreCannotDisable => 'copper-core 由加载器维护，不能禁用';
+
+  @override
+  String get vsModsToggleFailedTitle => '切换失败';
+
+  @override
+  String get vsModsRenameFailedContent => '无法重命名模组文件';
+
+  @override
+  String get vsModsCoreCannotDelete => 'copper-core 由加载器维护，不能删除';
+
+  @override
+  String vsModsDeleteConfirmTitle(String name) {
+    return '确定要删除模组 [$name] ？';
+  }
+
+  @override
+  String get vsModsDeleteConfirmMsg => '将删除模组文件及其启用状态记录';
+
+  @override
+  String get vsModsDeleteFailedTitle => '删除失败';
+
+  @override
+  String get vsModsDeleteFailedContent => '无法删除模组文件';
+
+  @override
+  String vsModsBatchDeleteTitle(int count) {
+    return '确定要删除选中的 $count 个模组？';
+  }
+
+  @override
+  String get vsModsBatchDeleteMsg => '将删除这些模组文件及其启用状态记录';
+
+  @override
+  String vsModsExportCountContent(int count, String dir) {
+    return '已导出 $count 个模组到 $dir';
+  }
+
+  @override
+  String get vsModsExportCopyError => '复制模组文件时出错';
+
+  @override
+  String get vsModsShareMissingToast => '模组文件不存在，无法分享';
+
+  @override
+  String vsModsShareText(int count) {
+    return '分享 $count 个模组';
+  }
+
+  @override
+  String get vsModsShareFailedTitle => '分享失败';
+
+  @override
+  String get vsModsShareFailedContent => '准备模组文件时出错';
+
+  @override
+  String get vsModsFileTypeLabel => 'Mindustry 模组';
+
+  @override
+  String get vsModsFileMovedToast => '模组文件已被移动或删除';
+
+  @override
+  String get vsModsRevealFailedTitle => '定位失败';
+
+  @override
+  String get vsModsRevealFailedContent => '无法打开模组所在位置';
+
+  @override
+  String get vsVanilla => '原版';
+
+  @override
+  String get vsLoaderMissing => 'Copper Loader（加载器缺失）';
+
+  @override
+  String vsLoaderInstalledFile(String file) {
+    return '加载器已补齐：$file';
+  }
+
+  @override
+  String vsLoaderInstalledVer(String ver) {
+    return '加载器已补齐：Copper Loader $ver';
+  }
+
+  @override
+  String get vsShortcutRequestedTitle => '已请求添加到桌面';
+
+  @override
+  String vsShortcutRequestedContent(String tag) {
+    return '桌面出现「$tag」后，点它直接启动游戏';
+  }
+
+  @override
+  String get vsShortcutFailedTitle => '桌面快捷方式添加失败';
+
+  @override
+  String get vsShortcutUnsupported => '设备桌面不支持创建快捷方式';
+
+  @override
+  String get vsShortcutCreatedTitle => '已创建桌面快捷方式';
+
+  @override
+  String get vsShortcutCreateFailedTitle => '创建快捷方式失败';
+
+  @override
+  String get vsPickIconConfirm => '使用这张图';
+
+  @override
+  String get vsFileTypeImage => '图片';
+
+  @override
+  String get vsChangeIconFailedTitle => '更换图标失败';
+
+  @override
+  String get vsChangeIconReadError => '读不了这张图片，换一张试试';
+
+  @override
+  String get vsIconUpdatedToast => '版本图标已更新';
+
+  @override
+  String get vsIconRestoredToast => '已恢复默认图标';
+
+  @override
+  String get vsNewWithOtherLauncher => '换启动器新建';
+
+  @override
+  String get vsFileTypeSupported => '支持的文件';
+
+  @override
+  String vsDeleteVersionTitle(String tag) {
+    return '确定删除 [$tag]？';
+  }
+
+  @override
+  String vsDeleteVersionMsg(String tag) {
+    return '[$tag] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除';
+  }
+
+  @override
+  String get vsDeleteGameFailedContent => '无法删除游戏文件';
+
+  @override
+  String get vsNoCrashLogs => '暂无崩溃日志';
+
+  @override
+  String get vsExportHere => '导出到此';
+
+  @override
+  String get vsExportCrashError => '复制崩溃日志时出错';
+
+  @override
+  String get vsInstallLoaderBtn => '补齐加载器';
+
+  @override
+  String vsVersionNameTitle(String tag) {
+    return '版本名称：$tag';
+  }
+
+  @override
+  String get vsVersionNameDesc => '改的是这个版本在启动器里的显示名，版本文件夹会一起重命名';
+
+  @override
+  String get vsRenameBtn => '重命名';
+
+  @override
+  String get vsVersionIconTitle => '版本图标';
+
+  @override
+  String get vsVersionIconDesc => '启动器内与之后创建的桌面图标都用这张图';
+
+  @override
+  String get vsChangeIconBtn => '更换图标';
+
+  @override
+  String get vsRestoreDefaultBtn => '恢复默认';
+
+  @override
+  String get vsAddedTimeTitle => '添加时间';
+
+  @override
+  String get vsModLoaderTitle => '模组加载器';
+
+  @override
+  String get vsLoaderMissingDesc => '加载器文件缺失，这个版本暂时起不来；点右侧补齐一个可用版本';
+
+  @override
+  String get vsLoaderDesc => '启动时加载 Copper Loader；原版版本不经过加载器';
+
+  @override
+  String get vsFavoriteTitle => '收藏';
+
+  @override
+  String get vsDeleteVersionRowTitle => '删除版本';
+
+  @override
+  String get vsDeleteVersionRowDesc => '删除游戏文件与它的存档 / 模组 / 整合包 / 蓝图 / 地图，不可恢复';
+
+  @override
+  String get vsFolderSaves => '存档';
+
+  @override
+  String get vsFolderMaps => '地图';
+
+  @override
+  String get vsFolderSchematics => '蓝图';
+
+  @override
+  String get vsDataFoldersTitle => '数据文件夹';
+
+  @override
+  String get vsDataFoldersDesc => '存档 / 地图 / 蓝图 / 模组，点击直接打开对应目录';
+
+  @override
+  String get vsCreateShortcutTitle => '创建桌面快捷方式';
+
+  @override
+  String get vsImportLocalSavesTitle => '导入本机存档';
+
+  @override
+  String get vsImportLocalSavesDesc => '把本机共享数据里的存档 / 地图 / 蓝图 / 模组搬进隔离版本，同名覆盖';
+
+  @override
+  String get vsImportBtn => '导入';
+
+  @override
+  String get vsCrashLogsTitle => '崩溃日志';
+
+  @override
+  String get vsCrashLogsDesc => '日志在游戏默认数据目录的 crashes 文件夹里';
+
+  @override
+  String get vsLocateBtn => '定位';
+
+  @override
+  String get vsNewVariantTitle => '新建变体';
+
+  @override
+  String get vsNewVariantDesc => '复制版本记录新建一个版本';
+
+  @override
+  String get vsOtherLauncherDesc => '以另一种启动方式新建版本';
+
+  @override
+  String get vsImportResTitle => '导入资源';
+
+  @override
+  String get vsImportResDesc => '自动识别文件类型并导入到对应位置';
+
+  @override
+  String get vsPickFileBtn => '选择文件';
+
+  @override
+  String get vsBatchImportBtn => '批量导入';
+
+  @override
+  String get vsExportResTitle => '导出资源';
+
+  @override
+  String get vsExportResDesc => '复制到所选目录下的同名子目录，不会和目标里已有文件混淆';
+
+  @override
+  String get vsImportFailedTitle => '导入失败';
+
+  @override
+  String get vsSharedDirNotFound => '拿不到本机共享数据目录';
+
+  @override
+  String vsImportLocalConfirmTitle(String tag) {
+    return '把本机存档导入 [$tag] ？';
+  }
+
+  @override
+  String vsImportLocalConfirmMsg(String src, String dst, String kinds) {
+    return '从：$src\n到：$dst\n\n会导入$kinds，同名文件直接覆盖；这个版本里不同名的旧文件会留着。';
+  }
+
+  @override
+  String get vsCannotImportLocal => '这个版本不能导入本机存档';
+
+  @override
+  String get vsNothingToImportTitle => '没找到可导入的内容';
+
+  @override
+  String get vsImportedLocalTitle => '已导入本机存档';
+
+  @override
+  String get vsRenameDialogTitle => '修改版本名称';
+
+  @override
+  String get vsRenameFieldLabel => '版本标签';
+
+  @override
+  String get vsRenameDuplicateErr => '该版本名称已存在';
+
+  @override
+  String get vsRenameFailedTitle => '重命名失败';
+
+  @override
+  String get vsRenameTargetExists => '目标文件夹已存在';
+
+  @override
+  String get vsRenameFolderError => '无法重命名版本文件夹';
+
+  @override
+  String get vsShortcutsCardTitle => '快捷方式';
+
+  @override
+  String get vsShortcutsCardSub => '一键打开这个版本的各个数据文件夹';
+
+  @override
+  String get vsResIoCardTitle => '资源导入导出';
+
+  @override
+  String get vsResIoCardSubDesktop => '支持导入游戏地图、蓝图和模组；可以把文件直接拖进窗口导入';
+
+  @override
+  String get vsResIoCardSubMobile => '支持导入游戏地图、蓝图和模组';
+
+  @override
+  String get vsResIoUnsupported => '该版本不支持导入资源';
+
+  @override
+  String get vsVariantCardSub => '游戏本体共用，新版本默认开启存档隔离';
+
+  @override
+  String get vsDiagCardTitle => '诊断';
+
+  @override
+  String get vsDiagCardSub => '崩溃日志的查看、定位与导出';
+
+  @override
+  String get vsInfoCardTitle => '版本信息';
+
+  @override
+  String get vsSelectLauncherHeader => '选择启动器';
+
+  @override
+  String get vsLoaderIncompatibleTitle => '版本可能不兼容';
+
+  @override
+  String vsLoaderIncompatibleMsg(String minVer, String curVer) {
+    return 'Copper 加载器最低兼容 Mindustry v$minVer，这个版本是 $curVer';
+  }
+
+  @override
+  String mrTaskQueued(String label) {
+    return '已加入任务：$label';
+  }
+
+  @override
+  String get mrCleanConfirmTitle => '清理移动端运行环境？';
+
+  @override
+  String mrCleanConfirmMsg(String size) {
+    return '会删掉 Java 运行环境、Copper 桥与模组加载器适配层（当前共 $size）；arc 原生库保留，下次启动会自动重新下载';
+  }
+
+  @override
+  String get mrCleanBtn => '清理';
+
+  @override
+  String get mrCleanedToast => '已清理运行环境，下次启动会重新下载';
+
+  @override
+  String get mrNotInstalled => '未安装';
+
+  @override
+  String mrJavaNotInstalled(String ver) {
+    return 'Java $ver · 未安装';
+  }
+
+  @override
+  String mrJavaInstalled(String ver) {
+    return 'Java $ver（已安装）';
+  }
+
+  @override
+  String mrJavaDownloadable(String ver) {
+    return 'Java $ver（可下载）';
+  }
+
+  @override
+  String mrJavaNotInstalledParen(String ver) {
+    return 'Java $ver（未安装）';
+  }
+
+  @override
+  String mrJavaUnavailable(String ver) {
+    return 'Java $ver（上游没有这个版本）';
+  }
+
+  @override
+  String get mrNotAndroidTitle => '当前平台用不到';
+
+  @override
+  String get mrNotAndroidPrefix => '这份运行环境只在 Android 上用得上，当前平台是';
+
+  @override
+  String get mrWhatIsThisTitle => '这是什么';
+
+  @override
+  String get mrWhatIsThisSub => 'Android 上跑桌面版游戏要的那套载荷';
+
+  @override
+  String get mrWhatIsThisDesc =>
+      'Android 上跑桌面版游戏要用的一整套运行环境：一份 Java、一层 Copper 桥、一个跑模组时的适配层。与游戏版本无关，装一次所有版本共用。';
+
+  @override
+  String get mrFaqJarQ => '为什么是 .jar 而不是 apk';
+
+  @override
+  String get mrFaqJarA =>
+      '官方 Android 版是另一套工程，桌面版的模组在它上面跑不了；这里跑的是桌面版本体，所以需要下面这些。';
+
+  @override
+  String get mrFaqJavaQ => '为什么 Java 是特别定制的';
+
+  @override
+  String get mrFaqJavaA => '官方 JDK 没有对应 Android 的完整分发，这份是按设备 ABI 重新构建的。';
+
+  @override
+  String get mrFaqBridgeQ => 'Copper 桥是干什么的';
+
+  @override
+  String get mrFaqBridgeA => '负责把这份 Java 拉起来、摆好参数与模组环境，再把游戏画面接到 Android 上。';
+
+  @override
+  String get mrOneClickTitle => '一键准备好';
+
+  @override
+  String get mrOneClickSub => '缺什么装什么，已经齐的不重下';
+
+  @override
+  String get mrOneClickCaption => '不想逐项挑版本就用这个：缺什么装什么，已经齐的不重下。';
+
+  @override
+  String get mrInstallAllBtn => '把运行环境装齐';
+
+  @override
+  String get mrJavaTitle => 'Java 运行环境';
+
+  @override
+  String get mrJavaSub => '按 Java 大版本管理';
+
+  @override
+  String get mrVersionTitle => '版本';
+
+  @override
+  String get mrLoadingVersions => '正在读取可下载版本…';
+
+  @override
+  String get mrJavaVersionDesc => '跟随最新或钉住某个大版本';
+
+  @override
+  String mrFollowLatestJava(String ver) {
+    return '跟随最新（当前 Java $ver）';
+  }
+
+  @override
+  String get mrFollowLatest => '跟随最新';
+
+  @override
+  String mrJavaCaption(String abi) {
+    return '按 Java 大版本管理（17 / 25 …）：跟随最新就用上游最新的那份，钉住别的版本会缺哪份装哪份；上游换构建不会自动重下。设备 ABI：$abi';
+  }
+
+  @override
+  String get mrInstallSelectedJavaBtn => '安装 / 重装所选版本';
+
+  @override
+  String get mrBridgeTitle => 'Copper 桥';
+
+  @override
+  String get mrBridgeSub => '启动游戏时真正干活的那层';
+
+  @override
+  String get mrBridgeVersionDesc => '跟随最新或钉住某个 tag';
+
+  @override
+  String get mrBridgeCaption => '启动游戏时真正干活的那层（现在上游只有 snapshot：跟着 main 走）';
+
+  @override
+  String get mrReinstallBridgeBtn => '重装 Copper 桥';
+
+  @override
+  String get mrWrapperTitle => '模组加载器适配层';
+
+  @override
+  String get mrWrapperSub => '跑 Copper 模组的版本才用得上';
+
+  @override
+  String mrWrapperCaption(String ver) {
+    return '只有跑 Copper 模组的版本才用得上，原版启动不需要它（版本固定 $ver，与加载器一起编译）';
+  }
+
+  @override
+  String get mrReinstallWrapperBtn => '重装模组加载器适配层';
+
+  @override
+  String get mrCleanSectionTitle => '清理';
+
+  @override
+  String get mrCleanSectionSub => '删掉 Java、桥与适配层，arc 原生库保留';
+
+  @override
+  String mrCleanCaption(String size) {
+    return '删掉上面三项（共 $size），arc 原生库保留；下次启动会自动重新下载';
+  }
+
+  @override
+  String get mrStatusTitle => '状态';
+
+  @override
+  String get mrStatusReady => '已就绪';
+
+  @override
+  String get mrStatusIncomplete => '不齐（缺件）';
+
+  @override
+  String get mrCleanRuntimeBtn => '清理运行环境';
+
+  @override
+  String get impNothingTitle => '没有可导入的资源';
+
+  @override
+  String get impUnsupportedTitle => '不支持导入资源';
+
+  @override
+  String impUnsupportedPre126(String tag) {
+    return '[$tag] 是 v126 之前的版本，无法指定游戏数据目录，资源导入后游戏读不到';
+  }
+
+  @override
+  String get impDialogTitle => '导入本地资源';
+
+  @override
+  String impMoreFiles(int count) {
+    return ' 等 $count 个文件';
+  }
+
+  @override
+  String impUnrecognized(String shown, String more) {
+    return '认不出这些文件（$shown$more）：支持游戏本体、模组、地图、蓝图';
+  }
+
+  @override
+  String get impCopperModNoVersion => '这次导入没指定版本：Copper 模组只在走 Copper 加载器的版本里生效';
+
+  @override
+  String impCopperModVanillaWarn(String tag, int count) {
+    return '[$tag] 没用 Copper 启动，这 $count 个 Copper 模组不会生效';
+  }
+
+  @override
+  String get impImportGameTitle => '导入游戏';
+
+  @override
+  String impGameImportedMore(String tag, int remaining) {
+    return '[$tag] 导入完成；本次还有 $remaining 个游戏本体未处理';
+  }
+
+  @override
+  String impGameImportedDone(String tag) {
+    return '[$tag] 导入完成';
+  }
+
+  @override
+  String impExtraResTitle(int count) {
+    return '还有 $count 个资源';
+  }
+
+  @override
+  String impExtraResMsg(String tag) {
+    return '要一起导入到刚建的 [$tag] 吗？';
+  }
+
+  @override
+  String get impImportTogetherBtn => '一起导入';
+
+  @override
+  String impCopyFailed(String err) {
+    return '复制失败：$err';
+  }
+
+  @override
+  String get impNoDataDir => '未找到游戏数据目录';
+
+  @override
+  String get impGameUseImportGame => '游戏本体请用「导入游戏」或拖入启动器';
+
+  @override
+  String get impSettingsUnsupported => '暂不支持导入设置文件';
+
+  @override
+  String get impUnrecognizedResource => '无法识别的资源';
+
+  @override
+  String get impDoneTitle => '资源导入';
+
+  @override
+  String impDoneAllOk(int ok) {
+    return '成功导入 $ok 个资源';
+  }
+
+  @override
+  String impDonePartial(int ok, int fail, String detail) {
+    return '成功 $ok 个，失败 $fail 个：$detail';
+  }
+
+  @override
+  String impTargetDir(String path) {
+    return '目标目录：$path';
+  }
+
+  @override
+  String get impUnisolatedWarn => '当前版本未隔离，将导入默认数据目录，建议到设置中开启隔离';
+
+  @override
+  String get impTypeCopperMod => 'Copper 模组';
+
+  @override
+  String get impTypeMod => '模组';
+
+  @override
+  String impItemModMeta(String kind, String name, String author) {
+    return '$kind  $name  |  作者  $author';
+  }
+
+  @override
+  String impItemModVersion(String ver, String minVer) {
+    return '版本  $ver   |   minGameVersion $minVer';
+  }
+
+  @override
+  String impItemMapMeta(String name, String author) {
+    return '地图  $name  |  作者  $author';
+  }
+
+  @override
+  String impItemSchematicMeta(String name, String author) {
+    return '蓝图  $name  |  作者  $author';
+  }
+
+  @override
+  String get impSettingsItemTitle => '设置文件（暂不支持导入）';
+
+  @override
+  String impSelectedCount(int selected, int total) {
+    return '已选 $selected / $total';
+  }
+
+  @override
+  String get impImportingBtn => '导入中...';
+
+  @override
+  String impImportSelectedBtn(int count) {
+    return '导入选中（$count）';
+  }
 }
