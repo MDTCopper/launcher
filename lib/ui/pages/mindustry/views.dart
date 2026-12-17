@@ -593,13 +593,13 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
       child: CuSelect<_ReleaseSortMode>(
         value: _sortMode,
         expanded: veryCompact,
-        width: veryCompact ? double.infinity : 128,
+        width: veryCompact ? double.infinity : 152,
         onChanged: _setSortMode,
         options: [
           for (final mode in _ReleaseSortMode.values)
             CuSelectOption(
               value: mode,
-              label: mode.label,
+              label: mode.localizedLabel(context),
               icon: Icons.sort_rounded,
             ),
         ],

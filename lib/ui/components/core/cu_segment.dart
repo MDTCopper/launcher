@@ -438,36 +438,39 @@ class _SegmentSlotState extends State<_SegmentSlot>
                       ),
                     Padding(
                       padding: EdgeInsets.symmetric(
-                        vertical: 7,
+                        vertical: TemplateSpace.xs,
                         horizontal: widget.icon == null && !widget.compactHorizontal
                             ? TemplateSpace.md
                             : TemplateSpace.sm,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: TemplateSpace.xs,
-                        children: [
-                          if (widget.icon != null)
-                            Icon(
-                              widget.icon,
-                              size: 15,
-                              color: _foreground(
-                                skin,
-                                amount,
-                                skin.textSecondary,
+                      child: Center(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          spacing: TemplateSpace.xs,
+                          children: [
+                            if (widget.icon != null)
+                              Icon(
+                                widget.icon,
+                                size: 15,
+                                color: _foreground(
+                                  skin,
+                                  amount,
+                                  skin.textSecondary,
+                                ),
                               ),
-                            ),
-                          Flexible(
-                            child: CuStableText(
-                              widget.label,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              style: TemplateType.item.copyWith(
-                                // 光学行高：汉字墨迹落在行盒中心，行盒在分段里居中
-                                height: _opticalFactor,
-                                leadingDistribution: _opticalFactor == null
-                                    ? null
-                                    : TextLeadingDistribution.proportional,
+                            Flexible(
+                              child: CuStableText(
+                                widget.label,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                style: TemplateType.item.copyWith(
+                                  // 光学行高：中英文字形墨迹落在行盒中心，行盒在分段里居中；
+                                  // 未量完前用紧凑 1.2 行高，避免 40px 高度下被压偏
+                                  height: _opticalFactor ?? 1.2,
+                                  leadingDistribution: _opticalFactor == null
+                                      ? TextLeadingDistribution.even
+                                      : TextLeadingDistribution.proportional,
                                 color: _foreground(
                                   skin,
                                   amount,
@@ -479,9 +482,10 @@ class _SegmentSlotState extends State<_SegmentSlot>
                                     ? FontWeight.w600
                                     : FontWeight.w400,
                               ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],

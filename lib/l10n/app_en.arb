@@ -3822,5 +3822,14 @@
   "settingDynamicBgMotionContinuous": "Continuous",
   "settingDynamicBgMotionTransition": "On Switch",
   "settingDynamicBgMotionStill": "Static",
-  "homeMenuBgMotion": "Motion Mode"
+  "homeMenuBgMotion": "Motion Mode",
+  "defaultVersionFolderName": "Default Folder",
+  "defaultVersionCategoryName": "Default Category",
+  "versionSortRecentAdded": "Recently Added",
+  "versionSortRecentPlayed": "Recently Played",
+  "versionSortName": "Version Name",
+  "mindustrySortLatest": "Latest Release",
+  "mindustrySortBuildAsc": "Build Number",
+  "mindustrySortName": "Name",
+  "launchSettingWindowTooSmall": "Window size must be at least 320×160"
 }

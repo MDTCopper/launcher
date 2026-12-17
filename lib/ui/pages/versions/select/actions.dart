@@ -201,7 +201,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
       CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: l10n.verSelDeleteFolderTitle(fold.tag),
+        title: l10n.verSelDeleteFolderTitle(localizedVersionFoldName(context, fold.tag)),
         message: l10n.verSelDeleteFolderMsg,
         actions: [
           CuDialogAction(label: l10n.commonCancel),

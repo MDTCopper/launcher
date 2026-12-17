@@ -171,9 +171,9 @@ extension _VersionSelectHeader on _VersionSelectPageState {
             i == _VersionSelectPageState._index ? CuIcons.folder : CuIcons.folder,
             size: AppIconSize.item,
           ),
-          content: _versionFolds[i].tag,
+          content: localizedVersionFoldName(context, _versionFolds[i].tag),
           lable: AppLocalizations.of(context).homeBoardVersionCount(_versionFolds[i].versions.length),
-          hint: '${_versionFolds[i].tag}（${_versionFolds[i].versions.length}）',
+          hint: '${localizedVersionFoldName(context, _versionFolds[i].tag)}（${_versionFolds[i].versions.length}）',
           selected: i == _VersionSelectPageState._index,
           onTap: () => _switchFold(i),
         ),
@@ -327,7 +327,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
         return Semantics(
           button: true,
           label:
-              AppLocalizations.of(context).versionSelectFolderTooltip(fold.tag, fold.versions.length, liked),
+              AppLocalizations.of(context).versionSelectFolderTooltip(localizedVersionFoldName(context, fold.tag), fold.versions.length, liked),
           child: FocusableActionDetector(
             focusNode: _directoryCardFocusFor(_VersionSelectPageState._index),
             shortcuts: const {
@@ -475,7 +475,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
           children: [
             Flexible(
               child: Text(
-                fold.tag,
+                localizedVersionFoldName(context, fold.tag),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.titleLarge?.copyWith(
@@ -588,7 +588,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
             color: i == _VersionSelectPageState._index ? colors.interactive : colors.itemSecondary,
           ),
           label:
-              '${_versionFolds[i].tag} · ${AppLocalizations.of(context).homeBoardVersionCount(_versionFolds[i].versions.length)}',
+              '${localizedVersionFoldName(context, _versionFolds[i].tag)} · ${AppLocalizations.of(context).homeBoardVersionCount(_versionFolds[i].versions.length)}',
           checked: i == _VersionSelectPageState._index,
           onSelected: () => _switchFold(i),
         ),
@@ -736,13 +736,13 @@ extension _VersionSelectHeader on _VersionSelectPageState {
       child: CuSelect<VersionSortMode>(
         value: _sortMode,
         expanded: expanded,
-        width: expanded ? double.infinity : 122,
+        width: expanded ? double.infinity : 156,
         onChanged: _setSortMode,
         options: [
           for (final mode in VersionSortMode.values)
             CuSelectOption(
               value: mode,
-              label: mode.label,
+              label: mode.localizedLabel(context),
               icon: Icons.sort_rounded,
             ),
         ],

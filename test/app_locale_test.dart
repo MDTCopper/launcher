@@ -257,20 +257,44 @@ void main() {
     });
   });
 
-  group('CuOpticalCenter locale gating', () {
-    test('仅 CJK 语言或未指定语言启用汉字光学行高修正', () {
-      expect(CuOpticalCenter.shouldApplyForLocale(null), isTrue);
-      expect(CuOpticalCenter.shouldApplyForLocale(const Locale('zh')), isTrue);
-      expect(CuOpticalCenter.shouldApplyForLocale(const Locale('ja')), isTrue);
-      expect(CuOpticalCenter.shouldApplyForLocale(const Locale('en')), isFalse);
+  group('CuOpticalCenter per-script sampling', () {
+    test('CJK 与拉丁语种分别使用各自光学采样文本', () {
+      expect(CuOpticalCenter.isCjkLocale(null), isTrue);
+      expect(CuOpticalCenter.isCjkLocale(const Locale('zh')), isTrue);
+      expect(CuOpticalCenter.isCjkLocale(const Locale('ja')), isTrue);
+      expect(CuOpticalCenter.isCjkLocale(const Locale('en')), isFalse);
       expect(
-        CuOpticalCenter.instance.heightFactor(
-          const TextStyle(fontSize: 14),
-          TextScaler.noScaling,
-          locale: const Locale('en'),
-        ),
-        isNull,
+        CuOpticalCenter.sampleForLocale(const Locale('zh')),
+        isNot(equals(CuOpticalCenter.sampleForLocale(const Locale('en')))),
       );
+    });
+  });
+
+  group('localizedVersionFoldName', () {
+    testWidgets('未改名的默认文件夹/分类随语言翻译，自定义名称保持原样', (tester) async {
+      late String enFolder;
+      late String enCategory;
+      late String enCustom;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              enFolder = localizedVersionFoldName(context, '默认文件夹');
+              enCategory = localizedVersionFoldName(context, '默认分类');
+              enCustom = localizedVersionFoldName(context, '主线');
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      expect(enFolder, 'Default Folder');
+      expect(enCategory, 'Default Category');
+      expect(enCustom, '主线');
     });
   });
 

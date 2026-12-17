@@ -130,17 +130,28 @@ class DynamicBackground extends StatefulWidget {
 }
 
 class _DynamicBackgroundState extends State<DynamicBackground>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late final ValueNotifier<double> _phase = ValueNotifier<double>(
     widget.staticPhase,
   );
   final Stopwatch _clock = Stopwatch();
 
-  /// 路由切换平滑推进脉冲：额外推进相位 + 平滑衰减进度
+  /// 路由切换 / 样式切换平滑推进脉冲：额外推进相位 + 平滑衰减进度
   final Stopwatch _boostClock = Stopwatch();
   double _accumulatedBoost = 0.0;
   double _lastAppliedBoost = 0.0;
   int _activeBoostDurationMs = StageTimeline.routeDuration.inMilliseconds;
+  double _activeBoostDelta = _boostPhaseDelta;
+
+  /// 不同动态背景样式切换过渡：快速位移脉冲 + 淡出/淡入交叠过渡
+  static const Duration _styleTransitionDuration = Duration(milliseconds: 560);
+  static const double _styleSwitchPhaseDelta = 52.0 / 120.0;
+
+  late final AnimationController _styleTransition = AnimationController(
+    vsync: this,
+    duration: _styleTransitionDuration,
+  )..addStatusListener(_onStyleTransitionStatus);
+  DynamicBackgroundStyle? _outgoingStyle;
 
   Timer? _ticker;
   Duration? _runningInterval;
@@ -175,8 +186,14 @@ class _DynamicBackgroundState extends State<DynamicBackground>
   @visibleForTesting
   double get debugPhase => _phase.value;
 
+  bool get _isStyleTransitioning =>
+      _outgoingStyle != null && _styleTransition.isAnimating;
+
   @visibleForTesting
   int get debugActiveBoostDurationMs => _activeBoostDurationMs;
+
+  @visibleForTesting
+  bool get debugIsStyleTransitioning => _isStyleTransitioning;
 
   @override
   void initState() {
@@ -205,10 +222,47 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     });
   }
 
+  void _onStyleTransitionStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed ||
+        status == AnimationStatus.dismissed) {
+      if (_outgoingStyle != null && mounted) {
+        setState(() => _outgoingStyle = null);
+      } else {
+        _outgoingStyle = null;
+      }
+      _syncTickerState();
+    }
+  }
+
+  void _startStyleTransition(DynamicBackgroundStyle previousStyle) {
+    if (!widget.animate) {
+      _outgoingStyle = null;
+      _styleTransition.stop();
+      return;
+    }
+    _outgoingStyle = previousStyle;
+    _styleTransition.forward(from: 0);
+    // 切换不同背景类型时触发一段更快的位移脉冲，随后平滑减速并淡化过渡到目标态
+    _accumulatedBoost = (_accumulatedBoost + _lastAppliedBoost) % 1.0;
+    _lastAppliedBoost = 0.0;
+    _activeBoostDurationMs = _styleTransitionDuration.inMilliseconds;
+    _activeBoostDelta = _styleSwitchPhaseDelta;
+    _boostClock
+      ..reset()
+      ..start();
+    _syncTickerState();
+    _advance();
+  }
+
   @override
   void didUpdateWidget(covariant DynamicBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_allowsRouteBoost) {
+    final styleChanged = oldWidget.style != widget.style;
+    if (styleChanged) {
+      _startStyleTransition(oldWidget.style);
+    }
+
+    if (!_allowsRouteBoost && !_isStyleTransitioning) {
       _resizeResumeTimer?.cancel();
       _isResizing = false;
       _stopTicking(stopBoost: true);
@@ -219,14 +273,16 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     }
 
     if (!_allowsContinuousDrift) {
-      // 切到「仅切页动」：立即停掉常驻时钟，若当前没有进行中的切页脉冲则停表
+      // 切到「仅切页动」或过渡期：停掉常驻时钟，若当前无进行中的脉冲/样式过渡则停表
       _resizeResumeTimer?.cancel();
       _isResizing = false;
       _clock.stop();
-      if (!_boostClock.isRunning) {
+      if (!_boostClock.isRunning && !_isStyleTransitioning) {
         _ticker?.cancel();
         _ticker = null;
         _runningInterval = null;
+      } else {
+        _syncTickerState();
       }
       return;
     }
@@ -235,7 +291,9 @@ class _DynamicBackgroundState extends State<DynamicBackground>
         oldWidget.style != DynamicBackgroundStyle.none &&
         oldWidget.animate &&
         oldWidget.motion == DynamicBackgroundMotion.continuous;
-    if (!wasContinuous || oldWidget.cycleDuration != widget.cycleDuration) {
+    if (!wasContinuous ||
+        oldWidget.cycleDuration != widget.cycleDuration ||
+        styleChanged) {
       _syncTickerState();
     }
   }
@@ -251,6 +309,7 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     _lastAppliedBoost = 0.0;
     _activeBoostDurationMs =
         DynamicBackground._boostTrigger.value.duration.inMilliseconds;
+    _activeBoostDelta = _boostPhaseDelta;
     _boostClock
       ..reset()
       ..start();
@@ -271,9 +330,14 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     final shouldTick =
         tickerEnabled &&
         !_isResizing &&
-        (_allowsContinuousDrift || (_allowsRouteBoost && _boostClock.isRunning));
+        (_allowsContinuousDrift ||
+            (_allowsRouteBoost && _boostClock.isRunning) ||
+            (_isStyleTransitioning && _boostClock.isRunning));
     if (!shouldTick) {
-      _stopTicking(stopBoost: !tickerEnabled || !_allowsRouteBoost);
+      _stopTicking(
+        stopBoost:
+            !tickerEnabled || (!_allowsRouteBoost && !_isStyleTransitioning),
+      );
       return;
     }
     _interval = repaintIntervalFor(
@@ -297,6 +361,8 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     WidgetsBinding.instance.removeObserver(this);
     DynamicBackground._boostTrigger.removeListener(_onBoostTriggered);
     _stopTicking(stopBoost: true);
+    _styleTransition.removeStatusListener(_onStyleTransitionStatus);
+    _styleTransition.dispose();
     _phase.dispose();
     super.dispose();
   }
@@ -328,7 +394,7 @@ class _DynamicBackgroundState extends State<DynamicBackground>
       final span = math.max(1, _activeBoostDurationMs);
       final t = (_boostClock.elapsedMilliseconds / span).clamp(0.0, 1.0);
       final eased = Curves.easeOutCubic.transform(t);
-      _lastAppliedBoost = eased * _boostPhaseDelta;
+      _lastAppliedBoost = eased * _activeBoostDelta;
       if (t >= 1.0) {
         _accumulatedBoost = (_accumulatedBoost + _lastAppliedBoost) % 1.0;
         _lastAppliedBoost = 0.0;
@@ -356,8 +422,11 @@ class _DynamicBackgroundState extends State<DynamicBackground>
         1.0;
   }
 
-  CustomPainter? _buildPainter(AppColors colors) {
-    return switch (widget.style) {
+  CustomPainter? _buildPainterFor(
+    DynamicBackgroundStyle style,
+    AppColors colors,
+  ) {
+    return switch (style) {
       DynamicBackgroundStyle.none => null,
       DynamicBackgroundStyle.driftingGrid => _DriftingGridPainter(
         phase: _phase,
@@ -386,30 +455,65 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     };
   }
 
+  Widget _buildTextureLayer(AppColors colors) {
+    final incomingPainter = _buildPainterFor(widget.style, colors);
+    final outgoingStyle = _outgoingStyle;
+    if (outgoingStyle == null || !_styleTransition.isAnimating) {
+      if (incomingPainter == null) return const SizedBox.shrink();
+      return Positioned.fill(
+        child: IgnorePointer(
+          child: RepaintBoundary(
+            child: CustomPaint(painter: incomingPainter, size: Size.infinite),
+          ),
+        ),
+      );
+    }
+
+    final outgoingPainter = _buildPainterFor(outgoingStyle, colors);
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _styleTransition,
+            builder: (context, _) {
+              final t = Curves.easeInOutCubic.transform(_styleTransition.value);
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (outgoingPainter != null)
+                    Opacity(
+                      opacity: (1.0 - t).clamp(0.0, 1.0),
+                      child: CustomPaint(
+                        painter: outgoingPainter,
+                        size: Size.infinite,
+                      ),
+                    ),
+                  if (incomingPainter != null)
+                    Opacity(
+                      opacity: t.clamp(0.0, 1.0),
+                      child: CustomPaint(
+                        painter: incomingPainter,
+                        size: Size.infinite,
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final painter = _buildPainter(colors);
-    if (painter == null) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(child: ColoredBox(color: colors.pageBackground)),
-          widget.child,
-        ],
-      );
-    }
+    final hasLayer = _hasVisualLayer || _isStyleTransitioning;
     return Stack(
       fit: StackFit.expand,
       children: [
         Positioned.fill(child: ColoredBox(color: colors.pageBackground)),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: painter, size: Size.infinite),
-            ),
-          ),
-        ),
+        if (hasLayer) _buildTextureLayer(colors),
         widget.child,
       ],
     );

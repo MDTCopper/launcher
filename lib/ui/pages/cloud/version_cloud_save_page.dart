@@ -267,7 +267,7 @@ class _VersionCloudSavePageState extends State<VersionCloudSavePage> {
                         ),
                       ),
                     ),
-                    CuBadge(label: source.label, tone: source.tone),
+                    CuBadge(label: source.localizedLabel(context), tone: source.tone),
                   ],
                 ),
                 Text(
