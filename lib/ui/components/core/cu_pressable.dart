@@ -368,6 +368,30 @@ class _AppPressableState extends State<CuPressable>
       ),
     );
 
+    final rawDecoration = widget.decoration;
+    final rawBorder = rawDecoration?.border;
+    final liftBorder = rawBorder != null && rawBorder.isUniform;
+    final bgDecoration = liftBorder
+        ? BoxDecoration(
+            color: base,
+            image: rawDecoration?.image,
+            borderRadius: widget.borderRadius,
+            boxShadow: rawDecoration?.boxShadow,
+            gradient: rawDecoration?.gradient,
+            backgroundBlendMode: rawDecoration?.backgroundBlendMode,
+            shape: rawDecoration?.shape ?? BoxShape.rectangle,
+          )
+        : (rawDecoration ?? const BoxDecoration()).copyWith(
+            color: base,
+            borderRadius: widget.borderRadius,
+          );
+    final fgDecoration = liftBorder
+        ? BoxDecoration(
+            border: rawBorder,
+            borderRadius: widget.borderRadius,
+          )
+        : null;
+
     return MouseRegion(
       cursor: active ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: active ? (_) => _setHovered(true) : null,
@@ -375,10 +399,8 @@ class _AppPressableState extends State<CuPressable>
       child: Container(
         margin: widget.margin,
         clipBehavior: widget.clipBehavior,
-        decoration: (widget.decoration ?? const BoxDecoration()).copyWith(
-          color: base,
-          borderRadius: widget.borderRadius,
-        ),
+        decoration: bgDecoration,
+        foregroundDecoration: fgDecoration,
         child: content,
       ),
     );

@@ -21,6 +21,7 @@ import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
@@ -858,9 +859,6 @@ class _ThemeColorChoice extends StatelessWidget {
     required this.onTap,
   });
 
-  /// 各主题强调色缓存：按明暗 + 主题色取一次，避免每次 build 重建 ThemeData
-  static final Map<(Brightness, ThemeColor), Color> _accentCache = {};
-
   final String label;
   final ThemeColor color;
   final bool selected;
@@ -870,14 +868,12 @@ class _ThemeColorChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final brightness = Theme.of(context).brightness;
-    final accent = _accentCache.putIfAbsent(
-      (brightness, color),
-      () =>
-          buildTheme(brightness, color).extension<AppColors>()?.interactive ??
-          colors.interactive,
-    );
-
+    final asset = switch (color) {
+      ThemeColor.copper => Images.copper,
+      ThemeColor.titanium => Images.titanium,
+      ThemeColor.thorium => Images.thorium,
+      ThemeColor.plastanium => Images.plastanium,
+    };
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final motionDuration = disableAnimations
@@ -889,11 +885,14 @@ class _ThemeColorChoice extends StatelessWidget {
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         borderRadius: AppRadius.controlShape,
+        color: selected ? colors.highBackgroundOnCard : colors.cardBackground,
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: AppRadius.controlShape,
         border: Border.all(
           color: selected ? colors.interactive : colors.border,
           width: selected ? AppBorderWidth.emphasis : AppBorderWidth.hairline,
         ),
-        color: selected ? colors.highBackgroundOnCard : colors.cardBackground,
       ),
       child: CuPressable(
         onTap: onTap,
@@ -907,24 +906,10 @@ class _ThemeColorChoice extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.related,
           children: [
-            AnimatedContainer(
-              duration: motionDuration,
-              curve: Curves.easeOutCubic,
+            Image.asset(
+              asset,
               width: AppIconSize.item,
               height: AppIconSize.item,
-              padding: const EdgeInsets.all(AppSpacing.inline + 1),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected ? accent : colors.border,
-                  width: selected
-                      ? AppBorderWidth.emphasis
-                      : AppBorderWidth.hairline,
-                ),
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
-              ),
             ),
             Expanded(
               child: AnimatedDefaultTextStyle(
