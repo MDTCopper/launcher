@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_tab_bar.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -99,7 +100,7 @@ void main() {
     expect(tester.getSize(find.byType(CuViewModeSwitch)).height, 40.0);
     expect(find.text('卡片'), findsAtLeastNWidgets(1));
     expect(find.text('列表'), findsAtLeastNWidgets(1));
-    expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
+    expect(find.byIcon(CuIcons.gridView), findsOneWidget);
     expect(find.byIcon(Icons.view_agenda_outlined), findsOneWidget);
   });
 }

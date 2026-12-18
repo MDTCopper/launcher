@@ -68,7 +68,7 @@ void main() {
   testWidgets('任务正常完成后展示 2 秒绿色已完成微态，随后恢复 checklist 图标', (tester) async {
     await tester.pumpWidget(_buildHost());
 
-    expect(find.byIcon(Icons.checklist), findsOneWidget);
+    expect(find.byIcon(CuIcons.checklist), findsOneWidget);
     expect(find.text('已完成'), findsNothing);
 
     final task = _FakeTask(id: 't1');
@@ -98,7 +98,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     expect(find.text('已完成'), findsNothing);
-    expect(find.byIcon(Icons.checklist), findsOneWidget);
+    expect(find.byIcon(CuIcons.checklist), findsOneWidget);
   });
 
   testWidgets('任务失败或取消时不展示绿色已完成微态', (tester) async {
@@ -118,7 +118,7 @@ void main() {
     expect(find.byIcon(CuIcons.error), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.checklist), findsOneWidget);
+    expect(find.byIcon(CuIcons.checklist), findsOneWidget);
 
     final cancelledTask = _FakeTask(id: 't-cancel');
     addTask(cancelledTask);
@@ -130,7 +130,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
     await tester.pumpAndSettle();
     expect(find.text('已完成'), findsNothing);
-    expect(find.byIcon(Icons.checklist), findsOneWidget);
+    expect(find.byIcon(CuIcons.checklist), findsOneWidget);
   });
 
   testWidgets('2 秒绿色微态期间有新任务启动时立即打断并切回进度胶囊', (tester) async {
@@ -161,7 +161,7 @@ void main() {
 
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.checklist), findsOneWidget);
+    expect(find.byIcon(CuIcons.checklist), findsOneWidget);
   });
 
   testWidgets('disableAnimations 为 true 时正常切换且 dispose 清理全部 Timer 无泄漏', (

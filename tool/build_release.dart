@@ -147,6 +147,51 @@ enum PackageFormat {
   final String label;
 }
 
+/// Android 构建 ABI 范围；均保留 `--split-per-abi` 确保 versionCode 与历史拆包一致
+enum AndroidAbi {
+  all('全部 ABI（arm64 + arm32 + x64）', null, null),
+  arm64('仅 arm64-v8a（常用 64 位手机，编得快）', 'android-arm64', 'arm64-v8a'),
+  arm32('仅 armeabi-v7a（32 位老手机）', 'android-arm', 'armeabi-v7a'),
+  x64('仅 x86_64（模拟器）', 'android-x64', 'x86_64');
+
+  const AndroidAbi(this.label, this.targetPlatform, this.apkAbi);
+
+  final String label;
+
+  /// 传给 `flutter build apk --target-platform` 的值；null 表示全量拆包
+  final String? targetPlatform;
+
+  /// 产出的 APK 文件名里的 ABI 段（如 `arm64-v8a`）；null 表示全部
+  final String? apkAbi;
+
+  List<String> get buildArgs => [
+    '--split-per-abi',
+    if (targetPlatform != null) ...['--target-platform', targetPlatform!],
+  ];
+
+  static AndroidAbi? fromDeviceAbi(String rawAbi) => switch (rawAbi.trim()) {
+    'arm64-v8a' => AndroidAbi.arm64,
+    'armeabi-v7a' => AndroidAbi.arm32,
+    'x86_64' => AndroidAbi.x64,
+    _ => null,
+  };
+}
+
+/// 通过 ADB 探测到的已连接 Android 设备
+class AdbDevice {
+  const AdbDevice({required this.serial, required this.model, this.abi});
+
+  final String serial;
+  final String model;
+  final String? abi;
+
+  AndroidAbi? get androidAbi =>
+      abi == null ? null : AndroidAbi.fromDeviceAbi(abi!);
+
+  String get display =>
+      abi == null ? '$model（$serial）' : '$model（$serial，$abi）';
+}
+
 /// 命令行参数（不传的部分才会提问）
 class BuildOptions {
   String? versionName;
@@ -160,6 +205,24 @@ class BuildOptions {
   PackageFormat? packageFormat;
   bool skipBuild = false;
   bool skipConfirm = false;
+
+  /// 沿用当前版本号与 build 号直接重构建，跳过版本与递增提问
+  bool useCurrentVersion = false;
+
+  /// 仅在 [useCurrentVersion] 时生效：刷新 appBuildTime 而不改版本号与 build 号
+  bool refreshBuildTime = false;
+
+  /// Android 构建 ABI 范围，默认全量拆包
+  AndroidAbi androidAbi = AndroidAbi.all;
+
+  /// 构建 Android 后是否归拢改名进 build/dist；null 时按常规发布默认开启
+  bool? collectAndroidDist;
+
+  /// 构建 Android 后是否直接 `adb install -r` 覆盖安装到已连接手机
+  bool? installAndroid;
+
+  /// 指定 ADB 设备序列号；null 时自动取首个在线设备
+  String? androidDevice;
 
   /// 构建前跑 flutter test 作为最终质量门禁（默认开启，--no-check 跳过）
   bool runChecks = true;
@@ -189,9 +252,13 @@ class CurrentVersion {
 }
 
 Future<void> main(List<String> args) async {
-  final options = _parseArgs(args);
+  final options = parseBuildArgs(args);
   if (options == null) return; // --help
+  await runBuildRelease(options);
+}
 
+/// 执行构建主流程（[tool/rebuild_current.dart] 也复用此入口）
+Future<void> runBuildRelease(BuildOptions options) async {
   final mode =
       options.mode ??
       _askChoice(
@@ -207,10 +274,20 @@ Future<void> main(List<String> args) async {
     return _runBuildOnly(options: options, mode: mode, targets: targets);
   }
 
-  final current = _readCurrentVersion();
+  final current = readCurrentVersion();
   stdout.writeln(
-    '\n当前版本：v${current.versionName}（build ${current.buildNumber}，${current.buildTime}）',
+    '\n当前版本：${current.displayVersion}（build ${current.buildNumber}，${current.buildTime}）',
   );
+
+  // 当前 build 号重构建：沿用现成版本块，不问版本号 / 通道 / 递增
+  if (options.useCurrentVersion) {
+    return _runCurrentVersionRebuild(
+      options: options,
+      current: current,
+      mode: mode,
+      targets: targets,
+    );
+  }
 
   final versionName =
       options.versionName ?? _askVersionName(current.versionName);
@@ -287,11 +364,91 @@ Future<void> main(List<String> args) async {
 
   if (!shouldBuild) return;
 
+  await _executeBuildPipeline(
+    options: options,
+    mode: mode,
+    release: release,
+    targets: targets,
+  );
+}
+
+/// 沿用当前版本号与 build 号直接重构建；默认不改动源码，按需刷新时间 / 跑测试 / 打包 / ADB 安装
+Future<void> _runCurrentVersionRebuild({
+  required BuildOptions options,
+  required CurrentVersion current,
+  required BuildMode mode,
+  required List<BuildTarget> targets,
+}) async {
+  final release =
+      parseDisplayVersion(current.displayVersion) ??
+      ReleaseVersion(version: current.versionName);
+
+  final newBuildTime = options.refreshBuildTime
+      ? _formatBuildTime(DateTime.now())
+      : current.buildTime;
+  final hasAndroid = targets.contains(BuildTarget.android);
+  final collectAndroid = options.collectAndroidDist ?? true;
+  final installAndroid = options.installAndroid ?? false;
+
+  stdout.writeln('\n当前 build 号重构建方案：');
+  stdout.writeln(
+    '  版本信息        = ${release.display}（build ${current.buildNumber}，不递增）',
+  );
+  stdout.writeln(
+    '  构建时间        = ${options.refreshBuildTime ? '$newBuildTime（写入 app_constant.dart）' : '${current.buildTime}（保持不变）'}',
+  );
+  stdout.writeln(
+    '  构建目标        = ${targets.map((target) => target.label).join(' + ')} · ${mode.label}',
+  );
+  if (hasAndroid) {
+    stdout.writeln('  Android ABI     = ${options.androidAbi.label}');
+    stdout.writeln('  收集 APK 到 dist = ${collectAndroid ? '是' : '否'}');
+    stdout.writeln('  ADB 覆盖安装     = ${installAndroid ? '是' : '否'}');
+  }
+  stdout.writeln('  构建前测试门禁   = ${options.runChecks ? '开启（flutter test）' : '跳过'}');
+  if (options.packageFormat != null) {
+    stdout.writeln('  桌面打包方式     = ${options.packageFormat!.label}');
+  }
+
+  if (!options.skipConfirm && !_askYesNo('\n确认开始重构建？')) {
+    stdout.writeln('已取消');
+    return;
+  }
+
+  if (options.refreshBuildTime) {
+    _writeVersionBlock(
+      displayVersion: release.display,
+      buildNumber: current.buildNumber,
+      buildTime: newBuildTime,
+    );
+    stdout.writeln('\n已刷新构建时间：$appConstantPath');
+  }
+  _saveTargets(targets);
+
+  await _executeBuildPipeline(
+    options: options,
+    mode: mode,
+    release: release,
+    targets: targets,
+  );
+}
+
+/// 门禁 → 构建 → 打包 → Android APK 收集 → 可选 ADB 安装 → 按需打开目录
+Future<void> _executeBuildPipeline({
+  required BuildOptions options,
+  required BuildMode mode,
+  required ReleaseVersion release,
+  required List<BuildTarget> targets,
+}) async {
   if (!await _runChecks(options)) {
     exitCode = 1;
     return;
   }
-  final builtTargets = await _buildTargets(targets, mode);
+  final builtTargets = await _buildTargets(
+    targets,
+    mode,
+    androidAbi: options.androidAbi,
+  );
   if (builtTargets == null) {
     exitCode = 1;
     return;
@@ -312,9 +469,28 @@ Future<void> main(List<String> args) async {
 
   // apk 本身就是产物、没有打包环节，但拆 ABI 后是多个 `app-<abi>-release.apk`，
   // 收进 build/dist 并统一命名，免得几个同风格的 app-*.apk 混在构建目录里
-  final apkFolder = builtTargets.contains(BuildTarget.android)
-      ? await _collectAndroidApks(mode: mode, release: release)
+  final shouldCollectAndroid = options.collectAndroidDist ?? true;
+  final apkFolder =
+      builtTargets.contains(BuildTarget.android) && shouldCollectAndroid
+      ? await _collectAndroidApks(
+          mode: mode,
+          release: release,
+          androidAbi: options.androidAbi,
+        )
       : null;
+
+  if (builtTargets.contains(BuildTarget.android) &&
+      (options.installAndroid ?? false)) {
+    final installed = await installBuiltAndroidApk(
+      mode: mode,
+      androidAbi: options.androidAbi,
+      preferredSerial: options.androidDevice,
+    );
+    if (!installed) {
+      exitCode = 1;
+      return;
+    }
+  }
 
   await _openFoldersIfWanted(
     options: options,
@@ -332,7 +508,11 @@ Future<void> _runBuildOnly({
     exitCode = 1;
     return;
   }
-  final builtTargets = await _buildTargets(targets, mode);
+  final builtTargets = await _buildTargets(
+    targets,
+    mode,
+    androidAbi: options.androidAbi,
+  );
   if (builtTargets == null) {
     exitCode = 1;
     return;
@@ -343,6 +523,20 @@ Future<void> _runBuildOnly({
   for (final folder in outputFolders) {
     stdout.writeln('产物目录：${_normalizePath(folder.path)}');
   }
+
+  if (builtTargets.contains(BuildTarget.android) &&
+      (options.installAndroid ?? false)) {
+    final installed = await installBuiltAndroidApk(
+      mode: mode,
+      androidAbi: options.androidAbi,
+      preferredSerial: options.androidDevice,
+    );
+    if (!installed) {
+      exitCode = 1;
+      return;
+    }
+  }
+
   await _openFoldersIfWanted(options: options, folders: outputFolders);
 }
 
@@ -359,14 +553,30 @@ Future<bool> _runChecks(BuildOptions options) async {
   return true;
 }
 
+/// 组装单个构建目标的 `flutter build ...` 参数
+List<String> buildArgumentsForTarget(
+  BuildTarget target,
+  BuildMode mode, {
+  AndroidAbi androidAbi = AndroidAbi.all,
+}) => [
+  'build',
+  target.flutterTarget,
+  '--${mode.flutterMode}',
+  if (target == BuildTarget.android)
+    ...androidAbi.buildArgs
+  else
+    ...target.extraBuildArgs,
+];
+
 /// 逐个目标构建，返回实际构建成功的目标
 ///
 /// 目标要求的宿主与当前宿主不一致时跳过并提示（Flutter 不支持交叉构建）；
 /// 构建失败或一个目标都没构建成时返回 null
 Future<List<BuildTarget>?> _buildTargets(
   List<BuildTarget> targets,
-  BuildMode mode,
-) async {
+  BuildMode mode, {
+  AndroidAbi androidAbi = AndroidAbi.all,
+}) async {
   final host = _currentHost;
   final builtTargets = <BuildTarget>[];
 
@@ -377,12 +587,11 @@ Future<List<BuildTarget>?> _buildTargets(
       continue;
     }
 
-    final buildArguments = [
-      'build',
-      target.flutterTarget,
-      '--${mode.flutterMode}',
-      ...target.extraBuildArgs,
-    ];
+    final buildArguments = buildArgumentsForTarget(
+      target,
+      mode,
+      androidAbi: androidAbi,
+    );
     stdout.writeln('\n> flutter ${buildArguments.join(' ')}');
     final exitCode = await _runFlutter(buildArguments);
     if (exitCode != 0) {
@@ -429,7 +638,7 @@ Future<void> _openFoldersIfWanted({
 // ---------------------------------------------------------------------------
 
 /// 解析参数；返回 null 表示只打印了帮助，不继续
-BuildOptions? _parseArgs(List<String> args) {
+BuildOptions? parseBuildArgs(List<String> args, {bool printHelp = true}) {
   final options = BuildOptions();
   for (var i = 0; i < args.length; i++) {
     final arg = args[i];
@@ -439,6 +648,11 @@ BuildOptions? _parseArgs(List<String> args) {
     }
 
     switch (arg) {
+      case '--rebuild':
+      case '--current':
+        options.useCurrentVersion = true;
+      case '--refresh-time':
+        options.refreshBuildTime = true;
       case '--version':
         options.versionName = nextValue();
       case '--channel':
@@ -453,6 +667,18 @@ BuildOptions? _parseArgs(List<String> args) {
         options.targets = _targetsOf(nextValue());
       case '--mode':
         options.mode = _modeOf(nextValue());
+      case '--android-abi':
+        options.androidAbi = _androidAbiOf(nextValue());
+      case '--collect-android':
+        options.collectAndroidDist = true;
+      case '--no-collect-android':
+        options.collectAndroidDist = false;
+      case '--install-android':
+        options.installAndroid = true;
+      case '--no-install-android':
+        options.installAndroid = false;
+      case '--device':
+        options.androidDevice = nextValue();
       case '--check':
         options.runChecks = true;
       case '--no-check':
@@ -472,32 +698,54 @@ BuildOptions? _parseArgs(List<String> args) {
         options.skipBuild = true;
       case '--help':
       case '-h':
-        stdout.writeln(
-          '用法：dart tool/build_release.dart [选项]\n'
-          '  --version <大.小.热修>   版本号，如 0.2.0\n'
-          '  --channel <release|alpha|beta>  发布类型（也认首字母 r/a/b）\n'
-          '  --seq <N>                通道序号（预发布用，如 alpha6 的 6）；\n'
-          '                            不传时：与当前版本同版本同通道就沿用当前序号，\n'
-          '                            换了版本号 / 通道才是「下一次发布」，从 1 起\n'
-          '  --bump / --no-bump       本次是否计入 build number（全局递增，Android versionCode 用它）\n'
-          '  --platform <windows,android,linux,macos>  构建目标，可多选、逗号分隔（也认首字母 w/a/l/m）\n'
-          '                            交互提问只会列出当前宿主能构建的目标；桌面目标选了不匹配的会跳过\n'
-          '  --mode <release|debug|profile>  构建模式（也认首字母 r/d/p）\n'
-          '  --check / --no-check     构建前跑 flutter test 质量门禁（默认开启）\n'
-          '  --package <zip|setup|both|tarball|dmg|none>  构建完打包（也认首字母）\n'
-          '                            Windows 出 zip / Setup，Linux 出 tar.gz，macOS 出 dmg\n'
-          '  --yes                    不再确认（也不问打包与产物文件夹）\n'
-          '  --open-folder            构建完直接打开产物文件夹\n'
-          '  --no-open-folder         构建完不打开、也不问\n'
-          '  --no-build / --version-only  只写版本信息，不构建\n'
-          '\n交互提问里：选项可填 序号 / 首字母 / 名称，回车用默认值',
-        );
+        if (printHelp) {
+          stdout.writeln(
+            '用法：dart tool/build_release.dart [选项]\n'
+            '  --rebuild / --current    沿用当前版本号与 build 号直接重构建（不递增、默认不改源码）\n'
+            '  --refresh-time           配合 --rebuild 使用，仅刷新 appBuildTime 构建时间\n'
+            '  --version <大.小.热修>   版本号，如 0.2.0\n'
+            '  --channel <release|alpha|beta>  发布类型（也认首字母 r/a/b）\n'
+            '  --seq <N>                通道序号（预发布用，如 alpha6 的 6）；\n'
+            '                            不传时：与当前版本同版本同通道就沿用当前序号，\n'
+            '                            换了版本号 / 通道才是「下一次发布」，从 1 起\n'
+            '  --bump / --no-bump       本次是否计入 build number（全局递增，Android versionCode 用它）\n'
+            '  --platform <windows,android,linux,macos>  构建目标，可多选、逗号分隔（也认首字母 w/a/l/m）\n'
+            '                            交互提问只会列出当前宿主能构建的目标；桌面目标选了不匹配的会跳过\n'
+            '  --mode <release|debug|profile>  构建模式（也认首字母 r/d/p）\n'
+            '  --android-abi <all|arm64|arm32|x64>  Android 拆包 ABI 范围（默认 all）\n'
+            '  --collect-android / --no-collect-android  是否将 APK 归拢改名进 build/dist（默认开启）\n'
+            '  --install-android / --no-install-android  构建完后通过 adb install -r 装到已连手机\n'
+            '  --device <serial>        指定 ADB 设备序列号（默认自动取首个在线设备）\n'
+            '  --check / --no-check     构建前跑 flutter test 质量门禁（默认开启）\n'
+            '  --package <zip|setup|both|tarball|appimage|dmg|none>  构建完打包（也认首字母）\n'
+            '                            Windows 出 zip / Setup，Linux 出 tar.gz / AppImage，macOS 出 dmg\n'
+            '  --yes                    不再确认（也不问打包与产物文件夹）\n'
+            '  --open-folder            构建完直接打开产物文件夹\n'
+            '  --no-open-folder         构建完不打开、也不问\n'
+            '  --no-build / --version-only  只写版本信息，不构建\n'
+            '\n交互提问里：选项可填 序号 / 首字母 / 名称，回车用默认值',
+          );
+        }
         return null;
       default:
         throw ArgumentError('未知参数：$arg');
     }
   }
   return options;
+}
+
+AndroidAbi _androidAbiOf(String value) {
+  final normalized = value.trim().toLowerCase();
+  if (normalized == 'arm64-v8a') return AndroidAbi.arm64;
+  if (normalized == 'armeabi-v7a' || normalized == 'arm') {
+    return AndroidAbi.arm32;
+  }
+  if (normalized == 'x86_64') return AndroidAbi.x64;
+  final matched = _matchEnum(AndroidAbi.values, normalized);
+  if (matched == null) {
+    throw ArgumentError('Android ABI 只能是 all / arm64 / arm32 / x64，收到：$value');
+  }
+  return matched;
 }
 
 ReleaseChannel _channelOf(String value) {
@@ -723,14 +971,34 @@ String _ask(String question, String defaultValue, {String? options}) {
 }
 
 /// 是否提问：Y/y/yes/1/是 为真，n/no/0/否 为假，其它重问
-bool _askYesNo(String question) {
+bool _askYesNo(String question, {bool defaultValue = true}) {
+  final hint = defaultValue ? 'Y/n' : 'y/N';
+  final defaultText = defaultValue ? 'Y' : 'n';
   while (true) {
-    final input = _ask('$question（Y/n）', 'Y').toLowerCase();
+    final input = _ask('$question（$hint）', defaultText).toLowerCase();
     if (const ['y', 'yes', '1', '是', 'true'].contains(input)) return true;
     if (const ['n', 'no', '0', '否', 'false'].contains(input)) return false;
     stdout.writeln('填 Y 或 n（也可以 1 / 0）');
   }
 }
+
+/// 供同目录下辅助脚本复用的交互入口
+List<BuildTarget> askBuildTargets() => _askTargets();
+
+T askBuildChoice<T extends Enum>({
+  required String question,
+  required List<T> values,
+  required T defaultValue,
+  required String Function(T value) labelOf,
+}) => _askChoice(
+  question: question,
+  values: values,
+  defaultValue: defaultValue,
+  labelOf: labelOf,
+);
+
+bool askBuildYesNo(String question, {bool defaultValue = true}) =>
+    _askYesNo(question, defaultValue: defaultValue);
 
 // ---------------------------------------------------------------------------
 // 构建产物与文件管理器
@@ -829,6 +1097,7 @@ Future<Directory?> _packageIfNeeded({
 Future<Directory?> _collectAndroidApks({
   required BuildMode mode,
   required ReleaseVersion release,
+  AndroidAbi androidAbi = AndroidAbi.all,
 }) async {
   final sourceFolder = _outputFolderOf(BuildTarget.android, mode);
   if (sourceFolder == null) {
@@ -850,13 +1119,16 @@ Future<Directory?> _collectAndroidApks({
 
   // 拆 ABI 的构建不会产出 universal 包：构建目录里同时有 `app-release.apk` 时，
   // 那是上一次没拆 ABI 的残留（`flutter build` 不清目录），收进来会被当成本次产物
+  final modeSuffix = '-${mode.flutterMode}';
   final splitApks = [
     for (final apk in apks)
-      if (_abiPartOfApk(apk).isNotEmpty) apk,
+      if (abiPartOfApk(apk).isNotEmpty &&
+          p.basenameWithoutExtension(apk.path).endsWith(modeSuffix))
+        apk,
   ];
   final universalApks = [
     for (final apk in apks)
-      if (_abiPartOfApk(apk).isEmpty) apk,
+      if (abiPartOfApk(apk).isEmpty) apk,
   ];
   if (splitApks.isNotEmpty) {
     for (final stale in universalApks) {
@@ -866,7 +1138,20 @@ Future<Directory?> _collectAndroidApks({
       );
     }
   }
-  final collectedApks = splitApks.isNotEmpty ? splitApks : universalApks;
+  var collectedApks = splitApks.isNotEmpty ? splitApks : universalApks;
+  // 单 ABI 构建时只收当前选中的 ABI，避免把旧构建残留的其它架构包一并拷进 dist
+  final requestedAbi = androidAbi.apkAbi;
+  if (requestedAbi != null) {
+    collectedApks = [
+      for (final apk in collectedApks)
+        if (abiPartOfApk(apk) == '-$requestedAbi') apk,
+    ];
+    if (collectedApks.isEmpty) {
+      stderr.writeln('未找到对应架构 $requestedAbi 的 ${mode.flutterMode} APK，跳过收集');
+      exitCode = 1;
+      return null;
+    }
+  }
 
   final baseName = _packageBaseName(
     release: release,
@@ -879,7 +1164,7 @@ Future<Directory?> _collectAndroidApks({
   for (final apk in collectedApks) {
     final targetPath = p.join(
       distFolder.path,
-      '$baseName${_abiPartOfApk(apk)}.apk',
+      '$baseName${abiPartOfApk(apk)}.apk',
     );
     final targetFile = File(targetPath);
     if (await targetFile.exists()) await targetFile.delete();
@@ -891,10 +1176,106 @@ Future<Directory?> _collectAndroidApks({
 
 /// APK 文件名里的 ABI 段：`app-arm64-v8a-release.apk` → `-arm64-v8a`；
 /// universal 包（`app-release.apk`）没有 ABI 段，返回空串
-String _abiPartOfApk(File apk) {
+String abiPartOfApk(File apk) {
   final name = p.basenameWithoutExtension(apk.path);
-  final architecture = RegExp(r'^app-(.+)-release$').firstMatch(name)?.group(1);
+  final architecture = RegExp(
+    r'^app-(.+)-(?:release|debug|profile)$',
+  ).firstMatch(name)?.group(1);
   return architecture == null ? '' : '-$architecture';
+}
+
+/// 探测当前通过 ADB 连接的在线 Android 设备（优先匹配 [preferredSerial]）
+Future<AdbDevice?> detectConnectedAndroidDevice({
+  String? preferredSerial,
+}) async {
+  try {
+    final result = await Process.run(
+      'adb',
+      ['devices', '-l'],
+      runInShell: Platform.isWindows,
+    );
+    if (result.exitCode != 0) return null;
+    final devices = <AdbDevice>[];
+    for (final rawLine in '${result.stdout}'.split(RegExp(r'\r?\n'))) {
+      final line = rawLine.trim();
+      if (line.isEmpty || line.startsWith('List of devices')) continue;
+      final parts = line.split(RegExp(r'\s+'));
+      if (parts.length < 2 || parts[1] != 'device') continue;
+      final serial = parts[0];
+      final modelMatch = RegExp(r'model:(\S+)').firstMatch(line);
+      final model = modelMatch?.group(1) ?? 'Android';
+      devices.add(AdbDevice(serial: serial, model: model));
+    }
+    if (devices.isEmpty) return null;
+
+    final chosen = preferredSerial == null
+        ? devices.first
+        : devices.firstWhere(
+            (device) => device.serial == preferredSerial,
+            orElse: () => devices.first,
+          );
+    final abiResult = await Process.run(
+      'adb',
+      ['-s', chosen.serial, 'shell', 'getprop', 'ro.product.cpu.abi'],
+      runInShell: Platform.isWindows,
+    );
+    final abi = abiResult.exitCode == 0
+        ? '${abiResult.stdout}'.trim()
+        : null;
+    return AdbDevice(
+      serial: chosen.serial,
+      model: chosen.model,
+      abi: abi == null || abi.isEmpty ? null : abi,
+    );
+  } on ProcessException {
+    return null;
+  }
+}
+
+/// 将刚编好的匹配架构 APK 通过 `adb install -r` 覆盖安装到已连接手机
+Future<bool> installBuiltAndroidApk({
+  required BuildMode mode,
+  required AndroidAbi androidAbi,
+  String? preferredSerial,
+}) async {
+  final device = await detectConnectedAndroidDevice(
+    preferredSerial: preferredSerial,
+  );
+  if (device == null) {
+    stderr.writeln('未检测到在线 ADB 设备，跳过安装');
+    return false;
+  }
+  final sourceFolder = _outputFolderOf(BuildTarget.android, mode);
+  if (sourceFolder == null) {
+    stderr.writeln('没找到 Android 产物目录，无法安装');
+    return false;
+  }
+
+  final desiredAbi = androidAbi.apkAbi ?? device.abi ?? 'arm64-v8a';
+  final candidate = File(
+    p.join(sourceFolder.path, 'app-$desiredAbi-${mode.flutterMode}.apk'),
+  );
+  if (!candidate.existsSync()) {
+    stderr.writeln('未找到可安装的 APK：${_normalizePath(candidate.path)}');
+    return false;
+  }
+
+  stdout.writeln(
+    '\n> adb -s ${device.serial} install -r ${_normalizePath(candidate.path)}',
+  );
+  final process = await Process.start(
+    'adb',
+    ['-s', device.serial, 'install', '-r', candidate.path],
+    mode: ProcessStartMode.inheritStdio,
+    runInShell: Platform.isWindows,
+  );
+  final code = await process.exitCode;
+  if (code != 0) {
+    stderr.writeln('ADB 安装失败（退出码 $code）');
+    return false;
+  }
+  stdout.writeln('已覆盖安装到 ${device.display}');
+  return true;
 }
 
 /// 决定打包方式：可选项跟着已构建的桌面目标走
@@ -1473,7 +1854,7 @@ String _normalizePath(String path) =>
 // 版本信息读写
 // ---------------------------------------------------------------------------
 
-CurrentVersion _readCurrentVersion() {
+CurrentVersion readCurrentVersion() {
   final content = File(appConstantPath).readAsStringSync();
   final block = _versionBlockOf(content);
   final displayVersion = _matchValue(block, 'appVersion');
