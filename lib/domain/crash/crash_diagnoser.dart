@@ -42,6 +42,7 @@ bool _looksCrashed(CrashEvidence evidence) {
   // Java 不可用要能确定才算「游戏进程没起来」；桥 / 无界面路径下判不了时不据此算崩
   if (javaUnavailableHit(evidence) != null) return true;
   if (!evidence.bridgeReady) return true;
+  if (evidence.viaLoader && !evidence.loaderReady) return true;
   final code = evidence.exitCode;
   // 桥那条路不给退出码；-1 是启动器主动停止
   if (code == null || code == -1) return false;
@@ -104,10 +105,16 @@ String? _namedModOf(CrashRule rule, CrashEvidence evidence) {
   const idsWithNamedMod = {
     'BRIDGE_MOD_ANDROID_VM_CONFLICT',
     'MOD_GAME_VERSION_MISMATCH',
+    'MOD_DEPENDENCY_MISSING',
+    'MOD_PARSE_ERROR',
+    'MOD_PACKAGE_CORRUPT',
     'MOD_RUNTIME_ERROR',
     'MIXIN_FAILED',
     'MOD_ASSET_MISSING',
     'CONTENT_INIT_FAILED',
+    'STACK_OVERFLOW',
+    'GPU_TEXTURE_ATLAS_OVERFLOW',
+    'JAVA_MODULE_ACCESS_DENIED',
     'MOD_ATTRIBUTED_CRASH',
   };
   if (!idsWithNamedMod.contains(rule.id)) return null;

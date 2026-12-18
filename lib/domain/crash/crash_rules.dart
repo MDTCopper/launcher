@@ -101,6 +101,36 @@ const List<CrashRule> kCrashRules = [
     action: CrashAction.raiseMemory,
   ),
   CrashRule(
+    id: 'LOADER_UNAVAILABLE',
+    title: '模组加载器不可用',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 100,
+    reason: '这个版本启用了 Copper 加载器，但加载器文件缺失、损坏或入口类读不出来',
+    suggestions: [
+      '到版本设置里重新下载或切换一个 Copper 加载器版本',
+      '暂时关闭加载器，确认原版能先正常启动',
+      '检查杀软有没有把加载器 jar 删掉或隔离',
+    ],
+    matcher: _matchLoaderUnavailable,
+    action: CrashAction.openVersionSettings,
+  ),
+  CrashRule(
+    id: 'GAME_JAR_CORRUPT',
+    title: '游戏本体文件损坏或读不到',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 98,
+    reason: '游戏 jar 文件不完整、损坏或路径已失效，JVM 读不出入口类',
+    suggestions: [
+      '在版本管理里重新下载该版本的游戏本体',
+      '本地导入的版本确认原 jar 文件没有被移动、删掉或下了一半',
+      '磁盘空间不足或网络中断常导致 jar 截断，重下前先留足空间',
+    ],
+    matcher: _matchGameJarCorrupt,
+    action: CrashAction.openVersionSettings,
+  ),
+  CrashRule(
     id: 'BRIDGE_MOD_ANDROID_VM_CONFLICT',
     title: '模组与 Android 桥运行环境冲突',
     severity: CrashSeverity.fatal,
@@ -141,6 +171,51 @@ const List<CrashRule> kCrashRules = [
     action: CrashAction.disableMod,
   ),
   CrashRule(
+    id: 'JAVA_MODULE_ACCESS_DENIED',
+    title: '高版本 Java 模块访问受限',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 95,
+    reason: '模组或依赖库反射访问了 JDK 内部类，但当前高版本 Java 默认封禁了跨模块反射',
+    suggestions: [
+      '在版本设置里换用 Java 17 试一次，兼容老模组更稳',
+      '若必须在高版本 Java 下运行，按报错模块补充 --add-opens JVM 参数',
+      '也可以先关掉触发反射报错的模组确认能否正常进游戏',
+    ],
+    matcher: _matchJavaModuleAccessDenied,
+    action: CrashAction.pickJava,
+  ),
+  CrashRule(
+    id: 'MOD_DEPENDENCY_MISSING',
+    title: '模组前置缺失或存在依赖冲突',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 92,
+    reason: '有模组缺少必需的前置模组，或者两个模组重名 / 循环依赖导致加载中止',
+    suggestions: [
+      '按日志提示补装缺失的前置模组，并确认已启用',
+      '检查模组列表里有没有重复安装同一模组的不同版本',
+      '先关掉报错的模组，确认游戏能正常进主界面',
+    ],
+    matcher: _matchModDependencyMissing,
+    action: CrashAction.disableMod,
+  ),
+  CrashRule(
+    id: 'GPU_TEXTURE_ATLAS_OVERFLOW',
+    title: '显存不足或贴图图集超限',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 90,
+    reason: '模组贴图过多或单张尺寸太大，超出了显卡最大纹理尺寸或可用显存上限',
+    suggestions: [
+      '关掉几个大型内容模组或高清贴图包再启动',
+      '到版本设置里切到独显启动，集显的纹理上限与显存更容易顶满',
+      '更新显卡驱动，或在游戏内适当调低画质与材质选项',
+    ],
+    matcher: _matchGpuTextureOverflow,
+    action: CrashAction.disableMod,
+  ),
+  CrashRule(
     id: 'JAVA_VERSION_MISMATCH',
     title: 'Java 版本不匹配',
     severity: CrashSeverity.fatal,
@@ -154,6 +229,51 @@ const List<CrashRule> kCrashRules = [
     ],
     matcher: _matchJavaVersionMismatch,
     action: CrashAction.pickJava,
+  ),
+  CrashRule(
+    id: 'MOD_PARSE_ERROR',
+    title: '模组配置或内容格式有误',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 88,
+    reason: '解析模组的 mod.hjson / JSON 内容定义时报错，通常是语法错误或字段与当前版本不兼容',
+    suggestions: [
+      '先关掉报错的模组，确认游戏本体能进',
+      '更新该模组到最新版，或换回与当前游戏版本对应的发布包',
+      '自制模组请按日志里的行号检查 HJSON / JSON 语法与字段名',
+    ],
+    matcher: _matchModParseError,
+    action: CrashAction.disableMod,
+  ),
+  CrashRule(
+    id: 'MOD_PACKAGE_CORRUPT',
+    title: '模组压缩包损坏',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 87,
+    reason: '读取 mods 目录里的模组压缩包失败，文件可能下载中断或不是有效的 zip / jar',
+    suggestions: [
+      '删除最近下载或大小为 0 的模组文件，重新下载一次',
+      '确认没有把网页文件或非模组压缩包误放进 mods 目录',
+      '先全部停用再逐个启用，定位坏掉的那个模组包',
+    ],
+    matcher: _matchModPackageCorrupt,
+    action: CrashAction.disableMod,
+  ),
+  CrashRule(
+    id: 'STACK_OVERFLOW',
+    title: '程序调用栈溢出（死循环递归）',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 86,
+    reason: '代码陷入无限递归导致调用栈耗尽，最常见于模组逻辑冲突或自环回调',
+    suggestions: [
+      '先关掉最近启用或被点名的模组再试',
+      '如果是在进入特定存档时触发，尝试新建地图确认是否存档内方块状态异常',
+      '把 crashes 里的完整堆栈报告发给对应模组作者排查',
+    ],
+    matcher: _matchStackOverflow,
+    action: CrashAction.disableMod,
   ),
   CrashRule(
     id: 'MOD_RUNTIME_ERROR',
@@ -193,6 +313,36 @@ const List<CrashRule> kCrashRules = [
     action: CrashAction.openVersionSettings,
   ),
   CrashRule(
+    id: 'STEAM_API_FAILED',
+    title: 'Steam 客户端未就绪',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 84,
+    reason: 'Steam 版 Mindustry 初始化 Steamworks 失败，通常是因为 Steam 未启动或未登录',
+    suggestions: [
+      '先启动并登录 Steam 客户端，再从启动器启动 Steam 版',
+      '确认启动器与 Steam 权限级别一致（不要只给其中一边开管理员）',
+      '在 Steam 库里对 Mindustry 执行一次「验证游戏文件完整性」',
+    ],
+    matcher: _matchSteamApiFailed,
+    action: CrashAction.openVersionSettings,
+  ),
+  CrashRule(
+    id: 'AUDIO_INIT_FAILED',
+    title: '音频设备初始化失败',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 82,
+    reason: '游戏初始化 OpenAL / 音频后端时出错，常见于无可用音频输出设备或驱动异常',
+    suggestions: [
+      '确认系统有可用的扬声器 / 耳机输出设备，拔插蓝牙耳机后重试',
+      '更新声卡驱动，或关掉独占音频设备的录屏 / 语音软件',
+      '仍起不来可在版本设置排查音频相关参数或查看完整运行日志',
+    ],
+    matcher: _matchAudioInitFailed,
+    action: CrashAction.openVersionSettings,
+  ),
+  CrashRule(
     id: 'BRIDGE_RUNTIME_FAILED',
     title: 'Android 桥运行环境起不来',
     severity: CrashSeverity.fatal,
@@ -213,6 +363,36 @@ const List<CrashRule> kCrashRules = [
     suggestions: ['逐个关模组排查，先关最近装的', '确认游戏本体下载完整，必要时重装', '把 crashes 里的报告发给模组作者'],
     matcher: _matchContentInitFailed,
     action: CrashAction.disableMod,
+  ),
+  CrashRule(
+    id: 'SAVE_OR_MAP_INCOMPATIBLE',
+    title: '存档或地图版本不兼容',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 78,
+    reason: '该存档或地图来自更高版本游戏，或依赖当前未启用的模组内容，读档阶段中止',
+    suggestions: [
+      '用生成这份存档的游戏版本或更高版本再打开',
+      '补齐并启用原存档用到的模组列表',
+      '如只是单个区块 / 地图损坏，可从云存档历史恢复更早一份快照',
+    ],
+    matcher: _matchSaveOrMapIncompatible,
+    action: CrashAction.openVersionSettings,
+  ),
+  CrashRule(
+    id: 'NATIVE_JVM_CRASH',
+    title: '底层原生代码崩溃（JVM / 驱动异常）',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 76,
+    reason: 'JVM 在原生层触发了段错误或访问冲突，多见于显卡驱动、LWJGL / JNI 原生库或 Java 运行时缺陷',
+    suggestions: [
+      '更新显卡驱动，笔记本可在版本设置里切换独显 / 核显测试',
+      '换一档稳定版 Java（如推荐的 Java 17 / 21）再试一次',
+      '查看数据目录或游戏目录下的 hs_err_pid*.log 里的 Problematic frame 定位具体驱动或 dll',
+    ],
+    matcher: _matchNativeJvmCrash,
+    action: CrashAction.openCrashFolder,
   ),
   CrashRule(
     id: 'SETTINGS_OR_SAVE_CORRUPT',
@@ -239,6 +419,21 @@ const List<CrashRule> kCrashRules = [
     suggestions: ['重装或更新被点名的模组', '确认模组包下载完整，别用被裁剪过的包', '换成与该游戏版本匹配的模组版本'],
     matcher: _matchModAssetMissing,
     action: CrashAction.disableMod,
+  ),
+  CrashRule(
+    id: 'PROCESS_KILLED_OOM',
+    title: '游戏进程被系统强制结束（疑似内存不足）',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 70,
+    reason: '系统向游戏进程发送了 SIGKILL（常见于 Android 低内存回收或整机内存耗尽），JVM 来不及写出崩溃报告',
+    suggestions: [
+      '适当调低游戏堆内存上限，避免把设备物理内存吃光被系统强杀',
+      '先清理后台占内存的应用，或减少大型模组数量',
+      '在手机系统设置里给启动器放开省电与后台限制',
+    ],
+    matcher: _matchProcessKilledOom,
+    action: CrashAction.raiseMemory,
   ),
   CrashRule(
     id: 'GL_DRIVER',
@@ -328,6 +523,10 @@ String? namedModIn(String text) {
 final _namedModPatterns = [
   RegExp(r"The mod '([^']+)' \("),
   RegExp(r'Likely Cause: (.+?) \('),
+  RegExp(r"Error loading mod '([^']+)'"),
+  RegExp(r'Error loading mod ([\w-]+)'),
+  RegExp(r"Failed to load mod '([^']+)'"),
+  RegExp(r"Mod '([^']+)' \("),
 ];
 
 /// 模组名里可能带 `[accent]` 这类颜色标记，展示前去掉
@@ -342,8 +541,57 @@ final _javaMissingPatterns = [
 final _outOfMemoryPatterns = [
   RegExp(r'OutOfMemoryError: Java heap space'),
   RegExp(r'GC overhead limit exceeded'),
-  RegExp(r'OutOfMemoryError: (Metaspace|Direct buffer memory)'),
+  RegExp(
+    r'OutOfMemoryError: (Metaspace|Direct buffer memory|Compressed class space|Requested array size exceeds VM limit)',
+  ),
+  RegExp(r'unable to create native thread', caseSensitive: false),
   RegExp(r'OutOfMemoryError'),
+];
+
+final _loaderUnavailablePatterns = [
+  RegExp(r'NoClassDefFoundError:\s*copper/'),
+  RegExp(r'ClassNotFoundException:\s*copper\.'),
+  RegExp(r'Failed to load Copper loader', caseSensitive: false),
+  RegExp(
+    r'(?:Invalid or corrupt jarfile|Unable to access jarfile).*copper.*loader',
+    caseSensitive: false,
+  ),
+];
+
+final _gameJarCorruptPatterns = [
+  RegExp(r'Error: Invalid or corrupt jarfile'),
+  RegExp(r'Error: Unable to access jarfile'),
+  RegExp(r'ClassNotFoundException:\s*mindustry\.desktop\.DesktopLauncher'),
+  RegExp(r'NoClassDefFoundError:\s*mindustry/desktop/DesktopLauncher'),
+  RegExp(r'Could not find or load main class mindustry\.'),
+];
+
+final _javaModuleAccessDeniedPatterns = [
+  RegExp(r'InaccessibleObjectException'),
+  RegExp(
+    r'Unable to make .* accessible: module [\w.]+ does not "opens',
+  ),
+  RegExp(
+    r'IllegalAccessException: class .* because module [\w.]+ does not export',
+  ),
+];
+
+final _modDependencyMissingPatterns = [
+  RegExp(r'Missing dependency', caseSensitive: false),
+  RegExp(r'Circular dependency', caseSensitive: false),
+  RegExp(r'Two mods have the same name', caseSensitive: false),
+  RegExp(r'Duplicate mod', caseSensitive: false),
+  RegExp(r'Mod .* requires .* version', caseSensitive: false),
+];
+
+final _gpuTextureOverflowPatterns = [
+  RegExp(r'GL_OUT_OF_MEMORY'),
+  RegExp(r"Image can't be packed with the max size"),
+  RegExp(r'PixmapPacker\$PixmapPackerRuntimeException'),
+  RegExp(
+    r'TextureAtlas.*(?:out of memory|max size|pack)',
+    caseSensitive: false,
+  ),
 ];
 
 /// 只看符号级报错：崩溃报告头里的「has caused」几乎每份都有，
@@ -354,6 +602,8 @@ final _modVersionMismatchPatterns = [
   RegExp(r'NoSuchFieldError: Class '),
   RegExp(r'NoClassDefFoundError: mindustry/'),
   RegExp(r'NoSuchMethodException: (?:mindustry|arc)\.'),
+  RegExp(r'(?:AbstractMethodError|IncompatibleClassChangeError): .*(?:mindustry|arc)\.'),
+  RegExp(r'VerifyError: .*(?:mindustry|arc)/'),
   RegExp(r'Error loading mod [\w-]+'),
 ];
 
@@ -371,6 +621,7 @@ final _mixinPatterns = [
 final _javaVersionMismatchPatterns = [
   RegExp(r'UnsupportedClassVersionError'),
   RegExp(r'Unsupported JNI version'),
+  RegExp(r'Unsupported major\.minor version \d+\.\d+'),
   RegExp(r'class file version \d+\.\d+'),
 ];
 
@@ -384,15 +635,60 @@ final _jvmStartPatterns = [
   RegExp(r'Error: Could not create the Java Virtual Machine'),
 ];
 
+final _modParsePatterns = [
+  RegExp(r'Error parsing mod\.(?:h)?json', caseSensitive: false),
+  RegExp(r'Invalid mod\.(?:h)?json', caseSensitive: false),
+  RegExp(r'HjsonParseException'),
+  RegExp(r'SerializationException:.*mod\.(?:h)?json', caseSensitive: false),
+];
+
+final _modPackageCorruptPatterns = [
+  RegExp(
+    r'(?:mods[/\\]|ZipFi).*(?:ZipException|zip END header not found|error in opening zip file|invalid LOC header)',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'(?:ZipException|zip END header not found|error in opening zip file|invalid LOC header).*(?:mods[/\\]|\.zip\b)',
+    caseSensitive: false,
+  ),
+];
+
+final _stackOverflowPatterns = [
+  RegExp(r'java\.lang\.StackOverflowError'),
+  RegExp(r'^\s*StackOverflowError\b', multiLine: true),
+];
+
 final _modRuntimePatterns = [
   RegExp(r'NullPointerException'),
   RegExp(r'IndexOutOfBoundsException'),
   RegExp(r"index can't be >= size"),
   RegExp(r'NoSuchFieldException'),
   RegExp(r'ClassCastException'),
+  RegExp(r'IllegalArgumentException'),
+  RegExp(r'IllegalStateException'),
+  RegExp(r'ArithmeticException'),
+  RegExp(r'UnsupportedOperationException'),
+  RegExp(r'ConcurrentModificationException'),
+  RegExp(r'AssertionError'),
   RegExp(r'rhino\.EcmaError'),
   RegExp(r'rhino\.EvaluatorException'),
   RegExp(r'rhino\.JavaScriptException'),
+];
+
+final _steamApiPatterns = [
+  RegExp(r'SteamException'),
+  RegExp(r'SteamAPI\.init\(\) failed'),
+  RegExp(r'\[S_API FAIL\]'),
+  RegExp(r'Steam is not running', caseSensitive: false),
+  RegExp(r'Failed to initialize Steam', caseSensitive: false),
+];
+
+final _audioInitPatterns = [
+  RegExp(r'Error initializing audio', caseSensitive: false),
+  RegExp(r'ALC_INVALID_DEVICE|ALC_INVALID_CONTEXT'),
+  RegExp(r'OpenAL.*(?:failed|error|exception)', caseSensitive: false),
+  RegExp(r'Soloud.*(?:failed|error|exception)', caseSensitive: false),
+  RegExp(r'arc\.audio\.Audio.*Exception'),
 ];
 
 final _arcNativeMissingPatterns = [
@@ -405,7 +701,7 @@ final _arcNativeMissingPatterns = [
 /// 游戏已经明说写不进去，不用再找旁证
 final _dataDirWriteFailurePatterns = [
   RegExp(r'Error writing file:'),
-  RegExp(r'(There is not enough space|No space left on device)'),
+  RegExp(r'(There is not enough space|No space left on device|磁盘空间不足)'),
 ];
 
 /// 权限类报错太常见，单凭出现一次说明不了任何问题
@@ -465,9 +761,29 @@ final _contentInitPatterns = [
   RegExp(r'ContentLoader\.initialize'),
 ];
 
+final _saveOrMapIncompatiblePatterns = [
+  RegExp(r'Unsupported save version', caseSensitive: false),
+  RegExp(r'Not a valid save file', caseSensitive: false),
+  RegExp(r'\bSaveException\b'),
+  RegExp(r'\bMapException\b'),
+  RegExp(r'Unknown content type', caseSensitive: false),
+];
+
+final _nativeJvmCrashPatterns = [
+  RegExp(r'A fatal error has been detected by the Java Runtime Environment'),
+  RegExp(r'EXCEPTION_ACCESS_VIOLATION'),
+  RegExp(r'SIGSEGV\s*\(0xb\)'),
+  RegExp(r'Fatal signal \d+ \(SIG(?:SEGV|ABRT|BUS)\)'),
+  RegExp(r'hs_err_pid\d+\.log'),
+  RegExp(r'# Problematic frame:'),
+];
+
 final _settingsCorruptPatterns = [
   RegExp(r'NumberFormatException: For input string'),
-  RegExp(r'Error reading file: .*(settings|settings\.bin|saves/)'),
+  RegExp(
+    r'Error reading file: .*(settings|settings\.bin|keybinds\.bin|saves[/\\]|\.msav)',
+  ),
+  RegExp(r'StreamCorruptedException'),
 ];
 
 /// 资源文件后缀；命中它说明是模组包里缺文件，而不是数据目录写不进去
@@ -493,13 +809,23 @@ final _modAssetPatterns = [
   ),
 ];
 
+final _processKilledPatterns = [
+  RegExp(r'Out of memory: Killed process'),
+  RegExp(r'\bKilled\s+java\b'),
+  RegExp(r'\bSIGKILL\b'),
+];
+
 final _glDriverPatterns = [
   RegExp(r'Could not create GL'),
   RegExp(r'Failed to create window'),
   RegExp(r"Couldn't create window"),
   RegExp(r'GLFW error'),
+  RegExp(r'GLFW_PLATFORM_ERROR|GLFW_VERSION_UNAVAILABLE'),
+  RegExp(r'EGL_BAD_CONFIG|EGL_BAD_CONTEXT|GLXBadFBConfig'),
   RegExp(r'No OpenGL'),
+  RegExp(r'OpenGL 2\.0 or higher is required', caseSensitive: false),
   RegExp(r'Failed to create GL context'),
+  RegExp(r'Display creation failed', caseSensitive: false),
   RegExp(r"Frame buffer couldn't be constructed"),
 ];
 
@@ -564,6 +890,29 @@ String? _matchJavaMissing(CrashEvidence evidence) =>
 String? _matchOutOfMemory(CrashEvidence evidence) =>
     _matchPatterns(evidence.diagnosticText, _outOfMemoryPatterns);
 
+String? _matchLoaderUnavailable(CrashEvidence evidence) {
+  if (evidence.viaLoader && !evidence.loaderReady) {
+    return '加载器不可用';
+  }
+  return _matchPatterns(evidence.diagnosticText, _loaderUnavailablePatterns);
+}
+
+String? _matchGameJarCorrupt(CrashEvidence evidence) {
+  final text = evidence.diagnosticText;
+  final hit = _matchPatterns(text, _gameJarCorruptPatterns);
+  if (hit != null) return hit;
+  // 非 mods 目录下的 ZipException（如游戏本体 jar 截断）
+  if (!text.contains('mods/') && !text.contains(r'mods\')) {
+    final zipHit = _matchPatterns(text, [
+      RegExp(
+        r'ZipException:\s*(?:zip END header not found|error in opening zip file)',
+      ),
+    ]);
+    if (zipHit != null) return zipHit;
+  }
+  return null;
+}
+
 String? _matchJvmStartFailed(CrashEvidence evidence) =>
     _matchPatterns(evidence.diagnosticText, _jvmStartPatterns);
 
@@ -575,6 +924,76 @@ String? _matchModVersionMismatch(CrashEvidence evidence) => _matchPatterns(
 
 String? _matchMixinFailed(CrashEvidence evidence) =>
     _matchPatterns(evidence.diagnosticText, _mixinPatterns);
+
+String? _matchJavaModuleAccessDenied(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _javaModuleAccessDeniedPatterns);
+
+String? _matchModDependencyMissing(CrashEvidence evidence) => _matchPatterns(
+  evidence.diagnosticText,
+  _modDependencyMissingPatterns,
+  suppressors: _disabledModPatterns,
+);
+
+String? _matchGpuTextureOverflow(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _gpuTextureOverflowPatterns);
+
+String? _matchModParseError(CrashEvidence evidence) {
+  final text = evidence.diagnosticText;
+  final hit = _matchPatterns(text, _modParsePatterns);
+  if (hit != null) return hit;
+  if ((_mentionsMod(text) || text.contains('content/')) &&
+      text.contains('SerializationException')) {
+    return _lineContaining(text, 'SerializationException');
+  }
+  return null;
+}
+
+String? _matchModPackageCorrupt(CrashEvidence evidence) {
+  final text = evidence.diagnosticText;
+  final hit = _matchPatterns(text, _modPackageCorruptPatterns);
+  if (hit != null) return hit;
+  if (text.contains('Error loading mod') &&
+      (text.contains('ZipException') ||
+          text.contains('EOFException') ||
+          text.contains('invalid LOC header'))) {
+    return _lineContaining(text, 'Error loading mod');
+  }
+  return null;
+}
+
+String? _matchStackOverflow(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _stackOverflowPatterns);
+
+String? _matchSteamApiFailed(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _steamApiPatterns);
+
+String? _matchAudioInitFailed(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _audioInitPatterns);
+
+String? _matchSaveOrMapIncompatible(CrashEvidence evidence) {
+  final text = evidence.diagnosticText;
+  final hit = _matchPatterns(text, _saveOrMapIncompatiblePatterns);
+  if (hit != null) return hit;
+  if ((text.contains('SaveIO') || text.contains('MapIO')) &&
+      (text.contains('EOFException') ||
+          text.contains('ZipException') ||
+          text.contains('IOException'))) {
+    return _lineContaining(text, 'SaveIO') ?? _lineContaining(text, 'MapIO');
+  }
+  return null;
+}
+
+String? _matchNativeJvmCrash(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _nativeJvmCrashPatterns);
+
+String? _matchProcessKilledOom(CrashEvidence evidence) {
+  final hit = _matchPatterns(evidence.diagnosticText, _processKilledPatterns);
+  if (hit != null) return hit;
+  if (evidence.exitCode == 137) {
+    return '退出码 137（进程收到 SIGKILL，通常为系统内存不足强杀）';
+  }
+  return null;
+}
 
 String? _matchJavaVersionMismatch(CrashEvidence evidence) {
   final text = evidence.diagnosticText;
@@ -655,6 +1074,9 @@ String? _matchSettingsCorrupt(CrashEvidence evidence) {
   final text = evidence.diagnosticText;
   final hit = _matchPatterns(text, _settingsCorruptPatterns);
   if (hit != null) return hit;
+  if (_settingsOrSaveMentioned(text) && text.contains('EOFException')) {
+    return _lineContaining(text, 'EOFException');
+  }
   // 越界报错要先看到 settings / 存档的字样，否则更像模组的运行时异常
   if (!text.contains("index can't be >= size")) return null;
   if (!_settingsOrSaveMentioned(text)) return null;
@@ -720,7 +1142,9 @@ String? _lineContaining(String text, String needle) {
 
 bool _settingsOrSaveMentioned(String text) =>
     text.contains('settings.bin') ||
+    text.contains('keybinds.bin') ||
     text.contains('saves/') ||
+    text.contains(r'saves\') ||
     text.contains('.msav');
 
 /// 文本里有没有指向某个模组的证据
@@ -728,6 +1152,7 @@ bool _mentionsMod(String text) =>
     text.contains('has caused Mindustry to crash') ||
     text.contains('Likely Cause:') ||
     text.contains('Error loading mod') ||
+    text.contains('Failed to load mod') ||
     _modPackageIn(text) != null;
 
 final _stackFramePattern = RegExp(r'^\s+at ([\w$.]+)', multiLine: true);

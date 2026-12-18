@@ -473,6 +473,230 @@ void main() {
     expect(diagnosis.action, CrashAction.disableMod);
     expect(diagnosis.evidenceExcerpt, contains('accessFlags'));
   });
+
+  test('加载器不可用：viaLoader 且 loaderReady=false → fatal', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(viaLoader: true, loaderReady: false),
+    )!;
+
+    expect(diagnosis.code, 'LOADER_UNAVAILABLE');
+    expect(diagnosis.fatal, isTrue);
+    expect(diagnosis.action, CrashAction.openVersionSettings);
+  });
+
+  test('游戏本体损坏：Invalid or corrupt jarfile → fatal', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        logTail: 'Error: Invalid or corrupt jarfile Mindustry-v160.jar',
+      ),
+    )!;
+
+    expect(diagnosis.code, 'GAME_JAR_CORRUPT');
+    expect(diagnosis.fatal, isTrue);
+  });
+
+  test('高版本 Java 模块访问受限：InaccessibleObjectException → pickJava', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        crashReport:
+            "The mod 'OldMod' (oldmod) has caused Mindustry to crash.\n"
+            'java.lang.reflect.InaccessibleObjectException: Unable to make '
+            'field private final int java.lang.String.coder accessible: '
+            'module java.base does not "opens java.lang" to unnamed module',
+      ),
+    )!;
+
+    expect(diagnosis.code, 'JAVA_MODULE_ACCESS_DENIED');
+    expect(diagnosis.action, CrashAction.pickJava);
+    expect(diagnosis.detail, contains('被点名的模组：OldMod'));
+  });
+
+  test('模组前置缺失：Missing dependency → disableMod', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        lastLog:
+            "Error loading mod 'foo-mod': Missing dependency 'universe-core'",
+      ),
+    )!;
+
+    expect(diagnosis.code, 'MOD_DEPENDENCY_MISSING');
+    expect(diagnosis.action, CrashAction.disableMod);
+    expect(diagnosis.detail, contains('被点名的模组：foo-mod'));
+  });
+
+  test('模组前置反例：已被游戏自动禁用时不判为崩溃规则命中', () {
+    const evidence = CrashEvidence(
+      exitCode: 1,
+      lastLog:
+          "Mod 'foo-mod' has been disabled due to missing dependency: core",
+    );
+
+    expect(_ruleById('MOD_DEPENDENCY_MISSING').matches(evidence), isFalse);
+  });
+
+  test('贴图图集超限：PixmapPacker 最大尺寸超限 → fatal', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        crashReport:
+            "The mod 'MegaPack' (megapack) has caused Mindustry to crash.\n"
+            "arc.util.ArcRuntimeException: Image can't be packed with the max size: 4096",
+      ),
+    )!;
+
+    expect(diagnosis.code, 'GPU_TEXTURE_ATLAS_OVERFLOW');
+    expect(diagnosis.action, CrashAction.disableMod);
+    expect(diagnosis.detail, contains('被点名的模组：MegaPack'));
+  });
+
+  test('模组配置解析出错：HJSON / SerializationException → MOD_PARSE_ERROR', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        crashReport:
+            "The mod 'BrokenContent' (broken) has caused Mindustry to crash.\n"
+            'arc.util.serialization.SerializationException: Error parsing mod.hjson',
+      ),
+    )!;
+
+    expect(diagnosis.code, 'MOD_PARSE_ERROR');
+    expect(diagnosis.action, CrashAction.disableMod);
+    expect(diagnosis.detail, contains('被点名的模组：BrokenContent'));
+  });
+
+  test('模组配置反例：无关网络 SerializationException 不命中 MOD_PARSE_ERROR', () {
+    const evidence = CrashEvidence(
+      exitCode: 1,
+      lastLog: 'arc.util.serialization.SerializationException: unexpected EOF',
+    );
+
+    expect(_ruleById('MOD_PARSE_ERROR').matches(evidence), isFalse);
+  });
+
+  test('模组压缩包损坏：mods 目录 ZipException → MOD_PACKAGE_CORRUPT', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        lastLog:
+            'java.util.zip.ZipException: zip END header not found reading mods/bad-mod.zip',
+      ),
+    )!;
+
+    expect(diagnosis.code, 'MOD_PACKAGE_CORRUPT');
+    expect(diagnosis.code, isNot('GAME_JAR_CORRUPT'));
+    expect(diagnosis.action, CrashAction.disableMod);
+  });
+
+  test('调用栈溢出：StackOverflowError → STACK_OVERFLOW', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        crashReport:
+            "The mod 'LoopMod' (loopmod) has caused Mindustry to crash.\n"
+            'java.lang.StackOverflowError\n'
+            '\tat loopmod.world.LoopBlock.update(LoopBlock.java:19)',
+      ),
+    )!;
+
+    expect(diagnosis.code, 'STACK_OVERFLOW');
+    expect(diagnosis.action, CrashAction.disableMod);
+    expect(diagnosis.detail, contains('被点名的模组：LoopMod'));
+  });
+
+  test('Steam 初始化失败：SteamAPI.init() failed → STEAM_API_FAILED', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        lastLog: 'com.codedisaster.steamworks.SteamException: SteamAPI.init() failed',
+      ),
+    )!;
+
+    expect(diagnosis.code, 'STEAM_API_FAILED');
+    expect(diagnosis.fatal, isTrue);
+  });
+
+  test('音频初始化失败：ALC_INVALID_DEVICE → AUDIO_INIT_FAILED', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        lastLog: 'arc.util.ArcRuntimeException: Error initializing audio: ALC_INVALID_DEVICE',
+      ),
+    )!;
+
+    expect(diagnosis.code, 'AUDIO_INIT_FAILED');
+    expect(diagnosis.fatal, isTrue);
+  });
+
+  test('存档版本不兼容：Unsupported save version → SAVE_OR_MAP_INCOMPATIBLE', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        lastLog:
+            'mindustry.io.SaveIO\$SaveException: Unsupported save version: 11',
+      ),
+    )!;
+
+    expect(diagnosis.code, 'SAVE_OR_MAP_INCOMPATIBLE');
+    expect(diagnosis.fatal, isTrue);
+  });
+
+  test('底层原生崩溃：EXCEPTION_ACCESS_VIOLATION → NATIVE_JVM_CRASH', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: -1073741819,
+        logTail:
+            '# A fatal error has been detected by the Java Runtime Environment:\n'
+            '#  EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ff9',
+      ),
+    )!;
+
+    expect(diagnosis.code, 'NATIVE_JVM_CRASH');
+    expect(diagnosis.action, CrashAction.openCrashFolder);
+  });
+
+  test('系统强杀：exitCode 137 且无其它崩溃日志 → PROCESS_KILLED_OOM', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(exitCode: 137, launchSentinelLeft: true),
+    )!;
+
+    expect(diagnosis.code, 'PROCESS_KILLED_OOM');
+    expect(diagnosis.action, CrashAction.raiseMemory);
+  });
+
+  test('扩展既有规则：unable to create native thread / AbstractMethodError / settings EOF', () {
+    expect(
+      diagnose(
+        const CrashEvidence(
+          exitCode: 1,
+          logTail: 'java.lang.OutOfMemoryError: unable to create native thread',
+        ),
+      )?.code,
+      'OUT_OF_MEMORY',
+    );
+    expect(
+      diagnose(
+        const CrashEvidence(
+          exitCode: 1,
+          crashReport:
+              'java.lang.AbstractMethodError: Receiver class mod.Foo does not define '
+              'method mindustry.world.Block.draw()',
+        ),
+      )?.code,
+      'MOD_GAME_VERSION_MISMATCH',
+    );
+    expect(
+      diagnose(
+        const CrashEvidence(
+          exitCode: 1,
+          lastLog: 'java.io.EOFException while reading settings.bin',
+        ),
+      )?.code,
+      'SETTINGS_OR_SAVE_CORRUPT',
+    );
+  });
 }
 
 const _bridgeAndroidVmConflictReport =
