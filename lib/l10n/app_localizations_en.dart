@@ -1585,6 +1585,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verSelAndroidManualPickContinueBtn => 'Pick Manually Anyway';
 
   @override
+  String get verSelAndroidImportSourceTitle => 'Choose Save Import Method';
+
+  @override
+  String verSelAndroidImportSourceMsg(String packageName) {
+    return 'Android Scoped Storage blocks direct access to other apps\' Android/data folders.\n\nRecommended: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a .zip archive, then select that .zip file below (works on all Android versions).\n\nYou can also try \'Authorize Folder\' to jump directly to Android/data/$packageName/files via SAF (some Android 13/14+ devices still block it).';
+  }
+
+  @override
+  String get verSelAndroidPickZipBtn => 'Pick Exported .zip';
+
+  @override
+  String get verSelAndroidPickSafBtn => 'Authorize Folder';
+
+  @override
+  String get verSelAndroidNotInstalledZipMsg =>
+      'No installed phone version of Mindustry (io.anuke.mindustry) was found. If you already exported a save archive via Settings → Game Data → Export Data, you can select that .zip file directly.';
+
+  @override
+  String get verSelAndroidExtractingZip =>
+      'Reading and extracting save archive...';
+
+  @override
+  String get verSelAndroidSafReadFailed =>
+      'Could not read save data from the selected folder. If Android blocked Android/data access, use an exported .zip archive instead.';
+
+  @override
+  String get verSelAndroidZipReadFailed =>
+      'Failed to extract the save archive. Make sure you selected a valid .zip exported by Mindustry.';
+
+  @override
   String get verSelAndroidVersionPromptTitle => 'Enter Mindustry Version';
 
   @override

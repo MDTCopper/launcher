@@ -1,5 +1,6 @@
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -7,9 +8,10 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// 通用翻页器：首页 / 上一页 / 可点击快捷输入页码 / 下一页 / 末页
+/// 通用翻页器：首页 / 上一页 / 可交互页码 / 下一页 / 末页
 ///
-/// 点击中间页码会原地切换为内置数字输入框，回车或点确认即可跳转到目标页码（自动裁剪到 `1..totalPages`）。
+/// - **单击页码**：原地切换为内置 `CuTextField` 快捷输入页码，回车或点确认即可跳转（自动裁剪到 `1..totalPages`）。
+/// - **长按页码并左右滑动**：弹出快捷调页浮窗，左右滑动实时预览目标页码，松手跳转。
 class CuPager extends StatefulWidget {
   const CuPager({
     super.key,
@@ -29,9 +31,20 @@ class CuPager extends StatefulWidget {
 }
 
 class _CuPagerState extends State<CuPager> {
+  static const double _kPixelsPerPage = 22.0;
+
   bool _editing = false;
+  bool _scrubbing = false;
+  int _scrubBasePage = 1;
+  int _previewPage = 1;
+
   late final TextEditingController _inputController;
   late final FocusNode _focusNode;
+  final LayerLink _pillLink = LayerLink();
+  OverlayEntry? _scrubOverlay;
+
+  int get _safeTotal => widget.totalPages < 1 ? 1 : widget.totalPages;
+  int get _safePage => widget.page.clamp(1, _safeTotal);
 
   @override
   void initState() {
@@ -50,6 +63,7 @@ class _CuPagerState extends State<CuPager> {
 
   @override
   void dispose() {
+    _removeScrubOverlay();
     _focusNode
       ..removeListener(_handleFocusChanged)
       ..dispose();
@@ -64,8 +78,8 @@ class _CuPagerState extends State<CuPager> {
   }
 
   void _enterEdit() {
-    if (widget.totalPages <= 1) return;
-    final text = '${widget.page}';
+    if (_safeTotal <= 1 || _scrubbing) return;
+    final text = '$_safePage';
     _inputController.value = TextEditingValue(
       text: text,
       selection: TextSelection(baseOffset: 0, extentOffset: text.length),
@@ -89,9 +103,170 @@ class _CuPagerState extends State<CuPager> {
     _focusNode.unfocus();
     setState(() => _editing = false);
     if (parsed == null) return;
-    final clamped = parsed.clamp(1, widget.totalPages);
-    if (clamped != widget.page) {
+    final clamped = parsed.clamp(1, _safeTotal);
+    if (clamped != _safePage) {
       widget.onPageChanged(clamped);
+    }
+  }
+
+  void _onLongPressStart(LongPressStartDetails details) {
+    if (_safeTotal <= 1 || _editing) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _scrubbing = true;
+      _scrubBasePage = _safePage;
+      _previewPage = _safePage;
+    });
+    _insertScrubOverlay();
+  }
+
+  void _onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
+    if (!_scrubbing) return;
+    final deltaPages = (details.localOffsetFromOrigin.dx / _kPixelsPerPage)
+        .round();
+    final next = (_scrubBasePage + deltaPages).clamp(1, _safeTotal);
+    if (next != _previewPage) {
+      HapticFeedback.selectionClick();
+      setState(() => _previewPage = next);
+      _scrubOverlay?.markNeedsBuild();
+    }
+  }
+
+  void _onLongPressEnd(LongPressEndDetails details) {
+    if (!_scrubbing) return;
+    final target = _previewPage;
+    final current = _safePage;
+    _removeScrubOverlay();
+    setState(() => _scrubbing = false);
+    if (target != current) {
+      widget.onPageChanged(target);
+    }
+  }
+
+  void _onLongPressCancel() {
+    if (!_scrubbing) return;
+    _removeScrubOverlay();
+    setState(() => _scrubbing = false);
+  }
+
+  void _insertScrubOverlay() {
+    _removeScrubOverlay();
+    final overlay = Overlay.maybeOf(context);
+    if (overlay == null) return;
+    final entry = OverlayEntry(
+      builder: (overlayContext) {
+        final colors = AppColors.of(overlayContext);
+        final textTheme = Theme.of(overlayContext).textTheme;
+        final l10n = overlayContext.maybeL10n ?? AppL10n.current;
+        final total = _safeTotal;
+        final progress = total > 1 ? (_previewPage - 1) / (total - 1) : 0.0;
+
+        return IgnorePointer(
+          child: CompositedTransformFollower(
+            link: _pillLink,
+            showWhenUnlinked: false,
+            targetAnchor: Alignment.topCenter,
+            followerAnchor: Alignment.bottomCenter,
+            offset: const Offset(0, -10),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  key: const ValueKey('cu_pager_scrub_pill'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.cardBackground,
+                    borderRadius: AppRadius.panelShape,
+                    border: Border.all(
+                      color: colors.interactive,
+                      width: AppBorderWidth.hairline,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.shadow,
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 6,
+                        children: [
+                          Icon(
+                            CuIcons.chevronLeft,
+                            size: 14,
+                            color: _previewPage > 1
+                                ? colors.interactive
+                                : colors.itemHint,
+                          ),
+                          Text(
+                            l10n.commonPageOf(_previewPage, total),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.itemPrimary,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            CuIcons.chevronRight,
+                            size: 14,
+                            color: _previewPage < total
+                                ? colors.interactive
+                                : colors.itemHint,
+                          ),
+                        ],
+                      ),
+                      SizedBox(
+                        width: 104,
+                        height: 3,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: Stack(
+                            children: [
+                              ColoredBox(
+                                color: colors.highBackgroundOnCard,
+                                child: const SizedBox.expand(),
+                              ),
+                              FractionallySizedBox(
+                                widthFactor: progress.clamp(0.05, 1.0),
+                                child: ColoredBox(
+                                  color: colors.interactive,
+                                  child: const SizedBox.expand(),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    _scrubOverlay = entry;
+    overlay.insert(entry);
+  }
+
+  void _removeScrubOverlay() {
+    final entry = _scrubOverlay;
+    _scrubOverlay = null;
+    if (entry != null && entry.mounted) {
+      entry.remove();
     }
   }
 
@@ -100,8 +275,8 @@ class _CuPagerState extends State<CuPager> {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final l10n = context.maybeL10n ?? AppL10n.current;
-    final page = widget.page.clamp(1, widget.totalPages < 1 ? 1 : widget.totalPages);
-    final total = widget.totalPages < 1 ? 1 : widget.totalPages;
+    final page = _safePage;
+    final total = _safeTotal;
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -134,7 +309,12 @@ class _CuPagerState extends State<CuPager> {
           switchOutCurve: Curves.easeInCubic,
           child: _editing
               ? _buildInlineJumpInput(colors, textTheme, total)
-              : _buildPagePill(colors, textTheme, l10n.commonPageOf(page, total), total),
+              : _buildPagePill(
+                  colors,
+                  textTheme,
+                  l10n.commonPageOf(_scrubbing ? _previewPage : page, total),
+                  total,
+                ),
         ),
         CuIconButton(
           icon: CuIcons.chevronRight,
@@ -163,19 +343,39 @@ class _CuPagerState extends State<CuPager> {
     String label,
     int total,
   ) {
-    return CuPressable(
+    final canInteract = total > 1;
+    return CompositedTransformTarget(
       key: const ValueKey('cu_pager_pill'),
-      onTap: total > 1 ? _enterEdit : null,
-      borderRadius: AppRadius.controlShape,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.related,
-        vertical: 5,
-      ),
-      child: Text(
-        label,
-        style: textTheme.bodySmall?.copyWith(
-          color: colors.itemSecondary,
-          fontFeatures: const [FontFeature.tabularFigures()],
+      link: _pillLink,
+      child: GestureDetector(
+        onLongPressStart: canInteract ? _onLongPressStart : null,
+        onLongPressMoveUpdate: canInteract ? _onLongPressMoveUpdate : null,
+        onLongPressEnd: canInteract ? _onLongPressEnd : null,
+        onLongPressCancel: canInteract ? _onLongPressCancel : null,
+        child: CuPressable(
+          onTap: canInteract ? _enterEdit : null,
+          borderRadius: AppRadius.controlShape,
+          decoration: _scrubbing
+              ? BoxDecoration(
+                  borderRadius: AppRadius.controlShape,
+                  border: Border.all(
+                    color: colors.interactive,
+                    width: AppBorderWidth.hairline,
+                  ),
+                )
+              : null,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.related,
+            vertical: 5,
+          ),
+          child: Text(
+            label,
+            style: textTheme.bodySmall?.copyWith(
+              color: _scrubbing ? colors.interactive : colors.itemSecondary,
+              fontWeight: _scrubbing ? FontWeight.w600 : FontWeight.w400,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
         ),
       ),
     );
@@ -196,58 +396,43 @@ class _CuPagerState extends State<CuPager> {
         }
         return KeyEventResult.ignored;
       },
-      child: Container(
-        height: AppControlHeight.compact,
-        padding: const EdgeInsets.only(left: 8, right: 2),
-        decoration: BoxDecoration(
-          color: colors.inputBackground,
-          borderRadius: AppRadius.controlShape,
-          border: Border.all(
-            color: colors.interactive,
-            width: AppBorderWidth.hairline,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 4,
-          children: [
-            SizedBox(
-              width: 44,
-              child: TextField(
-                controller: _inputController,
-                focusNode: _focusNode,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.go,
-                textAlign: TextAlign.center,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: textTheme.bodySmall?.copyWith(
-                  color: colors.itemPrimary,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-                decoration: const InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 4),
-                ),
-                onSubmitted: (_) => _submitEdit(),
-              ),
-            ),
-            Text(
-              '/ $total',
-              style: textTheme.labelSmall?.copyWith(
-                color: colors.itemHint,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.inline,
+        children: [
+          SizedBox(
+            width: 96,
+            child: CuTextField(
+              controller: _inputController,
+              focusNode: _focusNode,
+              height: AppControlHeight.compact,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              textStyle: textTheme.bodySmall?.copyWith(
+                color: colors.itemPrimary,
+                fontWeight: FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
+              suffix: Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.related),
+                child: Text(
+                  '/ $total',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: colors.itemHint,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              onSubmitted: (_) => _submitEdit(),
             ),
-            CuIconButton(
-              icon: CuIcons.check,
-              size: 24,
-              iconSize: 14,
-              onTap: _submitEdit,
-            ),
-          ],
-        ),
+          ),
+          CuIconButton(
+            icon: CuIcons.check,
+            size: AppControlHeight.compact,
+            iconSize: AppIconSize.inline,
+            onTap: _submitEdit,
+          ),
+        ],
       ),
     );
   }

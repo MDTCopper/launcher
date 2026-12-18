@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/util/io/archive_extract.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
@@ -12,15 +13,22 @@ class AndroidInstalledMindustry {
     required this.dataDir,
     this.versionName,
     this.versionCode,
+    this.sdkInt,
   });
 
   final String packageName;
   final String dataDir;
   final String? versionName;
   final int? versionCode;
+
+  /// Android API 等级（例如 Android 11 = 30，Android 13 = 33）
+  final int? sdkInt;
+
+  /// Android 11+ (API 30+) 内核层封禁第三方应用直接访问其他应用的 `Android/data`
+  bool get hasScopedAndroidDataRestriction => (sdkInt ?? 30) >= 30;
 }
 
-/// Android 手机版 Mindustry 存档探测、授权与版本识别
+/// Android 手机版 Mindustry 存档探测、授权、压缩包解包与版本识别
 class AndroidLocalGameImport {
   AndroidLocalGameImport._();
 
@@ -32,6 +40,16 @@ class AndroidLocalGameImport {
     '/storage/emulated/0/Android/data/io.anuke.mindustry/files',
     '/storage/emulated/0/Android/data/io.anuke.mindustry.be/files',
   ];
+
+  static const Set<String> _dataRootMarkers = {
+    'saves',
+    'maps',
+    'schematics',
+    'mods',
+    'copper',
+    'crashes',
+    'settings.bin',
+  };
 
   /// 通过原生 PackageManager 读取手机上已安装的独立版 Mindustry
   static Future<AndroidInstalledMindustry?> detectInstalled() async {
@@ -51,11 +69,120 @@ class AndroidLocalGameImport {
         dataDir: dataDir,
         versionName: raw['versionName'] as String?,
         versionCode: (raw['versionCode'] as num?)?.toInt(),
+        sdkInt: (raw['sdkInt'] as num?)?.toInt(),
       );
     } on MissingPluginException {
       return null;
     } on PlatformException {
       return null;
+    }
+  }
+
+  /// 通过原生 SAF (`ACTION_OPEN_DOCUMENT_TREE` + `EXTRA_INITIAL_URI`) 直达
+  /// `Android/data/<pkg>/files` 授权并复制到可读缓存暂存目录。
+  ///
+  /// 返回暂存目录路径（导入完成后应调用 [cleanupStagingDir] 清理）；用户取消返回 null。
+  static Future<String?> pickDataDirViaSaf({String? packageName}) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final stagedPath = await _channel.invokeMethod<String>(
+        'pickDataDirViaSaf',
+        <String, dynamic>{
+          if (packageName != null && packageName.trim().isNotEmpty)
+            'packageName': packageName.trim(),
+        },
+      );
+      if (stagedPath == null || stagedPath.trim().isEmpty) return null;
+      return stagedPath.trim();
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// 将 Mindustry 游戏内「设置 → 游戏数据 → 导出数据」生成的 `.zip` 存档压缩包
+  /// 解压到临时暂存目录，供后续统一导入（导入完成后应调用 [cleanupStagingDir] 清理）。
+  static Future<String> extractExportedZipToStaging(String zipPath) async {
+    final stagingDir = await Directory.systemTemp.createTemp(
+      'copper_android_import_',
+    );
+    try {
+      await extractArchive(zipPath, stagingDir.path);
+      return stagingDir.path;
+    } catch (_) {
+      await cleanupStagingDir(stagingDir.path);
+      rethrow;
+    }
+  }
+
+  /// 从 SAF 复制目录或 `.zip` 解压目录中定位真正的 Mindustry 数据根
+  /// （包含 `saves` / `maps` / `schematics` / `mods` / `settings.bin` 等）。
+  ///
+  /// 兼容三种常见结构：
+  /// 1. 根目录直接包含 `saves/` 等；
+  /// 2. 根目录内有 `files/` 子目录（例如用户授权了 `Android/data/<pkg>`）；
+  /// 3. 压缩包外多包了一层单个子文件夹（最多向下探两层）。
+  static String resolveMindustryDataRoot(String rootDirPath) {
+    final root = Directory(rootDirPath);
+    if (!root.existsSync()) return rootDirPath;
+    if (_looksLikeMindustryDataRoot(root)) return root.path;
+
+    // 常见情况：授权到了 Android/data/<pkg>，真正数据在 files/ 下
+    final filesSub = Directory(p.join(root.path, 'files'));
+    if (filesSub.existsSync() && _looksLikeMindustryDataRoot(filesSub)) {
+      return filesSub.path;
+    }
+
+    // 压缩包多包了一层（或两层）目录
+    var current = root;
+    for (var depth = 0; depth < 2; depth++) {
+      final subDirs = _listImmediateSubDirs(current);
+      if (subDirs.length != 1) break;
+      current = subDirs.first;
+      if (_looksLikeMindustryDataRoot(current)) return current.path;
+      final nestedFiles = Directory(p.join(current.path, 'files'));
+      if (nestedFiles.existsSync() &&
+          _looksLikeMindustryDataRoot(nestedFiles)) {
+        return nestedFiles.path;
+      }
+    }
+
+    return rootDirPath;
+  }
+
+  /// 清理 SAF 复制或压缩包解压产生的临时暂存目录
+  static Future<void> cleanupStagingDir(String? stagingPath) async {
+    if (stagingPath == null || stagingPath.trim().isEmpty) return;
+    try {
+      final dir = Directory(stagingPath);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (_) {
+      // 缓存清理失败不影响主流程
+    }
+  }
+
+  static bool _looksLikeMindustryDataRoot(Directory dir) {
+    try {
+      for (final entity in dir.listSync(followLinks: false)) {
+        final name = p.basename(entity.path).toLowerCase();
+        if (_dataRootMarkers.contains(name)) return true;
+      }
+    } catch (_) {
+      return false;
+    }
+    return false;
+  }
+
+  static List<Directory> _listImmediateSubDirs(Directory dir) {
+    try {
+      return dir
+          .listSync(followLinks: false)
+          .whereType<Directory>()
+          .where((d) => !p.basename(d.path).startsWith('__MACOSX'))
+          .toList();
+    } catch (_) {
+      return const [];
     }
   }
 
@@ -82,7 +209,7 @@ class AndroidLocalGameImport {
     return null;
   }
 
-  /// 引导用户授予存储访问权限（优先所有文件访问，低版本回落传统存储权限）
+  /// 引导用户授予存储访问权限（仅用于 Android 10 及以下可直接读 `Android/data` 的设备）
   static Future<bool> requestStorageAuthorization() async {
     if (!Platform.isAndroid) return false;
     var granted = await Permission.manageExternalStorage.isGranted;

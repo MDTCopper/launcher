@@ -2932,6 +2932,54 @@ abstract class AppLocalizations {
   /// **'仍要手动选择'**
   String get verSelAndroidManualPickContinueBtn;
 
+  /// No description provided for @verSelAndroidImportSourceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择手机存档导入方式'**
+  String get verSelAndroidImportSourceTitle;
+
+  /// No description provided for @verSelAndroidImportSourceMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'受 Android 分区存储限制，启动器无法直接读取其他应用的 Android/data 目录。\n\n推荐：在手机版 Mindustry 中进入「设置 → 游戏数据 → 导出数据」生成 .zip 压缩包，再直接选择该压缩包导入（所有 Android 版本通用）。\n\n也可以尝试「授权游戏目录」直达 Android/data/{packageName}/files 授权读取（部分 Android 13/14+ 系统仍会拦截此目录）。'**
+  String verSelAndroidImportSourceMsg(String packageName);
+
+  /// No description provided for @verSelAndroidPickZipBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择导出压缩包 (.zip)'**
+  String get verSelAndroidPickZipBtn;
+
+  /// No description provided for @verSelAndroidPickSafBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'授权游戏目录'**
+  String get verSelAndroidPickSafBtn;
+
+  /// No description provided for @verSelAndroidNotInstalledZipMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前设备未检测到官方手机版 Mindustry（io.anuke.mindustry）。如果你已通过游戏内「设置 → 游戏数据 → 导出数据」导出了存档压缩包，也可以直接选择 .zip 压缩包导入。'**
+  String get verSelAndroidNotInstalledZipMsg;
+
+  /// No description provided for @verSelAndroidExtractingZip.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取并解压存档压缩包...'**
+  String get verSelAndroidExtractingZip;
+
+  /// No description provided for @verSelAndroidSafReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能从所选目录读取到存档数据。若系统拦截了 Android/data 授权，请改用游戏内导出的 .zip 压缩包导入。'**
+  String get verSelAndroidSafReadFailed;
+
+  /// No description provided for @verSelAndroidZipReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'解压存档压缩包失败，请确认选择的是 Mindustry 导出的有效 .zip 文件。'**
+  String get verSelAndroidZipReadFailed;
+
   /// No description provided for @verSelAndroidVersionPromptTitle.
   ///
   /// In zh, this message translates to:

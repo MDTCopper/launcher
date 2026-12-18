@@ -676,16 +676,11 @@ class _ModViewPageState extends State<ModViewPage> {
         final availableWidth = constraints.maxWidth - pagePadding * 2;
         // 筛选结果在 build 前算一次（内部带结果缓存），统计 / 列表共用同一份
         final rows = _rowsForFilters();
-        final totalPages =
-            rows.length ~/ _perPage + (rows.length % _perPage == 0 ? 0 : 1);
 
         return BackToTopLayer(
           controller: _controller,
           showThreshold: 600,
           hideThreshold: 300,
-          currentPage: index,
-          totalPages: totalPages,
-          onPageSelected: _move,
           child: CuListView(
             key: const PageStorageKey<String>('mod-view-scroll'),
             controller: _controller,

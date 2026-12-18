@@ -549,179 +549,275 @@ extension _VersionSelectActions on _VersionSelectPageState {
 
   /// Android：一键导入手机本地 Mindustry 存档并下载对应版本的 jar 创建隔离版本
   ///
-  /// 流程：先尝试直接读本地存档目录 → 不可读则引导授权（仍受限时允许手动选目录）→
-  /// 读取本地游戏版本号 → 下载对应 jar 创建 tag 为版本号的隔离版本 → 自动导入存档。
+  /// 流程：
+  /// 1. 尝试直接读取本地存档目录（Android 10 及以下可先请求存储权限再重探）；
+  /// 2. Android 11+ 分区存储拦截 `Android/data` 时，提供两条可用路径：
+  ///    - 推荐：选择游戏内导出的 `.zip` 存档压缩包并解压到临时目录（全版本通用）；
+  ///    - SAF 授权：通过原生 `EXTRA_INITIAL_URI` 直达 `Android/data/<pkg>/files` 授权复制；
+  /// 3. 识别版本号 → 下载对应 jar 创建隔离版本 → 自动导入存档并清理临时目录。
   Future<void> _importAndroidLocalGame() async {
     if (!Platform.isAndroid) return;
     final l10n = AppLocalizations.of(context);
     addLog(.info, '开始导入手机本地 Mindustry 存档', tag: 'Version');
 
-    // 0. 先检查手机上是否安装了手机版 Mindustry
     final installed = await AndroidLocalGameImport.detectInstalled();
     if (!mounted) return;
-    if (installed == null) {
-      addLog(.warning, '未检测到手机上安装 Mindustry', tag: 'Version');
-      showFeedbackNotice(
-        context: context,
-        title: l10n.verSelAndroidNotInstalledTitle,
-        content: l10n.verSelAndroidNotInstalledMsg,
-        tone: CuNoticeTone.warning,
-      );
-      return;
-    }
 
-    // 1. 先尝试直接读取本地游戏存档目录
-    var sourceDir = AndroidLocalGameImport.probeReadableDataDir(
-      preferredPath: installed.dataDir,
-    );
+    String? sourceDir;
+    String? stagingDir;
 
-    // 2. 读不到时先让玩家授权存储访问，再重探；仍被分区存储拦截时允许手动选择目录
-    if (sourceDir == null) {
-      final authorize = await CuDialog.show(
-        context,
-        kind: CuDialogKind.confirm,
-        title: l10n.verSelAndroidImportAuthTitle,
-        message: l10n.verSelAndroidImportAuthMsg,
-        actions: [
-          CuDialogAction(label: l10n.commonCancel),
-          CuDialogAction(
-            label: l10n.verSelAndroidImportAuthBtn,
-            style: CuDialogActionStyle.primary,
-          ),
-        ],
-      );
-      if (!authorize || !mounted) return;
-
-      await AndroidLocalGameImport.requestStorageAuthorization();
-      if (!mounted) return;
-
-      sourceDir = AndroidLocalGameImport.probeReadableDataDir(
-        preferredPath: installed.dataDir,
-      );
-      if (sourceDir == null) {
-        final manualConfirm = await CuDialog.show(
+    try {
+      if (installed == null) {
+        addLog(.warning, '未检测到手机上安装 Mindustry，提供压缩包导入入口', tag: 'Version');
+        final pickZip = await CuDialog.show(
           context,
-          kind: CuDialogKind.warning,
-          title: l10n.verSelAndroidManualPickWarnTitle,
-          message: l10n.verSelAndroidManualPickWarnMsg,
+          kind: CuDialogKind.confirm,
+          title: l10n.verSelAndroidNotInstalledTitle,
+          message: l10n.verSelAndroidNotInstalledZipMsg,
           actions: [
             CuDialogAction(label: l10n.commonCancel),
             CuDialogAction(
-              label: l10n.verSelAndroidManualPickContinueBtn,
+              label: l10n.verSelAndroidPickZipBtn,
               style: CuDialogActionStyle.primary,
             ),
           ],
         );
-        if (!manualConfirm || !mounted) return;
-
-        final picked = await PathSelector.selectDirectory(
-          confirmButtonText: l10n.vsImportBtn,
+        if (!pickZip || !mounted) return;
+        final extracted = await _pickAndExtractAndroidSaveZip(l10n);
+        if (extracted == null || !mounted) return;
+        stagingDir = extracted;
+        sourceDir = AndroidLocalGameImport.resolveMindustryDataRoot(extracted);
+      } else {
+        // 1. 先尝试直接读取本地游戏存档目录
+        sourceDir = AndroidLocalGameImport.probeReadableDataDir(
+          preferredPath: installed.dataDir,
         );
-        if (picked == null || picked.trim().isEmpty || !mounted) return;
-        sourceDir = picked.trim();
-      }
-    }
 
-    // 3. 读取本地游戏版本号；自动识别不到时让玩家输入版本号（如 v146）
-    var releaseTag = AndroidLocalGameImport.resolveVersionTag(
-      installed: installed,
-      sourceDataPath: sourceDir,
-    );
-    if (releaseTag == null) {
-      if (!mounted) return;
-      final input = await showAnimatedDialog<String>(
-        context: context,
-        pageBuilder: (_, _, _) => TagInputDialog(
-          title: l10n.verSelAndroidVersionPromptTitle,
-          label: l10n.verSelAndroidVersionPromptLabel,
-          defaultText: 'v146',
-          validate: (value) {
-            final parsed = AndroidLocalGameImport.parseMindustryVersionTag(
-              value,
+        // 2. Android 10 及以下授予传统存储权限即可直读 Android/data
+        if (sourceDir == null && !installed.hasScopedAndroidDataRestriction) {
+          final authorize = await CuDialog.show(
+            context,
+            kind: CuDialogKind.confirm,
+            title: l10n.verSelAndroidImportAuthTitle,
+            message: l10n.verSelAndroidImportAuthMsg,
+            actions: [
+              CuDialogAction(label: l10n.commonCancel),
+              CuDialogAction(
+                label: l10n.verSelAndroidImportAuthBtn,
+                style: CuDialogActionStyle.primary,
+              ),
+            ],
+          );
+          if (!authorize || !mounted) return;
+
+          await AndroidLocalGameImport.requestStorageAuthorization();
+          if (!mounted) return;
+
+          sourceDir = AndroidLocalGameImport.probeReadableDataDir(
+            preferredPath: installed.dataDir,
+          );
+        }
+
+        // 3. Android 11+ 分区存储（或授权后仍不可读）：提供「导出压缩包 (.zip)」与「SAF 直达目录授权」
+        if (sourceDir == null) {
+          final mode = await CuDialog.showValue<_AndroidImportMode>(
+            context,
+            kind: CuDialogKind.confirm,
+            title: l10n.verSelAndroidImportSourceTitle,
+            message: l10n.verSelAndroidImportSourceMsg(installed.packageName),
+            actions: [
+              CuDialogAction<_AndroidImportMode>(label: l10n.commonCancel),
+              CuDialogAction<_AndroidImportMode>(
+                label: l10n.verSelAndroidPickSafBtn,
+                value: _AndroidImportMode.saf,
+              ),
+              CuDialogAction<_AndroidImportMode>(
+                label: l10n.verSelAndroidPickZipBtn,
+                style: CuDialogActionStyle.primary,
+                value: _AndroidImportMode.zip,
+              ),
+            ],
+          );
+          if (mode == null || !mounted) return;
+
+          if (mode == _AndroidImportMode.zip) {
+            final extracted = await _pickAndExtractAndroidSaveZip(l10n);
+            if (extracted == null || !mounted) return;
+            stagingDir = extracted;
+            sourceDir = AndroidLocalGameImport.resolveMindustryDataRoot(
+              extracted,
             );
-            return parsed == null ? l10n.verSelAndroidVersionInvalid : null;
-          },
-        ),
+          } else {
+            try {
+              final staged = await AndroidLocalGameImport.pickDataDirViaSaf(
+                packageName: installed.packageName,
+              );
+              if (!mounted) return;
+              if (staged == null) return;
+              stagingDir = staged;
+              sourceDir = AndroidLocalGameImport.resolveMindustryDataRoot(
+                staged,
+              );
+            } catch (e) {
+              addLog(.warning, 'SAF 读取手机存档目录失败：$e', tag: 'Version');
+              if (!mounted) return;
+              showFeedbackNotice(
+                context: context,
+                title: l10n.verSelAndroidImportFailedTitle,
+                content: l10n.verSelAndroidSafReadFailed,
+                tone: CuNoticeTone.warning,
+              );
+              return;
+            }
+          }
+        }
+      }
+
+      // 4. 读取本地游戏版本号；自动识别不到时让玩家输入版本号（如 v146）
+      var releaseTag = AndroidLocalGameImport.resolveVersionTag(
+        installed: installed,
+        sourceDataPath: sourceDir,
       );
-      if (input == null || !mounted) return;
-      releaseTag = AndroidLocalGameImport.parseMindustryVersionTag(input);
-      if (releaseTag == null) return;
+      if (releaseTag == null) {
+        if (!mounted) return;
+        final input = await showAnimatedDialog<String>(
+          context: context,
+          pageBuilder: (_, _, _) => TagInputDialog(
+            title: l10n.verSelAndroidVersionPromptTitle,
+            label: l10n.verSelAndroidVersionPromptLabel,
+            defaultText: 'v146',
+            validate: (value) {
+              final parsed = AndroidLocalGameImport.parseMindustryVersionTag(
+                value,
+              );
+              return parsed == null ? l10n.verSelAndroidVersionInvalid : null;
+            },
+          ),
+        );
+        if (input == null || !mounted) return;
+        releaseTag = AndroidLocalGameImport.parseMindustryVersionTag(input);
+        if (releaseTag == null) return;
+      }
+
+      showToast(
+        context: context,
+        text: l10n.verSelAndroidFetchingRelease(releaseTag),
+        icon: CuIcons.download,
+        tone: CuNoticeTone.info,
+      );
+
+      // 5. 查找对应 release，下载 jar 并创建 tag 为对应版本号的隔离版本
+      final prep = await prepareGameVersion(
+        game: CloudGameInfo(tag: releaseTag, release: releaseTag),
+        isolation: true,
+      );
+      if (!mounted) return;
+      final meta = prep.task?.mindustryMeta;
+      if (meta == null) {
+        showFeedbackNotice(
+          context: context,
+          title: l10n.verSelAndroidImportFailedTitle,
+          content: prep.failure ?? l10n.verSelAndroidReleaseNotFound(releaseTag),
+          tone: CuNoticeTone.danger,
+        );
+        return;
+      }
+
+      final targetTag = AndroidLocalGameImport.uniqueTagFor(meta.tag);
+      final downloadTask = MindustryDownloadTask(
+        mindustryMeta: meta,
+        tag: targetTag,
+        isolation: true,
+      );
+      final finished = Completer<void>();
+      void onTaskUpdate() {
+        if (downloadTask.status != TaskStatus.pending &&
+            downloadTask.status != TaskStatus.process) {
+          downloadTask.removeListener(onTaskUpdate);
+          if (!finished.isCompleted) finished.complete();
+        }
+      }
+
+      downloadTask.addListener(onTaskUpdate);
+      addTask(downloadTask);
+      onTaskUpdate();
+      await finished.future;
+      if (!mounted) return;
+
+      final created = downloadTask.createdVersion;
+      if (downloadTask.status != TaskStatus.completed || created == null) {
+        showFeedbackNotice(
+          context: context,
+          title: l10n.verSelAndroidImportFailedTitle,
+          content: downloadTask.statusLabel ?? l10n.verSelAndroidDownloadFailed,
+          tone: CuNoticeTone.danger,
+        );
+        return;
+      }
+
+      // 6. 自动把手机本地存档导入新创建的版本
+      final report = await LocalSaveImport.run(
+        version: created,
+        sourceDataPath: sourceDir,
+      );
+      if (!mounted) return;
+
+      _invalidateCache();
+      await _loadFold(0, forceRefresh: true);
+      if (!mounted) return;
+
+      showFeedbackNotice(
+        context: context,
+        icon: Icons.phone_android,
+        title: l10n.verSelAndroidImportDoneTitle(created.tag),
+        content: report?.summary ?? l10n.vsNothingToImportTitle,
+        tone: CuNoticeTone.success,
+      );
+    } finally {
+      await AndroidLocalGameImport.cleanupStagingDir(stagingDir);
     }
+  }
+
+  /// 选择并解压 Mindustry 导出的 `.zip` 存档压缩包到临时目录
+  Future<String?> _pickAndExtractAndroidSaveZip(AppLocalizations l10n) async {
+    final zipPath = await PathSelector.selectFile(
+      confirmButtonText: l10n.vsImportBtn,
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'ZIP',
+          extensions: ['zip'],
+          mimeTypes: [
+            'application/zip',
+            'application/x-zip-compressed',
+            'application/octet-stream',
+          ],
+        ),
+      ],
+    );
+    if (zipPath == null || zipPath.trim().isEmpty || !mounted) return null;
 
     showToast(
       context: context,
-      text: l10n.verSelAndroidFetchingRelease(releaseTag),
-      icon: CuIcons.download,
+      text: l10n.verSelAndroidExtractingZip,
+      icon: CuIcons.archive,
       tone: CuNoticeTone.info,
     );
 
-    // 4. 查找对应 release，下载 jar 并创建 tag 为对应版本号的隔离版本
-    final prep = await prepareGameVersion(
-      game: CloudGameInfo(tag: releaseTag, release: releaseTag),
-      isolation: true,
-    );
-    if (!mounted) return;
-    final meta = prep.task?.mindustryMeta;
-    if (meta == null) {
+    try {
+      return await AndroidLocalGameImport.extractExportedZipToStaging(
+        zipPath.trim(),
+      );
+    } catch (e) {
+      addLog(.warning, '解压手机导出存档压缩包失败：$e', tag: 'Version');
+      if (!mounted) return null;
       showFeedbackNotice(
         context: context,
         title: l10n.verSelAndroidImportFailedTitle,
-        content: prep.failure ?? l10n.verSelAndroidReleaseNotFound(releaseTag),
+        content: l10n.verSelAndroidZipReadFailed,
         tone: CuNoticeTone.danger,
       );
-      return;
+      return null;
     }
-
-    final targetTag = AndroidLocalGameImport.uniqueTagFor(meta.tag);
-    final downloadTask = MindustryDownloadTask(
-      mindustryMeta: meta,
-      tag: targetTag,
-      isolation: true,
-    );
-    final finished = Completer<void>();
-    void onTaskUpdate() {
-      if (downloadTask.status != TaskStatus.pending &&
-          downloadTask.status != TaskStatus.process) {
-        downloadTask.removeListener(onTaskUpdate);
-        if (!finished.isCompleted) finished.complete();
-      }
-    }
-
-    downloadTask.addListener(onTaskUpdate);
-    addTask(downloadTask);
-    onTaskUpdate();
-    await finished.future;
-    if (!mounted) return;
-
-    final created = downloadTask.createdVersion;
-    if (downloadTask.status != TaskStatus.completed || created == null) {
-      showFeedbackNotice(
-        context: context,
-        title: l10n.verSelAndroidImportFailedTitle,
-        content: downloadTask.statusLabel ?? l10n.verSelAndroidDownloadFailed,
-        tone: CuNoticeTone.danger,
-      );
-      return;
-    }
-
-    // 5. 自动把手机本地存档导入新创建的版本
-    final report = await LocalSaveImport.run(
-      version: created,
-      sourceDataPath: sourceDir,
-    );
-    if (!mounted) return;
-
-    _invalidateCache();
-    await _loadFold(0, forceRefresh: true);
-    if (!mounted) return;
-
-    showFeedbackNotice(
-      context: context,
-      icon: Icons.phone_android,
-      title: l10n.verSelAndroidImportDoneTitle(created.tag),
-      content: report?.summary ?? l10n.vsNothingToImportTitle,
-      tone: CuNoticeTone.success,
-    );
   }
 
   List<(Mindustry, _VersionEntry)> _visibleEntries() {
@@ -918,3 +1014,5 @@ extension _VersionSelectActions on _VersionSelectPageState {
   }
 
 }
+
+enum _AndroidImportMode { zip, saf }
