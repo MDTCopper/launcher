@@ -328,7 +328,7 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: AppSpacing.tight),
-                child: DotMatrixLoading(size: 28, seed: 7),
+                child: DotMatrixLoading(size: 44, seed: 7),
               ),
               Expanded(
                 child: Column(

@@ -8,6 +8,8 @@ import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_checkbox.dart';
+import 'package:copper_launcher/ui/components/selection/multi_check_group.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
@@ -171,7 +173,9 @@ class _ModViewPageState extends State<ModViewPage> {
   /// 列表拉取 Future：字段化，只在显式刷新时替换（build 里新建会让 resize 闪骨架）
   late Future<bool> _metasFuture;
 
-  CuCollectionViewMode _viewMode = CuCollectionViewMode.list;
+  CuCollectionViewMode _viewMode = CuCollectionViewMode.cards;
+
+  StageDirection _stageDirection = StageDirection.none;
 
   /// 筛选结果缓存：key = 版本|类型|排序|方向|搜索词；切筛选命中就直接复用
   final Map<String, List<ModOfficialListEntry>> _rowCache = {};
@@ -189,7 +193,7 @@ class _ModViewPageState extends State<ModViewPage> {
     ModViewPage.debugInitCount++;
     _viewMode = PageViewModeStore.read(
       _viewModePageKey,
-      defaultMode: CuCollectionViewMode.list,
+      defaultMode: CuCollectionViewMode.cards,
     );
     searchTextController = TextEditingController(text: searchString);
     _controller = ScrollController();
@@ -290,6 +294,10 @@ class _ModViewPageState extends State<ModViewPage> {
     await Future.delayed(const Duration(milliseconds: 250));
     if (!mounted) return;
     setState(() {
+      _stageDirection = StageDirection.step(
+        forward: to > index,
+        horizontal: true,
+      );
       index = to;
     });
   }
@@ -596,6 +604,7 @@ class _ModViewPageState extends State<ModViewPage> {
     if (value == version) return;
     if (value == -2 && config.versionOptions.selectedVersion == null) return;
     version = value;
+    _stageDirection = StageDirection.none;
     _rowsForFilters();
     setState(() {});
   }
@@ -607,6 +616,7 @@ class _ModViewPageState extends State<ModViewPage> {
   void _setSort(String value) {
     if (value == sort) return;
     sort = value;
+    _stageDirection = StageDirection.none;
     _rowsForFilters();
     setState(() {});
   }
@@ -617,23 +627,28 @@ class _ModViewPageState extends State<ModViewPage> {
 
   void _toggleOrder() {
     order = !order;
+    _stageDirection = StageDirection.none;
     _rowsForFilters();
     setState(() {});
   }
 
-  void _toggleType(String value) {
-    if (value.isEmpty) {
-      modTypeSet.clear();
-    } else if (!modTypeSet.remove(value)) {
-      modTypeSet.add(value);
+  void _setTypes(Set<String> next) {
+    final tappedAll = next.contains('') && modTypeSet.isNotEmpty;
+    modTypeSet.clear();
+    if (!tappedAll) {
+      modTypeSet.addAll(next.where((value) => value.isNotEmpty));
     }
+    _stageDirection = StageDirection.none;
     _rowsForFilters();
     setState(() {});
   }
 
   void _setViewMode(CuCollectionViewMode mode) {
     if (mode == _viewMode) return;
-    setState(() => _viewMode = mode);
+    setState(() {
+      _stageDirection = StageDirection.none;
+      _viewMode = mode;
+    });
     unawaited(PageViewModeStore.write(_viewModePageKey, mode));
   }
 
@@ -643,6 +658,7 @@ class _ModViewPageState extends State<ModViewPage> {
     sort = defaultSort;
     version = -1;
     modTypeSet.clear();
+    _stageDirection = StageDirection.none;
     _rowsForFilters();
     setState(() {});
   }
@@ -932,7 +948,7 @@ class _ModViewPageState extends State<ModViewPage> {
       'updated' => CuIcons.history,
       'downloads' => CuIcons.arrowDown,
       'stars' => CuIcons.star,
-      'newest' => Icons.fiber_new_outlined,
+      'newest' => CuIcons.sparkles,
       _ => CuIcons.sort,
     };
     String sortLabelOf(DataIndexSortOption option) => switch (option.key) {
@@ -975,35 +991,45 @@ class _ModViewPageState extends State<ModViewPage> {
       onChanged: _setViewMode,
     );
 
+    final typeGroup = MultiCheckGroup<String>(
+      size: CuCheckboxSize.compact,
+      spacing: AppSpacing.tight,
+      runSpacing: AppSpacing.tight,
+      selectedValues: modTypeSet.isEmpty ? const {''} : modTypeSet,
+      onChanged: _setTypes,
+      options: [
+        MultiCheckOption(value: '', label: l10n.modListAllTypes),
+        //TODO 接入CopperLoader后打开
+        if (kDebugMode)
+          const MultiCheckOption(
+            value: 'copper',
+            label: 'Copper',
+            icon: CuIcons.bolt,
+          ),
+        const MultiCheckOption(
+          value: 'java',
+          label: 'Java',
+          icon: CuIcons.java,
+        ),
+        const MultiCheckOption(
+          value: 'js',
+          label: 'JavaScript',
+          icon: CuIcons.javascript,
+        ),
+        const MultiCheckOption(
+          value: 'json',
+          label: 'Json',
+          icon: CuIcons.deployedCode,
+        ),
+      ],
+    );
+
     final typeChips = Wrap(
       spacing: AppSpacing.tight,
       runSpacing: AppSpacing.tight,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        CuChip(
-          label: l10n.modListAllTypes,
-          selected: modTypeSet.isEmpty,
-          onTap: modTypeSet.isEmpty ? null : () => _toggleType(''),
-        ),
-        //TODO 接入CopperLoader后打开
-        if (kDebugMode)
-          CuChip(
-            label: 'Copper',
-            icon: CuIcons.bolt,
-            selected: modTypeSet.contains('copper'),
-            onTap: () => _toggleType('copper'),
-          ),
-        for (final (value, label, icon) in [
-          ('java', 'Java', CuIcons.java),
-          ('js', 'JavaScript', CuIcons.javascript),
-          ('json', 'Json', Icons.data_object),
-        ])
-          CuChip(
-            label: label,
-            icon: icon,
-            selected: modTypeSet.contains(value),
-            onTap: () => _toggleType(value),
-          ),
+        typeGroup,
         if (_hasActiveFilters)
           CuButton(
             label: l10n.commonReset,
@@ -1046,8 +1072,13 @@ class _ModViewPageState extends State<ModViewPage> {
         spacing: AppSpacing.related,
         children: [
           searchField,
-          sortSelect,
-          versionSelect,
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(child: versionSelect),
+              Expanded(child: sortSelect),
+            ],
+          ),
           typeChips,
         ],
       );
@@ -1166,20 +1197,27 @@ class _ModViewPageState extends State<ModViewPage> {
                   onTap: _refreshList,
                 ),
               ),
-            CuCollectionView<ModOfficialListEntry>(
-              items: pageRows,
-              mode: _viewMode,
-              cardMinWidth: 290,
-              maxColumns: 3,
-              stageKey: ValueKey('mod-view-${_viewMode.name}-$sort-$order'),
-              stageDirection: StageDirection.vertical,
-              parentSlotOffset: 3,
-              header: _viewMode == CuCollectionViewMode.list
-                  ? _buildCollectionHeader(
-                      compact: compact,
-                      availableWidth: availableWidth,
-                    )
-                  : null,
+            Builder(
+              builder: (context) {
+                final effectiveMode = _viewMode;
+                final typeKey = (modTypeSet.toList()..sort()).join(',');
+                return CuCollectionView<ModOfficialListEntry>(
+                  items: pageRows,
+                  mode: effectiveMode,
+                  cardMinWidth: 290,
+                  maxColumns: 3,
+                  stageKey: ValueKey(
+                    'mod-view-${effectiveMode.name}-$sort-$order-$version-$typeKey-p$index',
+                  ),
+                  stageDirection: _stageDirection,
+                  parentSlotOffset: 3,
+                  header: effectiveMode == CuCollectionViewMode.list
+                      ? _buildCollectionHeader(
+                          compact: compact,
+                          availableWidth: availableWidth,
+                          filteredCount: rows.length,
+                        )
+                      : null,
               empty: CuEmptyState(
                 icon: CuIcons.searchOff,
                 title: AppLocalizations.of(context).modListEmptyTitle,
@@ -1195,10 +1233,12 @@ class _ModViewPageState extends State<ModViewPage> {
                 key: ValueKey('mod-row-${mod.repo}'),
                 child: _buildModRow(mod: mod, compact: compact),
               ),
-              cardBuilder: (context, mod, cardIndex) => KeyedSubtree(
-                key: ValueKey('mod-card-${mod.repo}'),
-                child: _buildModCard(mod: mod, compact: compact),
-              ),
+                  cardBuilder: (context, mod, cardIndex) => KeyedSubtree(
+                    key: ValueKey('mod-card-${mod.repo}'),
+                    child: _buildModCard(mod: mod, compact: compact),
+                  ),
+                );
+              },
             ),
             if (endIndex > 1)
               _buildPager(index: index, endIndex: endIndex),
@@ -1221,7 +1261,7 @@ class _ModViewPageState extends State<ModViewPage> {
         ),
       ),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
-      child: const Center(child: DotMatrixLoading(size: 36)),
+      child: const Center(child: DotMatrixLoading(size: 64)),
     );
   }
 
@@ -1256,6 +1296,7 @@ class _ModViewPageState extends State<ModViewPage> {
   Widget _buildCollectionHeader({
     required bool compact,
     required double availableWidth,
+    required int filteredCount,
   }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
@@ -1286,7 +1327,7 @@ class _ModViewPageState extends State<ModViewPage> {
           ),
           Expanded(
             child: Text(
-              AppLocalizations.of(context).modListSectionStats(modMetas.length, index),
+              AppLocalizations.of(context).modListSectionStats(filteredCount, index),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall?.copyWith(color: colors.itemHint),

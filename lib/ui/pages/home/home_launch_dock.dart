@@ -754,7 +754,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         colors.pressedOn(colors.highBackgroundOnCard),
         (context.maybeL10n ?? AppL10n.current).homeLaunchSyncing,
         DotMatrixLoading(
-          size: 18,
+          size: 22,
           accentColor: colors.itemPrimary,
         ),
         _actionConfirmController.toggle,
@@ -764,7 +764,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         Colors.transparent,
         (context.maybeL10n ?? AppL10n.current).homeLaunchLaunching,
         DotMatrixLoading(
-          size: 18,
+          size: 22,
           accentColor: colors.itemPrimary,
         ),
         null,
@@ -774,7 +774,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         Colors.transparent,
         (context.maybeL10n ?? AppL10n.current).homeLaunchSuccess,
         DotMatrixLoading(
-          size: 18,
+          size: 22,
           accentColor: greenTheme ? colors.itemPrimary : colors.success,
         ),
         null,
@@ -784,7 +784,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         colors.pressedOn(colors.highBackgroundOnCard),
         (context.maybeL10n ?? AppL10n.current).homeLaunchRunning,
         DotMatrixLoading(
-          size: 18,
+          size: 22,
           accentColor: greenTheme ? colors.itemPrimary : colors.success,
         ),
         _actionConfirmController.toggle,
@@ -794,7 +794,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         colors.pressedOn(colors.highBackgroundOnCard),
         (context.maybeL10n ?? AppL10n.current).homeLaunchError,
         DotMatrixLoading(
-          size: 18,
+          size: 22,
           accentColor: colors.error,
         ),
         widget.onErrorTap,

@@ -14,6 +14,7 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
@@ -122,9 +123,9 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     super.didChangeDependencies();
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is Map && args['mod'] is ModOfficialListEntry) {
-      PageTopBar.of(
+      PageTopBar.maybeOf(
         context,
-      ).setSuffix((args['mod'] as ModOfficialListEntry).name);
+      )?.setSuffix(removeColorTags((args['mod'] as ModOfficialListEntry).name));
     }
   }
 
@@ -187,10 +188,12 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     await launchUrl(uri, mode: LaunchMode.inAppWebView);
   }
 
+  String get _cleanModName => removeColorTags(modListMeta.name);
+
   /// 模组详情
   void _showDetail() => CuDialog.showPanel<void>(
     context,
-    title: modListMeta.name,
+    title: _cleanModName,
     icon: CuIcons.mod,
     maxWidth: 640,
     contentMaxHeight: 480,
@@ -202,7 +205,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
 
   void _showReadme() => CuDialog.showPanel<void>(
     context,
-    title: '${modListMeta.name} README',
+    title: '$_cleanModName README',
     icon: CuIcons.article,
     maxWidth: 720,
     contentMaxHeight: 540,
@@ -257,8 +260,6 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
             _sectionEnter(0, _buildIdentityCard(compact: compact)),
             _buildWarningBar(),
             const SizedBox(height: AppSpacing.group),
-            _sectionEnter(1, _buildToolbar()),
-            const SizedBox(height: AppSpacing.group),
             _buildVersionStage(
               compact: compact,
               portrait: narrow,
@@ -286,101 +287,123 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       removeNewlines(generalizeText(modListMeta.description)),
     ).trim();
 
-    final header = Builder(
-      builder: (anchorContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.tight,
-          AppSpacing.tight,
-          AppSpacing.tight,
-          0,
-        ),
-        child: CuPressable(
-          onTap: () => _openLinksMenu(anchorContext),
-          borderRadius: AppRadius.itemShape,
-          padding: const EdgeInsets.all(AppSpacing.related),
-          child: Row(
-            spacing: AppSpacing.group,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildModIcon(size: compact ? 44 : 52),
-              Expanded(
-                child: Column(
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.tight,
+        AppSpacing.tight,
+        AppSpacing.tight,
+        0,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.inline,
+        children: [
+          Expanded(
+            child: Builder(
+              builder: (anchorContext) => CuPressable(
+                onTap: () => _openLinksMenu(anchorContext),
+                borderRadius: AppRadius.itemShape,
+                padding: const EdgeInsets.all(AppSpacing.related),
+                child: Row(
+                  spacing: AppSpacing.group,
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: AppSpacing.tight,
                   children: [
-                    Wrap(
-                      spacing: AppSpacing.tight,
-                      runSpacing: AppSpacing.inline,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          modListMeta.name,
-                          maxLines: compact ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: (compact ? textTheme.titleMedium : textTheme.titleLarge)
-                              ?.copyWith(
-                                color: colors.itemPrimary,
-                                fontWeight: FontWeight.w600,
+                    _buildModIcon(size: compact ? 44 : 52),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AppSpacing.tight,
+                        children: [
+                          Wrap(
+                            spacing: AppSpacing.tight,
+                            runSpacing: AppSpacing.inline,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                _cleanModName,
+                                maxLines: compact ? 2 : 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: (compact ? textTheme.titleMedium : textTheme.titleLarge)
+                                    ?.copyWith(
+                                      color: colors.itemPrimary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                               ),
-                        ),
-                        if (modListMeta.hasJava)
-                          const CuBadge(
-                            label: 'Java',
-                            tone: CuBadgeTone.accent,
+                              if (modListMeta.hasJava)
+                                const CuBadge(
+                                  label: 'Java',
+                                  tone: CuBadgeTone.accent,
+                                ),
+                              if (modListMeta.hasScripts)
+                                CuBadge(
+                                  label: AppLocalizations.of(context).modDlTagScripts,
+                                  tone: CuBadgeTone.note,
+                                ),
+                            ],
                           ),
-                        if (modListMeta.hasScripts)
-                          CuBadge(
-                            label: AppLocalizations.of(context).modDlTagScripts,
-                            tone: CuBadgeTone.note,
+                          Row(
+                            spacing: AppSpacing.related,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  generalizeText(modListMeta.author),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: colors.itemSecondary,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                CuIcons.star,
+                                size: AppIconSize.inline,
+                                color: colors.itemHint,
+                              ),
+                              Text(
+                                '${modListMeta.stars}',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colors.itemHint,
+                                ),
+                              ),
+                            ],
                           ),
-                      ],
-                    ),
-                    Row(
-                      spacing: AppSpacing.related,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            generalizeText(modListMeta.author),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: colors.itemSecondary,
+                          if (description.isNotEmpty)
+                            Text(
+                              description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colors.itemHint,
+                              ),
                             ),
-                          ),
-                        ),
-                        Icon(
-                          CuIcons.star,
-                          size: AppIconSize.inline,
-                          color: colors.itemHint,
-                        ),
-                        Text(
-                          '${modListMeta.stars}',
-                          style: textTheme.labelSmall?.copyWith(
-                            color: colors.itemHint,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (description.isNotEmpty)
-                      Text(
-                        description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.itemHint,
-                        ),
+                        ],
                       ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.inline),
+                      child: Icon(
+                        CuIcons.chevronDown,
+                        size: AppIconSize.item,
+                        color: colors.itemSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Icon(
-                CuIcons.chevronDown,
-                size: AppIconSize.item,
-                color: colors.itemSecondary,
-              ),
-            ],
+            ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.only(
+              top: AppSpacing.related,
+              right: AppSpacing.inline,
+            ),
+            child: CuIconButton(
+              icon: CuIcons.refresh,
+              hint: AppLocalizations.of(context).commonRefresh,
+              onTap: _retryFetch,
+            ),
+          ),
+        ],
       ),
     );
 
@@ -577,23 +600,6 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  /// 版本集合工具栏：视图切换 + 刷新版本列表（标题与统计在集合卡头里，避免重复）
-  Widget _buildToolbar() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      spacing: AppSpacing.related,
-      children: [
-        CuButton(
-          label: AppLocalizations.of(context).commonRefresh,
-          icon: CuIcons.refresh,
-          kind: CuButtonKind.plain,
-          size: CuButtonSize.compact,
-          onTap: _retryFetch,
-        ),
-      ],
-    );
-  }
-
   /// 版本集合：加载 / 失败 / 空 / 卡片网格 + 本地翻页，统一挂入 SectionStage 驱动状态与翻页动画
   Widget _buildVersionStage({
     required bool compact,
@@ -654,10 +660,8 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
               CuCollectionView<ModRelease>(
                 items: pageRows,
                 mode: CuCollectionViewMode.list,
-                stageKey: ValueKey(
-                  'mod-releases-${modListMeta.repo}-$_dataEpoch-p$index',
-                ),
-                stageDirection: _stageDirection,
+                stageKey: const ValueKey('mod-releases-list'),
+                stageDirection: StageDirection.none,
                 parentSlotOffset: 0,
                 header: _buildCollectionHeader(
                   compact: compact,
@@ -689,7 +693,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           stageId:
               'mod-releases-${modListMeta.repo}-$_dataEpoch-$stateKind-p$index',
           direction: _stageDirection,
-          parentSlotOffset: 2,
+          parentSlotOffset: 1,
           child: body,
         );
       },
@@ -708,7 +712,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         ),
       ),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
-      child: const Center(child: DotMatrixLoading(size: 36)),
+      child: const Center(child: DotMatrixLoading(size: 64)),
     );
   }
 
@@ -850,51 +854,69 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           _buildSupportBadge(mod),
         ],
       ),
-      subtitle: Row(
-        spacing: AppSpacing.related,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: compact ? 88 : 116,
-            child: _buildAlignedInfoCell(
-              icon: CuIcons.tag,
-              text: mod.tag,
+      subtitle: compact
+          ? Wrap(
+              spacing: AppSpacing.related,
+              runSpacing: AppSpacing.inline,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _buildInlineInfoChip(icon: CuIcons.tag, text: mod.tag),
+                _buildInlineInfoChip(
+                  icon: CuIcons.history,
+                  text: mod.releaseDate.split('T').first,
+                ),
+                if (mod.downloadCount case final count? when count > 0)
+                  _buildInlineInfoChip(
+                    icon: CuIcons.arrowDown,
+                    text: AppLocalizations.of(context).modDlDownloadCount(count),
+                  ),
+              ],
+            )
+          : Row(
+              spacing: AppSpacing.related,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 116,
+                  child: _buildAlignedInfoCell(
+                    icon: CuIcons.tag,
+                    text: mod.tag,
+                  ),
+                ),
+                SizedBox(
+                  width: 112,
+                  child: _buildAlignedInfoCell(
+                    icon: CuIcons.history,
+                    text: mod.releaseDate.split('T').first,
+                  ),
+                ),
+                // 新 index 版本文件不再给 downloadCount：缺失时整段省略，不显示 0
+                if (mod.downloadCount case final count? when count > 0)
+                  Expanded(
+                    child: _buildAlignedInfoCell(
+                      icon: CuIcons.arrowDown,
+                      text: AppLocalizations.of(context).modDlDownloadCount(count),
+                    ),
+                  ),
+              ],
             ),
-          ),
-          SizedBox(
-            width: compact ? 96 : 112,
-            child: _buildAlignedInfoCell(
-              icon: CuIcons.history,
-              text: mod.releaseDate.split('T').first,
-            ),
-          ),
-          // 新 index 版本文件不再给 downloadCount：缺失时整段省略，不显示 0
-          if (mod.downloadCount case final count? when count > 0)
-            Expanded(
-              child: _buildAlignedInfoCell(
-                icon: CuIcons.arrowDown,
-                text: AppLocalizations.of(context).modDlDownloadCount(count),
-              ),
-            ),
-        ],
-      ),
-      trailing: portrait
+      trailing: compact
           ? null
           : CuButton(
               label: AppLocalizations.of(context).commonDownload,
               icon: CuIcons.download,
               kind: CuButtonKind.plain,
-              size: compact ? CuButtonSize.compact : CuButtonSize.standard,
+              size: CuButtonSize.standard,
               onTap: () => _buildDownloadPopup(mod),
             ),
       onTap: () => _buildDownloadPopup(mod),
-      onLongPress: portrait ? () => _showReleaseBottomSheet(mod) : null,
+      onLongPress: (portrait || compact) ? () => _showReleaseBottomSheet(mod) : null,
     );
 
-    // 竖屏长按改走底栏菜单，横屏保留右键 / 长按铜菜单
+    // 窄屏 / 竖屏长按改走底栏菜单，宽屏保留右键 / 长按铜菜单
     return ContextMenuActionField(
       menuBuilder: (context) => _buildMenuItems(mod),
-      longPressTrigger: !portrait,
+      longPressTrigger: !(portrait || compact),
       child: tile,
     );
   }
@@ -991,6 +1013,32 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
+  /// 紧凑行内元信息（供窄屏 Wrap 自适应换行，避免固定列宽挤压下载量）
+  Widget _buildInlineInfoChip({
+    required IconData icon,
+    required String text,
+    Color? color,
+  }) {
+    final colors = AppColors.of(context);
+    final effectiveColor = color ?? colors.itemHint;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      spacing: AppSpacing.inline,
+      children: [
+        Icon(icon, size: AppIconSize.inline, color: effectiveColor),
+        Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: effectiveColor),
+        ),
+      ],
+    );
+  }
+
   /// 对齐的单项信息格：固定图标 + 单行省略文案，每类信息按统一横标对齐
   Widget _buildAlignedInfoCell({
     required IconData icon,
@@ -1081,6 +1129,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   Widget buildModDetailPanel(BuildContext dialogContext) {
     final theme = Theme.of(dialogContext);
     final colors = AppColors.of(dialogContext);
+    final l10n = AppLocalizations.of(dialogContext);
     final latest = metas.firstOrNull;
     final rangeText = _versionRangeLabel(
       ranges: modListMeta.gameVersionRanges,
@@ -1095,7 +1144,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     /// 是模组的问题；官方列表也没声明时返回 null
     String? typesOfMeta() {
       final types = [
-        if (modListMeta.hasScripts) AppLocalizations.of(context).modDlTagScripts,
+        if (modListMeta.hasScripts) l10n.modDlTagScripts,
         if (modListMeta.hasJava) 'Java',
       ];
       return types.isEmpty ? null : types.join(' + ');
@@ -1135,11 +1184,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              height: 64,
-              width: 64,
-              child: ModNetworkIcon(modMeta: modListMeta, size: 64),
-            ),
+            _buildModIcon(size: 56),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -1157,7 +1202,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                         child: Text(
                           generalizeText(modListMeta.author),
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
+                            color: colors.accentText,
                           ),
                         ),
                       ),
@@ -1169,7 +1214,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                         child: Text(
                           modListMeta.repo,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
+                            color: colors.accentText,
                           ),
                         ),
                       ),
@@ -1187,7 +1232,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        AppLocalizations.of(context).commonUpdatedAgo(timeSince(modListMeta.lastUpdated)),
+                        l10n.commonUpdatedAgo(timeSince(modListMeta.lastUpdated)),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.itemHint,
                         ),
@@ -1208,7 +1253,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
             buildDetailRow(
               theme,
               colors,
-              AppLocalizations.of(context).modDlMetaVersionRange,
+              l10n.modDlMetaVersionRange,
               Text(
                 rangeText.isEmpty ? '—' : rangeText,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -1220,7 +1265,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
               buildDetailRow(
                 theme,
                 colors,
-                AppLocalizations.of(context).modDlMetaTotalDownloads,
+                l10n.modDlMetaTotalDownloads,
                 Text(
                   formatDownloadCount(modListMeta.totalDownloads),
                   style: theme.textTheme.bodyLarge,
@@ -1230,20 +1275,20 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
               buildDetailRow(
                 theme,
                 colors,
-                AppLocalizations.of(context).modDlMetaType,
+                l10n.modDlMetaType,
                 Text(type, style: theme.textTheme.bodyLarge),
               ),
             buildDetailRow(
               theme,
               colors,
-              AppLocalizations.of(context).modDlMetaLatest,
+              l10n.modDlMetaLatest,
               Text(
                 latest == null
                     ? (!_hasReleasesPath
-                          ? AppLocalizations.of(context).modDlMetaNotIndexed
+                          ? l10n.modDlMetaNotIndexed
                           : (_lastFetchStatus == ModMetaFetchStatus.ok
-                                ? AppLocalizations.of(context).modDlMetaNoRelease
-                                : AppLocalizations.of(context).modDlMetaFetchErr))
+                                ? l10n.modDlMetaNoRelease
+                                : l10n.modDlMetaFetchErr))
                     : [
                         latest.tag,
                         // 体积缺失（新 index 版本文件不再提供）时省略，不显示 0 B
@@ -1262,9 +1307,9 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           spacing: 6,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(AppLocalizations.of(context).modDlDescription, style: theme.textTheme.titleMedium),
+            Text(l10n.modDlDescription, style: theme.textTheme.titleMedium),
             Text(
-              generalizeText(modListMeta.description),
+              removeColorTags(generalizeText(modListMeta.description)),
               style: const TextStyle(height: 1.35),
             ),
           ],
@@ -1290,7 +1335,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
             : CuDialogKind.content,
         title: state.javaDownloadBan
             ? AppLocalizations.of(context).modDlWarningTitle
-            : downloadSource ? AppLocalizations.of(context).modDlSheetTitleSource(modListMeta.name, mod?.tag ?? '') : AppLocalizations.of(context).modDlSheetTitle(modListMeta.name, mod?.tag ?? ''),
+            : downloadSource ? AppLocalizations.of(context).modDlSheetTitleSource(_cleanModName, mod?.tag ?? '') : AppLocalizations.of(context).modDlSheetTitle(_cleanModName, mod?.tag ?? ''),
         icon: state.javaDownloadBan
             ? CuIcons.warning
             : CuIcons.download,
@@ -1399,7 +1444,7 @@ class _ModDownloadState extends ChangeNotifier {
         SourceModDownloadTask(
           modListMeta: modListMeta,
           modMeta: modMeta,
-          savePath: version?.modsPath ?? otherSavePath!,
+          savePath: otherSavePath ?? version!.modsPath,
           modsDirs: modsDirs,
           settingsPath: settingsPath,
         ),
@@ -1414,7 +1459,7 @@ class _ModDownloadState extends ChangeNotifier {
         SourceModDownloadTask(
           modListMeta: modListMeta,
           modMeta: modMeta,
-          savePath: version?.modsPath ?? otherSavePath!,
+          savePath: otherSavePath ?? version!.modsPath,
           modsDirs: modsDirs,
           settingsPath: settingsPath,
         ),
@@ -1430,7 +1475,7 @@ class _ModDownloadState extends ChangeNotifier {
         JavaModDownloadTask(
           modListMeta: modListMeta,
           modMeta: modMeta!,
-          savePath: version?.modsPath ?? otherSavePath!,
+          savePath: otherSavePath ?? version!.modsPath,
           mainAssetIndex: mainAssetIndex,
           modsDirs: modsDirs,
           settingsPath: settingsPath,
@@ -1441,7 +1486,7 @@ class _ModDownloadState extends ChangeNotifier {
         ZipModDownloadTask(
           modListMeta,
           modMeta!,
-          version?.modsPath ?? otherSavePath!,
+          otherSavePath ?? version!.modsPath,
           mainAssetIndex: mainAssetIndex,
           modsDirs: modsDirs,
           settingsPath: settingsPath,
@@ -1482,8 +1527,8 @@ class _ModDownloadBody extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (assetWidget != null) assetWidget,
-            if (targetWidget != null) targetWidget,
+            ?assetWidget,
+            ?targetWidget,
             if (showPickOther)
               Align(
                 alignment: Alignment.centerLeft,

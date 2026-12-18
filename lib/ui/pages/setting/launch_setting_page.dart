@@ -113,6 +113,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   Memory _autoMemoryEstimate = const Memory(gb: 1);
 
   Timer? _getMemoryTimer;
+  Future<BridgeRuntimeStatus>? _mobileRuntimeFuture;
 
   void _getRam() async {
     LaunchSettingPage.debugRamReadCount++;
@@ -242,33 +243,35 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       tone: CuNoticeTone.info,
     );
 
-    final Set<JavaInfo> list = {};
-    final javas = await JavaFinder.getJavaInstallationsInfo(deepScan: true);
-    //测试原有的java是否可用,重复版本会被覆盖
-    list.addAll(javaOptions.javas);
-    list.addAll(javas);
+    try {
+      final Set<JavaInfo> list = {};
+      final javas = await JavaFinder.getJavaInstallationsInfo(deepScan: true);
+      //测试原有的java是否可用,重复版本会被覆盖
+      list.addAll(javaOptions.javas);
+      list.addAll(javas);
 
-    javaOptions.javas = list.toList();
-    config.save();
+      javaOptions.javas = list.toList();
+      config.save();
 
-    if (list.isEmpty) {
-      showFeedbackNotice(
-        context: mounted ? context : null,
-        title: AppL10n.current.launchSettingSearchJavaTitle,
-        content: AppL10n.current.launchSettingSearchJavaEmpty,
-        tone: CuNoticeTone.warning,
-      );
-    } else if (mounted) {
-      showToast(
-        context: context,
-        text: AppLocalizations.of(context).launchSettingSearchJavaFound(list.length),
-        icon: CuIcons.check,
-        tone: CuNoticeTone.success,
-      );
+      if (list.isEmpty) {
+        showFeedbackNotice(
+          context: mounted ? context : null,
+          title: AppL10n.current.launchSettingSearchJavaTitle,
+          content: AppL10n.current.launchSettingSearchJavaEmpty,
+          tone: CuNoticeTone.warning,
+        );
+      } else if (mounted) {
+        showToast(
+          context: context,
+          text: AppLocalizations.of(context).launchSettingSearchJavaFound(list.length),
+          icon: CuIcons.check,
+          tone: CuNoticeTone.success,
+        );
+      }
+    } finally {
+      searching = false;
+      if (mounted) setState(() {});
     }
-
-    searching = false;
-    if (mounted) setState(() {});
   }
 
   void _addJava() async {
@@ -284,9 +287,11 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       );
       return;
     } else {
+      final storedPath = AppPaths.toStoredPath(javaPath);
+      javaOptions.javas.removeWhere((j) => j.path == storedPath);
       javaOptions.javas.add(
         //手选的 JDK 通常在数据根外（原样绝对）；若恰好点在数据根里就记相对
-        JavaInfo(path: AppPaths.toStoredPath(javaPath), version: version),
+        JavaInfo(path: storedPath, version: version),
       );
       await config.save();
       if (mounted) {
@@ -308,6 +313,9 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _getRam();
     });
+    if (Platform.isAndroid) {
+      _mobileRuntimeFuture = BridgeInstaller.readRuntimeStatus();
+    }
     final size = launchOptions.customWindowSize;
     widthController = TextEditingController(text: '${size.width}')
       ..addListener(() => setState(() {}));
@@ -527,7 +535,12 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
                     ],
                   ),
                 ),
-                Text('×'),
+                Text(
+                  '×',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.of(context).itemHint,
+                  ),
+                ),
                 Expanded(
                   child: CuTextField(
                     controller: heightController,
@@ -570,8 +583,11 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   /// 游戏 Java：自动选择 + 已找到的 Java 列表（第二行显示路径）
   Widget _buildJavaRow() {
-    final sorted = javas.toList()
-      ..sort((a, b) {
+    final seenPaths = <String>{};
+    final sorted = <JavaInfo>[
+      for (final java in javas)
+        if (java.isValid && seenPaths.add(java.path)) java,
+    ]..sort((a, b) {
         if (a.version == null || b.version == null) return 0;
         return (b.version ?? 0) - (a.version ?? 0);
       });
@@ -813,8 +829,9 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   /// 移动端运行环境入口：右侧按钮进独立页，说明行显示当前就绪状态
   Widget _buildMobileRuntimeRow() {
+    _mobileRuntimeFuture ??= BridgeInstaller.readRuntimeStatus();
     return FutureBuilder<BridgeRuntimeStatus>(
-      future: BridgeInstaller.readRuntimeStatus(),
+      future: _mobileRuntimeFuture,
       builder: (context, snapshot) {
         final status = snapshot.data;
         final summary = status == null
@@ -830,8 +847,12 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             kind: CuButtonKind.plain,
             label: AppLocalizations.of(context).commonOpen,
             icon: CuIcons.openInNew,
-            onTap: () {
-              Navigator.pushNamed(context, mobileRuntimePageRouteKey);
+            onTap: () async {
+              await Navigator.pushNamed(context, mobileRuntimePageRouteKey);
+              if (!mounted) return;
+              setState(() {
+                _mobileRuntimeFuture = BridgeInstaller.readRuntimeStatus();
+              });
             },
           ),
           controlMinWidth: 96,
@@ -901,9 +922,12 @@ class _QuickActionGrid extends StatelessWidget {
         final useNarrow =
             VersionSettingRow.isNarrowLayout(context) ||
             constraints.maxWidth < 460;
-        final columns = useNarrow
-            ? 2.clamp(1, items.length)
-            : _maxColumns.clamp(1, items.length);
+        final maxCols = useNarrow ? 2 : _maxColumns;
+        final fitCols =
+            ((constraints.maxWidth + AppSpacing.related) / (156 + AppSpacing.related))
+                .floor()
+                .clamp(1, maxCols);
+        final columns = fitCols.clamp(1, items.length);
         final rowCount = (items.length + columns - 1) ~/ columns;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

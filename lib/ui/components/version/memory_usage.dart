@@ -103,10 +103,12 @@ class MemoryUsageBar extends StatelessWidget {
             ),
           ],
         ),
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
           spacing: AppSpacing.related,
+          runSpacing: AppSpacing.inline,
           children: [
-            Expanded(child: Text(_usedText(context), style: secondaryStyle)),
+            Text(_usedText(context), style: secondaryStyle),
             Text(_allocatedText(context), style: secondaryStyle),
           ],
         ),

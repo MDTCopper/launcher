@@ -1126,6 +1126,7 @@
   "mapEmptyNoneMsg": "Click Refresh above to fetch community maps",
   "mapEmptyNoMatchMsg": "Try another keyword or clear mode / version filters",
   "mapSectionTitle": "Maps",
+  "mapViewDetails": "Map details",
   "mapSectionStats": "Loaded {loaded}, showing {visible}",
   "@mapSectionStats": {
     "placeholders": {
@@ -3852,5 +3853,19 @@
   "mindustrySortLatest": "Latest Release",
   "mindustrySortBuildAsc": "Build Number",
   "mindustrySortName": "Name",
-  "launchSettingWindowTooSmall": "Window size must be at least 320×160"
+  "launchSettingWindowTooSmall": "Window size must be at least 320×160",
+  "loaderBadgeRecommended": "Recommended",
+  "loaderBadgeCurrent": "Active",
+  "loaderBadgeInstalled": "Installed",
+  "loaderBadgeDownload": "Download",
+  "loaderBadgeIncompatible": "Incompatible",
+  "loaderBadgeLocal": "Local",
+  "loaderUseSelected": "Use Selected",
+  "loaderDownloadAndUse": "Download & Use",
+  "loaderRemoteEmpty": "No remote releases found; retry or pick a local .jar",
+  "loaderSectionInstalled": "Installed",
+  "loaderSectionRemote": "Available Online",
+  "loaderModeVanilla": "Vanilla",
+  "loaderModeCopper": "Copper Loader",
+  "loaderLocalJar": "Local .jar"
 }

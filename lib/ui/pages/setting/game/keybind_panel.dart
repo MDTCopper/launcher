@@ -63,6 +63,7 @@ class _KeybindPanelState extends State<KeybindPanel> {
   /// 窗口换档只重新布局、不重建行；数据写入 / 主题变化才失效
   List<Widget>? _rowsCache;
   AppColors? _rowsCacheSkin;
+  String? _rowsCacheLocale;
   bool _rowsDirty = true;
 
   /// 测试探针：累计构建过的键位行数（resize 不应增长）
@@ -77,7 +78,11 @@ class _KeybindPanelState extends State<KeybindPanel> {
   @override
   void didUpdateWidget(covariant KeybindPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.version.id != widget.version.id) _load();
+    if (oldWidget.version.id != widget.version.id) {
+      _load();
+    } else if (oldWidget.specs != widget.specs) {
+      _invalidateRows();
+    }
   }
 
   void _load() {
@@ -245,8 +250,12 @@ class _KeybindPanelState extends State<KeybindPanel> {
   /// 窗口换档只触发重排（行内 [LayoutBuilder]），不重跑整份 88 行的构建
   List<Widget> _buildRows(BuildContext context) {
     final skin = AppColors.of(context);
+    final locale = AppLocalizations.of(context).localeName;
     final cache = _rowsCache;
-    if (cache != null && !_rowsDirty && identical(_rowsCacheSkin, skin)) {
+    if (cache != null &&
+        !_rowsDirty &&
+        identical(_rowsCacheSkin, skin) &&
+        _rowsCacheLocale == locale) {
       return cache;
     }
     final rows = <Widget>[
@@ -254,6 +263,7 @@ class _KeybindPanelState extends State<KeybindPanel> {
     ];
     _rowsCache = rows;
     _rowsCacheSkin = skin;
+    _rowsCacheLocale = locale;
     _rowsDirty = false;
     debugRowBuildCount += widget.specs.length;
     return rows;
@@ -387,9 +397,10 @@ class _KeybindPanelState extends State<KeybindPanel> {
               spacing: AppSpacing.tight,
               children: [
                 title,
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                Wrap(
                   spacing: AppSpacing.related,
+                  runSpacing: AppSpacing.tight,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [...chips, resetButton],
                 ),
               ],

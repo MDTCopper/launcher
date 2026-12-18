@@ -587,7 +587,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
             onTap: _crawlNodes,
           ),
           (
-            icon: Icons.speed,
+            icon: CuIcons.bolt,
             label: _testingAll ? AppLocalizations.of(context).downloadSettingTesting : AppLocalizations.of(context).downloadSettingTestAll,
             enabled: !_testingAll,
             onTap: _testAllNodes,

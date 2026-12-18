@@ -499,7 +499,7 @@ class _ReadmeViewState extends State<ReadmeView> {
           'important' => (
             'IMPORTANT',
             const Color(0xFFAB7DF8),
-            Icons.priority_high_outlined,
+            CuIcons.infoFilled,
           ),
           'warning' => (
             'WARNING',

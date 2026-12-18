@@ -214,8 +214,9 @@ class _GameSettingPageState extends State<GameSettingPage> {
   int _divisionsOf(SettingSpec spec) {
     final min = spec.min!;
     final max = spec.max!;
-    final step = spec.step ?? 1;
-    return ((max - min) / step).round();
+    if (max <= min) return 1;
+    final step = (spec.step ?? 1).clamp(1, max - min);
+    return ((max - min) / step).round().clamp(1, 1000);
   }
 
   // ── 构建 ──
@@ -546,7 +547,8 @@ class _GameSettingPageState extends State<GameSettingPage> {
     final field = settings.getValue(spec.key) as int?;
     if (field != null) _intCache[spec.key] = field;
     final display = field ?? _intCache[spec.key] ?? min;
-    final sliderValue = ((display - min) / (max - min)).clamp(0.0, 1.0);
+    final span = max > min ? (max - min) : 1;
+    final sliderValue = ((display - min) / span).clamp(0.0, 1.0);
     final divisions = _divisionsOf(spec);
 
     return CuExpand(

@@ -185,7 +185,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
           child: CuDialog<MindustryKeyCode>(
             kind: CuDialogKind.content,
             title: AppLocalizations.of(context).keyCaptureTitle,
-            icon: Icons.keyboard_outlined,
+            icon: CuIcons.gamepad,
             maxWidth: 380,
             showCloseButton: false,
             closeOnEsc: false,

@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -4296,6 +4293,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'地图列表'**
   String get mapSectionTitle;
+
+  /// No description provided for @mapViewDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图详情'**
+  String get mapViewDetails;
 
   /// No description provided for @mapSectionStats.
   ///
@@ -11520,6 +11523,90 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'窗口尺寸不能小于 320×160'**
   String get launchSettingWindowTooSmall;
+
+  /// No description provided for @loaderBadgeRecommended.
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐'**
+  String get loaderBadgeRecommended;
+
+  /// No description provided for @loaderBadgeCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前'**
+  String get loaderBadgeCurrent;
+
+  /// No description provided for @loaderBadgeInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已下载'**
+  String get loaderBadgeInstalled;
+
+  /// No description provided for @loaderBadgeDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'需下载'**
+  String get loaderBadgeDownload;
+
+  /// No description provided for @loaderBadgeIncompatible.
+  ///
+  /// In zh, this message translates to:
+  /// **'不兼容'**
+  String get loaderBadgeIncompatible;
+
+  /// No description provided for @loaderBadgeLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地文件'**
+  String get loaderBadgeLocal;
+
+  /// No description provided for @loaderUseSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用此版本'**
+  String get loaderUseSelected;
+
+  /// No description provided for @loaderDownloadAndUse.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载并使用'**
+  String get loaderDownloadAndUse;
+
+  /// No description provided for @loaderRemoteEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'未获取到远程版本，可重试或导入本地 .jar'**
+  String get loaderRemoteEmpty;
+
+  /// No description provided for @loaderSectionInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机已下载'**
+  String get loaderSectionInstalled;
+
+  /// No description provided for @loaderSectionRemote.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线可下载'**
+  String get loaderSectionRemote;
+
+  /// No description provided for @loaderModeVanilla.
+  ///
+  /// In zh, this message translates to:
+  /// **'原版启动'**
+  String get loaderModeVanilla;
+
+  /// No description provided for @loaderModeCopper.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper 加载器'**
+  String get loaderModeCopper;
+
+  /// No description provided for @loaderLocalJar.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地 jar'**
+  String get loaderLocalJar;
 }
 
 class _AppLocalizationsDelegate

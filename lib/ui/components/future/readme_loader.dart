@@ -22,12 +22,16 @@ class ModNetReadmeLoader extends StatefulWidget {
     super.key,
     required this.mod,
     this.readmeFetcher,
+    this.showBackButton = false,
   });
 
   final ModOfficialListEntry mod;
 
   /// 可选的自定义 README 拉取器（测试或外部注入用）
   final Future<String?> Function(ModOfficialListEntry mod)? readmeFetcher;
+
+  /// 是否在左上角显示返回按钮（嵌入 CuDialog 时默认关闭，避免与弹窗标题/关闭按钮重复）
+  final bool showBackButton;
 
   @override
   State<StatefulWidget> createState() => _ModNetReadmeLoaderState();
@@ -90,35 +94,47 @@ class _ModNetReadmeLoaderState extends State<ModNetReadmeLoader> {
   ///
   /// 滚动交给 Copper 那一套：桌面走自绘滚动条，移动端走原生触摸。
   /// 自己拼「桌面容器 + 不可滚动内容」在手机上没有滚轮、也够不着自绘滚动条 ⇒ 滑不动
-  Widget _buildFrame(Widget child) {
-    final size = MediaQuery.of(context).size;
+  Size _resolveFrameSize(BoxConstraints constraints, Size viewport) {
+    final fallbackW = viewport.width * 0.85;
+    final fallbackH = viewport.height * 0.75;
+    final width = constraints.hasBoundedWidth
+        ? math.min(constraints.maxWidth, fallbackW)
+        : fallbackW;
+    final height = constraints.hasBoundedHeight
+        ? math.min(constraints.maxHeight, fallbackH)
+        : fallbackH;
+    return Size(width, height);
+  }
 
+  Widget _buildFrame(Size frameSize, Widget child) {
     return SizedBox(
-      height: size.height * 0.75,
-      width: size.width * 0.85,
+      height: frameSize.height,
+      width: frameSize.width,
       child: CuSingleChildScrollView(
         controller: controller,
-        // 上下两条渐变是这里自己画的（见 build 里那两层 Positioned），别再叠一层遮罩
-        fadeMask: false,
-        padding: const EdgeInsets.fromLTRB(20, 28, 20, 16),
+        fadeMask: true,
+        padding: EdgeInsets.fromLTRB(
+          16,
+          widget.showBackButton ? 36 : 16,
+          16,
+          16,
+        ),
         child: child,
       ),
     );
   }
 
   /// 载入中占位：与 [_buildFrame] 共用同一外框尺寸，居中展示闪烁点阵，避免载入完成时跳动
-  Widget _buildLoading(Size size) {
-    final frameWidth = size.width * 0.85;
-    final frameHeight = size.height * 0.75;
-    final dotSize = (math.min(frameWidth, frameHeight) * 0.08).clamp(
-      28.0,
-      36.0,
+  Widget _buildLoading(Size frameSize) {
+    final dotSize = (math.min(frameSize.width, frameSize.height) * 0.14).clamp(
+      52.0,
+      72.0,
     );
 
     return SizedBox(
       key: const ValueKey('readme-loading'),
-      height: frameHeight,
-      width: frameWidth,
+      height: frameSize.height,
+      width: frameSize.width,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -129,37 +145,45 @@ class _ModNetReadmeLoaderState extends State<ModNetReadmeLoader> {
   }
 
   /// README 内容：交给自研渲染器（[ReadmeView]）
-  Widget _buildContent(String? data) => KeyedSubtree(
+  Widget _buildContent(Size frameSize, String? data) => KeyedSubtree(
     key: const ValueKey('readme-content'),
     child: _buildFrame(
+      frameSize,
       data == null
-          ? Text((context.maybeL10n ?? AppL10n.current).readmeNotFound, style: Theme.of(context).textTheme.bodyLarge)
+          ? Center(
+              child: Text(
+                (context.maybeL10n ?? AppL10n.current).readmeNotFound,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            )
           : ReadmeView(data: data, source: ReadmeSource.ofMod(widget.mod)),
     ),
   );
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final size = MediaQuery.of(context).size;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Stack(
-        children: [
-          Material(
-            color: theme.colorScheme.secondaryContainer,
-            elevation: 2,
-            child: Padding(
-              padding: EdgeInsets.all(4),
-              child: FutureBuilder(
+    final colors = AppColors.of(context);
+    final viewport = MediaQuery.sizeOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final frameSize = _resolveFrameSize(constraints, viewport);
+        return Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: colors.lowBackgroundOnCard,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: colors.border, width: 1),
+          ),
+          child: Stack(
+            children: [
+              FutureBuilder(
                 future: readme,
                 builder: (_, s) {
                   final child = switch (s.connectionState) {
                     ConnectionState.none ||
                     ConnectionState.waiting ||
-                    ConnectionState.active => _buildLoading(size),
-                    ConnectionState.done => _buildContent(s.data),
+                    ConnectionState.active => _buildLoading(frameSize),
+                    ConnectionState.done => _buildContent(frameSize, s.data),
                   };
                   return AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
@@ -169,58 +193,21 @@ class _ModNetReadmeLoaderState extends State<ModNetReadmeLoader> {
                   );
                 },
               ),
-            ),
-          ),
-          Positioned(
-            top: 4,
-            child: Container(
-              height: 10,
-              width: size.width * 0.85 - 4,
-              alignment: Alignment.bottomCenter,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    theme.colorScheme.secondaryContainer,
-                    theme.colorScheme.secondaryContainer.withAlpha(0),
-                  ],
+              if (widget.showBackButton)
+                Positioned(
+                  left: 8,
+                  top: 8,
+                  child: CuPressable(
+                    padding: const EdgeInsets.all(4),
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () => Navigator.pop(context),
+                    child: Icon(CuIcons.arrowBack, color: colors.itemPrimary),
+                  ),
                 ),
-              ),
-            ),
+            ],
           ),
-          Positioned(
-            bottom: 4,
-            child: Container(
-              height: 10,
-              width: size.width * 0.75 - 4,
-              alignment: Alignment.bottomCenter,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    theme.colorScheme.secondaryContainer,
-                    theme.colorScheme.secondaryContainer.withAlpha(0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 8,
-            top: 8,
-            child: CuPressable(
-              padding: const EdgeInsets.all(4),
-              borderRadius: BorderRadius.circular(6),
-              onTap: () {
-                Navigator.pop(context);
-              },
-              child: Icon(CuIcons.arrowBack),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -366,15 +353,15 @@ class _ReadmeNetworkImageState extends State<ReadmeNetworkImage> {
     final double dotSize;
     if (widget.width != null && widget.height != null) {
       dotSize = (math.min(widget.width!, widget.height!) * 0.6).clamp(
-        16.0,
-        32.0,
+        28.0,
+        56.0,
       );
     } else if (widget.height != null) {
-      dotSize = (widget.height! * 0.6).clamp(16.0, 32.0);
+      dotSize = (widget.height! * 0.6).clamp(28.0, 56.0);
     } else if (widget.width != null) {
-      dotSize = (widget.width! * 0.6).clamp(16.0, 32.0);
+      dotSize = (widget.width! * 0.6).clamp(28.0, 56.0);
     } else {
-      dotSize = 20.0;
+      dotSize = 32.0;
     }
 
     final indicator = DotMatrixLoading(size: dotSize);

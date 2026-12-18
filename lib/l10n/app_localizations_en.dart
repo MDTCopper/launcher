@@ -141,7 +141,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskEmptyTitle => 'No active tasks';
 
   @override
-  String get taskEmptyMessage => 'Downloads, mod updates, and launch progress will appear here';
+  String get taskEmptyMessage =>
+      'Downloads, mod updates, and launch progress will appear here';
 
   @override
   String taskBatchRunningMeta(int count) {
@@ -197,7 +198,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskMpExited => 'Left room';
 
   @override
-  String taskMpActiveSummary(int current, int max, String heartbeat, String proxy) {
+  String taskMpActiveSummary(
+    int current,
+    int max,
+    String heartbeat,
+    String proxy,
+  ) {
     return '$current/$max players · $heartbeat · $proxy';
   }
 
@@ -241,13 +247,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskDiagEmptyTitle => 'No diagnostic steps yet';
 
   @override
-  String get taskDiagEmptyMessage => 'This task has not recorded detailed step logs yet';
+  String get taskDiagEmptyMessage =>
+      'This task has not recorded detailed step logs yet';
 
   @override
   String get taskDiagCopyButton => 'Copy Report';
 
   @override
-  String get taskDiagCopiedToast => 'Diagnostic report copied for developer feedback';
+  String get taskDiagCopiedToast =>
+      'Diagnostic report copied for developer feedback';
 
   @override
   String get taskDiagGlobalLogs => 'All Logs';
@@ -268,7 +276,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingSectionLauncher => 'Launcher';
 
   @override
-  String get settingSectionLauncherSub => 'Language, theme, and window behavior';
+  String get settingSectionLauncherSub =>
+      'Language, theme, and window behavior';
 
   @override
   String get settingSectionDownload => 'Downloads';
@@ -292,7 +301,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingLanguageTitle => 'Language';
 
   @override
-  String get settingLanguageDesc => 'Applies immediately without restarting the launcher';
+  String get settingLanguageDesc =>
+      'Applies immediately without restarting the launcher';
 
   @override
   String get settingLanguageSystem => 'Follow System';
@@ -301,13 +311,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingThemeTitle => 'Appearance & Language';
 
   @override
-  String get settingThemeSubtitle => 'Interface language, accent color, theme mode, and background';
+  String get settingThemeSubtitle =>
+      'Interface language, accent color, theme mode, and background';
 
   @override
   String get settingThemeColorTitle => 'Accent Color';
 
   @override
-  String get settingThemeColorDesc => 'Updates highlights and surface tints across the launcher';
+  String get settingThemeColorDesc =>
+      'Updates highlights and surface tints across the launcher';
 
   @override
   String get settingColorCopper => 'Copper';
@@ -328,7 +340,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingThemeModeTitle => 'Theme Mode';
 
   @override
-  String get settingThemeModeDesc => 'Follows your OS dark/light preference when set to System';
+  String get settingThemeModeDesc =>
+      'Follows your OS dark/light preference when set to System';
 
   @override
   String get settingThemeModeDark => 'Dark';
@@ -343,10 +356,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingLogTitle => 'Logs';
 
   @override
-  String get settingLogSubtitleDesktop => 'Logs are kept for 7 days; attach exported logs when reporting issues';
+  String get settingLogSubtitleDesktop =>
+      'Logs are kept for 7 days; attach exported logs when reporting issues';
 
   @override
-  String get settingLogSubtitleAndroid => 'Logs are kept for 7 days; share the latest log when reporting issues';
+  String get settingLogSubtitleAndroid =>
+      'Logs are kept for 7 days; share the latest log when reporting issues';
 
   @override
   String get settingLogView => 'View Log';
@@ -364,7 +379,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingDisplayTitle => 'Display';
 
   @override
-  String get settingDisplaySubtitle => 'Refresh rate, system bars, and orientation; Auto follows system default';
+  String get settingDisplaySubtitle =>
+      'Refresh rate, system bars, and orientation; Auto follows system default';
 
   @override
   String get settingRefreshRateTitle => 'Refresh Rate';
@@ -373,7 +389,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingRefreshRateLoading => 'Reading supported display modes…';
 
   @override
-  String get settingRefreshRateDesc => 'Other entries map directly to system display modes';
+  String get settingRefreshRateDesc =>
+      'Other entries map directly to system display modes';
 
   @override
   String get settingFullscreenTitle => 'Fullscreen';
@@ -385,7 +402,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingLandscapeLockTitle => 'Lock Landscape';
 
   @override
-  String get settingLandscapeLockDesc => 'Keep both launcher and game locked to landscape orientation';
+  String get settingLandscapeLockDesc =>
+      'Keep both launcher and game locked to landscape orientation';
 
   @override
   String get resourceTabMods => 'Mods';
@@ -400,7 +418,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resourceTabMaps => 'Maps';
 
   @override
-  String get resourceTabModsSub => 'Browse community mods and multi-source indexes';
+  String get resourceTabModsSub =>
+      'Browse community mods and multi-source indexes';
 
   @override
   String get resourceTabPackagesSub => 'Discover curated modpacks and presets';
@@ -534,13 +553,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logEmptyTitle => 'No runtime logs yet';
 
   @override
-  String get logEmptyMessage => 'Logs appear here when launching, downloading, or running tasks';
+  String get logEmptyMessage =>
+      'Logs appear here when launching, downloading, or running tasks';
 
   @override
   String get logNoMatchTitle => 'No matching logs';
 
   @override
-  String get logNoMatchMessage => 'Try adjusting your search query or log level filter';
+  String get logNoMatchMessage =>
+      'Try adjusting your search query or log level filter';
 
   @override
   String get logResetFilters => 'Reset filters';
@@ -589,13 +610,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launcherSettingBehaviorTitle => 'Launcher Behavior';
 
   @override
-  String get launcherSettingBehaviorSubtitle => 'Window close, game launch, and exit actions';
+  String get launcherSettingBehaviorSubtitle =>
+      'Window close, game launch, and exit actions';
 
   @override
   String get launcherSettingOnCloseTitle => 'On Window Close';
 
   @override
-  String get launcherSettingOnCloseDesc => 'Action when closing the window while no game is running';
+  String get launcherSettingOnCloseDesc =>
+      'Action when closing the window while no game is running';
 
   @override
   String get launcherSettingCloseExit => 'Quit launcher';
@@ -607,7 +630,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launcherSettingCloseRunningTitle => 'Close While Playing';
 
   @override
-  String get launcherSettingCloseRunningDesc => 'Hands off active games to cloud sync before closing or minimizing';
+  String get launcherSettingCloseRunningDesc =>
+      'Hands off active games to cloud sync before closing or minimizing';
 
   @override
   String get launcherSettingCloseKeepCloud => 'Quit (keep cloud sync)';
@@ -616,7 +640,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launcherSettingAfterLaunchTitle => 'After Game Launches';
 
   @override
-  String get launcherSettingAfterLaunchDesc => 'Action once the game starts; tray mode restores when the game exits';
+  String get launcherSettingAfterLaunchDesc =>
+      'Action once the game starts; tray mode restores when the game exits';
 
   @override
   String get launcherSettingNoAction => 'Do nothing';
@@ -625,13 +650,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launcherSettingMenuFollowTitle => 'Follow-Move Menus';
 
   @override
-  String get launcherSettingMenuFollowDesc => 'Smoothly slides open menus when switching sibling triggers';
+  String get launcherSettingMenuFollowDesc =>
+      'Smoothly slides open menus when switching sibling triggers';
 
   @override
   String get launcherSettingRendererTitle => 'Render Backend';
 
   @override
-  String get launcherSettingRendererDesc => 'Skia is smoother on large desktop windows; restart required';
+  String get launcherSettingRendererDesc =>
+      'Skia is smoother on large desktop windows; restart required';
 
   @override
   String get launcherSettingRendererSkia => 'Skia (Default)';
@@ -648,16 +675,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launcherSettingShortcutTitle => 'Shortcut Launch';
 
   @override
-  String get launcherSettingShortcutSubtitle => 'Where to go after exiting a shortcut-launched game';
+  String get launcherSettingShortcutSubtitle =>
+      'Where to go after exiting a shortcut-launched game';
 
   @override
   String get launcherSettingShortcutExitTitle => 'After Game Exits';
 
   @override
-  String get launcherSettingShortcutExitDescAndroid => 'Destination when exiting a game launched via shortcut';
+  String get launcherSettingShortcutExitDescAndroid =>
+      'Destination when exiting a game launched via shortcut';
 
   @override
-  String get launcherSettingShortcutExitDescDesktop => 'Destination after exit (waits for cloud upload before quitting)';
+  String get launcherSettingShortcutExitDescDesktop =>
+      'Destination after exit (waits for cloud upload before quitting)';
 
   @override
   String get launcherSettingShortcutExitHome => 'Return to home screen';
@@ -675,52 +705,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launcherSettingShortcutCloudSyncTitle => 'Quick-Launch Cloud Sync';
 
   @override
-  String get launcherSettingShortcutCloudSyncDesc => 'Wait for cloud sync before launch and auto-upload on exit';
+  String get launcherSettingShortcutCloudSyncDesc =>
+      'Wait for cloud sync before launch and auto-upload on exit';
 
   @override
   String get launcherSettingSpecialThemeTitle => 'Special Themes';
 
   @override
-  String get launcherSettingSpecialThemeDesc => 'Placeholder for upcoming themes';
+  String get launcherSettingSpecialThemeDesc =>
+      'Placeholder for upcoming themes';
 
   @override
   String get launcherSettingDisplayTitle => 'Display';
 
   @override
-  String get launcherSettingDisplaySubtitle => 'Refresh rate, system bars, and orientation';
+  String get launcherSettingDisplaySubtitle =>
+      'Refresh rate, system bars, and orientation';
 
   @override
   String get launcherSettingRefreshRateTitle => 'Refresh Rate';
 
   @override
-  String get launcherSettingRefreshRateLoading => 'Reading supported display modes...';
+  String get launcherSettingRefreshRateLoading =>
+      'Reading supported display modes...';
 
   @override
-  String get launcherSettingRefreshRateDesc => 'System-supported display modes applied directly';
+  String get launcherSettingRefreshRateDesc =>
+      'System-supported display modes applied directly';
 
   @override
   String get launcherSettingFullscreenTitle => 'Fullscreen (Hide Bars)';
 
   @override
-  String get launcherSettingFullscreenDesc => 'Hide status and navigation bars in the launcher';
+  String get launcherSettingFullscreenDesc =>
+      'Hide status and navigation bars in the launcher';
 
   @override
   String get launcherSettingLandscapeTitle => 'Lock Landscape';
 
   @override
-  String get launcherSettingLandscapeDesc => 'Locks launcher and game to landscape; off follows system rotation';
+  String get launcherSettingLandscapeDesc =>
+      'Locks launcher and game to landscape; off follows system rotation';
 
   @override
   String get launcherSettingBackgroundTitle => 'Background';
 
   @override
-  String get launcherSettingBackgroundSubtitle => 'Background image presets and custom wallpaper';
+  String get launcherSettingBackgroundSubtitle =>
+      'Background image presets and custom wallpaper';
 
   @override
   String get launcherSettingLayoutTitle => 'Layout';
 
   @override
-  String get launcherSettingLayoutSubtitle => 'UI visibility and home widget layout';
+  String get launcherSettingLayoutSubtitle =>
+      'UI visibility and home widget layout';
 
   @override
   String get launchSettingSearchingJava => 'Searching for Java...';
@@ -729,7 +768,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingSearchJavaTitle => 'Java Search';
 
   @override
-  String get launchSettingSearchJavaEmpty => 'No usable Java found; add one manually';
+  String get launchSettingSearchJavaEmpty =>
+      'No usable Java found; add one manually';
 
   @override
   String launchSettingSearchJavaFound(int count) {
@@ -740,7 +780,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingAddJavaFailTitle => 'Add Failed';
 
   @override
-  String get launchSettingAddJavaNotJava => 'Selected file is not a valid Java executable';
+  String get launchSettingAddJavaNotJava =>
+      'Selected file is not a valid Java executable';
 
   @override
   String launchSettingAddJavaSuccess(String version) {
@@ -751,13 +792,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingOptionsTitle => 'Launch Options';
 
   @override
-  String get launchSettingOptionsSubtitle => 'Default isolation, window size, and Java runtime';
+  String get launchSettingOptionsSubtitle =>
+      'Default isolation, window size, and Java runtime';
 
   @override
   String get launchSettingIsolationTitle => 'Default Data Isolation';
 
   @override
-  String get launchSettingIsolationDesc => 'Applied to newly downloaded or imported games; empty means shared';
+  String get launchSettingIsolationDesc =>
+      'Applied to newly downloaded or imported games; empty means shared';
 
   @override
   String get launchSettingIsolationNone => 'None';
@@ -784,13 +827,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingWindowSizeTitle => 'Game Window Size';
 
   @override
-  String get launchSettingWindowSizeDesc => 'Initial window layout; choose Custom to set exact dimensions';
+  String get launchSettingWindowSizeDesc =>
+      'Initial window layout; choose Custom to set exact dimensions';
 
   @override
   String get launchSettingCustomWindowTitle => 'Custom Window Size';
 
   @override
-  String get launchSettingCustomWindowDesc => 'Width × Height (px), minimum 320 × 160';
+  String get launchSettingCustomWindowDesc =>
+      'Width × Height (px), minimum 320 × 160';
 
   @override
   String get launchSettingWidthHint => 'Width';
@@ -802,7 +847,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingJavaTitle => 'Game Java';
 
   @override
-  String get launchSettingJavaDesc => 'Global Java runtime; can be overridden per version';
+  String get launchSettingJavaDesc =>
+      'Global Java runtime; can be overridden per version';
 
   @override
   String get launchSettingJavaAuto => 'Auto-select best Java';
@@ -823,13 +869,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingMemoryTitle => 'Game Memory';
 
   @override
-  String get launchSettingMemorySubtitle => 'Auto-allocates from free RAM and mod size, or set a manual cap';
+  String get launchSettingMemorySubtitle =>
+      'Auto-allocates from free RAM and mod size, or set a manual cap';
 
   @override
   String get launchSettingMemoryAutoTitle => 'Auto Memory Allocation';
 
   @override
-  String get launchSettingMemoryAutoDesc => 'Estimates an optimal heap limit from free RAM and enabled mods';
+  String get launchSettingMemoryAutoDesc =>
+      'Estimates an optimal heap limit from free RAM and enabled mods';
 
   @override
   String get launchSettingMemoryLimitTitle => 'Memory Limit';
@@ -843,25 +891,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingGpuTitle => 'Prefer Dedicated GPU';
 
   @override
-  String get launchSettingGpuDesc => 'Ask the OS to run the game on the discrete GPU';
+  String get launchSettingGpuDesc =>
+      'Ask the OS to run the game on the discrete GPU';
 
   @override
   String get launchSettingSteamTitle => 'Auto-Launch Steam';
 
   @override
-  String get launchSettingSteamDesc => 'Start Steam before launching so the game can access Steam API';
+  String get launchSettingSteamDesc =>
+      'Start Steam before launching so the game can access Steam API';
 
   @override
   String get launchSettingMultiInstanceTitle => 'Multiple Instances';
 
   @override
-  String get launchSettingMultiInstanceDesc => 'Allow running multiple versions with separate data directories';
+  String get launchSettingMultiInstanceDesc =>
+      'Allow running multiple versions with separate data directories';
 
   @override
   String get launchSettingJvmArgsTitle => 'JVM Arguments';
 
   @override
-  String get launchSettingJvmArgsDesc => 'Extra flags passed to the JVM; leave blank for defaults';
+  String get launchSettingJvmArgsDesc =>
+      'Extra flags passed to the JVM; leave blank for defaults';
 
   @override
   String get launchSettingJvmArgsHint => 'Leave blank for defaults';
@@ -870,7 +922,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingAdvancedTitle => 'Advanced';
 
   @override
-  String get launchSettingAdvancedSubtitle => 'GPU, Steam wake-up, and JVM flags';
+  String get launchSettingAdvancedSubtitle =>
+      'GPU, Steam wake-up, and JVM flags';
 
   @override
   String get launchSettingMobileRuntimeTitle => 'Mobile Runtime';
@@ -884,31 +937,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get launchSettingMobileRuntimeIncomplete => 'Incomplete — tap to install';
+  String get launchSettingMobileRuntimeIncomplete =>
+      'Incomplete — tap to install';
 
   @override
   String get launchSettingPerVersionTitle => 'Per-Version Settings';
 
   @override
-  String get launchSettingPerVersionSubtitle => 'Global defaults; individual versions can override them';
+  String get launchSettingPerVersionSubtitle =>
+      'Global defaults; individual versions can override them';
 
   @override
   String get launchSettingOpenVersionSettingTitle => 'Open Version Settings';
 
   @override
-  String get launchSettingOpenVersionSettingDesc => 'Configure launch flags, memory, mods, and cloud saves per version';
+  String get launchSettingOpenVersionSettingDesc =>
+      'Configure launch flags, memory, mods, and cloud saves per version';
 
   @override
   String get gameSettingOverrideTitle => 'Override In-Game Settings';
 
   @override
-  String get gameSettingOverrideDesc => 'Write these settings into the game on launch; off keeps game defaults';
+  String get gameSettingOverrideDesc =>
+      'Write these settings into the game on launch; off keeps game defaults';
 
   @override
   String get gameSettingTargetVersionTitle => 'Target Version';
 
   @override
-  String get gameSettingTargetVersionDesc => 'Saved per version; defaults to the currently selected version';
+  String get gameSettingTargetVersionDesc =>
+      'Saved per version; defaults to the currently selected version';
 
   @override
   String get gameSettingFollowSelected => 'Follow selected version';
@@ -920,25 +978,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gameSettingSectionOverride => 'Override';
 
   @override
-  String get gameSettingSectionVersionSub => 'Keybinds write directly to this version\'s settings.bin';
+  String get gameSettingSectionVersionSub =>
+      'Keybinds write directly to this version\'s settings.bin';
 
   @override
-  String get gameSettingSectionOverrideSub => 'Managed by the launcher and saved per version';
+  String get gameSettingSectionOverrideSub =>
+      'Managed by the launcher and saved per version';
 
   @override
   String get gameSettingKeybindTitle => 'Keybinds';
 
   @override
-  String get gameSettingKeybindSubtitle => 'Writes directly to settings.bin; takes effect on next launch';
+  String get gameSettingKeybindSubtitle =>
+      'Writes directly to settings.bin; takes effect on next launch';
 
   @override
-  String get gameSettingKeybindUnsupported => 'Keybind editing is not supported for this version';
+  String get gameSettingKeybindUnsupported =>
+      'Keybind editing is not supported for this version';
 
   @override
-  String get gameSettingCategoryEmptySub => 'No configurable items in this category';
+  String get gameSettingCategoryEmptySub =>
+      'No configurable items in this category';
 
   @override
-  String get gameSettingCategoryEmptyBody => 'Try another category or select a supported game version';
+  String get gameSettingCategoryEmptyBody =>
+      'Try another category or select a supported game version';
 
   @override
   String gameSettingCategoryCountSub(int count) {
@@ -958,10 +1022,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keybindSaveFailedTitle => 'Failed to Save Keybind';
 
   @override
-  String get keybindSaveFailedContent => 'Could not write settings.bin; keybinds unchanged';
+  String get keybindSaveFailedContent =>
+      'Could not write settings.bin; keybinds unchanged';
 
   @override
-  String get keybindCaptureHint => 'Press any key, mouse button, or scroll; click Cancel below to abort';
+  String get keybindCaptureHint =>
+      'Press any key, mouse button, or scroll; click Cancel below to abort';
 
   @override
   String get keybindAxisPositive => '+';
@@ -978,10 +1044,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keybindMobileNotice => 'Most keybinds are unavailable on mobile';
 
   @override
-  String get keybindNewFileNotice => 'settings.bin not found yet; editing creates a new file';
+  String get keybindNewFileNotice =>
+      'settings.bin not found yet; editing creates a new file';
 
   @override
-  String get keybindUnreadableError => 'Cannot read settings.bin; keybind editing disabled';
+  String get keybindUnreadableError =>
+      'Cannot read settings.bin; keybind editing disabled';
 
   @override
   String get keybindResetAll => 'Reset All';
@@ -1010,7 +1078,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keyCaptureDefaultHint => 'Keyboard, mouse button, or scroll wheel';
 
   @override
-  String get downloadSettingNodesFetched => 'Community mirrors fetched and checked';
+  String get downloadSettingNodesFetched =>
+      'Community mirrors fetched and checked';
 
   @override
   String get downloadSettingInvalidNode => 'Enter a valid mirror URL prefix';
@@ -1039,7 +1108,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadSettingSectionTitle => 'Downloads';
 
   @override
-  String get downloadSettingSectionSubtitle => 'Speed limit, threads, and game download source';
+  String get downloadSettingSectionSubtitle =>
+      'Speed limit, threads, and game download source';
 
   @override
   String get downloadSettingSpeedLimitTitle => 'Speed Limit';
@@ -1056,7 +1126,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadSettingGameSourceTitle => 'Game Download Source';
 
   @override
-  String get downloadSettingGameSourceDesc => 'CN mirror supports chunking & SHA-256; \'Only\' modes filter the version list';
+  String get downloadSettingGameSourceDesc =>
+      'CN mirror supports chunking & SHA-256; \'Only\' modes filter the version list';
 
   @override
   String get downloadSettingSourceCnFirst => 'CN Mirror First';
@@ -1074,22 +1145,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadSettingGithubTokenTitle => 'GitHub Access Token';
 
   @override
-  String get downloadSettingGithubTokenDesc => 'Optional; raises GitHub API rate limits';
+  String get downloadSettingGithubTokenDesc =>
+      'Optional; raises GitHub API rate limits';
 
   @override
-  String get downloadSettingGithubTokenHint => 'Leave blank for anonymous requests';
+  String get downloadSettingGithubTokenHint =>
+      'Leave blank for anonymous requests';
 
   @override
   String get downloadSettingProxySectionTitle => 'HTTP Proxy';
 
   @override
-  String get downloadSettingProxySectionSubtitle => 'Proxy used for downloads and GitHub API';
+  String get downloadSettingProxySectionSubtitle =>
+      'Proxy used for downloads and GitHub API';
 
   @override
   String get downloadSettingProxyModeTitle => 'Proxy Mode';
 
   @override
-  String get downloadSettingProxyModeDesc => 'Set host and port for Custom; blank falls back to system';
+  String get downloadSettingProxyModeDesc =>
+      'Set host and port for Custom; blank falls back to system';
 
   @override
   String get downloadSettingProxySystem => 'System';
@@ -1116,31 +1191,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadSettingProxyUserTitle => 'Username';
 
   @override
-  String get downloadSettingProxyUserDesc => 'Optional proxy authentication username';
+  String get downloadSettingProxyUserDesc =>
+      'Optional proxy authentication username';
 
   @override
   String get downloadSettingProxyPassTitle => 'Password';
 
   @override
-  String get downloadSettingProxyPassDesc => 'Optional proxy authentication password';
+  String get downloadSettingProxyPassDesc =>
+      'Optional proxy authentication password';
 
   @override
   String get downloadSettingMirrorSectionTitle => 'GitHub Mirror Acceleration';
 
   @override
-  String get downloadSettingMirrorSectionSubtitle => 'Routing policy for GitHub requests';
+  String get downloadSettingMirrorSectionSubtitle =>
+      'Routing policy for GitHub requests';
 
   @override
   String get downloadSettingMirrorEnableTitle => 'Enable Mirrors';
 
   @override
-  String get downloadSettingMirrorEnableDesc => 'When off, all GitHub requests connect directly';
+  String get downloadSettingMirrorEnableDesc =>
+      'When off, all GitHub requests connect directly';
 
   @override
   String get downloadSettingMirrorStrategyTitle => 'Mirror Strategy';
 
   @override
-  String get downloadSettingMirrorStrategyDesc => 'Mirror First tries mirrors and falls back to GitHub';
+  String get downloadSettingMirrorStrategyDesc =>
+      'Mirror First tries mirrors and falls back to GitHub';
 
   @override
   String get downloadSettingMirrorFirst => 'Mirror First';
@@ -1169,7 +1249,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadSettingNoNodesTitle => 'No mirrors yet';
 
   @override
-  String get downloadSettingNoNodesMessage => 'Click Fetch Mirrors or add a custom mirror';
+  String get downloadSettingNoNodesMessage =>
+      'Click Fetch Mirrors or add a custom mirror';
 
   @override
   String get downloadSettingRemoveNodeHint => 'Remove mirror';
@@ -1272,13 +1353,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get licenseMergeNotice => 'Expand an item to read license text; identical licenses are grouped';
+  String get licenseMergeNotice =>
+      'Expand an item to read license text; identical licenses are grouped';
 
   @override
   String get licenseEmptyTitle => 'No licenses found';
 
   @override
-  String get licenseEmptyMessage => 'No license texts were registered in this build';
+  String get licenseEmptyMessage =>
+      'No license texts were registered in this build';
 
   @override
   String licenseEntryCount(int count) {
@@ -1364,7 +1447,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeBoardAddCard => 'Add Card';
 
   @override
-  String get homeBoardEmptyMessage => 'No board cards enabled. Click Add Card above to add one.';
+  String get homeBoardEmptyMessage =>
+      'No board cards enabled. Click Add Card above to add one.';
 
   @override
   String get homeBoardSwitchNarrowHint => 'Switch to compact (1×1)';
@@ -1476,22 +1560,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verSelAndroidNotInstalledTitle => 'Mindustry Not Installed';
 
   @override
-  String get verSelAndroidNotInstalledMsg => 'No installed phone version of Mindustry (io.anuke.mindustry) was found on this device. If you already exported a save archive from the game, download a version first and import it in version settings.';
+  String get verSelAndroidNotInstalledMsg =>
+      'No installed phone version of Mindustry (io.anuke.mindustry) was found on this device. If you already exported a save archive from the game, download a version first and import it in version settings.';
 
   @override
   String get verSelAndroidImportAuthTitle => 'Storage Permission Required';
 
   @override
-  String get verSelAndroidImportAuthMsg => 'Could not read the phone Mindustry save directory directly. Grant storage access or pick the save folder manually next.';
+  String get verSelAndroidImportAuthMsg =>
+      'Could not read the phone Mindustry save directory directly. Grant storage access or pick the save folder manually next.';
 
   @override
   String get verSelAndroidImportAuthBtn => 'Authorize';
 
   @override
-  String get verSelAndroidManualPickWarnTitle => 'Manual Folder Selection Not Recommended';
+  String get verSelAndroidManualPickWarnTitle =>
+      'Manual Folder Selection Not Recommended';
 
   @override
-  String get verSelAndroidManualPickWarnMsg => 'Still unable to read the phone Mindustry save directory automatically. If you are not familiar with Android system folders, manual selection is not recommended.\n\nRecommended approach: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a save archive, then import that archive in the launcher.\n\nIf you still want to pick manually, select Android/data/io.anuke.mindustry/files (which contains saves, maps, mods, etc.).';
+  String get verSelAndroidManualPickWarnMsg =>
+      'Still unable to read the phone Mindustry save directory automatically. If you are not familiar with Android system folders, manual selection is not recommended.\n\nRecommended approach: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a save archive, then import that archive in the launcher.\n\nIf you still want to pick manually, select Android/data/io.anuke.mindustry/files (which contains saves, maps, mods, etc.).';
 
   @override
   String get verSelAndroidManualPickContinueBtn => 'Pick Manually Anyway';
@@ -1511,25 +1599,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verSelAndroidPickSafBtn => 'Authorize Folder';
 
   @override
-  String get verSelAndroidNotInstalledZipMsg => 'No installed phone version of Mindustry (io.anuke.mindustry) was found. If you already exported a save archive via Settings → Game Data → Export Data, you can select that .zip file directly.';
+  String get verSelAndroidNotInstalledZipMsg =>
+      'No installed phone version of Mindustry (io.anuke.mindustry) was found. If you already exported a save archive via Settings → Game Data → Export Data, you can select that .zip file directly.';
 
   @override
-  String get verSelAndroidExtractingZip => 'Reading and extracting save archive...';
+  String get verSelAndroidExtractingZip =>
+      'Reading and extracting save archive...';
 
   @override
-  String get verSelAndroidSafReadFailed => 'Could not read save data from the selected folder. If Android blocked Android/data access, use an exported .zip archive instead.';
+  String get verSelAndroidSafReadFailed =>
+      'Could not read save data from the selected folder. If Android blocked Android/data access, use an exported .zip archive instead.';
 
   @override
-  String get verSelAndroidZipReadFailed => 'Failed to extract the save archive. Make sure you selected a valid .zip exported by Mindustry.';
+  String get verSelAndroidZipReadFailed =>
+      'Failed to extract the save archive. Make sure you selected a valid .zip exported by Mindustry.';
 
   @override
   String get verSelAndroidVersionPromptTitle => 'Enter Mindustry Version';
 
   @override
-  String get verSelAndroidVersionPromptLabel => 'Could not detect the version automatically. Enter it (e.g. v146, v154.3).';
+  String get verSelAndroidVersionPromptLabel =>
+      'Could not detect the version automatically. Enter it (e.g. v146, v154.3).';
 
   @override
-  String get verSelAndroidVersionInvalid => 'Enter a valid version such as v146 or 154.3';
+  String get verSelAndroidVersionInvalid =>
+      'Enter a valid version such as v146 or 154.3';
 
   @override
   String verSelAndroidFetchingRelease(String version) {
@@ -1542,7 +1636,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get verSelAndroidDownloadFailed => 'Game jar download did not complete; import cancelled';
+  String get verSelAndroidDownloadFailed =>
+      'Game jar download did not complete; import cancelled';
 
   @override
   String get verSelAndroidImportFailedTitle => 'Phone Save Import Failed';
@@ -1584,7 +1679,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get versionSelectFilterBeta => 'BE';
 
   @override
-  String get versionSelectSearchHint => 'Search version name, build, or path...';
+  String get versionSelectSearchHint =>
+      'Search version name, build, or path...';
 
   @override
   String versionSelectStarredOnlyHint(int count) {
@@ -1620,13 +1716,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get versionSelectEmptyCategoryTitle => 'No versions in this category';
 
   @override
-  String get versionSelectEmptySearchMsg => 'Try another keyword or clear filters';
+  String get versionSelectEmptySearchMsg =>
+      'Try another keyword or clear filters';
 
   @override
-  String get versionSelectEmptyStarredMsg => 'Click the star on any version card to favorite it';
+  String get versionSelectEmptyStarredMsg =>
+      'Click the star on any version card to favorite it';
 
   @override
-  String get versionSelectEmptyCategoryMsg => 'Import a local game or add an existing game folder';
+  String get versionSelectEmptyCategoryMsg =>
+      'Import a local game or add an existing game folder';
 
   @override
   String get mindustryDlCategories => 'Categories';
@@ -1646,13 +1745,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mindustryDlHeroTitle => 'Mindustry Game';
 
   @override
-  String get mindustryDlHeroSubtitle => 'Pick a version to download; set name and loader when installing';
+  String get mindustryDlHeroSubtitle =>
+      'Pick a version to download; set name and loader when installing';
 
   @override
   String get mindustryDlLatestTitle => 'Latest Releases';
 
   @override
-  String get mindustryDlLatestSub => 'One-click download for latest Release and BE';
+  String get mindustryDlLatestSub =>
+      'One-click download for latest Release and BE';
 
   @override
   String get mindustryDlLatestRelease => 'Latest Release';
@@ -1672,10 +1773,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mindustryDlErrorTitle => 'Failed to Load Versions';
 
   @override
-  String get mindustryDlErrorMsg => 'Network error — check your connection and retry';
+  String get mindustryDlErrorMsg =>
+      'Network error — check your connection and retry';
 
   @override
-  String get mindustryDlEmptyCategoryMsg => 'Try another category or refresh the list';
+  String get mindustryDlEmptyCategoryMsg =>
+      'Try another category or refresh the list';
 
   @override
   String get mindustryDlBadgeBe => 'BE';
@@ -1692,7 +1795,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mindustryDlCreateNewVersion => 'Create New Version';
 
   @override
-  String get mindustryDlReuseBodyNotice => 'This game version is already in your local library. A new instance will be created reusing the existing jar without re-downloading.';
+  String get mindustryDlReuseBodyNotice =>
+      'This game version is already in your local library. A new instance will be created reusing the existing jar without re-downloading.';
 
   @override
   String get mindustryDlCopyVersion => 'Copy Version';
@@ -1763,7 +1867,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateDialogChecking => 'Checking for updates...';
 
   @override
-  String get updateDialogCheckFailed => 'Check failed — verify your connection and retry';
+  String get updateDialogCheckFailed =>
+      'Check failed — verify your connection and retry';
 
   @override
   String get updateDialogUpToDate => 'You\'re up to date';
@@ -1929,10 +2034,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modListHeroTitle => 'Mindustry Mods';
 
   @override
-  String get modListSourceCompact => 'MDTCopper/mindustry-data-index · Public Index';
+  String get modListSourceCompact =>
+      'MDTCopper/mindustry-data-index · Public Index';
 
   @override
-  String get modListSourceFull => 'MDTCopper/mindustry-data-index · Public Index · Click title for source';
+  String get modListSourceFull =>
+      'MDTCopper/mindustry-data-index · Public Index · Click title for source';
 
   @override
   String modListStatsBar(int total, int visible, int page) {
@@ -1946,7 +2053,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modListRefreshHint => 'Refresh mod list';
 
   @override
-  String get modListSourceMenuHeader => 'Source · MDTCopper/mindustry-data-index';
+  String get modListSourceMenuHeader =>
+      'Source · MDTCopper/mindustry-data-index';
 
   @override
   String get modListAdjustMirror => 'Configure GitHub Mirrors in Settings';
@@ -1996,22 +2104,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modListAllTypes => 'All Types';
 
   @override
-  String get modListMirrorNotice => 'If GitHub is slow or blocked, adjust GitHub mirror policy in Settings';
+  String get modListMirrorNotice =>
+      'If GitHub is slow or blocked, adjust GitHub mirror policy in Settings';
 
   @override
-  String get modListCachedFallback => 'Refresh failed — showing cached mod list';
+  String get modListCachedFallback =>
+      'Refresh failed — showing cached mod list';
 
   @override
   String get modListEmptyTitle => 'No Mods Found';
 
   @override
-  String get modListEmptyMsg => 'Try another keyword or adjust version / type filters';
+  String get modListEmptyMsg =>
+      'Try another keyword or adjust version / type filters';
 
   @override
   String get modListFetchFailedTitle => 'Failed to Load Mods';
 
   @override
-  String get modListFetchFailedMsg => 'Check your network or proxy and retry, or configure GitHub mirrors in Settings';
+  String get modListFetchFailedMsg =>
+      'Check your network or proxy and retry, or configure GitHub mirrors in Settings';
 
   @override
   String get modListSectionTitle => 'Mods';
@@ -2060,13 +2172,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modDlGithubReleases => 'View Releases on GitHub';
 
   @override
-  String get modDlIndexNotice => 'Release data is loaded from the public GitHub index; adjust mirror policy in Settings if needed';
+  String get modDlIndexNotice =>
+      'Release data is loaded from the public GitHub index; adjust mirror policy in Settings if needed';
 
   @override
   String get modDlFetchFailedTitle => 'Failed to Load Releases';
 
   @override
-  String get modDlFetchFailedMsg => 'Could not fetch release metadata from the index. Check network/proxy and retry.';
+  String get modDlFetchFailedMsg =>
+      'Could not fetch release metadata from the index. Check network/proxy and retry.';
 
   @override
   String get modDlNoReleaseTitle => 'No Available Releases';
@@ -2075,13 +2189,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modDlNotIndexedTitle => 'No Indexed Release Data';
 
   @override
-  String get modDlNotIndexedMsg => 'This mod\'s releases aren\'t indexed yet. Try again later or check GitHub.';
+  String get modDlNotIndexedMsg =>
+      'This mod\'s releases aren\'t indexed yet. Try again later or check GitHub.';
 
   @override
-  String get modDlJavaNoJarMsg => 'Only archived entries found; Java mods require a compiled .jar to load.';
+  String get modDlJavaNoJarMsg =>
+      'Only archived entries found; Java mods require a compiled .jar to load.';
 
   @override
-  String get modDlSourceFallbackMsg => 'You can download the repository source; in-development mods may not load cleanly.';
+  String get modDlSourceFallbackMsg =>
+      'You can download the repository source; in-development mods may not load cleanly.';
 
   @override
   String get modDlReleasesTitle => 'Releases';
@@ -2138,31 +2255,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modDlPickOtherPath => 'Choose Custom Path';
 
   @override
-  String get modDlJavaSourceWarn => 'Note: Uncompiled Java source cannot be loaded directly';
+  String get modDlJavaSourceWarn =>
+      'Note: Uncompiled Java source cannot be loaded directly';
 
   @override
-  String get modDlNoAssetWarn => 'This release has no assets — try another release';
+  String get modDlNoAssetWarn =>
+      'This release has no assets — try another release';
 
   @override
-  String get modDlNoAssetAutoSource => 'No release assets attached; downloading source archive instead';
+  String get modDlNoAssetAutoSource =>
+      'No release assets attached; downloading source archive instead';
 
   @override
-  String get modDlPickFileHint => 'Select a file to download (the largest is usually the mod)';
+  String get modDlPickFileHint =>
+      'Select a file to download (the largest is usually the mod)';
 
   @override
   String get modDlUnknownSize => 'Unknown size';
 
   @override
-  String get modDlNoVersionSelected => 'No game version selected — pick a version or custom save path';
+  String get modDlNoVersionSelected =>
+      'No game version selected — pick a version or custom save path';
 
   @override
   String get modDlSavePath => 'Save Path';
 
   @override
-  String get modDlTargetCurrentVersion => 'Will install to the currently selected version';
+  String get modDlTargetCurrentVersion =>
+      'Will install to the currently selected version';
 
   @override
-  String get modDlUnisolatedWarn => 'Current version is not isolated; saving to default directory';
+  String get modDlUnisolatedWarn =>
+      'Current version is not isolated; saving to default directory';
 
   @override
   String get mapModeSurvival => 'Survival';
@@ -2177,7 +2301,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapModeUnknown => 'Unknown';
 
   @override
-  String get mapFetchFailedMsg => 'Failed to load maps — check network/proxy and retry';
+  String get mapFetchFailedMsg =>
+      'Failed to load maps — check network/proxy and retry';
 
   @override
   String get mapHeroTitle => 'mindustry.top Maps';
@@ -2189,7 +2314,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapSourceCompact => 'Community maps · Sorted by newest';
 
   @override
-  String get mapSourceFull => 'Community maps · Sorted by newest · Click title for source';
+  String get mapSourceFull =>
+      'Community maps · Sorted by newest · Click title for source';
 
   @override
   String mapStatsLine(int loaded, int visible) {
@@ -2238,10 +2364,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapEmptyNoneMsg => 'Click Refresh above to fetch community maps';
 
   @override
-  String get mapEmptyNoMatchMsg => 'Try another keyword or clear mode / version filters';
+  String get mapEmptyNoMatchMsg =>
+      'Try another keyword or clear mode / version filters';
 
   @override
   String get mapSectionTitle => 'Maps';
+
+  @override
+  String get mapViewDetails => 'Map details';
 
   @override
   String mapSectionStats(int loaded, int visible) {
@@ -2261,7 +2391,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapPickVersionTitle => 'Select a Version First';
 
   @override
-  String get mapPickVersionContent => 'Select a game version on Home first so the map knows where to install';
+  String get mapPickVersionContent =>
+      'Select a game version on Home first so the map knows where to install';
 
   @override
   String get mapUnsupportedTitle => 'Unsupported Version';
@@ -2272,7 +2403,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mapDetailFailed => 'Failed to load details — check network/proxy and retry';
+  String get mapDetailFailed =>
+      'Failed to load details — check network/proxy and retry';
 
   @override
   String get mapDetailLoading => 'Loading details...';
@@ -2334,7 +2466,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountLogoutTitle => 'Sign Out of BBS?';
 
   @override
-  String get accountLogoutMsg => 'Revokes this launcher\'s session and clears local account info. Cloud saves stay safe.';
+  String get accountLogoutMsg =>
+      'Revokes this launcher\'s session and clears local account info. Cloud saves stay safe.';
 
   @override
   String get accountLogoutBtn => 'Sign Out';
@@ -2361,7 +2494,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountOverrideOffSub => 'Off: uses in-game settings';
 
   @override
-  String get accountOverrideOnBbsSub => 'Writes settings.bin on launch (defaults to BBS username)';
+  String get accountOverrideOnBbsSub =>
+      'Writes settings.bin on launch (defaults to BBS username)';
 
   @override
   String get accountOverrideOnSub => 'Writes settings.bin on launch';
@@ -2381,7 +2515,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountOverrideOnLaunch => 'Override on Launch';
 
   @override
-  String get accountNoClientIdHint => 'This build has no BBS client_id; community features unavailable';
+  String get accountNoClientIdHint =>
+      'This build has no BBS client_id; community features unavailable';
 
   @override
   String get accountLoginMethod => 'Sign-In Method';
@@ -2405,13 +2540,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountProfileLabel => 'Profile';
 
   @override
-  String get accountPhoneUnverifiedWarn => 'Cloud uploads require a verified phone number on BBS';
+  String get accountPhoneUnverifiedWarn =>
+      'Cloud uploads require a verified phone number on BBS';
 
   @override
-  String get accountCommunitySubIn => 'Used for Cloud Saves, Multiplayer, and Friends';
+  String get accountCommunitySubIn =>
+      'Used for Cloud Saves, Multiplayer, and Friends';
 
   @override
-  String get accountCommunitySubOut => 'Sign in to sync Cloud Saves, play Online, and add Friends';
+  String get accountCommunitySubOut =>
+      'Sign in to sync Cloud Saves, play Online, and add Friends';
 
   @override
   String friendsUserFallback(String id) {
@@ -2439,7 +2577,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendsSignInTitle => 'Sign In to View Friends';
 
   @override
-  String get friendsSignInMsg => 'Sign in to your community account to add friends and see who\'s online';
+  String get friendsSignInMsg =>
+      'Sign in to your community account to add friends and see who\'s online';
 
   @override
   String get friendsGoSignIn => 'Sign In';
@@ -2470,13 +2609,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendsEmptyNoMatch => 'No Matching Friends';
 
   @override
-  String get friendsEmptyMsg => 'Tap Add Friend above to search by username or numeric ID';
+  String get friendsEmptyMsg =>
+      'Tap Add Friend above to search by username or numeric ID';
 
   @override
   String get friendsEmptyNoMatchMsg => 'Try another keyword';
 
   @override
-  String get friendsAddTip => 'Search by username, or enter a numeric user ID directly';
+  String get friendsAddTip =>
+      'Search by username, or enter a numeric user ID directly';
 
   @override
   String get friendsSomeone => 'A player';
@@ -2521,7 +2662,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendsCannotJoin => 'Closed';
 
   @override
-  String get friendsAddDialogMsg => 'Search by username, or enter a numeric user ID directly';
+  String get friendsAddDialogMsg =>
+      'Search by username, or enter a numeric user ID directly';
 
   @override
   String get friendsEnterUsernameErr => 'Enter a username to search';
@@ -2530,7 +2672,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendsNotLoggedInErr => 'Not signed in or cannot reach server';
 
   @override
-  String get friendsNoSearchResult => 'No users found (excludes yourself and existing friends)';
+  String get friendsNoSearchResult =>
+      'No users found (excludes yourself and existing friends)';
 
   @override
   String get friendsUsernameOrIdHint => 'Username / User ID';
@@ -2558,7 +2701,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyEmptyTitle => 'No Notifications';
 
   @override
-  String get notifyEmptyMsg => 'Friend requests and multiplayer invites appear here';
+  String get notifyEmptyMsg =>
+      'Friend requests and multiplayer invites appear here';
 
   @override
   String get notifyUnreadBadge => 'Unread';
@@ -2661,7 +2805,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudBackupEmpty => 'No backups yet. A copy is saved automatically before each cloud restore.';
+  String get cloudBackupEmpty =>
+      'No backups yet. A copy is saved automatically before each cloud restore.';
 
   @override
   String get onlinePresetInviteOnly => 'Invite Only';
@@ -2676,7 +2821,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineNeedAccountTitle => 'Account Required';
 
   @override
-  String get onlineNeedAccountText => 'Sign in to create or join rooms; LanLink rooms work without signing in';
+  String get onlineNeedAccountText =>
+      'Sign in to create or join rooms; LanLink rooms work without signing in';
 
   @override
   String get onlineServiceDownTitle => 'Online Unavailable';
@@ -2718,7 +2864,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineRoomExpiredTitle => 'Room Expired';
 
   @override
-  String get onlineRoomClosedHint => 'Once closed, the room code expires and a new room is required';
+  String get onlineRoomClosedHint =>
+      'Once closed, the room code expires and a new room is required';
 
   @override
   String get onlineLanLinkJoinedTitle => 'LanLink Connected';
@@ -2735,7 +2882,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get onlineStatusSubtitle => 'Host rooms, join by code, and monitor active sessions';
+  String get onlineStatusSubtitle =>
+      'Host rooms, join by code, and monitor active sessions';
 
   @override
   String get onlineRestoringRoom => 'Restoring room...';
@@ -2765,7 +2913,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineStatusExpired => 'Expired';
 
   @override
-  String get onlineSignedOutPrompt => 'Sign in to host or join rooms. LanLink room codes work without signing in.';
+  String get onlineSignedOutPrompt =>
+      'Sign in to host or join rooms. LanLink room codes work without signing in.';
 
   @override
   String get onlineLanLinkJoin => 'Join LanLink';
@@ -2797,13 +2946,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineApprovalTitle => 'Require Approval';
 
   @override
-  String get onlineApprovalOnDesc => 'Eligible players must wait for your approval to join';
+  String get onlineApprovalOnDesc =>
+      'Eligible players must wait for your approval to join';
 
   @override
-  String get onlineApprovalOffDesc => 'Eligible players with the room code can join directly';
+  String get onlineApprovalOffDesc =>
+      'Eligible players with the room code can join directly';
 
   @override
-  String get onlineApprovalUnsupported => 'Approval mode is not supported by the server yet';
+  String get onlineApprovalUnsupported =>
+      'Approval mode is not supported by the server yet';
 
   @override
   String get onlineJoinPresetLabel => 'Access Preset';
@@ -2815,16 +2967,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineRoomCodeLabel => 'Room Code';
 
   @override
-  String get onlineRoomCodeHint => '6–12 char room code, or paste full invite text';
+  String get onlineRoomCodeHint =>
+      '6–12 char room code, or paste full invite text';
 
   @override
-  String get onlineJoinHint => 'Ask the host for the room code. Once joined, launch the game and find the room under LAN Games.';
+  String get onlineJoinHint =>
+      'Ask the host for the room code. Once joined, launch the game and find the room under LAN Games.';
 
   @override
   String get onlinePasteCode => 'Paste Code';
 
   @override
-  String get onlineLanLinkDesc => 'Join community LanLink rooms (MDT-XXXXXX). Uses local port 6567 (cannot run alongside official multiplayer).';
+  String get onlineLanLinkDesc =>
+      'Join community LanLink rooms (MDT-XXXXXX). Uses local port 6567 (cannot run alongside official multiplayer).';
 
   @override
   String get onlineCollapseAdvanced => 'Hide Advanced';
@@ -2839,16 +2994,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineVisibilityTitle => 'Visibility';
 
   @override
-  String get onlineVisibilityDesc => 'Controls whether the room appears in public/friend lists';
+  String get onlineVisibilityDesc =>
+      'Controls whether the room appears in public/friend lists';
 
   @override
   String get onlineJoinPolicyTitle => 'Join Policy';
 
   @override
-  String get onlineJoinPolicyDesc => 'Controls who is allowed to join this room';
+  String get onlineJoinPolicyDesc =>
+      'Controls who is allowed to join this room';
 
   @override
-  String get onlineOrthoHint => 'Visibility and Join Policy are independent; Approval is a separate toggle.';
+  String get onlineOrthoHint =>
+      'Visibility and Join Policy are independent; Approval is a separate toggle.';
 
   @override
   String get onlineApprovalBadge => 'Approval';
@@ -2887,7 +3045,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineLeaveRoom => 'Leave Room';
 
   @override
-  String get onlineNoCodeVisibility => 'No room code for this visibility — invite only';
+  String get onlineNoCodeVisibility =>
+      'No room code for this visibility — invite only';
 
   @override
   String get onlineCodeAfterStart => 'Room code appears once hosted';
@@ -2899,10 +3058,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineReceivedInvitesTitle => 'Invites';
 
   @override
-  String get onlineMembersInvitesSub => 'Members, join requests, and room invites';
+  String get onlineMembersInvitesSub =>
+      'Members, join requests, and room invites';
 
   @override
-  String get onlineReceivedInvitesSub => 'Friend invites expire after 5 minutes';
+  String get onlineReceivedInvitesSub =>
+      'Friend invites expire after 5 minutes';
 
   @override
   String get onlineRefreshListHint => 'Refresh list';
@@ -2911,13 +3072,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineInvitesSignInTitle => 'Sign In to View Invites';
 
   @override
-  String get onlineInvitesSignInMsg => 'Rooms friends invite you to will appear here';
+  String get onlineInvitesSignInMsg =>
+      'Rooms friends invite you to will appear here';
 
   @override
   String get onlineNoMembersTitle => 'No Members Yet';
 
   @override
-  String get onlineNoMembersMsg => 'Share the room code or click Invite Friends above';
+  String get onlineNoMembersMsg =>
+      'Share the room code or click Invite Friends above';
 
   @override
   String get onlineNoRequestsTitle => 'No Pending Requests';
@@ -2929,7 +3092,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineNoInvitesTitle => 'No Invites Yet';
 
   @override
-  String get onlineNoInvitesMsg => 'Ask friends to invite you or share a room code directly';
+  String get onlineNoInvitesMsg =>
+      'Ask friends to invite you or share a room code directly';
 
   @override
   String get onlineSelfLabel => 'You';
@@ -2957,7 +3121,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get onlineInviteValidity => 'Valid for 5 minutes; joining reserves a slot';
+  String get onlineInviteValidity =>
+      'Valid for 5 minutes; joining reserves a slot';
 
   @override
   String get onlineRulesTitle => 'Multiplayer Guide';
@@ -2972,19 +3137,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineExpandRules => 'Show Guide';
 
   @override
-  String get onlineRule1 => 'Only share room codes with people you trust. Access still follows the room\'s join policy.';
+  String get onlineRule1 =>
+      'Only share room codes with people you trust. Access still follows the room\'s join policy.';
 
   @override
-  String get onlineRule2 => 'Visibility controls discovery; Join Policy controls who can enter.';
+  String get onlineRule2 =>
+      'Visibility controls discovery; Join Policy controls who can enter.';
 
   @override
-  String get onlineRule3 => 'Traffic routes through the community relay. Find the room under LAN Games, or direct-connect to the local address shown.';
+  String get onlineRule3 =>
+      'Traffic routes through the community relay. Find the room under LAN Games, or direct-connect to the local address shown.';
 
   @override
-  String get onlineRule4 => 'Room settings are locked once hosted. Close and recreate the room to change them.';
+  String get onlineRule4 =>
+      'Room settings are locked once hosted. Close and recreate the room to change them.';
 
   @override
-  String get onlineRule5 => 'LanLink (MDT-XXXXXX) and official multiplayer both use local port 6567 and cannot run together.';
+  String get onlineRule5 =>
+      'LanLink (MDT-XXXXXX) and official multiplayer both use local port 6567 and cannot run together.';
 
   @override
   String get onlineMyRoom => 'My Room';
@@ -2995,7 +3165,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get onlineNeedAccountContent => 'Sign in to your community account first';
+  String get onlineNeedAccountContent =>
+      'Sign in to your community account first';
 
   @override
   String onlineCopiedLabel(String label) {
@@ -3006,16 +3177,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineServerClosedTitle => 'Service Unavailable';
 
   @override
-  String get onlineEmptyCodeErr => 'Enter a 6-character room code from the host';
+  String get onlineEmptyCodeErr =>
+      'Enter a 6-character room code from the host';
 
   @override
-  String get onlineInvalidCodeErr => 'Invalid format — enter 6–12 hex characters';
+  String get onlineInvalidCodeErr =>
+      'Invalid format — enter 6–12 hex characters';
 
   @override
   String get onlineLeaveOfficialFirstTitle => 'Leave Official Room First';
 
   @override
-  String get onlineLeaveOfficialFirstContent => 'LanLink and official rooms both use port 6567';
+  String get onlineLeaveOfficialFirstContent =>
+      'LanLink and official rooms both use port 6567';
 
   @override
   String get onlineLanLinkJoinedNoticeTitle => 'Joined LanLink Room';
@@ -3035,19 +3209,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineLeaveRoomTitle => 'Leave Room?';
 
   @override
-  String get onlineLeaveRoomMsg => 'You will need a room code or invite to rejoin.';
+  String get onlineLeaveRoomMsg =>
+      'You will need a room code or invite to rejoin.';
 
   @override
   String get onlineCloseRoomTitle => 'Close Room?';
 
   @override
-  String get onlineCloseRoomMsg => 'Closing invalidates the room code and disconnects all members.';
+  String get onlineCloseRoomMsg =>
+      'Closing invalidates the room code and disconnects all members.';
 
   @override
   String get onlineOnlyHostRebuildTitle => 'Host Only';
 
   @override
-  String get onlineOnlyHostRebuildContent => 'Only the host can recreate the room';
+  String get onlineOnlyHostRebuildContent =>
+      'Only the host can recreate the room';
 
   @override
   String get onlineCloseFailedTitle => 'Could Not Close Room';
@@ -3059,7 +3236,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineStartRoomFirstTitle => 'Host a Room First';
 
   @override
-  String get onlineStartRoomFirstContent => 'Create a room before inviting friends';
+  String get onlineStartRoomFirstContent =>
+      'Create a room before inviting friends';
 
   @override
   String onlineShareTemplate(String name, String code) {
@@ -3076,22 +3254,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineStageIdleTitle => 'No Active Room';
 
   @override
-  String get onlineStageSignedOutSub => 'Sign in to host rooms or join friends by code';
+  String get onlineStageSignedOutSub =>
+      'Sign in to host rooms or join friends by code';
 
   @override
-  String get onlineStageIdleSub => 'Host a room and share the code, or join an existing one';
+  String get onlineStageIdleSub =>
+      'Host a room and share the code, or join an existing one';
 
   @override
-  String get onlineStageCreatingSub => 'Requesting room from community relay...';
+  String get onlineStageCreatingSub =>
+      'Requesting room from community relay...';
 
   @override
   String get onlineStageJoiningSub => 'Verifying room code and connecting...';
 
   @override
-  String get onlineStageHostingSub => 'Room live — share the code or invite friends';
+  String get onlineStageHostingSub =>
+      'Room live — share the code or invite friends';
 
   @override
-  String get onlineStageGuestingSub => 'Joined as member — launch game and check LAN Games';
+  String get onlineStageGuestingSub =>
+      'Joined as member — launch game and check LAN Games';
 
   @override
   String onlinePhaseReconnecting(int attempt, String retry) {
@@ -3113,13 +3296,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlinePhaseIdle => 'Room open — waiting for relay';
 
   @override
-  String get onlineProxyErrorHint => 'Relay failed to start — click Retry above';
+  String get onlineProxyErrorHint =>
+      'Relay failed to start — click Retry above';
 
   @override
   String get onlineProxyPreparingHint => 'Starting local relay bridge...';
 
   @override
-  String get onlineProxyHostHint => 'Launch game and host a map so friends can join';
+  String get onlineProxyHostHint =>
+      'Launch game and host a map so friends can join';
 
   @override
   String onlineProxyGuestHint(String addr) {
@@ -3199,10 +3384,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineInviteIdErr => 'Enter a numeric user ID';
 
   @override
-  String get onlineInviteNoFriendsHint => 'No friends yet — share the room code or enter a user ID below';
+  String get onlineInviteNoFriendsHint =>
+      'No friends yet — share the room code or enter a user ID below';
 
   @override
-  String get onlineInviteFriendsHint => 'Click Invite next to a friend (valid for 5 minutes)';
+  String get onlineInviteFriendsHint =>
+      'Click Invite next to a friend (valid for 5 minutes)';
 
   @override
   String get onlineInviteUserIdLabel => 'Friend User ID (numeric)';
@@ -3220,10 +3407,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineSendInvite => 'Send Invite';
 
   @override
-  String get onlineLanLinkDialogMsg => 'Enter the host\'s MDT-XXXXXX code, then find the room under LAN Games';
+  String get onlineLanLinkDialogMsg =>
+      'Enter the host\'s MDT-XXXXXX code, then find the room under LAN Games';
 
   @override
-  String get onlineLanLinkCodeFormatErr => 'Format: MDT- followed by 6 chars, e.g. MDT-8FB633';
+  String get onlineLanLinkCodeFormatErr =>
+      'Format: MDT- followed by 6 chars, e.g. MDT-8FB633';
 
   @override
   String get onlineLanLinkNotFoundErr => 'Room not found or closed';
@@ -3266,7 +3455,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudDownloadFailedTitle => 'Cloud Download Failed';
 
   @override
-  String get cloudNoLocalVersions => 'No game versions installed on this device';
+  String get cloudNoLocalVersions =>
+      'No game versions installed on this device';
 
   @override
   String get cloudBindExistingTitle => 'Bind to Existing Version';
@@ -3283,7 +3473,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudUnisolatedTitle => 'Data Isolation Disabled';
 
   @override
-  String get cloudUnisolatedContent => 'Unisolated versions share the default data directory. Enable isolation first for an independent save slot.';
+  String get cloudUnisolatedContent =>
+      'Unisolated versions share the default data directory. Enable isolation first for an independent save slot.';
 
   @override
   String cloudVersionAlreadyBound(String tag, String slot) {
@@ -3299,7 +3490,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudOverwriteBindTitle => 'Replace Existing Binding?';
 
   @override
-  String get cloudOverwriteBindNote => 'Creates a new binding and unbinds the old one. No cloud or local saves are deleted.';
+  String get cloudOverwriteBindNote =>
+      'Creates a new binding and unbinds the old one. No cloud or local saves are deleted.';
 
   @override
   String get cloudConfirmOverwrite => 'Replace';
@@ -3316,7 +3508,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudUnbindTitle => 'Unbind Local Version?';
 
   @override
-  String get cloudUnbindMsg => 'Unbinds this device only; both cloud slot and local saves stay intact.';
+  String get cloudUnbindMsg =>
+      'Unbinds this device only; both cloud slot and local saves stay intact.';
 
   @override
   String get cloudUnbindBtn => 'Unbind';
@@ -3348,7 +3541,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudEnableTitle => 'Enable Cloud Saves';
 
   @override
-  String get cloudEnableOnDesc => 'On: enabled versions pull before launch and upload after exit';
+  String get cloudEnableOnDesc =>
+      'On: enabled versions pull before launch and upload after exit';
 
   @override
   String get cloudEnableOffDesc => 'Off: cloud sync is paused for all versions';
@@ -3357,7 +3551,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudQuotaTitle => 'Cloud Storage Quota';
 
   @override
-  String get cloudQuotaSignInHint => 'Sign in to view cloud storage and slot limits';
+  String get cloudQuotaSignInHint =>
+      'Sign in to view cloud storage and slot limits';
 
   @override
   String get cloudQuotaLoading => 'Loading cloud quota...';
@@ -3384,7 +3579,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudSlotsTitle => 'Cloud Saves';
 
   @override
-  String get cloudSlotsSub => 'Manage cloud save slots and local version bindings';
+  String get cloudSlotsSub =>
+      'Manage cloud save slots and local version bindings';
 
   @override
   String get cloudRefreshSlotsHint => 'Refresh cloud saves';
@@ -3419,7 +3615,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudDefaultSharedHint => 'Unisolated versions share the single Default Save';
+  String get cloudDefaultSharedHint =>
+      'Unisolated versions share the single Default Save';
 
   @override
   String get cloudPullToDefault => 'Pull to Default';
@@ -3448,7 +3645,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudBadgeMissingLocal => 'Missing Local';
 
   @override
-  String get cloudMissingLocalHint => 'Previously bound version is no longer on this device';
+  String get cloudMissingLocalHint =>
+      'Previously bound version is no longer on this device';
 
   @override
   String get cloudBadgeUnbound => 'Unbound';
@@ -3483,7 +3681,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudWizardEmptyTitle => 'No Cloud Saves to Bind';
 
   @override
-  String get cloudWizardEmptyMsg => 'No standalone cloud slots yet. Click Create & Upload to start one.';
+  String get cloudWizardEmptyMsg =>
+      'No standalone cloud slots yet. Click Create & Upload to start one.';
 
   @override
   String cloudWizardNameDiff(String local, String cloud) {
@@ -3608,7 +3807,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudCardUnknownDevice => 'Unknown device';
 
   @override
-  String get cloudCardNoBaseline => 'No previous file baseline to diff individual files';
+  String get cloudCardNoBaseline =>
+      'No previous file baseline to diff individual files';
 
   @override
   String cloudCardChangedPrefix(int count) {
@@ -3664,7 +3864,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudGapCanFillHint => '(Downloaded from recorded source or official mod index)';
+  String get cloudGapCanFillHint =>
+      '(Downloaded from recorded source or official mod index)';
 
   @override
   String cloudGapManualTitle(String names) {
@@ -3672,7 +3873,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudGapManualHint => '(No recorded source and no exact internal-name match in official index)';
+  String get cloudGapManualHint =>
+      '(No recorded source and no exact internal-name match in official index)';
 
   @override
   String cloudGapRedownloadTitle(String names) {
@@ -3680,19 +3882,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudGapRedownloadHint => '(Bundled in snapshot but failed to extract)';
+  String get cloudGapRedownloadHint =>
+      '(Bundled in snapshot but failed to extract)';
 
   @override
   String get cloudGapMissingGameTitle => 'Game Version Not Installed';
 
   @override
-  String get cloudGapMissingGameHint => 'Click Install Game to download it directly, or pick a version in Mindustry Downloads';
+  String get cloudGapMissingGameHint =>
+      'Click Install Game to download it directly, or pick a version in Mindustry Downloads';
 
   @override
   String get cloudTagConflictTitle => 'Cloud & Local Name Mismatch';
 
   @override
-  String get cloudTagConflictMsg => 'Cloud identity is tied to the slot; either choice only updates the display name.';
+  String get cloudTagConflictMsg =>
+      'Cloud identity is tied to the slot; either choice only updates the display name.';
 
   @override
   String get cloudTagUseLocal => 'Use Local Name';
@@ -3716,7 +3921,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudNoSelectedVersionTitle => 'No Version Selected';
 
   @override
-  String get cloudNoSelectedVersionMsg => 'Select a game version on the Home page first to manage its cloud saves.';
+  String get cloudNoSelectedVersionMsg =>
+      'Select a game version on the Home page first to manage its cloud saves.';
 
   @override
   String cloudVersionPageTitle(String release) {
@@ -3727,7 +3933,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudNeedBbsTitle => 'BBS Account Required';
 
   @override
-  String get cloudNeedBbsText => 'Cloud saves are tied to your account. Sign in to BBS from the top bar to upload and restore.';
+  String get cloudNeedBbsText =>
+      'Cloud saves are tied to your account. Sign in to BBS from the top bar to upload and restore.';
 
   @override
   String get cloudLoadStateFailedTitle => 'Failed to Load Cloud Status';
@@ -3736,7 +3943,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudSyncingTitle => 'Sync in Progress';
 
   @override
-  String get cloudAutoSyncGlobalOffDesc => 'Global switch is off; enabling this will also turn on global cloud sync.';
+  String get cloudAutoSyncGlobalOffDesc =>
+      'Global switch is off; enabling this will also turn on global cloud sync.';
 
   @override
   String cloudAutoSyncSharedDesc(int count) {
@@ -3744,10 +3952,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudAutoSyncOnDesc => 'Pulls from cloud before launch and uploads automatically on exit.';
+  String get cloudAutoSyncOnDesc =>
+      'Pulls from cloud before launch and uploads automatically on exit.';
 
   @override
-  String get cloudAutoSyncOffDesc => 'Excluded from auto-sync; manual upload and rollback still work.';
+  String get cloudAutoSyncOffDesc =>
+      'Excluded from auto-sync; manual upload and rollback still work.';
 
   @override
   String get cloudAutoSyncTitle => 'Auto Cloud Sync';
@@ -3756,7 +3966,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudGlobalOffNoticeTitle => 'Global Cloud Sync Is Off';
 
   @override
-  String get cloudGlobalOffNoticeText => 'Toggle this version on or click the button to enable global cloud sync as well.';
+  String get cloudGlobalOffNoticeText =>
+      'Toggle this version on or click the button to enable global cloud sync as well.';
 
   @override
   String get cloudEnableWithGlobalBtn => 'Enable Cloud Sync (+ Global)';
@@ -3765,7 +3976,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudSyncStatusTitle => 'Cloud Sync Status';
 
   @override
-  String get cloudSyncStatusSub => 'When auto-sync is on, saves pull before launch and upload on exit.';
+  String get cloudSyncStatusSub =>
+      'When auto-sync is on, saves pull before launch and upload on exit.';
 
   @override
   String cloudSharedWithOthersPrefix(int count) {
@@ -3773,7 +3985,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudSharedDefaultPrefix => 'All unisolated versions share the default data directory; ';
+  String get cloudSharedDefaultPrefix =>
+      'All unisolated versions share the default data directory; ';
 
   @override
   String cloudDormantSlotRestoreHint(String prefix, String tag) {
@@ -3789,7 +4002,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudEnableIsolationBtn => 'Enable Save Isolation';
 
   @override
-  String get cloudUsingDefaultNoticeTitle => 'Using \"Default Save\" (Isolation Off)';
+  String get cloudUsingDefaultNoticeTitle =>
+      'Using \"Default Save\" (Isolation Off)';
 
   @override
   String get cloudStatusSyncedBadge => 'Synced';
@@ -3839,7 +4053,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudPendingUploadTitle => 'Local Progress Ready to Upload';
 
   @override
-  String get cloudPendingUploadSub => 'Local save updated. Upload to sync with the cloud.';
+  String get cloudPendingUploadSub =>
+      'Local save updated. Upload to sync with the cloud.';
 
   @override
   String get cloudUploadToCloudBtn => 'Upload to Cloud';
@@ -3850,7 +4065,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudAutoBackupBeforeDownload => 'A local auto-backup is saved before downloading.';
+  String get cloudAutoBackupBeforeDownload =>
+      'A local auto-backup is saved before downloading.';
 
   @override
   String get cloudStatusCloudNewerBadge => 'Cloud Newer';
@@ -3867,10 +4083,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudDownloadOverwriteBtn => 'Download & Overwrite Local';
 
   @override
-  String get cloudConflictBannerTitle => 'Both Local and Cloud Changed (Conflict)';
+  String get cloudConflictBannerTitle =>
+      'Both Local and Cloud Changed (Conflict)';
 
   @override
-  String get cloudConflictBannerText => 'Auto-sync is paused to protect your data. A local backup is created before overwriting.';
+  String get cloudConflictBannerText =>
+      'Auto-sync is paused to protect your data. A local backup is created before overwriting.';
 
   @override
   String get cloudKeepLocalBtn => 'Keep Local';
@@ -3884,7 +4102,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudBoundFirstSyncText => 'Sets the initial sync baseline. A local backup is saved before overwriting local files.';
+  String get cloudBoundFirstSyncText =>
+      'Sets the initial sync baseline. A local backup is saved before overwriting local files.';
 
   @override
   String get cloudCancelBindBtn => 'Unlink';
@@ -3905,7 +4124,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudNewSlotTitle => 'New Cloud Save';
 
   @override
-  String get cloudNewSlotDesc => 'Upload this device\'s current save as a new cloud slot for future auto-sync.';
+  String get cloudNewSlotDesc =>
+      'Upload this device\'s current save as a new cloud slot for future auto-sync.';
 
   @override
   String get cloudNewSlotBtn => 'Create & Upload';
@@ -3914,7 +4134,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudBindExistingCardTitle => 'Link Existing Cloud Save';
 
   @override
-  String get cloudBindExistingCardDesc => 'Connect an existing cloud save slot to this version after reinstalling or switching PCs.';
+  String get cloudBindExistingCardDesc =>
+      'Connect an existing cloud save slot to this version after reinstalling or switching PCs.';
 
   @override
   String get cloudSelectSlotBtn => 'Select Cloud Save...';
@@ -3931,7 +4152,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudOwnerOtherAccount => 'another account';
 
   @override
-  String get cloudOwnerLockedSub => 'Local play still works. Taking ownership lets your current account sync without deleting their cloud data.';
+  String get cloudOwnerLockedSub =>
+      'Local play still works. Taking ownership lets your current account sync without deleting their cloud data.';
 
   @override
   String get cloudTakeOwnershipBtn => 'Take Ownership';
@@ -3943,7 +4165,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudBrokenLinkBadge => 'Link Broken';
 
   @override
-  String get cloudBrokenLinkDesc => 'The cloud slot may have been deleted or become inaccessible. Create a new one or link another slot.';
+  String get cloudBrokenLinkDesc =>
+      'The cloud slot may have been deleted or become inaccessible. Create a new one or link another slot.';
 
   @override
   String get cloudRecreateUploadBtn => 'Create New & Upload';
@@ -3997,7 +4220,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudChangeBindBtn => 'Change Link';
 
   @override
-  String get cloudUnbindHint => 'Removes local link only; cloud slot and local saves stay intact.';
+  String get cloudUnbindHint =>
+      'Removes local link only; cloud slot and local saves stay intact.';
 
   @override
   String get cloudConfirmUnbindBtn => 'Confirm Unlink';
@@ -4028,28 +4252,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudNoSnapshotsTitle => 'No Snapshots in This Slot';
 
   @override
-  String get cloudNoSlotYetMsg => 'Upload once above and historical snapshots will appear here chronologically.';
+  String get cloudNoSlotYetMsg =>
+      'Upload once above and historical snapshots will appear here chronologically.';
 
   @override
-  String get cloudNoSnapshotsMsg => 'Historical snapshots will appear here in chronological order after your first upload.';
+  String get cloudNoSnapshotsMsg =>
+      'Historical snapshots will appear here in chronological order after your first upload.';
 
   @override
   String get cloudNoBackupsTitle => 'No Local Auto-Backups Yet';
 
   @override
-  String get cloudNoBackupsMsg => 'Before every cloud overwrite, a local auto-backup is saved here (up to 5 kept).';
+  String get cloudNoBackupsMsg =>
+      'Before every cloud overwrite, a local auto-backup is saved here (up to 5 kept).';
 
   @override
   String get cloudHistorySectionTitle => 'History & Rollback';
 
   @override
-  String get cloudHistorySectionSub => 'A local auto-backup is always saved before rolling back.';
+  String get cloudHistorySectionSub =>
+      'A local auto-backup is always saved before rolling back.';
 
   @override
   String get cloudMoreSectionTitle => 'More & Advanced';
 
   @override
-  String get cloudMoreSectionSub => 'Inspect data directory, delete cloud slot, or read retention rules.';
+  String get cloudMoreSectionSub =>
+      'Inspect data directory, delete cloud slot, or read retention rules.';
 
   @override
   String get cloudMoreCollapse => 'Hide Advanced & Retention Rules';
@@ -4067,13 +4296,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudDebugTitle => 'Debug Tools';
 
   @override
-  String get cloudDebugSub => 'Debug builds only; simulate upload, pre-launch pull, and conflicts. Do not click while game is running.';
+  String get cloudDebugSub =>
+      'Debug builds only; simulate upload, pre-launch pull, and conflicts. Do not click while game is running.';
 
   @override
   String get cloudDebugActionsTitle => 'Sync Debug Actions';
 
   @override
-  String get cloudDebugActionsDesc => 'Write a fake save to the data directory or trigger sync checks manually.';
+  String get cloudDebugActionsDesc =>
+      'Write a fake save to the data directory or trigger sync checks manually.';
 
   @override
   String get cloudDebugFakeSaveBtn => 'Write Fake Save';
@@ -4094,7 +4325,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudDebugClearedTitle => 'Local Sync Baseline Cleared';
 
   @override
-  String get cloudDebugClearedMsg => 'Modify the local save once more to trigger a two-sided conflict.';
+  String get cloudDebugClearedMsg =>
+      'Modify the local save once more to trigger a two-sided conflict.';
 
   @override
   String cloudMapWaveSpace(String map, int wave) {
@@ -4120,7 +4352,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudDeleteSnapshot => 'Delete Snapshot';
 
   @override
-  String get cloudDeleteSnapshotHint => 'Deletes only this cloud snapshot; local save and other snapshots stay intact. Cannot be undone.';
+  String get cloudDeleteSnapshotHint =>
+      'Deletes only this cloud snapshot; local save and other snapshots stay intact. Cannot be undone.';
 
   @override
   String get cloudConfirmDeleteBtn => 'Confirm Delete';
@@ -4131,7 +4364,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudAuthExpiredOrNetErr => 'Session expired or network error. Retry later or sign in again.';
+  String get cloudAuthExpiredOrNetErr =>
+      'Session expired or network error. Retry later or sign in again.';
 
   @override
   String cloudEnabledWithGlobalToast(String tag) {
@@ -4154,7 +4388,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudOwnershipTakenToast => 'Ownership transferred to current account';
+  String get cloudOwnershipTakenToast =>
+      'Ownership transferred to current account';
 
   @override
   String get cloudOwnershipFailedTitle => 'Failed to Take Ownership';
@@ -4191,7 +4426,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudConflictNewerTitle => 'Newer Version in Cloud';
 
   @override
-  String get cloudConflictNoRevMsg => 'Could not read current cloud revision. Refresh and try again.';
+  String get cloudConflictNoRevMsg =>
+      'Could not read current cloud revision. Refresh and try again.';
 
   @override
   String get cloudUploadFailedTitle => 'Upload Failed';
@@ -4210,7 +4446,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudUploadedTitle => 'Uploaded to Cloud';
 
   @override
-  String get cloudOverwriteRemoteMsg => 'The cloud version differs from your last upload (possibly uploaded from another device).\nContinuing overwrites the current head; the old version stays in history.';
+  String get cloudOverwriteRemoteMsg =>
+      'The cloud version differs from your last upload (possibly uploaded from another device).\nContinuing overwrites the current head; the old version stays in history.';
 
   @override
   String get cloudOverwriteBtn => 'Overwrite';
@@ -4262,10 +4499,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudFullArchiveNoticeTitle => 'Full Archive Snapshot';
 
   @override
-  String get cloudManifestUnavailableMsg => 'The snapshot may have been deleted. Refresh and retry.';
+  String get cloudManifestUnavailableMsg =>
+      'The snapshot may have been deleted. Refresh and retry.';
 
   @override
-  String get cloudFullArchiveNoticeMsg => 'Missing items in a full archive are filled automatically during Restore.';
+  String get cloudFullArchiveNoticeMsg =>
+      'Missing items in a full archive are filled automatically during Restore.';
 
   @override
   String get cloudNothingMissingToast => 'Nothing missing locally';
@@ -4387,7 +4626,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudUnlinkFailedTitle => 'Unlink Failed';
 
   @override
-  String get cloudBindNeedsLoginMsg => 'Sign in to your BBS account to link a cloud save.';
+  String get cloudBindNeedsLoginMsg =>
+      'Sign in to your BBS account to link a cloud save.';
 
   @override
   String cloudBindDialogTitle(String tag) {
@@ -4395,7 +4635,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudBindDialogMsg => 'Pick a cloud save and choose the initial sync direction. Local files are backed up before overwriting.';
+  String get cloudBindDialogMsg =>
+      'Pick a cloud save and choose the initial sync direction. Local files are backed up before overwriting.';
 
   @override
   String get cloudBusyBinding => 'Linking cloud save...';
@@ -4404,7 +4645,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudBoundDoneTitle => 'Cloud Save Linked';
 
   @override
-  String get cloudBoundEmptySlotMsg => 'This slot has no snapshots yet; you can upload your local save now.';
+  String get cloudBoundEmptySlotMsg =>
+      'This slot has no snapshots yet; you can upload your local save now.';
 
   @override
   String cloudBoundNamedTitle(String slot) {
@@ -4412,7 +4654,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudBoundLaterHint => 'You can download to local or upload to cloud anytime.';
+  String get cloudBoundLaterHint =>
+      'You can download to local or upload to cloud anytime.';
 
   @override
   String vsNoFolderToast(String folder) {
@@ -4567,31 +4810,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsIsolationTitle => 'Save Directory Isolation';
 
   @override
-  String get vsIsolationSteamDesc => 'Steam edition save locations are managed by Steam.';
+  String get vsIsolationSteamDesc =>
+      'Steam edition save locations are managed by Steam.';
 
   @override
   String get vsManagedBySteam => 'Managed by Steam';
 
   @override
-  String get vsIsolationDesc => 'Keeps saves, configs, and mods separate from other versions.';
+  String get vsIsolationDesc =>
+      'Keeps saves, configs, and mods separate from other versions.';
 
   @override
   String get vsJavaTitle => 'Game Java';
 
   @override
-  String get vsJavaSteamDesc => 'Vanilla Steam edition uses Steam\'s bundled Java.';
+  String get vsJavaSteamDesc =>
+      'Vanilla Steam edition uses Steam\'s bundled Java.';
 
   @override
   String get vsSteamBundled => 'Steam Bundled';
 
   @override
-  String get vsJavaDesc => 'Choose the Java runtime used to launch this version.';
+  String get vsJavaDesc =>
+      'Choose the Java runtime used to launch this version.';
 
   @override
   String get vsMemTitle => 'Memory Allocation';
 
   @override
-  String get vsMemDesc => 'Auto estimates based on system RAM and version needs.';
+  String get vsMemDesc =>
+      'Auto estimates based on system RAM and version needs.';
 
   @override
   String get vsFollowGlobal => 'Global';
@@ -4611,7 +4859,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsHighPerfGpuTitle => 'High-Performance GPU';
 
   @override
-  String get vsHighPerfGpuDesc => 'Prefer dedicated GPU when launching the game.';
+  String get vsHighPerfGpuDesc =>
+      'Prefer dedicated GPU when launching the game.';
 
   @override
   String get vsJvmArgsTitle => 'JVM Arguments';
@@ -4632,16 +4881,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsBridgeArgsTitle => 'Android Bridge Arguments';
 
   @override
-  String get vsBridgeArgsDialogMsg => 'Options are saved per version inside the bridge directory.';
+  String get vsBridgeArgsDialogMsg =>
+      'Options are saved per version inside the bridge directory.';
 
   @override
-  String get vsBridgeArgsDesc => 'Renderer backend, logcat, and extra bridge arguments.';
+  String get vsBridgeArgsDesc =>
+      'Renderer backend, logcat, and extra bridge arguments.';
 
   @override
   String get vsSafetyTipTitle => 'Safety Notice';
 
   @override
-  String get vsSafetyTipText => 'If you\'re unsure what these do, leave them empty.';
+  String get vsSafetyTipText =>
+      'If you\'re unsure what these do, leave them empty.';
 
   @override
   String get vsPerfCardTitle => 'Performance';
@@ -4708,7 +4960,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsModsSearchCompact => 'Search mods...';
 
   @override
-  String get vsModsSearchFull => 'Search name, author, dependencies, or conflicts...';
+  String get vsModsSearchFull =>
+      'Search name, author, dependencies, or conflicts...';
 
   @override
   String get vsModsImportBtn => 'Import Mods';
@@ -4734,16 +4987,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsModsShowIssuesOnly => 'Issues Only';
 
   @override
-  String get vsModsHintSelectedDrag => 'Drag selected to share · Drop files to import · Esc to exit';
+  String get vsModsHintSelectedDrag =>
+      'Drag selected to share · Drop files to import · Esc to exit';
 
   @override
-  String get vsModsHintSelected => 'Shift+click for range · Drop files to import · Esc to exit';
+  String get vsModsHintSelected =>
+      'Shift+click for range · Drop files to import · Esc to exit';
 
   @override
-  String get vsModsHintNormalDrag => 'Click to select · Right-click menu · Drag in/out';
+  String get vsModsHintNormalDrag =>
+      'Click to select · Right-click menu · Drag in/out';
 
   @override
-  String get vsModsHintNormal => 'Click to select · Right-click for more · Drop to import';
+  String get vsModsHintNormal =>
+      'Click to select · Right-click for more · Drop to import';
 
   @override
   String get vsModsInstalledTitle => 'Installed Mods';
@@ -4766,7 +5023,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsModsEmptyFilteredMsg => 'Try adjusting your search or filters.';
 
   @override
-  String get vsModsEmptyMsg => 'Supports importing .jar and .zip Mindustry mods.';
+  String get vsModsEmptyMsg =>
+      'Supports importing .jar and .zip Mindustry mods.';
 
   @override
   String vsModsUpdateTo(String ver) {
@@ -4845,7 +5103,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsModsClearSelection => 'Clear Selection';
 
   @override
-  String get vsModsCoreCannotDisable => 'copper-core is managed by the loader and cannot be disabled';
+  String get vsModsCoreCannotDisable =>
+      'copper-core is managed by the loader and cannot be disabled';
 
   @override
   String get vsModsToggleFailedTitle => 'Toggle Failed';
@@ -4854,7 +5113,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsModsRenameFailedContent => 'Could not rename mod file';
 
   @override
-  String get vsModsCoreCannotDelete => 'copper-core is managed by the loader and cannot be deleted';
+  String get vsModsCoreCannotDelete =>
+      'copper-core is managed by the loader and cannot be deleted';
 
   @override
   String vsModsDeleteConfirmTitle(String name) {
@@ -4862,7 +5122,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vsModsDeleteConfirmMsg => 'Deletes the mod file and its enabled state record.';
+  String get vsModsDeleteConfirmMsg =>
+      'Deletes the mod file and its enabled state record.';
 
   @override
   String get vsModsDeleteFailedTitle => 'Delete Failed';
@@ -4876,7 +5137,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vsModsBatchDeleteMsg => 'Deletes these mod files and their enabled state records.';
+  String get vsModsBatchDeleteMsg =>
+      'Deletes these mod files and their enabled state records.';
 
   @override
   String vsModsExportCountContent(int count, String dir) {
@@ -4940,7 +5202,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsShortcutFailedTitle => 'Failed to Add Shortcut';
 
   @override
-  String get vsShortcutUnsupported => 'Device launcher does not support pinned shortcuts.';
+  String get vsShortcutUnsupported =>
+      'Device launcher does not support pinned shortcuts.';
 
   @override
   String get vsShortcutCreatedTitle => 'Desktop Shortcut Created';
@@ -4958,7 +5221,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsChangeIconFailedTitle => 'Failed to Change Icon';
 
   @override
-  String get vsChangeIconReadError => 'Could not read this image. Try another one.';
+  String get vsChangeIconReadError =>
+      'Could not read this image. Try another one.';
 
   @override
   String get vsIconUpdatedToast => 'Version icon updated';
@@ -5003,7 +5267,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vsVersionNameDesc => 'Changes the display name in the launcher and renames its folder.';
+  String get vsVersionNameDesc =>
+      'Changes the display name in the launcher and renames its folder.';
 
   @override
   String get vsRenameBtn => 'Rename';
@@ -5012,7 +5277,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsVersionIconTitle => 'Version Icon';
 
   @override
-  String get vsVersionIconDesc => 'Used inside the launcher and for new desktop shortcuts.';
+  String get vsVersionIconDesc =>
+      'Used inside the launcher and for new desktop shortcuts.';
 
   @override
   String get vsChangeIconBtn => 'Change Icon';
@@ -5027,10 +5293,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsModLoaderTitle => 'Mod Loader';
 
   @override
-  String get vsLoaderMissingDesc => 'Loader file is missing so this version cannot start. Click right to install one.';
+  String get vsLoaderMissingDesc =>
+      'Loader file is missing so this version cannot start. Click right to install one.';
 
   @override
-  String get vsLoaderDesc => 'Loads Copper Loader at startup; Vanilla launches without it.';
+  String get vsLoaderDesc =>
+      'Loads Copper Loader at startup; Vanilla launches without it.';
 
   @override
   String get vsFavoriteTitle => 'Favorite';
@@ -5039,7 +5307,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsDeleteVersionRowTitle => 'Delete Version';
 
   @override
-  String get vsDeleteVersionRowDesc => 'Permanently deletes game files, saves, mods, packs, schematics, and maps.';
+  String get vsDeleteVersionRowDesc =>
+      'Permanently deletes game files, saves, mods, packs, schematics, and maps.';
 
   @override
   String get vsFolderSaves => 'Saves';
@@ -5054,7 +5323,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsDataFoldersTitle => 'Data Folders';
 
   @override
-  String get vsDataFoldersDesc => 'Click to open saves, maps, schematics, or mods folder directly.';
+  String get vsDataFoldersDesc =>
+      'Click to open saves, maps, schematics, or mods folder directly.';
 
   @override
   String get vsCreateShortcutTitle => 'Create Desktop Shortcut';
@@ -5063,7 +5333,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsImportLocalSavesTitle => 'Import Local Saves';
 
   @override
-  String get vsImportLocalSavesDesc => 'Copies saves, maps, schematics, and mods from the shared data folder into this isolated version.';
+  String get vsImportLocalSavesDesc =>
+      'Copies saves, maps, schematics, and mods from the shared data folder into this isolated version.';
 
   @override
   String get vsImportBtn => 'Import';
@@ -5072,7 +5343,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsCrashLogsTitle => 'Crash Logs';
 
   @override
-  String get vsCrashLogsDesc => 'Stored in the crashes folder of the game data directory.';
+  String get vsCrashLogsDesc =>
+      'Stored in the crashes folder of the game data directory.';
 
   @override
   String get vsLocateBtn => 'Reveal';
@@ -5081,16 +5353,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsNewVariantTitle => 'New Variant';
 
   @override
-  String get vsNewVariantDesc => 'Duplicate this version entry to create a new variant.';
+  String get vsNewVariantDesc =>
+      'Duplicate this version entry to create a new variant.';
 
   @override
-  String get vsOtherLauncherDesc => 'Create a new entry using the other launcher mode.';
+  String get vsOtherLauncherDesc =>
+      'Create a new entry using the other launcher mode.';
 
   @override
   String get vsImportResTitle => 'Import Resources';
 
   @override
-  String get vsImportResDesc => 'Auto-detects file types and imports them to the right folder.';
+  String get vsImportResDesc =>
+      'Auto-detects file types and imports them to the right folder.';
 
   @override
   String get vsPickFileBtn => 'Select File';
@@ -5102,13 +5377,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsExportResTitle => 'Export Resources';
 
   @override
-  String get vsExportResDesc => 'Copies into matching subfolders inside the chosen directory.';
+  String get vsExportResDesc =>
+      'Copies into matching subfolders inside the chosen directory.';
 
   @override
   String get vsImportFailedTitle => 'Import Failed';
 
   @override
-  String get vsSharedDirNotFound => 'Could not locate shared local data directory';
+  String get vsSharedDirNotFound =>
+      'Could not locate shared local data directory';
 
   @override
   String vsImportLocalConfirmTitle(String tag) {
@@ -5121,7 +5398,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vsCannotImportLocal => 'This version does not support importing local saves';
+  String get vsCannotImportLocal =>
+      'This version does not support importing local saves';
 
   @override
   String get vsNothingToImportTitle => 'Nothing to Import';
@@ -5157,16 +5435,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsResIoCardTitle => 'Import & Export';
 
   @override
-  String get vsResIoCardSubDesktop => 'Import maps, schematics, and mods — or drag files straight into the window.';
+  String get vsResIoCardSubDesktop =>
+      'Import maps, schematics, and mods — or drag files straight into the window.';
 
   @override
   String get vsResIoCardSubMobile => 'Import game maps, schematics, and mods.';
 
   @override
-  String get vsResIoUnsupported => 'Resource import is not supported for this version.';
+  String get vsResIoUnsupported =>
+      'Resource import is not supported for this version.';
 
   @override
-  String get vsVariantCardSub => 'Shares game JAR; new variants enable save isolation by default.';
+  String get vsVariantCardSub =>
+      'Shares game JAR; new variants enable save isolation by default.';
 
   @override
   String get vsDiagCardTitle => 'Diagnostics';
@@ -5205,7 +5486,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrCleanBtn => 'Clean';
 
   @override
-  String get mrCleanedToast => 'Runtime cleaned; it will re-download on next launch';
+  String get mrCleanedToast =>
+      'Runtime cleaned; it will re-download on next launch';
 
   @override
   String get mrNotInstalled => 'Not Installed';
@@ -5239,43 +5521,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrNotAndroidTitle => 'Not Needed on This Platform';
 
   @override
-  String get mrNotAndroidPrefix => 'This runtime is only used on Android. Current platform: ';
+  String get mrNotAndroidPrefix =>
+      'This runtime is only used on Android. Current platform: ';
 
   @override
   String get mrWhatIsThisTitle => 'What Is This?';
 
   @override
-  String get mrWhatIsThisSub => 'The runtime payload required to run desktop Mindustry on Android.';
+  String get mrWhatIsThisSub =>
+      'The runtime payload required to run desktop Mindustry on Android.';
 
   @override
-  String get mrWhatIsThisDesc => 'The full runtime stack for running desktop Mindustry on Android: Java, Copper Bridge, and a mod loader wrapper. Installed once and shared across all versions.';
+  String get mrWhatIsThisDesc =>
+      'The full runtime stack for running desktop Mindustry on Android: Java, Copper Bridge, and a mod loader wrapper. Installed once and shared across all versions.';
 
   @override
   String get mrFaqJarQ => 'Why .jar instead of APK?';
 
   @override
-  String get mrFaqJarA => 'The official Android build is a separate project that cannot run desktop mods; this runs the desktop JAR directly.';
+  String get mrFaqJarA =>
+      'The official Android build is a separate project that cannot run desktop mods; this runs the desktop JAR directly.';
 
   @override
   String get mrFaqJavaQ => 'Why a custom Java build?';
 
   @override
-  String get mrFaqJavaA => 'Official JDKs do not ship full Android builds; this runtime is rebuilt for your device ABI.';
+  String get mrFaqJavaA =>
+      'Official JDKs do not ship full Android builds; this runtime is rebuilt for your device ABI.';
 
   @override
   String get mrFaqBridgeQ => 'What does Copper Bridge do?';
 
   @override
-  String get mrFaqBridgeA => 'Launches Java with the right arguments and mod environment, and connects game rendering to Android.';
+  String get mrFaqBridgeA =>
+      'Launches Java with the right arguments and mod environment, and connects game rendering to Android.';
 
   @override
   String get mrOneClickTitle => 'One-Click Setup';
 
   @override
-  String get mrOneClickSub => 'Installs only missing components; skips anything already ready.';
+  String get mrOneClickSub =>
+      'Installs only missing components; skips anything already ready.';
 
   @override
-  String get mrOneClickCaption => 'Use this to install whatever is missing without picking versions manually.';
+  String get mrOneClickCaption =>
+      'Use this to install whatever is missing without picking versions manually.';
 
   @override
   String get mrInstallAllBtn => 'Install Missing Components';
@@ -5293,7 +5583,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrLoadingVersions => 'Loading available versions...';
 
   @override
-  String get mrJavaVersionDesc => 'Follow latest or pin a specific major version.';
+  String get mrJavaVersionDesc =>
+      'Follow latest or pin a specific major version.';
 
   @override
   String mrFollowLatestJava(String ver) {
@@ -5315,13 +5606,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrBridgeTitle => 'Copper Bridge';
 
   @override
-  String get mrBridgeSub => 'The core layer that launches and renders the game.';
+  String get mrBridgeSub =>
+      'The core layer that launches and renders the game.';
 
   @override
   String get mrBridgeVersionDesc => 'Follow latest or pin a specific tag.';
 
   @override
-  String get mrBridgeCaption => 'Core launch bridge (upstream currently provides snapshot builds tracking main).';
+  String get mrBridgeCaption =>
+      'Core launch bridge (upstream currently provides snapshot builds tracking main).';
 
   @override
   String get mrReinstallBridgeBtn => 'Reinstall Copper Bridge';
@@ -5344,7 +5637,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrCleanSectionTitle => 'Cleanup';
 
   @override
-  String get mrCleanSectionSub => 'Removes Java, Bridge, and Wrapper; keeps Arc native libraries.';
+  String get mrCleanSectionSub =>
+      'Removes Java, Bridge, and Wrapper; keeps Arc native libraries.';
 
   @override
   String mrCleanCaption(String size) {
@@ -5388,7 +5682,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get impCopperModNoVersion => 'No target version selected: Copper mods only work on versions using Copper Loader.';
+  String get impCopperModNoVersion =>
+      'No target version selected: Copper mods only work on versions using Copper Loader.';
 
   @override
   String impCopperModVanillaWarn(String tag, int count) {
@@ -5430,10 +5725,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get impNoDataDir => 'Game data directory not found';
 
   @override
-  String get impGameUseImportGame => 'Use \"Import Game\" or drag game JARs into the launcher';
+  String get impGameUseImportGame =>
+      'Use \"Import Game\" or drag game JARs into the launcher';
 
   @override
-  String get impSettingsUnsupported => 'Importing settings files is not supported yet';
+  String get impSettingsUnsupported =>
+      'Importing settings files is not supported yet';
 
   @override
   String get impUnrecognizedResource => 'Unrecognized resource';
@@ -5457,7 +5754,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get impUnisolatedWarn => 'This version is not isolated; files will go into the default data directory. Consider enabling isolation in settings.';
+  String get impUnisolatedWarn =>
+      'This version is not isolated; files will go into the default data directory. Consider enabling isolation in settings.';
 
   @override
   String get impTypeCopperMod => 'Copper Mod';
@@ -5550,7 +5848,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeDockOfficialCore => 'Official Core';
 
   @override
-  String get homeDockSwitchHintDesktop => 'Click to choose · Right-click for recent';
+  String get homeDockSwitchHintDesktop =>
+      'Click to choose · Right-click for recent';
 
   @override
   String get homeDockSwitchHintTouch => 'Tap to choose · Hold for recent';
@@ -5559,7 +5858,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeDockVersionSettingsHint => 'Version Settings';
 
   @override
-  String get homeDockConfirmForceLaunch => 'Cloud save is syncing. Force launch and cancel sync?';
+  String get homeDockConfirmForceLaunch =>
+      'Cloud save is syncing. Force launch and cancel sync?';
 
   @override
   String get homeDockConfirmStopGame => 'Stop the running game?';
@@ -5577,22 +5877,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeDockEmptySubtitle => 'Choose an existing version';
 
   @override
-  String get homeDockEmptySubtitleDesktop => 'Choose a version, or right-click to switch';
+  String get homeDockEmptySubtitleDesktop =>
+      'Choose a version, or right-click to switch';
 
   @override
-  String get homeDockEmptySubtitleTouch => 'Choose a version, or hold to switch';
+  String get homeDockEmptySubtitleTouch =>
+      'Choose a version, or hold to switch';
 
   @override
   String get homeLaunchAborted => 'Stopped the running game';
 
   @override
-  String get homeLaunchAbortRequested => 'Requested to stop the running game session';
+  String get homeLaunchAbortRequested =>
+      'Requested to stop the running game session';
 
   @override
   String get homeLaunchErrorFallbackTitle => 'Game Launch Issue';
 
   @override
-  String get homeLaunchErrorFallbackDetail => 'Launch failed. Check the run log for details.';
+  String get homeLaunchErrorFallbackDetail =>
+      'Launch failed. Check the run log for details.';
 
   @override
   String get homeLaunchActionOpenSettings => 'Settings';
@@ -5635,7 +5939,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCloudStatusNoVersion => 'No Version';
 
   @override
-  String get homeCloudSummaryNoVersion => 'Select a version to view cloud save status';
+  String get homeCloudSummaryNoVersion =>
+      'Select a version to view cloud save status';
 
   @override
   String get homeCloudStatusLoggedOut => 'Signed Out';
@@ -5652,22 +5957,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCloudTrailingLocked => 'Locked';
 
   @override
-  String get homeCloudSummaryOtherOwner => 'Data directory belongs to another account; claim ownership first';
+  String get homeCloudSummaryOtherOwner =>
+      'Data directory belongs to another account; claim ownership first';
 
   @override
   String get homeCloudStatusDisabled => 'Off';
 
   @override
-  String get homeCloudSummaryGlobalDisabled => 'Global cloud save switch is off';
+  String get homeCloudSummaryGlobalDisabled =>
+      'Global cloud save switch is off';
 
   @override
-  String get homeCloudSummaryVersionDisabled => 'Cloud save is off for this version';
+  String get homeCloudSummaryVersionDisabled =>
+      'Cloud save is off for this version';
 
   @override
   String get homeCloudStatusConflict => 'Conflict';
 
   @override
-  String get homeCloudSummaryConflict => 'Both local and cloud have new progress; compare to resolve';
+  String get homeCloudSummaryConflict =>
+      'Both local and cloud have new progress; compare to resolve';
 
   @override
   String get homeCloudActionResolve => 'Resolve';
@@ -5695,7 +6004,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeCloudSummaryPendingDownload => 'Newer cloud progress available';
+  String get homeCloudSummaryPendingDownload =>
+      'Newer cloud progress available';
 
   @override
   String get homeCloudActionManage => 'Manage';
@@ -5713,10 +6023,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCloudTrailingBound => 'Linked';
 
   @override
-  String get homeCloudSummaryBoundUnsynced => 'Cloud slot linked; choose initial sync direction';
+  String get homeCloudSummaryBoundUnsynced =>
+      'Cloud slot linked; choose initial sync direction';
 
   @override
-  String get homeCloudSummaryBoundUnsyncedShort => 'Linked; awaiting first sync';
+  String get homeCloudSummaryBoundUnsyncedShort =>
+      'Linked; awaiting first sync';
 
   @override
   String get homeCloudStatusDefaultSave => 'Default Save';
@@ -5725,7 +6037,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCloudStatusUnbound => 'Unlinked';
 
   @override
-  String get homeCloudSummaryDefaultUnsynced => 'Using shared default save, not uploaded yet';
+  String get homeCloudSummaryDefaultUnsynced =>
+      'Using shared default save, not uploaded yet';
 
   @override
   String get homeCloudSummaryDefaultSave => 'Using shared default save';
@@ -5779,13 +6092,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get verSelDeleteFolderMsg => 'All version entries in this folder will be removed.';
+  String get verSelDeleteFolderMsg =>
+      'All version entries in this folder will be removed.';
 
   @override
   String get verSelAddFolderFailedTitle => 'Add Failed';
 
   @override
-  String get verSelAddFolderNotExists => 'The selected path is not an existing folder.';
+  String get verSelAddFolderNotExists =>
+      'The selected path is not an existing folder.';
 
   @override
   String get verSelAddFolderTitle => 'Add Folder';
@@ -5811,13 +6126,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verSelNewCategoryFailedTitle => 'Creation Failed';
 
   @override
-  String get verSelNewCategoryFailedMsg => 'Unable to create category folder in the app directory.';
+  String get verSelNewCategoryFailedMsg =>
+      'Unable to create category folder in the app directory.';
 
   @override
   String get verSelSteamNotFoundTitle => 'No Steam Edition Found';
 
   @override
-  String get verSelSteamNotFoundMsg => 'Make sure Mindustry is installed in Steam, or use \"Add Folder\" to point to its install directory.';
+  String get verSelSteamNotFoundMsg =>
+      'Make sure Mindustry is installed in Steam, or use \"Add Folder\" to point to its install directory.';
 
   @override
   String verSelSteamFoundTitle(int count) {
@@ -6016,16 +6333,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bridgeInstDetecting => 'Detecting device…';
 
   @override
-  String get bridgeInstUnknownAbi => 'Unable to detect device ABI to select a matching Java runtime.';
+  String get bridgeInstUnknownAbi =>
+      'Unable to detect device ABI to select a matching Java runtime.';
 
   @override
-  String get bridgeInstIncomplete => 'Installation finished, but runtime files are incomplete. Please retry.';
+  String get bridgeInstIncomplete =>
+      'Installation finished, but runtime files are incomplete. Please retry.';
 
   @override
   String get bridgeInstTitle => 'Preparing Runtime';
 
   @override
-  String get bridgeInstDesc => 'Running desktop Mindustry on Android requires a Java runtime and Copper Bridge. This downloads once on first launch and opens the launcher automatically.';
+  String get bridgeInstDesc =>
+      'Running desktop Mindustry on Android requires a Java runtime and Copper Bridge. This downloads once on first launch and opens the launcher automatically.';
 
   @override
   String get bridgeInstFailed => 'Installation failed';
@@ -6183,7 +6503,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dragImportSubtitle => 'Drop files to import';
 
   @override
-  String get dragImportHint => 'Supports game JARs\nMods (.zip/.jar)  Maps (.msav)  Schematics (.msch)  Saves (.zip)\nYou can also drop folders directly';
+  String get dragImportHint =>
+      'Supports game JARs\nMods (.zip/.jar)  Maps (.msav)  Schematics (.msch)  Saves (.zip)\nYou can also drop folders directly';
 
   @override
   String get memoryUsedLabel => 'In use';
@@ -6233,7 +6554,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingDynamicBgStyleTitle => 'Dynamic Background';
 
   @override
-  String get settingDynamicBgStyleDesc => 'Choose the global dynamic background pattern; turn off for a plain backdrop with zero redraws';
+  String get settingDynamicBgStyleDesc =>
+      'Choose the global dynamic background pattern; turn off for a plain backdrop with zero redraws';
 
   @override
   String get settingDynamicBgStyleNone => 'Off';
@@ -6254,7 +6576,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingDynamicBgMotionTitle => 'Background Motion';
 
   @override
-  String get settingDynamicBgMotionDesc => 'Choose when the background animates; On Switch stays idle with zero redraws and syncs with page transitions';
+  String get settingDynamicBgMotionDesc =>
+      'Choose when the background animates; On Switch stays idle with zero redraws and syncs with page transitions';
 
   @override
   String get settingDynamicBgMotionContinuous => 'Continuous';
@@ -6293,5 +6616,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mindustrySortName => 'Name';
 
   @override
-  String get launchSettingWindowTooSmall => 'Window size must be at least 320×160';
+  String get launchSettingWindowTooSmall =>
+      'Window size must be at least 320×160';
+
+  @override
+  String get loaderBadgeRecommended => 'Recommended';
+
+  @override
+  String get loaderBadgeCurrent => 'Active';
+
+  @override
+  String get loaderBadgeInstalled => 'Installed';
+
+  @override
+  String get loaderBadgeDownload => 'Download';
+
+  @override
+  String get loaderBadgeIncompatible => 'Incompatible';
+
+  @override
+  String get loaderBadgeLocal => 'Local';
+
+  @override
+  String get loaderUseSelected => 'Use Selected';
+
+  @override
+  String get loaderDownloadAndUse => 'Download & Use';
+
+  @override
+  String get loaderRemoteEmpty =>
+      'No remote releases found; retry or pick a local .jar';
+
+  @override
+  String get loaderSectionInstalled => 'Installed';
+
+  @override
+  String get loaderSectionRemote => 'Available Online';
+
+  @override
+  String get loaderModeVanilla => 'Vanilla';
+
+  @override
+  String get loaderModeCopper => 'Copper Loader';
+
+  @override
+  String get loaderLocalJar => 'Local .jar';
 }

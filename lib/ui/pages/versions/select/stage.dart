@@ -398,7 +398,7 @@ extension _VersionSelectStage on _VersionSelectPageState {
             mainAxisSize: MainAxisSize.min,
             spacing: AppSpacing.related,
             children: [
-              const DotMatrixLoading(size: 36),
+              const DotMatrixLoading(size: 64),
               Text(
                 AppLocalizations.of(context).versionSelectLoadingList,
                 style: textTheme.bodySmall?.copyWith(color: colors.itemHint),

@@ -508,6 +508,7 @@ abstract final class StageTransitions {
     double verticalDistanceScale = StageMotion.defaultVerticalDistanceScale,
     double enterBegin = 0.98,
     double exitEnd = 0.985,
+    Alignment scaleAlignment = Alignment.topCenter,
     Curve enterCurve = StageCurves.enterMotion,
     Curve exitCurve = StageCurves.exitMotion,
   }) {
@@ -532,6 +533,7 @@ abstract final class StageTransitions {
       final effectiveScaleBegin = _effectiveEnterScale(context, enterBegin);
       if (effectiveScaleBegin != 1.0 || exitEnd != 1.0) {
         surface = ScaleTransition(
+          alignment: scaleAlignment,
           scale: motion.scale(
             enterBegin: effectiveScaleBegin,
             exitEnd: exitEnd,

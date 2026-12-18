@@ -121,7 +121,7 @@ class CuSelect<T> extends StatelessWidget {
       child: Icon(
         CuIcons.arrowDown,
         size: 13,
-        color: enabled ? skin.accentText : skin.textDisabled,
+        color: enabled ? skin.textSecondary : skin.textDisabled,
       ),
     );
     if (headTrailing == null) return indicator;
@@ -166,7 +166,7 @@ class CuSelect<T> extends StatelessWidget {
             child: Icon(
               CuIcons.arrowDown,
               size: AppIconSize.inline,
-              color: skin.accentText,
+              color: skin.textSecondary,
             ),
           ),
           Expanded(
@@ -175,8 +175,8 @@ class CuSelect<T> extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TemplateType.item.copyWith(
-                color: skin.accentText,
-                fontWeight: FontWeight.w600,
+                color: skin.textPrimary,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),

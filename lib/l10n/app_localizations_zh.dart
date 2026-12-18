@@ -2268,6 +2268,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mapSectionTitle => '地图列表';
 
   @override
+  String get mapViewDetails => '地图详情';
+
+  @override
   String mapSectionStats(int loaded, int visible) {
     return '已加载 $loaded 张，显示 $visible 张';
   }
@@ -6335,4 +6338,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get launchSettingWindowTooSmall => '窗口尺寸不能小于 320×160';
+
+  @override
+  String get loaderBadgeRecommended => '推荐';
+
+  @override
+  String get loaderBadgeCurrent => '当前';
+
+  @override
+  String get loaderBadgeInstalled => '已下载';
+
+  @override
+  String get loaderBadgeDownload => '需下载';
+
+  @override
+  String get loaderBadgeIncompatible => '不兼容';
+
+  @override
+  String get loaderBadgeLocal => '本地文件';
+
+  @override
+  String get loaderUseSelected => '使用此版本';
+
+  @override
+  String get loaderDownloadAndUse => '下载并使用';
+
+  @override
+  String get loaderRemoteEmpty => '未获取到远程版本，可重试或导入本地 .jar';
+
+  @override
+  String get loaderSectionInstalled => '本机已下载';
+
+  @override
+  String get loaderSectionRemote => '在线可下载';
+
+  @override
+  String get loaderModeVanilla => '原版启动';
+
+  @override
+  String get loaderModeCopper => 'Copper 加载器';
+
+  @override
+  String get loaderLocalJar => '本地 jar';
 }

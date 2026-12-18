@@ -1,23 +1,70 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/loader_support.dart';
-import 'package:copper_launcher/ui/components/core/cu_progress.dart';
-import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
+import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:path/path.dart' as p;
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 本地 jar 的类型过滤：选择页与下载页挑文件都用它
-const loaderJarTypeGroup = XTypeGroup(label: 'Copper 加载器', extensions: ['jar']);
+const loaderJarTypeGroup = XTypeGroup(
+  label: 'Copper Loader',
+  extensions: ['jar'],
+);
+
+extension LoaderChoiceL10n on LoaderChoice {
+  /// 本地化展示名称（移动端与桌面端均不暴露原始路径）
+  String localizedDescribe(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (useNone) return l10n.mindustryDlVanillaJar;
+    if (loaderPath case final path?) {
+      final version = LoaderLibrary.versionOf(File(path));
+      return version != null && version.isNotEmpty
+          ? 'Copper $version'
+          : p.basename(path);
+    }
+    if (remote case final item?) {
+      return 'Copper ${item.tag} (${l10n.loaderBadgeDownload})';
+    }
+    if (localFile case final path?) {
+      return p.basename(path);
+    }
+    return l10n.loaderLocalJar;
+  }
+
+  /// 比较两个选择是否指向同一目标（用于列表单选高亮）
+  bool sameTargetAs(LoaderChoice? other) {
+    if (other == null) return false;
+    if (useNone && other.useNone) return true;
+    if (loaderPath != null && other.loaderPath != null) {
+      return p.normalize(loaderPath!) == p.normalize(other.loaderPath!);
+    }
+    if (remote != null && other.remote != null) {
+      return remote!.tag == other.remote!.tag;
+    }
+    if (localFile != null && other.localFile != null) {
+      return p.normalize(localFile!) == p.normalize(other.localFile!);
+    }
+    return false;
+  }
+}
 
 /// 弹选择页，**只返回选了什么**（库里已有的 / 远程待下载 / 去挑本地 jar / 不用加载器）
 ///
@@ -28,23 +75,72 @@ Future<LoaderChoice?> pickLoaderChoice(
   String? currentLoaderPath,
   String? gameVersion,
   bool allowNone = false,
-}) => CuDialog.showPanel<LoaderChoice>(
-  context,
-  title: AppL10n.current.loaderPickerTitle,
-  icon: CuIcons.mod,
-  maxWidth: 520,
-  leadingAction: CuDialogAction<LoaderChoice>(
-    label: AppL10n.current.loaderPickLocal,
-    icon: CuIcons.folder,
-    value: LoaderChoice.localFile(),
-  ),
-  actions: [CuDialogAction<LoaderChoice>(label: AppL10n.current.commonCancel)],
-  builder: (_) => _LoaderPickerBody(
-    currentLoaderPath: currentLoaderPath,
-    gameVersion: gameVersion,
-    allowNone: allowNone,
-  ),
-);
+}) async {
+  final selection = ValueNotifier<LoaderChoice?>(
+    currentLoaderPath != null
+        ? LoaderChoice.library(currentLoaderPath)
+        : allowNone
+        ? const LoaderChoice.none()
+        : null,
+  );
+  try {
+    return await CuDialog.showPanel<LoaderChoice>(
+      context,
+      title: AppL10n.current.loaderPickerTitle,
+      icon: CuIcons.mod,
+      maxWidth: 500,
+      builder: (_) => LoaderSelectorView(
+        currentLoaderPath: currentLoaderPath,
+        gameVersion: gameVersion,
+        allowNone: allowNone,
+        selected: selection.value,
+        autoSelectBest: currentLoaderPath == null && !allowNone,
+        showLocalImportAction: false,
+        onSelected: (choice) => selection.value = choice,
+      ),
+      footerBuilder: (dialogContext) => ValueListenableBuilder<LoaderChoice?>(
+        valueListenable: selection,
+        builder: (context, chosen, _) {
+          final l10n = AppLocalizations.of(context);
+          final isRemote = chosen?.remote != null;
+          return Row(
+            spacing: AppSpacing.related,
+            children: [
+              CuButton(
+                label: l10n.loaderPickLocal,
+                icon: CuIcons.folder,
+                kind: CuButtonKind.plain,
+                onTap: () => Navigator.of(
+                  dialogContext,
+                ).pop(const LoaderChoice.localFile()),
+              ),
+              const Spacer(),
+              CuButton(
+                label: l10n.commonCancel,
+                icon: CuIcons.close,
+                kind: CuButtonKind.plain,
+                onTap: () => Navigator.of(dialogContext).pop(),
+              ),
+              CuButton(
+                label: isRemote
+                    ? l10n.loaderDownloadAndUse
+                    : l10n.loaderUseSelected,
+                icon: isRemote ? CuIcons.download : CuIcons.check,
+                kind: CuButtonKind.solid,
+                enabled: chosen != null,
+                onTap: chosen == null
+                    ? null
+                    : () => Navigator.of(dialogContext).pop(chosen),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  } finally {
+    selection.dispose();
+  }
+}
 
 /// 把**不需要下载**的选择落成可用路径：库内已有的直接用，本地 jar 收进加载器库
 ///
@@ -57,77 +153,145 @@ Future<String?> resolveLoaderChoiceLocally(LoaderChoice choice) async {
   try {
     return await LoaderLibrary.importIntoLibrary(File(localFile));
   } catch (e) {
-    addNotice(icon: CuIcons.close, title: AppL10n.current.launchSettingAddJavaFailTitle, content: AppL10n.current.loaderCopyFailed);
+    addNotice(
+      icon: CuIcons.close,
+      title: AppL10n.current.launchSettingAddJavaFailTitle,
+      content: AppL10n.current.loaderCopyFailed,
+    );
     debugPrint('添加加载器失败：$e');
     return null;
   }
 }
 
-class _LoaderPickerBody extends StatefulWidget {
-  const _LoaderPickerBody({
+/// 可嵌入 / 可独立弹窗复用的 Copper 加载器单选列表视图
+///
+/// - 按「原版[可选] / 本机已下载 / 在线可下载 / 已选本地文件」清晰分组展示；
+/// - 兼容状态用 [CuBadge] 标注，不再拼成长括号文本；
+/// - 远程版本异步加载与列表切换通过 [AnimatedSize] + [AnimatedSwitcher] 平滑过渡。
+class LoaderSelectorView extends StatefulWidget {
+  const LoaderSelectorView({
+    super.key,
     this.currentLoaderPath,
     this.gameVersion,
     this.allowNone = false,
+    this.selected,
+    required this.onSelected,
+    this.autoSelectBest = true,
+    this.showLocalImportAction = true,
+    this.maxListHeight = 230,
   });
 
-  ///当前版本在用的 loader（在列表里标出来）
+  /// 仅供测试：跳过网络请求，直接注入远程 loader 列表
+  @visibleForTesting
+  static List<({String tag, String url})>? debugRemoteLoaders;
+
+  /// 仅供测试：跳过网络请求，直接注入适配表
+  @visibleForTesting
+  static LoaderSupport? debugSupport;
+
   final String? currentLoaderPath;
-
-  ///当前游戏版本的可比形式（见 [Mindustry.gameVersionString]），用来判断兼不兼容
   final String? gameVersion;
-
-  ///是否给「不用加载器（原版启动）」这一项
   final bool allowNone;
+  final LoaderChoice? selected;
+  final ValueChanged<LoaderChoice> onSelected;
+  final bool autoSelectBest;
+  final bool showLocalImportAction;
+  final double maxListHeight;
 
   @override
-  State<_LoaderPickerBody> createState() => _LoaderPickerBodyState();
+  State<LoaderSelectorView> createState() => _LoaderSelectorViewState();
 }
 
-class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
+class _LoaderEntry {
+  const _LoaderEntry({
+    required this.choice,
+    required this.title,
+    required this.icon,
+    required this.isLocalGroup,
+    this.isCurrent = false,
+    this.isRecommended = false,
+    this.isDownloaded = false,
+    this.isRemote = false,
+    this.isLocalFile = false,
+    this.supported,
+  });
+
+  final LoaderChoice choice;
+  final String title;
+  final IconData icon;
+  final bool isLocalGroup;
+  final bool isCurrent;
+  final bool isRecommended;
+  final bool isDownloaded;
+  final bool isRemote;
+  final bool isLocalFile;
+  final bool? supported;
+}
+
+class _LoaderSelectorViewState extends State<LoaderSelectorView> {
   List<({String tag, String url})>? _remoteLoaders;
   LoaderSupport? _support;
+  LoaderChoice? _selected;
+  bool _loadingRemote = true;
+  bool _hasAutoSelected = false;
 
   @override
   void initState() {
     super.initState();
-    _loadRemoteLoaders();
-    _loadSupport();
+    _selected = widget.selected;
+    unawaited(_loadRemoteData(isInit: true));
   }
 
-  Future<void> _loadRemoteLoaders() async {
-    final releases = await LoaderLibrary.fetchReleases();
+  @override
+  void didUpdateWidget(covariant LoaderSelectorView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected != oldWidget.selected &&
+        !(widget.selected?.sameTargetAs(_selected) ?? _selected == null)) {
+      _selected = widget.selected;
+    }
+  }
+
+  Future<void> _loadRemoteData({bool isInit = false}) async {
+    if (!isInit && mounted) {
+      setState(() => _loadingRemote = true);
+    }
+    final List<({String tag, String url})> releases;
+    final LoaderSupport? support;
+    if (LoaderSelectorView.debugRemoteLoaders != null) {
+      await Future<void>.delayed(Duration.zero);
+      releases = LoaderSelectorView.debugRemoteLoaders!;
+      support = LoaderSelectorView.debugSupport;
+    } else {
+      final results = await Future.wait<Object?>([
+        LoaderLibrary.fetchReleases(),
+        LoaderSupport.load(),
+      ]);
+      releases = results[0] as List<({String tag, String url})>;
+      support = results[1] as LoaderSupport?;
+    }
     if (!mounted) return;
-    setState(() => _remoteLoaders = releases);
+    setState(() {
+      _remoteLoaders = releases;
+      _support = support;
+      _loadingRemote = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybeAutoSelect();
+    });
   }
 
-  Future<void> _loadSupport() async {
-    final support = await LoaderSupport.load();
-    if (!mounted) return;
-    setState(() => _support = support);
-  }
-
-  /// 某个 loader 版本能不能配当前游戏版本：true 支持 / false 不支持 / null 未知
   bool? _supported(String? loaderVersion) => _support?.supports(
     loaderVersion: loaderVersion,
     gameVersion: widget.gameVersion,
   );
 
-  /// 兼容标注：兼容的第一个标「推荐」，明确不兼容的标出来（仍可选）
-  String _compatibilityLabel(bool? supported, {required bool recommended}) {
-    if (supported == true) return recommended ? AppL10n.current.loaderRecommendedTag : '';
-    if (supported == false) return AppL10n.current.loaderUnsupportedTag;
-    return '';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final skin = cuSkinOf(context);
+  List<_LoaderEntry> _buildEntries(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final localVersions = LoaderLibrary.localVersions();
     final current = widget.currentLoaderPath == null
         ? null
         : p.normalize(widget.currentLoaderPath!);
 
-    //版本高的排前面；库内的排在前（不用下载）
     final localJars = [...LoaderLibrary.list()]
       ..sort(
         (a, b) => LoaderLibrary.compareVersion(
@@ -141,111 +305,432 @@ class _LoaderPickerBodyState extends State<_LoaderPickerBody> {
         if (!localVersions.contains(release.tag)) release,
     ]..sort((a, b) => LoaderLibrary.compareVersion(b.tag, a.tag));
 
-    /// 下拉里的一项：`value` 直接放 [LoaderChoice]，选中即返回，省一层 key 映射
-    final items = <({LoaderChoice choice, String label, IconData icon})>[];
+    final entries = <_LoaderEntry>[];
     var recommending = true;
-    var anySupported = false;
-    LoaderChoice? currentChoice;
 
-    //不用加载器（下载游戏时可以直接选原版启动）
     if (widget.allowNone) {
-      items.add((
-        choice: const LoaderChoice.none(),
-        label: AppLocalizations.of(context).loaderNoneVanilla,
-        icon: CuIcons.rocket,
-      ));
+      entries.add(
+        _LoaderEntry(
+          choice: const LoaderChoice.none(),
+          title: l10n.loaderNoneVanilla,
+          icon: CuIcons.rocket,
+          isLocalGroup: true,
+        ),
+      );
     }
 
-    //库内已有的
+    if (_selected?.localFile case final pickedPath?) {
+      entries.add(
+        _LoaderEntry(
+          choice: LoaderChoice.localFile(pickedPath),
+          title: p.basename(pickedPath),
+          icon: CuIcons.folder,
+          isLocalGroup: true,
+          isLocalFile: true,
+        ),
+      );
+    }
+
     for (final jar in localJars) {
       final version = LoaderLibrary.versionOf(jar);
       final supported = _supported(version);
-      if (supported == true) anySupported = true;
       final isRecommended = supported == true && recommending;
       if (isRecommended) recommending = false;
       final isCurrent = p.normalize(jar.path) == current;
-      final choice = LoaderChoice.library(jar.path);
-      if (isCurrent) currentChoice = choice;
-
-      items.add((
-        choice: choice,
-        label:
-            '${version ?? p.basename(jar.path)}''${isCurrent ? AppLocalizations.of(context).loaderDownloadedCurrent : AppLocalizations.of(context).loaderDownloaded}''${_compatibilityLabel(supported, recommended: isRecommended)}',
-        icon: supported == false
-            ? CuIcons.warning
-            : CuIcons.checkCircle,
-      ));
+      entries.add(
+        _LoaderEntry(
+          choice: LoaderChoice.library(jar.path),
+          title: version != null && version.isNotEmpty
+              ? 'Copper $version'
+              : p.basename(jar.path),
+          icon: supported == false ? CuIcons.warning : CuIcons.checkCircle,
+          isLocalGroup: true,
+          isCurrent: isCurrent,
+          isRecommended: isRecommended,
+          isDownloaded: true,
+          supported: supported,
+        ),
+      );
     }
 
-    //远程有、库里没有的
     for (final release in remoteOnly) {
       final supported = _supported(release.tag);
-      if (supported == true) anySupported = true;
       final isRecommended = supported == true && recommending;
       if (isRecommended) recommending = false;
-      items.add((
-        choice: LoaderChoice.download(tag: release.tag, url: release.url),
-        label:
-            '${AppLocalizations.of(context).loaderDownloadTag(release.tag)}${_compatibilityLabel(supported, recommended: isRecommended)}',
-        icon: supported == false
-            ? CuIcons.warning
-            : CuIcons.download,
-      ));
+      entries.add(
+        _LoaderEntry(
+          choice: LoaderChoice.download(tag: release.tag, url: release.url),
+          title: 'Copper ${release.tag}',
+          icon: supported == false ? CuIcons.warning : CuIcons.download,
+          isLocalGroup: false,
+          isRecommended: isRecommended,
+          isRemote: true,
+          supported: supported,
+        ),
+      );
     }
 
-    final hasCandidate = localJars.isNotEmpty || remoteOnly.isNotEmpty;
+    return entries;
+  }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: TemplateSpace.md,
-      children: [
-        Text(
-          widget.gameVersion == null
-              ? AppLocalizations.of(context).loaderMinCompatDesc('${Mindustry.loaderMinRelease}')
-              : AppLocalizations.of(context).loaderGameCompatDesc('${widget.gameVersion}'),
-          style: TemplateType.caption.copyWith(
-            color: skin.textSecondary,
-            fontSize: 13,
-            height: 1.5,
+  void _maybeAutoSelect() {
+    if (!widget.autoSelectBest || _hasAutoSelected || _selected != null) {
+      return;
+    }
+    if (!mounted) return;
+    final entries = _buildEntries(context);
+    if (entries.isEmpty) return;
+
+    final recommended = entries.where((e) => e.isRecommended).firstOrNull;
+    final firstValid = entries
+        .where((e) => !e.choice.useNone && e.supported != false)
+        .firstOrNull;
+    final target = recommended ?? firstValid ?? entries.first;
+    _hasAutoSelected = true;
+    _select(target.choice);
+  }
+
+  void _select(LoaderChoice choice) {
+    if (choice.sameTargetAs(_selected)) return;
+    setState(() => _selected = choice);
+    widget.onSelected(choice);
+  }
+
+  Future<void> _pickLocalFile() async {
+    final picked = await PathSelector.selectFile(
+      acceptedTypeGroups: const [loaderJarTypeGroup],
+    );
+    if (picked == null || !mounted) return;
+    _hasAutoSelected = true;
+    _select(LoaderChoice.localFile(picked));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final skin = cuSkinOf(context);
+    final l10n = AppLocalizations.of(context);
+    final entries = _buildEntries(context);
+
+    final hasCandidate = entries.any((e) => !e.choice.useNone);
+    final anySupported = entries.any((e) => e.supported == true);
+    final showNoCompatWarn =
+        widget.gameVersion != null &&
+        !_loadingRemote &&
+        hasCandidate &&
+        !anySupported;
+
+    final localEntries = entries.where((e) => e.isLocalGroup).toList();
+    final remoteEntries = entries.where((e) => !e.isLocalGroup).toList();
+    final showSectionHeaders =
+        localEntries.isNotEmpty && remoteEntries.isNotEmpty;
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.related,
+        children: [
+          Text(
+            widget.gameVersion == null
+                ? l10n.loaderMinCompatDesc('${Mindustry.loaderMinRelease}')
+                : l10n.loaderGameCompatDesc('${widget.gameVersion}'),
+            style: TemplateType.caption.copyWith(
+              color: skin.textSecondary,
+              fontSize: 12.5,
+              height: 1.45,
+            ),
+          ),
+          if (showNoCompatWarn)
+            CuNotice(
+              text: l10n.loaderNoCompatWarn('${widget.gameVersion}'),
+              tone: CuNoticeTone.warning,
+            ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: entries.isEmpty
+                ? _buildEmptyOrLoading(context, colors, skin, l10n)
+                : _buildListBox(
+                    context,
+                    colors,
+                    skin,
+                    l10n,
+                    localEntries: localEntries,
+                    remoteEntries: remoteEntries,
+                    showSectionHeaders: showSectionHeaders,
+                  ),
+          ),
+          if (widget.showLocalImportAction)
+            Row(
+              children: [
+                CuButton(
+                  label: l10n.loaderPickLocal,
+                  icon: CuIcons.folder,
+                  kind: CuButtonKind.plain,
+                  size: CuButtonSize.compact,
+                  onTap: () => unawaited(_pickLocalFile()),
+                ),
+                const Spacer(),
+                if (!_loadingRemote)
+                  CuButton(
+                    label: l10n.commonRefresh,
+                    icon: CuIcons.refresh,
+                    kind: CuButtonKind.plain,
+                    size: CuButtonSize.compact,
+                    onTap: () => unawaited(_loadRemoteData()),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyOrLoading(
+    BuildContext context,
+    AppColors colors,
+    TemplateSkin skin,
+    AppLocalizations l10n,
+  ) {
+    if (_loadingRemote) {
+      return Container(
+        key: const ValueKey('loader-loading'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.group,
+          vertical: AppSpacing.section,
+        ),
+        decoration: BoxDecoration(
+          color: colors.lowBackgroundOnCard,
+          borderRadius: AppRadius.itemShape,
+          border: Border.all(
+            color: colors.border,
+            width: AppBorderWidth.hairline,
           ),
         ),
-        //适配表里一个兼容的都没有：仍允许选，但先把话说清楚
-        if (widget.gameVersion != null && hasCandidate && !anySupported)
-          Text(
-            AppLocalizations.of(context).loaderNoCompatWarn('${widget.gameVersion}'),
-            style: TemplateType.caption.copyWith(color: skin.dangerText),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: AppSpacing.related,
+          children: [
+            const DotMatrixLoading(size: 32),
+            Text(
+              l10n.loaderQueryingRemote,
+              style: TemplateType.caption.copyWith(color: skin.textSecondary),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      key: const ValueKey('loader-empty'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.group,
+        vertical: AppSpacing.group,
+      ),
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(color: colors.border, width: AppBorderWidth.hairline),
+      ),
+      child: Row(
+        spacing: AppSpacing.related,
+        children: [
+          Icon(CuIcons.wifiOff, size: AppIconSize.item, color: colors.itemHint),
+          Expanded(
+            child: Text(
+              l10n.loaderRemoteEmpty,
+              style: TemplateType.caption.copyWith(color: skin.textSecondary),
+            ),
           ),
-        //选项走 CuSelect：头部显示当前在用的 / 推荐的那个，点开再挑
-        if (items.isNotEmpty)
-          CuSelect<LoaderChoice>(
-            expanded: true,
-            value: currentChoice ?? items.first.choice,
-            hint: AppLocalizations.of(context).loaderSelectHint,
-            onChanged: (choice) => Navigator.of(context).pop(choice),
-            options: [
-              for (final item in items)
-                CuSelectOption(
-                  value: item.choice,
-                  label: item.label,
-                  icon: item.icon,
-                ),
-            ],
+          CuButton(
+            label: l10n.commonRetry,
+            icon: CuIcons.refresh,
+            kind: CuButtonKind.plain,
+            size: CuButtonSize.compact,
+            onTap: () => unawaited(_loadRemoteData()),
           ),
-        if (_remoteLoaders == null)
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: TemplateSpace.xs,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildListBox(
+    BuildContext context,
+    AppColors colors,
+    TemplateSkin skin,
+    AppLocalizations l10n, {
+    required List<_LoaderEntry> localEntries,
+    required List<_LoaderEntry> remoteEntries,
+    required bool showSectionHeaders,
+  }) {
+    final rows = <Widget>[];
+
+    void addGroup(String? header, List<_LoaderEntry> group) {
+      if (group.isEmpty) return;
+      if (header != null) {
+        if (rows.isNotEmpty) {
+          rows.add(
+            Divider(
+              height: AppBorderWidth.hairline,
+              thickness: AppBorderWidth.hairline,
+              color: colors.border,
+            ),
+          );
+        }
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.group,
+              AppSpacing.tight,
+              AppSpacing.group,
+              AppSpacing.inline,
+            ),
+            child: Text(
+              header,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.itemHint,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        );
+      }
+      for (var i = 0; i < group.length; i++) {
+        if (i > 0 || (header == null && rows.isNotEmpty)) {
+          rows.add(
+            Divider(
+              height: AppBorderWidth.hairline,
+              thickness: AppBorderWidth.hairline,
+              color: colors.border,
+            ),
+          );
+        }
+        rows.add(_buildEntryTile(context, colors, l10n, group[i]));
+      }
+    }
+
+    addGroup(showSectionHeaders ? l10n.loaderSectionInstalled : null, localEntries);
+    addGroup(showSectionHeaders ? l10n.loaderSectionRemote : null, remoteEntries);
+
+    if (_loadingRemote) {
+      rows.add(
+        Divider(
+          height: AppBorderWidth.hairline,
+          thickness: AppBorderWidth.hairline,
+          color: colors.border,
+        ),
+      );
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.group,
+            vertical: AppSpacing.related,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: AppSpacing.tight,
             children: [
-              const CuProgress(value: 0, indeterminate: true),
+              const DotMatrixLoading(size: 28),
               Text(
-                AppLocalizations.of(context).loaderQueryingRemote,
+                l10n.loaderQueryingRemote,
                 style: TemplateType.caption.copyWith(color: skin.textSecondary),
               ),
             ],
           ),
-      ],
+        ),
+      );
+    }
+
+    return Container(
+      key: ValueKey('loader-list-${localEntries.length}-${remoteEntries.length}-$_loadingRemote'),
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(color: colors.border, width: AppBorderWidth.hairline),
+      ),
+      child: ClipRRect(
+        borderRadius: AppRadius.itemShape,
+        child: CuListTileStyle(
+          borderRadius: BorderRadius.zero,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: widget.maxListHeight),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: rows,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEntryTile(
+    BuildContext context,
+    AppColors colors,
+    AppLocalizations l10n,
+    _LoaderEntry entry,
+  ) {
+    final isSelected = entry.choice.sameTargetAs(_selected);
+    final badges = <Widget>[
+      if (entry.isCurrent)
+        CuBadge(label: l10n.loaderBadgeCurrent, tone: CuBadgeTone.accent),
+      if (entry.isRecommended)
+        CuBadge(label: l10n.loaderBadgeRecommended, tone: CuBadgeTone.accent),
+      if (entry.isDownloaded && !entry.isCurrent)
+        CuBadge(label: l10n.loaderBadgeInstalled, tone: CuBadgeTone.success),
+      if (entry.isRemote)
+        CuBadge(label: l10n.loaderBadgeDownload, tone: CuBadgeTone.neutral),
+      if (entry.isLocalFile)
+        CuBadge(label: l10n.loaderBadgeLocal, tone: CuBadgeTone.neutral),
+      if (entry.supported == false)
+        CuBadge(label: l10n.loaderBadgeIncompatible, tone: CuBadgeTone.danger),
+    ];
+
+    return CuListTile(
+      selected: isSelected,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.group,
+        vertical: AppSpacing.tight + 2,
+      ),
+      leading: Icon(
+        entry.icon,
+        size: AppIconSize.item,
+        color: entry.supported == false
+            ? cuSkinOf(context).dangerText
+            : isSelected
+            ? colors.interactive
+            : colors.itemSecondary,
+      ),
+      title: Text(
+        entry.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.tight,
+        children: [
+          ...badges,
+          AnimatedOpacity(
+            opacity: isSelected ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 160),
+            child: Icon(
+              CuIcons.check,
+              size: AppIconSize.inline + 2,
+              color: colors.interactive,
+            ),
+          ),
+        ],
+      ),
+      onTap: () => _select(entry.choice),
     );
   }
 }

@@ -6,18 +6,20 @@ import 'package:copper_launcher/data/net/mindustry/mindustry_release_list_snapsh
 import 'package:copper_launcher/data/net/mindustry/mindustry_release_manifest.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/mindustry_body.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
+import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
-import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
@@ -32,41 +34,37 @@ import 'package:copper_launcher/ui/components/version/version_action_tile.dart';
 import 'package:copper_launcher/ui/components/version/version_section_header.dart';
 import 'package:copper_launcher/ui/dialog/loader_picker_dialog.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
 import 'package:copper_launcher/ui/page_framework/page_navigation_rail.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
-import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/io/remote_data.dart';
 import 'package:copper_launcher/util/mindustry_major_version.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
 import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/app_config.dart';
 import '../../../core/app_constant.dart';
 import '../../../domain/task_manager.dart';
 import '../../../domain/tasks/mindustry_download_task.dart';
-
 import '../../vars.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 part 'actions.dart';
 part 'dialogs.dart';
 part 'views.dart';
 
-/// 版本列表排序方式
+/// 版本列表排序方式（配合 [CuSelect] 内置升降序切换）
 enum _ReleaseSortMode {
-  latest('最新发布'),
-  buildAsc('版本号'),
+  build('版本号'),
   name('名称');
 
   const _ReleaseSortMode(this.label);
@@ -76,8 +74,7 @@ enum _ReleaseSortMode {
   String localizedLabel(BuildContext context) {
     final l10n = context.maybeL10n ?? AppL10n.current;
     return switch (this) {
-      _ReleaseSortMode.latest => l10n.mindustrySortLatest,
-      _ReleaseSortMode.buildAsc => l10n.mindustrySortBuildAsc,
+      _ReleaseSortMode.build => l10n.mindustrySortBuildAsc,
       _ReleaseSortMode.name => l10n.mindustrySortName,
     };
   }
@@ -93,13 +90,13 @@ typedef _MajorFilter = ({
 /// Mindustry 游戏本体下载页：按「集合浏览 / 管理页」模板排布
 ///
 /// 页面只负责头部块（身份卡 / 最新版快捷下载 / 统计 / 工具栏）与一个
-/// **惰性版本列表**：外层全量滚动 + 内部 `CuLazyColumn` 按需懒加载，卡片与列表两种视图都
-/// 只构建首屏；筛选结果、分类计数与统计文案缓存在字段里，切分类 / 排序 /
+/// **惰性版本列表**：外层全量滚动 + 内部 `CuLazyColumn` 按需懒加载，
+/// 筛选结果、分类计数与统计文案缓存在字段里，切分类 / 排序 /
 /// 搜索只重算缓存，不重播整页入场，也不重建全部条目
 class MindustryDownloadPage extends StatefulWidget {
   const MindustryDownloadPage({super.key});
 
-  /// 仅供测试：让列表停在载入态，用于渲染骨架样张
+  /// 仅供测试：让列表停在载入态
   @visibleForTesting
   static bool debugForceLoading = false;
 
@@ -107,11 +104,9 @@ class MindustryDownloadPage extends StatefulWidget {
   @visibleForTesting
   static int debugFetchCount = 0;
 
-  /// 仅供测试：版本条目（卡片 / 行）的构建次数（证明惰性构建生效）
+  /// 仅供测试：版本条目的构建次数（证明惰性构建生效）
   @visibleForTesting
   static int debugEntryBuildCount = 0;
-
-  /// 仅供测试：载入骨架的键（resize 探针据此断言没有骨架闪现）
 
   /// 仅供测试：塞入版本列表并标记来源，避免用例发起真实网络请求
   @visibleForTesting
@@ -157,13 +152,13 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
   /// 工具栏控件统一高度：与 CuSegment / CuSearchField 默认 40 对齐
   static const double _toolbarControlHeight = 40.0;
 
-  /// 列表模式单行高度估值（骨架与真实行同高）
+  /// 列表模式单行高度估值
   static const double _listRowHeight = 60;
 
   /// 集合内容区挂接外层路由舞台的起始槽位
   static const int _firstEntrySlot = 4;
 
-  /// 是否还在拉版本列表：统计行据此显示载入文案（与骨架态同一判定）
+  /// 是否还在拉版本列表
   bool _loading = true;
 
   /// 列表是否拉取失败（失败态给重试；空态由筛选结果判定）
@@ -177,7 +172,8 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
   /// 分类：0 全部 / 1..n 对应 [_categories] 的下标
   int _category = 0;
 
-  _ReleaseSortMode _sortMode = _ReleaseSortMode.latest;
+  _ReleaseSortMode _sortMode = _ReleaseSortMode.build;
+  bool _sortDescending = true;
   String _searchQuery = '';
 
   /// 分类筛选缓存（条数与区间）：只在数据 / 分类变化时重算
@@ -210,13 +206,11 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
     super.dispose();
   }
 
-
   /// 异常信息里的响应预览：压成一行并截断，别把整页 HTML 打进日志
   static String _preview(String raw) {
     final text = removeNewlines(raw);
     return text.length <= 120 ? text : '${text.substring(0, 120)}…';
   }
-
 
   void _setState(VoidCallback fn) => setState(fn);
 
@@ -230,7 +224,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
 
   @override
   Widget build(BuildContext context) {
-    //设置里改了来源策略就重拉列表：页面可能还留在路由栈里，不会重跑 initState
+    // 设置里改了来源策略就重拉列表：页面可能还留在路由栈里，不会重跑 initState
     if (_versionListSource != config.setting.downloadOptions.bodySource) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _refreshVersions();
@@ -243,5 +237,4 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
       pageBuilder: (context, tier) => _buildPageBody(tier),
     );
   }
-
 }

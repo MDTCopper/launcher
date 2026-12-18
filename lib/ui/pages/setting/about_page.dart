@@ -30,18 +30,15 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final narrow = AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context));
+    final padding = narrow ? AppSpacing.group : AppSpacing.section;
     final blocks = <Widget>[
       _buildLauncherCard(context),
       _buildThanksCard(context),
       _buildLicenseCard(context),
     ];
     return CuListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.section,
-        AppSpacing.section,
-        AppSpacing.section,
-        0,
-      ),
+      padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
       children: [
         // 页内块级入场：卡片按页面顺序占 slot 1..n，与路由 / 分项舞台共用时间轴
         for (var i = 0; i < blocks.length; i++) _stagedBlock(i + 1, blocks[i]),
@@ -129,7 +126,7 @@ class AboutPage extends StatelessWidget {
           subtitle: AppLocalizations.of(context).aboutCreditMaps,
         ),
         _buildThanksTile(
-          icon: Icons.speed,
+          icon: CuIcons.bolt,
           title: AppLocalizations.of(context).aboutCreditMirrorsTitle,
           subtitle: AppLocalizations.of(context).aboutCreditMirrorsSub,
         ),

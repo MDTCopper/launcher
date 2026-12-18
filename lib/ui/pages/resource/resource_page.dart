@@ -6,6 +6,7 @@ import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/components/panel/cu_list_panel.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
+import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -256,6 +257,7 @@ class _ResourcePageState extends State<ResourcePage> {
             ],
           ),
         ),
+        const ShellBottomNavSpacer(),
       ],
     );
   }
@@ -311,17 +313,24 @@ class _ResourcePageState extends State<ResourcePage> {
             if (isNarrow)
               const SizedBox.shrink()
             else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.related,
-                  AppSpacing.related,
-                  0,
-                  AppSpacing.related,
+              StageItem(
+                slot: 0,
+                transitionBuilder: StageTransitions.depthSlide(
+                  enterBegin: 0.98,
+                  exitEnd: 0.985,
                 ),
-                child: CuPageRail(
-                  tier: tier,
-                  persistenceKey: 'page-rail.resource',
-                  items: _railItems(),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.related,
+                    AppSpacing.related,
+                    0,
+                    AppSpacing.related,
+                  ),
+                  child: CuPageRail(
+                    tier: tier,
+                    persistenceKey: 'page-rail.resource',
+                    items: _railItems(),
+                  ),
                 ),
               ),
             Expanded(child: _buildSectionStage(isNarrow)),

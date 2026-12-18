@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 class DotMatrixLoading extends StatefulWidget {
   const DotMatrixLoading({
     super.key,
-    this.size = 40,
+    this.size = 56,
     this.seed,
     this.sparkles = 7,
     this.spread = 0.58,

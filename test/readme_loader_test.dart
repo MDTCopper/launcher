@@ -64,7 +64,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
 
       final dotWidget = tester.widget<DotMatrixLoading>(dotFinder);
-      expect(dotWidget.size, inInclusiveRange(28.0, 36.0));
+      expect(dotWidget.size, inInclusiveRange(52.0, 72.0));
 
       final loadingBoxSize = tester.getSize(find.byType(ModNetReadmeLoader));
 
@@ -103,7 +103,7 @@ void main() {
       final dotWidget = tester.widget<DotMatrixLoading>(
         find.byType(DotMatrixLoading),
       );
-      expect(dotWidget.size, inInclusiveRange(28.0, 36.0));
+      expect(dotWidget.size, inInclusiveRange(52.0, 72.0));
 
       completer.complete(null);
       await tester.pump();
@@ -169,7 +169,7 @@ void main() {
       final dotWidget = tester.widget<DotMatrixLoading>(
         find.byType(DotMatrixLoading),
       );
-      expect(dotWidget.size, 20.0);
+      expect(dotWidget.size, 32.0);
 
       completer.complete(null);
       await tester.pump();

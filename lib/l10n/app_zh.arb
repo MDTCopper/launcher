@@ -1242,6 +1242,7 @@
   "mapEmptyNoneMsg": "点上方「刷新」重新拉取社区地图列表",
   "mapEmptyNoMatchMsg": "换个关键词或清空玩法 / 版本筛选试试",
   "mapSectionTitle": "地图列表",
+  "mapViewDetails": "地图详情",
   "mapSectionStats": "已加载 {loaded} 张，显示 {visible} 张",
   "@mapSectionStats": {
     "placeholders": {
@@ -4165,5 +4166,19 @@
   "mindustrySortLatest": "最新发布",
   "mindustrySortBuildAsc": "版本号",
   "mindustrySortName": "名称",
-  "launchSettingWindowTooSmall": "窗口尺寸不能小于 320×160"
+  "launchSettingWindowTooSmall": "窗口尺寸不能小于 320×160",
+  "loaderBadgeRecommended": "推荐",
+  "loaderBadgeCurrent": "当前",
+  "loaderBadgeInstalled": "已下载",
+  "loaderBadgeDownload": "需下载",
+  "loaderBadgeIncompatible": "不兼容",
+  "loaderBadgeLocal": "本地文件",
+  "loaderUseSelected": "使用此版本",
+  "loaderDownloadAndUse": "下载并使用",
+  "loaderRemoteEmpty": "未获取到远程版本，可重试或导入本地 .jar",
+  "loaderSectionInstalled": "本机已下载",
+  "loaderSectionRemote": "在线可下载",
+  "loaderModeVanilla": "原版启动",
+  "loaderModeCopper": "Copper 加载器",
+  "loaderLocalJar": "本地 jar"
 }

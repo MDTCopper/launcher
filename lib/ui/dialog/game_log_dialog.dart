@@ -340,7 +340,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
             child: _loading
                 ? const Padding(
                     padding: EdgeInsets.symmetric(vertical: 32),
-                    child: Center(child: DotMatrixLoading(size: 28)),
+                    child: Center(child: DotMatrixLoading(size: 56)),
                   )
                 : _error != null
                 ? Text(

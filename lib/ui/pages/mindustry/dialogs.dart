@@ -17,9 +17,15 @@ class _DownloadMindustryState extends ChangeNotifier {
   final MindustryRelease mindustryMeta;
   final bool hasReusableBody;
   late String tag;
-  LoaderChoice? loaderChoice;
+  bool useCopperLoader = false;
+  LoaderChoice? selectedLoader;
   String? error;
-  bool _disposed = false;
+
+  LoaderChoice? get effectiveLoader =>
+      useCopperLoader ? selectedLoader : const LoaderChoice.none();
+
+  bool get canSubmit =>
+      error == null && (!useCopperLoader || selectedLoader != null);
 
   static String _suggestUniqueTag(String base) {
     final used = config.versionOptions.versionFolds
@@ -40,18 +46,37 @@ class _DownloadMindustryState extends ChangeNotifier {
     notifyListeners();
   }
 
-  String get bodySourceLabel {
+  void setUseCopperLoader(bool value) {
+    if (useCopperLoader == value) return;
+    useCopperLoader = value;
+    notifyListeners();
+  }
+
+  void setSelectedLoader(LoaderChoice choice) {
+    selectedLoader = choice;
+    notifyListeners();
+  }
+
+  ({String label, CuBadgeTone tone}) get bodySourceInfo {
     final asset = mindustryMeta.desktopJarAsset;
-    if (asset == null) return AppL10n.current.mindustryDlNoAsset;
+    if (asset == null) {
+      return (label: AppL10n.current.mindustryDlNoAsset, tone: CuBadgeTone.danger);
+    }
 
     final candidateUrls = asset.urlsFor(
       config.setting.downloadOptions.bodySource,
     );
-    if (candidateUrls.isEmpty) return AppL10n.current.mindustryDlNoSource;
+    if (candidateUrls.isEmpty) {
+      return (label: AppL10n.current.mindustryDlNoSource, tone: CuBadgeTone.danger);
+    }
 
-    return candidateUrls.first.startsWith(mindustryManifestBase)
-        ? AppL10n.current.mindustryDlSourceCn
-        : AppL10n.current.mindustryDlSourceOfficial;
+    final isCn = candidateUrls.first.startsWith(mindustryManifestBase);
+    return (
+      label: isCn
+          ? AppL10n.current.mindustryDlSourceCn
+          : AppL10n.current.mindustryDlSourceOfficial,
+      tone: isCn ? CuBadgeTone.accent : CuBadgeTone.neutral,
+    );
   }
 
   String? check(String? tag) {
@@ -70,45 +95,15 @@ class _DownloadMindustryState extends ChangeNotifier {
   }
 
   void startDownload(BuildContext dialogContext) {
-    if (error != null) return;
+    if (!canSubmit) return;
     addTask(
       MindustryDownloadTask(
         mindustryMeta: mindustryMeta,
         tag: tag,
-        loader: loaderChoice,
+        loader: effectiveLoader,
       ),
     );
     Navigator.of(dialogContext).pop();
-  }
-
-  Future<void> chooseLauncher(BuildContext dialogContext) async {
-    var choice = await pickLoaderChoice(
-      dialogContext,
-      currentLoaderPath: loaderChoice?.loaderPath,
-      allowNone: true,
-      gameVersion: gameVersionOf(
-        release: mindustryMeta.tag,
-        isBe: mindustryMeta.isBe,
-      ),
-    );
-    if (choice == null || _disposed) return;
-
-    if (choice.pickLocalFile) {
-      final picked = await PathSelector.selectFile(
-        acceptedTypeGroups: const [loaderJarTypeGroup],
-      );
-      if (picked == null || _disposed) return;
-      choice = LoaderChoice.localFile(picked);
-    }
-
-    loaderChoice = choice;
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
   }
 }
 
@@ -145,52 +140,98 @@ class _DownloadMindustryBodyState extends State<_DownloadMindustryBody> {
   @override
   Widget build(BuildContext context) {
     final skin = cuSkinOf(context);
+    final l10n = AppLocalizations.of(context);
+    final gameVersion = gameVersionOf(
+      release: widget.state.mindustryMeta.tag,
+      isBe: widget.state.mindustryMeta.isBe,
+    );
+
     return ListenableBuilder(
       listenable: widget.state,
       builder: (context, _) {
+        final source = widget.state.bodySourceInfo;
         return Material(
           type: MaterialType.transparency,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: TemplateSpace.md,
+            spacing: AppSpacing.group,
             children: [
               CuTextField(
-                label: AppLocalizations.of(context).mindustryDlGameName,
+                label: l10n.mindustryDlGameName,
                 error: widget.state.error,
                 controller: _controller,
                 autofocus: true,
+                onSubmitted: (_) =>
+                    widget.state.startDownload(widget.dialogContext),
               ),
-              Wrap(
-                spacing: TemplateSpace.sm,
-                runSpacing: TemplateSpace.sm,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.related,
                 children: [
-                  Text(
-                    AppLocalizations.of(context).mindustryDlLoaderMode,
-                    style: TemplateType.item.copyWith(color: skin.textPrimary),
+                  Row(
+                    spacing: AppSpacing.related,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.mindustryDlLoaderMode,
+                          style: TemplateType.item.copyWith(
+                            color: skin.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      CuBadge(
+                        label: l10n.mindustryDlSourceLabel(source.label),
+                        tone: source.tone,
+                      ),
+                    ],
                   ),
-                  CuButton(
-                    icon: (widget.state.loaderChoice?.useNone ?? true)
-                        ? CuIcons.rocket
-                        : CuIcons.mod,
-                    label: widget.state.loaderChoice?.describe ?? AppLocalizations.of(context).mindustryDlVanillaJar,
-                    kind: CuButtonKind.plain,
-                    onTap: () => unawaited(
-                      widget.state.chooseLauncher(widget.dialogContext),
-                    ),
+                  CuSegment(
+                    options: [
+                      l10n.loaderModeVanilla,
+                      l10n.loaderModeCopper,
+                    ],
+                    icons: const [CuIcons.rocket, CuIcons.mod],
+                    value: widget.state.useCopperLoader ? 1 : 0,
+                    onChanged: (idx) =>
+                        widget.state.setUseCopperLoader(idx == 1),
                   ),
-                  Text(
-                    AppLocalizations.of(context).mindustryDlSourceLabel(widget.state.bodySourceLabel),
-                    style: TemplateType.caption.copyWith(
-                      color: skin.textSecondary,
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: widget.state.useCopperLoader
+                          ? Padding(
+                              key: const ValueKey('copper-loader-selector'),
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.inline,
+                              ),
+                              child: LoaderSelectorView(
+                                gameVersion: gameVersion,
+                                allowNone: false,
+                                selected: widget.state.selectedLoader,
+                                autoSelectBest: true,
+                                showLocalImportAction: true,
+                                maxListHeight: 196,
+                                onSelected: widget.state.setSelectedLoader,
+                              ),
+                            )
+                          : const SizedBox.shrink(
+                              key: ValueKey('vanilla-loader-empty'),
+                            ),
                     ),
                   ),
                 ],
               ),
               if (widget.state.hasReusableBody)
                 CuNotice(
-                  text: AppLocalizations.of(context).mindustryDlReuseBodyNotice,
+                  text: l10n.mindustryDlReuseBodyNotice,
                   tone: CuNoticeTone.info,
                 ),
               if (widget.state.mindustryMeta.era.downloadHint case final hint?)
@@ -217,6 +258,7 @@ class _DownloadMindustryFooter extends StatelessWidget {
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
+        final l10n = AppLocalizations.of(context);
         return Align(
           alignment: Alignment.centerRight,
           child: Wrap(
@@ -225,18 +267,18 @@ class _DownloadMindustryFooter extends StatelessWidget {
             runSpacing: TemplateSpace.sm,
             children: [
               CuButton(
-                label: AppLocalizations.of(context).commonCancel,
+                label: l10n.commonCancel,
                 icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
                 label: state.hasReusableBody
-                    ? AppLocalizations.of(context).mindustryDlCreateNewVersion
-                    : AppLocalizations.of(context).mindustryDlStart,
+                    ? l10n.mindustryDlCreateNewVersion
+                    : l10n.mindustryDlStart,
                 icon: state.hasReusableBody ? CuIcons.add : CuIcons.download,
                 kind: CuButtonKind.solid,
-                enabled: state.error == null,
+                enabled: state.canSubmit,
                 onTap: () => state.startDownload(dialogContext),
               ),
             ],
@@ -248,10 +290,6 @@ class _DownloadMindustryFooter extends StatelessWidget {
 }
 
 /// 按 build 号查 be release：MindustryBuilds 的 tag 就是 build 号
-///
-/// release 列表接口最多只翻得动 1000 条，更老的 build 从列表里拿不到，
-/// 所以指定 build 一律走 tag 直查；build 不存在时 GitHub 返回 404，
-/// dio 会抛出 [DioException]
 Future<MindustryRelease> _fetchBeByBuild(String build) async {
   final response = await cio.get<Map<String, dynamic>>(
     '$githubBeUrl/tags/$build',
@@ -296,7 +334,9 @@ class _BeBuildState extends ChangeNotifier {
       isLoading = false;
       error = statusCode == 404
           ? AppL10n.current.mindustryDlBuildNotFound(build)
-          : AppL10n.current.mindustryDlFetchFailed('${statusCode ?? err.message}');
+          : AppL10n.current.mindustryDlFetchFailed(
+              '${statusCode ?? err.message}',
+            );
       notifyListeners();
     } catch (err) {
       if (_disposed) return;
@@ -401,8 +441,10 @@ class _BeBuildFooter extends StatelessWidget {
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               CuButton(
-                label: state.isLoading ? AppLocalizations.of(context).mindustryDlQuerying : AppLocalizations.of(context).mindustryDlQueryVersion,
-                icon: CuIcons.searchOff,
+                label: state.isLoading
+                    ? AppLocalizations.of(context).mindustryDlQuerying
+                    : AppLocalizations.of(context).mindustryDlQueryVersion,
+                icon: CuIcons.search,
                 kind: CuButtonKind.solid,
                 enabled: !state.isLoading,
                 onTap: () => unawaited(state.confirm(dialogContext)),
