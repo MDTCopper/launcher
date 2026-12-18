@@ -23,6 +23,11 @@ class AndroidCall {
     StandardMethodCodec(),
   );
 
+  static Future<void> buildWrapper(String wrapperPath, List<String> args) async {
+    if (!_isAndroid) return;
+    await _channel.invokeMethod<void>('buildWrapper', <Object?>[wrapperPath, args]);
+  }
+
   static Future<void> finishLauncher() async {
     if (!_isAndroid) return;
     await _channel.invokeMethod<void>('finishLauncher');
@@ -85,6 +90,11 @@ class AndroidCall {
   static Future<void> launchBridge(String bridgePath, List<String> args) async {
     if (!_isAndroid) return;
     await _channel.invokeMethod<void>('launchBridge', <Object?>[bridgePath, args]);
+  }
+
+  static Future<void> launchWrapper(String wrapperPath, List<String> args) async {
+    if (!_isAndroid) return;
+    await _channel.invokeMethod<void>('launchWrapper', <Object?>[wrapperPath, args]);
   }
 
   static Future<bool> moveTaskToBack() async {

@@ -5,8 +5,9 @@ import android.app.Activity
 import android.content.Intent
 import android.util.Log
 import androidx.core.app.CoreComponentFactory
-import io.github.copper.launcher.game.ContainerClassLoader
+import dalvik.system.DelegateLastClassLoader
 import io.github.copper.launcher.game.MindustryActivity
+import io.github.copper.launcher.launch.Wrapper
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -14,7 +15,9 @@ import java.io.StringWriter
 /**
  * 应用的 [CoreComponentFactory]：只接管占位 Activity 的实例化。
  *
- * 占位 [MindustryActivity] 统一走桥（真 JVM）；其他 Activity 一律交给系统正常创建。
+ * 两种跑游戏的方式共用同一个 [MindustryActivity]，靠 intent extras 区分：
+ * 带 `copper_wrapper_args` 的走 `android-wrapper`（ART 跑安卓 APK），
+ * 其余走桥（真 JVM 跑桌面 jar）。其他 Activity 一律交给系统正常创建。
  */
 @SuppressLint("RestrictedApi")
 class CopperComponentFactory : CoreComponentFactory() {
@@ -27,7 +30,33 @@ class CopperComponentFactory : CoreComponentFactory() {
         // 只有占位 Activity 特殊；其余正常创建
         if (className != PLACEHOLDER) return super.instantiateActivity(cl, className, intent)
 
-        return launchBridge(cl, className, intent)
+        return if (intent?.hasExtra(Wrapper.EXTRA_WRAPPER_ARGS) == true) {
+            launchWrapper(cl, className, intent)
+        } else {
+            launchBridge(cl, className, intent)
+        }
+    }
+
+    /** ART 路径：通过原生 [DelegateLastClassLoader] 加载 wrapper.jar，启动未修改的安卓 APK。 */
+    private fun launchWrapper(cl: ClassLoader, className: String, intent: Intent?): Activity {
+        val wrapperJar = intent?.getStringExtra(Wrapper.EXTRA_WRAPPER_JAR)
+        val args = intent?.getStringArrayExtra(Wrapper.EXTRA_WRAPPER_ARGS)
+        intent?.removeExtra(Wrapper.EXTRA_WRAPPER_JAR)
+        intent?.removeExtra(Wrapper.EXTRA_WRAPPER_ARGS)
+
+        return try {
+            if (wrapperJar.isNullOrEmpty()) {
+                throw IllegalArgumentException("missing ${Wrapper.EXTRA_WRAPPER_JAR}")
+            }
+            val wrapperCl = DelegateLastClassLoader(wrapperJar, cl)
+            val wrapperClass = wrapperCl.loadClass(Wrapper.ENTRY)
+            wrapperClass.getDeclaredMethod("launch", Array<String>::class.java)
+                .invoke(null, (args ?: emptyArray()) as Any)
+            wrapperClass.getDeclaredMethod("instantiateActivity")
+                .invoke(null) as Activity
+        } catch (error: Throwable) {
+            failure(cl, className, error)
+        }
     }
 
     /**
@@ -49,8 +78,8 @@ class CopperComponentFactory : CoreComponentFactory() {
         val bridgeArgs = withBridgeJar(args, bridgeJar)
 
         return try {
-            // 与 ART 路径同一个子优先加载器；bridge.jar 既是类来源，也是原生库/版本资源来源
-            val bridge = ContainerClassLoader(dexPath(bridgeJar, apkPath), cl)
+            // 原生子优先加载器：bridge.jar 既是类来源，也是原生库/版本资源来源
+            val bridge = DelegateLastClassLoader(dexPath(bridgeJar, apkPath), cl)
             bridge.loadClass(ENTRY).getDeclaredMethod("main", Array<String>::class.java)
                 .invoke(null, bridgeArgs as Any)
             instantiate(bridge, ACTIVITY)
@@ -108,8 +137,9 @@ class CopperComponentFactory : CoreComponentFactory() {
 
     private companion object {
         /**
-         * 占位名必须与清单、[io.github.copper.launcher.launch.Bridge] 完全一致；
-         * 对不上会落到真正的占位 Activity，它什么都不说就把自己关掉。
+         * 两条路径共用这一个占位名，必须与清单、[io.github.copper.launcher.launch.Bridge] /
+         * [io.github.copper.launcher.launch.Wrapper] 完全一致；对不上会落到真正的占位 Activity，
+         * 它什么都不说就把自己关掉。
          */
         const val PLACEHOLDER = "io.github.copper.launcher.game.MindustryActivity"
 
