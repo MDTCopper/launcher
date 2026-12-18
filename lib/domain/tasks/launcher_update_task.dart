@@ -157,6 +157,27 @@ class LauncherUpdateTask extends Task {
       exit(0);
     }
 
+    if (LauncherUpdate.shouldReplaceLinuxAppImage(asset) ||
+        LauncherUpdate.shouldReplaceLinuxTarball(asset)) {
+      statusText = '正在替换文件';
+      status = TaskStatus.completed;
+      recordTaskLog(LogEntry(LogType.success, '更新包已下载，退出后由脚本覆盖：$path'));
+      feedbackNotice(
+        tone: FeedbackTone.info,
+        icon: FeedbackIcon.systemUpdate,
+        title: '正在安装更新',
+        content: '启动器会退出并重新打开，用户数据不受影响',
+        sticky: true,
+        groupKey: 'launcher_update',
+      );
+      updateDisplay();
+
+      await LauncherUpdate.runLinuxReplace(asset, path);
+      await Future.delayed(const Duration(seconds: 1));
+      await LauncherTray.instance.quitApp();
+      exit(0);
+    }
+
     status = TaskStatus.completed;
     recordTaskLog(LogEntry(LogType.success, '更新包已下载：$path'));
     feedbackNotice(

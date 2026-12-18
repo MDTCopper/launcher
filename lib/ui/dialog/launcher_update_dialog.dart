@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:copper_launcher/core/app_constant.dart';
 import 'package:copper_launcher/domain/launcher_update.dart';
@@ -80,15 +79,12 @@ class _LauncherUpdateState extends ChangeNotifier {
     unawaited(check());
   }
 
-  /// 当前形态要下的产物：Setup 装的取 Setup（覆盖安装）、解压版取 zip；
+  /// 当前形态要下的产物：Windows 取 Setup/zip，Linux 取 AppImage/tar.gz；
   /// 其它平台不下载，只跳 release 页
   LauncherAsset? get asset {
     final r = release;
-    if (r == null || !Platform.isWindows) return null;
-    return LauncherUpdate.pickWindowsAsset(
-      r.assets,
-      preferSetup: LauncherUpdate.isInstalledBuild,
-    );
+    if (r == null) return null;
+    return LauncherUpdate.pickAssetForCurrentPlatform(r.assets);
   }
 
   Future<void> openReleasePage() async {

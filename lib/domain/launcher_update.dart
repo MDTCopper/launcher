@@ -435,6 +435,149 @@ class LauncherUpdate {
     ].join(newline);
   }
 
+  /// 当前进程是否从 AppImage 启动（由 AppImage runtime 注入环境变量 APPIMAGE）
+  static bool get isAppImageBuild =>
+      Platform.isLinux &&
+      (Platform.environment['APPIMAGE']?.trim().isNotEmpty ?? false);
+
+  /// 该不该走 Linux AppImage 就地替换
+  static bool shouldReplaceLinuxAppImage(LauncherAsset asset) =>
+      Platform.isLinux &&
+      asset.name.toLowerCase().endsWith('.appimage') &&
+      isAppImageBuild;
+
+  /// 该不该走 Linux tar.gz 解压覆盖（仅程序目录可写时）
+  static bool shouldReplaceLinuxTarball(LauncherAsset asset) =>
+      Platform.isLinux &&
+      asset.name.toLowerCase().endsWith('.tar.gz') &&
+      !isAppImageBuild &&
+      !AppPaths.isUsingFallbackDataPath;
+
+  /// 按当前平台挑选合适的更新产物
+  static LauncherAsset? pickAssetForCurrentPlatform(
+    List<LauncherAsset> assets,
+  ) {
+    if (Platform.isWindows) {
+      return pickWindowsAsset(assets, preferSetup: isInstalledBuild);
+    }
+    if (Platform.isLinux) {
+      return pickLinuxAsset(assets, preferAppImage: isAppImageBuild);
+    }
+    return null;
+  }
+
+  /// Linux 产物：AppImage 运行取 AppImage、解压版取 tar.gz；要的那种没有时退另一种
+  static LauncherAsset? pickLinuxAsset(
+    List<LauncherAsset> assets, {
+    required bool preferAppImage,
+  }) {
+    LauncherAsset? appImage;
+    LauncherAsset? tarball;
+    for (final asset in assets) {
+      final name = asset.name.toLowerCase();
+      if (!name.contains('linux')) continue;
+      if (name.endsWith('.appimage')) {
+        appImage ??= asset;
+      } else if (name.endsWith('.tar.gz')) {
+        tarball ??= asset;
+      }
+    }
+    return preferAppImage ? (appImage ?? tarball) : (tarball ?? appImage);
+  }
+
+  static String _shQuote(String value) =>
+      "'${value.replaceAll("'", r"'\''")}'";
+
+  /// 生成 Linux AppImage 就地替换脚本（纯函数）
+  @visibleForTesting
+  static String buildLinuxAppImageUpdateScript({
+    required String newAppImagePath,
+    required String targetAppImagePath,
+    required int processId,
+  }) {
+    final newQ = _shQuote(newAppImagePath);
+    final targetQ = _shQuote(targetAppImagePath);
+    return [
+      '#!/bin/sh',
+      '# Replace AppImage after Copper Launcher (pid $processId) exits.',
+      'NEW=$newQ',
+      'TARGET=$targetQ',
+      'i=0',
+      'while kill -0 $processId 2>/dev/null && [ \$i -lt 60 ]; do',
+      '  sleep 1',
+      '  i=\$((i + 1))',
+      'done',
+      'chmod +x "\$NEW"',
+      'mv -f "\$NEW" "\$TARGET"',
+      'nohup "\$TARGET" >/dev/null 2>&1 &',
+      'rm -f "\$0"',
+      '',
+    ].join('\n');
+  }
+
+  /// 生成 Linux tar.gz 解压覆盖脚本（纯函数）
+  @visibleForTesting
+  static String buildLinuxTarballUpdateScript({
+    required String tarballPath,
+    required String installDirPath,
+    required String exePath,
+    required int processId,
+  }) {
+    final tarQ = _shQuote(tarballPath);
+    final dirQ = _shQuote(installDirPath);
+    final exeQ = _shQuote(exePath);
+    return [
+      '#!/bin/sh',
+      '# Overwrite Linux tarball copy after Copper Launcher (pid $processId) exits.',
+      'TAR=$tarQ',
+      'TARGET=$dirQ',
+      'EXE=$exeQ',
+      'i=0',
+      'while kill -0 $processId 2>/dev/null && [ \$i -lt 60 ]; do',
+      '  sleep 1',
+      '  i=\$((i + 1))',
+      'done',
+      'tar -xzf "\$TAR" -C "\$TARGET"',
+      'rm -f "\$TAR"',
+      'nohup "\$EXE" >/dev/null 2>&1 &',
+      'rm -f "\$0"',
+      '',
+    ].join('\n');
+  }
+
+  /// 拉起 Linux 更新替换脚本（AppImage 或 tar.gz）
+  static Future<void> runLinuxReplace(
+    LauncherAsset asset,
+    String downloadedPath,
+  ) async {
+    await downloadDir.create(recursive: true);
+    final scriptFile = File(p.join(downloadDir.path, 'apply_update.sh'));
+    final script = shouldReplaceLinuxAppImage(asset)
+        ? buildLinuxAppImageUpdateScript(
+            newAppImagePath: downloadedPath,
+            targetAppImagePath: Platform.environment['APPIMAGE']!.trim(),
+            processId: pid,
+          )
+        : buildLinuxTarballUpdateScript(
+            tarballPath: downloadedPath,
+            installDirPath: File(Platform.resolvedExecutable).parent.path,
+            exePath: Platform.resolvedExecutable,
+            processId: pid,
+          );
+    await scriptFile.writeAsString(script, flush: true);
+    await Process.run('chmod', ['+x', scriptFile.path]);
+    addLogAndPrint(
+      .info,
+      'Linux 更新：退出后应用 ${p.basename(downloadedPath)}',
+      tag: 'Update',
+    );
+    await Process.start(
+      '/bin/sh',
+      [scriptFile.path],
+      mode: ProcessStartMode.detached,
+    );
+  }
+
   /// Windows 产物：安装版取 Setup（覆盖安装）、解压版取 zip；要的那种没有时退另一种
   static LauncherAsset? pickWindowsAsset(
     List<LauncherAsset> assets, {
