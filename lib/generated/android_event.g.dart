@@ -3,6 +3,7 @@
 // 生成物随源码提交：构建前 Gradle 会重新生成，保持与注解一致。
 
 import 'package:copper_launcher/domain/account/auth_callback_bridge.dart';
+import 'package:copper_launcher/domain/android_background_download.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
 import 'package:copper_launcher/util/share_in.dart';
 import 'package:flutter/foundation.dart';
@@ -38,6 +39,8 @@ class AndroidEvent {
       switch (call.method) {
         case 'onAuthCallback':
           AuthCallbackBridge.onAuthCallback();
+        case 'onDownloadNotificationCancel':
+          AndroidBackgroundDownload.onDownloadNotificationCancel();
         case 'onSharedFiles':
           final args = call.arguments as List<Object?>;
           ShareIn.onSharedFiles((args[0] as List<Object?>).cast<String>());

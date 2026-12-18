@@ -130,6 +130,9 @@ class MindustryDownloadTask extends Task {
   }
 
   @override
+  bool get keepsAliveInBackground => true;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');

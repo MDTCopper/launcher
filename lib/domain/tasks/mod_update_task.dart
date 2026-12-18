@@ -119,6 +119,9 @@ class ModUpdateTask extends Task {
       : '更新模组 (${targets.length})';
 
   @override
+  bool get keepsAliveInBackground => true;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');

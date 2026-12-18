@@ -265,6 +265,9 @@ class CloudSyncTask extends Task {
   }
 
   @override
+  bool get keepsAliveInBackground => true;
+
+  @override
   void cancel() {
     super.cancel();
     if (!cancelToken.isCancelled) cancelToken.cancel('用户在任务抽屉里取消了云存档同步');

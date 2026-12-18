@@ -61,6 +61,9 @@ class JavaModDownloadTask extends Task {
   String? get displaySubtitle => super.displaySubtitle ?? modMeta.tag;
 
   @override
+  bool get keepsAliveInBackground => true;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');
@@ -385,6 +388,9 @@ class ZipModDownloadTask extends Task {
   }
 
   @override
+  bool get keepsAliveInBackground => true;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');
@@ -650,6 +656,9 @@ class SourceModDownloadTask extends Task {
       updateDisplay();
     }
   }
+
+  @override
+  bool get keepsAliveInBackground => true;
 
   @override
   void cancel() {

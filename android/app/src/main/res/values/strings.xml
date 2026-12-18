@@ -11,4 +11,7 @@
     <string name="documents_root_title">Copper Launcher</string>
     <string name="documents_root_summary">Browse Copper\'s app files</string>
     <string name="documents_storage_unavailable">Storage unavailable</string>
+    <string name="download_channel_name">Background downloads</string>
+    <string name="download_channel_description">Keeps downloads running when the app is in the background</string>
+    <string name="download_action_cancel">Cancel</string>
 </resources>

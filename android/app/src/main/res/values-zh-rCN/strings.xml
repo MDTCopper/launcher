@@ -11,4 +11,7 @@
     <string name="documents_root_title">Copper Launcher</string>
     <string name="documents_root_summary">浏览 Copper 的应用文件</string>
     <string name="documents_storage_unavailable">存储不可用</string>
+    <string name="download_channel_name">后台下载</string>
+    <string name="download_channel_description">在应用退到后台时保持下载任务继续运行</string>
+    <string name="download_action_cancel">取消</string>
 </resources>

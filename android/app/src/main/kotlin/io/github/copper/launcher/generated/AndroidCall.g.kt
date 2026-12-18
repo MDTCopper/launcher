@@ -17,6 +17,7 @@ import io.github.copper.launcher.shortcut.GameShortcut
 import io.github.copper.launcher.shortcut.GameWidget
 import io.github.copper.launcher.shortcut.LauncherIcon
 import io.github.copper.launcher.system.DisplayFrameRateInfo
+import io.github.copper.launcher.system.DownloadNotificationBridge
 import io.github.copper.launcher.system.HeapLimits
 import io.github.copper.launcher.system.MemorySnapshot
 import io.github.copper.launcher.system.ScreenOrientation
@@ -181,6 +182,14 @@ object AndroidCall {
                         result.error("call_failed", error.message, null)
                     }
                 }
+                "stopDownloadNotification" -> {
+                    try {
+                        DownloadNotificationBridge.stopDownloadNotification(activity.applicationContext, args[0] as String?, args[1] as String?)
+                        result.success(null)
+                    } catch (error: Throwable) {
+                        result.error("call_failed", error.message, null)
+                    }
+                }
                 "takeAuthUri" -> {
                     try {
                         result.success(IncomingIntake.takeAuthUri())
@@ -198,6 +207,14 @@ object AndroidCall {
                 "takeSharedFiles" -> {
                     try {
                         result.success(IncomingIntake.takeSharedFiles())
+                    } catch (error: Throwable) {
+                        result.error("call_failed", error.message, null)
+                    }
+                }
+                "updateDownloadNotification" -> {
+                    try {
+                        DownloadNotificationBridge.updateDownloadNotification(activity.applicationContext, args[0] as String, args[1] as String, args[2] as Int)
+                        result.success(null)
                     } catch (error: Throwable) {
                         result.error("call_failed", error.message, null)
                     }

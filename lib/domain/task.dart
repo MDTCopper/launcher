@@ -226,6 +226,9 @@ abstract class Task implements Listenable {
   /// 是否支持在原任务对象上直接重试（一次性会话/启动类任务默认 false）
   bool get canRetry => false;
 
+  /// 是否在后台（如 Android）保活并挂起系统通知（下载 / 同步等长时传输任务设为 true）
+  bool get keepsAliveInBackground => false;
+
   String formatProgress() {
     if (progress == null) return '0.0%';
     return '${(progress! * 100).toStringAsFixed(1)} %';

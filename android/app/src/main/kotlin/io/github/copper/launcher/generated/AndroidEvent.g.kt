@@ -57,6 +57,8 @@ object AndroidEvent {
 
     fun sendAuthCallback() = send("onAuthCallback", null)
 
+    fun sendDownloadNotificationCancel() = send("onDownloadNotificationCancel", null)
+
     fun sendSharedFiles(
         files: List<String>,
     ) = send("onSharedFiles", listOf(files))

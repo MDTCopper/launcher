@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_runtime.dart';
+import 'package:copper_launcher/domain/android_background_download.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:flutter/foundation.dart';
@@ -66,6 +67,7 @@ class TaskManager {
   void _emit() {
     _totalProgress.value = _computeTotalProcessProgress();
     _taskStreamController.add(List.from(_tasks.values));
+    AndroidBackgroundDownload.instance.sync(_tasks.values);
     // 无界面服务进程没有窗口，不碰任务栏进度
     if (!AppRuntime.headless && Platform.isWindows) setProgressBar();
   }
@@ -175,5 +177,7 @@ class TaskManager {
     }
     _tasks.clear();
     _totalProgress.value = null;
+    // ignore: invalid_use_of_visible_for_testing_member
+    AndroidBackgroundDownload.instance.reset();
   }
 }

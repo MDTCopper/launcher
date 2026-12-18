@@ -117,6 +117,11 @@ class AndroidCall {
     await _channel.invokeMethod<void>('setLauncherIcon', <Object?>[theme]);
   }
 
+  static Future<void> stopDownloadNotification(String? summaryTitle, String? summaryText) async {
+    if (!_isAndroid) return;
+    await _channel.invokeMethod<void>('stopDownloadNotification', <Object?>[summaryTitle, summaryText]);
+  }
+
   static Future<String?> takeAuthUri() async {
     if (!_isAndroid) return null;
     return await _channel.invokeMethod<String>('takeAuthUri');
@@ -131,6 +136,11 @@ class AndroidCall {
     if (!_isAndroid) return const <String>[];
     return (await _channel.invokeMethod<List<Object?>>('takeSharedFiles'))?.cast<String>() ??
         const <String>[];
+  }
+
+  static Future<void> updateDownloadNotification(String title, String subtitle, int progressPermille) async {
+    if (!_isAndroid) return;
+    await _channel.invokeMethod<void>('updateDownloadNotification', <Object?>[title, subtitle, progressPermille]);
   }
 }
 

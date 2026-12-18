@@ -29,6 +29,9 @@ class JavaDownloadTask extends Task {
   String? get displaySubtitle => statusText ?? super.displaySubtitle;
 
   @override
+  bool get keepsAliveInBackground => true;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');

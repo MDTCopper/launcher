@@ -45,6 +45,9 @@ class LauncherUpdateTask extends Task {
   String? downloadedPath;
 
   @override
+  bool get keepsAliveInBackground => true;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');

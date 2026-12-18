@@ -70,6 +70,9 @@ class LoaderDownloadTask extends Task {
   String? loaderPath;
 
   @override
+  bool get keepsAliveInBackground => true;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');

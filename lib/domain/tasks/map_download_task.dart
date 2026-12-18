@@ -42,6 +42,9 @@ class MapDownloadTask extends Task {
       statusText ?? super.displaySubtitle ?? '目标版本 ${version.tag}';
 
   @override
+  bool get keepsAliveInBackground => true;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');
