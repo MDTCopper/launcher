@@ -120,10 +120,17 @@ open class MainActivity : FlutterActivity() {
         // 事件通道只建一次：send* 不再每次传 messenger，也就不用每次 new MethodChannel
         AndroidEvent.attach(messenger)
         SystemDynamicColor.register(messenger, applicationContext)
-        AndroidLocalGame.register(messenger, applicationContext)
+        AndroidLocalGame.register(messenger, this)
 
         // 冷启动那次 intent：数据已经攒下，Dart 起来后会自己来取；事件这里先推一次
         dispatchIncoming(intent)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (AndroidLocalGame.onActivityResult(requestCode, resultCode, data)) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onNewIntent(intent: Intent) {

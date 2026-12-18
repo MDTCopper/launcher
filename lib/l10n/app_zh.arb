@@ -754,6 +754,21 @@
   "verSelAndroidManualPickWarnTitle": "不建议手动指定目录",
   "verSelAndroidManualPickWarnMsg": "仍未能自动读取手机版 Mindustry 的存档目录。如果你不清楚系统目录结构，不建议继续手动选择。\n\n更推荐的做法：直接打开手机上的 Mindustry 游戏，进入「设置 → 游戏数据 → 导出数据」导出存档压缩包，再回到启动器中导入。\n\n如仍要手动指定，请在下一步选择 Android/data/io.anuke.mindustry/files 目录（内含 saves、maps、mods 等文件夹）。",
   "verSelAndroidManualPickContinueBtn": "仍要手动选择",
+  "verSelAndroidImportSourceTitle": "选择手机存档导入方式",
+  "verSelAndroidImportSourceMsg": "受 Android 分区存储限制，启动器无法直接读取其他应用的 Android/data 目录。\n\n推荐：在手机版 Mindustry 中进入「设置 → 游戏数据 → 导出数据」生成 .zip 压缩包，再直接选择该压缩包导入（所有 Android 版本通用）。\n\n也可以尝试「授权游戏目录」直达 Android/data/{packageName}/files 授权读取（部分 Android 13/14+ 系统仍会拦截此目录）。",
+  "@verSelAndroidImportSourceMsg": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelAndroidPickZipBtn": "选择导出压缩包 (.zip)",
+  "verSelAndroidPickSafBtn": "授权游戏目录",
+  "verSelAndroidNotInstalledZipMsg": "当前设备未检测到官方手机版 Mindustry（io.anuke.mindustry）。如果你已通过游戏内「设置 → 游戏数据 → 导出数据」导出了存档压缩包，也可以直接选择 .zip 压缩包导入。",
+  "verSelAndroidExtractingZip": "正在读取并解压存档压缩包...",
+  "verSelAndroidSafReadFailed": "未能从所选目录读取到存档数据。若系统拦截了 Android/data 授权，请改用游戏内导出的 .zip 压缩包导入。",
+  "verSelAndroidZipReadFailed": "解压存档压缩包失败，请确认选择的是 Mindustry 导出的有效 .zip 文件。",
   "verSelAndroidVersionPromptTitle": "输入手机版 Mindustry 版本号",
   "verSelAndroidVersionPromptLabel": "未能自动识别版本，请输入版本号（如 v146、v154.3）",
   "verSelAndroidVersionInvalid": "请输入有效版本号，例如 v146 或 154.3",

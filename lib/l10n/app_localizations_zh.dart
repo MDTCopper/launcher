@@ -1514,6 +1514,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get verSelAndroidManualPickContinueBtn => '仍要手动选择';
 
   @override
+  String get verSelAndroidImportSourceTitle => '选择手机存档导入方式';
+
+  @override
+  String verSelAndroidImportSourceMsg(String packageName) {
+    return '受 Android 分区存储限制，启动器无法直接读取其他应用的 Android/data 目录。\n\n推荐：在手机版 Mindustry 中进入「设置 → 游戏数据 → 导出数据」生成 .zip 压缩包，再直接选择该压缩包导入（所有 Android 版本通用）。\n\n也可以尝试「授权游戏目录」直达 Android/data/$packageName/files 授权读取（部分 Android 13/14+ 系统仍会拦截此目录）。';
+  }
+
+  @override
+  String get verSelAndroidPickZipBtn => '选择导出压缩包 (.zip)';
+
+  @override
+  String get verSelAndroidPickSafBtn => '授权游戏目录';
+
+  @override
+  String get verSelAndroidNotInstalledZipMsg =>
+      '当前设备未检测到官方手机版 Mindustry（io.anuke.mindustry）。如果你已通过游戏内「设置 → 游戏数据 → 导出数据」导出了存档压缩包，也可以直接选择 .zip 压缩包导入。';
+
+  @override
+  String get verSelAndroidExtractingZip => '正在读取并解压存档压缩包...';
+
+  @override
+  String get verSelAndroidSafReadFailed =>
+      '未能从所选目录读取到存档数据。若系统拦截了 Android/data 授权，请改用游戏内导出的 .zip 压缩包导入。';
+
+  @override
+  String get verSelAndroidZipReadFailed =>
+      '解压存档压缩包失败，请确认选择的是 Mindustry 导出的有效 .zip 文件。';
+
+  @override
   String get verSelAndroidVersionPromptTitle => '输入手机版 Mindustry 版本号';
 
   @override

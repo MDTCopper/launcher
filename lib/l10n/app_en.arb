@@ -638,6 +638,21 @@
   "verSelAndroidManualPickWarnTitle": "Manual Folder Selection Not Recommended",
   "verSelAndroidManualPickWarnMsg": "Still unable to read the phone Mindustry save directory automatically. If you are not familiar with Android system folders, manual selection is not recommended.\n\nRecommended approach: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a save archive, then import that archive in the launcher.\n\nIf you still want to pick manually, select Android/data/io.anuke.mindustry/files (which contains saves, maps, mods, etc.).",
   "verSelAndroidManualPickContinueBtn": "Pick Manually Anyway",
+  "verSelAndroidImportSourceTitle": "Choose Save Import Method",
+  "verSelAndroidImportSourceMsg": "Android Scoped Storage blocks direct access to other apps' Android/data folders.\n\nRecommended: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a .zip archive, then select that .zip file below (works on all Android versions).\n\nYou can also try 'Authorize Folder' to jump directly to Android/data/{packageName}/files via SAF (some Android 13/14+ devices still block it).",
+  "@verSelAndroidImportSourceMsg": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelAndroidPickZipBtn": "Pick Exported .zip",
+  "verSelAndroidPickSafBtn": "Authorize Folder",
+  "verSelAndroidNotInstalledZipMsg": "No installed phone version of Mindustry (io.anuke.mindustry) was found. If you already exported a save archive via Settings → Game Data → Export Data, you can select that .zip file directly.",
+  "verSelAndroidExtractingZip": "Reading and extracting save archive...",
+  "verSelAndroidSafReadFailed": "Could not read save data from the selected folder. If Android blocked Android/data access, use an exported .zip archive instead.",
+  "verSelAndroidZipReadFailed": "Failed to extract the save archive. Make sure you selected a valid .zip exported by Mindustry.",
   "verSelAndroidVersionPromptTitle": "Enter Mindustry Version",
   "verSelAndroidVersionPromptLabel": "Could not detect the version automatically. Enter it (e.g. v146, v154.3).",
   "verSelAndroidVersionInvalid": "Enter a valid version such as v146 or 154.3",
