@@ -68,7 +68,11 @@ class _FriendsPageState extends State<FriendsPage> {
     _searchController.addListener(_onSearchChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // 先恢复账号再判登录态：冷启动直接进这页时账号还没读盘
-      await _accounts.ensureRestored();
+      try {
+        await _accounts.ensureRestored();
+      } on Object {
+        return;
+      }
       if (!mounted || !_accounts.isLoggedIn) return;
       unawaited(_friends.load());
       unawaited(_mp.refreshLobby());
@@ -333,32 +337,48 @@ class _FriendsPageState extends State<FriendsPage> {
     );
     final name = request.user?.username ?? AppLocalizations.of(context).friendsSomeone;
     return Row(
-      spacing: AppSpacing.tight,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.related,
       children: [
         UserAvatar(url: request.user?.avatarUrl, size: 28),
         Expanded(
-          child: Text(
-            AppLocalizations.of(context).friendsWantsToAdd(name),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.itemPrimary,
-            ),
-            overflow: TextOverflow.ellipsis,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.tight,
+            children: [
+              Text(
+                AppLocalizations.of(context).friendsWantsToAdd(name),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.itemPrimary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Wrap(
+                spacing: AppSpacing.tight,
+                runSpacing: AppSpacing.tight,
+                children: [
+                  CuButton(
+                    label: AppLocalizations.of(context).commonAccept,
+                    icon: CuIcons.check,
+                    kind: CuButtonKind.plain,
+                    size: CuButtonSize.compact,
+                    enabled: !busy,
+                    onTap: () => _friends.acceptRequest(request.requestId),
+                  ),
+                  CuButton(
+                    label: AppLocalizations.of(context).commonDecline,
+                    icon: CuIcons.close,
+                    kind: CuButtonKind.quiet,
+                    size: CuButtonSize.compact,
+                    danger: true,
+                    enabled: !busy,
+                    onTap: () => _friends.rejectRequest(request.requestId),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ),
-        CuButton(
-          label: AppLocalizations.of(context).commonAccept,
-          icon: CuIcons.check,
-          kind: CuButtonKind.plain,
-          enabled: !busy,
-          onTap: () => _friends.acceptRequest(request.requestId),
-        ),
-        CuButton(
-          label: AppLocalizations.of(context).commonDecline,
-          icon: CuIcons.close,
-          kind: CuButtonKind.quiet,
-          danger: true,
-          enabled: !busy,
-          onTap: () => _friends.rejectRequest(request.requestId),
         ),
       ],
     );
@@ -447,6 +467,7 @@ class _FriendsPageState extends State<FriendsPage> {
             label: inviteLabel,
             icon: CuIcons.send,
             kind: CuButtonKind.plain,
+            size: CuButtonSize.compact,
             enabled: !(busy || invited || inRoom || coolingDown),
             onTap: () => _mp.inviteFriend(userId),
           ),
@@ -460,6 +481,7 @@ class _FriendsPageState extends State<FriendsPage> {
                 : AppLocalizations.of(context).friendsCannotJoin,
             icon: CuIcons.doorOpen,
             kind: CuButtonKind.plain,
+            size: CuButtonSize.compact,
             enabled: !(busy || (!canJoin && !needsApproval)),
             onTap: () => unawaited(
               needsApproval
@@ -472,7 +494,7 @@ class _FriendsPageState extends State<FriendsPage> {
             ),
           ),
         CuIconButton(
-          icon: Icons.person_remove_outlined,
+          icon: CuIcons.trash,
           hint: AppLocalizations.of(context).friendsDeleteTitle,
           enabled: !busy,
           onTap: () => _removeFriend(entry),

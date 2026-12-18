@@ -103,7 +103,11 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
   }
 
   Future<void> _loadAll() async {
-    await _accounts.ensureRestored();
+    try {
+      await _accounts.ensureRestored();
+    } on Object {
+      return;
+    }
     if (!mounted) return;
     if (!_accounts.isLoggedIn) {
       setState(() {
@@ -460,7 +464,17 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
     if (!confirmed || !mounted) return;
     try {
       final token = await _accounts.ensureAccessToken();
-      if (token == null) return;
+      if (token == null) {
+        if (mounted) {
+          showToast(
+            context: context,
+            text: AppL10n.current.cloudSignInPrompt,
+            icon: CuIcons.info,
+            tone: CuNoticeTone.info,
+          );
+        }
+        return;
+      }
       await CloudSaveService.deleteSlot(accessToken: token, slotId: slot.id);
       if (!mounted) return;
       setState(() {

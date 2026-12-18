@@ -34,6 +34,17 @@ enum HomeBoardCardId {
   final IconData icon;
   final HomeBoardCardSpan defaultSpan;
 
+  String localizedLabel(BuildContext context) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    return switch (this) {
+      HomeBoardCardId.recentPlay => l10n.homeBoardRecentPlay,
+      HomeBoardCardId.onlineStatus => label,
+      HomeBoardCardId.quickSwitch => l10n.homeBoardQuickSwitch,
+      HomeBoardCardId.instanceDigest => l10n.homeBoardInstanceDigest,
+      HomeBoardCardId.cloudSync => l10n.homeCloudCardTitle,
+    };
+  }
+
   /// 默认启用的首批轻量看板组合（保持主页大面积留白）
   static const List<HomeBoardCardId> defaultEnabled = [
     HomeBoardCardId.recentPlay,
@@ -624,7 +635,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
             spacing: AppSpacing.tight,
             children: [
               Icon(
-                Icons.drag_indicator_rounded,
+                CuIcons.dashboardCustomize,
                 size: AppIconSize.inline,
                 color: colors.accentText,
               ),
@@ -791,9 +802,7 @@ class _HomeBoardState extends State<HomeBoard> with TickerProviderStateMixin {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CuIconButton.compact(
-                        icon: isWide
-                            ? Icons.width_normal_outlined
-                            : Icons.width_wide_outlined,
+                        icon: CuIcons.swapHoriz,
                         iconSize: 16,
                         hint: isWide ? AppLocalizations.of(context).homeBoardSwitchNarrowHint : AppLocalizations.of(context).homeBoardSwitchWideHint,
                         onTap: () => widget.onToggleSpan?.call(cardId),

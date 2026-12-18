@@ -1026,7 +1026,7 @@ extension _OnlineCards on _OnlinePageState {
   Widget _buildJoinRequestList(MultiplayerState state) {
     if (state.joinRequests.isEmpty) {
       return _buildEmpty(
-        icon: Icons.how_to_reg_outlined,
+        icon: CuIcons.personAdd,
         title: AppLocalizations.of(context).onlineNoRequestsTitle,
         message: AppLocalizations.of(context).onlineNoRequestsMsg,
       );
@@ -1076,7 +1076,7 @@ extension _OnlineCards on _OnlinePageState {
       leading: UserAvatar(
         url: _peerAvatarUrl(peer.userId, isSelf: isSelf),
         size: 28,
-        fallbackIcon: active ? CuIcons.person : Icons.person_off_outlined,
+        fallbackIcon: CuIcons.person,
       ),
       title: Text(name),
       subtitle: Text(peer.role == 'owner' ? AppLocalizations.of(context).onlineRoleHost : AppLocalizations.of(context).onlineRoleMember),

@@ -284,7 +284,11 @@ class NavigationRailState extends State<NavigationRail> {
 
     List<Widget> buildSection(RailSection section) {
       return [
-        _SectionHeader(section: section, collapse: _contentCollapse),
+        _SectionHeader(
+          section: section,
+          collapse: _contentCollapse,
+          collapsedInnerWidth: widget.collapseWidth - 16,
+        ),
         ...section.items.map<Widget>(
           (item) => NavigationTile(
             icon: Icon(item.iconFor(currentRoute == item.route), size: 20),
@@ -385,13 +389,20 @@ class NavigationRailState extends State<NavigationRail> {
   }
 }
 
-/// 分组标题：展开态显示分组名，折叠态收成细横线，
-/// 避免英文等较长分组名（如 Overview / Discover）在窄列里被省略号截断
+/// 分组标题：展开态左对齐显示分组名；折叠态若分组名能在窄列内完整放下
+/// （如中文「概览」「发现」或其它简短词），保持显示并平滑居中；放不下时
+/// （如英文 Overview / Discover）淡出为细横线。两种形态固定同一高度，
+/// 折叠时不改变侧边栏整体高度。
 class _SectionHeader extends StatelessWidget {
   final RailSection section;
   final bool collapse;
+  final double collapsedInnerWidth;
 
-  const _SectionHeader({required this.section, required this.collapse});
+  const _SectionHeader({
+    required this.section,
+    required this.collapse,
+    required this.collapsedInnerWidth,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -403,34 +414,79 @@ class _SectionHeader extends StatelessWidget {
       indent: 8,
       endIndent: 8,
     );
-    if (section.label == null) return divider;
+    final label = section.label;
+    if (label == null) return divider;
 
-    return AnimatedCrossFade(
-      duration: animationDuration,
-      firstCurve: Curves.ease,
-      secondCurve: Curves.ease,
-      sizeCurve: Curves.ease,
-      crossFadeState: collapse
-          ? CrossFadeState.showSecond
-          : CrossFadeState.showFirst,
-      firstChild: SizedBox(
+    final textStyle = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      color: colors.itemHint,
+      letterSpacing: 1.2,
+      overflow: TextOverflow.ellipsis,
+    );
+    final effectiveStyle = DefaultTextStyle.of(context).style.merge(textStyle);
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: effectiveStyle),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final labelWidth = painter.width;
+    final headerHeight = painter.height + 4;
+    painter.dispose();
+
+    final fitsInCollapsed = labelWidth <= collapsedInnerWidth;
+    if (fitsInCollapsed) {
+      return SizedBox(
         width: double.infinity,
+        height: headerHeight,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(2, 4, 0, 0),
-          child: Text(
-            section.label!,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: colors.itemHint,
-              letterSpacing: 1.2,
-              overflow: TextOverflow.ellipsis,
+          padding: const EdgeInsets.only(top: 4),
+          child: AnimatedAlign(
+            duration: animationDuration,
+            curve: Curves.ease,
+            alignment: collapse ? Alignment.center : Alignment.centerLeft,
+            child: AnimatedPadding(
+              duration: animationDuration,
+              curve: Curves.ease,
+              padding: EdgeInsets.only(left: collapse ? 0 : 2),
+              child: Text(label, maxLines: 1, style: textStyle),
             ),
           ),
         ),
+      );
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      height: headerHeight,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(2, 4, 0, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: AnimatedOpacity(
+                  duration: animationDuration,
+                  curve: Curves.ease,
+                  opacity: collapse ? 0.0 : 1.0,
+                  child: Text(label, maxLines: 1, style: textStyle),
+                ),
+              ),
+            ),
+          ),
+          IgnorePointer(
+            child: AnimatedOpacity(
+              duration: animationDuration,
+              curve: Curves.ease,
+              opacity: collapse ? 1.0 : 0.0,
+              child: divider,
+            ),
+          ),
+        ],
       ),
-      secondChild: divider,
     );
   }
 }

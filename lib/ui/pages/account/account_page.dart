@@ -198,7 +198,7 @@ class _AccountPageState extends State<AccountPage> {
           children: [
             CuButton(
               label: AppLocalizations.of(context).commonCustom,
-              icon: Icons.colorize,
+              icon: CuIcons.palette,
               kind: CuButtonKind.plain,
               onTap: () async {
                 final custom = await showColorPickerDialog(

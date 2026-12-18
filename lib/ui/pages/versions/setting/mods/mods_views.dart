@@ -90,11 +90,12 @@ extension _ModsViews on _ModsState {
                     label: AppLocalizations.of(context).vsModsImportBtn,
                     onSelected: _importMods,
                   ),
-                  CuMenuItem(
-                    icon: CuIcons.folder,
-                    label: AppLocalizations.of(context).vsModsOpenFolderBtn,
-                    onSelected: _openModsFolder,
-                  ),
+                  if (isDesktop)
+                    CuMenuItem(
+                      icon: CuIcons.folder,
+                      label: AppLocalizations.of(context).vsModsOpenFolderBtn,
+                      onSelected: _openModsFolder,
+                    ),
                   CuMenuItem(
                     icon: CuIcons.refresh,
                     label: AppLocalizations.of(context).vsModsRefreshBtn,
@@ -258,10 +259,10 @@ extension _ModsViews on _ModsState {
         enabledCount: enabledCount,
       ),
       empty: _buildEmptyState(hasAnyMods: _entries.isNotEmpty),
-      skeletonBuilder: (context, mode, columns) =>
-          mode == CuCollectionViewMode.cards
-          ? _ModCardSkeletonGrid(count: _skeletonCount, columns: columns)
-          : _ModSkeletonList(count: _skeletonCount),
+      skeletonBuilder: (context, _, _) => const Padding(
+        padding: EdgeInsets.symmetric(vertical: AppSpacing.block * 2),
+        child: Center(child: DotMatrixLoading(size: 56)),
+      ),
       rowBuilder: (context, entry, index) => KeyedSubtree(
         key: ObjectKey(entry),
         child: _buildModRow(entry: entry, visible: visible, compact: compact),
@@ -547,6 +548,7 @@ extension _ModsViews on _ModsState {
 
     final tile = CuPressable(
       selected: selected,
+      borderRadius: BorderRadius.zero,
       padding: EdgeInsets.symmetric(
         horizontal: compact ? AppSpacing.group : AppSpacing.section,
         vertical: AppSpacing.group,

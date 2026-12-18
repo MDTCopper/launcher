@@ -136,7 +136,7 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
             onTap: () async {
               await launchUrl(
                 Uri.parse('$launcherRepoUrl/blob/main/LICENSE'),
-                mode: LaunchMode.inAppWebView,
+                mode: LaunchMode.platformDefault,
               );
             },
           ),
@@ -178,12 +178,14 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
       ),
       clipBehavior: Clip.antiAlias,
       child: packages.isEmpty
-          ? SizedBox(
-              height: 180,
-              child: CuEmptyState(
-                icon: CuIcons.inbox,
-                title: AppLocalizations.of(context).licenseEmptyTitle,
-                message: AppLocalizations.of(context).licenseEmptyMessage,
+          ? Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.section),
+                child: CuEmptyState(
+                  icon: CuIcons.inbox,
+                  title: AppLocalizations.of(context).licenseEmptyTitle,
+                  message: AppLocalizations.of(context).licenseEmptyMessage,
+                ),
               ),
             )
           : ScrollFadeSurface(
@@ -255,67 +257,69 @@ class _LicensePackageTileState extends State<_LicensePackageTile> {
     final textTheme = Theme.of(context).textTheme;
     final count = widget.count;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CuListTile(
-          borderRadius: BorderRadius.zero,
-          onTap: _toggle,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.group,
-            vertical: AppSpacing.related,
-          ),
-          title: Text(
-            widget.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: count > 1 ? Text(AppLocalizations.of(context).licenseEntryCount(count)) : null,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.related,
-            children: [
-              if (count > 1)
-                CuBadge(label: '$count', tone: CuBadgeTone.neutral),
-              AnimatedRotation(
-                turns: _expanded ? 0.5 : 0,
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                child: Icon(
-                  CuIcons.chevronDown,
-                  size: AppIconSize.item,
-                  color: colors.itemHint,
+    return DecoratedBox(
+      decoration: widget.showDivider
+          ? BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: colors.border,
+                  width: AppBorderWidth.hairline,
                 ),
               ),
-            ],
-          ),
-          decoration: widget.showDivider
-              ? BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: colors.border,
-                      width: AppBorderWidth.hairline,
-                    ),
+            )
+          : const BoxDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CuListTile(
+            borderRadius: BorderRadius.zero,
+            onTap: _toggle,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.group,
+              vertical: AppSpacing.related,
+            ),
+            title: Text(
+              widget.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: count > 1 ? Text(AppLocalizations.of(context).licenseEntryCount(count)) : null,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.related,
+              children: [
+                if (count > 1)
+                  CuBadge(label: '$count', tone: CuBadgeTone.neutral),
+                AnimatedRotation(
+                  turns: _expanded ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    CuIcons.chevronDown,
+                    size: AppIconSize.item,
+                    color: colors.itemHint,
                   ),
-                )
-              : null,
-        ),
-        CuExpand(
-          expanded: _expanded,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.group,
-              0,
-              AppSpacing.group,
-              AppSpacing.group,
-            ),
-            child: Text(
-              widget.text,
-              style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+          CuExpand(
+            expanded: _expanded,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.group,
+                0,
+                AppSpacing.group,
+                AppSpacing.group,
+              ),
+              child: Text(
+                widget.text,
+                style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

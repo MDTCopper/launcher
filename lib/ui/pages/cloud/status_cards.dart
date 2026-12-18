@@ -807,7 +807,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
       description: AppLocalizations.of(context).cloudBindExistingCardDesc,
       button: CuButton(
         kind: CuButtonKind.plain,
-        icon: Icons.folder_shared_outlined,
+        icon: CuIcons.folder,
         label: AppLocalizations.of(context).cloudSelectSlotBtn,
         expanded: true,
         enabled: _busy == null && _isLoggedIn,
@@ -940,7 +940,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
                 if (!local.isDefaultProfile)
                   CuButton(
                     kind: CuButtonKind.plain,
-                    icon: Icons.folder_shared_outlined,
+                    icon: CuIcons.folder,
                     label: AppLocalizations.of(context).cloudBindOtherSlotBtn,
                     enabled: _busy == null && _isLoggedIn,
                     onTap: (_busy == null && _isLoggedIn)
@@ -955,10 +955,20 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
                   onTap: _busy == null
                       ? () async {
                           if (local.isDefaultProfile) {
-                            await CloudSaveService.discardProfileBinding(
-                              'default',
-                            );
-                            await _reload();
+                            try {
+                              await CloudSaveService.discardProfileBinding(
+                                'default',
+                              );
+                              if (!mounted) return;
+                              await _reload();
+                            } catch (error) {
+                              if (!mounted) return;
+                              addNotice(
+                                icon: CuIcons.error,
+                                title: AppL10n.current.cloudUnlinkFailedTitle,
+                                content: describeMdtbbsError(error),
+                              );
+                            }
                           } else {
                             await _unbind();
                           }
@@ -981,9 +991,12 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
     final quota = _quota;
     final used = quota?.usedBytes;
     final limit = quota?.limitBytes;
-    final remaining = (used == null || limit == null) ? null : limit - used;
+    final rawRemaining = (used == null || limit == null) ? null : limit - used;
+    final displayRemaining = rawRemaining == null
+        ? null
+        : (rawRemaining < 0 ? 0 : rawRemaining);
 
-    if (estimate == null && remaining == null) return null;
+    if (estimate == null && displayRemaining == null) return null;
 
     final secondaryStyle = textTheme.bodySmall?.copyWith(
       color: colors.itemSecondary,
@@ -991,7 +1004,10 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
     );
 
     final estimateText = estimate == null
-        ? (remaining == null ? '' : AppLocalizations.of(context).cloudQuotaRemaining(formatBytes(remaining)))
+        ? (displayRemaining == null
+            ? ''
+            : AppLocalizations.of(context)
+                .cloudQuotaRemaining(formatBytes(displayRemaining)))
         : AppLocalizations.of(context).cloudEstimateUpload(formatBytes(estimate.bytes), estimate.fileCount, estimate.modCount == 0 ? '' : AppLocalizations.of(context).cloudEstimateModsSuffix(estimate.modCount));
 
     // 有完整配额上限时画双段占比条，仅有本地预算时退化为单行摘要
@@ -1010,9 +1026,9 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
         : limitValue;
     final usedPercent = (usedValue / limitValue * 100).clamp(0.0, 100.0);
     final leftText =
-        '${AppLocalizations.of(context).cloudQuotaUsedFull(formatBytes(used), formatBytes(limit))}（${usedPercent.toStringAsFixed(1)}%）';
+        '${AppLocalizations.of(context).cloudQuotaUsedFull(formatBytes(used), formatBytes(limit))} (${usedPercent.toStringAsFixed(1)}%)';
     final tooBig =
-        estimate != null && remaining != null && estimate.bytes > remaining;
+        estimate != null && rawRemaining != null && estimate.bytes > rawRemaining;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.related),
@@ -1070,7 +1086,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
           ),
           if (tooBig)
             Text(
-              AppLocalizations.of(context).cloudQuotaOverflowWarn(formatBytes(remaining)),
+              AppLocalizations.of(context).cloudQuotaOverflowWarn(formatBytes(displayRemaining!)),
               style: textTheme.bodySmall?.copyWith(color: colors.error),
             ),
         ],

@@ -33,6 +33,7 @@ class _TaskListState extends State<TaskList> {
   static final Set<String> _dismissedTaskIds = <String>{};
 
   List<Task> _tasks = <Task>[];
+  int _listRevision = 0;
   StreamSubscription<List<Task>>? _taskSubscription;
 
   @override
@@ -79,6 +80,7 @@ class _TaskListState extends State<TaskList> {
         return b.createTime.compareTo(a.createTime);
       });
 
+    _listRevision++;
     if (!notify) {
       _tasks = visible;
       return;
@@ -115,9 +117,10 @@ class _TaskListState extends State<TaskList> {
       maxWidth: 480,
       contentMaxHeight: 420,
       builder: (dialogContext) => TaskDiagnosticLogView(task: task),
-      footerBuilder: (dialogContext) => Row(
-        mainAxisAlignment: MainAxisAlignment.end,
+      footerBuilder: (dialogContext) => Wrap(
+        alignment: WrapAlignment.end,
         spacing: AppSpacing.tight,
+        runSpacing: AppSpacing.tight,
         children: [
           CuButton(
             label: l10n.taskDiagCopyButton,
@@ -193,7 +196,7 @@ class _TaskListState extends State<TaskList> {
           if (hasFinished)
             CuButton(
               label: l10n.taskClearFinished,
-              icon: Icons.cleaning_services_outlined,
+              icon: CuIcons.trash,
               kind: CuButtonKind.quiet,
               onTap: _clearFinished,
             ),
@@ -247,7 +250,7 @@ class _TaskListState extends State<TaskList> {
             child: CuLazyColumn(
               itemCount: _tasks.length,
               estimatedItemExtent: 112,
-              cacheKey: _tasks.length,
+              cacheKey: _listRevision,
               itemBuilder: (context, index) {
                 final task = _tasks[index];
                 return StageItem(

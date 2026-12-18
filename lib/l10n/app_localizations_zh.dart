@@ -4659,6 +4659,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsJvmArgsDesc => '额外传给 Java 虚拟机的启动参数';
 
   @override
+  String get vsLeaveEmptyGlobal => '留空则使用全局参数';
+
+  @override
   String get vsLeaveEmptyDefault => '留空使用默认参数';
 
   @override
@@ -6072,6 +6075,62 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get bridgeInstFailed => '安装失败';
+
+  @override
+  String get bridgeInstConfirmStart => '确认并开始准备';
+
+  @override
+  String get bridgeInstAdvancedOptions => '高级选项';
+
+  @override
+  String get bridgeInstAdvancedHint => '自定义 Java、桥版本与网络代理';
+
+  @override
+  String get bridgeInstSkip => '跳过（不建议）';
+
+  @override
+  String get bridgeInstSkipBack => '暂不启动，返回主页';
+
+  @override
+  String get bridgeInstSkipDialogTitle => '确认跳过运行环境准备？';
+
+  @override
+  String get bridgeInstSkipDialogMsg =>
+      '不建议跳过：缺少 Java 运行环境或 Copper Bridge 时无法启动游戏。你仍可先进入启动器，但启动游戏前必须补充安装。';
+
+  @override
+  String get bridgeInstSkipConfirm => '仍要跳过';
+
+  @override
+  String get bridgeInstContinueSetup => '继续准备';
+
+  @override
+  String get bridgeInstRequiredForLaunch =>
+      '启动游戏前必须先补充运行环境（Java 运行环境与 Copper Bridge）。';
+
+  @override
+  String get bridgeInstRefreshVersions => '刷新版本';
+
+  @override
+  String get bridgeInstStepDevice => '识别设备架构';
+
+  @override
+  String get bridgeInstStepJava => 'Java 运行环境';
+
+  @override
+  String get bridgeInstStepBridge => 'Copper Bridge';
+
+  @override
+  String get bridgeInstAdjustOptions => '调整配置';
+
+  @override
+  String get bridgeInstCancelInstall => '取消并返回配置';
+
+  @override
+  String get bridgeInstErrorCopied => '已复制错误信息';
+
+  @override
+  String get bridgeInstNetworkSummary => '网络与镜像';
 
   @override
   String get syncProxyWindowTitle => '云同步';

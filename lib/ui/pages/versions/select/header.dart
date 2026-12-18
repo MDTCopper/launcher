@@ -168,7 +168,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
       for (var i = 0; i < _versionFolds.length; i++)
         NavigationTile(
           icon: Icon(
-            i == _VersionSelectPageState._index ? CuIcons.folder : CuIcons.folder,
+            i == _VersionSelectPageState._index ? CuIcons.folderFilled : CuIcons.folder,
             size: AppIconSize.item,
           ),
           content: localizedVersionFoldName(context, _versionFolds[i].tag),
@@ -215,7 +215,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
           children: [
             // 文件夹切换为页面级舞台：整块目录身份卡 + 筛选工具栏 + 版本集合统一进退场
             SectionStage.section(
-              stageId: 'version-fold-$_VersionSelectPageState._index-${activeFold.path}',
+              stageId: 'version-fold-${_VersionSelectPageState._index}-${activeFold.path}',
               direction: _foldDirection,
               parentSlotOffset: 1,
               child: Column(
@@ -584,7 +584,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
           // 与普通条目同一套图标渲染：图标槽边长 = ContextMenuStyle.iconSize
           // （AppIconSize.inline），选中行保留强调色 + 行尾打勾
           leading: Icon(
-            i == _VersionSelectPageState._index ? CuIcons.folder : CuIcons.folder,
+            i == _VersionSelectPageState._index ? CuIcons.folderFilled : CuIcons.folder,
             size: AppIconSize.inline,
             color: i == _VersionSelectPageState._index ? colors.interactive : colors.itemSecondary,
           ),

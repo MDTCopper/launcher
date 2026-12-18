@@ -569,66 +569,101 @@ class AppShellState extends State<AppShell> {
       width: drawerWidth,
       elevation: 2,
       shadowColor: Colors.black,
-      shape: RoundedRectangleBorder(side: BorderSide(color: colors.border)),
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): _closeAccountDrawer,
-        },
-        child: Focus(
-          autofocus: true,
-          child: SafeArea(
-            child: CuSingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.group,
-                AppSpacing.group,
-                AppSpacing.group,
-                AppSpacing.section,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    spacing: AppSpacing.tight,
+      shape: const RoundedRectangleBorder(),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: isNarrow
+              ? null
+              : Border(
+                  right: BorderSide(
+                    color: colors.border,
+                    width: AppBorderWidth.hairline,
+                  ),
+                ),
+        ),
+        child: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.escape):
+                _closeAccountDrawer,
+          },
+          child: Focus(
+            autofocus: true,
+            child: SafeArea(
+              child: _DrawerEntranceScope(
+                direction: StageDirection.fromLeft.scaled(0.55),
+                child: CuSingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.group,
+                    AppSpacing.group,
+                    AppSpacing.group,
+                    AppSpacing.section,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (isNarrow)
-                        CuIconButton(
-                          key: const ValueKey('account-drawer-close'),
-                          icon: CuIcons.arrowBack,
-                          hint: l10n.shellAccountDrawerCloseHint,
-                          onTap: _closeAccountDrawer,
+                      StageItem(
+                        slot: 0,
+                        mode: StageItemMode.staged,
+                        transitionBuilder: StageTransitions.depthSlide(
+                          distance: 16,
+                          enterBegin: 0.985,
                         ),
-                      Expanded(
-                        child: Text(
-                          l10n.shellAccountDrawerTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: colors.itemPrimary,
-                            fontWeight: FontWeight.w600,
+                        child: Row(
+                          spacing: AppSpacing.tight,
+                          children: [
+                            if (isNarrow)
+                              CuIconButton(
+                                key: const ValueKey('account-drawer-close'),
+                                icon: CuIcons.arrowBack,
+                                hint: l10n.shellAccountDrawerCloseHint,
+                                onTap: _closeAccountDrawer,
+                              ),
+                            Expanded(
+                              child: Text(
+                                l10n.shellAccountDrawerTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: colors.itemPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.group),
+                      StageItem(
+                        slot: 1,
+                        mode: StageItemMode.staged,
+                        transitionBuilder: StageTransitions.depthSlide(
+                          distance: 16,
+                          enterBegin: 0.985,
+                        ),
+                        child: _buildAccountNav(drawerWidth),
+                      ),
+                      const SizedBox(height: AppSpacing.section),
+                      SectionStage.section(
+                        stageId: _accountTab.index,
+                        direction: _accountTabDirection,
+                        parentSlotOffset: 2,
+                        animateHeight: true,
+                        clipContent: false,
+                        child: StageItem(
+                          key: ValueKey(
+                            'account_tab_stage_${_accountTab.index}',
                           ),
+                          slot: 0,
+                          transitionBuilder: StageTransitions.depthSlide(
+                            distance: 20,
+                          ),
+                          child: _buildAccountTabContent(),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.group),
-                  _buildAccountNav(drawerWidth),
-                  const SizedBox(height: AppSpacing.section),
-                  SectionStage.section(
-                    stageId: _accountTab.index,
-                    direction: _accountTabDirection,
-                    animateHeight: true,
-                    clipContent: false,
-                    child: StageItem(
-                      key: ValueKey('account_tab_stage_${_accountTab.index}'),
-                      slot: 0,
-                      transitionBuilder: StageTransitions.depthSlide(
-                        distance: 20,
-                      ),
-                      child: _buildAccountTabContent(),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -807,7 +842,8 @@ class AppShellState extends State<AppShell> {
       endDrawer: Builder(
         builder: (context) {
           final width = MediaQuery.sizeOf(context).width;
-          final endDrawerWidth = width < 420
+          final isNarrow = width < 420;
+          final endDrawerWidth = isNarrow
               ? width
               : (width * 0.42).clamp(360.0, 620.0).toDouble();
           return Drawer(
@@ -815,10 +851,20 @@ class AppShellState extends State<AppShell> {
             width: endDrawerWidth,
             elevation: 2,
             shadowColor: Colors.black,
-            shape: RoundedRectangleBorder(
-              side: BorderSide(color: colors.border),
+            shape: const RoundedRectangleBorder(),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: isNarrow
+                    ? null
+                    : Border(
+                        left: BorderSide(
+                          color: colors.border,
+                          width: AppBorderWidth.hairline,
+                        ),
+                      ),
+              ),
+              child: const InfoList(),
             ),
-            child: InfoList(),
           );
         },
       ),
@@ -1263,6 +1309,73 @@ class _NotFoundPage extends StatelessWidget {
         l10n.shellPageNotFound,
         style: Theme.of(context).textTheme.bodyLarge,
       ),
+    );
+  }
+}
+
+/// 抽屉开启时的渐进入场舞台：让左抽屉与右抽屉保持对称的入场节拍
+class _DrawerEntranceScope extends StatefulWidget {
+  const _DrawerEntranceScope({
+    required this.direction,
+    required this.child,
+  });
+
+  final StageDirection direction;
+  final Widget child;
+
+  @override
+  State<_DrawerEntranceScope> createState() => _DrawerEntranceScopeState();
+}
+
+class _DrawerEntranceScopeState extends State<_DrawerEntranceScope>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final motionEnabled = cuStageMotionEnabled(context);
+    if (!_started) {
+      _started = true;
+      if (motionEnabled) {
+        _controller.forward(from: 0);
+      } else {
+        _controller.value = 1.0;
+      }
+    } else if (!motionEnabled && _controller.isAnimating) {
+      _controller.value = 1.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StageScope(
+      timeline: _controller,
+      intervals: const StageTimeline.asymptotic(
+        slotStart: 0.0,
+        staggerBudget: 0.25,
+        slotSpan: 0.60,
+        halfPoint: 2.0,
+      ),
+      direction: widget.direction,
+      inheritParent: false,
+      child: widget.child,
     );
   }
 }

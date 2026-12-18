@@ -90,15 +90,22 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   /// 版本列表要联网（仓库 tag），单独加载，失败就只留「跟随最新」
   Future<void> _loadVersions() async {
     setState(() => _isLoadingVersions = true);
-    final versions =
-        await (MobileRuntimePage.debugVersionsLoader?.call() ??
-            BridgeInstaller.fetchAvailableVersions());
-    if (!mounted) return;
-    setState(() {
-      _jreVersions = versions.jreVersions;
-      _bridgeVersions = versions.bridgeTags;
-      _isLoadingVersions = false;
-    });
+    try {
+      final versions =
+          await (MobileRuntimePage.debugVersionsLoader?.call() ??
+              BridgeInstaller.fetchAvailableVersions());
+      if (!mounted) return;
+      setState(() {
+        _jreVersions = versions.jreVersions;
+        _bridgeVersions = versions.bridgeTags;
+      });
+    } on Object {
+      // 拉取失败保留已加载或空列表（仍可选「跟随最新」）
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingVersions = false);
+      }
+    }
   }
 
   Future<void> _saveOptions() async {
@@ -347,6 +354,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     required TextStyle? hintStyle,
   }) {
     return CuListTile(
+      borderRadius: BorderRadius.zero,
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
       title: Text(question),
       subtitle: Text(answer, style: hintStyle),
@@ -456,6 +464,13 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
             },
             options: [
               CuSelectOption(value: _followLatest, label: AppLocalizations.of(context).mrFollowLatest),
+              if (_options.bridgeTag != null &&
+                  _options.bridgeTag!.isNotEmpty &&
+                  !_bridgeVersions.contains(_options.bridgeTag))
+                CuSelectOption(
+                  value: _options.bridgeTag!,
+                  label: _options.bridgeTag!,
+                ),
               for (final tag in _bridgeVersions)
                 CuSelectOption(value: tag, label: tag),
             ],
@@ -531,6 +546,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
           kind: CuButtonKind.plain,
           danger: true,
           expanded: true,
+          enabled: (status?.totalBytes ?? 0) > 0,
           onTap: _clear,
         ),
       ],

@@ -182,8 +182,6 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
   /// 当前筛选 + 排序后的可见版本：只在数据 / 分类 / 排序 / 搜索变化时重算
   List<MindustryRelease> _visible = const [];
 
-  /// 统计行文案（含当前分类的区间）：与 [_visible] 同一次重算
-  String _statsLine = '';
 
   /// 数据域切换代号；分类 / 排序 / 清空筛选时自增以驱动中层舞台过渡
   int _dataEpoch = 0;
@@ -225,7 +223,11 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
   @override
   Widget build(BuildContext context) {
     // 设置里改了来源策略就重拉列表：页面可能还留在路由栈里，不会重跑 initState
-    if (_versionListSource != config.setting.downloadOptions.bodySource) {
+    // 仅在已完成过一次加载（_versionListSource != null）且当前不在加载中时触发，避免首帧/测试态循环刷新
+    if (!_loading &&
+        _versionListSource != null &&
+        _versionListSource != config.setting.downloadOptions.bodySource) {
+      _versionListSource = config.setting.downloadOptions.bodySource;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _refreshVersions();
       });

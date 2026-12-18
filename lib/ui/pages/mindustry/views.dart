@@ -108,7 +108,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
           lable: AppLocalizations.of(
             context,
           ).homeBoardVersionCount(_categories[i].count),
-          hint: '${_categories[i].major.label}（${_categories[i].count}）',
+          hint: '${_categories[i].major.label} (${_categories[i].count})',
           selected: _category == i + 1,
           onTap: () => _setCategory(i + 1),
         ),
@@ -533,10 +533,9 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
   Widget _buildStatsRow({required double availableWidth}) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final stats = Text(
-      _loading
-          ? AppLocalizations.of(context).versionSelectLoadingList
-          : _statsLine,
+      _loading ? l10n.versionSelectLoadingList : _buildStatsLine(l10n),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),

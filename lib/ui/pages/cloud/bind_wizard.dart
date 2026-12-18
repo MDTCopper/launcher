@@ -70,6 +70,13 @@ class _BindWizardController extends ChangeNotifier {
   int tagChoice = 0; // 0 = 跟随云端改名，1 = 同步为本机名
   bool loading = false;
   String? error;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   void _setSlots(List<CloudSaveSlot> raw) {
     slots = raw
@@ -83,18 +90,20 @@ class _BindWizardController extends ChangeNotifier {
   }
 
   Future<void> reload() async {
-    if (loading) return;
+    if (loading || _disposed) return;
     loading = true;
     error = null;
     notifyListeners();
     try {
       final raw = await loadSlots();
+      if (_disposed) return;
       _setSlots(raw);
     } on Object catch (e) {
+      if (_disposed) return;
       error = removeNewlines('$e');
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 

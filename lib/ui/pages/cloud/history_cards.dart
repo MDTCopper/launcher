@@ -550,7 +550,7 @@ class _SnapshotRow extends StatelessWidget {
                       children: [titleBadges, ?metaWidget],
                     ),
                   ),
-                  _buildNarrowMenuButton(),
+                  _buildNarrowMenuButton(context),
                 ],
               ),
               Row(
@@ -579,7 +579,7 @@ class _SnapshotRow extends StatelessWidget {
                   children: [titleBadges, ?metaWidget],
                 ),
               ),
-              _buildDesktopActions(),
+              _buildDesktopActions(context),
             ],
           );
 
@@ -598,7 +598,8 @@ class _SnapshotRow extends StatelessWidget {
     );
   }
 
-  Widget _buildNarrowMenuButton() {
+  Widget _buildNarrowMenuButton(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return CuMenuButton(
       size: AppControlHeight.compact,
       enabled: onTogglePin != null || onDeleteNarrow != null,
@@ -606,13 +607,13 @@ class _SnapshotRow extends StatelessWidget {
         if (onTogglePin != null)
           CuMenuItem(
             icon: snapshot.pinned ? CuIcons.pinFilled : CuIcons.pin,
-            label: snapshot.pinned ? AppL10n.current.cloudUnpinSnapshot : AppL10n.current.cloudPinSnapshot,
+            label: snapshot.pinned ? l10n.cloudUnpinSnapshot : l10n.cloudPinSnapshot,
             onSelected: onTogglePin!,
           ),
         if (onDeleteNarrow != null)
           CuMenuItem(
             icon: CuIcons.trash,
-            label: AppL10n.current.cloudDeleteSnapshot,
+            label: l10n.cloudDeleteSnapshot,
             danger: true,
             onSelected: onDeleteNarrow!,
           ),
@@ -620,7 +621,8 @@ class _SnapshotRow extends StatelessWidget {
     );
   }
 
-  Widget _buildDesktopActions() {
+  Widget _buildDesktopActions(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.tight,
@@ -630,14 +632,14 @@ class _SnapshotRow extends StatelessWidget {
           selected: snapshot.pinned,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline + 2,
-          hint: snapshot.pinned ? AppL10n.current.cloudUnpinSnapshot : AppL10n.current.cloudPinSnapshot,
+          hint: snapshot.pinned ? l10n.cloudUnpinSnapshot : l10n.cloudPinSnapshot,
           enabled: onTogglePin != null,
           onTap: onTogglePin,
         ),
         CuButton(
           kind: CuButtonKind.plain,
           icon: CuIcons.history,
-          label: AppL10n.current.cloudRollbackBtn,
+          label: l10n.cloudRollbackBtn,
           enabled: onRestore != null,
           onTap: onRestore,
         ),
@@ -647,13 +649,13 @@ class _SnapshotRow extends StatelessWidget {
             icon: CuIcons.trash,
             size: AppControlHeight.compact,
             iconSize: AppIconSize.inline + 2,
-            hint: AppL10n.current.cloudDeleteSnapshot,
+            hint: l10n.cloudDeleteSnapshot,
             enabled: false,
           )
         else
           CuInlineConfirm(
-            hint: AppL10n.current.cloudDeleteSnapshotHint,
-            confirmLabel: AppL10n.current.cloudConfirmDeleteBtn,
+            hint: l10n.cloudDeleteSnapshotHint,
+            confirmLabel: l10n.cloudConfirmDeleteBtn,
             onConfirm: onDelete!,
             child: CuIconButton(
               icon: CuIcons.trash,

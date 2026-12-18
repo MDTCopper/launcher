@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
-import 'package:copper_launcher/ui/components/core/cu_badges.dart';
+import 'package:copper_launcher/ui/components/core/cu_checkbox.dart';
+import 'package:copper_launcher/ui/components/selection/multi_check_group.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
@@ -38,7 +39,7 @@ class _TaskLogListState extends State<TaskLogList> {
 
   final List<LogEntry> _displayed = <LogEntry>[];
   String _query = '';
-  LogType? _selectedType;
+  final Set<LogType> _selectedTypes = <LogType>{};
 
   @override
   void initState() {
@@ -69,16 +70,22 @@ class _TaskLogListState extends State<TaskLogList> {
     _syncDisplayed();
   }
 
-  void _selectType(LogType? type) {
-    if (_selectedType == type) return;
-    _selectedType = type;
+  void _setTypes(Set<LogType?> next) {
+    final tappedAll = next.contains(null) && _selectedTypes.isNotEmpty;
+    _selectedTypes.clear();
+    if (!tappedAll) {
+      _selectedTypes.addAll(next.whereType<LogType>());
+      if (_selectedTypes.length == LogType.values.length) {
+        _selectedTypes.clear();
+      }
+    }
     _syncDisplayed();
   }
 
   void _resetFilters() {
     _searchController.clear();
     _query = '';
-    _selectedType = null;
+    _selectedTypes.clear();
     _syncDisplayed();
   }
 
@@ -140,7 +147,7 @@ class _TaskLogListState extends State<TaskLogList> {
     final filtered = <LogEntry>[];
     for (var i = entries.length - 1; i >= 0; i--) {
       final entry = entries[i];
-      if (_selectedType != null && entry.type != _selectedType) continue;
+      if (_selectedTypes.isNotEmpty && !_selectedTypes.contains(entry.type)) continue;
       if (lowerQuery.isNotEmpty) {
         final inDescribe = entry.describe.toLowerCase().contains(lowerQuery);
         final inDetail =
@@ -189,24 +196,33 @@ class _TaskLogListState extends State<TaskLogList> {
 
   Future<void> _exportLogs(List<LogEntry> entries) async {
     if (entries.isEmpty) return;
-    final location = await getSaveLocation(
-      suggestedName: 'copper_logs.txt',
-      acceptedTypeGroups: [
-        XTypeGroup(
-          label: AppLocalizations.of(context).logExportFileType,
-          extensions: ['txt', 'log'],
-        ),
-      ],
-    );
-    if (location == null) return;
-    final content = entries.map(_formatEntryText).join('\n');
-    await File(location.path).writeAsString(content);
-    if (!mounted) return;
-    showToast(
-      text: AppLocalizations.of(context).logExported,
-      tone: CuNoticeTone.success,
-      context: context,
-    );
+    try {
+      final location = await getSaveLocation(
+        suggestedName: 'copper_logs.txt',
+        acceptedTypeGroups: [
+          XTypeGroup(
+            label: AppLocalizations.of(context).logExportFileType,
+            extensions: ['txt', 'log'],
+          ),
+        ],
+      );
+      if (location == null) return;
+      final content = entries.map(_formatEntryText).join('\n');
+      await File(location.path).writeAsString(content);
+      if (!mounted) return;
+      showToast(
+        text: AppLocalizations.of(context).logExported,
+        tone: CuNoticeTone.success,
+        context: context,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showToast(
+        text: '$error',
+        tone: CuNoticeTone.danger,
+        context: context,
+      );
+    }
   }
 
   CuLogLevel _level(LogType type) => switch (type) {
@@ -243,14 +259,15 @@ class _TaskLogListState extends State<TaskLogList> {
         enabled: filtered.isNotEmpty,
         onTap: () => _copyLogs(filtered),
       ),
-      CuIconButton(
-        icon: CuIcons.download,
-        hint: AppLocalizations.of(context).logExportHint,
-        size: 32,
-        iconSize: 16,
-        enabled: filtered.isNotEmpty,
-        onTap: () => _exportLogs(filtered),
-      ),
+      if (!Platform.isAndroid && !Platform.isIOS)
+        CuIconButton(
+          icon: CuIcons.download,
+          hint: AppLocalizations.of(context).logExportHint,
+          size: 32,
+          iconSize: 16,
+          enabled: filtered.isNotEmpty,
+          onTap: () => _exportLogs(filtered),
+        ),
       CuIconButton(
         icon: CuIcons.trash,
         hint: AppLocalizations.of(context).logClearHint,
@@ -261,38 +278,34 @@ class _TaskLogListState extends State<TaskLogList> {
       ),
     ];
 
-    final filters = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        spacing: AppSpacing.tight + 2,
-        children: [
-          CuChip(
-            label: AppLocalizations.of(context).commonAll,
-            selected: _selectedType == null,
-            onTap: () => _selectType(null),
-          ),
-          CuChip(
-            label: AppLocalizations.of(context).logLevelInfo,
-            selected: _selectedType == LogType.info,
-            onTap: () => _selectType(LogType.info),
-          ),
-          CuChip(
-            label: AppLocalizations.of(context).logLevelSuccess,
-            selected: _selectedType == LogType.success,
-            onTap: () => _selectType(LogType.success),
-          ),
-          CuChip(
-            label: AppLocalizations.of(context).logLevelWarning,
-            selected: _selectedType == LogType.warning,
-            onTap: () => _selectType(LogType.warning),
-          ),
-          CuChip(
-            label: AppLocalizations.of(context).logLevelError,
-            selected: _selectedType == LogType.error,
-            onTap: () => _selectType(LogType.error),
-          ),
-        ],
-      ),
+    final l10n = AppLocalizations.of(context);
+    final filters = MultiCheckGroup<LogType?>(
+      size: CuCheckboxSize.compact,
+      spacing: AppSpacing.tight,
+      runSpacing: AppSpacing.tight,
+      selectedValues: _selectedTypes.isEmpty
+          ? const <LogType?>{null}
+          : _selectedTypes.cast<LogType?>(),
+      onChanged: _setTypes,
+      options: [
+        MultiCheckOption<LogType?>(value: null, label: l10n.commonAll),
+        MultiCheckOption<LogType?>(
+          value: LogType.info,
+          label: l10n.logLevelInfo,
+        ),
+        MultiCheckOption<LogType?>(
+          value: LogType.success,
+          label: l10n.logLevelSuccess,
+        ),
+        MultiCheckOption<LogType?>(
+          value: LogType.warning,
+          label: l10n.logLevelWarning,
+        ),
+        MultiCheckOption<LogType?>(
+          value: LogType.error,
+          label: l10n.logLevelError,
+        ),
+      ],
     );
 
     return Padding(

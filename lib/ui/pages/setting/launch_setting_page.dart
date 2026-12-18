@@ -5,6 +5,7 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/selection/adaptive_select.dart';
@@ -827,7 +828,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     );
   }
 
-  /// 移动端运行环境入口：右侧按钮进独立页，说明行显示当前就绪状态
+  /// 移动端运行环境入口：整行点击进独立页，副标题显示当前就绪状态
   Widget _buildMobileRuntimeRow() {
     _mobileRuntimeFuture ??= BridgeInstaller.readRuntimeStatus();
     return FutureBuilder<BridgeRuntimeStatus>(
@@ -839,25 +840,17 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             : status.isReady
             ? AppLocalizations.of(context).launchSettingMobileRuntimeReady(formatBytes(status.totalBytes))
             : AppLocalizations.of(context).launchSettingMobileRuntimeIncomplete;
-        return _buildRow(
+        return CuEntryTile(
+          icon: CuIcons.smartphone,
           title: AppLocalizations.of(context).launchSettingMobileRuntimeTitle,
-          description: summary,
-          fullWidthDescription: true,
-          control: CuButton(
-            kind: CuButtonKind.plain,
-            label: AppLocalizations.of(context).commonOpen,
-            icon: CuIcons.openInNew,
-            onTap: () async {
-              await Navigator.pushNamed(context, mobileRuntimePageRouteKey);
-              if (!mounted) return;
-              setState(() {
-                _mobileRuntimeFuture = BridgeInstaller.readRuntimeStatus();
-              });
-            },
-          ),
-          controlMinWidth: 96,
-          stretchControl: false,
-          controlKind: 'button',
+          subtitle: summary,
+          onTap: () async {
+            await Navigator.pushNamed(context, mobileRuntimePageRouteKey);
+            if (!mounted) return;
+            setState(() {
+              _mobileRuntimeFuture = BridgeInstaller.readRuntimeStatus();
+            });
+          },
         );
       },
     );
@@ -873,18 +866,11 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       subtitle: AppLocalizations.of(context).launchSettingPerVersionSubtitle,
       showDividers: false,
       children: [
-        _buildRow(
+        CuEntryTile(
+          icon: CuIcons.tune,
           title: AppLocalizations.of(context).launchSettingOpenVersionSettingTitle,
-          description: AppLocalizations.of(context).launchSettingOpenVersionSettingDesc,
-          control: CuButton(
-            kind: CuButtonKind.plain,
-            label: AppLocalizations.of(context).commonOpen,
-            icon: CuIcons.tune,
-            onTap: _routeToVersionSetting,
-          ),
-          controlMinWidth: 96,
-          controlKind: 'button',
-          stretchControl: false,
+          subtitle: AppLocalizations.of(context).launchSettingOpenVersionSettingDesc,
+          onTap: _routeToVersionSetting,
         ),
       ],
     );

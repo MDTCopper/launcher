@@ -5,7 +5,6 @@ import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
-import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
@@ -138,11 +137,7 @@ class _InfoListState extends State<InfoList> with SingleTickerProviderStateMixin
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (_runningCount > 0 && !isNarrow)
-                CuCountBadge(
-                  count: _runningCount,
-                  tone: CuBadgeTone.accent,
-                ),
+
             ],
           ),
           SizedBox(width: isNarrow ? AppSpacing.related : AppSpacing.group),

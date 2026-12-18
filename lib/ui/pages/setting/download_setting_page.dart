@@ -116,8 +116,35 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     customNodeController.addListener(_clearCustomNodeError);
   }
 
+  void _persistUncommittedFields() {
+    var dirty = false;
+    final token = githubTokenController.text.trim();
+    if (setting.githubToken != token) {
+      setting.githubToken = token;
+      dirty = true;
+    }
+    if (proxyOptions.mode == ProxyMode.custom) {
+      final host = proxyHostController.text.trim();
+      final port = int.tryParse(proxyPortController.text.trim()) ?? 0;
+      final username = proxyUsernameController.text.trim();
+      final password = proxyPasswordController.text;
+      if (proxyOptions.host != host ||
+          proxyOptions.port != port ||
+          proxyOptions.username != username ||
+          proxyOptions.password != password) {
+        proxyOptions.host = host;
+        proxyOptions.port = port;
+        proxyOptions.username = username;
+        proxyOptions.password = password;
+        dirty = true;
+      }
+    }
+    if (dirty) _persistAndSync();
+  }
+
   @override
   void dispose() {
+    _persistUncommittedFields();
     githubTokenController.dispose();
     proxyHostController.dispose();
     proxyPortController.dispose();
@@ -171,11 +198,12 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
   }
 
   Future<void> _crawlNodes() async {
+    if (_crawling) return;
     setState(() => _crawling = true);
-    await GithubMirror.instance.refreshCrawledNodes();
-    if (mounted) {
+    try {
+      await GithubMirror.instance.refreshCrawledNodes();
+      if (!mounted) return;
       setState(() {
-        _crawling = false;
         _latencyMap.clear();
         //展示爬取预检得到的延迟
         _latencyMap.addAll(GithubMirror.instance.crawledLatencies);
@@ -186,40 +214,52 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
         icon: CuIcons.cloudDone,
         tone: CuNoticeTone.success,
       );
+    } finally {
+      if (mounted) setState(() => _crawling = false);
     }
   }
 
   Future<void> _testNode(String node) async {
     if (_testingNodes.contains(node)) return;
     setState(() => _testingNodes.add(node));
-    final ms = await GithubMirror.instance.measure(node, GithubMirror.probeUrl);
-    if (mounted) {
-      setState(() {
-        _testingNodes.remove(node);
-        _latencyMap[node] = ms;
-      });
+    try {
+      final ms = await GithubMirror.instance.measure(node, GithubMirror.probeUrl);
+      if (mounted) {
+        setState(() => _latencyMap[node] = ms);
+      }
+    } finally {
+      if (mounted) setState(() => _testingNodes.remove(node));
     }
   }
 
   Future<void> _testAllNodes() async {
+    if (_testingAll) return;
     final nodes = GithubMirror.instance.allNodes;
     if (nodes.isEmpty) return;
     setState(() {
       _testingAll = true;
       _testingNodes.addAll(nodes);
     });
-    for (final node in nodes) {
-      final ms = await GithubMirror.instance.measure(
-        node,
-        GithubMirror.probeUrl,
-      );
-      if (!mounted) return;
-      setState(() {
-        _testingNodes.remove(node);
-        _latencyMap[node] = ms;
-      });
+    try {
+      for (final node in nodes) {
+        final ms = await GithubMirror.instance.measure(
+          node,
+          GithubMirror.probeUrl,
+        );
+        if (!mounted) return;
+        setState(() {
+          _testingNodes.remove(node);
+          _latencyMap[node] = ms;
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _testingNodes.removeAll(nodes);
+          _testingAll = false;
+        });
+      }
     }
-    setState(() => _testingAll = false);
   }
 
   void _addCustomNode() {
@@ -607,7 +647,11 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = AppSpacing.related;
-        final columns = constraints.maxWidth < 460 ? 2 : actions.length;
+        final maxCols = constraints.maxWidth < 460 ? 2 : actions.length;
+        final fitCols = ((constraints.maxWidth + gap) / (156 + gap))
+            .floor()
+            .clamp(1, maxCols);
+        final columns = fitCols.clamp(1, actions.length);
         final itemWidth =
             ((constraints.maxWidth - gap * (columns - 1)) / columns)
                 .floorToDouble();

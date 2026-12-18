@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/pages/home/home_launch_dock.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -90,7 +91,12 @@ void main() {
     expect(find.text('完成'), findsOneWidget);
 
     // 2. 切宽/窄尺寸：云存档宽卡切换为窄卡
-    await tester.tap(find.byIcon(Icons.width_normal_outlined).first);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('board-cell-HomeBoardCardId.cloudSync')),
+        matching: find.byIcon(CuIcons.swapHoriz),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('窄卡云存档'), findsOneWidget);
 

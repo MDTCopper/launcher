@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/mindustry/mindustry.dart';
+import 'package:copper_launcher/domain/bridge_installer.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/domain/game_session.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
@@ -61,10 +63,35 @@ class GameInstance {
   /// 启动游戏：与启动器正在管的游戏冲突时只提示，不会起第二个
   ///
   /// [serviceOwned] 只给云服务自己用：服务先写 session 再启动，不能把自己拦下来
+  /// Android 跳过首次安装后，点击启动时若运行环境仍未就绪，交由 UI 层切回安装页补充；
+  /// 返回 true 表示已补齐可继续启动，false 表示用户暂不启动
+  static Future<bool> Function(Mindustry version)? onMobileRuntimeRequired;
+
   static Future<void> launch(
     Mindustry version, {
     bool serviceOwned = false,
   }) async {
+    if (Platform.isAndroid && !BridgeInstaller.isRuntimeReady()) {
+      addLog(
+        .warning,
+        '启动被拦：Android 运行环境未就绪，需先补充安装',
+        tag: 'Launch',
+      );
+      final handler = onMobileRuntimeRequired;
+      if (handler != null) {
+        final readyNow = await handler(version);
+        if (!readyNow || !BridgeInstaller.isRuntimeReady()) return;
+      } else {
+        AppFeedback.notify(
+          tone: FeedbackTone.warning,
+          icon: FeedbackIcon.warning,
+          title: AppL10n.current.bridgeInstTitle,
+          content: AppL10n.current.bridgeInstRequiredForLaunch,
+          duration: const Duration(seconds: 6),
+        );
+        return;
+      }
+    }
     final reason = blockReason(version);
     if (reason != GameLaunchBlock.none) {
       _notifyBlocked(reason);

@@ -137,11 +137,22 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       );
       return;
     }
-    showLogFileDialog(
-      context,
-      path: logFile.path,
-      text: logFile.readAsStringSync(),
-    );
+    try {
+      final text = logFile.readAsStringSync();
+      showLogFileDialog(
+        context,
+        path: logFile.path,
+        text: text,
+      );
+    } on Object catch (error) {
+      showToast(
+        context: context,
+        text: AppLocalizations.of(context).launcherSettingExportCopyFailed,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+      debugPrint('读取日志失败：$error');
+    }
   }
 
   /// 导出全部启动器日志：复制到所选目录下的 logs 子目录
@@ -188,8 +199,8 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     } catch (e) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: AppLocalizations.of(context).launcherSettingExportFailedTitle,
-        content: AppLocalizations.of(context).launcherSettingExportCopyFailed,
+        title: AppL10n.current.launcherSettingExportFailedTitle,
+        content: AppL10n.current.launcherSettingExportCopyFailed,
         tone: CuNoticeTone.danger,
       );
       debugPrint('导出日志失败：$e');
@@ -213,14 +224,14 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       showFeedbackNotice(
         context: context,
         title: AppLocalizations.of(context).launcherSettingLogsExportedTitle,
-        content: '${p.basename(zip.path)}\n${zip.parent.path}',
+        content: p.basename(zip.path),
         tone: CuNoticeTone.success,
       );
     } on Object catch (error) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: AppLocalizations.of(context).launcherSettingExportFailedTitle,
-        content: AppLocalizations.of(context).launcherSettingExportPackFailed,
+        title: AppL10n.current.launcherSettingExportFailedTitle,
+        content: AppL10n.current.launcherSettingExportPackFailed,
         tone: CuNoticeTone.danger,
       );
       debugPrint('导出日志失败：$error');
@@ -306,17 +317,20 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
         text: AppL10n.current.launcherSettingShareLogText,
       );
       if (!mounted || ok) return;
+      final displayPath = (Platform.isAndroid || Platform.isIOS)
+          ? p.basename(latest.path)
+          : latest.path;
       showFeedbackNotice(
         context: context,
         title: AppLocalizations.of(context).launcherSettingShareNotSentTitle,
-        content: AppLocalizations.of(context).launcherSettingShareNotSentContent(latest.path),
+        content: AppLocalizations.of(context).launcherSettingShareNotSentContent(displayPath),
         tone: CuNoticeTone.warning,
       );
     } on Object catch (error) {
       showFeedbackNotice(
         context: mounted ? context : null,
-        title: AppLocalizations.of(context).launcherSettingShareFailedTitle,
-        content: AppLocalizations.of(context).launcherSettingExportCopyFailed,
+        title: AppL10n.current.launcherSettingShareFailedTitle,
+        content: AppL10n.current.launcherSettingExportCopyFailed,
         tone: CuNoticeTone.danger,
       );
       debugPrint('分享日志失败：$error');
@@ -1006,9 +1020,12 @@ class _QuickActionGrid extends StatelessWidget {
         final useNarrow =
             VersionSettingRow.isNarrowLayout(context) ||
             constraints.maxWidth < 460;
-        final columns = useNarrow
-            ? 2.clamp(1, items.length)
-            : _maxColumns.clamp(1, items.length);
+        final maxCols = useNarrow ? 2 : _maxColumns;
+        final fitCols =
+            ((constraints.maxWidth + AppSpacing.related) / (156 + AppSpacing.related))
+                .floor()
+                .clamp(1, maxCols);
+        final columns = fitCols.clamp(1, items.length);
         final rowCount = (items.length + columns - 1) ~/ columns;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

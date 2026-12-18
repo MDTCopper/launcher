@@ -495,7 +495,10 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
   Future<void> _runRestore({
     required Mindustry version,
     required CloudSaveSnapshot snapshot,
+    String? slotIdOverride,
   }) async {
+    final targetSlotId = slotIdOverride ?? snapshot.slotId ?? _slot?.id;
+    if (targetSlotId == null) return;
     _setState(() => _busy = AppL10n.current.cloudBusyPrepareRestore);
     _restoreMissingMods = [];
     try {
@@ -516,7 +519,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
           final result = await CloudSaveService.restore(
             accessToken: token,
             version: version,
-            slotId: snapshot.slotId ?? _slot!.id,
+            slotId: targetSlotId,
             snapshotId: snapshot.id,
             onStatus: task.setPhase,
             onProgress: (state) =>
@@ -561,6 +564,8 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         title: AppL10n.current.cloudRestoredTitle,
         content: task.result ?? '',
       );
+      await _reload();
+      if (!mounted) return;
       if (_restoreMissingMods.isNotEmpty) {
         await showMissingModsDialog(context, _restoreMissingMods);
       }
@@ -844,12 +849,14 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
   }
 
   Future<void> _deleteSnapshot(CloudSaveSnapshot snapshot) async {
+    final targetSlotId = snapshot.slotId ?? _slot?.id;
+    if (targetSlotId == null) return;
     try {
       final token = await _accounts.ensureAccessToken();
       if (token == null) return;
       await MdtbbsCloudSaveApi.deleteSnapshot(
         accessToken: token,
-        slotId: _slot!.id,
+        slotId: targetSlotId,
         snapshotId: snapshot.id,
       );
       if (!mounted) return;
@@ -1074,15 +1081,19 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
         case _BindSyncDirection.download:
           final head = slot.currentSnapshot;
           if (head != null) {
-            await _runRestore(version: version, snapshot: head);
+            await _runRestore(
+              version: version,
+              snapshot: head,
+              slotIdOverride: slot.id,
+            );
           } else {
             addNotice(
               icon: CuIcons.link,
               title: AppL10n.current.cloudBoundDoneTitle,
               content: AppL10n.current.cloudBoundEmptySlotMsg,
             );
+            await _reload();
           }
-          await _reload();
         case _BindSyncDirection.upload:
           await _runUpload(version: version);
         case _BindSyncDirection.later:

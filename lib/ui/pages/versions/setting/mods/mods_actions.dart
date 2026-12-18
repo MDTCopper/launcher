@@ -142,10 +142,6 @@ extension _ModsActions on _ModsState {
       }
     }
 
-    if (!silent) {
-      _setState(() => _skeletonCount = min(snapshot.candidatePaths.length, 6));
-    }
-
     VersionSettingPage.modScanCount++;
     final entries = await _scanModsOffThread(snapshot.candidatePaths);
     if (!mounted || generation != _readGeneration) return;
@@ -161,10 +157,7 @@ extension _ModsActions on _ModsState {
   /// 手动刷新模组列表
   Future<void> _refreshMods() async {
     ModDirectoryCache.invalidate(_cacheKey);
-    _setState(() {
-      _loading = true;
-      _skeletonCount = max(1, min(_entries.length, 6));
-    });
+    _setState(() => _loading = true);
     await _loadMods();
   }
 
@@ -436,8 +429,10 @@ extension _ModsActions on _ModsState {
   Future<void> _batchToggle(bool enabled) async {
     final targets = _selectedEntries();
     for (final entry in targets) {
+      if (!mounted) return;
       await _toggleMod(entry, enabled);
     }
+    if (!mounted) return;
     _exitSelectionMode();
   }
 

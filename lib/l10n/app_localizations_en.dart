@@ -4869,6 +4869,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsJvmArgsDesc => 'Extra startup flags passed to the JVM.';
 
   @override
+  String get vsLeaveEmptyGlobal => 'Leave empty to use global parameters';
+
+  @override
   String get vsLeaveEmptyDefault => 'Leave empty for defaults';
 
   @override
@@ -6349,6 +6352,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bridgeInstFailed => 'Installation failed';
+
+  @override
+  String get bridgeInstConfirmStart => 'Confirm & Start Setup';
+
+  @override
+  String get bridgeInstAdvancedOptions => 'Advanced Options';
+
+  @override
+  String get bridgeInstAdvancedHint =>
+      'Customize Java, Copper Bridge versions, and network';
+
+  @override
+  String get bridgeInstSkip => 'Skip (Not Recommended)';
+
+  @override
+  String get bridgeInstSkipBack => 'Return to Launcher';
+
+  @override
+  String get bridgeInstSkipDialogTitle => 'Skip Runtime Setup?';
+
+  @override
+  String get bridgeInstSkipDialogMsg =>
+      'Skipping is not recommended: games cannot launch without a Java runtime and Copper Bridge. You can still browse the launcher, but you must complete setup before launching a game.';
+
+  @override
+  String get bridgeInstSkipConfirm => 'Skip Anyway';
+
+  @override
+  String get bridgeInstContinueSetup => 'Continue Setup';
+
+  @override
+  String get bridgeInstRequiredForLaunch =>
+      'Runtime setup (Java runtime and Copper Bridge) must be completed before launching a game.';
+
+  @override
+  String get bridgeInstRefreshVersions => 'Refresh';
+
+  @override
+  String get bridgeInstStepDevice => 'Detect device ABI';
+
+  @override
+  String get bridgeInstStepJava => 'Java runtime';
+
+  @override
+  String get bridgeInstStepBridge => 'Copper Bridge';
+
+  @override
+  String get bridgeInstAdjustOptions => 'Adjust Options';
+
+  @override
+  String get bridgeInstCancelInstall => 'Cancel & Edit Options';
+
+  @override
+  String get bridgeInstErrorCopied => 'Error copied';
+
+  @override
+  String get bridgeInstNetworkSummary => 'Network & Mirror';
 
   @override
   String get syncProxyWindowTitle => 'Cloud Sync';

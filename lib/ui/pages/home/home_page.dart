@@ -295,7 +295,7 @@ class _LaunchPageState extends State<LaunchPage> {
       for (final card in hidden)
         ContextMenuAction(
           icon: card.icon,
-          label: card.label,
+          label: card.localizedLabel(buttonContext),
           onSelected: () => _toggleBoardCard(card),
         ),
     ]);
@@ -781,7 +781,7 @@ class _LaunchPageState extends State<LaunchPage> {
       for (final card in HomeBoardCardId.availableCards)
         ContextMenuAction(
           icon: card.icon,
-          label: card.label,
+          label: card.localizedLabel(buttonContext),
           checked: _enabledBoardCards.contains(card),
           onSelected: () => _toggleBoardCard(card),
         ),
@@ -810,14 +810,14 @@ class _LaunchPageState extends State<LaunchPage> {
             _selectBackgroundStyle(DynamicBackgroundStyle.driftingGrid),
       ),
       ContextMenuAction(
-        icon: Icons.hexagon_outlined,
+        icon: CuIcons.deployedCode,
         label: l10n.settingDynamicBgStyleHexLattice,
         checked: currentStyle == DynamicBackgroundStyle.hexLattice,
         onSelected: () =>
             _selectBackgroundStyle(DynamicBackgroundStyle.hexLattice),
       ),
       ContextMenuAction(
-        icon: Icons.waves_rounded,
+        icon: CuIcons.layers,
         label: l10n.settingDynamicBgStyleContourField,
         checked: currentStyle == DynamicBackgroundStyle.contourField,
         onSelected: () =>
@@ -840,7 +840,7 @@ class _LaunchPageState extends State<LaunchPage> {
         const ContextMenuDivider(),
         ContextMenuHeader(l10n.homeMenuBgMotion),
         ContextMenuAction(
-          icon: Icons.motion_photos_on_rounded,
+          icon: CuIcons.playCircle,
           label: l10n.settingDynamicBgMotionContinuous,
           checked: currentMotion == DynamicBackgroundMotion.continuous,
           onSelected: () =>
@@ -1137,7 +1137,7 @@ class _LaunchPageState extends State<LaunchPage> {
           _buildToolbarDivider(),
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              icon: Icons.view_carousel_outlined,
+              icon: CuIcons.dockRight,
               label: l10n.homeToolbarLayout,
               onTap: () => _showDockStyleMenu(buttonContext),
             ),

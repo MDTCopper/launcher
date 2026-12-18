@@ -207,9 +207,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   List<_ModEntry> _entries = [];
   bool _loading = true;
 
-  /// 骨架行数：列完目录就按 `min(候选数, 6)` 定下来，读完前后不跳
-  int _skeletonCount = 6;
-
   /// 读取代数：拆树 / 重读时让上一轮结果作废
   int _readGeneration = 0;
 

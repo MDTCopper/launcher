@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_locale.dart';
+import 'package:copper_launcher/data/mindustry/mindustry.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
+import 'package:copper_launcher/domain/game_instance.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_host.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
@@ -29,8 +31,17 @@ class CopperLauncher extends StatefulWidget {
 
 class CopperLauncherState extends State<CopperLauncher>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  /// 桥的运行环境装好了没：桌面端不需要这份载荷，Android 上要装完才进主页
+  /// 桥的运行环境装好了没：桌面端不需要这份载荷，Android 上未就绪时先走安装页
   bool isRuntimeReady = !Platform.isAndroid;
+
+  /// 用户是否在本次会话跳过了首次运行环境准备（允许先进启动器，但启动游戏前必须补充）
+  bool _skippedRuntimeSetup = false;
+
+  /// 是否因启动游戏被拦截而打开运行环境准备页
+  bool _runtimeRequiredForLaunch = false;
+
+  /// 等待用户补齐运行环境后再放行启动的异步通知器
+  Completer<bool>? _pendingRuntimeCompleter;
 
   /// Android 启动页：先铺跟系统深浅色一致的空白底，初始化完再淡入主界面
   late final AnimationController _fadeController;
@@ -64,6 +75,7 @@ class CopperLauncherState extends State<CopperLauncher>
     // 菜单的默认行为接到设置项上；设置页改了立刻生效，这里不用再监听
     ContextMenuHost.relocateOnReopenOf = () =>
         config.setting.personalizationOptions.menuRelocate;
+    GameInstance.onMobileRuntimeRequired = _requireMobileRuntime;
   }
 
   void _triggerLocaleAnimationIfChanged() {
@@ -119,8 +131,74 @@ class CopperLauncherState extends State<CopperLauncher>
     setState(() => _showStartup = false);
   }
 
+  Future<bool> _requireMobileRuntime(Mindustry version) {
+    if (BridgeInstaller.isRuntimeReady()) {
+      if (mounted && !isRuntimeReady) {
+        setState(() {
+          isRuntimeReady = true;
+          _skippedRuntimeSetup = false;
+          _runtimeRequiredForLaunch = false;
+        });
+      }
+      return Future<bool>.value(true);
+    }
+    final existing = _pendingRuntimeCompleter;
+    if (existing != null && !existing.isCompleted) {
+      return existing.future;
+    }
+    final completer = Completer<bool>();
+    _pendingRuntimeCompleter = completer;
+    if (mounted) {
+      setState(() {
+        isRuntimeReady = false;
+        _skippedRuntimeSetup = false;
+        _runtimeRequiredForLaunch = true;
+      });
+    } else {
+      completer.complete(false);
+    }
+    return completer.future;
+  }
+
+  void _onRuntimeReady() {
+    final pending = _pendingRuntimeCompleter;
+    _pendingRuntimeCompleter = null;
+    if (mounted) {
+      setState(() {
+        isRuntimeReady = true;
+        _skippedRuntimeSetup = false;
+        _runtimeRequiredForLaunch = false;
+      });
+    }
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(true);
+    }
+  }
+
+  void _onRuntimeSkipped() {
+    final pending = _pendingRuntimeCompleter;
+    _pendingRuntimeCompleter = null;
+    if (mounted) {
+      setState(() {
+        _skippedRuntimeSetup = true;
+        _runtimeRequiredForLaunch = false;
+      });
+    }
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(false);
+    }
+  }
+
   @override
   void dispose() {
+    if (GameInstance.onMobileRuntimeRequired == _requireMobileRuntime) {
+      GameInstance.onMobileRuntimeRequired = null;
+    }
+    final pending = _pendingRuntimeCompleter;
+    _pendingRuntimeCompleter = null;
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(false);
+    }
     WidgetsBinding.instance.removeObserver(this);
     _fadeController.dispose();
     _localeSwitchController.dispose();
@@ -150,10 +228,12 @@ class CopperLauncherState extends State<CopperLauncher>
   @override
   Widget build(BuildContext context) {
     final effectiveLocale = _resolvedLocale();
-    final home = isRuntimeReady
+    final home = (isRuntimeReady || _skippedRuntimeSetup)
         ? AppShell(key: PageKeyProvider.shellKey)
         : BridgeInstallPage(
-            onReady: () => setState(() => isRuntimeReady = true),
+            requiredForLaunch: _runtimeRequiredForLaunch,
+            onReady: _onRuntimeReady,
+            onSkip: _onRuntimeSkipped,
           );
 
     // 启动器不需要无障碍：整棵语义树排除，规避 Windows UIA 客户端在线时

@@ -16,7 +16,7 @@ extension _VersionSelectStage on _VersionSelectPageState {
     _wasEmpty = isEmpty;
 
     final dataStageId =
-        'version-data-$_VersionSelectPageState._index-$_dataEpoch-'
+        'version-data-${_VersionSelectPageState._index}-$_dataEpoch-'
         '${isLoading
             ? 'loading'
             : isEmpty
@@ -267,31 +267,32 @@ extension _VersionSelectStage on _VersionSelectPageState {
                       ),
                     ],
                   ),
-                  Row(
-                    spacing: AppSpacing.tight,
-                    children: [
-                      Icon(
-                        CuIcons.article,
-                        size: 12,
-                        color: colors.itemHint,
-                      ),
-                      Expanded(
-                        child: Text(
-                          entry.jarLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: colors.itemHint,
-                            fontFamily: 'Consolas',
-                            fontFamilyFallback: const [
-                              'Courier New',
-                              'monospace',
-                            ],
+                  if (!Platform.isAndroid && !Platform.isIOS)
+                    Row(
+                      spacing: AppSpacing.tight,
+                      children: [
+                        Icon(
+                          CuIcons.article,
+                          size: 12,
+                          color: colors.itemHint,
+                        ),
+                        Expanded(
+                          child: Text(
+                            entry.jarLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: colors.itemHint,
+                              fontFamily: 'Consolas',
+                              fontFamilyFallback: const [
+                                'Courier New',
+                                'monospace',
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                 ],
               ),
             ),

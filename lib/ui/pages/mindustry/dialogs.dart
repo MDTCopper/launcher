@@ -24,8 +24,18 @@ class _DownloadMindustryState extends ChangeNotifier {
   LoaderChoice? get effectiveLoader =>
       useCopperLoader ? selectedLoader : const LoaderChoice.none();
 
+  /// 本地可复用或当前来源策略下至少有一条可下载链接
+  bool get hasDownloadableSource {
+    if (hasReusableBody) return true;
+    final asset = mindustryMeta.desktopJarAsset;
+    if (asset == null) return false;
+    return asset.urlsFor(config.setting.downloadOptions.bodySource).isNotEmpty;
+  }
+
   bool get canSubmit =>
-      error == null && (!useCopperLoader || selectedLoader != null);
+      error == null &&
+      hasDownloadableSource &&
+      (!useCopperLoader || selectedLoader != null);
 
   static String _suggestUniqueTag(String base) {
     final used = config.versionOptions.versionFolds
@@ -291,11 +301,15 @@ class _DownloadMindustryFooter extends StatelessWidget {
 
 /// 按 build 号查 be release：MindustryBuilds 的 tag 就是 build 号
 Future<MindustryRelease> _fetchBeByBuild(String build) async {
-  final response = await cio.get<Map<String, dynamic>>(
+  final response = await cio.get<dynamic>(
     '$githubBeUrl/tags/$build',
     headers: gameDownloadHeaders,
   );
-  return MindustryRelease.fromGithubJson(response.data!);
+  final data = response.data;
+  if (data is! Map<String, dynamic>) {
+    throw const FormatException('Unexpected response format');
+  }
+  return MindustryRelease.fromGithubJson(data);
 }
 
 class _BeBuildState extends ChangeNotifier {

@@ -527,22 +527,26 @@ void main() {
       // Filter by 错误
       await tester.tap(find.text('错误'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('普通信息日志'), findsNothing);
       expect(find.text('严重错误日志'), findsOneWidget);
 
       // Search non-matching text -> empty filter state + reset
       await tester.enterText(find.byType(TextField), '不存在的关键字');
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('没有匹配的日志'), findsOneWidget);
 
       await tester.tap(find.text('重置筛选'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('普通信息日志'), findsOneWidget);
       expect(find.text('严重错误日志'), findsOneWidget);
 
       // Clear all logs
       await tester.tap(_findHint('清空日志'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('暂无运行日志'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

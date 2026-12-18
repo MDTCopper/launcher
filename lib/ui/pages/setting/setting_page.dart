@@ -2,14 +2,13 @@ import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/panel/cu_list_panel.dart';
-import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/pages/setting/about_page.dart';
 import 'package:copper_launcher/ui/pages/setting/help_page.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
@@ -245,7 +244,6 @@ class _SettingPageState extends State<SettingPage> {
 
   /// 窄屏一级分项目录：点选后页内横向推入对应分段，顶栏面包屑随之追加并拦截返回键
   Widget _buildNarrowDirectory(BuildContext context) {
-    final colors = AppColors.of(context);
     return ListView(
       key: const ValueKey('setting_narrow_directory'),
       padding: const EdgeInsets.all(AppSpacing.related),
@@ -260,20 +258,11 @@ class _SettingPageState extends State<SettingPage> {
             margin: EdgeInsets.zero,
             children: [
               for (final meta in _visibleMeta)
-                CuListTile(
+                CuEntryTile(
                   key: ValueKey('setting_directory_item_${meta.index}'),
-                  leading: Icon(
-                    meta.icon,
-                    size: AppIconSize.item,
-                    color: colors.itemSecondary,
-                  ),
-                  title: Text(meta.label),
-                  subtitle: Text(meta.subtitle),
-                  trailing: Icon(
-                    CuIcons.chevronRight,
-                    size: AppIconSize.inline,
-                    color: colors.itemHint,
-                  ),
+                  icon: meta.icon,
+                  title: meta.label,
+                  subtitle: meta.subtitle,
                   onTap: () => _openFromDirectory(meta.index),
                 ),
             ],

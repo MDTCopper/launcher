@@ -245,18 +245,28 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ],
     );
     if (!confirmed) return;
-    final deleted = await config.versionOptions.deleteVersion(_mindustry);
-    if (!deleted) {
+    try {
+      final deleted = await config.versionOptions.deleteVersion(_mindustry);
+      if (!deleted) {
+        showFeedbackNotice(
+          context: mounted ? context : null,
+          title: AppL10n.current.vsModsDeleteFailedTitle,
+          content: AppL10n.current.vsDeleteGameFailedContent,
+          tone: CuNoticeTone.danger,
+        );
+        return;
+      }
+      await config.save();
+      if (mounted) Navigator.pop(context); // 版本设置页关闭，回到版本列表
+    } catch (e) {
+      addLog(.warning, '删除版本失败 [$tag]：$e', tag: 'Version');
       showFeedbackNotice(
         context: mounted ? context : null,
         title: AppL10n.current.vsModsDeleteFailedTitle,
         content: AppL10n.current.vsDeleteGameFailedContent,
         tone: CuNoticeTone.danger,
       );
-      return;
     }
-    await config.save();
-    if (mounted) Navigator.pop(context); // 版本设置页关闭，回到版本列表
   }
 
   /// 查看崩溃日志：扫描崩溃日志目录并弹出崩溃日志查看器
@@ -272,10 +282,21 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       return;
     }
     final crashFiles = <File>[];
-    await for (final entity in dir.list(followLinks: false)) {
-      if (entity is File) {
-        crashFiles.add(entity);
+    try {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is File) {
+          crashFiles.add(entity);
+        }
       }
+    } catch (e) {
+      addLog(.warning, '读取崩溃日志目录失败 [$_crashesPath]：$e', tag: 'Version');
+      showToast(
+        context: mounted ? context : null,
+        text: AppL10n.current.vsNoCrashLogs,
+        icon: CuIcons.info,
+        tone: CuNoticeTone.warning,
+      );
+      return;
     }
     if (crashFiles.isEmpty) {
       showToast(
@@ -316,7 +337,19 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       );
       return;
     }
-    PathSelector.openFolder(_crashesPath);
+    try {
+      await PathSelector.openFolder(_crashesPath);
+    } catch (e) {
+      addLog(.warning, '打开崩溃日志目录失败 [$_crashesPath]：$e', tag: 'Version');
+      if (mounted) {
+        showToast(
+          context: context,
+          text: AppL10n.current.vsNoCrashLogs,
+          icon: CuIcons.info,
+          tone: CuNoticeTone.warning,
+        );
+      }
+    }
   }
 
   /// 导出崩溃日志：将崩溃日志目录复制到用户选择的位置
@@ -821,7 +854,19 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ],
     );
     if (!confirmed) return;
-    final report = await LocalSaveImport.run(version: _mindustry);
+    final LocalSaveImportReport? report;
+    try {
+      report = await LocalSaveImport.run(version: _mindustry);
+    } catch (e) {
+      addLog(.warning, '导入本机共享存档失败：$e', tag: 'Version');
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: AppL10n.current.vsImportFailedTitle,
+        content: AppL10n.current.vsCannotImportLocal,
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
     if (report == null) {
       showFeedbackNotice(
         context: mounted ? context : null,

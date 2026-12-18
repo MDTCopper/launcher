@@ -8524,6 +8524,12 @@ abstract class AppLocalizations {
   /// **'额外传给 Java 虚拟机的启动参数'**
   String get vsJvmArgsDesc;
 
+  /// No description provided for @vsLeaveEmptyGlobal.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空则使用全局参数'**
+  String get vsLeaveEmptyGlobal;
+
   /// No description provided for @vsLeaveEmptyDefault.
   ///
   /// In zh, this message translates to:
@@ -11037,6 +11043,114 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'安装失败'**
   String get bridgeInstFailed;
+
+  /// No description provided for @bridgeInstConfirmStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认并开始准备'**
+  String get bridgeInstConfirmStart;
+
+  /// No description provided for @bridgeInstAdvancedOptions.
+  ///
+  /// In zh, this message translates to:
+  /// **'高级选项'**
+  String get bridgeInstAdvancedOptions;
+
+  /// No description provided for @bridgeInstAdvancedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义 Java、桥版本与网络代理'**
+  String get bridgeInstAdvancedHint;
+
+  /// No description provided for @bridgeInstSkip.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过（不建议）'**
+  String get bridgeInstSkip;
+
+  /// No description provided for @bridgeInstSkipBack.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不启动，返回主页'**
+  String get bridgeInstSkipBack;
+
+  /// No description provided for @bridgeInstSkipDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认跳过运行环境准备？'**
+  String get bridgeInstSkipDialogTitle;
+
+  /// No description provided for @bridgeInstSkipDialogMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'不建议跳过：缺少 Java 运行环境或 Copper Bridge 时无法启动游戏。你仍可先进入启动器，但启动游戏前必须补充安装。'**
+  String get bridgeInstSkipDialogMsg;
+
+  /// No description provided for @bridgeInstSkipConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍要跳过'**
+  String get bridgeInstSkipConfirm;
+
+  /// No description provided for @bridgeInstContinueSetup.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续准备'**
+  String get bridgeInstContinueSetup;
+
+  /// No description provided for @bridgeInstRequiredForLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动游戏前必须先补充运行环境（Java 运行环境与 Copper Bridge）。'**
+  String get bridgeInstRequiredForLaunch;
+
+  /// No description provided for @bridgeInstRefreshVersions.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新版本'**
+  String get bridgeInstRefreshVersions;
+
+  /// No description provided for @bridgeInstStepDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'识别设备架构'**
+  String get bridgeInstStepDevice;
+
+  /// No description provided for @bridgeInstStepJava.
+  ///
+  /// In zh, this message translates to:
+  /// **'Java 运行环境'**
+  String get bridgeInstStepJava;
+
+  /// No description provided for @bridgeInstStepBridge.
+  ///
+  /// In zh, this message translates to:
+  /// **'Copper Bridge'**
+  String get bridgeInstStepBridge;
+
+  /// No description provided for @bridgeInstAdjustOptions.
+  ///
+  /// In zh, this message translates to:
+  /// **'调整配置'**
+  String get bridgeInstAdjustOptions;
+
+  /// No description provided for @bridgeInstCancelInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消并返回配置'**
+  String get bridgeInstCancelInstall;
+
+  /// No description provided for @bridgeInstErrorCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制错误信息'**
+  String get bridgeInstErrorCopied;
+
+  /// No description provided for @bridgeInstNetworkSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络与镜像'**
+  String get bridgeInstNetworkSummary;
 
   /// No description provided for @syncProxyWindowTitle.
   ///

@@ -29,6 +29,9 @@ part 'bridge_library_natives.dart';
 /// 装：查最新一版 → 下 JRE（两个包）/ arc 原生库 / bridge.jar → 校验齐不齐。
 /// 首次运行时装（装完才让进主页）。**换载荷要先删旧文件**：桥会把 `.so` 改成
 /// 可执行 + 只读，原地覆盖写不进去（《android-bridge 使用文档》§3.7）
+/// 运行环境安装阶段：用于界面准确切换步骤与清空上一阶段的下载进度
+enum BridgeInstallStep { jre, bridge }
+
 class BridgeLibrary {
   BridgeLibrary._();
 
@@ -324,6 +327,7 @@ class BridgeLibrary {
     CancelToken? cancelToken,
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
+    void Function(BridgeInstallStep step)? onStep,
   }) async {
     final packageName = BridgePayload.jrePackageFor(abi);
     if (packageName == null) {
@@ -339,6 +343,7 @@ class BridgeLibrary {
     }
 
     await Directory(AppPaths.bridge).create(recursive: true);
+    onStep?.call(BridgeInstallStep.jre);
     await installJre(
       abi: abi,
       force: force,
@@ -347,6 +352,7 @@ class BridgeLibrary {
       onStatus: onStatus,
       onProgress: onProgress,
     );
+    onStep?.call(BridgeInstallStep.bridge);
     await installBridgeJar(
       tag: tag,
       force: force || needsRuntimeRefresh(),

@@ -27,16 +27,14 @@ class _SettingState extends State<_Setting> {
 
   String? get javaSelect {
     final java = _mindustry.java;
+    if (java == null || java.isEmpty) return null;
     if (java == 'auto') return 'auto';
-    //比较用解析后的路径：记录里可能是相对、也可能是老的绝对路径
-    final javaPath = java == null ? null : AppPaths.resolveStoredPath(java);
-    final exist = javas.any((it) => it.resolvedPath == javaPath);
-    if (exist) {
-      return java;
-    } else {
-      _mindustry.java = null;
-      return null;
+    // 比较用解析后的路径：记录里可能是相对、也可能是老的绝对路径，返回列表里对应的标准 path 供下拉匹配
+    final javaPath = AppPaths.resolveStoredPath(java);
+    for (final it in javas) {
+      if (it.resolvedPath == javaPath) return it.path;
     }
+    return null;
   }
 
   List<JavaInfo> get javas => javaOptions.javas;
@@ -303,9 +301,10 @@ class _SettingState extends State<_Setting> {
   /// 自定义内存上限：Copper 风格滑条（组件 [CuSlider]）
   Widget _buildMemorySliderBlock() {
     final divisions = _memoryDivisions();
-    final memoryRank = memoryRankList.indexWhere(
+    final rawRank = memoryRankList.indexWhere(
       (element) => element >= memory.inGB,
     );
+    final memoryRank = rawRank < 0 ? divisions : rawRank;
     final memoryValue = (memoryRank / divisions).clamp(0.0, 1.0);
     final selectedRank = (memoryValue * divisions).round().clamp(0, divisions);
     final selectedGB =
@@ -348,8 +347,8 @@ class _SettingState extends State<_Setting> {
   Widget _buildMemoryUsage() {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    // 单版本 autoMemory 为 null 时跟全局（默认 true）
-    final effectiveAuto = autoMemory ?? true;
+    // 单版本 autoMemory 为 null 时跟全局启动设置
+    final effectiveAuto = autoMemory ?? launchOptions.autoMemory;
     // 分配值：自动时用实时估算，手动时用配置值
     final displayedMemory = effectiveAuto ? _autoMemoryEstimate : memory;
     final overLimit = displayedMemory > freeMemory;
@@ -407,7 +406,7 @@ class _SettingState extends State<_Setting> {
       stacked: true,
       control: CuTextField(
         controller: jvmParameterController,
-        hint: AppLocalizations.of(context).vsLeaveEmptyDefault,
+        hint: AppLocalizations.of(context).vsLeaveEmptyGlobal,
         maxLines: 3,
         minLines: 3,
         onSubmitted: (_) => _persistJvmParameter(),
@@ -455,22 +454,29 @@ class _SettingState extends State<_Setting> {
     );
     if (saved == true) {
       params.extraArgs = params.extraArgs.trim();
-      await params.saveFor(_mindustry);
+      try {
+        await params.saveFor(_mindustry);
+      } catch (e) {
+        addLog(.warning, '保存安卓桥参数失败：$e', tag: 'Version');
+        if (mounted) {
+          showFeedbackNotice(
+            context: context,
+            title: AppL10n.current.vsBridgeArgsTitle,
+            content: removeNewlines('$e'),
+            tone: CuNoticeTone.danger,
+          );
+        }
+      }
     }
   }
 
-  /// 安卓桥参数入口：只在 Android 语义下出现，点开是二级页（对话框）
+  /// 安卓桥参数入口：只在 Android 语义下出现，整行点击进二级参数面板
   Widget _buildAndroidBridgeRow() {
-    return _buildRow(
+    return CuEntryTile(
+      icon: CuIcons.tune,
       title: AppLocalizations.of(context).vsBridgeArgsTitle,
-      description: AppLocalizations.of(context).vsBridgeArgsDesc,
-      controlMinWidth: 110,
-      control: CuButton(
-        kind: CuButtonKind.plain,
-        label: AppLocalizations.of(context).commonOpen,
-        icon: CuIcons.openInNew,
-        onTap: _openBridgeParams,
-      ),
+      subtitle: AppLocalizations.of(context).vsBridgeArgsDesc,
+      onTap: _openBridgeParams,
     );
   }
 

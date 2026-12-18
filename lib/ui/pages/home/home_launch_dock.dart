@@ -20,8 +20,8 @@ import 'package:copper_launcher/ui/theme/cu_icons.dart';
 /// 主页底部启动区布局样式（默认底部悬浮岛）
 enum HomeDockStyle {
   island('island', '底部悬浮岛', CuIcons.dockRight),
-  cornerPod('corner_pod', '右下启动舱', Icons.picture_in_picture_alt_rounded),
-  splitAnchors('split_anchors', '左右双锚点', Icons.splitscreen_rounded);
+  cornerPod('corner_pod', '右下启动舱', CuIcons.layers),
+  splitAnchors('split_anchors', '左右双锚点', CuIcons.swapHoriz);
 
   const HomeDockStyle(this.storageKey, this.label, this.icon);
 
@@ -196,7 +196,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   static const _versionIconSize = AppControlHeight.standard;
   static const _settingButtonSize = AppControlHeight.standard;
   static const _settingIcon = CuIcons.settings;
-  static const _switchHintIcon = Icons.unfold_more_rounded;
+  static const _switchHintIcon = CuIcons.swapVert;
   static const _menuPositionDelegate = _AboveMousePositionDelegate(
     gap: AppSpacing.tight,
   );
@@ -970,6 +970,106 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
         ? l10n.homeDockEmptySubtitleDesktop
         : l10n.homeDockEmptySubtitleTouch;
 
+    final iconBox = Container(
+      width: _versionIconSize,
+      height: _versionIconSize,
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: Icon(
+        CuIcons.deployedCode,
+        size: AppIconSize.item,
+        color: colors.itemHint,
+      ),
+    );
+    final infoColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.homeDockEmptyTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.titleMedium?.copyWith(
+            color: colors.itemPrimary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.inline),
+        Text(
+          emptySubtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall?.copyWith(
+            color: colors.itemHint,
+          ),
+        ),
+      ],
+    );
+    final selectBtn = CuPressable(
+      onTap: widget.onSelectVersionTap,
+      backgroundColor: colors.interactive,
+      hoverColor: colors.solidHoverOn(colors.interactive),
+      pressedColor: colors.solidPressedOn(colors.interactive),
+      borderRadius: AppRadius.itemShape,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.section,
+      ),
+      child: SizedBox(
+        height: widget.compact
+            ? AppControlHeight.item
+            : AppControlHeight.standard,
+        width: widget.compact ? double.infinity : null,
+        child: Row(
+          mainAxisSize: widget.compact ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: AppSpacing.tight,
+          children: [
+            Icon(
+              CuIcons.add,
+              size: AppIconSize.inline,
+              color: colors.itemOnInteractive,
+            ),
+            Text(
+              l10n.homeMenuSelectVersion,
+              style: textTheme.titleMedium?.copyWith(
+                color: colors.itemOnInteractive,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (widget.compact) {
+      return _wrapRecentContextMenu(
+        child: CuFrostedPanel(
+          style: CuFrostedStyle.standard,
+          borderRadius: AppRadius.panelShape,
+          padding: const EdgeInsets.all(AppSpacing.related),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              Row(
+                children: [
+                  iconBox,
+                  const SizedBox(width: AppSpacing.group),
+                  Expanded(child: infoColumn),
+                ],
+              ),
+              selectBtn,
+            ],
+          ),
+        ),
+      );
+    }
+
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: _emptyDockMaxWidth),
       child: _wrapRecentContextMenu(
@@ -980,80 +1080,11 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: _versionIconSize,
-                height: _versionIconSize,
-                decoration: BoxDecoration(
-                  color: colors.lowBackgroundOnCard,
-                  borderRadius: AppRadius.itemShape,
-                  border: Border.all(
-                    color: colors.border,
-                    width: AppBorderWidth.hairline,
-                  ),
-                ),
-                child: Icon(
-                  CuIcons.deployedCode,
-                  size: AppIconSize.item,
-                  color: colors.itemHint,
-                ),
-              ),
+              iconBox,
               const SizedBox(width: AppSpacing.group),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      l10n.homeDockEmptyTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium?.copyWith(
-                        color: colors.itemPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.inline),
-                    Text(
-                      emptySubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.itemHint,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              Flexible(child: infoColumn),
               const SizedBox(width: AppSpacing.section),
-              CuPressable(
-                onTap: widget.onSelectVersionTap,
-                backgroundColor: colors.interactive,
-                hoverColor: colors.solidHoverOn(colors.interactive),
-                pressedColor: colors.solidPressedOn(colors.interactive),
-                borderRadius: AppRadius.itemShape,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.section,
-                ),
-                child: SizedBox(
-                  height: AppControlHeight.standard,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: AppSpacing.tight,
-                    children: [
-                      Icon(
-                        CuIcons.add,
-                        size: AppIconSize.inline,
-                        color: colors.itemOnInteractive,
-                      ),
-                      Text(
-                        l10n.homeMenuSelectVersion,
-                        style: textTheme.titleMedium?.copyWith(
-                          color: colors.itemOnInteractive,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              selectBtn,
             ],
           ),
         ),

@@ -3,13 +3,13 @@ import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/dialog/launcher_update_dialog.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/pages/setting/license_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -94,7 +94,7 @@ class AboutPage extends StatelessWidget {
             onTap: () async {
               await launchUrl(
                 Uri.parse(launcherRepoUrl),
-                mode: LaunchMode.inAppWebView,
+                mode: LaunchMode.platformDefault,
               );
             },
           ),
@@ -139,20 +139,18 @@ class AboutPage extends StatelessWidget {
     );
   }
 
-  /// 许可证：协议说明 + 打开许可页的入口
+  /// 许可证：整行入口进开源许可页，副标题展示协议说明
   Widget _buildLicenseCard(BuildContext context) {
     return CuContentPanel(
       title: AppLocalizations.of(context).aboutLicenseTitle,
       subtitle: AppLocalizations.of(context).aboutLicenseSubtitle,
       children: [
-        Text(AppLocalizations.of(context).aboutLicenseMit, style: _hintStyle(context)),
-        _buildActionGrid(context, [
-          (
-            icon: CuIcons.article,
-            label: AppLocalizations.of(context).aboutViewLicenses,
-            onTap: () => Navigator.pushNamed(context, licensePageRouteKey),
-          ),
-        ]),
+        CuEntryTile(
+          icon: CuIcons.article,
+          title: AppLocalizations.of(context).aboutViewLicenses,
+          subtitle: AppLocalizations.of(context).aboutLicenseMit,
+          onTap: () => Navigator.pushNamed(context, licensePageRouteKey),
+        ),
       ],
     );
   }
@@ -165,6 +163,7 @@ class AboutPage extends StatelessWidget {
     CuBadge? badge,
   }) {
     return CuListTile(
+      borderRadius: BorderRadius.zero,
       padding: _tilePadding,
       leading: ClipOval(
         child: Image.asset(image, width: 40, height: 40, fit: BoxFit.cover),
@@ -182,6 +181,7 @@ class AboutPage extends StatelessWidget {
     required String subtitle,
   }) {
     return CuListTile(
+      borderRadius: BorderRadius.zero,
       padding: _tilePadding,
       leading: Icon(icon, size: AppIconSize.item),
       title: Text(title),
@@ -197,7 +197,11 @@ class AboutPage extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = AppSpacing.related;
-        final columns = constraints.maxWidth < 460 ? 2 : 3;
+        final maxCols = constraints.maxWidth < 460 ? 2 : 3;
+        final fitCols = ((constraints.maxWidth + gap) / (156 + gap))
+            .floor()
+            .clamp(1, maxCols);
+        final columns = fitCols.clamp(1, actions.length);
         final itemWidth =
             ((constraints.maxWidth - gap * (columns - 1)) / columns)
                 .floorToDouble();
@@ -222,10 +226,4 @@ class AboutPage extends StatelessWidget {
     );
   }
 
-  TextStyle? _hintStyle(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(color: colors.itemHint);
-  }
 }

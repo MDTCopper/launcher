@@ -27,11 +27,13 @@ import 'package:copper_launcher/domain/update/mod_update.dart';
 import 'package:copper_launcher/domain/update/update_models.dart';
 import 'package:copper_launcher/domain/version_icon.dart';
 import 'package:copper_launcher/ui/dialog/version_variant_dialog.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_checkbox.dart';
 import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
@@ -127,7 +129,19 @@ mixin _VersionFolderActions<T extends StatefulWidget> on State<T> {
         folderPath = _mindustry.foldPath;
       }
     }
-    PathSelector.openFolder(folderPath);
+    try {
+      await PathSelector.openFolder(folderPath);
+    } catch (e) {
+      addLog(.warning, '打开目录失败 [$folderPath]：$e', tag: 'Version');
+      if (mounted) {
+        showToast(
+          context: context,
+          text: AppL10n.current.vsNoFolderToast(p.basename(folderPath)),
+          icon: CuIcons.info,
+          tone: CuNoticeTone.warning,
+        );
+      }
+    }
   }
 
   /// 导出资源目录：将某类资源（存档 / 地图 / 模组 / 蓝图）复制到用户选择的位置，
@@ -730,7 +744,7 @@ class _VersionSettingState extends State<VersionSettingPage>
     );
   }
 
-  /// 窄屏浮舱里的紧凑操作按钮：保证 360px 竖屏四列并排不溢出
+  /// 窄屏浮舱里的紧凑操作按钮：图标上置+标签居中，保证 360px 竖屏五列并排不截断
   Widget _buildCompactDockAction({
     required String label,
     required IconData icon,
@@ -755,23 +769,23 @@ class _VersionSettingState extends State<VersionSettingPage>
         border: Border.all(color: borderColor, width: AppBorderWidth.hairline),
       ),
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.tight,
-        vertical: AppSpacing.related,
+        horizontal: AppSpacing.inline,
+        vertical: AppSpacing.tight,
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
-        spacing: AppSpacing.inline,
+        spacing: 2,
         children: [
-          Icon(icon, size: 15, color: foreground),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.labelMedium?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w500,
-              ),
+          Icon(icon, size: 16, color: foreground),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: textTheme.labelSmall?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -998,7 +1012,7 @@ class _VersionSettingState extends State<VersionSettingPage>
       builder: (context, constraints) {
         final stacked = forceStacked || constraints.maxWidth < 460;
         final actions = <Widget>[
-          _buildFolderButton(stacked),
+          if (isDesktop) _buildFolderButton(stacked),
           _buildExportButton(stacked),
           _buildLikeButton(stacked),
         ];

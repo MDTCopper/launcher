@@ -135,8 +135,11 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     ];
   }
 
-  Future<MindustryRelease> _fetchLatestBeta() async {
+  Future<MindustryRelease?> _fetchLatestBeta() async {
     final releases = await _fetchReleaseArray('$githubBeUrl?per_page=1');
+    if (releases.isEmpty || releases.first is! Map<String, dynamic>) {
+      return null;
+    }
     return MindustryRelease.fromGithubJson(
       releases.first as Map<String, dynamic>,
     );
@@ -166,12 +169,24 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     return decoded;
   }
 
+  /// 全部带可下载资产的版本（正式版 + 最新 BE），作为分类计数、总计与列表的唯一口径
+  Iterable<MindustryRelease> _installableReleases() sync* {
+    for (final release in _MindustryDownloadPageState._versionList) {
+      if (release.assets.isNotEmpty) yield release;
+    }
+    final beta = _MindustryDownloadPageState._latestBeta;
+    if (beta != null && beta.assets.isNotEmpty) {
+      yield beta;
+    }
+  }
+
   void _recomputeFilters() {
+    final allInstallable = _installableReleases().toList(growable: false);
     final categories = <_MajorFilter>[];
     for (final major in MindustryMajorVersion.values) {
       final versions = <MindustryRelease>[
-        for (final release in _MindustryDownloadPageState._versionList)
-          if (release.assets.isNotEmpty && release.major == major) release,
+        for (final release in allInstallable)
+          if (release.major == major) release,
       ];
       if (versions.isEmpty) continue;
       categories.add((
@@ -185,11 +200,7 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
 
     final selected = _selectedMajor();
     final query = _searchQuery.toLowerCase();
-    final visible = <MindustryRelease>[
-      ..._MindustryDownloadPageState._versionList,
-      ?_MindustryDownloadPageState._latestBeta,
-    ].where((release) {
-      if (release.assets.isEmpty) return false;
+    final visible = allInstallable.where((release) {
       if (selected != null && release.major != selected) return false;
       if (query.isEmpty) return true;
       return release.name.toLowerCase().contains(query) ||
@@ -197,7 +208,6 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     }).toList();
     visible.sort(_compareReleases);
     _visible = visible;
-    _statsLine = _buildStatsLine();
   }
 
   MindustryMajorVersion? _selectedMajor() {
@@ -205,14 +215,22 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     return _categories[_category - 1].major;
   }
 
-  MindustryRelease? _latestRelease() =>
-      _MindustryDownloadPageState._versionList.isEmpty
-      ? null
-      : _MindustryDownloadPageState._versionList.first;
+  MindustryRelease? _latestRelease() {
+    MindustryRelease? best;
+    for (final release in _MindustryDownloadPageState._versionList) {
+      if (release.assets.isEmpty) continue;
+      if (best == null) {
+        best = release;
+        continue;
+      }
+      final currentBuild = release.buildNumber ?? -1;
+      final bestBuild = best.buildNumber ?? -1;
+      if (currentBuild > bestBuild) best = release;
+    }
+    return best;
+  }
 
-  int _totalVersionCount() =>
-      _MindustryDownloadPageState._versionList.length +
-      (_MindustryDownloadPageState._latestBeta == null ? 0 : 1);
+  int _totalVersionCount() => _installableReleases().length;
 
   int _compareReleases(MindustryRelease a, MindustryRelease b) {
     final asc = switch (_sortMode) {
@@ -247,7 +265,9 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
 
   String _releaseDate(MindustryRelease release) {
     final date = release.releaseDate.split('T').first;
-    return date.isEmpty ? AppL10n.current.dlActDateUnknown : date;
+    return date.isEmpty
+        ? (context.maybeL10n ?? AppL10n.current).dlActDateUnknown
+        : date;
   }
 
   String _bodySourceLabel() {
@@ -260,8 +280,8 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     };
   }
 
-  String _buildStatsLine() {
-    final l10n = AppL10n.current;
+  String _buildStatsLine([AppLocalizations? localized]) {
+    final l10n = localized ?? (mounted ? context.maybeL10n : null) ?? AppL10n.current;
     final total = _totalVersionCount();
     if (_category == 0) {
       final latest = _latestRelease();
@@ -335,7 +355,6 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
       _category = 0;
       _categories = const [];
       _visible = const [];
-      _statsLine = '';
       _loading = true;
       _failed = false;
       _loadVersionAssets();

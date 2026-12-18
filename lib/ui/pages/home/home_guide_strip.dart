@@ -126,11 +126,14 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
 
   @override
   Widget build(BuildContext context) {
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final items = _activeItems();
-    final visible = items.isNotEmpty;
+    return AnimatedBuilder(
+      animation: AccountManager.instance.snapshot,
+      builder: (context, _) {
+        final disableAnimations = MediaQuery.disableAnimationsOf(context);
+        final items = _activeItems();
+        final visible = items.isNotEmpty;
 
-    return AnimatedSize(
+        return AnimatedSize(
       duration: disableAnimations
           ? Duration.zero
           : const Duration(milliseconds: 240),
@@ -155,6 +158,8 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
                 ),
               ),
       ),
+    );
+      },
     );
   }
 

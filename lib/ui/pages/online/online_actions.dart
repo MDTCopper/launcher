@@ -2,7 +2,11 @@ part of 'online_page.dart';
 
 extension _OnlineActions on _OnlinePageState {
   Future<void> _initialize() async {
-    await _mp.restore();
+    try {
+      await _mp.restore();
+    } on Object {
+      // 本地会话恢复失败不阻塞联机页初始化
+    }
     unawaited(_mp.refreshPeers());
     unawaited(_mp.refreshSessionStatus());
     if (_accounts.isLoggedIn && _accounts.account == null) {
@@ -12,7 +16,11 @@ extension _OnlineActions on _OnlinePageState {
         // 读不到就按未知处理，页面照常
       }
     }
-    await _mp.loadCapabilities();
+    try {
+      await _mp.loadCapabilities();
+    } on Object {
+      // 能力拉取失败时页面仍可展示离线/重连提示
+    }
     if (_accounts.isLoggedIn) unawaited(_friends.load());
     if (!mounted) return;
     if (_roomNameController.text.trim().isEmpty) {
@@ -308,7 +316,7 @@ extension _OnlineActions on _OnlinePageState {
   IconData _stageIcon(_OnlineStage stage) => switch (stage) {
     _OnlineStage.signedOut => CuIcons.accountCircle,
     _OnlineStage.idle => CuIcons.doorOpen,
-    _OnlineStage.creating => Icons.hourglass_top_rounded,
+    _OnlineStage.creating => CuIcons.clock,
     _OnlineStage.joining => CuIcons.login,
     _OnlineStage.hosting => CuIcons.lanLink,
     _OnlineStage.guesting => CuIcons.community,

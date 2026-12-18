@@ -149,16 +149,36 @@ extension _VersionSelectActions on _VersionSelectPageState {
             label: l10n.commonDelete,
             style: CuDialogActionStyle.danger,
             onTap: () async {
-              final deleted = await config.versionOptions.deleteVersion(
-                version,
-              );
-              if (!deleted) {
-                debugPrint('删除失败：无法删除游戏文件 $tag');
-                return;
+              try {
+                final deleted = await config.versionOptions.deleteVersion(
+                  version,
+                );
+                if (!deleted) {
+                  addLog(.warning, '删除失败：无法删除游戏文件 $tag', tag: 'Version');
+                  if (mounted) {
+                    showFeedbackNotice(
+                      context: context,
+                      title: AppL10n.current.vsModsDeleteFailedTitle,
+                      content: AppL10n.current.vsDeleteGameFailedContent,
+                      tone: CuNoticeTone.danger,
+                    );
+                  }
+                  return;
+                }
+                _invalidateCache(fold);
+                await config.save();
+                if (mounted) _updateView(forceRefresh: true);
+              } catch (e) {
+                addLog(.warning, '删除版本失败 [$tag]：$e', tag: 'Version');
+                if (mounted) {
+                  showFeedbackNotice(
+                    context: context,
+                    title: AppL10n.current.vsModsDeleteFailedTitle,
+                    content: AppL10n.current.vsDeleteGameFailedContent,
+                    tone: CuNoticeTone.danger,
+                  );
+                }
               }
-              _invalidateCache(fold);
-              await config.save();
-              _updateView(forceRefresh: true);
             },
           ),
         ],
@@ -218,6 +238,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
                   ? _versionFolds.length - 1
                   : _VersionSelectPageState._index;
               await config.save();
+              if (!mounted) return;
               await _loadFold(nextIndex, forceRefresh: true);
             },
           ),
@@ -411,21 +432,33 @@ extension _VersionSelectActions on _VersionSelectPageState {
     final rootDir = Directory(folderPath);
     if (!await rootDir.exists()) return result;
 
-    await for (final entity in rootDir.list()) {
-      if (entity is File && entity.path.toLowerCase().endsWith('.jar')) {
-        final version = await _recognizeJar(folderPath, entity.path);
-        if (version != null) result.add(version);
-        continue;
-      }
-      if (entity is Directory) {
-        await for (final sub in entity.list()) {
-          if (sub is File && sub.path.toLowerCase().endsWith('.jar')) {
-            final version = await _recognizeJar(folderPath, sub.path);
+    try {
+      await for (final entity in rootDir.list(followLinks: false)) {
+        if (entity is File && entity.path.toLowerCase().endsWith('.jar')) {
+          try {
+            final version = await _recognizeJar(folderPath, entity.path);
             if (version != null) result.add(version);
-            break;
+          } catch (e) {
+            addLog(.warning, '识别版本文件失败 [${entity.path}]：$e', tag: 'Version');
+          }
+          continue;
+        }
+        if (entity is Directory) {
+          try {
+            await for (final sub in entity.list(followLinks: false)) {
+              if (sub is File && sub.path.toLowerCase().endsWith('.jar')) {
+                final version = await _recognizeJar(folderPath, sub.path);
+                if (version != null) result.add(version);
+                break;
+              }
+            }
+          } catch (e) {
+            addLog(.warning, '跳过不可读版本子目录 [${entity.path}]：$e', tag: 'Version');
           }
         }
       }
+    } catch (e) {
+      addLog(.warning, '扫描版本目录失败 [$folderPath]：$e', tag: 'Version');
     }
     return result;
   }
@@ -487,7 +520,21 @@ extension _VersionSelectActions on _VersionSelectPageState {
     );
     if (filePath == null || !mounted) return;
 
-    final reader = await FileReader.fromPath(filePath);
+    final FileReader reader;
+    try {
+      reader = await FileReader.fromPath(filePath);
+    } catch (e) {
+      addLog(.warning, '读取外部游戏文件失败 [$filePath]：$e', tag: 'Version');
+      if (mounted) {
+        showFeedbackNotice(
+          context: context,
+          title: AppL10n.current.vsImportFailedTitle,
+          content: removeNewlines('$e'),
+          tone: CuNoticeTone.danger,
+        );
+      }
+      return;
+    }
     if (!mounted) return;
 
     final version = await promptAndImportLocalGame(
@@ -504,7 +551,22 @@ extension _VersionSelectActions on _VersionSelectPageState {
     if (!isDesktop) return;
 
     addLog(.info, '扫描 Steam 版', tag: 'Steam');
-    final installs = await SteamLibrary.detect();
+    final List<SteamInstall> installs;
+    try {
+      installs = await SteamLibrary.detect();
+    } catch (e) {
+      addLog(.warning, '扫描 Steam 库失败：$e', tag: 'Steam');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        showFeedbackNotice(
+          context: context,
+          title: l10n.verSelSteamNotFoundTitle,
+          content: removeNewlines('$e'),
+          tone: CuNoticeTone.danger,
+        );
+      }
+      return;
+    }
     if (!mounted) return;
 
     if (installs.isEmpty) {
@@ -521,9 +583,22 @@ extension _VersionSelectActions on _VersionSelectPageState {
 
     final added = <String>[];
     final refreshed = <String>[];
-    for (final install in installs) {
-      final result = await SteamVersion.addOrRefresh(install: install);
-      (result.created ? added : refreshed).add(result.version.tag);
+    try {
+      for (final install in installs) {
+        final result = await SteamVersion.addOrRefresh(install: install);
+        (result.created ? added : refreshed).add(result.version.tag);
+      }
+    } catch (e) {
+      addLog(.warning, '添加 Steam 版本失败：$e', tag: 'Steam');
+      if (mounted) {
+        showFeedbackNotice(
+          context: context,
+          title: AppL10n.current.vsImportFailedTitle,
+          content: removeNewlines('$e'),
+          tone: CuNoticeTone.danger,
+        );
+      }
+      return;
     }
     if (!mounted) return;
 
