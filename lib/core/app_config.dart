@@ -172,6 +172,16 @@ class AppConfig {
     });
   }
 
+  /// 退出或关键节点前立即冲刷尚未落盘的防抖保存
+  Future<void> flushSave() async {
+    final pending = _saveTimer?.isActive ?? false;
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    if (!pending) return;
+    if (kDebugMode) await saveAsJson();
+    await saveAsBin();
+  }
+
   /// 保存配置为 JSON 文件，debug 用
   Future<void> saveAsJson() async {
     try {

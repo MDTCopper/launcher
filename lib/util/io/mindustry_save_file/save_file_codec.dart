@@ -13,6 +13,9 @@ class SaveFileCodec {
   // ── .msch ──
 
   static Map<String, dynamic> decodeSchematic(Uint8List bytes) {
+    if (bytes.length < _mschHeader.length + 1) {
+      throw FormatException('无效的 .msch 文件（数据过短）');
+    }
     for (int i = 0; i < _mschHeader.length; i++) {
       if (bytes[i] != _mschHeader[i]) {
         throw FormatException('不是有效的 .msch 文件（头部不匹配）');
@@ -138,41 +141,57 @@ class _Reader {
 
   _Reader(this._d);
 
-  int b() => _d[_p++];
+  void _ensure(int count) {
+    if (count < 0 || _p + count > _d.length) {
+      throw FormatException('存档数据意外结束（偏移 $_p，需要 $count，总长 ${_d.length}）');
+    }
+  }
 
-  int u8() => _d[_p++] & 0xFF;
+  int b() {
+    _ensure(1);
+    return _d[_p++];
+  }
 
-  int u16() => (b() & 0xFF) << 8 | (b() & 0xFF);
+  int u8() => b() & 0xFF;
 
-  int i32() =>
-      (b() & 0xFF) << 24 |
-      (b() & 0xFF) << 16 |
-      (b() & 0xFF) << 8 |
-      (b() & 0xFF);
+  int u16() => (u8() << 8) | u8();
+
+  int i32() => (u8() << 24) | (u8() << 16) | (u8() << 8) | u8();
 
   String utf() {
     final len = u16();
     if (len == 0) return '';
+    _ensure(len);
     final s = _decodeUtf(_d, _p, len);
     _p += len;
     return s;
   }
 
   static String _decodeUtf(Uint8List d, int start, int len) {
+    final end = start + len;
+    if (start < 0 || len < 0 || end > d.length) {
+      throw FormatException('UTF-8 字段越界（起始 $start，长度 $len，总长 ${d.length}）');
+    }
     final buf = StringBuffer();
-    int i = 0;
-    while (start + i < start + len) {
-      final b0 = d[start + i++] & 0xFF;
+    int i = start;
+    while (i < end) {
+      final b0 = d[i++] & 0xFF;
       if ((b0 & 0x80) == 0) {
         buf.writeCharCode(b0);
       } else if ((b0 & 0xE0) == 0xC0) {
-        final b1 = d[start + i++] & 0xFF;
+        if (i >= end) {
+          throw FormatException('UTF-8 2 字节序列被截断');
+        }
+        final b1 = d[i++] & 0xFF;
         buf.writeCharCode(
           b0 == 0xC0 && b1 == 0x80 ? 0 : ((b0 & 0x1F) << 6) | (b1 & 0x3F),
         );
       } else if ((b0 & 0xF0) == 0xE0) {
-        final b1 = d[start + i++] & 0xFF;
-        final b2 = d[start + i++] & 0xFF;
+        if (i + 1 >= end) {
+          throw FormatException('UTF-8 3 字节序列被截断');
+        }
+        final b1 = d[i++] & 0xFF;
+        final b2 = d[i++] & 0xFF;
         buf.writeCharCode(
           ((b0 & 0x0F) << 12) | ((b1 & 0x3F) << 6) | (b2 & 0x3F),
         );

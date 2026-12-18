@@ -127,17 +127,23 @@ class MdtbbsRealtimeService {
     _heartbeat?.cancel();
     unawaited(_subscription?.cancel());
     _subscription = null;
-    await _socket?.close();
+    final previousSocket = _socket;
     _socket = null;
     connected.value = false;
 
     try {
+      if (previousSocket != null) {
+        await previousSocket.close();
+      }
+      if (!_running) return;
       final token = await _accounts.ensureAccessToken();
+      if (!_running) return;
       if (token == null) {
         _scheduleReconnect();
         return;
       }
       final ticket = await MdtbbsRealtimeApi.ticket(accessToken: token);
+      if (!_running) return;
       // ticket 只在 query 里，logSafeUrl 会把它去掉，保留 host/path 方便定位
       addLogAndPrint(
         .info,
@@ -145,6 +151,10 @@ class MdtbbsRealtimeService {
         tag: 'Realtime',
       );
       final socket = await WebSocket.connect(ticket.socketUrl);
+      if (!_running) {
+        unawaited(socket.close());
+        return;
+      }
       _socket = socket;
       connected.value = true;
       _attempt = 0;

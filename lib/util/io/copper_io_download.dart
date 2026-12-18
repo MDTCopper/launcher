@@ -1332,8 +1332,11 @@ extension CopperIODownload on CopperIO {
     await _cleanupPartial(partialFile, metaPath);
 
     final raf = await partialFile.open(mode: FileMode.write);
-    await raf.truncate(totalSize);
-    await raf.close();
+    try {
+      await raf.truncate(totalSize);
+    } finally {
+      await raf.close();
+    }
 
     final chunkSize = totalSize ~/ chunkCount;
     final chunks = <_Chunk>[];

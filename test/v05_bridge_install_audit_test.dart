@@ -6,7 +6,6 @@ import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/core/cu_percent_bar.dart';
 import 'package:copper_launcher/ui/pages/onboarding/bridge_install_page.dart';
-import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:flutter/material.dart';

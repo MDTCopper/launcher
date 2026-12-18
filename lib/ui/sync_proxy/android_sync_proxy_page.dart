@@ -123,10 +123,12 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(
-            child: SizedBox(
-              width: 420,
-              height: 180,
-              child: _buildPanel(context, status),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420, maxHeight: 180),
+                child: _buildPanel(context, status),
+              ),
             ),
           ),
         ),
@@ -157,10 +159,14 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  l10n.syncProxyHeaderTitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Text(
+                    l10n.syncProxyHeaderTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -191,10 +197,14 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        _phaseLabel(l10n, status.phase),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          _phaseLabel(l10n, status.phase),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),

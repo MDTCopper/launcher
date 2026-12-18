@@ -158,7 +158,7 @@ Future<Color?> showColorPickerDialog({
     return await CuDialog.showPanel<Color>(
       context,
       title: title ?? (context.maybeL10n ?? AppL10n.current).colorPickerTitle,
-      icon: Icons.colorize_rounded,
+      icon: CuIcons.palette,
       maxWidth: 440,
       contentMaxHeight: 420,
       builder: (_) => SizedBox(

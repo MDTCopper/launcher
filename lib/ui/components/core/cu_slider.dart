@@ -995,9 +995,26 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
 
     return Row(
       children: [
-        if (widget.minLabel != null) Text(widget.minLabel!, style: labelStyle),
+        if (widget.minLabel != null)
+          Flexible(
+            child: Text(
+              widget.minLabel!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: labelStyle,
+            ),
+          ),
         const Spacer(),
-        if (widget.maxLabel != null) Text(widget.maxLabel!, style: labelStyle),
+        if (widget.maxLabel != null)
+          Flexible(
+            child: Text(
+              widget.maxLabel!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: labelStyle,
+            ),
+          ),
       ],
     );
   }

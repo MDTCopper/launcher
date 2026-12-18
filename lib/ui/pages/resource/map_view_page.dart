@@ -1187,10 +1187,14 @@ class _MapDetailBodyState extends State<_MapDetailBody> {
                   spacing: AppSpacing.related,
                   children: [
                     const DotMatrixLoading(size: 24),
-                    Text(
-                      l10n.mapDetailLoading,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.itemSecondary,
+                    Flexible(
+                      child: Text(
+                        l10n.mapDetailLoading,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.itemSecondary,
+                        ),
                       ),
                     ),
                   ],

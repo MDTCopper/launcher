@@ -1305,7 +1305,7 @@ IconData resolveFeedbackIcon(FeedbackIcon icon) => switch (icon) {
   FeedbackIcon.mod => CuIcons.mod,
   FeedbackIcon.personAdd => CuIcons.personAdd,
   FeedbackIcon.mail => CuIcons.mail,
-  FeedbackIcon.hourglass => Icons.hourglass_top,
+  FeedbackIcon.hourglass => CuIcons.clock,
   FeedbackIcon.extensionOff => Icons.extension_off,
   FeedbackIcon.systemUpdate => CuIcons.systemUpdate,
 };

@@ -467,7 +467,7 @@ class CloudArchiveReader {
     final directory = p.dirname(destination);
     final extension = p.extension(destination);
     final base = p.basenameWithoutExtension(destination);
-    final short = sha256.substring(0, 8);
+    final short = sha256.length >= 8 ? sha256.substring(0, 8) : sha256;
 
     var candidate = p.join(directory, '$base-cloud-$short$extension');
     var index = 2;

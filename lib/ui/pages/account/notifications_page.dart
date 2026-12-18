@@ -171,10 +171,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         color: colors.interactive,
                       ),
                     ),
-                    Text(
-                      AppLocalizations.of(context).notifyProcessing,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.itemHint,
+                    Flexible(
+                      child: Text(
+                        AppLocalizations.of(context).notifyProcessing,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.itemHint,
+                        ),
                       ),
                     ),
                   ],

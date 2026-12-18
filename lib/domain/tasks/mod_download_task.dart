@@ -447,8 +447,9 @@ class SourceModDownloadTask extends Task {
     try {
       final response = await cio.get('$githubAPI/repos/${modListMeta.repo}');
       final data = response.data;
-      final map = data is Map ? data : jsonDecode('$data') as Map;
-      final branch = '${map['default_branch'] ?? ''}'.trim();
+      final decoded = data is Map ? data : jsonDecode('$data');
+      if (decoded is! Map) return null;
+      final branch = '${decoded['default_branch'] ?? ''}'.trim();
       if (branch.isEmpty) return null;
       if (await _canDownloadArchive('$base$branch.zip')) return branch;
       addLog(

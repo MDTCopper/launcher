@@ -21,6 +21,7 @@ class TokenEncryptor {
   static const _storage = FlutterSecureStorage();
   static const _keyStorageKey = 'copper_aes_key';
   static const _ivStorageKey = 'copper_aes_iv';
+  static const _v1Prefix = 'enc:v1:';
 
   /// 初始化加密器：从 OS 安全存储加载 AES key，首次运行时自动生成；
   /// 必须在应用启动时调用，且需 await 完成后再使用其他方法
@@ -75,23 +76,38 @@ class TokenEncryptor {
     return IV(Uint8List.fromList(bytes));
   }
 
-  /// 加密 token
+  /// 加密 token（v1 格式：显式前缀 + 每条随机 IV，避免复用静态 IV）
   static String encryptToken(String token) {
-    final encrypted = _encrypter.encrypt(token, iv: _iv);
-    return encrypted.base64;
+    final iv = _generateRandomIV();
+    final encrypted = _encrypter.encrypt(token, iv: iv);
+    final combined = BytesBuilder(copy: false)
+      ..add(iv.bytes)
+      ..add(encrypted.bytes);
+    return '$_v1Prefix${base64.encode(combined.takeBytes())}';
   }
 
-  /// 解密 token
+  /// 解密 token（支持 v1 前缀随机 IV 与旧版固定 IV 密文）
   static String decryptToken(String encryptedToken) {
+    if (encryptedToken.startsWith(_v1Prefix)) {
+      final raw = base64.decode(encryptedToken.substring(_v1Prefix.length));
+      if (raw.length <= 16) {
+        throw const FormatException('Invalid v1 encrypted token length');
+      }
+      final iv = IV(Uint8List.sublistView(raw, 0, 16));
+      final cipher = Encrypted(Uint8List.sublistView(raw, 16));
+      return _encrypter.decrypt(cipher, iv: iv);
+    }
     final encrypted = Encrypted.fromBase64(encryptedToken);
     return _encrypter.decrypt(encrypted, iv: _iv);
   }
 
-  static bool isEncrypted(String token) {
+  static bool isEncrypted(String token) => token.startsWith(_v1Prefix);
+
+  static bool _looksLegacyEncrypted(String token) {
     try {
       final decoded = base64.decode(token);
-      return decoded.length % 16 == 0;
-    } catch (e) {
+      return decoded.isNotEmpty && decoded.length % 16 == 0;
+    } catch (_) {
       return false;
     }
   }
@@ -112,19 +128,26 @@ class TokenEncryptor {
   /// 抛出去会在 `initAppConfig` 里变成整个启动崩溃
   static String decryptIfNeeded(String token) {
     if (token.isEmpty) return token;
-    final looksEncrypted = isEncrypted(token);
-    if (!_storageAvailable) {
-      // 没有加密器，密文一律解不开；明文（降级期间存下的）照常返回
-      if (!looksEncrypted) return token;
-      addLog(.warning, '系统安全存储不可用，已保存的 token 无法解密，按未设置处理', tag: 'Token');
-      return '';
+    if (isEncrypted(token)) {
+      if (!_storageAvailable) {
+        addLog(.warning, '系统安全存储不可用，已保存的 token 无法解密，按未设置处理', tag: 'Token');
+        return '';
+      }
+      try {
+        return decryptToken(token);
+      } catch (error) {
+        addLog(.warning, '已保存的 token 无法解密，按未设置处理：${removeNewlines('$error')}', tag: 'Token');
+        return '';
+      }
     }
-    if (!looksEncrypted) return token;
-    try {
-      return decryptToken(token);
-    } catch (error) {
-      addLog(.warning, '已保存的 token 无法解密，按未设置处理：${removeNewlines('$error')}', tag: 'Token');
-      return '';
+    // 兼容旧版未带前缀的密文：仅当解密成功时才采用，避免把恰好为 16 倍数长度的 Base64 明文误清零
+    if (_storageAvailable && _looksLegacyEncrypted(token)) {
+      try {
+        return decryptToken(token);
+      } catch (_) {
+        return token;
+      }
     }
+    return token;
   }
 }

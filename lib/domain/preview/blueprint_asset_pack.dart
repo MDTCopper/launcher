@@ -50,50 +50,79 @@ class BlueprintAssetPack {
   final Map<String, ui.Image?> _blockIconImages = {};
 
   static Future<BlueprintAssetPack> load(String packDirPath) async {
-    final content =
-        jsonDecode(await File('$packDirPath/content.json').readAsString())
-            as Map<String, dynamic>;
+    final contentDecoded = jsonDecode(
+      await File('$packDirPath/content.json').readAsString(),
+    );
+    if (contentDecoded is! Map<String, dynamic>) {
+      throw const FormatException('Blueprint content.json must be a JSON object');
+    }
+    final content = contentDecoded;
     final metaFile = File('$packDirPath/meta.json');
-    final meta = metaFile.existsSync()
-        ? jsonDecode(await metaFile.readAsString()) as Map<String, dynamic>
+    final metaDecoded = metaFile.existsSync()
+        ? jsonDecode(await metaFile.readAsString())
+        : null;
+    final meta = metaDecoded is Map<String, dynamic>
+        ? metaDecoded
         : const <String, dynamic>{};
 
     final classes = <String, Map<String, dynamic>>{};
     final classesFile = File('$packDirPath/classes.json');
     if (classesFile.existsSync()) {
-      final raw =
-          jsonDecode(await classesFile.readAsString()) as Map<String, dynamic>;
-      for (final entry in raw['classes'] as List<dynamic>) {
-        final item = entry as Map<String, dynamic>;
-        classes[item['name'] as String] = item;
+      final raw = jsonDecode(await classesFile.readAsString());
+      final classList = raw is Map<String, dynamic> ? raw['classes'] : null;
+      if (classList is List) {
+        for (final entry in classList) {
+          if (entry is! Map<String, dynamic>) continue;
+          final name = entry['name'];
+          if (name is String) classes[name] = entry;
+        }
       }
     }
 
     final canvases = <String, BlueprintCanvasInfo>{};
     final canvasFile = File('$packDirPath/canvas.json');
     if (canvasFile.existsSync()) {
-      final raw =
-          jsonDecode(await canvasFile.readAsString()) as Map<String, dynamic>;
-      for (final entry in raw['canvases'] as List<dynamic>) {
-        final item = entry as Map<String, dynamic>;
-        final name = item['name'] as String;
-        canvases[name] = BlueprintCanvasInfo(
-          name: name,
-          size: (item['size'] as num).toInt(),
-          canvasSize: (item['canvasSize'] as num).toInt(),
-          bitsPerPixel: (item['bitsPerPixel'] as num).toInt(),
-          padding: (item['padding'] as num).toDouble(),
-          palette: (item['palette'] as List<dynamic>)
-              .map((value) => (value as num).toInt())
-              .toList(),
-        );
+      final raw = jsonDecode(await canvasFile.readAsString());
+      final canvasList = raw is Map<String, dynamic> ? raw['canvases'] : null;
+      if (canvasList is List) {
+        for (final entry in canvasList) {
+          if (entry is! Map<String, dynamic>) continue;
+          final name = entry['name'];
+          final size = entry['size'];
+          final canvasSize = entry['canvasSize'];
+          final bitsPerPixel = entry['bitsPerPixel'];
+          final padding = entry['padding'];
+          final palette = entry['palette'];
+          if (name is! String ||
+              size is! num ||
+              canvasSize is! num ||
+              bitsPerPixel is! num ||
+              padding is! num ||
+              palette is! List) {
+            continue;
+          }
+          canvases[name] = BlueprintCanvasInfo(
+            name: name,
+            size: size.toInt(),
+            canvasSize: canvasSize.toInt(),
+            bitsPerPixel: bitsPerPixel.toInt(),
+            padding: padding.toDouble(),
+            palette: palette.whereType<num>().map((v) => v.toInt()).toList(),
+          );
+        }
       }
     }
 
     final blocks = <String, BlueprintBlockInfo>{};
-    for (final entry in content['blocks'] as List<dynamic>) {
-      final block = entry as Map<String, dynamic>;
-      final name = block['name'] as String;
+    final blockList = content['blocks'];
+    if (blockList is! List) {
+      throw const FormatException('Blueprint content.json missing blocks list');
+    }
+    for (final entry in blockList) {
+      if (entry is! Map<String, dynamic>) continue;
+      final name = entry['name'];
+      if (name is! String) continue;
+      final block = entry;
       final draw = classes[name];
       blocks[name] = BlueprintBlockInfo(
         name: name,

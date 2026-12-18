@@ -210,6 +210,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
     _invalidateCache(fold);
     _setState(() => fold.tag = tag);
     await config.save();
+    if (!mounted) return;
     _reportFold();
   }
 
@@ -371,6 +372,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
       ),
     );
     await config.save();
+    if (!mounted) return;
     await _loadFold(_versionFolds.length - 1, forceRefresh: true);
   }
 
@@ -424,6 +426,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
       ),
     );
     await config.save();
+    if (!mounted) return;
     await _loadFold(_versionFolds.length - 1, forceRefresh: true);
   }
 

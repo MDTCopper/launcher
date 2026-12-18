@@ -97,9 +97,11 @@ abstract class Task implements Listenable {
 
   bool get isSubTask => parent != null;
 
+  static int _nextTaskSeq = 0;
+
   Task({DateTime? createTime, String? id}) {
     this.createTime = createTime ?? DateTime.now();
-    this.id = id ?? this.createTime.hashCode.toString();
+    this.id = id ?? '${this.createTime.microsecondsSinceEpoch}_${++_nextTaskSeq}';
   }
 
   /// 把一个任务挂到自己下面：它之后就是子任务（取消会级联）

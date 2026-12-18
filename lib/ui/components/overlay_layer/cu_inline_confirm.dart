@@ -262,7 +262,7 @@ class _CuInlineConfirmState extends State<CuInlineConfirm> {
                   CuButton(
                     key: CuInlineConfirm.confirmKey,
                     label: widget.confirmLabel,
-                    icon: Icons.circle_outlined,
+                    icon: CuIcons.radioEmpty,
                     kind: CuButtonKind.solid,
                     size: CuButtonSize.compact,
                     danger: true,

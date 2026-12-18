@@ -165,7 +165,7 @@ class _CuTextContextMenuBridgeState
     ContextMenuButtonType.copy => CuIcons.copy,
     ContextMenuButtonType.paste => CuIcons.paste,
     ContextMenuButtonType.selectAll => CuIcons.selectAll,
-    ContextMenuButtonType.delete => Icons.backspace_outlined,
+    ContextMenuButtonType.delete => CuIcons.trash,
     ContextMenuButtonType.lookUp => CuIcons.search,
     ContextMenuButtonType.searchWeb => CuIcons.globe,
     ContextMenuButtonType.share => CuIcons.share,

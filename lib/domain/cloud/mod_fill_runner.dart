@@ -359,14 +359,18 @@ Future<List<ModFillOutcome>> fillMissingMods({
     if (response.statusCode != 200) {
       throw Exception('HTTP ${response.statusCode}');
     }
-    final raw = jsonDecode('${response.data}') as List;
+    final decoded = jsonDecode('${response.data}');
+    if (decoded is! List) {
+      throw const FormatException('Official mod list response is not a JSON array');
+    }
+    final raw = decoded.whereType<Map>().toList();
     officialList = [
       for (final item in raw)
-        ModOfficialListEntry.fromJson((item as Map).cast<String, dynamic>()),
+        ModOfficialListEntry.fromJson(item.cast<String, dynamic>()),
     ];
     // 官方列表带 `internalName`，没写 `repo` 的模组靠它对回仓库
     for (final item in raw) {
-      final map = (item as Map).cast<String, dynamic>();
+      final map = item.cast<String, dynamic>();
       final internal = '${map['internalName'] ?? ''}'.trim().toLowerCase();
       final repo = '${map['repo'] ?? ''}'.trim();
       if (internal.isNotEmpty && repo.isNotEmpty) {
@@ -500,8 +504,9 @@ Future<String?> _resolveRepoFullName(
     );
     if (response.statusCode != 200) return null;
     final data = response.data;
-    final map = data is Map ? data : jsonDecode('$data') as Map;
-    final fullName = '${map['full_name'] ?? ''}'.trim();
+    final decoded = data is Map ? data : jsonDecode('$data');
+    if (decoded is! Map) return null;
+    final fullName = '${decoded['full_name'] ?? ''}'.trim();
     return fullName.isEmpty ? null : fullName;
   } on Object catch (error) {
     addLogAndPrint(
@@ -584,8 +589,8 @@ Future<List<ModRelease>> _fetchReleases(
     headers: headers,
   );
   return [
-    for (final item in response.data ?? const [])
-      ModRelease.fromJson((item as Map).cast<String, dynamic>()),
+    for (final item in (response.data ?? const []).whereType<Map>())
+      ModRelease.fromJson(item.cast<String, dynamic>()),
   ];
 }
 
@@ -624,10 +629,13 @@ Future<Set<String>> officialModKeys({
     if (response.statusCode != 200) {
       throw Exception('HTTP ${response.statusCode}');
     }
-    final raw = jsonDecode('${response.data}') as List;
+    final decoded = jsonDecode('${response.data}');
+    if (decoded is! List) {
+      throw const FormatException('Official mod keys response is not a JSON array');
+    }
     final keys = <String>{};
-    for (final item in raw) {
-      final map = (item as Map).cast<String, dynamic>();
+    for (final item in decoded.whereType<Map>()) {
+      final map = item.cast<String, dynamic>();
       for (final field in ['repo', 'internalName']) {
         final key = '${map[field] ?? ''}'.trim().toLowerCase();
         if (key.isNotEmpty) keys.add(key);

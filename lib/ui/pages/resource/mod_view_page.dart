@@ -208,6 +208,7 @@ class _ModViewPageState extends State<ModViewPage> {
 
   @override
   void dispose() {
+    searchTextController.dispose();
     _controller.dispose();
     super.dispose();
   }
