@@ -497,7 +497,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
                 showToast(
                   context: context,
                   text: AppLocalizations.of(context).launcherSettingRendererSwitched(value.label),
-                  icon: Icons.restart_alt_rounded,
+                  icon: CuIcons.refresh,
                   tone: CuNoticeTone.info,
                 );
               },

@@ -11,6 +11,7 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 内核输入框：单行 / 多行、标签、错误态、前后缀、口令显隐
 ///
@@ -711,7 +712,7 @@ class _CuTextFieldState extends State<CuTextField>
       borderRadius: BorderRadius.circular(TemplateRadius.control),
       padding: const EdgeInsets.all(TemplateSpace.xs),
       child: Icon(
-        _revealed ? Icons.visibility_off : Icons.visibility,
+        _revealed ? CuIcons.eyeOff : CuIcons.eye,
         size: 18,
         color: widget.enabled ? skin.textTertiary : skin.textDisabled,
       ),

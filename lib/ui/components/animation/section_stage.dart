@@ -133,6 +133,7 @@ class _SectionEntry {
   StageDirection direction;
 
   AnimationController? exitController;
+  double? snapshotHeight;
   bool disposed = false;
 
   void dispose() {
@@ -253,6 +254,10 @@ class _SectionStageState extends State<SectionStage>
   /// 将当前分项移入退场队列：不停止 `enterController`，把独立 `exitController` 注入 `StageScope`
   void _moveCurrentToOutgoing() {
     final outgoing = _currentEntry;
+    final renderBox = context.findRenderObject();
+    if (renderBox is RenderBox && renderBox.hasSize) {
+      outgoing.snapshotHeight = renderBox.size.height;
+    }
     final enterProgress = outgoing.enterController.value;
     if (enterProgress <= 0.01) {
       outgoing.dispose();
@@ -296,10 +301,24 @@ class _SectionStageState extends State<SectionStage>
     exitController.forward(from: 0.0);
   }
 
+  double? get _preservedOutgoingHeight {
+    if (_outgoingEntries.isEmpty) return null;
+    double? maxH;
+    for (final entry in _outgoingEntries) {
+      final h = entry.snapshotHeight;
+      if (h != null && (maxH == null || h > maxH)) {
+        maxH = h;
+      }
+    }
+    return maxH;
+  }
+
   @override
   Widget build(BuildContext context) {
     // 退场旧段在下（先绘），当前新段在上（后绘）；默认关闭裁剪避免削断卡片阴影与滑移轨迹
-    final stack = Stack(
+    // 当高内容切向矮内容时，在退场完成前维持旧高度，避免退场子树底部被立刻截断消失
+    final preservedHeight = _motionEnabled ? _preservedOutgoingHeight : null;
+    Widget stack = Stack(
       alignment: Alignment.topCenter,
       clipBehavior: widget.clipContent ? Clip.hardEdge : Clip.none,
       children: [
@@ -307,6 +326,12 @@ class _SectionStageState extends State<SectionStage>
         _buildScopedEntry(_currentEntry),
       ],
     );
+    if (preservedHeight != null) {
+      stack = ConstrainedBox(
+        constraints: BoxConstraints(minHeight: preservedHeight),
+        child: stack,
+      );
+    }
 
     final content = widget.clipContent ? ClipRect(child: stack) : stack;
     if (!widget.animateHeight || !_motionEnabled) return content;

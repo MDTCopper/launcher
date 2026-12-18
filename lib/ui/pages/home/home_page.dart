@@ -583,7 +583,7 @@ class _LaunchPageState extends State<LaunchPage> {
     final l10n = AppLocalizations.of(context);
     showToast(
       text: killed ? l10n.homeLaunchAborted : l10n.homeLaunchAbortRequested,
-      icon: Icons.stop_circle_outlined,
+      icon: CuIcons.stopCircle,
     );
   }
 
@@ -803,7 +803,7 @@ class _LaunchPageState extends State<LaunchPage> {
     _showMenuBelow(buttonContext, [
       ContextMenuHeader(l10n.homeMenuBackground),
       ContextMenuAction(
-        icon: Icons.grid_4x4_rounded,
+        icon: CuIcons.gridView,
         label: l10n.settingDynamicBgStyleDriftingGrid,
         checked: currentStyle == DynamicBackgroundStyle.driftingGrid,
         onSelected: () =>
@@ -824,14 +824,14 @@ class _LaunchPageState extends State<LaunchPage> {
             _selectBackgroundStyle(DynamicBackgroundStyle.contourField),
       ),
       ContextMenuAction(
-        icon: Icons.auto_awesome_outlined,
+        icon: CuIcons.sparkles,
         label: l10n.settingDynamicBgStyleStarfieldDrift,
         checked: currentStyle == DynamicBackgroundStyle.starfieldDrift,
         onSelected: () =>
             _selectBackgroundStyle(DynamicBackgroundStyle.starfieldDrift),
       ),
       ContextMenuAction(
-        icon: Icons.block_rounded,
+        icon: CuIcons.block,
         label: l10n.settingDynamicBgStyleNone,
         checked: currentStyle == DynamicBackgroundStyle.none,
         onSelected: () => _selectBackgroundStyle(DynamicBackgroundStyle.none),
@@ -847,14 +847,14 @@ class _LaunchPageState extends State<LaunchPage> {
               _selectBackgroundMotion(DynamicBackgroundMotion.continuous),
         ),
         ContextMenuAction(
-          icon: Icons.swap_horiz_rounded,
+          icon: CuIcons.swapHoriz,
           label: l10n.settingDynamicBgMotionTransition,
           checked: currentMotion == DynamicBackgroundMotion.transitionOnly,
           onSelected: () =>
               _selectBackgroundMotion(DynamicBackgroundMotion.transitionOnly),
         ),
         ContextMenuAction(
-          icon: Icons.pause_circle_outline_rounded,
+          icon: CuIcons.pauseCircle,
           label: l10n.settingDynamicBgMotionStill,
           checked: currentMotion == DynamicBackgroundMotion.still,
           onSelected: () =>
@@ -1099,7 +1099,7 @@ class _LaunchPageState extends State<LaunchPage> {
         children: [
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              icon: Icons.dashboard_customize_outlined,
+              icon: CuIcons.dashboardCustomize,
               label: l10n.homeToolbarBoard,
               onTap: () => _showBoardMenu(buttonContext),
             ),
@@ -1107,7 +1107,7 @@ class _LaunchPageState extends State<LaunchPage> {
           _buildToolbarDivider(),
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              icon: Icons.wallpaper_outlined,
+              icon: CuIcons.image,
               label: l10n.homeToolbarBackground,
               onTap: () => _showBackgroundMenu(buttonContext),
             ),
@@ -1129,7 +1129,7 @@ class _LaunchPageState extends State<LaunchPage> {
         children: [
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              icon: Icons.dashboard_customize_outlined,
+              icon: CuIcons.dashboardCustomize,
               label: l10n.homeToolbarBoard,
               onTap: () => _showBoardMenu(buttonContext),
             ),
@@ -1145,7 +1145,7 @@ class _LaunchPageState extends State<LaunchPage> {
           _buildToolbarDivider(),
           Builder(
             builder: (buttonContext) => _buildToolChip(
-              icon: Icons.wallpaper_outlined,
+              icon: CuIcons.image,
               label: l10n.homeToolbarBackground,
               onTap: () => _showBackgroundMenu(buttonContext),
             ),
@@ -1390,7 +1390,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         summary: l10n.homeCloudSummaryNoVersion,
         actionLabel: l10n.homeMenuSelectVersion,
         actionKind: CuButtonKind.plain,
-        actionIcon: Icons.apps_rounded,
+        actionIcon: CuIcons.gridView,
         onAction: widget.onOpenVersionSelect,
       );
     }
@@ -1448,7 +1448,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             summary: l10n.homeCloudSummaryConflict,
             actionLabel: l10n.homeCloudActionResolve,
             actionKind: CuButtonKind.solid,
-            actionIcon: Icons.compare_arrows_rounded,
+            actionIcon: CuIcons.swapHoriz,
             onAction: widget.onOpenCloudSetting,
           );
         case CloudSyncStatus.pendingUpload:

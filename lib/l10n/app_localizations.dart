@@ -3802,6 +3802,18 @@ abstract class AppLocalizations {
   /// **'当前升序，点击降序'**
   String get modListOrderAscHint;
 
+  /// No description provided for @modListOrderDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'降序'**
+  String get modListOrderDesc;
+
+  /// No description provided for @modListOrderAsc.
+  ///
+  /// In zh, this message translates to:
+  /// **'升序'**
+  String get modListOrderAsc;
+
   /// No description provided for @modListSearchBtnHint.
   ///
   /// In zh, this message translates to:

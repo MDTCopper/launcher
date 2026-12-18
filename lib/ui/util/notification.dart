@@ -162,11 +162,11 @@ class NotificationManager {
     if (icon == null) return CuNoticeTone.info;
     if (icon == CuIcons.error ||
         icon == CuIcons.error ||
-        icon == Icons.dangerous ||
-        icon == Icons.dangerous_outlined ||
-        icon == Icons.report_problem ||
-        icon == Icons.gpp_bad ||
-        icon == Icons.gpp_bad_outlined) {
+        icon == CuIcons.error ||
+        icon == CuIcons.error ||
+        icon == CuIcons.warning ||
+        icon == CuIcons.error ||
+        icon == CuIcons.error) {
       return CuNoticeTone.danger;
     }
     if (icon == CuIcons.warning ||
@@ -179,7 +179,7 @@ class NotificationManager {
     if (icon == CuIcons.check ||
         icon == CuIcons.checkCircle ||
         icon == CuIcons.checkCircle ||
-        icon == Icons.done) {
+        icon == CuIcons.check) {
       return CuNoticeTone.success;
     }
     return CuNoticeTone.info;
@@ -1299,7 +1299,7 @@ IconData resolveFeedbackIcon(FeedbackIcon icon) => switch (icon) {
   FeedbackIcon.error => CuIcons.error,
   FeedbackIcon.close => CuIcons.close,
   FeedbackIcon.check => CuIcons.check,
-  FeedbackIcon.checkBox => Icons.check_box_outlined,
+  FeedbackIcon.checkBox => CuIcons.checkboxChecked,
   FeedbackIcon.download => CuIcons.download,
   FeedbackIcon.folder => CuIcons.folder,
   FeedbackIcon.mod => CuIcons.mod,
@@ -1307,7 +1307,7 @@ IconData resolveFeedbackIcon(FeedbackIcon icon) => switch (icon) {
   FeedbackIcon.mail => CuIcons.mail,
   FeedbackIcon.hourglass => Icons.hourglass_top,
   FeedbackIcon.extensionOff => Icons.extension_off,
-  FeedbackIcon.systemUpdate => Icons.system_update_alt,
+  FeedbackIcon.systemUpdate => CuIcons.systemUpdate,
 };
 
 /// 将 [AppFeedback] 桥接到壳层通知与主导航器（由应用启动入口调用一次）

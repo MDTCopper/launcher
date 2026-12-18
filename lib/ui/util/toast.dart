@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 /// - toast = 轻提示，全局最多一条，新的原地替换旧的并重置计时器，不堆叠、无按钮
 /// - notification = L5 壳层系统通知（`showFeedbackNotice`），带动作与同源合并
 ///
-/// 用法：`showToast(text: '已复制房间码', icon: Icons.check, tone: CuNoticeTone.success)`
+/// 用法：`showToast(text: '已复制房间码', icon: CuIcons.check, tone: CuNoticeTone.success)`
 void showToast({
   required String text,
   IconData? icon,

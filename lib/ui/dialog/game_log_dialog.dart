@@ -266,14 +266,15 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(
-                widget.directoryPath,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TemplateType.caption.copyWith(
-                  color: skin.textSecondary,
+              if (!Platform.isAndroid && !Platform.isIOS)
+                Text(
+                  widget.directoryPath,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TemplateType.caption.copyWith(
+                    color: skin.textSecondary,
+                  ),
                 ),
-              ),
             ],
           );
 
@@ -289,13 +290,14 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
           enabled: !_loading && (_content?.isNotEmpty ?? false),
           onTap: _copyContent,
         ),
-        CuButton(
-          size: CuButtonSize.compact,
-          kind: CuButtonKind.plain,
-          icon: CuIcons.folder,
-          label: AppLocalizations.of(context).commonOpenFolder,
-          onTap: () => PathSelector.openFolder(widget.directoryPath),
-        ),
+        if (!Platform.isAndroid && !Platform.isIOS)
+          CuButton(
+            size: CuButtonSize.compact,
+            kind: CuButtonKind.plain,
+            icon: CuIcons.folder,
+            label: AppLocalizations.of(context).commonOpenFolder,
+            onTap: () => PathSelector.openFolder(widget.directoryPath),
+          ),
       ],
     );
 

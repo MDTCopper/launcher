@@ -150,7 +150,7 @@ class _InfoListState extends State<InfoList> with SingleTickerProviderStateMixin
             child: CuSegment(
               options: [taskLabel, l10n.drawerTabLogs],
               icons: const [
-                Icons.task_alt_rounded,
+                CuIcons.checkCircle,
                 CuIcons.article,
               ],
               value: index,

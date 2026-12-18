@@ -445,7 +445,7 @@ class _FriendsPageState extends State<FriendsPage> {
         if (multiplayer.inSession)
           CuButton(
             label: inviteLabel,
-            icon: Icons.send,
+            icon: CuIcons.send,
             kind: CuButtonKind.plain,
             enabled: !(busy || invited || inRoom || coolingDown),
             onTap: () => _mp.inviteFriend(userId),
@@ -458,7 +458,7 @@ class _FriendsPageState extends State<FriendsPage> {
                 : needsApproval
                 ? AppLocalizations.of(context).friendsRequestJoin
                 : AppLocalizations.of(context).friendsCannotJoin,
-            icon: Icons.meeting_room_outlined,
+            icon: CuIcons.doorOpen,
             kind: CuButtonKind.plain,
             enabled: !(busy || (!canJoin && !needsApproval)),
             onTap: () => unawaited(

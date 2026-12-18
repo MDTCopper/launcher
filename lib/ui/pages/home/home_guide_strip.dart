@@ -104,7 +104,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
           !dismissed.contains('connect_account'))
         _GuideItem(
           id: 'connect_account',
-          icon: Icons.cloud_sync_outlined,
+          icon: CuIcons.cloudSync,
           title: AppLocalizations.of(context).homeGuideCloudTitle,
           subtitle: AppLocalizations.of(context).homeGuideCloudSub,
           onTap: widget.onOpenAccount,
@@ -112,7 +112,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
       if (!dismissed.contains('customize_board'))
         _GuideItem(
           id: 'customize_board',
-          icon: Icons.dashboard_customize_outlined,
+          icon: CuIcons.dashboardCustomize,
           title: AppLocalizations.of(context).homeGuideBoardTitle,
           subtitle: AppLocalizations.of(context).homeGuideBoardSub,
           onTap: () {
@@ -172,7 +172,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
           spacing: AppSpacing.related,
           children: [
             Icon(
-              Icons.explore_outlined,
+              CuIcons.explore,
               size: AppIconSize.inline,
               color: colors.accentText,
             ),
@@ -231,7 +231,7 @@ class _HomeGuideStripState extends State<HomeGuideStrip> {
         Row(
           children: [
             Icon(
-              Icons.explore_outlined,
+              CuIcons.explore,
               size: AppIconSize.inline,
               color: colors.accentText,
             ),

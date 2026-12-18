@@ -6,6 +6,7 @@ import 'package:copper_launcher/data/net/mindustry/mindustry_release_list_snapsh
 import 'package:copper_launcher/data/net/mindustry/mindustry_release_manifest.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/mindustry_body.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
@@ -17,7 +18,6 @@ import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
@@ -38,7 +38,6 @@ import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
-import 'package:copper_launcher/ui/util/page_view_mode.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
@@ -113,7 +112,6 @@ class MindustryDownloadPage extends StatefulWidget {
   static int debugEntryBuildCount = 0;
 
   /// 仅供测试：载入骨架的键（resize 探针据此断言没有骨架闪现）
-  static const Key skeletonKey = ValueKey('mindustry-skeleton');
 
   /// 仅供测试：塞入版本列表并标记来源，避免用例发起真实网络请求
   @visibleForTesting
@@ -153,17 +151,11 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
   /// 当前这份列表是按哪个来源策略拉的：设置里改了策略就得重拉
   static BodySourceStrategy? _versionListSource;
 
-  /// 视图模式的持久化键（沿用 `customSetting`，不新增 schema）
-  static const String _viewModeKey = 'mindustry_download';
-
   /// 宽屏分类侧栏宽度
   static const double _wideRailWidth = 204;
 
   /// 工具栏控件统一高度：与 CuSegment / CuSearchField 默认 40 对齐
   static const double _toolbarControlHeight = 40.0;
-
-  /// 卡片模式单卡高度：与骨架同高，载入完成不跳动
-  static const double _cardHeight = 124;
 
   /// 列表模式单行高度估值（骨架与真实行同高）
   static const double _listRowHeight = 60;
@@ -186,7 +178,6 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
   int _category = 0;
 
   _ReleaseSortMode _sortMode = _ReleaseSortMode.latest;
-  CuCollectionViewMode _viewMode = CuCollectionViewMode.cards;
   String _searchQuery = '';
 
   /// 分类筛选缓存（条数与区间）：只在数据 / 分类变化时重算
@@ -207,10 +198,6 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
   @override
   void initState() {
     super.initState();
-    _viewMode = PageViewModeStore.read(
-      _viewModeKey,
-      defaultMode: CuCollectionViewMode.cards,
-    );
     _searchController.addListener(_onSearchChanged);
     unawaited(_loadVersionAssets());
   }

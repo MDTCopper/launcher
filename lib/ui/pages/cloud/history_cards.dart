@@ -16,7 +16,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
       children: [
         CuButton(
           kind: CuButtonKind.quiet,
-          icon: Icons.swap_horiz_rounded,
+          icon: CuIcons.swapHoriz,
           label: AppLocalizations.of(context).cloudChangeBindBtn,
           enabled: _busy == null && _isLoggedIn,
           onTap: (_busy == null && _isLoggedIn)
@@ -151,7 +151,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
         body = Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.group),
           child: CuEmptyState(
-            icon: Icons.cloud_queue_outlined,
+            icon: CuIcons.cloud,
             title: _slot == null ? AppLocalizations.of(context).cloudNoSlotYetTitle : AppLocalizations.of(context).cloudNoSnapshotsTitle,
             message: _slot == null
                 ? AppLocalizations.of(context).cloudNoSlotYetMsg
@@ -276,14 +276,14 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
                   children: [
                     VersionSettingRow(
                       title: AppLocalizations.of(context).cloudDataDirTitle,
-                      description: _version.dataPath,
+                      description: (Platform.isAndroid || Platform.isIOS) ? _version.tag : _version.dataPath,
                       stacked: compact,
                       narrow: compact,
                       control: slot != null
                           ? CuButton(
                               kind: CuButtonKind.plain,
                               danger: true,
-                              icon: Icons.delete_forever_outlined,
+                              icon: CuIcons.trash,
                               label: AppLocalizations.of(context).cloudDeleteSlotBtn,
                               enabled: _busy == null,
                               onTap: _busy == null ? _deleteSlot : null,
@@ -301,11 +301,11 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
                       CloudNotes.retentionHint,
                     ),
                     _buildRuleItem(
-                      Icons.shield_outlined,
+                      CuIcons.shield,
                       CloudNotes.overwriteBackupHint,
                     ),
                     _buildRuleItem(
-                      Icons.sports_esports_outlined,
+                      CuIcons.gamepad,
                       CloudNotes.gameRunningHint,
                     ),
                   ],
@@ -359,7 +359,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
             children: [
               CuButton(
                 kind: CuButtonKind.plain,
-                icon: Icons.science_outlined,
+                icon: CuIcons.science,
                 label: AppLocalizations.of(context).cloudDebugFakeSaveBtn,
                 enabled: _busy == null,
                 onTap: _busy == null
@@ -605,7 +605,7 @@ class _SnapshotRow extends StatelessWidget {
       items: [
         if (onTogglePin != null)
           CuMenuItem(
-            icon: snapshot.pinned ? CuIcons.pin : CuIcons.pin,
+            icon: snapshot.pinned ? CuIcons.pinFilled : CuIcons.pin,
             label: snapshot.pinned ? AppL10n.current.cloudUnpinSnapshot : AppL10n.current.cloudPinSnapshot,
             onSelected: onTogglePin!,
           ),
@@ -626,7 +626,7 @@ class _SnapshotRow extends StatelessWidget {
       spacing: AppSpacing.tight,
       children: [
         CuIconButton(
-          icon: snapshot.pinned ? CuIcons.pin : CuIcons.pin,
+          icon: snapshot.pinned ? CuIcons.pinFilled : CuIcons.pin,
           selected: snapshot.pinned,
           size: AppControlHeight.compact,
           iconSize: AppIconSize.inline + 2,
@@ -723,7 +723,7 @@ class _BackupRow extends StatelessWidget {
                 ),
               ),
               child: Icon(
-                Icons.inventory_2_outlined,
+                CuIcons.archive,
                 size: AppIconSize.inline + 2,
                 color: colors.itemSecondary,
               ),

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/cloud/cloud_manifest.dart';
 import 'package:copper_launcher/domain/cloud/cloud_restore_gap.dart';
@@ -52,7 +53,7 @@ Future<CloudRestoreGapChoice> showRestoreGapPrompt({
     icon: CuIcons.mod,
     title: l10n.cloudGapTitle,
     maxWidth: 480,
-    message: l10n.cloudGapMsg(target, gap.dataPath),
+    message: l10n.cloudGapMsg(target, (Platform.isAndroid || Platform.isIOS) ? target : gap.dataPath),
     content: _CloudRestoreGapBody(gap: gap),
     actions: [
       CuDialogAction<CloudRestoreGapChoice>(
@@ -75,7 +76,7 @@ Future<CloudRestoreGapChoice> showRestoreGapPrompt({
         CuDialogAction<CloudRestoreGapChoice>(
           label: l10n.cloudGapInstallGame,
           shortLabel: l10n.cloudGapInstallGameShort,
-          icon: Icons.download_for_offline_outlined,
+          icon: CuIcons.downloadCircle,
           style: canFill
               ? CuDialogActionStyle.secondary
               : CuDialogActionStyle.primary,

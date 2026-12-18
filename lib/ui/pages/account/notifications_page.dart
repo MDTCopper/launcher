@@ -62,7 +62,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               : CuButton(
                   key: const ValueKey('notifications-mark-all-read'),
                   label: AppLocalizations.of(context).notifyMarkAllRead,
-                  icon: Icons.mark_email_read_outlined,
+                  icon: CuIcons.mail,
                   kind: CuButtonKind.quiet,
                   enabled: _notifications.unreadCount > 0,
                   onTap: _notifications.markAllRead,
@@ -75,7 +75,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               Padding(
                 padding: EdgeInsets.all(AppSpacing.group),
                 child: CuEmptyState(
-                  icon: Icons.notifications_none_outlined,
+                  icon: CuIcons.bell,
                   title: AppLocalizations.of(context).notifyEmptyTitle,
                   message: AppLocalizations.of(context).notifyEmptyMsg,
                 ),
@@ -229,7 +229,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       actions.add(
         CuButton(
           label: AppLocalizations.of(context).commonIgnore,
-          icon: Icons.visibility_off_outlined,
+          icon: CuIcons.eyeOff,
           kind: CuButtonKind.quiet,
           onTap: () => unawaited(_ignoreInvite(targetId)),
         ),

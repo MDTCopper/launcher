@@ -153,10 +153,16 @@ class AppShellState extends State<AppShell> {
       RailSection(
         label: l10n.navSectionOverview,
         items: [
-          RailItem(label: l10n.navHome, icon: CuIcons.home, route: '/'),
+          RailItem(
+            label: l10n.navHome,
+            icon: CuIcons.home,
+            selectedIcon: CuIcons.homeFilled,
+            route: '/',
+          ),
           RailItem(
             label: l10n.navOnline,
             icon: CuIcons.globe,
+            selectedIcon: CuIcons.globeFilled,
             route: onlinePageRouteKey,
           ),
         ],
@@ -166,12 +172,14 @@ class AppShellState extends State<AppShell> {
         items: [
           RailItem(
             label: l10n.navMindustry,
-            icon: Icons.view_in_ar,
+            icon: CuIcons.deployedCode,
+            selectedIcon: CuIcons.deployedCodeFilled,
             route: '/mindustry_download',
           ),
           RailItem(
             label: l10n.navResources,
             icon: CuIcons.flame,
+            selectedIcon: CuIcons.flameFilled,
             route: '/community_resources',
           ),
         ],
@@ -182,7 +190,12 @@ class AppShellState extends State<AppShell> {
   List<RailItem> get _items {
     final l10n = context.maybeL10n ?? AppL10n.current;
     return [
-      RailItem(label: l10n.navSettings, icon: CuIcons.settings, route: '/setting'),
+      RailItem(
+        label: l10n.navSettings,
+        icon: CuIcons.settings,
+        selectedIcon: CuIcons.settingsFilled,
+        route: '/setting',
+      ),
       if (kDebugMode)
         RailItem(
           label: l10n.navTestPage,
@@ -237,6 +250,18 @@ class AppShellState extends State<AppShell> {
   void _handleSystemBack(bool didPop, Object? result) {
     if (didPop) return;
 
+    final scaffold = _scaffoldKey.currentState;
+    if (scaffold != null) {
+      if (scaffold.isEndDrawerOpen) {
+        scaffold.closeEndDrawer();
+        return;
+      }
+      if (scaffold.isDrawerOpen) {
+        scaffold.closeDrawer();
+        return;
+      }
+    }
+
     final backHandler = _topBackHandler;
     if (backHandler != null) {
       backHandler();
@@ -257,7 +282,7 @@ class AppShellState extends State<AppShell> {
       showToast(
         context: context,
         text: l10n.shellBackAgainToBackground,
-        icon: Icons.exit_to_app,
+        icon: CuIcons.logout,
         tone: CuNoticeTone.info,
       );
       return;
@@ -592,7 +617,8 @@ class AppShellState extends State<AppShell> {
                   SectionStage.section(
                     stageId: _accountTab.index,
                     direction: _accountTabDirection,
-                    clipContent: true,
+                    animateHeight: true,
+                    clipContent: false,
                     child: StageItem(
                       key: ValueKey('account_tab_stage_${_accountTab.index}'),
                       slot: 0,

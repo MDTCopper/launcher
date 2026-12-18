@@ -89,7 +89,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
   List<Widget> _buildCategoryTiles() {
     return [
       NavigationTile(
-        icon: const Icon(Icons.apps, size: AppIconSize.item),
+        icon: const Icon(CuIcons.gridView, size: AppIconSize.item),
         content: AppLocalizations.of(context).commonAll,
         lable: AppLocalizations.of(context).homeBoardVersionCount(_totalVersionCount()),
         hint: AppLocalizations.of(context).mindustryDlAllTooltip(_totalVersionCount()),
@@ -140,13 +140,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
       builder: (context, constraints) {
         final contentWidth = (constraints.maxWidth - leftPadding - pagePadding)
             .clamp(200.0, double.infinity);
-        final columns = _viewMode == CuCollectionViewMode.cards
-            ? CuCollectionView.gridColumns(
-                contentWidth,
-                cardMinWidth: 290,
-                maxColumns: 3,
-              )
-            : 1;
+
         final latest = _latestRelease();
         final beta = _MindustryDownloadPageState._latestBeta;
 
@@ -160,7 +154,6 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
           ),
           estimatedMaxScrollExtent: _estimateMaxScrollExtent(
             viewportHeight: constraints.maxHeight,
-            columns: columns,
             tier: tier,
           ),
           children: [
@@ -200,7 +193,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
                 child: _buildToolbar(tier: tier, availableWidth: contentWidth),
               ),
             ),
-            _buildCollectionStage(columns: columns),
+            _buildCollectionStage(),
             const ShellBottomNavSpacer(),
           ],
         );
@@ -211,15 +204,8 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
   /// 是否处于「有数据可展示」的稳态
   bool get _hasRows => !_loading && !_failed && _visible.isNotEmpty;
 
-  /// 真实行数：卡片模式按列数分组成行，列表模式一行一个
-  int _rowCount(int columns) {
-    if (_viewMode == CuCollectionViewMode.list) return _visible.length;
-    if (columns <= 1) return _visible.length;
-    return (_visible.length + columns - 1) ~/ columns;
-  }
-
-  /// 版本集合舞台：中层响应分类 / 排序 / 三态切换，内层响应卡片 ↔ 列表切换
-  Widget _buildCollectionStage({required int columns}) {
+  /// 版本集合舞台：响应分类 / 排序 / 三态切换（纯列表视图，无骨架占位）
+  Widget _buildCollectionStage() {
     final items = List<MindustryRelease>.unmodifiable(_visible);
     final dataStageId =
         'mindustry-data-$_dataEpoch-'
@@ -236,29 +222,19 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
       direction: _dataDirection,
       parentSlotOffset: _MindustryDownloadPageState._firstEntrySlot,
       child: !_hasRows
-          ? _buildStateCard(columns)
-          : SectionStage.view(
-              stageId: 'mindustry-view-${_viewMode.name}',
-              direction: StageDirection.horizontal(
-                forward: _viewMode == CuCollectionViewMode.list,
-              ),
-              child: _viewMode == CuCollectionViewMode.list
-                  ? _buildListView(items: items)
-                  : _buildCardGrid(items: items, columns: columns),
-            ),
+          ? _buildStateCard()
+          : _buildListView(items: items),
     );
   }
 
-  /// 三态内容卡：载入骨架 / 失败重试 / 空态
-  Widget _buildStateCard(int columns) {
+  /// 三态内容卡：加载指示 / 失败重试 / 空态
+  Widget _buildStateCard() {
     final Widget child;
     if (_loading) {
-      child = KeyedSubtree(
-        key: MindustryDownloadPage.skeletonKey,
-        child: _MindustrySkeleton(
-          mode: _viewMode,
-          columns: _viewMode == CuCollectionViewMode.cards ? columns : 1,
-        ),
+      child = Container(
+        decoration: _cardSurfaceDecoration(),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
+        child: const Center(child: DotMatrixLoading(size: 36)),
       );
     } else if (_failed) {
       child = _buildErrorState();
@@ -273,45 +249,6 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         exitEnd: 0.985,
       ),
       child: child,
-    );
-  }
-
-  /// 卡片网格视图：按行懒加载，恢复卡片级对角波错位入场动画
-  Widget _buildCardGrid({
-    required List<MindustryRelease> items,
-    required int columns,
-  }) {
-    final rowCount = columns <= 1
-        ? items.length
-        : (items.length + columns - 1) ~/ columns;
-    return CuLazyColumn(
-      itemCount: rowCount,
-      itemExtent: _MindustryDownloadPageState._cardHeight,
-      spacing: AppSpacing.related,
-      itemBuilder: (context, rowIndex) {
-        final start = rowIndex * columns;
-        final end = (start + columns).clamp(0, items.length);
-        return SizedBox(
-          height: _MindustryDownloadPageState._cardHeight,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.related,
-            children: [
-              for (var index = start; index < end; index++)
-                Expanded(
-                  child: StageItem(
-                    key: ValueKey('mindustry-card-stage-${items[index].tag}'),
-                    slot: CuCollectionView.waveSlot(index, columns: columns),
-                    transitionBuilder: StageTransitions.depthSlide(),
-                    child: _buildVersionCard(items[index]),
-                  ),
-                ),
-              for (var pad = end - start; pad < columns; pad++)
-                const Expanded(child: SizedBox.shrink()),
-            ],
-          ),
-        );
-      },
     );
   }
 
@@ -467,7 +404,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
           ),
         if (beta != null)
           _buildLatestTile(
-            icon: Icons.science_outlined,
+            icon: CuIcons.science,
             label: AppLocalizations.of(context).mindustryDlLatestBe,
             release: beta,
           ),
@@ -600,21 +537,15 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
             CuSelectOption(
               value: mode,
               label: mode.localizedLabel(context),
-              icon: Icons.sort_rounded,
+              icon: CuIcons.sort,
             ),
         ],
       ),
     );
-    final view = CuViewModeSwitch(
-      height: _MindustryDownloadPageState._toolbarControlHeight,
-      mode: _viewMode,
-      onChanged: _setViewMode,
-    );
-
     if (!showCategory) {
       return Row(
         spacing: AppSpacing.related,
-        children: [Expanded(child: search), sort, view],
+        children: [Expanded(child: search), sort],
       );
     }
     if (compact) {
@@ -623,20 +554,13 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         spacing: AppSpacing.related,
         children: [
           search,
-          if (veryCompact) ...[
-            Row(
-              spacing: AppSpacing.related,
-              children: [
-                Expanded(child: category!),
-                Expanded(child: sort),
-              ],
-            ),
-            Align(alignment: Alignment.centerRight, child: view),
-          ] else
-            Row(
-              spacing: AppSpacing.related,
-              children: [Expanded(child: category!), sort, view],
-            ),
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(child: category!),
+              veryCompact ? Expanded(child: sort) : sort,
+            ],
+          ),
         ],
       );
     }
@@ -646,7 +570,6 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         Expanded(child: search),
         category!,
         sort,
-        view,
       ],
     );
   }
@@ -658,7 +581,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
       child: SizedBox(
         height: 220,
         child: CuErrorState(
-          icon: Icons.wifi_off_rounded,
+          icon: CuIcons.wifiOff,
           title: AppLocalizations.of(context).mindustryDlErrorTitle,
           message: AppLocalizations.of(context).mindustryDlErrorMsg,
           action: CuButton(
@@ -687,7 +610,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         height: 220,
         child: CuEmptyState(
           icon: _searchQuery.isNotEmpty
-              ? Icons.search_off_rounded
+              ? CuIcons.searchOff
               : CuIcons.inbox,
           title: title,
           message: message,
@@ -704,111 +627,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
     );
   }
 
-  /// 版本卡片：名称 / tag / 状态徽标 / 发布日期，点击进下载弹窗
-  Widget _buildVersionCard(MindustryRelease release) {
-    MindustryDownloadPage.debugEntryBuildCount++;
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final latest = _latestRelease();
-    final isLatest = latest != null && latest.tag == release.tag;
-    final downloaded = _isReleaseDownloaded(release);
-
-    final card = Container(
-      key: ValueKey('mindustry-card-${release.tag}'),
-      height: _MindustryDownloadPageState._cardHeight,
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: AppRadius.panelShape,
-        border: Border.all(
-          color: colors.border,
-          width: AppBorderWidth.hairline,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow,
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: CuPressable(
-        onTap: () => _buildDownloadPopup(release),
-        borderRadius: AppRadius.panelShape,
-        padding: const EdgeInsets.all(AppSpacing.group),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisAlignment: MainAxisAlignment.start,
-          spacing: AppSpacing.related,
-          children: [
-            Row(
-              spacing: AppSpacing.related,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildReleaseIcon(size: 36),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.inline,
-                    children: [
-                      Text(
-                        release.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall?.copyWith(
-                          color: colors.itemPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        release.tag,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.itemHint,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (isLatest)
-                  CuBadge(label: AppLocalizations.of(context).commonLatest, tone: CuBadgeTone.accent),
-              ],
-            ),
-            Wrap(
-              spacing: AppSpacing.inline,
-              runSpacing: AppSpacing.inline,
-              children: [
-                if (downloaded)
-                  CuBadge(
-                    label: AppLocalizations.of(context).commonDownloaded,
-                    tone: CuBadgeTone.success,
-                  ),
-                if (release.isBe)
-                  CuBadge(
-                    label: AppLocalizations.of(context).mindustryDlBadgeBe,
-                    tone: CuBadgeTone.danger,
-                  ),
-                CuBadge(label: release.major.label, tone: CuBadgeTone.neutral),
-              ],
-            ),
-            Text(
-              AppLocalizations.of(context).mindustryDlReleasedOn(_releaseDate(release)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
-            ),
-          ],
-        ),
-      ),
-    );
-    return CuContextMenuOrSheet(
-      menuBuilder: (_) => _buildVersionMenu(release),
-      child: card,
-    );
-  }
-
-  /// 版本列表行：与卡片同一套信息，行尾只留状态徽标
+  /// 版本列表行：图标 + 名称 + 按横标对齐的 tag / 大版本 / 发布日期 + 状态徽标
   Widget _buildVersionRow(MindustryRelease release) {
     MindustryDownloadPage.debugEntryBuildCount++;
     final latest = _latestRelease();
@@ -825,23 +644,79 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         ),
         leading: _buildReleaseIcon(size: 32),
         title: Text(release.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-          _releaseSubtitle(release),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        subtitle: Row(
+          spacing: AppSpacing.related,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 84,
+              child: _buildAlignedInfoCell(
+                icon: CuIcons.tag,
+                text: release.tag,
+              ),
+            ),
+            SizedBox(
+              width: 52,
+              child: _buildAlignedInfoCell(
+                icon: CuIcons.layers,
+                text: release.major.label,
+              ),
+            ),
+            Expanded(
+              child: _buildAlignedInfoCell(
+                icon: CuIcons.history,
+                text: _releaseDate(release),
+              ),
+            ),
+          ],
         ),
         trailing: Wrap(
           spacing: AppSpacing.inline,
           children: [
             if (downloaded)
-              CuBadge(label: AppLocalizations.of(context).commonDownloaded, tone: CuBadgeTone.success),
+              CuBadge(
+                label: AppLocalizations.of(context).commonDownloaded,
+                tone: CuBadgeTone.success,
+              ),
             if (isLatest)
-              CuBadge(label: AppLocalizations.of(context).commonLatest, tone: CuBadgeTone.accent),
+              CuBadge(
+                label: AppLocalizations.of(context).commonLatest,
+                tone: CuBadgeTone.accent,
+              ),
             if (release.isBe)
-              CuBadge(label: AppLocalizations.of(context).mindustryDlBadgeBe, tone: CuBadgeTone.danger),
+              CuBadge(
+                label: AppLocalizations.of(context).mindustryDlBadgeBe,
+                tone: CuBadgeTone.danger,
+              ),
           ],
         ),
       ),
+    );
+  }
+
+  /// 对齐的单项信息格：图标 + 单行省略文案，保证每列信息竖向对齐
+  Widget _buildAlignedInfoCell({
+    required IconData icon,
+    required String text,
+  }) {
+    final colors = AppColors.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      spacing: AppSpacing.inline,
+      children: [
+        Icon(icon, size: AppIconSize.inline, color: colors.itemHint),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: colors.itemHint),
+          ),
+        ),
+      ],
     );
   }
 
@@ -913,7 +788,6 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
   /// 滚动条总长估值：只用于 thumb 长度，误差不影响滚动能力
   double _estimateMaxScrollExtent({
     required double viewportHeight,
-    required int columns,
     required MainLayoutTier tier,
   }) {
     final narrow = tier == MainLayoutTier.narrow;
@@ -928,10 +802,8 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
         12 +
         20 +
         12 +
-        (columns == 1 && _viewMode == CuCollectionViewMode.cards ? 80.0 : 64.0);
-    final bodyHeight = _viewMode == CuCollectionViewMode.cards
-        ? _rowCount(columns) * (_MindustryDownloadPageState._cardHeight + AppSpacing.related)
-        : _rowCount(columns) * _MindustryDownloadPageState._listRowHeight;
+        (narrow ? 80.0 : 64.0);
+    final bodyHeight = _visible.length * _MindustryDownloadPageState._listRowHeight;
     final spacerHeight = narrow ? 96.0 : 0.0;
     final contentHeight =
         AppSpacing.section * 2 + headerHeight + bodyHeight + spacerHeight;

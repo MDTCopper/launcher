@@ -51,7 +51,7 @@ Widget buildTaskCard(
 }
 
 IconData resolveTaskIcon(TaskIcon icon) => switch (icon) {
-  TaskIcon.task => Icons.task,
+  TaskIcon.task => CuIcons.checklist,
   TaskIcon.mod => CuIcons.mod,
   TaskIcon.lanLink => CuIcons.lanLink,
   TaskIcon.image => CuIcons.image,
@@ -59,8 +59,8 @@ IconData resolveTaskIcon(TaskIcon icon) => switch (icon) {
   TaskIcon.cloudUpload => CuIcons.cloudUpload,
   TaskIcon.rocket => CuIcons.rocket,
   TaskIcon.arrowUp => CuIcons.arrowUp,
-  TaskIcon.gameOutlined => Icons.videogame_asset_outlined,
-  TaskIcon.game => Icons.videogame_asset,
+  TaskIcon.gameOutlined => CuIcons.gamepad,
+  TaskIcon.game => CuIcons.gamepad,
   TaskIcon.search => CuIcons.search,
 };
 

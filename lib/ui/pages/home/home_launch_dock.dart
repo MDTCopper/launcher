@@ -19,7 +19,7 @@ import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 主页底部启动区布局样式（默认底部悬浮岛）
 enum HomeDockStyle {
-  island('island', '底部悬浮岛', Icons.dock_rounded),
+  island('island', '底部悬浮岛', CuIcons.dockRight),
   cornerPod('corner_pod', '右下启动舱', Icons.picture_in_picture_alt_rounded),
   splitAnchors('split_anchors', '左右双锚点', Icons.splitscreen_rounded);
 
@@ -992,7 +992,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
                   ),
                 ),
                 child: Icon(
-                  Icons.view_in_ar_outlined,
+                  CuIcons.deployedCode,
                   size: AppIconSize.item,
                   color: colors.itemHint,
                 ),

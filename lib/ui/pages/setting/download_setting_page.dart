@@ -678,7 +678,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
       return SizedBox(
         height: _nodeListHeight,
         child: CuEmptyState(
-          icon: Icons.dns_outlined,
+          icon: CuIcons.server,
           title: AppLocalizations.of(context).downloadSettingNoNodesTitle,
           message: AppLocalizations.of(context).downloadSettingNoNodesMessage,
         ),

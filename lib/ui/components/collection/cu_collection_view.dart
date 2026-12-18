@@ -102,7 +102,7 @@ class CuViewModeSwitch extends StatelessWidget {
           cardsLabel ?? (context.maybeL10n ?? AppL10n.current).viewModeCards,
           listLabel ?? (context.maybeL10n ?? AppL10n.current).viewModeList,
         ],
-        icons: const [Icons.grid_view_rounded, Icons.view_agenda_outlined],
+        icons: const [CuIcons.gridView, Icons.view_agenda_outlined],
         value: mode == CuCollectionViewMode.cards ? 0 : 1,
         onChanged: (index) => onChanged(
           index == 0 ? CuCollectionViewMode.cards : CuCollectionViewMode.list,

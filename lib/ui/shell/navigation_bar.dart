@@ -273,9 +273,9 @@ class _ShellBottomNavState extends State<ShellBottomNav>
   IconData get _currentIcon {
     final items = _bottomItems;
     for (final item in items) {
-      if (item.route == widget.currentRootRoute) return item.icon;
+      if (item.route == widget.currentRootRoute) return item.iconFor(true);
     }
-    return items.isEmpty ? CuIcons.home : items.first.icon;
+    return items.isEmpty ? CuIcons.homeFilled : items.first.iconFor(true);
   }
 
   /// 圆球当前页的名字，供无障碍朗读
@@ -291,7 +291,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
     for (final item in _bottomItems)
       RiseMenuItem(
         label: item.label,
-        icon: item.icon,
+        icon: item.iconFor(item.route == widget.currentRootRoute),
         selected: item.route == widget.currentRootRoute,
       ),
   ];
@@ -706,7 +706,7 @@ class _ShellBottomNavState extends State<ShellBottomNav>
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOutCubic,
             child: Icon(
-              item.icon,
+              item.iconFor(selected),
               size: AppIconSize.item,
               color: selected ? colors.accentText : colors.itemSecondary,
             ),

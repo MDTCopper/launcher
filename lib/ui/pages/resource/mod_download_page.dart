@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/data/models.dart';
@@ -5,6 +6,7 @@ import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/mod_download_task.dart';
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
@@ -18,19 +20,17 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/future/mod_icon_loader.dart';
 import 'package:copper_launcher/ui/components/future/readme_loader.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/action_slide_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/pager.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
-import 'package:copper_launcher/ui/util/page_view_mode.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
@@ -38,6 +38,7 @@ import 'package:copper_launcher/util/format/time_since.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/io/print_on_debug.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -89,15 +90,14 @@ class ModDownloadPage extends StatefulWidget {
 }
 
 class _ModDownloadPageState extends State<ModDownloadPage> {
-  /// 视图模式（卡片 / 列表）持久化键
-  static const String _viewModePageKey = 'resource_mod_releases';
-
   static const int _perPage = 25;
 
   late ModOfficialListEntry modListMeta;
   final selectedVersion = config.versionOptions.selectedVersion;
 
   int index = 1;
+  int _dataEpoch = 0;
+  StageDirection _stageDirection = StageDirection.none;
 
   static final Map<String, List<ModRelease>> modMetasMapCache = {};
 
@@ -109,8 +109,6 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
 
   /// 最近一次版本列表拉取的结果（详情弹窗据此区分「没发布」与「获取失败」）
   ModMetaFetchStatus _lastFetchStatus = ModMetaFetchStatus.ok;
-
-  CuCollectionViewMode _viewMode = CuCollectionViewMode.list;
 
   ModMetaFetchStatus _status(ModMetaFetchStatus status) =>
       _lastFetchStatus = status;
@@ -130,20 +128,13 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _viewMode = PageViewModeStore.read(
-      _viewModePageKey,
-      defaultMode: CuCollectionViewMode.list,
-    );
-  }
-
   Future<ModMetaFetchStatus> get _fetchFutureOfCurrentPage =>
       _fetchFuture ??= _fetchReleases();
 
   /// 重试版本列表拉取（强制刷新索引缓存）
   void _retryFetch() => setState(() {
+    _dataEpoch++;
+    _stageDirection = StageDirection.vertical;
     _fetchFuture = _fetchReleases(refresh: true);
   });
 
@@ -183,13 +174,12 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     }
   }
 
-  void _move(int to) => setState(() {
-    index = to;
-  });
-
-  void _setViewMode(CuCollectionViewMode mode) {
-    if (mode == _viewMode) return;
-    setState(() => _viewMode = mode);
+  void _move(int to) {
+    if (to == index) return;
+    setState(() {
+      _stageDirection = StageDirection.horizontal(forward: to > index);
+      index = to;
+    });
   }
 
   void _goToUrl(String url) async {
@@ -269,12 +259,10 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
             const SizedBox(height: AppSpacing.group),
             _sectionEnter(1, _buildToolbar()),
             const SizedBox(height: AppSpacing.group),
-            _sectionEnter(
-              2,
-              _buildVersionStage(
-                compact: compact,
-                availableWidth: availableWidth,
-              ),
+            _buildVersionStage(
+              compact: compact,
+              portrait: narrow,
+              availableWidth: availableWidth,
             ),
             const ShellBottomNavSpacer(),
           ],
@@ -320,19 +308,20 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: AppSpacing.tight,
                   children: [
-                    Row(
-                      spacing: AppSpacing.related,
+                    Wrap(
+                      spacing: AppSpacing.tight,
+                      runSpacing: AppSpacing.inline,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: Text(
-                            modListMeta.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleLarge?.copyWith(
-                              color: colors.itemPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                        Text(
+                          modListMeta.name,
+                          maxLines: compact ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: (compact ? textTheme.titleMedium : textTheme.titleLarge)
+                              ?.copyWith(
+                                color: colors.itemPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                         if (modListMeta.hasJava)
                           const CuBadge(
@@ -396,26 +385,41 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
 
     final latest = metas.firstOrNull;
+    final l10n = AppLocalizations.of(context);
     final rangeSummary = _versionRangeLabel(
       ranges: modListMeta.gameVersionRanges,
       minGameVersion: modListMeta.minGameVersion,
       maxSegments: 2,
     );
     final downloads = modListMeta.totalDownloads;
-    final downloadsText = downloads == null
-        ? ''
-        : ' · ↓ ${formatDownloadCount(downloads)}';
     final incompatible = _metaVersionSupport() == false;
-    final stats = Text(
-      '${rangeSummary.isEmpty ? '' : '$rangeSummary · '}'
-      '${latest == null ? AppLocalizations.of(context).modDlNoVersion : AppLocalizations.of(context).modDlLatestTag(latest.tag)}'
-      '$downloadsText · ${AppLocalizations.of(context).commonUpdatedAgo(timeSince(modListMeta.lastUpdated))}',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: textTheme.bodyMedium?.copyWith(
-        color: incompatible ? colors.error : colors.itemPrimary,
+    final statItems = <Widget>[
+      if (rangeSummary.isNotEmpty)
+        _buildAlignedInfoCell(
+          icon: CuIcons.fileOpen,
+          text: rangeSummary,
+          color: incompatible ? colors.error : colors.itemPrimary,
+        ),
+      _buildAlignedInfoCell(
+        icon: CuIcons.tag,
+        text: latest == null
+            ? l10n.modDlNoVersion
+            : l10n.modDlLatestTag(latest.tag),
+        color: colors.itemPrimary,
       ),
-    );
+      if (downloads != null)
+        _buildAlignedInfoCell(
+          icon: CuIcons.arrowDown,
+          text: formatDownloadCount(downloads),
+          color: colors.itemSecondary,
+        ),
+      _buildAlignedInfoCell(
+        icon: CuIcons.history,
+        text: l10n.commonUpdatedAgo(timeSince(modListMeta.lastUpdated)),
+        color: colors.itemSecondary,
+      ),
+    ];
+    final stats = _buildAlignedInfoRows(statItems, columns: 2);
 
     return CuFrostedPanel(
       style: CuFrostedStyle.subtle,
@@ -453,7 +457,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                     ),
                     CuButton(
                       label: AppLocalizations.of(context).modDlDetails,
-                      icon: Icons.info_outline_rounded,
+                      icon: CuIcons.info,
                       kind: CuButtonKind.plain,
                       size: compact
                           ? CuButtonSize.compact
@@ -517,7 +521,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       ContextMenuHeader(AppLocalizations.of(context).modDlLinksHeader),
       const ContextMenuDivider(),
       ContextMenuAction(
-        icon: Icons.file_open_outlined,
+        icon: CuIcons.fileOpen,
         label: AppLocalizations.of(context).modDlRepoLink,
         onSelected: () => _goToUrl('https://github.com/$repo'),
       ),
@@ -586,14 +590,14 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           size: CuButtonSize.compact,
           onTap: _retryFetch,
         ),
-        CuViewModeSwitch(mode: _viewMode, onChanged: _setViewMode),
       ],
     );
   }
 
-  /// 版本集合：加载 / 失败 / 空 / 列表与卡片 + 本地翻页
+  /// 版本集合：加载 / 失败 / 空 / 卡片网格 + 本地翻页，统一挂入 SectionStage 驱动状态与翻页动画
   Widget _buildVersionStage({
     required bool compact,
+    required bool portrait,
     required double availableWidth,
   }) {
     final cached = modMetasMapCache[modListMeta.repo];
@@ -604,54 +608,89 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         final loading =
             snapshot.connectionState == ConnectionState.waiting &&
             cached == null;
+        final failed =
+            cached == null && status != null && status != ModMetaFetchStatus.ok;
+        final empty = !loading && !failed && metas.isEmpty;
 
+        final stateKind = loading
+            ? 'loading'
+            : failed
+            ? 'failed'
+            : empty
+            ? 'empty'
+            : 'ready';
+
+        Widget wrapState(Widget child) => StageItem(
+          slot: 0,
+          transitionBuilder: StageTransitions.depthSlide(
+            enterBegin: 0.98,
+            exitEnd: 0.985,
+          ),
+          child: child,
+        );
+
+        Widget body;
         if (loading) {
-          return _buildLoadingState();
-        }
-        if (cached == null && status != null && status != ModMetaFetchStatus.ok) {
-          return _buildFetchFailedState(status);
-        }
-        if (metas.isEmpty) {
-          return _buildNoReleaseState();
+          body = wrapState(_buildLoadingState());
+        } else if (failed) {
+          body = wrapState(_buildFetchFailedState(status));
+        } else if (empty) {
+          body = wrapState(_buildNoReleaseState());
+        } else {
+          // data-index 版本文件一次最多 200 条，这里按 25/页本地翻页
+          final totalPages = (metas.length + _perPage - 1) ~/ _perPage;
+          final begin = (index - 1) * _perPage;
+          final end = metas.length < index * _perPage
+              ? metas.length
+              : index * _perPage;
+          final pageRows = begin >= metas.length
+              ? const <ModRelease>[]
+              : metas.sublist(begin, end);
+
+          body = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.related,
+            children: [
+              CuCollectionView<ModRelease>(
+                items: pageRows,
+                mode: CuCollectionViewMode.list,
+                stageKey: ValueKey(
+                  'mod-releases-${modListMeta.repo}-$_dataEpoch-p$index',
+                ),
+                stageDirection: _stageDirection,
+                parentSlotOffset: 0,
+                header: _buildCollectionHeader(
+                  compact: compact,
+                  availableWidth: availableWidth,
+                ),
+                rowBuilder: (context, mod, rowIndex) => KeyedSubtree(
+                  key: ValueKey('mod-release-${modListMeta.repo}-${mod.tag}'),
+                  child: _buildVersionRow(
+                    mod: mod,
+                    compact: compact,
+                    portrait: portrait,
+                  ),
+                ),
+                cardBuilder: (context, mod, cardIndex) => KeyedSubtree(
+                  key: ValueKey('mod-release-${modListMeta.repo}-${mod.tag}'),
+                  child: _buildVersionRow(
+                    mod: mod,
+                    compact: compact,
+                    portrait: portrait,
+                  ),
+                ),
+              ),
+              if (totalPages > 1) _buildPager(totalPages: totalPages),
+            ],
+          );
         }
 
-        // data-index 版本文件一次最多 200 条，这里按 25/页本地翻页
-        final totalPages = (metas.length + _perPage - 1) ~/ _perPage;
-        final begin = (index - 1) * _perPage;
-        final end = metas.length < index * _perPage
-            ? metas.length
-            : index * _perPage;
-        final pageRows = begin >= metas.length
-            ? const <ModRelease>[]
-            : metas.sublist(begin, end);
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.related,
-          children: [
-            CuCollectionView<ModRelease>(
-              items: pageRows,
-              mode: _viewMode,
-              cardMinWidth: 300,
-              maxColumns: 3,
-              stageKey: ValueKey('mod-releases-${_viewMode.name}'),
-              stageDirection: StageDirection.vertical,
-              parentSlotOffset: 2,
-              header: _buildCollectionHeader(
-                compact: compact,
-                availableWidth: availableWidth,
-              ),
-              rowBuilder: (context, mod, rowIndex) => KeyedSubtree(
-                key: ValueKey('mod-release-${modListMeta.repo}-${mod.tag}'),
-                child: _buildVersionRow(mod: mod, compact: compact),
-              ),
-              cardBuilder: (context, mod, cardIndex) => KeyedSubtree(
-                key: ValueKey('mod-release-card-${modListMeta.repo}-${mod.tag}'),
-                child: _buildVersionCard(mod: mod, compact: compact),
-              ),
-            ),
-            if (totalPages > 1) _buildPager(totalPages: totalPages),
-          ],
+        return SectionStage.section(
+          stageId:
+              'mod-releases-${modListMeta.repo}-$_dataEpoch-$stateKind-p$index',
+          direction: _stageDirection,
+          parentSlotOffset: 2,
+          child: body,
         );
       },
     );
@@ -717,7 +756,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         vertical: AppSpacing.page,
       ),
       child: CuEmptyState(
-        icon: Icons.inventory_2_outlined,
+        icon: CuIcons.archive,
         title: hasPath ? AppLocalizations.of(context).modDlNoReleaseTitle : AppLocalizations.of(context).modDlNotIndexedTitle,
         message: !hasPath
             ? AppLocalizations.of(context).modDlNotIndexedMsg
@@ -740,20 +779,14 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
   }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final inListCard = _viewMode == CuCollectionViewMode.list;
     // 说明行只在真正宽屏出现，标准 / 窄屏把宽度留给统计文案，避免挤压
     final showHint = !compact && availableWidth >= 900;
 
     return Padding(
-      padding: inListCard
-          ? const EdgeInsets.symmetric(
-              horizontal: AppSpacing.section,
-              vertical: AppSpacing.group,
-            )
-          : const EdgeInsets.symmetric(
-              horizontal: AppSpacing.inline,
-              vertical: AppSpacing.inline,
-            ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.section,
+        vertical: AppSpacing.group,
+      ),
       child: Row(
         spacing: AppSpacing.related,
         children: [
@@ -787,8 +820,13 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  /// 版本列表行：标签 / 版本名 + 支持情况 + 日期与下载量，行尾下载
-  Widget _buildVersionRow({required ModRelease mod, required bool compact}) {
+  /// 版本列表行：名称 + 版本适配徽标 + 按横标对齐的 tag / 发布日期 / 下载量；
+  /// 横屏行尾下载按钮，竖屏移除下载按钮改由长按底栏菜单操作
+  Widget _buildVersionRow({
+    required ModRelease mod,
+    required bool compact,
+    required bool portrait,
+  }) {
     ModDownloadPage.debugRowBuilds++;
     final tile = CuListTile(
       padding: EdgeInsets.symmetric(
@@ -799,7 +837,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
       title: Row(
         spacing: AppSpacing.tight,
         children: [
-          Flexible(
+          Expanded(
             child: Text(
               mod.name,
               maxLines: 1,
@@ -812,127 +850,70 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           _buildSupportBadge(mod),
         ],
       ),
-      subtitle: Wrap(
+      subtitle: Row(
         spacing: AppSpacing.related,
-        runSpacing: AppSpacing.inline,
-        crossAxisAlignment: WrapCrossAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _buildMetaText(CuIcons.tag, mod.tag),
-          _buildMetaText(Icons.update_rounded, mod.releaseDate.split('T').first),
+          SizedBox(
+            width: compact ? 88 : 116,
+            child: _buildAlignedInfoCell(
+              icon: CuIcons.tag,
+              text: mod.tag,
+            ),
+          ),
+          SizedBox(
+            width: compact ? 96 : 112,
+            child: _buildAlignedInfoCell(
+              icon: CuIcons.history,
+              text: mod.releaseDate.split('T').first,
+            ),
+          ),
           // 新 index 版本文件不再给 downloadCount：缺失时整段省略，不显示 0
           if (mod.downloadCount case final count? when count > 0)
-            _buildMetaText(CuIcons.arrowDown, AppLocalizations.of(context).modDlDownloadCount(count)),
+            Expanded(
+              child: _buildAlignedInfoCell(
+                icon: CuIcons.arrowDown,
+                text: AppLocalizations.of(context).modDlDownloadCount(count),
+              ),
+            ),
         ],
       ),
-      trailing: CuButton(
-        label: AppLocalizations.of(context).commonDownload,
-        icon: CuIcons.download,
-        kind: CuButtonKind.plain,
-        size: compact ? CuButtonSize.compact : CuButtonSize.standard,
-        onTap: () => _buildDownloadPopup(mod),
-      ),
+      trailing: portrait
+          ? null
+          : CuButton(
+              label: AppLocalizations.of(context).commonDownload,
+              icon: CuIcons.download,
+              kind: CuButtonKind.plain,
+              size: compact ? CuButtonSize.compact : CuButtonSize.standard,
+              onTap: () => _buildDownloadPopup(mod),
+            ),
       onTap: () => _buildDownloadPopup(mod),
+      onLongPress: portrait ? () => _showReleaseBottomSheet(mod) : null,
     );
 
-    // 组合菜单：右键 / 长按（铜菜单）+ 左滑（ActionSlideLayer）
+    // 竖屏长按改走底栏菜单，横屏保留右键 / 长按铜菜单
     return ContextMenuActionField(
       menuBuilder: (context) => _buildMenuItems(mod),
-      actions: _buildSwipeActions(mod),
+      longPressTrigger: !portrait,
       child: tile,
     );
   }
 
-  /// 版本卡片：标签 / 版本名 + 支持情况 + 日期 / 下载量，底部下载
-  Widget _buildVersionCard({required ModRelease mod, required bool compact}) {
-    ModDownloadPage.debugRowBuilds++;
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return ContextMenuActionField(
-      menuBuilder: (context) => _buildMenuItems(mod),
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: colors.cardBackground,
-          borderRadius: AppRadius.panelShape,
-          border: Border.all(
-            color: colors.border,
-            width: AppBorderWidth.hairline,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: colors.shadow,
-              blurRadius: 12,
-              offset: const Offset(0, 2),
-            ),
-          ],
+  /// 竖屏长按版本瓦片弹出的底栏菜单：下载 / 下载源码 / 版本详情
+  void _showReleaseBottomSheet(ModRelease mod) {
+    final l10n = AppLocalizations.of(context);
+    CuBottomSheetMenu.showFromContextEntries(
+      context,
+      entries: [
+        ContextMenuHeader(mod.name),
+        const ContextMenuDivider(),
+        ContextMenuAction(
+          icon: CuIcons.download,
+          label: l10n.commonDownload,
+          onSelected: () => _buildDownloadPopup(mod),
         ),
-        child: CuPressable(
-          onTap: () => _buildDownloadPopup(mod),
-          borderRadius: AppRadius.panelShape,
-          padding: const EdgeInsets.all(AppSpacing.group),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.related,
-            children: [
-              Row(
-                spacing: AppSpacing.related,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _VersionIcon(size: 40),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: AppSpacing.inline,
-                      children: [
-                        Text(
-                          mod.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleSmall?.copyWith(
-                            color: colors.itemPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          mod.tag,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.itemHint,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _buildSupportBadge(mod),
-                ],
-              ),
-              Row(
-                spacing: AppSpacing.related,
-                children: [
-                  _buildMetaText(
-                    Icons.update_rounded,
-                    mod.releaseDate.split('T').first,
-                  ),
-                  // 下载量缺失时整段省略（新 index 版本文件不再提供）
-                  if (mod.downloadCount case final count? when count > 0)
-                    _buildMetaText(CuIcons.arrowDown, AppLocalizations.of(context).modDlDownloadCount(count)),
-                  const Spacer(),
-                  CuButton(
-                    label: AppLocalizations.of(context).commonDownload,
-                    icon: CuIcons.download,
-                    kind: CuButtonKind.plain,
-                    size: CuButtonSize.compact,
-                    onTap: () => _buildDownloadPopup(mod),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+        ..._buildMenuItems(mod),
+      ],
     );
   }
 
@@ -1010,20 +991,58 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  Widget _buildMetaText(IconData icon, String text) {
+  /// 对齐的单项信息格：固定图标 + 单行省略文案，每类信息按统一横标对齐
+  Widget _buildAlignedInfoCell({
+    required IconData icon,
+    required String text,
+    Color? color,
+  }) {
     final colors = AppColors.of(context);
+    final effectiveColor = color ?? colors.itemHint;
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.center,
       spacing: AppSpacing.inline,
       children: [
-        Icon(icon, size: AppIconSize.inline, color: colors.itemHint),
-        Text(
-          text,
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: colors.itemHint),
+        Icon(icon, size: AppIconSize.inline, color: effectiveColor),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: effectiveColor),
+          ),
         ),
       ],
+    );
+  }
+
+  /// 多项信息按固定列数排成对齐横行，避免竖屏单行拼接溢出
+  Widget _buildAlignedInfoRows(List<Widget> items, {int columns = 2}) {
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += columns) {
+      final slice = items.sublist(
+        i,
+        i + columns > items.length ? items.length : i + columns,
+      );
+      rows.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          spacing: AppSpacing.group,
+          children: [
+            for (final cell in slice) Expanded(child: cell),
+            for (var pad = slice.length; pad < columns; pad++)
+              const Expanded(child: SizedBox.shrink()),
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.tight,
+      children: rows,
     );
   }
 
@@ -1046,30 +1065,10 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         onSelected: () => _buildDownloadPopup(mod, downloadSource: true),
       ),
       ContextMenuAction(
-        icon: Icons.outbond_outlined,
+        icon: CuIcons.openInNew,
         label: AppLocalizations.of(context).modDlReleaseDetails,
         // 版本详情 = 跳转到 GitHub 该 tag 的详情页
         onSelected: () => _goToUrl(
-          'https://github.com/${modListMeta.repo}/releases/tag/${mod.tag}',
-        ),
-      ),
-    ];
-  }
-
-  /// 滑动菜单动作：下载源码 + 版本详情
-  List<Widget> _buildSwipeActions(ModRelease mod) {
-    return [
-      const SizedBox(width: 4),
-      SlideActionButton(
-        icon: const Icon(CuIcons.folder),
-        label: AppLocalizations.of(context).modDlDownloadSource,
-        onTap: () => _buildDownloadPopup(mod, downloadSource: true),
-      ),
-      const SizedBox(width: 4),
-      SlideActionButton(
-        icon: const Icon(Icons.outbond_outlined),
-        label: AppLocalizations.of(context).modDlReleaseDetails,
-        onTap: () => _goToUrl(
           'https://github.com/${modListMeta.repo}/releases/tag/${mod.tag}',
         ),
       ),
@@ -1181,7 +1180,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Icon(Icons.star_border_sharp, size: 16),
+                      const Icon(CuIcons.star, size: 16),
                       Text(
                         '${modListMeta.stars}',
                         style: theme.textTheme.bodyMedium,
@@ -1464,26 +1463,34 @@ class _ModDownloadBody extends StatelessWidget {
 
   final _ModDownloadState state;
 
+  static bool get _isMobile => Platform.isAndroid || Platform.isIOS;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
+    final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
+        final assetWidget = _buildAssetSelection(context, theme, colors);
+        final targetWidget = _buildTargetSection(context, theme, colors);
+        final showPickOther =
+            !state.javaDownloadBan && (!_isMobile || state.version == null);
         return Column(
           spacing: TemplateSpace.md,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildAssetSelection(context, theme, colors),
-            _buildInfoTile(context, theme),
-            if (!state.javaDownloadBan)
+            if (assetWidget != null) assetWidget,
+            if (targetWidget != null) targetWidget,
+            if (showPickOther)
               Align(
                 alignment: Alignment.centerLeft,
                 child: CuButton(
-                  icon: Icons.file_open_outlined,
-                  label: AppLocalizations.of(context).modDlPickOtherPath,
+                  size: CuButtonSize.compact,
+                  icon: CuIcons.folderMove,
+                  label: l10n.modDlPickOtherPath,
                   kind: CuButtonKind.plain,
                   onTap: () => state.chooseOtherSavePath(),
                 ),
@@ -1494,90 +1501,125 @@ class _ModDownloadBody extends StatelessWidget {
     );
   }
 
-  Widget _buildAssetSelection(
+  Widget _buildSurfaceCard({
+    required AppColors colors,
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+      horizontal: TemplateSpace.md,
+      vertical: TemplateSpace.sm + 2,
+    ),
+  }) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  Widget? _buildAssetSelection(
     BuildContext context,
     ThemeData theme,
     AppColors colors,
   ) {
+    final l10n = AppLocalizations.of(context);
+    final fileIcon = state.modListMeta.hasJava ? CuIcons.java : CuIcons.archive;
+
     if (state.downloadSource) {
       return state.modListMeta.hasJava
           ? CuNotice(
-              text: AppLocalizations.of(context).modDlJavaSourceWarn,
+              text: l10n.modDlJavaSourceWarn,
               tone: CuNoticeTone.danger,
             )
-          : const SizedBox.shrink();
+          : null;
     }
 
     final candidates = state.assetCandidates;
     if (candidates.isEmpty) {
       if (state.modListMeta.hasJava) {
         return CuNotice(
-          text: AppLocalizations.of(context).modDlNoAssetWarn,
+          text: l10n.modDlNoAssetWarn,
           tone: CuNoticeTone.danger,
         );
       }
       return CuNotice(
-        text: AppLocalizations.of(context).modDlNoAssetAutoSource,
+        text: l10n.modDlNoAssetAutoSource,
         tone: CuNoticeTone.info,
       );
     }
 
     if (candidates.length == 1) {
-      return Row(
-        spacing: 4,
-        children: [
-          Icon(CuIcons.article, color: colors.itemSecondary),
-          Expanded(
-            child: Text(
-              candidates.first.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+      final asset = candidates.first;
+      return _buildSurfaceCard(
+        colors: colors,
+        child: Row(
+          spacing: TemplateSpace.sm,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: colors.cardBackground,
+                borderRadius: AppRadius.itemShape,
+                border: Border.all(
+                  color: colors.border,
+                  width: AppBorderWidth.hairline,
+                ),
+              ),
+              child: Icon(
+                fileIcon,
+                size: 16,
+                color: colors.accentText,
+              ),
             ),
-          ),
-          Text(
-            _formatAssetSize(candidates.first.size),
-            style: theme.textTheme.bodySmall,
-          ),
-        ],
+            Expanded(
+              child: Text(
+                asset.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TemplateType.item.copyWith(
+                  color: colors.itemPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            CuBadge(
+              label: _formatAssetSize(asset.size),
+              tone: CuBadgeTone.neutral,
+            ),
+          ],
+        ),
       );
     }
 
-    final value = state.selectedAssetIndex < candidates.length
-        ? state.selectedAssetIndex
-        : 0;
+    final value = state.selectedAssetIndex.clamp(0, candidates.length - 1);
     return Column(
-      spacing: 4,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: TemplateSpace.xs,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(AppLocalizations.of(context).modDlPickFileHint, style: theme.textTheme.bodySmall),
-        DropdownLayer<int>(
-          initialValue: value,
-          onSelect: state.selectAsset,
+        Text(
+          l10n.modDlPickFileHint,
+          style: TemplateType.caption.copyWith(color: colors.itemSecondary),
+        ),
+        CuSelect<int>(
+          expanded: true,
+          value: value,
+          onChanged: state.selectAsset,
           options: [
             for (var i = 0; i < candidates.length; i++)
-              DropdownOption(
+              CuSelectOption<int>(
                 value: i,
-                leading: Icon(
-                  CuIcons.article,
-                  size: 18,
-                  color: colors.itemSecondary,
-                ),
+                icon: fileIcon,
                 label: candidates[i].name,
-                labelWidget: Row(
-                  children: [
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        candidates[i].name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Text(
-                      _formatAssetSize(candidates[i].size),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
+                labelTrailing: CuBadge(
+                  label: _formatAssetSize(candidates[i].size),
+                  tone: CuBadgeTone.neutral,
                 ),
               ),
           ],
@@ -1598,108 +1640,155 @@ class _ModDownloadBody extends StatelessWidget {
     return '${(bytes / gb).toStringAsFixed(1)} GB';
   }
 
-  Widget _buildInfoTile(BuildContext context, ThemeData theme) {
-    if (state.javaDownloadBan) return const SizedBox.shrink();
+  Widget? _buildTargetSection(
+    BuildContext context,
+    ThemeData theme,
+    AppColors colors,
+  ) {
+    if (state.javaDownloadBan) return null;
+    final l10n = AppLocalizations.of(context);
     final version = state.version;
     final savePath = state.otherSavePath ?? version?.modsPath;
 
     if (state.otherSavePath != null || version == null) {
       if (savePath == null) {
-        return Text(AppLocalizations.of(context).modDlNoVersionSelected);
+        return CuNotice(
+          text: l10n.modDlNoVersionSelected,
+          tone: CuNoticeTone.warning,
+        );
       }
+      final displayPath = _isMobile ? p.basename(savePath) : savePath;
       return Column(
-        spacing: 4,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: TemplateSpace.xs,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(AppLocalizations.of(context).modDlSavePath, style: theme.textTheme.bodyMedium),
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+          Text(
+            l10n.modDlSavePath,
+            style: TemplateType.caption.copyWith(color: colors.itemSecondary),
+          ),
+          _buildSurfaceCard(
+            colors: colors,
+            child: Row(
+              spacing: TemplateSpace.sm,
+              children: [
+                Icon(
+                  CuIcons.folder,
+                  size: 18,
+                  color: colors.accentText,
+                ),
+                Expanded(
                   child: Text(
-                    savePath,
-                    maxLines: 3,
+                    displayPath,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
+                    style: TemplateType.item.copyWith(
+                      color: colors.itemPrimary,
+                      fontFamily: _isMobile ? null : 'Consolas',
+                      fontFamilyFallback: _isMobile
+                          ? null
+                          : const ['Courier New', 'monospace'],
+                    ),
                   ),
                 ),
-              ),
-              if (state.otherSavePath != null)
-                CuButton(
-                  label: AppLocalizations.of(context).commonClear,
-                  icon: CuIcons.trash,
-                  kind: CuButtonKind.quiet,
-                  onTap: state.clearOtherSavePath,
-                ),
-            ],
+                if (state.otherSavePath != null)
+                  CuButton(
+                    size: CuButtonSize.compact,
+                    label: l10n.commonClear,
+                    icon: CuIcons.close,
+                    kind: CuButtonKind.quiet,
+                    onTap: state.clearOtherSavePath,
+                  ),
+              ],
+            ),
           ),
         ],
       );
     }
 
     return Column(
-      spacing: 4,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: TemplateSpace.sm,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (state.canDownload) ...[
-          Text(AppLocalizations.of(context).modDlTargetCurrentVersion, style: theme.textTheme.bodyMedium),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Row(
-              spacing: 8,
+          Text(
+            l10n.modDlTargetCurrentVersion,
+            style: TemplateType.caption.copyWith(color: colors.itemSecondary),
+          ),
+          _buildSurfaceCard(
+            colors: colors,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: TemplateSpace.xs + 2,
               children: [
-                Image.asset(
-                  version.launcher == LauncherType.copper
-                      ? Images.copper
-                      : Images.mindustry,
-                  scale: 1.5,
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        version.tag,
-                        style: theme.textTheme.bodyLarge,
-                        overflow: TextOverflow.ellipsis,
+                Row(
+                  spacing: TemplateSpace.sm,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: colors.cardBackground,
+                        borderRadius: AppRadius.itemShape,
+                        border: Border.all(
+                          color: colors.border,
+                          width: AppBorderWidth.hairline,
+                        ),
                       ),
-                      Text(version.release, style: theme.textTheme.bodySmall),
-                    ],
-                  ),
+                      child: Image.asset(
+                        version.launcher == LauncherType.copper
+                            ? Images.copper
+                            : Images.mindustry,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
+                        children: [
+                          Text(
+                            version.tag,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TemplateType.item.copyWith(
+                              color: colors.itemPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            version.release,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TemplateType.caption.copyWith(
+                              color: colors.itemSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
+                if (!_isMobile && savePath != null)
+                  Text(
+                    savePath,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TemplateType.caption.copyWith(
+                      color: colors.itemHint,
+                      fontFamily: 'Consolas',
+                      fontFamilyFallback: const ['Courier New', 'monospace'],
+                    ),
+                  ),
               ],
             ),
           ),
         ],
         if (!version.isolation)
-          Text(
-            AppLocalizations.of(context).modDlUnisolatedWarn,
-            style: theme.textTheme.labelMedium,
+          CuNotice(
+            text: l10n.modDlUnisolatedWarn,
+            tone: CuNoticeTone.info,
           ),
-        if (savePath != null) ...[
-          Text(AppLocalizations.of(context).modDlSavePath, style: theme.textTheme.bodyMedium),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(savePath, maxLines: 3, overflow: TextOverflow.ellipsis),
-          ),
-        ],
       ],
     );
   }
@@ -1713,6 +1802,7 @@ class _ModDownloadFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
@@ -1724,14 +1814,14 @@ class _ModDownloadFooter extends StatelessWidget {
             runSpacing: TemplateSpace.sm,
             children: [
               CuButton(
-                label: AppLocalizations.of(context).commonCancel,
+                label: l10n.commonCancel,
                 icon: CuIcons.close,
                 kind: CuButtonKind.plain,
                 onTap: () => Navigator.of(dialogContext).pop(),
               ),
               if (state.canDownload)
                 CuButton(
-                  label: AppLocalizations.of(context).mindustryDlStart,
+                  label: l10n.mindustryDlStart,
                   icon: CuIcons.download,
                   kind: CuButtonKind.solid,
                   onTap: () => state.download(dialogContext),

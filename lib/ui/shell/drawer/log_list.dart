@@ -1,25 +1,23 @@
-import 'package:copper_launcher/domain/task_log.dart';
 import 'dart:io';
 
+import 'package:copper_launcher/domain/task_log.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
-import 'package:copper_launcher/ui/components/tile/cu_log_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
-import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/components/tile/cu_log_tile.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat;
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 export 'package:copper_launcher/domain/task_log.dart';
 
@@ -31,39 +29,110 @@ class TaskLogList extends StatefulWidget {
 
 class _TaskLogListState extends State<TaskLogList> {
   static final DateFormat _timeFormat = DateFormat('HH:mm:ss');
+  static const Duration _insertDuration = Duration(milliseconds: 220);
+  static const Duration _removeDuration = Duration(milliseconds: 190);
 
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey<AnimatedListState> _listKey = GlobalKey<AnimatedListState>();
 
+  final List<LogEntry> _displayed = <LogEntry>[];
   String _query = '';
   LogType? _selectedType;
 
   @override
   void initState() {
     super.initState();
+    _displayed.addAll(_filterEntries(TaskLogManager.logNotifier.value));
     _searchController.addListener(_onSearchChanged);
+    TaskLogManager.logNotifier.addListener(_onLogsChanged);
   }
 
   @override
   void dispose() {
+    TaskLogManager.logNotifier.removeListener(_onLogsChanged);
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
+  void _onLogsChanged() {
+    if (!mounted) return;
+    _syncDisplayed();
+  }
+
   void _onSearchChanged() {
     final next = _searchController.text.trim();
     if (next == _query) return;
-    setState(() => _query = next);
+    _query = next;
+    _syncDisplayed();
+  }
+
+  void _selectType(LogType? type) {
+    if (_selectedType == type) return;
+    _selectedType = type;
+    _syncDisplayed();
   }
 
   void _resetFilters() {
     _searchController.clear();
-    setState(() {
-      _query = '';
-      _selectedType = null;
-    });
+    _query = '';
+    _selectedType = null;
+    _syncDisplayed();
+  }
+
+  void _syncDisplayed() {
+    final next = _filterEntries(TaskLogManager.logNotifier.value);
+    final listState = _listKey.currentState;
+    final disableAnimations =
+        mounted && MediaQuery.disableAnimationsOf(context);
+    final insertDur = disableAnimations ? Duration.zero : _insertDuration;
+    final removeDur = disableAnimations ? Duration.zero : _removeDuration;
+
+    if (listState == null) {
+      _displayed
+        ..clear()
+        ..addAll(next);
+      if (mounted) setState(() {});
+      return;
+    }
+
+    final nextSet = Set<LogEntry>.identity()..addAll(next);
+
+    // 1. 从后往前移除不再满足条件的条目，播放收起淡出动画
+    for (var i = _displayed.length - 1; i >= 0; i--) {
+      if (!nextSet.contains(_displayed[i])) {
+        final removed = _displayed.removeAt(i);
+        listState.removeItem(
+          i,
+          (context, animation) =>
+              _buildAnimatedItem(context, removed, animation, removing: true),
+          duration: removeDur,
+        );
+      }
+    }
+
+    // 2. 从前往后插入新增条目，播放展开滑入动画
+    for (var i = 0; i < next.length; i++) {
+      final target = next[i];
+      if (i >= _displayed.length || !identical(_displayed[i], target)) {
+        final existingIdx = _displayed.indexWhere((e) => identical(e, target));
+        if (existingIdx != -1) {
+          final moved = _displayed.removeAt(existingIdx);
+          listState.removeItem(
+            existingIdx,
+            (context, animation) =>
+                _buildAnimatedItem(context, moved, animation, removing: true),
+            duration: Duration.zero,
+          );
+        }
+        _displayed.insert(i, target);
+        listState.insertItem(i, duration: insertDur);
+      }
+    }
+
+    if (mounted) setState(() {});
   }
 
   List<LogEntry> _filterEntries(List<LogEntry> entries) {
@@ -99,7 +168,11 @@ class _TaskLogListState extends State<TaskLogList> {
   Future<void> _copyEntry(LogEntry entry) async {
     await Clipboard.setData(ClipboardData(text: _formatEntryText(entry)));
     if (!mounted) return;
-    showToast(text: AppLocalizations.of(context).logCopiedSingle, tone: CuNoticeTone.success, context: context);
+    showToast(
+      text: AppLocalizations.of(context).logCopiedSingle,
+      tone: CuNoticeTone.success,
+      context: context,
+    );
   }
 
   Future<void> _copyLogs(List<LogEntry> entries) async {
@@ -119,7 +192,10 @@ class _TaskLogListState extends State<TaskLogList> {
     final location = await getSaveLocation(
       suggestedName: 'copper_logs.txt',
       acceptedTypeGroups: [
-        XTypeGroup(label: AppLocalizations.of(context).logExportFileType, extensions: ['txt', 'log']),
+        XTypeGroup(
+          label: AppLocalizations.of(context).logExportFileType,
+          extensions: ['txt', 'log'],
+        ),
       ],
     );
     if (location == null) return;
@@ -193,27 +269,27 @@ class _TaskLogListState extends State<TaskLogList> {
           CuChip(
             label: AppLocalizations.of(context).commonAll,
             selected: _selectedType == null,
-            onTap: () => setState(() => _selectedType = null),
+            onTap: () => _selectType(null),
           ),
           CuChip(
             label: AppLocalizations.of(context).logLevelInfo,
             selected: _selectedType == LogType.info,
-            onTap: () => setState(() => _selectedType = LogType.info),
+            onTap: () => _selectType(LogType.info),
           ),
           CuChip(
             label: AppLocalizations.of(context).logLevelSuccess,
             selected: _selectedType == LogType.success,
-            onTap: () => setState(() => _selectedType = LogType.success),
+            onTap: () => _selectType(LogType.success),
           ),
           CuChip(
             label: AppLocalizations.of(context).logLevelWarning,
             selected: _selectedType == LogType.warning,
-            onTap: () => setState(() => _selectedType = LogType.warning),
+            onTap: () => _selectType(LogType.warning),
           ),
           CuChip(
             label: AppLocalizations.of(context).logLevelError,
             selected: _selectedType == LogType.error,
-            onTap: () => setState(() => _selectedType = LogType.error),
+            onTap: () => _selectType(LogType.error),
           ),
         ],
       ),
@@ -243,6 +319,32 @@ class _TaskLogListState extends State<TaskLogList> {
           ),
           filters,
         ],
+      ),
+    );
+  }
+
+  Widget _buildAnimatedItem(
+    BuildContext context,
+    LogEntry entry,
+    Animation<double> animation, {
+    bool removing = false,
+  }) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: removing ? Curves.easeInCubic : Curves.easeOutCubic,
+    );
+    return SizeTransition(
+      sizeFactor: curved,
+      axisAlignment: -1.0,
+      child: FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset(0, removing ? -0.06 : -0.10),
+            end: Offset.zero,
+          ).animate(curved),
+          child: _buildLogCard(context, entry),
+        ),
       ),
     );
   }
@@ -297,7 +399,7 @@ class _TaskLogListState extends State<TaskLogList> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.block),
         child: CuEmptyState(
-          icon: Icons.filter_list_off_outlined,
+          icon: CuIcons.filterOff,
           title: AppLocalizations.of(context).logNoMatchTitle,
           message: AppLocalizations.of(context).logNoMatchMessage,
           action: CuButton(
@@ -313,22 +415,57 @@ class _TaskLogListState extends State<TaskLogList> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<List<LogEntry>>(
-      valueListenable: TaskLogManager.logNotifier,
-      builder: (context, allEntries, _) {
-        final filtered = _filterEntries(allEntries);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (allEntries.isNotEmpty)
-              StageItem(
-                slot: 0,
-                transitionBuilder: StageTransitions.depthSlide(distance: 14),
-                child: _buildToolbar(context, allEntries, filtered),
+    final allEntries = TaskLogManager.logNotifier.value;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (allEntries.isNotEmpty)
+          StageItem(
+            slot: 0,
+            transitionBuilder: StageTransitions.depthSlide(distance: 14),
+            child: _buildToolbar(context, allEntries, _displayed),
+          ),
+        Expanded(
+          child: Stack(
+            children: [
+              AnimatedList(
+                key: _listKey,
+                controller: _scrollController,
+                initialItemCount: _displayed.length,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.group,
+                  AppSpacing.tight,
+                  AppSpacing.group,
+                  AppSpacing.section,
+                ),
+                itemBuilder: (context, index, animation) {
+                  if (index >= _displayed.length) {
+                    return const SizedBox.shrink();
+                  }
+                  final entry = _displayed[index];
+                  return StageItem(
+                    key: ValueKey(entry),
+                    slot: index < 10 ? index + 1 : 10,
+                    animate: true,
+                    transitionBuilder: StageTransitions.depthSlide(
+                      distance: 20,
+                    ),
+                    child: _buildAnimatedItem(context, entry, animation),
+                  );
+                },
               ),
-            Expanded(
-              child: filtered.isEmpty
-                  ? StageItem(
+              Positioned.fill(
+                child: IgnorePointer(
+                  ignoring: _displayed.isNotEmpty,
+                  child: AnimatedOpacity(
+                    opacity: _displayed.isEmpty ? 1.0 : 0.0,
+                    duration: disableAnimations
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: StageItem(
                       slot: 0,
                       transitionBuilder: StageTransitions.depthSlide(
                         distance: 18,
@@ -336,39 +473,14 @@ class _TaskLogListState extends State<TaskLogList> {
                       child: _buildEmptyState(
                         hasAnyLogs: allEntries.isNotEmpty,
                       ),
-                    )
-                  : CuSingleChildScrollView(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.group,
-                        AppSpacing.tight,
-                        AppSpacing.group,
-                        AppSpacing.section,
-                      ),
-                      child: CuLazyColumn(
-                        itemCount: filtered.length,
-                        estimatedItemExtent: 72,
-                        cacheKey: filtered.length,
-                        itemBuilder: (context, index) {
-                          final entry = filtered[index];
-                          final animateSlot = index < 8;
-                          return StageItem(
-                            key: ValueKey(entry),
-                            slot: animateSlot ? index + 1 : null,
-                            animate: animateSlot,
-                            transitionBuilder: StageTransitions.depthSlide(
-                              distance: 20,
-                            ),
-                            child: _buildLogCard(context, entry),
-                          );
-                        },
-                      ),
                     ),
-            ),
-          ],
-        );
-      },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
-

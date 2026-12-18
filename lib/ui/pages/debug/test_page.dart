@@ -310,7 +310,7 @@ class TestState extends State<Test> {
                   for (final state in DrillLoadingState.values)
                     IconTextButton(
                       icon: switch (state) {
-                        DrillLoadingState.spinning => Icons.rotate_right,
+                        DrillLoadingState.spinning => CuIcons.refresh,
                         DrillLoadingState.completing =>
                           CuIcons.checkCircle,
                         DrillLoadingState.error => CuIcons.error,
@@ -362,7 +362,7 @@ class TestState extends State<Test> {
       if (spot.contains('左')) ...[
         const ContextMenuDivider(),
         ContextMenuAction(
-          icon: Icons.file_copy_outlined,
+          icon: CuIcons.copy,
           label: '复制到左侧版本目录',
           onSelected: () => _noteMenuAction('复制到左侧目录'),
         ),
@@ -398,7 +398,7 @@ class TestState extends State<Test> {
             onSelected: () => _noteMenuAction('打开目录'),
           ),
           ContextMenuSubmenu(
-            icon: Icons.save_alt,
+            icon: CuIcons.download,
             label: '导出',
             entries: [
               ContextMenuAction(
@@ -515,7 +515,7 @@ class TestState extends State<Test> {
           onSelected: () => _noteMenuAction('启动 $name'),
         ),
         ContextMenuAction(
-          icon: Icons.drive_file_rename_outline,
+          icon: CuIcons.edit,
           label: '重命名',
           onSelected: () => _noteMenuAction('重命名 $name'),
         ),
@@ -577,7 +577,7 @@ class TestState extends State<Test> {
                 runSpacing: 8,
                 children: [
                   ActionButton(
-                    icon: const Icon(Icons.smartphone),
+                    icon: const Icon(CuIcons.smartphone),
                     content: const Text('移动端定位'),
                     selected: _menuMobilePosition,
                     onTap: () => setState(
@@ -728,8 +728,8 @@ class TestState extends State<Test> {
                   IconTextButton(
                     pressedScale: 0.96,
                     icon: _interceptOutside
-                        ? Icons.check_box_rounded
-                        : Icons.check_box_outline_blank_rounded,
+                        ? CuIcons.checkboxCheckedFilled
+                        : CuIcons.checkboxEmpty,
                     content: _interceptOutside ? '拦截：开' : '拦截：关',
                     onTap: () =>
                         setState(() => _interceptOutside = !_interceptOutside),
@@ -810,7 +810,7 @@ class TestState extends State<Test> {
         onTap: () => setState(() => _railIndex = 0),
       ),
       CuPageRailItem(
-        icon: const Icon(Icons.gamepad_outlined),
+        icon: const Icon(CuIcons.gamepad),
         label: '游戏内设置',
         selected: _railIndex == 1,
         onTap: () => setState(() => _railIndex = 1),
@@ -1092,7 +1092,7 @@ class TestState extends State<Test> {
                   ),
                   CuButton(
                     label: '单步轻提示',
-                    icon: Icons.lightbulb_outline_rounded,
+                    icon: CuIcons.lightbulb,
                     kind: CuButtonKind.plain,
                     onTap: _startDemoSingleTip,
                   ),

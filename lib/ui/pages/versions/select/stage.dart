@@ -271,7 +271,7 @@ extension _VersionSelectStage on _VersionSelectPageState {
                     spacing: AppSpacing.tight,
                     children: [
                       Icon(
-                        Icons.insert_drive_file_outlined,
+                        CuIcons.article,
                         size: 12,
                         color: colors.itemHint,
                       ),
@@ -438,7 +438,7 @@ extension _VersionSelectStage on _VersionSelectPageState {
         height: isPortrait ? 196 : 210,
         child: CuEmptyState(
           icon: _searchQuery.isNotEmpty
-              ? Icons.search_off_rounded
+              ? CuIcons.searchOff
               : CuIcons.inbox,
           title: title,
           message: message,
@@ -463,7 +463,7 @@ extension _VersionSelectStage on _VersionSelectPageState {
                 CuButton(
                   kind: CuButtonKind.plain,
                   label: isDesktop ? AppLocalizations.of(context).versionSelectAddFolder : AppLocalizations.of(context).versionSelectAddCategory,
-                  icon: Icons.create_new_folder_outlined,
+                  icon: CuIcons.folderAdd,
                   onTap: isDesktop ? _addNewFold : _addNewCategory,
                 ),
             ],

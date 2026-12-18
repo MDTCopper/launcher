@@ -569,7 +569,7 @@ class _VersionSettingState extends State<VersionSettingPage>
             label: useShare ? AppLocalizations.of(context).vsActionShare : AppLocalizations.of(context).vsExportBtn,
             icon: useShare
                 ? CuIcons.share
-                : Icons.drive_file_move_outlined,
+                : CuIcons.folderMove,
             onTap: () =>
                 useShare ? modState?._batchShare() : modState?._batchExport(),
           ),
@@ -582,7 +582,7 @@ class _VersionSettingState extends State<VersionSettingPage>
           divider,
           _buildWideDockAction(
             label: allSelected ? AppLocalizations.of(context).vsActionDeselectAll : AppLocalizations.of(context).vsActionSelectAll,
-            icon: Icons.select_all_rounded,
+            icon: CuIcons.selectAll,
             quiet: true,
             onTap: () => modState?._toggleSelectAll(),
           ),
@@ -669,7 +669,7 @@ class _VersionSettingState extends State<VersionSettingPage>
               CuButton(
                 kind: CuButtonKind.quiet,
                 label: allSelected ? AppLocalizations.of(context).vsActionDeselectAll : AppLocalizations.of(context).vsActionSelectAll,
-                icon: Icons.select_all_rounded,
+                icon: CuIcons.selectAll,
                 onTap: () => modState?._toggleSelectAll(),
               ),
               CuIconButton(
@@ -709,7 +709,7 @@ class _VersionSettingState extends State<VersionSettingPage>
                   label: useShare ? AppLocalizations.of(context).vsActionShare : AppLocalizations.of(context).vsExportBtn,
                   icon: useShare
                       ? CuIcons.share
-                      : Icons.drive_file_move_outlined,
+                      : CuIcons.folderMove,
                   onTap: () => useShare
                       ? modState?._batchShare()
                       : modState?._batchExport(),

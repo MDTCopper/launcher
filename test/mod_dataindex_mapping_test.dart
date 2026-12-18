@@ -405,15 +405,15 @@ void main() {
       );
     });
 
-    test('formatGameVersionRanges：纯区间 `xxx-xxx`（单段 / 多段 / 超段 / 空）', () {
+    test('formatGameVersionRanges：前高后小纯区间 `高-低`（单段 / 多段 / 超段 / 空）', () {
       expect(formatGameVersionRanges(const []), '');
-      expect(formatGameVersionRanges(const [range154to160]), '154-160.7');
+      expect(formatGameVersionRanges(const [range154to160]), '160.7-154');
       expect(
         formatGameVersionRanges(
           const [range154to160, range120to136],
           maxSegments: 2,
         ),
-        '120-136 / 154-160.7',
+        '160.7-154 / 136-120',
       );
       const third = GameVersionRange(from: '163', to: '170');
       expect(
@@ -421,7 +421,7 @@ void main() {
           const [range154to160, range120to136, third],
           maxSegments: 2,
         ),
-        '120-136 / 154-160.7 等 3 段',
+        '170-163 / 160.7-154 等 3 段',
       );
     });
 

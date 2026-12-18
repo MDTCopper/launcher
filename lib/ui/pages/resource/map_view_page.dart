@@ -321,7 +321,7 @@ class _MapViewPageState extends State<MapViewPage> {
                   ),
                 ),
                 child: Icon(
-                  Icons.travel_explore_rounded,
+                  CuIcons.globe,
                   size: AppIconSize.item,
                   color: colors.itemSecondary,
                 ),

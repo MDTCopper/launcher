@@ -506,7 +506,7 @@ class _ReadmeViewState extends State<ReadmeView> {
             const Color(0xFFD29922),
             CuIcons.warning,
           ),
-          _ => ('CAUTION', const Color(0xFFF85149), Icons.report_outlined),
+          _ => ('CAUTION', const Color(0xFFF85149), CuIcons.error),
         };
         // 去掉标记文本（含其后的换行）
         final rest = it.text
@@ -645,8 +645,8 @@ class _ReadmeViewState extends State<ReadmeView> {
                 child: checkbox != null
                     ? Icon(
                         checked
-                            ? Icons.check_box_outlined
-                            : Icons.check_box_outline_blank,
+                            ? CuIcons.checkboxChecked
+                            : CuIcons.checkboxEmpty,
                         size: 18,
                         color: colors.itemSecondary,
                       )
@@ -996,8 +996,8 @@ class _ReadmeViewState extends State<ReadmeView> {
             alignment: PlaceholderAlignment.middle,
             child: Icon(
               node.attributes.containsKey('checked')
-                  ? Icons.check_box_outlined
-                  : Icons.check_box_outline_blank,
+                  ? CuIcons.checkboxChecked
+                  : CuIcons.checkboxEmpty,
               size: 16,
               color: colors.itemSecondary,
             ),
@@ -1195,7 +1195,7 @@ class _ReadmeViewState extends State<ReadmeView> {
       width: width,
       height: height,
       onError: Icon(
-        Icons.broken_image_outlined,
+        CuIcons.brokenImage,
         size: 16,
         color: colors.itemHint,
       ),
