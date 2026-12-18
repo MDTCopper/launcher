@@ -47,7 +47,7 @@ Future<CloudConflictChoice> showCloudConflictPrompt({
     leadingAction: CuDialogAction<CloudConflictChoice>(
       label: l10n.cloudConflictSkipLaunch,
       shortLabel: l10n.cloudConflictSkipShort,
-      icon: Icons.skip_next_rounded,
+      icon: CuIcons.arrowForward,
       value: CloudConflictChoice.skipAndLaunch,
     ),
     actions: [
@@ -90,7 +90,7 @@ Future<bool> showCloudSyncTimeoutPrompt({
   return CuDialog.show(
     resolvedContext,
     kind: CuDialogKind.confirm,
-    icon: Icons.sync_problem_rounded,
+    icon: CuIcons.cloudOff,
     title: l10n.cloudTimeoutTitle,
     message: l10n.cloudTimeoutMsg(target),
     actions: [

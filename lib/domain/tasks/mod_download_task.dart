@@ -52,6 +52,15 @@ class JavaModDownloadTask extends Task {
   });
 
   @override
+  TaskIcon get displayIcon => TaskIcon.mod;
+
+  @override
+  String get displayTitle => '下载模组 ${modListMeta.name}';
+
+  @override
+  String? get displaySubtitle => super.displaySubtitle ?? modMeta.tag;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');
@@ -219,6 +228,15 @@ class ZipModDownloadTask extends Task {
     this.modsDirs,
     this.settingsPath,
   }) : assert(!modListMeta.hasJava, '下载模组只能为非Java');
+
+  @override
+  TaskIcon get displayIcon => TaskIcon.mod;
+
+  @override
+  String get displayTitle => '下载模组 ${modListMeta.name}';
+
+  @override
+  String? get displaySubtitle => super.displaySubtitle ?? modMeta.tag;
 
   void _updateProgress(int size, int total) {
     if (total != -1) {
@@ -408,6 +426,15 @@ class SourceModDownloadTask extends Task {
     this.modsDirs,
     this.settingsPath,
   });
+
+  @override
+  TaskIcon get displayIcon => TaskIcon.mod;
+
+  @override
+  String get displayTitle => '下载源码 ${modListMeta.name}';
+
+  @override
+  String? get displaySubtitle => super.displaySubtitle ?? modMeta?.tag;
 
   /// 找一个能下的源码归档分支：先探 `main` / `master`，再问仓库的默认分支
   ///

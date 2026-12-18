@@ -112,7 +112,7 @@ class _TaskListState extends State<TaskList> {
     final l10n = context.maybeL10n ?? AppL10n.current;
     await CuDialog.showPanel<void>(
       context,
-      title: l10n.taskDiagDialogTitle(task.displayTitle),
+      title: l10n.taskDiagDialogTitle(resolveTaskTitle(task, l10n)),
       icon: CuIcons.article,
       maxWidth: 480,
       contentMaxHeight: 420,

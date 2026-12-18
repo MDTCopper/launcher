@@ -90,7 +90,7 @@ String _resolveActionLabel(TaskAction act, AppLocalizations l10n) =>
       TaskActionKind.custom => act.label,
     };
 
-String _resolveTaskTitle(Task task, AppLocalizations l10n) {
+String resolveTaskTitle(Task task, AppLocalizations l10n) {
   if (task is CloudSyncTask) {
     if (task.id.startsWith('cloud_pull_')) return l10n.taskCloudPullTitle;
     return task.direction == CloudSyncDirection.upload
@@ -288,10 +288,22 @@ class _TaskCardShell extends StatelessWidget {
             Row(
               spacing: AppSpacing.related,
               children: [
-                Icon(
-                  resolveTaskIcon(task.displayIcon),
-                  size: AppIconSize.item,
-                  color: taskStatusColor(task.status, colors),
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: taskStatusColor(
+                      task.status,
+                      colors,
+                    ).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.control),
+                  ),
+                  child: Icon(
+                    resolveTaskIcon(task.displayIcon),
+                    size: 16,
+                    color: taskStatusColor(task.status, colors),
+                  ),
                 ),
                 Expanded(
                   child: Row(
@@ -299,7 +311,7 @@ class _TaskCardShell extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          _resolveTaskTitle(task, l10n),
+                          resolveTaskTitle(task, l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
@@ -858,7 +870,7 @@ class TaskDiagnosticLogView extends StatelessWidget {
                       ),
                       Expanded(
                         child: Text(
-                          _resolveTaskTitle(task, l10n),
+                          resolveTaskTitle(task, l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(

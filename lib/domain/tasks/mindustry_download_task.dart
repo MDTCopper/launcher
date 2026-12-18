@@ -105,6 +105,15 @@ class MindustryDownloadTask extends Task {
   ///当前阶段的说明（如「正在下载加载器 0.1.2」）；null = 正在下本体
   String? phaseText;
 
+  @override
+  TaskIcon get displayIcon => TaskIcon.game;
+
+  @override
+  String get displayTitle => '下载游戏 $tag';
+
+  @override
+  String? get displaySubtitle => phaseText ?? super.displaySubtitle;
+
   List<HttpChunkInfo> chunks = [];
 
   ///下载器报的阶段（连接中 / 下载中 / 合并中…）：单流下载没有分块，状态只能从它看

@@ -87,7 +87,7 @@ Future<void> showCrashLogsDialog(
   return CuDialog.showPanel<void>(
     context,
     title: AppL10n.current.gameLogCrashTitle,
-    icon: Icons.bug_report_outlined,
+    icon: CuIcons.terminal,
     maxWidth: 680,
     contentMaxHeight: maxHeight,
     actions: [CuDialogAction<void>(label: AppL10n.current.commonClose)],

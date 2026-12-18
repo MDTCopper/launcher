@@ -18,6 +18,15 @@ import 'package:copper_launcher/domain/app_feedback.dart';
 class LauncherUpdateTask extends Task {
   LauncherUpdateTask({required this.release, required this.asset});
 
+  @override
+  TaskIcon get displayIcon => TaskIcon.arrowUp;
+
+  @override
+  String get displayTitle => '更新启动器 ${release.tag}';
+
+  @override
+  String? get displaySubtitle => statusText ?? super.displaySubtitle;
+
   final LauncherRelease release;
 
   final LauncherAsset asset;

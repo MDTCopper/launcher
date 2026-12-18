@@ -44,6 +44,15 @@ class BridgeRuntimeTask extends Task {
   BridgeRuntimeTask({required this.target, this.force = false});
 
   @override
+  TaskIcon get displayIcon => TaskIcon.cloudDownload;
+
+  @override
+  String get displayTitle => '${force ? '重装' : '准备'}${target.label}';
+
+  @override
+  String? get displaySubtitle => statusText ?? super.displaySubtitle;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');

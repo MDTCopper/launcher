@@ -122,7 +122,7 @@ class _JavaDownloadBody extends StatelessWidget {
                   CuBadge(
                     label: (context.maybeL10n ?? AppL10n.current).javaDownloadRecommendedBadge(state.recommendedVersion!),
                     tone: CuBadgeTone.accent,
-                    icon: Icons.recommend_outlined,
+                    icon: CuIcons.sparkles,
                   ),
                   Text(
                     (context.maybeL10n ?? AppL10n.current).javaDownloadRecommendedHint,

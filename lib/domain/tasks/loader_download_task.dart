@@ -27,6 +27,15 @@ class LoaderDownloadTask extends Task {
     _done.future.ignore();
   }
 
+  @override
+  TaskIcon get displayIcon => TaskIcon.cloudDownload;
+
+  @override
+  String get displayTitle => '下载加载器 $tag';
+
+  @override
+  String? get displaySubtitle => statusText ?? super.displaySubtitle;
+
   final Completer<String> _done = Completer<String>();
 
   /// 任务**结束**才完成的 future：成功给库内路径，失败 / 取消抛异常

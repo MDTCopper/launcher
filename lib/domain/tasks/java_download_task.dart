@@ -20,6 +20,15 @@ class JavaDownloadTask extends Task {
   JavaDownloadTask({required this.version});
 
   @override
+  TaskIcon get displayIcon => TaskIcon.cloudDownload;
+
+  @override
+  String get displayTitle => '下载 Java $version';
+
+  @override
+  String? get displaySubtitle => statusText ?? super.displaySubtitle;
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');

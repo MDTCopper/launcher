@@ -32,6 +32,16 @@ class MapDownloadTask extends Task {
   String? statusText;
 
   @override
+  TaskIcon get displayIcon => TaskIcon.image;
+
+  @override
+  String get displayTitle => '下载地图 ${map.name}';
+
+  @override
+  String? get displaySubtitle =>
+      statusText ?? super.displaySubtitle ?? '目标版本 ${version.tag}';
+
+  @override
   void cancel() {
     super.cancel();
     cancelToken.cancel('cancel');
