@@ -18,6 +18,7 @@ import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
 class RailItem {
   final String label;
   final IconData icon;
+  final IconData? selectedIcon;
   final String route;
   final VoidCallback? onTap;
 
@@ -27,10 +28,13 @@ class RailItem {
   const RailItem({
     required this.label,
     required this.icon,
+    this.selectedIcon,
     required this.route,
     this.onTap,
     this.debugOnly = false,
   });
+
+  IconData iconFor(bool selected) => selected ? (selectedIcon ?? icon) : icon;
 }
 
 class RailSection {
@@ -283,7 +287,7 @@ class NavigationRailState extends State<NavigationRail> {
         _SectionHeader(section: section, collapse: _contentCollapse),
         ...section.items.map<Widget>(
           (item) => NavigationTile(
-            icon: Icon(item.icon, size: 20),
+            icon: Icon(item.iconFor(currentRoute == item.route), size: 20),
             content: item.label,
             collapse: _contentCollapse,
             selected: currentRoute == item.route,
@@ -326,7 +330,7 @@ class NavigationRailState extends State<NavigationRail> {
         children: [
           for (final item in widget.itemsAtBottom)
             NavigationTile(
-              icon: Icon(item.icon, size: 20),
+              icon: Icon(item.iconFor(currentRoute == item.route), size: 20),
               content: item.label,
               collapse: _contentCollapse,
               selected: currentRoute == item.route,

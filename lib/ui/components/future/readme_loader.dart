@@ -359,7 +359,7 @@ class ReadmeNetworkImage extends StatefulWidget {
 }
 
 class _ReadmeNetworkImageState extends State<ReadmeNetworkImage> {
-  late final onError = widget.onError ?? Icon(Icons.broken_image_outlined);
+  late final onError = widget.onError ?? Icon(CuIcons.brokenImage);
   late final onLoading = widget.onLoading ?? _buildDefaultLoading();
 
   Widget _buildDefaultLoading() {

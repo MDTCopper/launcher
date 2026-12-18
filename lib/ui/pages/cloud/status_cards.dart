@@ -87,7 +87,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
 
     final actionButton = CuButton(
       kind: CuButtonKind.plain,
-      icon: Icons.folder_copy_outlined,
+      icon: CuIcons.folderCopy,
       label: AppLocalizations.of(context).cloudEnableIsolationBtn,
       enabled: _busy == null,
       onTap: _busy == null ? () => unawaited(_enableIsolation()) : null,
@@ -845,14 +845,14 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
   Widget _buildLockedCard(_LocalCloudContext local) {
     return _buildSimpleStatusCard(
       local: local,
-      icon: Icons.lock_outline_rounded,
+      icon: CuIcons.lock,
       badgeLabel: AppLocalizations.of(context).cloudOwnerLockedBadge,
       badgeTone: CuBadgeTone.warning,
       title: AppLocalizations.of(context).cloudOwnerLockedTitle(local.lockedOwner ?? AppLocalizations.of(context).cloudOwnerOtherAccount),
       subtitle: AppLocalizations.of(context).cloudOwnerLockedSub,
       primaryAction: CuButton(
         kind: CuButtonKind.solid,
-        icon: Icons.swap_horiz_rounded,
+        icon: CuIcons.swapHoriz,
         label: AppLocalizations.of(context).cloudTakeOwnershipBtn,
         enabled: _busy == null && _isLoggedIn,
         onTap: (_busy == null && _isLoggedIn)

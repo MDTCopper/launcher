@@ -73,7 +73,7 @@ class _SettingPageState extends State<SettingPage> {
         index: 1,
         label: l10n.settingSectionGame,
         subtitle: l10n.settingSectionGameSub,
-        icon: Icons.gamepad_outlined,
+        icon: CuIcons.gamepad,
       ),
       _SettingSectionMeta(
         index: 2,
@@ -91,7 +91,7 @@ class _SettingPageState extends State<SettingPage> {
         index: 4,
         label: l10n.settingSectionHelp,
         subtitle: l10n.settingSectionHelpSub,
-        icon: Icons.help_center_outlined,
+        icon: CuIcons.helpCircle,
       ),
       _SettingSectionMeta(
         index: 5,

@@ -1099,6 +1099,8 @@
   "modListSortHint": "排序",
   "modListOrderDescHint": "当前降序，点击升序",
   "modListOrderAscHint": "当前升序，点击降序",
+  "modListOrderDesc": "降序",
+  "modListOrderAsc": "升序",
   "modListSearchBtnHint": "按关键词搜索模组",
   "modListAllTypes": "全部类型",
   "modListMirrorNotice": "国内访问github受限，可去设置调整github镜像策略",

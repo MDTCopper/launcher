@@ -1217,7 +1217,7 @@ class TemplateRailCollapse extends StatelessWidget {
               duration: const Duration(milliseconds: 250),
               curve: Curves.ease,
               child: Icon(
-                Icons.keyboard_double_arrow_left,
+                CuIcons.chevronsLeft,
                 size: 20,
                 color: skin.textSecondary,
               ),
@@ -1255,7 +1255,7 @@ class TemplateNavigationToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return TemplateIconButton(
       skin: skin,
-      icon: Icons.keyboard_double_arrow_left,
+      icon: CuIcons.chevronsLeft,
       tooltip: collapsed ? '展开主菜单' : '收纳主菜单',
       size: 28,
       iconSize: 16,
@@ -1475,7 +1475,7 @@ class TemplateWindowControls extends StatelessWidget {
         if (onMaximize != null)
           _TemplateWindowButton(
             skin: skin,
-            icon: Icons.crop_square,
+            icon: CuIcons.checkboxEmpty,
             tooltip: '最大化',
             size: size,
             iconSize: iconSize - 2,

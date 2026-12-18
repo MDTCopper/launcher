@@ -87,7 +87,7 @@ class AboutPage extends StatelessWidget {
         ),
         _buildActionGrid(context, [
           (
-            icon: Icons.update,
+            icon: CuIcons.history,
             label: AppLocalizations.of(context).aboutCheckUpdate,
             onTap: () => showLauncherUpdateCheck(context),
           ),
@@ -119,7 +119,7 @@ class AboutPage extends StatelessWidget {
       divider: true,
       children: [
         _buildThanksTile(
-          icon: Icons.view_in_ar,
+          icon: CuIcons.deployedCode,
           title: 'Mindustry（Anuken）',
           subtitle: AppLocalizations.of(context).aboutCreditGame,
         ),
@@ -134,7 +134,7 @@ class AboutPage extends StatelessWidget {
           subtitle: AppLocalizations.of(context).aboutCreditMirrorsSub,
         ),
         _buildThanksTile(
-          icon: Icons.forum_outlined,
+          icon: CuIcons.community,
           title: AppLocalizations.of(context).aboutCreditMdtbbsTitle,
           subtitle: AppLocalizations.of(context).aboutCreditMdtbbsSub,
         ),

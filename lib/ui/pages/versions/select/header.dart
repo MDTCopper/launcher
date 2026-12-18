@@ -138,7 +138,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
         child: ColoredBox(color: colors.border),
       ),
       VersionActionTile(
-        icon: Icons.create_new_folder_outlined,
+        icon: CuIcons.folderAdd,
         label: isDesktop ? AppLocalizations.of(context).versionSelectAddFolder : AppLocalizations.of(context).versionSelectAddCategory,
         onTap: isDesktop ? _addNewFold : _addNewCategory,
       ),
@@ -149,14 +149,14 @@ extension _VersionSelectHeader on _VersionSelectPageState {
           onTap: _importLocalGame,
         ),
         VersionActionTile(
-          icon: Icons.sports_esports,
+          icon: CuIcons.gamepad,
           label: AppLocalizations.of(context).versionSelectScanSteam,
           onTap: _scanSteamVersions,
         ),
       ],
       if (Platform.isAndroid)
         VersionActionTile(
-          icon: Icons.phone_android,
+          icon: CuIcons.smartphone,
           label: AppLocalizations.of(context).versionSelectImportAndroidLocal,
           onTap: _importAndroidLocalGame,
         ),
@@ -490,16 +490,17 @@ extension _VersionSelectHeader on _VersionSelectPageState {
             ),
           ],
         ),
-        Text(
-          formatPathForWrap(fold.resolvedPath),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: textTheme.bodySmall?.copyWith(
-            color: colors.itemHint,
-            fontFamily: 'Consolas',
-            fontFamilyFallback: const ['Courier New', 'monospace'],
+        if (!Platform.isAndroid && !Platform.isIOS)
+          Text(
+            formatPathForWrap(fold.resolvedPath),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.itemHint,
+              fontFamily: 'Consolas',
+              fontFamilyFallback: const ['Courier New', 'monospace'],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -594,7 +595,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
         ),
       if (isDesktop || Platform.isAndroid) const ContextMenuDivider(),
       ContextMenuAction(
-        icon: Icons.create_new_folder_outlined,
+        icon: CuIcons.folderAdd,
         label: isDesktop ? AppLocalizations.of(context).versionSelectAddFolder : AppLocalizations.of(context).versionSelectAddCategory,
         onSelected: isDesktop ? _addNewFold : _addNewCategory,
       ),
@@ -605,14 +606,14 @@ extension _VersionSelectHeader on _VersionSelectPageState {
           onSelected: _importLocalGame,
         ),
         ContextMenuAction(
-          icon: Icons.sports_esports,
+          icon: CuIcons.gamepad,
           label: AppLocalizations.of(context).versionSelectScanSteam,
           onSelected: _scanSteamVersions,
         ),
       ],
       if (Platform.isAndroid)
         ContextMenuAction(
-          icon: Icons.phone_android,
+          icon: CuIcons.smartphone,
           label: AppLocalizations.of(context).versionSelectImportAndroidLocal,
           onSelected: _importAndroidLocalGame,
         ),
@@ -642,7 +643,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
       hint: AppLocalizations.of(context).versionSelectFolderActions,
       items: [
         CuMenuItem(
-          icon: Icons.drive_file_rename_outline,
+          icon: CuIcons.edit,
           label: AppLocalizations.of(context).versionSelectRenameFolder,
           onSelected: () => _renameFold(_VersionSelectPageState._index),
         ),
@@ -743,7 +744,7 @@ extension _VersionSelectHeader on _VersionSelectPageState {
             CuSelectOption(
               value: mode,
               label: mode.localizedLabel(context),
-              icon: Icons.sort_rounded,
+              icon: CuIcons.sort,
             ),
         ],
       ),

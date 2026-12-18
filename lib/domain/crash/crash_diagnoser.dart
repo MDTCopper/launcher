@@ -102,6 +102,7 @@ String _detailOf(CrashRule rule, CrashEvidence evidence) {
 
 String? _namedModOf(CrashRule rule, CrashEvidence evidence) {
   const idsWithNamedMod = {
+    'BRIDGE_MOD_ANDROID_VM_CONFLICT',
     'MOD_GAME_VERSION_MISMATCH',
     'MOD_RUNTIME_ERROR',
     'MIXIN_FAILED',

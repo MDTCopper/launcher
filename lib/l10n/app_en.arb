@@ -983,6 +983,8 @@
   "modListSortHint": "Sort by",
   "modListOrderDescHint": "Descending — click for ascending",
   "modListOrderAscHint": "Ascending — click for descending",
+  "modListOrderDesc": "Descending",
+  "modListOrderAsc": "Ascending",
   "modListSearchBtnHint": "Search mods",
   "modListAllTypes": "All Types",
   "modListMirrorNotice": "If GitHub is slow or blocked, adjust GitHub mirror policy in Settings",

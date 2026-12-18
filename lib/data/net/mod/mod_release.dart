@@ -193,7 +193,7 @@ bool? resolveGameVersionSupport({
   return modMin >= legacyThreshold && modMin <= targetVersionNumber;
 }
 
-/// 适配区间 → 可读文案：纯区间 `146-160.7`；多区间按版本升序用 ` / ` 连接，
+/// 适配区间 → 可读文案（前高后小）：纯区间 `160.7-146`；多区间按最高版本降序用 ` / ` 连接，
 /// 超过 [maxSegments] 段时以「等 N 段」收尾
 String formatGameVersionRanges(
   List<GameVersionRange> ranges, {
@@ -201,17 +201,27 @@ String formatGameVersionRanges(
 }) {
   if (ranges.isEmpty) return '';
   final sorted = List<GameVersionRange>.of(ranges)
-    ..sort((a, b) => version_strings.compareVersion(a.from, b.from));
+    ..sort((a, b) {
+      final byTo = version_strings.compareVersion(b.to, a.to);
+      return byTo != 0 ? byTo : version_strings.compareVersion(b.from, a.from);
+    });
+  String formatSegment(GameVersionRange range) {
+    final from = normalizeGameVersion(range.from);
+    final to = normalizeGameVersion(range.to);
+    if (from.isEmpty && to.isEmpty) return '';
+    if (to.isEmpty) return from;
+    if (from.isEmpty || from == to) return to;
+    return '$to-$from';
+  }
   final shown = [
-    for (final range in sorted.take(maxSegments))
-      '${normalizeGameVersion(range.from)}-${normalizeGameVersion(range.to)}',
-  ].join(' / ');
+    for (final range in sorted.take(maxSegments)) formatSegment(range),
+  ].where((s) => s.isNotEmpty).join(' / ');
   if (sorted.length <= maxSegments) return shown;
   return '$shown 等 ${sorted.length} 段';
 }
 
-/// 汇总大范围适配段（最小支持版本 - 最大支持版本）：
-/// 如 `[135-135, 146-146, 154-160.7]` → `135-160.7`；起止相同返回单版本号 `146`；空返回空串
+/// 汇总大范围适配段（前高后小：最大支持版本 - 最小支持版本）：
+/// 如 `[135-135, 146-146, 154-160.7]` → `160.7-135`；起止相同返回单版本号 `146`；空返回空串
 String formatGameVersionSpan(List<GameVersionRange> ranges) {
   if (ranges.isEmpty) return '';
   var minFrom = ranges.first.from;
@@ -227,9 +237,9 @@ String formatGameVersionSpan(List<GameVersionRange> ranges) {
   final from = normalizeGameVersion(minFrom);
   final to = normalizeGameVersion(maxTo);
   if (from.isEmpty && to.isEmpty) return '';
-  if (from.isEmpty) return to;
-  if (to.isEmpty || from == to) return from;
-  return '$from-$to';
+  if (to.isEmpty) return from;
+  if (from.isEmpty || from == to) return to;
+  return '$to-$from';
 }
 
 /// 没有适配区间时的最简回落文案：`minGameVersion` → `154+`；读不出返回空串

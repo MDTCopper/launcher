@@ -891,7 +891,7 @@ class _ModViewPageState extends State<ModViewPage> {
           CuSelectOption(
             value: -2,
             label: l10n.modListVersionCurrent(selectedVersion.release),
-            icon: Icons.play_circle_outline_rounded,
+            icon: CuIcons.playCircle,
           ),
         CuSelectOption(
           value: 154,
@@ -928,12 +928,12 @@ class _ModViewPageState extends State<ModViewPage> {
     final sortMenu = _sortMenuOptions;
     IconData sortIconOf(String key) => switch (key) {
       'heat' => CuIcons.flame,
-      'explore' => Icons.explore_outlined,
-      'updated' => Icons.update_rounded,
+      'explore' => CuIcons.explore,
+      'updated' => CuIcons.history,
       'downloads' => CuIcons.arrowDown,
       'stars' => CuIcons.star,
       'newest' => Icons.fiber_new_outlined,
-      _ => Icons.sort_rounded,
+      _ => CuIcons.sort,
     };
     String sortLabelOf(DataIndexSortOption option) => switch (option.key) {
       'heat' => l10n.modSortHeat,
@@ -949,9 +949,11 @@ class _ModViewPageState extends State<ModViewPage> {
           ? sort
           : sortMenu.first.key,
       expanded: narrowToolbar,
-      width: narrowToolbar ? null : 172,
+      width: narrowToolbar ? null : 156,
       hint: l10n.modListSortHint,
       sortDescending: order,
+      sortDescendingLabel: l10n.modListOrderDesc,
+      sortAscendingLabel: l10n.modListOrderAsc,
       sortDescendingHint: l10n.modListOrderDescHint,
       sortAscendingHint: l10n.modListOrderAscHint,
       onSortOrderChanged: (desc) {
@@ -987,7 +989,7 @@ class _ModViewPageState extends State<ModViewPage> {
         if (kDebugMode)
           CuChip(
             label: 'Copper',
-            icon: Icons.bolt_rounded,
+            icon: CuIcons.bolt,
             selected: modTypeSet.contains('copper'),
             onTap: () => _toggleType('copper'),
           ),
@@ -1179,7 +1181,7 @@ class _ModViewPageState extends State<ModViewPage> {
                     )
                   : null,
               empty: CuEmptyState(
-                icon: Icons.search_off_rounded,
+                icon: CuIcons.searchOff,
                 title: AppLocalizations.of(context).modListEmptyTitle,
                 message: AppLocalizations.of(context).modListEmptyMsg,
                 action: CuButton(
@@ -1357,14 +1359,14 @@ class _ModViewPageState extends State<ModViewPage> {
             children: [
               _buildMetaText(CuIcons.star, '${mod.stars}'),
               _buildMetaText(
-                Icons.update_rounded,
+                CuIcons.history,
                 AppLocalizations.of(context).commonUpdatedAgo(timeSince(mod.lastUpdated)),
               ),
               ?_downloadCountMeta(mod),
               if (_versionSupportLabel(mod) case final versionLabel
                   when versionLabel.isNotEmpty)
                 _buildMetaText(
-                  Icons.source_outlined,
+                  CuIcons.fileOpen,
                   versionLabel,
                   color: _versionMetaColor(mod),
                 ),
@@ -1471,7 +1473,7 @@ class _ModViewPageState extends State<ModViewPage> {
                   child: _versionSupportLabel(mod, maxSegments: 1).isEmpty
                       ? const SizedBox.shrink()
                       : _buildMetaText(
-                          Icons.source_outlined,
+                          CuIcons.fileOpen,
                           _versionSupportLabel(mod, maxSegments: 1),
                           flexible: true,
                           color: _versionMetaColor(mod),

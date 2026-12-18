@@ -1984,6 +1984,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modListOrderAscHint => 'Ascending — click for descending';
 
   @override
+  String get modListOrderDesc => 'Descending';
+
+  @override
+  String get modListOrderAsc => 'Ascending';
+
+  @override
   String get modListSearchBtnHint => 'Search mods';
 
   @override

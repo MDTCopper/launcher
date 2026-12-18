@@ -24,7 +24,7 @@ extension _ModsViews on _ModsState {
 
     final copperChip = CuChip(
       label: 'Copper',
-      icon: Icons.bolt_rounded,
+      icon: CuIcons.bolt,
       selected: _copperOnly,
       onTap: _toggleCopperOnly,
     );
@@ -73,7 +73,7 @@ extension _ModsViews on _ModsState {
               CuIconButton(
                 icon: _selectionMode
                     ? CuIcons.close
-                    : Icons.checklist_rounded,
+                    : CuIcons.checklist,
                 selected: _selectionMode,
                 size: AppControlHeight.standard,
                 iconSize: AppIconSize.item,
@@ -113,7 +113,7 @@ extension _ModsViews on _ModsState {
                 label: _selectionMode ? AppLocalizations.of(context).vsModsExitMultiSelect : AppLocalizations.of(context).vsModsMultiSelect,
                 icon: _selectionMode
                     ? CuIcons.close
-                    : Icons.checklist_rounded,
+                    : CuIcons.checklist,
                 onTap: _selectionMode
                     ? _exitSelectionMode
                     : _enterSelectionMode,
@@ -352,7 +352,7 @@ extension _ModsViews on _ModsState {
         children: [
           Icon(
             hasAnyMods
-                ? Icons.filter_list_off_rounded
+                ? CuIcons.filterOff
                 : CuIcons.mod,
             size: 36,
             color: colors.itemHint,
@@ -717,7 +717,7 @@ extension _ModsViews on _ModsState {
       badges.add(
         CuBadge(
           label: AppLocalizations.of(context).vsModsBadgeCore,
-          icon: Icons.lock_outline_rounded,
+          icon: CuIcons.lock,
           tone: CuBadgeTone.neutral,
         ),
       );
@@ -778,7 +778,7 @@ extension _ModsViews on _ModsState {
         onSelected: () => _locateModFile(entry),
       ),
       CuMenuItem(
-        icon: Icons.drive_file_move_outlined,
+        icon: CuIcons.folderMove,
         label: AppLocalizations.of(context).vsModsExportMod,
         onSelected: () => _exportMods([entry]),
       ),
@@ -819,7 +819,7 @@ extension _ModsViews on _ModsState {
         ContextMenuAction(
           icon: useShare
               ? CuIcons.share
-              : Icons.drive_file_move_outlined,
+              : CuIcons.folderMove,
           label: useShare ? AppLocalizations.of(context).vsModsShareSelected : AppLocalizations.of(context).vsModsExportSelected,
           onSelected: useShare ? _batchShare : _batchExport,
         ),
@@ -865,7 +865,7 @@ extension _ModsViews on _ModsState {
       ContextMenuAction(
         icon: useShare
             ? CuIcons.share
-            : Icons.drive_file_move_outlined,
+            : CuIcons.folderMove,
         label: useShare ? AppLocalizations.of(context).vsModsShareMod : AppLocalizations.of(context).vsModsExportMod,
         onSelected: () => useShare ? _shareMods([entry]) : _exportMods([entry]),
       ),

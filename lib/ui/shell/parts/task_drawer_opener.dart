@@ -411,7 +411,7 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
       height: AppControlHeight.compact,
       child: Center(
         child: Icon(
-          Icons.checklist,
+          CuIcons.checklist,
           size: 18,
           color: AppColors.of(context).itemSecondary,
         ),

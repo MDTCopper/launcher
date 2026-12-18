@@ -191,7 +191,7 @@ class _InviteFriendBodyState extends State<_InviteFriendBody> {
         ),
         CuButton(
           label: label,
-          icon: Icons.send,
+          icon: CuIcons.send,
           kind: CuButtonKind.plain,
           size: CuButtonSize.compact,
           enabled: !(widget.state.busy || invited || inRoom),
@@ -265,7 +265,7 @@ Future<LanLinkRoom?> _showLanLinkJoinDialog(BuildContext context) async {
     return await CuDialog.showPanel<LanLinkRoom>(
       context,
       title: AppL10n.current.onlineLanLinkJoin,
-      icon: Icons.cable_rounded,
+      icon: CuIcons.cable,
       message: AppL10n.current.onlineLanLinkDialogMsg,
       maxWidth: 420,
       builder: (dialogContext) =>

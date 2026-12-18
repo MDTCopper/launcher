@@ -75,7 +75,7 @@ Future<({String tag, Set<VersionDataKind> inherit})?> _showVariantDialog({
     return await CuDialog.showPanel<({String tag, Set<VersionDataKind> inherit})>(
       targetContext,
       title: title ?? AppL10n.current.variantDialogTitle,
-      icon: Icons.call_split_rounded,
+      icon: CuIcons.branch,
       message: AppL10n.current.variantSharedJarNotice(source.tag),
       maxWidth: 460,
       builder: (_) => _VariantDialogBody(state: state),
@@ -226,7 +226,7 @@ class _VariantDialogState extends State<_VariantDialog> {
     return CuDialog<({String tag, Set<VersionDataKind> inherit})>(
       kind: CuDialogKind.content,
       title: AppLocalizations.of(context).variantDialogTitle,
-      icon: Icons.call_split_rounded,
+      icon: CuIcons.branch,
       message: AppLocalizations.of(context).variantSharedJarNotice(widget.source.tag),
       maxWidth: 460,
       content: _VariantDialogBody(state: _state),

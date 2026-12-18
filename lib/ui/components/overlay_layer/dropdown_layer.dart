@@ -297,7 +297,7 @@ class DropdownLayer<T> extends StatefulWidget {
             child: !controller.isAllSelected
                 ? IconTextButton(
                     padding: EdgeInsets.symmetric(vertical: 2, horizontal: 4),
-                    icon: Icons.select_all,
+                    icon: CuIcons.selectAll,
                     content: (context.maybeL10n ?? AppL10n.current).vsActionSelectAll,
                     onTap: () => controller.selectAll(),
                   )

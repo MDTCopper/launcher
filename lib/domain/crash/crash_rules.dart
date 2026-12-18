@@ -101,6 +101,24 @@ const List<CrashRule> kCrashRules = [
     action: CrashAction.raiseMemory,
   ),
   CrashRule(
+    id: 'BRIDGE_MOD_ANDROID_VM_CONFLICT',
+    title: '模组与 Android 桥运行环境冲突',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 96,
+    reason:
+        '该模组（或其内置的 UniverseCore 等库）检测到 Android 环境后走了 ART 虚拟机反射分支，'
+        '但 Android 桥实际运行在标准 OpenJDK JVM 上，缺少 ART 专有字段或类（例如 Field.accessFlags），'
+        '因此手机原版正常而走桥必崩',
+    suggestions: [
+      '暂时关闭冲突模组，或改用手机原版 Mindustry 游玩该模组',
+      '查看模组是否有更新版本或桌面版构建（不走 Android 反射分支的版本）',
+      '把 crashes 里这份报告反馈给桥或模组作者，说明是桥下标准 JVM 缺少 ART 字段导致',
+    ],
+    matcher: _matchBridgeAndroidVmConflict,
+    action: CrashAction.disableMod,
+  ),
+  CrashRule(
     id: 'MOD_GAME_VERSION_MISMATCH',
     title: '模组与游戏版本不匹配',
     severity: CrashSeverity.fatal,
@@ -419,6 +437,20 @@ final _writeContextPatterns = [
   RegExp(r'FileSystemException'),
 ];
 
+/// Android 桥特征：在手机上通过标准 JVM 跑桌面版，而非 Android ART
+final _bridgeEnvPatterns = [
+  RegExp(r'copper\.bridge\.'),
+  RegExp(r'Android API level:'),
+];
+
+/// 模组误判运行在 ART 上后访问 Android/Dalvik 专有反射字段或类
+final _bridgeAndroidVmConflictPatterns = [
+  RegExp(r'NoSuchFieldException:\s*accessFlags'),
+  RegExp(r'universecore\.platform\.android\.'),
+  RegExp(r'NoClassDefFoundError:\s*(?:android|dalvik)/'),
+  RegExp(r'ClassNotFoundException:\s*(?:android|dalvik)\.'),
+];
+
 final _bridgeRuntimePatterns = [
   RegExp(r'UnsatisfiedLinkError'),
   RegExp(r'dlopen failed'),
@@ -601,6 +633,14 @@ bool _hasWriteContextNear(List<String> lines, int index) {
     }
   }
   return false;
+}
+
+String? _matchBridgeAndroidVmConflict(CrashEvidence evidence) {
+  final text = evidence.diagnosticText;
+  if (text.isEmpty) return null;
+  final onBridge = _bridgeEnvPatterns.any((pattern) => pattern.hasMatch(text));
+  if (!onBridge) return null;
+  return _matchPatterns(text, _bridgeAndroidVmConflictPatterns);
 }
 
 String? _matchBridgeRuntime(CrashEvidence evidence) {

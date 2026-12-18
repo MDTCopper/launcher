@@ -147,7 +147,7 @@ extension _OnlineActions on _OnlinePageState {
     _setState(() {});
     showFeedbackNotice(
       context: context,
-      icon: Icons.cable,
+      icon: CuIcons.cable,
       title: AppL10n.current.onlineLanLinkJoinedNoticeTitle,
       content: AppL10n.current.onlineLanLinkJoinedNoticeContent(room.code, room.displayName),
       tone: CuNoticeTone.success,
@@ -307,7 +307,7 @@ extension _OnlineActions on _OnlinePageState {
   /// 状态主控卡的图标
   IconData _stageIcon(_OnlineStage stage) => switch (stage) {
     _OnlineStage.signedOut => CuIcons.accountCircle,
-    _OnlineStage.idle => Icons.meeting_room_outlined,
+    _OnlineStage.idle => CuIcons.doorOpen,
     _OnlineStage.creating => Icons.hourglass_top_rounded,
     _OnlineStage.joining => CuIcons.login,
     _OnlineStage.hosting => CuIcons.lanLink,

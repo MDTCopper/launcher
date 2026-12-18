@@ -31,7 +31,7 @@ Future<CloudTagChoice> showCloudTagConflictPrompt({
   final choice = await CuDialog.showValue<CloudTagChoice>(
     resolvedContext,
     kind: CuDialogKind.confirm,
-    icon: Icons.label_important_outline_rounded,
+    icon: CuIcons.tag,
     title: AppLocalizations.of(resolvedContext).cloudTagConflictTitle,
     maxWidth: 460,
     message: AppLocalizations.of(resolvedContext).cloudTagConflictMsg,

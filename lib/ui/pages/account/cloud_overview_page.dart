@@ -702,7 +702,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       if (defaultSlot != null)
         CuMenuItem(
           label: AppLocalizations.of(context).cloudDeleteSlotBtn,
-          icon: Icons.delete_forever_outlined,
+          icon: CuIcons.trash,
           danger: true,
           onSelected: () => unawaited(_deleteSlot(defaultSlot)),
         ),
@@ -781,7 +781,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       else ...[
         CuMenuItem(
           label: AppLocalizations.of(context).cloudRebindMenu,
-          icon: Icons.swap_horiz_rounded,
+          icon: CuIcons.swapHoriz,
           onSelected: () => unawaited(_bindSlotToPickedVersion(slot)),
         ),
         CuMenuItem(
@@ -798,7 +798,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         ),
       CuMenuItem(
         label: AppLocalizations.of(context).cloudDeleteSlotBtn,
-        icon: Icons.delete_forever_outlined,
+        icon: CuIcons.trash,
         danger: true,
         onSelected: () => unawaited(_deleteSlot(slot)),
       ),

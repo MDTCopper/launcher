@@ -271,14 +271,6 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
   }
 
   /// 列表行的副标题：大版本 · 日期 · 来源标签
-  String _releaseSubtitle(MindustryRelease release) {
-    final parts = [
-      release.major.label,
-      _releaseDate(release),
-      if (release.isBe) AppL10n.current.dlActBeTag,
-    ];
-    return parts.join(' · ');
-  }
 
   /// 当前来源策略的一句话说明
   String _bodySourceLabel() {
@@ -339,11 +331,6 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     });
   }
 
-  void _setViewMode(CuCollectionViewMode mode) {
-    if (mode == _viewMode) return;
-    _setState(() => _viewMode = mode);
-    unawaited(PageViewModeStore.write(_MindustryDownloadPageState._viewModeKey, mode));
-  }
 
   void _clearFilters() {
     _searchController.clear();
@@ -415,7 +402,7 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
       mindustryMeta = await CuDialog.showPanel<MindustryRelease>(
         context,
         title: AppLocalizations.of(context).dlActDownloadBeTitle,
-        icon: Icons.manage_search_rounded,
+        icon: CuIcons.searchOff,
         maxWidth: 420,
         builder: (dialogContext) =>
             _BeBuildBody(dialogContext: dialogContext, state: state),

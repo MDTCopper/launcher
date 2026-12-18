@@ -2007,6 +2007,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modListOrderAscHint => '当前升序，点击降序';
 
   @override
+  String get modListOrderDesc => '降序';
+
+  @override
+  String get modListOrderAsc => '升序';
+
+  @override
   String get modListSearchBtnHint => '按关键词搜索模组';
 
   @override

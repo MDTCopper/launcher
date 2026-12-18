@@ -12,7 +12,7 @@ void main() {
     );
   }
 
-  testWidgets('CuSelect 内嵌排序方向按钮可独立翻转并触发旋转动画', (tester) async {
+  testWidgets('CuSelect 排序方向作为下拉框内部选项呈现并可点击切换', (tester) async {
     String selected = 'heat';
     bool descending = true;
 
@@ -23,6 +23,8 @@ void main() {
             width: 180,
             value: selected,
             sortDescending: descending,
+            sortDescendingLabel: '降序',
+            sortAscendingLabel: '升序',
             onSortOrderChanged: (next) => setState(() => descending = next),
             onChanged: (next) => setState(() => selected = next),
             options: const [
@@ -34,24 +36,28 @@ void main() {
       ),
     );
 
-    final rotationBefore = tester.widget<AnimatedRotation>(
-      find.byType(AnimatedRotation),
-    );
-    expect(rotationBefore.turns, 0.0);
-
-    // 点击头部内嵌的升降序按钮：翻转顺序且不展开下拉列表
+    // 菜单收起时，头部只展示指示箭头，点击头部任意位置（含箭头）展开菜单，不直接翻转
+    expect(find.text('降序'), findsNothing);
     await tester.tap(find.byIcon(CuIcons.arrowDown));
     await tester.pumpAndSettle();
 
+    expect(descending, isTrue);
+    expect(find.text('降序'), findsOneWidget);
+    expect(find.text('Stars'), findsOneWidget);
+
+    // 点击下拉框内部的「降序」选项，切换为升序且菜单内文字同步更新为「升序」
+    await tester.tap(find.text('降序'));
+    await tester.pumpAndSettle();
+
     expect(descending, isFalse);
-    final rotationAfter = tester.widget<AnimatedRotation>(
+    expect(find.text('升序'), findsOneWidget);
+    final rotations = tester.widgetList<AnimatedRotation>(
       find.byType(AnimatedRotation),
     );
-    expect(rotationAfter.turns, 0.5);
-    expect(find.text('Stars'), findsNothing);
+    expect(rotations.every((r) => r.turns == 0.5), isTrue);
   });
 
-  testWidgets('CuSelect 展开后重复点击当前排序项会翻转顺序，点选其他项会切换排序字段', (
+  testWidgets('CuSelect 展开后点选其他项会切换排序字段，重复点当前项也会翻转顺序', (
     tester,
   ) async {
     String selected = 'heat';
@@ -64,6 +70,8 @@ void main() {
             width: 180,
             value: selected,
             sortDescending: descending,
+            sortDescendingLabel: '降序',
+            sortAscendingLabel: '升序',
             onSortOrderChanged: (next) => setState(() => descending = next),
             onChanged: (next) => setState(() => selected = next),
             options: const [
@@ -75,7 +83,7 @@ void main() {
       ),
     );
 
-    // 点头部文字展开菜单
+    // 点头部展开菜单
     await tester.tap(find.text('Heat'));
     await tester.pumpAndSettle();
     expect(find.text('Stars'), findsOneWidget);

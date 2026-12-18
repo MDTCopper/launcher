@@ -465,7 +465,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           CuButton(
             kind: CuButtonKind.plain,
             label: AppLocalizations.of(context).vsInstallLoaderBtn,
-            icon: Icons.build_circle_outlined,
+            icon: CuIcons.toolbox,
             onTap: _repairLoader,
           ),
         ],
@@ -489,7 +489,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         title: AppLocalizations.of(context).vsVersionNameTitle(_mindustry.tag),
         description: AppLocalizations.of(context).vsVersionNameDesc,
         label: AppLocalizations.of(context).vsRenameBtn,
-        icon: Icons.drive_file_rename_outline,
+        icon: CuIcons.edit,
         onTap: _changeVersionTag,
       ),
       _buildRow(
@@ -557,7 +557,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     final folderItems = <_QuickActionItem>[
       _QuickActionItem(
         label: AppLocalizations.of(context).vsFolderSaves,
-        icon: Icons.save_outlined,
+        icon: CuIcons.save,
         onTap: (_) => _openFolder(_mindustry.savesPath),
       ),
       _QuickActionItem(
@@ -567,7 +567,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ),
       _QuickActionItem(
         label: AppLocalizations.of(context).vsFolderSchematics,
-        icon: Icons.paste,
+        icon: CuIcons.paste,
         onTap: (_) => _openFolder(_mindustry.schematicsPath),
       ),
       _QuickActionItem(
@@ -585,7 +585,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
               onSelected: () => _openFolder(modsPaths[0]),
             ),
             ContextMenuAction(
-              icon: Icons.widgets_outlined,
+              icon: CuIcons.gridView,
               label: AppLocalizations.of(context).vsVanilla,
               onSelected: () => _openFolder(modsPaths[1]),
             ),
@@ -605,14 +605,14 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         _buildActionRow(
           title: AppLocalizations.of(context).vsCreateShortcutTitle,
           label: AppLocalizations.of(context).commonCreate,
-          icon: Icons.add_to_home_screen,
+          icon: CuIcons.smartphone,
           onTap: _createDesktopShortcut,
         ),
       if (isDesktop && Platform.isWindows)
         _buildActionRow(
           title: AppLocalizations.of(context).vsCreateShortcutTitle,
           label: AppLocalizations.of(context).commonCreate,
-          icon: Icons.add_to_home_screen,
+          icon: CuIcons.smartphone,
           onTap: _createWindowsDesktopShortcut,
         ),
       if (isDesktop && LocalSaveImport.canImport(_mindustry))
@@ -620,7 +620,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           title: AppLocalizations.of(context).vsImportLocalSavesTitle,
           description: AppLocalizations.of(context).vsImportLocalSavesDesc,
           label: AppLocalizations.of(context).vsImportBtn,
-          icon: Icons.download_for_offline_outlined,
+          icon: CuIcons.downloadCircle,
           onTap: _importLocalSaves,
         ),
     ];
@@ -693,7 +693,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
             CuButton(
               kind: CuButtonKind.plain,
               label: AppLocalizations.of(context).vsExportBtn,
-              icon: Icons.file_copy,
+              icon: CuIcons.copy,
               onTap: _exportCrashLogs,
             ),
           ],
@@ -768,7 +768,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         items: [
           _QuickActionItem(
             label: AppLocalizations.of(context).vsFolderSaves,
-            icon: Icons.save,
+            icon: CuIcons.save,
             onTap: (_) => _exportFolder(_mindustry.savesPath, 'saves'),
           ),
           _QuickActionItem(
@@ -778,7 +778,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           ),
           _QuickActionItem(
             label: AppLocalizations.of(context).vsFolderSchematics,
-            icon: Icons.paste,
+            icon: CuIcons.paste,
             onTap: (_) =>
                 _exportFolder(_mindustry.schematicsPath, 'schematics'),
           ),
@@ -814,7 +814,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       context,
       kind: CuDialogKind.warning,
       title: AppL10n.current.vsImportLocalConfirmTitle(_mindustry.tag),
-      message: AppL10n.current.vsImportLocalConfirmMsg(source, _mindustry.dataPath, kinds),
+      message: AppL10n.current.vsImportLocalConfirmMsg(source, (Platform.isAndroid || Platform.isIOS) ? _mindustry.tag : _mindustry.dataPath, kinds),
       actions: [
         CuDialogAction(label: AppL10n.current.commonCancel),
         CuDialogAction(label: AppL10n.current.vsImportBtn, style: CuDialogActionStyle.danger),
@@ -833,7 +833,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     }
     showFeedbackNotice(
       context: mounted ? context : null,
-      icon: Icons.download_done,
+      icon: CuIcons.checkCircle,
       title: report.total == 0 ? AppL10n.current.vsNothingToImportTitle : AppL10n.current.vsImportedLocalTitle,
       content: report.summary,
       tone: report.total == 0 ? CuNoticeTone.info : CuNoticeTone.success,

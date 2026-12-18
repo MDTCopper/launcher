@@ -69,13 +69,13 @@ class _ResourcePageState extends State<ResourcePage> {
         index: 1,
         label: l10n.resourceTabPackages,
         subtitle: l10n.resourceTabPackagesSub,
-        icon: Icons.token_outlined,
+        icon: CuIcons.key,
       ),
       _ResourceSectionMeta(
         index: 2,
         label: l10n.resourceTabBlueprints,
         subtitle: l10n.resourceTabBlueprintsSub,
-        icon: Icons.paste_outlined,
+        icon: CuIcons.paste,
       ),
       _ResourceSectionMeta(
         index: 3,

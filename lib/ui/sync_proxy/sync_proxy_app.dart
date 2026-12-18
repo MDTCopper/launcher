@@ -13,6 +13,7 @@ import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 代理窗口的固定尺寸：标题 36 + 阶段/说明/进度，取消按钮放在标题栏左侧
 const Size syncProxyWindowSize = Size(420, 180);
@@ -247,7 +248,7 @@ class _SyncProxyAppState extends State<SyncProxyApp> {
         child: Row(
           children: [
             Icon(
-              Icons.cloud_sync_outlined,
+              CuIcons.cloudSync,
               size: 16,
               color: theme.colorScheme.primary,
             ),

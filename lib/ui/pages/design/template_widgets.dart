@@ -2417,10 +2417,10 @@ class TemplatePager extends StatelessWidget {
             style: TemplateType.caption.copyWith(color: skin.textTertiary),
           ),
         ),
-        if (firstLast) button('首页', Icons.first_page, 1),
+        if (firstLast) button('首页', CuIcons.chevronsLeft, 1),
         button('上一页', CuIcons.chevronLeft, page - 1),
         button('下一页', CuIcons.chevronRight, page + 1),
-        if (firstLast) button('末页', Icons.last_page, pageCount),
+        if (firstLast) button('末页', CuIcons.chevronsRight, pageCount),
       ],
     );
   }

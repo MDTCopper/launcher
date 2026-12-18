@@ -66,7 +66,7 @@ extension _OnlineCards on _OnlinePageState {
       if (LanLinkService.instance.isJoined)
         CuNotice(
           tone: CuNoticeTone.note,
-          icon: Icons.cable_rounded,
+          icon: CuIcons.cable,
           title: AppLocalizations.of(context).onlineLanLinkJoinedTitle,
           text: _lanLinkSummary(),
           action: CuButton(
@@ -359,7 +359,7 @@ extension _OnlineCards on _OnlinePageState {
           secondary: [
             CuButton(
               kind: CuButtonKind.plain,
-              icon: Icons.cable_rounded,
+              icon: CuIcons.cable,
               label: AppLocalizations.of(context).onlineLanLinkJoin,
               onTap: () => unawaited(_showLanLinkJoin()),
             ),
@@ -566,7 +566,7 @@ extension _OnlineCards on _OnlinePageState {
           secondary: [
             CuButton(
               kind: CuButtonKind.plain,
-              icon: Icons.content_paste_rounded,
+              icon: CuIcons.paste,
               label: AppLocalizations.of(context).onlinePasteCode,
               enabled: !state.joining,
               onTap: state.joining ? null : () => unawaited(_pasteJoinCode()),
@@ -593,7 +593,7 @@ extension _OnlineCards on _OnlinePageState {
           primary: CuButton(
             kind: CuButtonKind.solid,
             size: CuButtonSize.large,
-            icon: Icons.cable_rounded,
+            icon: CuIcons.cable,
             label: AppLocalizations.of(context).onlineLanLinkJoin,
             expanded: compact,
             onTap: () => unawaited(_showLanLinkJoin()),
@@ -757,7 +757,7 @@ extension _OnlineCards on _OnlinePageState {
             if (isOwner && state.proxyError != null)
               CuButton(
                 kind: CuButtonKind.quiet,
-                icon: Icons.restart_alt,
+                icon: CuIcons.refresh,
                 label: AppLocalizations.of(context).onlineRebuildRoom,
                 enabled: !state.leaving,
                 onTap: state.leaving
@@ -768,7 +768,7 @@ extension _OnlineCards on _OnlinePageState {
               kind: CuButtonKind.solid,
               danger: true,
               icon: isOwner
-                  ? Icons.stop_circle_outlined
+                  ? CuIcons.stopCircle
                   : CuIcons.logout,
               label: isOwner
                   ? (state.leaving ? AppLocalizations.of(context).onlineClosingRoom : AppLocalizations.of(context).onlineCloseRoom)
@@ -807,7 +807,7 @@ extension _OnlineCards on _OnlinePageState {
         spacing: AppSpacing.related,
         children: [
           Icon(
-            Icons.vpn_key_outlined,
+            CuIcons.key,
             size: AppIconSize.item,
             color: colors.itemHint,
           ),
@@ -1179,7 +1179,7 @@ extension _OnlineCards on _OnlinePageState {
       subtitle: AppLocalizations.of(context).onlineRulesSub,
       children: [
         ExpandableSection(
-          icon: Icons.help_outline_rounded,
+          icon: CuIcons.helpCircle,
           title: AppLocalizations.of(context).onlineExpandRules,
           expandedTitle: AppLocalizations.of(context).onlineCollapseRules,
           expanded: _moreExpanded,
@@ -1189,15 +1189,15 @@ extension _OnlineCards on _OnlinePageState {
             spacing: AppSpacing.group,
             children: [
               _buildRuleItem(
-                Icons.key_rounded,
+                CuIcons.key,
                 AppLocalizations.of(context).onlineRule1,
               ),
               _buildRuleItem(
-                Icons.visibility_outlined,
+                CuIcons.eye,
                 AppLocalizations.of(context).onlineRule2,
               ),
               _buildRuleItem(
-                Icons.dns_outlined,
+                CuIcons.server,
                 AppLocalizations.of(context).onlineRule3,
               ),
               _buildRuleItem(
@@ -1205,7 +1205,7 @@ extension _OnlineCards on _OnlinePageState {
                 AppLocalizations.of(context).onlineRule4,
               ),
               _buildRuleItem(
-                Icons.cable_rounded,
+                CuIcons.cable,
                 AppLocalizations.of(context).onlineRule5,
               ),
             ],

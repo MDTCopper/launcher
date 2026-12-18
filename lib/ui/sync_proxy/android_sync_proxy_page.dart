@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 安卓无界面快捷启动时的云同步代理页：和桌面代理窗口同一套阶段 / 取消语义。
 /// 启动前云同步超过 3 秒才显示；同步结束或游戏界面起来后回黑。
@@ -151,7 +152,7 @@ class _AndroidSyncProxyPageState extends State<AndroidSyncProxyPage> {
             child: Row(
               children: [
                 Icon(
-                  Icons.cloud_sync_outlined,
+                  CuIcons.cloudSync,
                   size: 16,
                   color: theme.colorScheme.primary,
                 ),

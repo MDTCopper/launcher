@@ -588,21 +588,21 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           CuSelectOption<String>(
             value: 'auto',
             label: AppLocalizations.of(context).launchSettingJavaAuto,
-            icon: Icons.auto_awesome,
+            icon: CuIcons.sparkles,
           ),
           for (final java in sorted)
             if (java.isValid)
               CuSelectOption<String>(
                 value: java.path,
                 label: java.version == null ? AppLocalizations.of(context).launchSettingJavaUnknown : 'Java ${java.version}',
-                subtitle: java.resolvedPath,
-                hint: java.resolvedPath,
+                subtitle: (Platform.isAndroid || Platform.isIOS) ? null : java.resolvedPath,
+                hint: (Platform.isAndroid || Platform.isIOS) ? null : java.resolvedPath,
               ),
         ],
         value: javaSelect,
         hint: AppLocalizations.of(context).launchSettingJavaAuto,
-        headSubtitle: selected?.resolvedPath,
-        headHint: selected?.resolvedPath,
+        headSubtitle: (Platform.isAndroid || Platform.isIOS) ? null : selected?.resolvedPath,
+        headHint: (Platform.isAndroid || Platform.isIOS) ? null : selected?.resolvedPath,
         onChanged: (value) {
           setState(() {
             launchOptions.javaOptions.selectedJava = value;
@@ -624,7 +624,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
         ),
       _QuickAction(
         label: AppLocalizations.of(context).launchSettingJavaAddManual,
-        icon: Icons.folder_copy_outlined,
+        icon: CuIcons.folderCopy,
         onTap: _addJava,
       ),
       _QuickAction(label: AppLocalizations.of(context).launchSettingJavaAutoSearch, icon: CuIcons.search, onTap: _searchJava),

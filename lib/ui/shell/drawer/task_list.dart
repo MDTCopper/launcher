@@ -137,7 +137,7 @@ class _TaskListState extends State<TaskList> {
           if (widget.onViewLogs != null)
             CuButton(
               label: l10n.taskDiagGlobalLogs,
-              icon: Icons.list_alt_outlined,
+              icon: CuIcons.article,
               kind: CuButtonKind.quiet,
               onTap: () {
                 Navigator.pop(dialogContext);
@@ -208,7 +208,7 @@ class _TaskListState extends State<TaskList> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.block),
         child: CuEmptyState(
-          icon: Icons.fact_check_outlined,
+          icon: CuIcons.checklist,
           title: l10n.taskEmptyTitle,
           message: l10n.taskEmptyMessage,
         ),
@@ -250,11 +250,10 @@ class _TaskListState extends State<TaskList> {
               cacheKey: _tasks.length,
               itemBuilder: (context, index) {
                 final task = _tasks[index];
-                final animateSlot = index < 8;
                 return StageItem(
                   key: ValueKey('task_stage_${task.id}'),
-                  slot: animateSlot ? index + 1 : null,
-                  animate: animateSlot,
+                  slot: index < 10 ? index + 1 : 10,
+                  animate: true,
                   transitionBuilder: StageTransitions.depthSlide(distance: 20),
                   child: _buildTaskCard(context, task),
                 );

@@ -286,7 +286,7 @@ class _CuPagerState extends State<CuPager> {
       children: [
         if (widget.showEdgeButtons)
           CuIconButton(
-            icon: Icons.keyboard_double_arrow_left_rounded,
+            icon: CuIcons.chevronsLeft,
             size: AppControlHeight.compact,
             iconSize: AppIconSize.inline,
             hint: l10n.commonFirstPage,
@@ -326,7 +326,7 @@ class _CuPagerState extends State<CuPager> {
         ),
         if (widget.showEdgeButtons)
           CuIconButton(
-            icon: Icons.keyboard_double_arrow_right_rounded,
+            icon: CuIcons.chevronsRight,
             size: AppControlHeight.compact,
             iconSize: AppIconSize.inline,
             hint: l10n.commonLastPage,
@@ -490,7 +490,7 @@ class Pager extends StatelessWidget {
     );
 
     final goHomeButton = index > 2 && goHome != null
-        ? iconButton(Icons.keyboard_double_arrow_left, goHome)
+        ? iconButton(CuIcons.chevronsLeft, goHome)
         : null;
     final onDownButton = index != 1
         ? iconButton(CuIcons.chevronLeft, onDown)
@@ -499,7 +499,7 @@ class Pager extends StatelessWidget {
         ? iconButton(CuIcons.chevronRight, onUp)
         : null;
     final goEndButton = endIndex != null && index != endIndex
-        ? iconButton(Icons.keyboard_double_arrow_right, goEnd)
+        ? iconButton(CuIcons.chevronsRight, goEnd)
         : null;
 
     SizedBox occupyBox(Widget? child) => SizedBox(width: 32, child: child);

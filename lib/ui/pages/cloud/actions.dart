@@ -225,7 +225,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
     if (!mounted) return;
     showToast(
       context: context,
-      icon: Icons.folder_copy_outlined,
+      icon: CuIcons.folderCopy,
       tone: CuNoticeTone.success,
       text: AppL10n.current.cloudIsolationEnabledToast(version.tag),
     );
@@ -264,7 +264,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
   Future<void> _takeover() async {
     try {
       await CloudSaveService.takeover(_version);
-      addNotice(icon: Icons.swap_horiz, title: AppL10n.current.cloudOwnershipTakenToast);
+      addNotice(icon: CuIcons.swapHoriz, title: AppL10n.current.cloudOwnershipTakenToast);
       unawaited(_reload());
     } catch (error) {
       addNotice(
@@ -940,7 +940,7 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
                   slotId: slot.id,
                 );
                 if (!mounted) return;
-                addNotice(icon: Icons.delete_forever, title: AppL10n.current.cloudDeletedToast);
+                addNotice(icon: CuIcons.trash, title: AppL10n.current.cloudDeletedToast);
                 await _reload();
               } catch (error) {
                 if (!mounted) return;

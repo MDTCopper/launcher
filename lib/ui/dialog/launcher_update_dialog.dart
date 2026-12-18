@@ -27,7 +27,7 @@ Future<void> showLauncherUpdateCheck([BuildContext? context]) async {
     await CuDialog.showPanel<void>(
       context,
       title: AppL10n.current.aboutCheckUpdate,
-      icon: Icons.system_update_alt_rounded,
+      icon: CuIcons.systemUpdate,
       maxWidth: 580,
       contentMaxHeight: 460,
       builder: (_) => _LauncherUpdateBody(state: state),
@@ -210,16 +210,16 @@ class _LauncherUpdateFooter extends StatelessWidget {
       dialogContext,
       kind: CuDialogKind.confirm,
       title: AppL10n.current.updateDialogConfirmTitle,
-      icon: Icons.system_update_alt_rounded,
+      icon: CuIcons.systemUpdate,
       maxWidth: 440,
       message: isSetup
           ? AppL10n.current.updateDialogConfirmInstaller(release.displayName)
           : AppL10n.current.updateDialogConfirmPackage(release.displayName),
       actions: [
-      CuDialogAction(label: AppL10n.current.commonLater, icon: Icons.schedule_rounded),
+      CuDialogAction(label: AppL10n.current.commonLater, icon: CuIcons.clock),
         CuDialogAction(
           label: AppL10n.current.updateDialogNow,
-          icon: Icons.system_update_alt_rounded,
+          icon: CuIcons.systemUpdate,
           style: CuDialogActionStyle.primary,
         ),
       ],

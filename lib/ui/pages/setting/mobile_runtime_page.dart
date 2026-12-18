@@ -121,7 +121,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     showToast(
       context: context,
       text: AppL10n.current.mrTaskQueued(target.label),
-      icon: Icons.downloading,
+      icon: CuIcons.download,
       tone: CuNoticeTone.info,
     );
   }
@@ -366,7 +366,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
         _buildCaption(AppLocalizations.of(context).mrOneClickCaption),
         _buildPrimaryAction(
           label: AppLocalizations.of(context).mrInstallAllBtn,
-          icon: Icons.download_for_offline_outlined,
+          icon: CuIcons.downloadCircle,
           onTap: () => _startTask(BridgeRuntimeTarget.all, force: false),
         ),
       ],
@@ -419,7 +419,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
         ),
         _buildPrimaryAction(
           label: AppLocalizations.of(context).mrInstallSelectedJavaBtn,
-          icon: Icons.build_circle_outlined,
+          icon: CuIcons.toolbox,
           onTap: () => _startTask(BridgeRuntimeTarget.jre, force: true),
         ),
       ],

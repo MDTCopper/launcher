@@ -31,7 +31,7 @@ void main() {
         GameVersionRange(from: '120', to: '136'),
         GameVersionRange(from: '146', to: '146'),
       ]),
-      '120-160.7',
+      '160.7-120',
     );
   });
 

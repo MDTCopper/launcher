@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// Copper Launcher 自研圆角图标字体（84 枚 · 24×24 网格 · 2px 等宽全圆角纯填充）
+/// Copper Launcher 自研圆角图标字体（152 枚 · 24×24 网格 · 2px 等宽全圆角纯填充）
 ///
 /// 接入方式：在 pubspec.yaml 的 flutter.fonts 下注册 `CopperIcons`，
 /// 然后直接通过 `Icon(CuIcons.play, size: 20)` 调用。
@@ -192,4 +192,144 @@ abstract final class CuIcons {
   static const IconData lock = IconData(0xE952, fontFamily: _fontFamily);
   /// 主题配色（个性化主题色入口图标）
   static const IconData palette = IconData(0xE953, fontFamily: _fontFamily);
+
+  // ── 扩展轮廓图标 ──
+  /// 游戏手柄（替代 Icons.sports_esports / gamepad_outlined）
+  static const IconData gamepad = IconData(0xE954, fontFamily: _fontFamily);
+  /// 数据线/直连（替代 Icons.cable_rounded）
+  static const IconData cable = IconData(0xE955, fontFamily: _fontFamily);
+  /// 手机设备（替代 Icons.phone_android / smartphone）
+  static const IconData smartphone = IconData(0xE956, fontFamily: _fontFamily);
+  /// 水平切换（替代 Icons.swap_horiz_rounded）
+  static const IconData swapHoriz = IconData(0xE957, fontFamily: _fontFamily);
+  /// 垂直切换（替代 Icons.swap_vert_rounded）
+  static const IconData swapVert = IconData(0xE958, fontFamily: _fontFamily);
+  /// 粘贴（替代 Icons.paste / content_paste）
+  static const IconData paste = IconData(0xE959, fontFamily: _fontFamily);
+  /// 移动文件夹（替代 Icons.drive_file_move_outlined）
+  static const IconData folderMove = IconData(0xE95A, fontFamily: _fontFamily);
+  /// 全选（替代 Icons.select_all_rounded）
+  static const IconData selectAll = IconData(0xE95B, fontFamily: _fontFamily);
+  /// 双左箭头/首页（替代 Icons.keyboard_double_arrow_left）
+  static const IconData chevronsLeft = IconData(0xE95C, fontFamily: _fontFamily);
+  /// 双右箭头/末页（替代 Icons.keyboard_double_arrow_right）
+  static const IconData chevronsRight = IconData(0xE95D, fontFamily: _fontFamily);
+  /// 清单/任务列表（替代 Icons.checklist_rounded）
+  static const IconData checklist = IconData(0xE95E, fontFamily: _fontFamily);
+  /// 网格视图（替代 Icons.grid_view_rounded / apps）
+  static const IconData gridView = IconData(0xE95F, fontFamily: _fontFamily);
+  /// 打开文件（替代 Icons.file_open_outlined / source_outlined）
+  static const IconData fileOpen = IconData(0xE960, fontFamily: _fontFamily);
+  /// 系统更新（替代 Icons.system_update_alt_rounded）
+  static const IconData systemUpdate = IconData(0xE961, fontFamily: _fontFamily);
+  /// 已选复选框（替代 Icons.check_box_outlined）
+  static const IconData checkboxChecked = IconData(0xE962, fontFamily: _fontFamily);
+  /// 未选复选框（替代 Icons.check_box_outline_blank）
+  static const IconData checkboxEmpty = IconData(0xE963, fontFamily: _fontFamily);
+  /// 时间/定时（替代 Icons.schedule_rounded）
+  static const IconData clock = IconData(0xE964, fontFamily: _fontFamily);
+  /// 离线下载（替代 Icons.download_for_offline_outlined）
+  static const IconData downloadCircle = IconData(0xE965, fontFamily: _fontFamily);
+  /// 复制文件夹（替代 Icons.folder_copy_outlined）
+  static const IconData folderCopy = IconData(0xE966, fontFamily: _fontFamily);
+  /// 新建文件夹（替代 Icons.create_new_folder_outlined）
+  static const IconData folderAdd = IconData(0xE967, fontFamily: _fontFamily);
+  /// 排序（替代 Icons.sort_rounded）
+  static const IconData sort = IconData(0xE968, fontFamily: _fontFamily);
+  /// 无搜索结果（替代 Icons.search_off_rounded）
+  static const IconData searchOff = IconData(0xE969, fontFamily: _fontFamily);
+  /// 探索（替代 Icons.explore_outlined）
+  static const IconData explore = IconData(0xE96A, fontFamily: _fontFamily);
+  /// 闪电/加速（替代 Icons.bolt_rounded）
+  static const IconData bolt = IconData(0xE96B, fontFamily: _fontFamily);
+  /// 云同步（替代 Icons.cloud_sync_outlined）
+  static const IconData cloudSync = IconData(0xE96C, fontFamily: _fontFamily);
+  /// 自定义面板（替代 Icons.dashboard_customize_outlined）
+  static const IconData dashboardCustomize = IconData(0xE96D, fontFamily: _fontFamily);
+  /// 保存（替代 Icons.save_outlined）
+  static const IconData save = IconData(0xE96E, fontFamily: _fontFamily);
+  /// 密钥（替代 Icons.key_rounded / vpn_key_outlined）
+  static const IconData key = IconData(0xE96F, fontFamily: _fontFamily);
+  /// 帮助（替代 Icons.help_outline_rounded）
+  static const IconData helpCircle = IconData(0xE970, fontFamily: _fontFamily);
+  /// 显示（替代 Icons.visibility）
+  static const IconData eye = IconData(0xE971, fontFamily: _fontFamily);
+  /// 隐藏（替代 Icons.visibility_off）
+  static const IconData eyeOff = IconData(0xE972, fontFamily: _fontFamily);
+  /// 图片损坏（替代 Icons.broken_image_outlined）
+  static const IconData brokenImage = IconData(0xE973, fontFamily: _fontFamily);
+  /// 分支（替代 Icons.call_split_rounded）
+  static const IconData branch = IconData(0xE974, fontFamily: _fontFamily);
+  /// 发送（替代 Icons.send）
+  static const IconData send = IconData(0xE975, fontFamily: _fontFamily);
+  /// 房间/进入离开（替代 Icons.meeting_room_outlined）
+  static const IconData doorOpen = IconData(0xE976, fontFamily: _fontFamily);
+  /// 实验功能（替代 Icons.science_outlined）
+  static const IconData science = IconData(0xE977, fontFamily: _fontFamily);
+  /// 服务器/节点（替代 Icons.dns_outlined）
+  static const IconData server = IconData(0xE978, fontFamily: _fontFamily);
+  /// 安全/盾牌（替代 Icons.shield_outlined）
+  static const IconData shield = IconData(0xE979, fontFamily: _fontFamily);
+  /// 停止圆框（替代 Icons.stop_circle_outlined）
+  static const IconData stopCircle = IconData(0xE97A, fontFamily: _fontFamily);
+  /// 暂停圆框（替代 Icons.pause_circle_outline_rounded）
+  static const IconData pauseCircle = IconData(0xE97B, fontFamily: _fontFamily);
+  /// 播放圆框（替代 Icons.play_circle_outline_rounded）
+  static const IconData playCircle = IconData(0xE97C, fontFamily: _fontFamily);
+  /// 离线/无网络（替代 Icons.wifi_off_rounded）
+  static const IconData wifiOff = IconData(0xE97D, fontFamily: _fontFamily);
+  /// 闪烁/特效（替代 Icons.auto_awesome）
+  static const IconData sparkles = IconData(0xE97E, fontFamily: _fontFamily);
+  /// 单选已选（替代 Icons.radio_button_checked_rounded）
+  static const IconData radioChecked = IconData(0xE97F, fontFamily: _fontFamily);
+  /// 单选未选（替代 Icons.radio_button_off_rounded）
+  static const IconData radioEmpty = IconData(0xE980, fontFamily: _fontFamily);
+
+  // ── 实心填充变体（激活态 / 置顶态 / 状态徽标） ──
+  /// 主页（实心态）
+  static const IconData homeFilled = IconData(0xE981, fontFamily: _fontFamily);
+  /// 联机/全球（实心态）
+  static const IconData globeFilled = IconData(0xE982, fontFamily: _fontFamily);
+  /// 代码包/3D核心（实心态）
+  static const IconData deployedCodeFilled = IconData(0xE983, fontFamily: _fontFamily);
+  /// 热门/社区资源（实心态）
+  static const IconData flameFilled = IconData(0xE984, fontFamily: _fontFamily);
+  /// 设置（实心态）
+  static const IconData settingsFilled = IconData(0xE985, fontFamily: _fontFamily);
+  /// 社区/群组（实心态）
+  static const IconData communityFilled = IconData(0xE986, fontFamily: _fontFamily);
+  /// 百宝箱/工具（实心态）
+  static const IconData toolboxFilled = IconData(0xE987, fontFamily: _fontFamily);
+  /// 模组（实心态）
+  static const IconData modFilled = IconData(0xE988, fontFamily: _fontFamily);
+  /// 已置顶（实心态）
+  static const IconData pinFilled = IconData(0xE989, fontFamily: _fontFamily);
+  /// 已锁定（实心态）
+  static const IconData lockFilled = IconData(0xE98A, fontFamily: _fontFamily);
+  /// 通知激活（实心态）
+  static const IconData bellFilled = IconData(0xE98B, fontFamily: _fontFamily);
+  /// 云端已连接（实心态）
+  static const IconData cloudFilled = IconData(0xE98C, fontFamily: _fontFamily);
+  /// 文件夹（实心态）
+  static const IconData folderFilled = IconData(0xE98D, fontFamily: _fontFamily);
+  /// 闪电/加速（实心态）
+  static const IconData boltFilled = IconData(0xE98E, fontFamily: _fontFamily);
+  /// 信息提示（实心态）
+  static const IconData infoFilled = IconData(0xE98F, fontFamily: _fontFamily);
+  /// 警告提示（实心态）
+  static const IconData warningFilled = IconData(0xE990, fontFamily: _fontFamily);
+  /// 错误提示（实心态）
+  static const IconData errorFilled = IconData(0xE991, fontFamily: _fontFamily);
+  /// 成功/完成（实心态）
+  static const IconData checkCircleFilled = IconData(0xE992, fontFamily: _fontFamily);
+  /// 安全/盾牌（实心态）
+  static const IconData shieldFilled = IconData(0xE993, fontFamily: _fontFamily);
+  /// 启动/播放（实心态）
+  static const IconData playFilled = IconData(0xE994, fontFamily: _fontFamily);
+  /// 停止（实心态）
+  static const IconData stopCircleFilled = IconData(0xE995, fontFamily: _fontFamily);
+  /// 暂停（实心态）
+  static const IconData pauseCircleFilled = IconData(0xE996, fontFamily: _fontFamily);
+  /// 已选复选框（实心态）
+  static const IconData checkboxCheckedFilled = IconData(0xE997, fontFamily: _fontFamily);
 }

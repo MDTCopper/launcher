@@ -537,7 +537,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
     final sep = l10n.localeName.startsWith('zh') ? '、' : ', ';
     showFeedbackNotice(
       context: context,
-      icon: Icons.sports_esports,
+      icon: CuIcons.gamepad,
       title: l10n.verSelSteamFoundTitle(installs.length),
       content: [
         if (added.isNotEmpty) l10n.verSelSteamAdded(added.join(sep)),
@@ -768,7 +768,7 @@ extension _VersionSelectActions on _VersionSelectPageState {
 
       showFeedbackNotice(
         context: context,
-        icon: Icons.phone_android,
+        icon: CuIcons.smartphone,
         title: l10n.verSelAndroidImportDoneTitle(created.tag),
         content: report?.summary ?? l10n.vsNothingToImportTitle,
         tone: CuNoticeTone.success,

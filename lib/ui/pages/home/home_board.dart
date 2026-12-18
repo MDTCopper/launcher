@@ -16,10 +16,10 @@ import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 主页看板卡片类型（后续新卡片直接在这里追加，再于 [HomeBoard] 注册模板构建）
 enum HomeBoardCardId {
-  recentPlay('recent_play', '最近游玩', Icons.schedule_rounded, HomeBoardCardSpan.single),
+  recentPlay('recent_play', '最近游玩', CuIcons.clock, HomeBoardCardSpan.single),
   onlineStatus('online_status', '联机状态', CuIcons.globe, HomeBoardCardSpan.single),
-  quickSwitch('quick_switch', '快捷切换', Icons.bolt_rounded, HomeBoardCardSpan.wide),
-  instanceDigest('instance_digest', '实例概览', Icons.inventory_2_outlined, HomeBoardCardSpan.single),
+  quickSwitch('quick_switch', '快捷切换', CuIcons.bolt, HomeBoardCardSpan.wide),
+  instanceDigest('instance_digest', '实例概览', CuIcons.archive, HomeBoardCardSpan.single),
   cloudSync('cloud_sync', '云存档', CuIcons.cloudDone, HomeBoardCardSpan.wide);
 
   const HomeBoardCardId(

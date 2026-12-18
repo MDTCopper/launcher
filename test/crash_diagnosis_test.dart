@@ -457,7 +457,39 @@ void main() {
     expect(evidence.lastLog, contains('line 399'));
     expect(evidence.lastLog, isNot(contains('line 0\n')));
   });
+  test('Android 桥与模组 ART 反射冲突（如 DeepSpace / UniverseCore accessFlags）→ fatal', () {
+    final diagnosis = diagnose(
+      const CrashEvidence(
+        exitCode: 1,
+        versionTag: 'v160.8',
+        crashReport: _bridgeAndroidVmConflictReport,
+      ),
+    )!;
+
+    expect(diagnosis.code, 'BRIDGE_MOD_ANDROID_VM_CONFLICT');
+    expect(diagnosis.matchedRuleId, 'BRIDGE_MOD_ANDROID_VM_CONFLICT');
+    expect(diagnosis.severity, CrashSeverity.fatal);
+    expect(diagnosis.fatal, isTrue);
+    expect(diagnosis.action, CrashAction.disableMod);
+    expect(diagnosis.evidenceExcerpt, contains('accessFlags'));
+  });
 }
+
+const _bridgeAndroidVmConflictReport =
+    'Mindustry has crashed. How unfortunate.\n'
+    'Version: release build 160.8\n'
+    'OS: Linux x64 (aarch64)\n'
+    'Android API level: 36\n'
+    'Java Version: 25.0.4.1-internal\n'
+    'Mods: ice:Alpha-14375\n\n'
+    'arc.util.ArcRuntimeException: java.lang.ExceptionInInitializerError\n'
+    '\tat copper.bridge.v8.BridgeApplication.loop(BridgeApplication.java:113)\n'
+    'Caused by: java.lang.RuntimeException: java.lang.NoSuchFieldException: accessFlags\n'
+    '\tat universecore.platform.android.AndroidFieldAccessHelper.getField(AndroidFieldAccessHelper.java:51)\n'
+    '\tat ice.world.meta.bundle.LocalizedText.<init>(LocalizedText.kt:18)\n'
+    'Caused by: java.lang.NoSuchFieldException: accessFlags\n'
+    '\tat java.base/java.lang.Class.getDeclaredField(Class.java:2382)\n'
+    '\tat universecore.platform.android.AndroidFieldAccessHelper.getField(AndroidFieldAccessHelper.java:44)';
 
 const _modMismatchReport =
     "The mod '[accent]Beta[][white]Mindy[]' (betamindy) has caused Mindustry "

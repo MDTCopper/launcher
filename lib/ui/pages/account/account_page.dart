@@ -211,7 +211,7 @@ class _AccountPageState extends State<AccountPage> {
             ),
             CuButton(
               label: AppLocalizations.of(context).gameSettingGameDefault,
-              icon: Icons.restart_alt,
+              icon: CuIcons.refresh,
               kind: CuButtonKind.plain,
               onTap: () => Navigator.pop(dialogContext, defaultPlayerColor),
             ),
@@ -476,7 +476,7 @@ class _AccountPageState extends State<AccountPage> {
       trailing: CuButton(
         key: const ValueKey('account-identity-save'),
         label: AppLocalizations.of(context).commonSave,
-        icon: Icons.save_outlined,
+        icon: CuIcons.save,
         kind: CuButtonKind.quiet,
         onTap: _saveIdentity,
       ),

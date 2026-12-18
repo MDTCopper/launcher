@@ -2,9 +2,9 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
-import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -45,8 +45,8 @@ class CuSelectOption<T> {
 /// [DropdownLayer] 的标准面板
 ///
 /// 需要排序方向切换时，传入 [sortDescending] 与 [onSortOrderChanged]：
-/// 头部箭头左侧会内嵌一个带旋转过渡动画的升降序切换按钮（点它不展开菜单），
-/// 展开菜单后再次点击当前已选排序项同样会翻转顺序。
+/// 头部仅保留当前方向的轻量指示箭头；展开下拉面板后，顶部会呈现一条独立的升降序
+/// 切换选项（带旋转过渡与分割线），点击即可在下拉框内直接切换降序 / 升序。
 class CuSelect<T> extends StatelessWidget {
   const CuSelect({
     super.key,
@@ -63,6 +63,8 @@ class CuSelect<T> extends StatelessWidget {
     this.headTrailing,
     this.sortDescending,
     this.onSortOrderChanged,
+    this.sortDescendingLabel,
+    this.sortAscendingLabel,
     this.sortDescendingHint,
     this.sortAscendingHint,
   });
@@ -91,11 +93,17 @@ class CuSelect<T> extends StatelessWidget {
   /// 头部第一行文字后的尾部小部件（如类型标签）；为 null 时默认树不变
   final Widget? headTrailing;
 
-  /// 非空时启用内置排序方向切换（`true` 降序 / `false` 升序）
+  /// 非空时启用内置排序方向切换（`true` 降序 / `false` 升序），作为下拉框内部选项呈现
   final bool? sortDescending;
 
-  /// 切换排序方向回调（头部内嵌按钮或重复点选当前项触发）
+  /// 切换排序方向回调（点击下拉菜单内排序方向选项或重复点选当前项触发）
   final ValueChanged<bool>? onSortOrderChanged;
+
+  /// 下拉框内部选项的降序显示文案（默认读 l10n `modListOrderDesc`）
+  final String? sortDescendingLabel;
+
+  /// 下拉框内部选项的升序显示文案（默认读 l10n `modListOrderAsc`）
+  final String? sortAscendingLabel;
 
   /// 降序态悬停提示
   final String? sortDescendingHint;
@@ -103,89 +111,122 @@ class CuSelect<T> extends StatelessWidget {
   /// 升序态悬停提示
   final String? sortAscendingHint;
 
-  Widget? _buildSortOrderControl(TemplateSkin skin) {
+  Widget? _buildHeadTrailing(TemplateSkin skin) {
     final descending = sortDescending;
-    if (descending == null) return null;
+    if (descending == null) return headTrailing;
+    final indicator = AnimatedRotation(
+      turns: descending ? 0.0 : 0.5,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      child: Icon(
+        CuIcons.arrowDown,
+        size: 13,
+        color: enabled ? skin.accentText : skin.textDisabled,
+      ),
+    );
+    if (headTrailing == null) return indicator;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: TemplateSpace.xs,
+      children: [headTrailing!, indicator],
+    );
+  }
+
+  Widget _buildSortOrderMenuOption(
+    BuildContext context,
+    TemplateSkin skin,
+    bool descending,
+  ) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    final colors = AppColors.of(context);
+    final label = descending
+        ? (sortDescendingLabel ?? l10n.modListOrderDesc)
+        : (sortAscendingLabel ?? l10n.modListOrderAsc);
+    final tooltip = descending ? sortDescendingHint : sortAscendingHint;
     final canToggle = enabled && onSortOrderChanged != null;
 
-    Widget button = ReboundContainer(
+    Widget row = CuPressable(
       onTap: canToggle ? () => onSortOrderChanged!(!descending) : null,
-      pressedScale: 0.88,
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: BorderRadius.circular(TemplateRadius.control),
       backgroundColor: Colors.transparent,
-      hoverColor: canToggle ? skin.hoverOn(skin.sunken) : Colors.transparent,
-      highlightColor: canToggle
-          ? skin.pressedOn(skin.sunken)
-          : Colors.transparent,
-      padding: EdgeInsets.zero,
-      child: SizedBox(
-        width: 22,
-        height: 22,
-        child: Center(
-          child: AnimatedRotation(
+      hoverColor: skin.hoverOn(skin.surface),
+      pressedColor: skin.pressedOn(skin.surface),
+      rippleColor: colors.splash,
+      padding: const EdgeInsets.symmetric(
+        horizontal: TemplateSpace.sm + TemplateSpace.xxs,
+        vertical: TemplateSpace.sm - 1,
+      ),
+      child: Row(
+        spacing: TemplateSpace.sm,
+        children: [
+          AnimatedRotation(
             turns: descending ? 0.0 : 0.5,
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
             child: Icon(
               CuIcons.arrowDown,
-              size: 14,
-              color: enabled ? skin.accentText : skin.textDisabled,
+              size: AppIconSize.inline,
+              color: skin.accentText,
             ),
           ),
-        ),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TemplateType.item.copyWith(
+                color: skin.accentText,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Icon(
+            CuIcons.swapVert,
+            size: 14,
+            color: skin.textSecondary,
+          ),
+        ],
       ),
     );
 
-    final tooltip = descending ? sortDescendingHint : sortAscendingHint;
     if (tooltip != null && tooltip.isNotEmpty) {
-      button = HintLayer(hint: tooltip, child: button);
+      row = HintLayer(hint: tooltip, child: row);
     }
 
-    return CuPressableHoverGuard(
-      active: canToggle,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          button,
-          const SizedBox(width: TemplateSpace.xs),
-          Container(width: 1, height: 14, color: skin.border),
-          const SizedBox(width: TemplateSpace.xxs),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: TemplateSpace.xs,
+            vertical: TemplateSpace.xxs,
+          ),
+          child: Container(height: 1, color: skin.border),
+        ),
+      ],
     );
   }
 
   Widget? _optionTrailing(TemplateSkin skin, CuSelectOption<T> option) {
-    final descending = sortDescending;
-    if (descending == null || option.value != value) {
-      return option.labelTrailing;
-    }
-    final orderIcon = AnimatedRotation(
-      turns: descending ? 0.0 : 0.5,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      child: Icon(CuIcons.arrowDown, size: 14, color: skin.accentText),
-    );
-    if (option.labelTrailing == null) return orderIcon;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: TemplateSpace.xs,
-      children: [option.labelTrailing!, orderIcon],
-    );
+    return option.labelTrailing;
   }
 
   @override
   Widget build(BuildContext context) {
     final skin = cuSkinOf(context);
     final descending = sortDescending;
+    final hasSortOption = descending != null && onSortOrderChanged != null;
 
     Widget select = DropdownLayer<T>(
       initialValue: value,
       hintText: hint ?? (context.maybeL10n ?? AppL10n.current).commonPleaseSelect,
       headSubtitle: headSubtitle,
       headHint: headHint,
-      headTrailing: headTrailing,
-      headExtra: _buildSortOrderControl(skin),
+      headTrailing: _buildHeadTrailing(skin),
+      topWidget: hasSortOption
+          ? (ctx, _) => _buildSortOrderMenuOption(ctx, cuSkinOf(ctx), descending)
+          : null,
       options: [
         for (final option in options)
           DropdownOption(
@@ -211,16 +252,17 @@ class CuSelect<T> extends StatelessWidget {
         onChanged(next);
       },
       width: width ?? (expanded ? double.infinity : 240),
-      // 单行条目按 40、两行条目按 58 估算总高；不传 subtitle/hint 时
-      // 为 options.length * 40、上限 280
-      menuHeight: options
-          .fold<double>(
-            0,
-            (sum, option) =>
-                sum +
-                ((option.subtitle == null && option.hint == null) ? 40.0 : 58.0),
-          )
-          .clamp(80.0, 280.0),
+      // 单行条目按 40、两行条目按 58 估算总高；带内部排序选项时多预留 48px
+      menuHeight: (options.fold<double>(
+                0,
+                (sum, option) =>
+                    sum +
+                    ((option.subtitle == null && option.hint == null)
+                        ? 40.0
+                        : 58.0),
+              ) +
+              (hasSortOption ? 48.0 : 0.0))
+          .clamp(80.0, 320.0),
       consumeTapOutside: consumeTapOutside,
     );
 

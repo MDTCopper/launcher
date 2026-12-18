@@ -267,8 +267,8 @@ class _BindWizardBody extends StatelessWidget {
         children: [
           Icon(
             selected
-                ? Icons.radio_button_checked_rounded
-                : Icons.radio_button_off_rounded,
+                ? CuIcons.radioChecked
+                : CuIcons.radioEmpty,
             size: AppIconSize.item,
             color: selected ? colors.interactive : colors.itemHint,
           ),
@@ -341,7 +341,7 @@ class _BindWizardFooter extends StatelessWidget {
           children: [
             CuButton(
               kind: CuButtonKind.quiet,
-              icon: Icons.schedule_rounded,
+              icon: CuIcons.clock,
               label: AppL10n.current.cloudWizardBindOnly,
               enabled: hasSelected,
               onTap: hasSelected ? () => onPick(_BindSyncDirection.later) : null,

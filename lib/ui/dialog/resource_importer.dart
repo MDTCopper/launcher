@@ -103,7 +103,7 @@ Future<bool> showResourceImporter(
     await CuDialog.showPanel<void>(
       navContext,
       title: AppL10n.current.impDialogTitle,
-      icon: Icons.drive_folder_upload_outlined,
+      icon: CuIcons.upload,
       maxWidth: 620,
       contentMaxHeight: MediaQuery.sizeOf(navContext).height * 0.65,
       builder: (_) => ResourceImporter(
@@ -529,10 +529,11 @@ class ResourceImporterState extends State<ResourceImporter> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: TemplateSpace.sm,
       children: [
-        Text(
-          AppLocalizations.of(context).impTargetDir(formatPathForWrap(_targetDataPath)),
-          style: TemplateType.caption.copyWith(color: skin.textSecondary),
-        ),
+        if (!Platform.isAndroid && !Platform.isIOS)
+          Text(
+            AppLocalizations.of(context).impTargetDir(formatPathForWrap(_targetDataPath)),
+            style: TemplateType.caption.copyWith(color: skin.textSecondary),
+          ),
         if (_isTargetNotIsolated)
           Text(
             AppLocalizations.of(context).impUnisolatedWarn,
@@ -610,7 +611,7 @@ class ResourceImporterState extends State<ResourceImporter> {
                 style: theme.textTheme.bodySmall,
               ),
               Text(
-                formatPathForWrap(mindustry.path ?? ''),
+                (Platform.isAndroid || Platform.isIOS) ? p.basename(mindustry.path ?? '') : formatPathForWrap(mindustry.path ?? ''),
                 style: theme.textTheme.bodySmall,
               ),
             ],
@@ -622,7 +623,7 @@ class ResourceImporterState extends State<ResourceImporter> {
         Widget leading;
         final icon = mod.icon;
         if (icon == null) {
-          leading = Icon(Icons.question_mark, size: 48);
+          leading = Icon(CuIcons.helpCircle, size: 48);
         } else {
           leading = ClipRRect(
             borderRadius: BorderRadius.circular(4),
@@ -647,7 +648,7 @@ class ResourceImporterState extends State<ResourceImporter> {
                 AppLocalizations.of(context).impItemModVersion(mod.version, mod.minGameVersion),
                 style: theme.textTheme.bodySmall,
               ),
-              Text(formatPathForWrap(mod.path ?? '')),
+              Text((Platform.isAndroid || Platform.isIOS) ? p.basename(mod.path ?? '') : formatPathForWrap(mod.path ?? '')),
             ],
           ),
         );
@@ -663,7 +664,7 @@ class ResourceImporterState extends State<ResourceImporter> {
             style: theme.textTheme.bodyMedium,
           ),
           subtitle: Text(
-            formatPathForWrap(mapState.path ?? ''),
+            (Platform.isAndroid || Platform.isIOS) ? p.basename(mapState.path ?? '') : formatPathForWrap(mapState.path ?? ''),
             style: theme.textTheme.bodySmall,
           ),
         );
@@ -673,13 +674,13 @@ class ResourceImporterState extends State<ResourceImporter> {
           selected: checked,
           elevation: checked ? 1 : 0,
           onTap: () => _toggleSelected(index),
-          leading: Icon(Icons.paste, size: 48),
+          leading: Icon(CuIcons.paste, size: 48),
           title: Text(
             AppLocalizations.of(context).impItemSchematicMeta(generalizeText(schematic.name), generalizeText(schematic.author)),
             style: theme.textTheme.bodyMedium,
           ),
           subtitle: Text(
-            formatPathForWrap(schematic.path ?? ''),
+            (Platform.isAndroid || Platform.isIOS) ? p.basename(schematic.path ?? '') : formatPathForWrap(schematic.path ?? ''),
             style: theme.textTheme.bodySmall,
           ),
         );
@@ -687,7 +688,7 @@ class ResourceImporterState extends State<ResourceImporter> {
         return ReboundListTile(
           leading: Icon(CuIcons.settings, size: 48),
           title: Text(AppLocalizations.of(context).impSettingsItemTitle, style: theme.textTheme.bodyMedium),
-          subtitle: Text(formatPathForWrap(reader.path)),
+          subtitle: Text((Platform.isAndroid || Platform.isIOS) ? p.basename(reader.path) : formatPathForWrap(reader.path)),
         );
     }
   }
@@ -731,8 +732,8 @@ class _ResourceImporterFooter extends StatelessWidget {
               CuButton(
                 label: allSelected ? AppLocalizations.of(context).vsActionDeselectAll : AppLocalizations.of(context).vsActionSelectAll,
                 icon: allSelected
-                    ? Icons.deselect_rounded
-                    : Icons.select_all_rounded,
+                    ? CuIcons.removeSelection
+                    : CuIcons.selectAll,
                 kind: CuButtonKind.quiet,
                 enabled: !importing,
                 onTap: () => importerKey.currentState?.toggleAllSelected(),
@@ -754,7 +755,7 @@ class _ResourceImporterFooter extends StatelessWidget {
             ),
             CuButton(
               label: importing ? AppLocalizations.of(context).impImportingBtn : AppLocalizations.of(context).impImportSelectedBtn(selectedCount),
-              icon: Icons.download_done_rounded,
+              icon: CuIcons.checkCircle,
               kind: CuButtonKind.solid,
               enabled: !importing && selectedCount > 0,
               onTap: () => importerKey.currentState?.importSelected(),
