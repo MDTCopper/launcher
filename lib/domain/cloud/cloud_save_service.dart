@@ -129,7 +129,35 @@ class CloudSaveService {
     return account != null && owner != null && owner != account;
   }
 
-  /// 槽位名：非默认 `设备 · release · boundTag #短码`；默认 `设备 · 默认存档 #短码`
+  static final RegExp _slotTailPattern = RegExp(
+    r'(?: \[(?:(?:pc·)?jar(?:\+copper)?|apk)\])?(?: #[0-9a-fA-F]{8})?$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _slotFormatPattern = RegExp(
+    r' \[(pc·)?(jar|apk)(\+copper)?\](?: #[0-9a-fA-F]{8})?$',
+    caseSensitive: false,
+  );
+
+  static String _stripSlotTail(String name) =>
+      name.replaceFirst(_slotTailPattern, '').trim();
+
+  static String _slotFormatTagOf(CloudGameInfo game) {
+    final format = game.bodyFormat;
+    if (format == null) return '';
+    if (format == GameBodyFormat.jar && game.requiresCopperLoader) {
+      return ' [jar+copper]';
+    }
+    if (format == GameBodyFormat.jar && game.isDesktopOrigin) {
+      return ' [pc·jar]';
+    }
+    return ' [${format.wire}]';
+  }
+
+  /// 槽位名：非默认 `设备 · release · boundTag [apk|jar|pc·jar|jar+copper] #短码`；
+  /// 默认 `设备 · 默认存档 [apk|jar|pc·jar|jar+copper] #短码`
+  ///
+  /// 当 [CloudGameInfo.bodyFormat] 为 null（旧数据或未指定格式）时不附加格式尾标，保持向后兼容
   static String slotNameFor({
     required String deviceName,
     required CloudGameInfo game,
@@ -144,9 +172,11 @@ class CloudSaveService {
     final base = isDefault
         ? '$deviceName · 默认存档'
         : '$deviceName · $release$tag';
-    final suffix = (signatureShort == null || signatureShort.isEmpty)
+    final formatTag = _slotFormatTagOf(game);
+    final shortTag = (signatureShort == null || signatureShort.isEmpty)
         ? ''
         : ' #$signatureShort';
+    final suffix = '$formatTag$shortTag';
     final name = '$base$suffix';
     if (name.length <= 100) return name;
     final keep = 100 - suffix.length;
@@ -154,12 +184,68 @@ class CloudSaveService {
     return '${base.substring(0, keep)}$suffix';
   }
 
+  /// 从槽位名解析本体文件类型标记（`[jar]` / `[pc·jar]` / `[apk]` / `[jar+copper]`）；未标记返回 null
+  static GameBodyFormat? bodyFormatOfSlotName(String name) {
+    final match = _slotFormatPattern.firstMatch(name.trim());
+    if (match == null) return null;
+    return GameBodyFormat.tryParse(match.group(2));
+  }
+
+  /// 槽位名标记是否来自桌面端原版上传（`[pc·jar]`，不含移动端偏好）
+  static bool isDesktopOriginOfSlotName(String name) {
+    final match = _slotFormatPattern.firstMatch(name.trim());
+    return match?.group(1) != null;
+  }
+
+  /// 槽位名是否带有 CopperLoader 标记（`[jar+copper]`）
+  static bool usesCopperLoaderOfSlotName(String name) {
+    final match = _slotFormatPattern.firstMatch(name.trim());
+    return match?.group(3) != null;
+  }
+
+  /// 云端槽位记录的本体文件类型：优先读快照元数据，其次读槽位名尾标
+  static GameBodyFormat? bodyFormatOfSlot(CloudSaveSlot slot) =>
+      slot.currentSnapshot?.game?.bodyFormat ?? bodyFormatOfSlotName(slot.name);
+
+  /// 云端槽位是否由桌面端原版标记（`[pc·jar]`，移动端拉取时应推荐 APK）
+  static bool isDesktopOriginOfSlot(CloudSaveSlot slot) =>
+      isDesktopOriginOfSlotName(slot.name);
+
+  /// 云端槽位是否标记为 CopperLoader 实例
+  static bool usesCopperLoaderOfSlot(CloudSaveSlot slot) =>
+      usesCopperLoaderOfSlotName(slot.name);
+
+  /// 跨设备上传时是否应该刷新云槽位的格式尾标（防止 PC `.jar` ↔ 手机 `.apk` 来回翻牌改名）
+  ///
+  /// 规则：
+  /// - 仅更新已带格式尾标的槽位（兼容旧未标记槽位）；
+  /// - CopperLoader 开关变化（强约束）无论桌面还是手机都要更新；
+  /// - 非 CopperLoader 时，桌面端绝不覆盖移动端写好的 `[apk]` / `[jar]` 偏好；
+  /// - 移动端在槽位原为 `[pc·jar]`（首次写入移动偏好）或本机主动转换类型时更新尾标。
+  static bool shouldUpdateSlotFormatTag({
+    required String existingSlotName,
+    required GameBodyFormat localFormat,
+    required bool localUsesCopperLoader,
+    required bool isAndroid,
+  }) {
+    final existingFormat = bodyFormatOfSlotName(existingSlotName);
+    if (existingFormat == null) return false;
+    final existingCopper = usesCopperLoaderOfSlotName(existingSlotName);
+    if (localUsesCopperLoader != existingCopper) return true;
+    if (!isAndroid) {
+      // 桌面端只能跑 .jar：非 CopperLoader 变更时绝不冲掉移动端偏好
+      return false;
+    }
+    final existingDesktopOrigin = isDesktopOriginOfSlotName(existingSlotName);
+    return existingDesktopOrigin || existingFormat != localFormat;
+  }
+
   /// 这个槽位名是不是「默认存档」：默认存档的名字里 release 那一段固定是 `默认存档`
   ///
   /// 只认整段相等（设备名 / 标签里恰好吃包含这四个字的不算），比 `contains` 稳
   static bool isDefaultSlotName(String name) {
-    final withoutShort = name.replaceFirst(RegExp(r' #[0-9a-fA-F]{8}$'), '');
-    final parts = withoutShort.split(' · ');
+    final withoutTail = _stripSlotTail(name);
+    final parts = withoutTail.split(' · ');
     if (parts.length < 2) return false;
     return parts[1].trim() == '默认存档';
   }
@@ -192,8 +278,8 @@ class CloudSaveService {
 
   /// 从云端槽位名里解出 `boundTag`；默认存档 / 旧命名返回 null
   static String? boundTagOfSlotName(String name) {
-    final withoutShort = name.replaceFirst(RegExp(r' #[0-9a-fA-F]{8}$'), '');
-    final parts = withoutShort.split(' · ');
+    final withoutTail = _stripSlotTail(name);
+    final parts = withoutTail.split(' · ');
     if (parts.length < 3) return null;
     final tag = parts.sublist(2).join(' · ').trim();
     return tag.isEmpty ? null : tag;
@@ -403,10 +489,27 @@ class CloudSaveService {
         release: version.release,
         build: version.versionNumber ?? version.releaseInt,
         isBe: version.isBe,
+        bodyFormat: version.bodyFormat,
         dataPath: version.dataPath,
         ),
       );
       store.setOwner(profile, account);
+    });
+  }
+
+  /// 版本在本机转换了本体文件类型（`.jar` ↔ `.apk`）后，同步刷新本地绑定里的 `bodyFormat`
+  static Future<void> updateLocalBodyFormat(Mindustry version) async {
+    final account = currentAccountId;
+    if (account == null) return;
+    final profile = profileIdOf(version);
+    await _withStore((store) {
+      final current = store.stateOf(account, profile);
+      if (current == null || current.bodyFormat == version.bodyFormat) return;
+      store.putState(
+        account,
+        profile,
+        current.copyWith(bodyFormat: version.bodyFormat),
+      );
     });
   }
 
@@ -472,18 +575,16 @@ class CloudSaveService {
 
   /// 槽位名里的发布号
   ///
-  /// 名字是 `设备名 · release[ · boundTag] #短码`，默认存档是 `设备名 · 默认存档 #短码`；
+  /// 名字是 `设备名 · release[ · boundTag][ [jar|apk]] #短码`，默认存档是 `设备名 · 默认存档 #短码`；
   /// 末尾是标签不是发布号，设备名本身也可能带分隔符，
   /// 所以在第 1 段之后找第一个像发布号的
   static String releaseFromSlotName(String name) {
-    final withoutShort = name
-        .replaceFirst(RegExp(r' #[0-9a-fA-F]{8}$'), '')
-        .trim();
+    final withoutTail = _stripSlotTail(name);
     final parts = [
-      for (final part in withoutShort.split(' · '))
+      for (final part in withoutTail.split(' · '))
         if (part.trim().isNotEmpty) part.trim(),
     ];
-    if (parts.length <= 1) return withoutShort;
+    if (parts.length <= 1) return withoutTail;
     for (var index = 1; index < parts.length; index++) {
       if (_looksLikeRelease(parts[index])) return parts[index];
     }
@@ -591,6 +692,7 @@ class CloudSaveService {
           release: version.release,
           build: version.versionNumber ?? version.releaseInt,
           isBe: version.isBe,
+          bodyFormat: version.bodyFormat,
           dataPath: version.dataPath,
         ),
       );
@@ -1098,6 +1200,7 @@ class CloudSaveService {
         release: version.release,
         build: version.versionNumber ?? version.releaseInt,
         isBe: version.isBe,
+        bodyFormat: version.bodyFormat,
         dataPath: version.dataPath,
       ),
     );

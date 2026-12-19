@@ -350,6 +350,14 @@ abstract class AppPaths {
   static String bridgeArcDirPath(String arcRef, String abi) =>
       p.join(bridge, 'arc', arcRef, abi);
 
+  /// android-wrapper 用的内部 APK 存放目录：Android 上位于内部私有存储，避免外部 FUSE
+  /// 不支持只读属性导致 wrapper 额外拷贝一份 game.apk 副本
+  static String get wrapperApks => p.join(bridgeRoot, 'apks');
+
+  /// android-wrapper 按实例隔离的运行缓存目录（`-C`）：必须位于应用内部私有存储且按 versionId 隔离
+  static String wrapperCacheDirPath(String versionId) =>
+      p.join(bridgeRoot, 'wrapper-cache', versionId);
+
   // ---------------------------------------------------------------------------
   // 记录形态 ↔ 绝对路径
   // ---------------------------------------------------------------------------

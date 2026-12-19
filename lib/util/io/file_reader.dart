@@ -166,7 +166,7 @@ class FileReader {
         );
       }
 
-      final gameMeta = _tryGameMeta(bytes);
+      final gameMeta = _tryGameMeta(bytes, path: path);
       if (gameMeta != null &&
           _tryBuild(() => MindustryFileMeta.fromJson(gameMeta)) != null) {
         return FileReader._(
@@ -423,22 +423,54 @@ class FileReader {
     }
   }
 
-  /// 从 ZIP/JAR 中解析游戏版本元数据（查找 version.properties）
-  static Map<String, dynamic>? _tryGameMeta(Uint8List bytes) {
+  /// 从 ZIP/JAR/APK 中解析游戏版本元数据（查找 version.properties）
+  ///
+  /// 不写死官方包名或签名：对于不含标准 `version.properties` 的第三方/魔改安卓客户端 APK
+  ///（如 MindustryX 等），只要包内含 `AndroidManifest.xml` 与 `classes*.dex`，也按有效
+  /// APK 识别并补默认元数据字段，交给 `android-wrapper` 运行。
+  static Map<String, dynamic>? _tryGameMeta(
+    Uint8List bytes, {
+    required String path,
+  }) {
     try {
       final archive = ZipDecoder().decodeBytes(bytes);
 
       // 先找根目录的 version.properties
       var file = archive.findFile('version.properties');
-      // 再找 assets/version.properties
+      // 再找 assets/version.properties（安卓 APK 常见落点）
       file ??= archive.findFile('assets/version.properties');
 
-      if (file == null) return null;
+      final isApk = path.trim().toLowerCase().endsWith('.apk');
+      if (file != null) {
+        final props = Properties.fromString(
+          utf8.decode(file.content as List<int>, allowMalformed: true),
+        );
+        final meta = jsonDecode(props.toJSON()) as Map<String, dynamic>;
+        meta['type'] = 'mindustry';
+        if (isApk) {
+          meta['number'] ??= '';
+          meta['build'] ??= '';
+          meta['modifier'] ??= 'release';
+        }
+        return meta;
+      }
 
-      final p = Properties.fromString(utf8.decode(file.content as List<int>));
-      final meta = jsonDecode(p.toJSON()) as Map<String, dynamic>;
-      meta['type'] = 'mindustry';
-      return meta;
+      if (isApk) {
+        final hasManifest = archive.findFile('AndroidManifest.xml') != null;
+        final hasDex = archive.files.any(
+          (entry) =>
+              entry.name.startsWith('classes') && entry.name.endsWith('.dex'),
+        );
+        if (hasManifest && hasDex) {
+          return <String, dynamic>{
+            'type': 'mindustry',
+            'number': '',
+            'build': '',
+            'modifier': 'apk',
+          };
+        }
+      }
+      return null;
     } catch (_) {
       return null;
     }

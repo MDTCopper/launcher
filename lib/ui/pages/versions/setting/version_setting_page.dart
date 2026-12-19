@@ -12,19 +12,25 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
+import 'package:copper_launcher/domain/android_local_game_import.dart';
 import 'package:copper_launcher/domain/bridge_launcher.dart';
+import 'package:copper_launcher/domain/cloud/cloud_manifest.dart';
+import 'package:copper_launcher/domain/cloud/game_version_fill.dart';
 import 'package:copper_launcher/domain/desktop_shortcut.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/local_save_import.dart';
+import 'package:copper_launcher/domain/mindustry_body.dart';
 import 'package:copper_launcher/domain/mod_directory_cache.dart';
 import 'package:copper_launcher/domain/mod_install.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
+import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/loader_download_task.dart';
 import 'package:copper_launcher/domain/tasks/mod_update_task.dart';
 import 'package:copper_launcher/domain/update/mod_update.dart';
 import 'package:copper_launcher/domain/update/update_models.dart';
+import 'package:copper_launcher/domain/version_body_converter.dart';
 import 'package:copper_launcher/domain/version_icon.dart';
 import 'package:copper_launcher/ui/dialog/version_variant_dialog.dart';
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
@@ -1096,6 +1102,8 @@ class _VersionSettingState extends State<VersionSettingPage>
               ),
             ),
             CuBadge(label: source.localizedLabel(context), tone: source.tone),
+            if (isMobileJarBadgeVisible(_mindustry))
+              buildBodyFormatBadge(GameBodyFormat.jar),
           ],
         ),
         Text(

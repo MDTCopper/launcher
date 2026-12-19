@@ -19,11 +19,19 @@ import 'package:path/path.dart' as p;
 /// 读到旧键直接忽略：JRE 库会按 `release` 文件把已装的那份归位到 `java/<大版本>`，
 /// 选择的语义回到「跟随最新」。
 class BridgeRuntimeOptions {
-  BridgeRuntimeOptions({this.jreVersion, this.bridgeTag, this.wrapperVersion});
+  BridgeRuntimeOptions({
+    this.jreVersion,
+    this.bridgeTag,
+    this.wrapperVersion,
+    this.androidWrapperTag,
+  });
 
   String? jreVersion;
   String? bridgeTag;
   String? wrapperVersion;
+
+  /// android-wrapper（ART 直跑 APK）钉住的 tag（如 `snapshot` / `0.1.0`）；留空跟随最新
+  String? androidWrapperTag;
 
   static String filePath({String? bridgeDirPath}) =>
       p.join(bridgeDirPath ?? AppPaths.bridge, 'runtime.json');
@@ -50,6 +58,7 @@ class BridgeRuntimeOptions {
         jreVersion: readVersion(),
         bridgeTag: read('bridgeTag'),
         wrapperVersion: read('wrapperVersion'),
+        androidWrapperTag: read('androidWrapperTag'),
       );
     } catch (_) {
       return BridgeRuntimeOptions();
@@ -63,11 +72,15 @@ class BridgeRuntimeOptions {
       if (jreVersion != null) 'jreVersion': jreVersion,
       if (bridgeTag != null) 'bridgeTag': bridgeTag,
       if (wrapperVersion != null) 'wrapperVersion': wrapperVersion,
+      if (androidWrapperTag != null) 'androidWrapperTag': androidWrapperTag,
     };
     await file.writeAsString(jsonEncode(data));
   }
 
   /// 有没有钉住任何一项
   bool get hasPin =>
-      jreVersion != null || bridgeTag != null || wrapperVersion != null;
+      jreVersion != null ||
+      bridgeTag != null ||
+      wrapperVersion != null ||
+      androidWrapperTag != null;
 }

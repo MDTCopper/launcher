@@ -271,6 +271,11 @@
     <queries>
         <package android:name="io.anuke.mindustry" />
         <package android:name="io.anuke.mindustry.be" />
+        <!-- 允许探测手机上已安装的 MindustryX / 第三方魔改端 APK（不需要 QUERY_ALL_PACKAGES） -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

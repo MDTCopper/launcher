@@ -24,6 +24,7 @@ import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
 import 'package:copper_launcher/ui/components/collection/cu_collection_view.dart';
 import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';

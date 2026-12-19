@@ -6562,4 +6562,198 @@ class AppLocalizationsZh extends AppLocalizations {
   String cloudGapMsgMobile(String target) {
     return '$target的存档已经解压完成，但这份云包里还有本机没有的东西。';
   }
+
+  @override
+  String get vsWrapperModeNoticeTitle => 'Android ART 直跑模式（APK）';
+
+  @override
+  String get vsWrapperModeNoticeText =>
+      '此版本通过 android-wrapper 直接运行原生 APK，拥有独立存档与缓存隔离，无需配置 Java、内存上限或桥参数；如需使用 CopperLoader 模组，请改用桌面版 .jar。';
+
+  @override
+  String get verSelAndroidPickAppTitle => '选择手机上已安装的游戏';
+
+  @override
+  String get verSelAndroidPickAppSub =>
+      '检测到多个 Mindustry 客户端，点选要导入的版本，或直接从文件选择本地 APK';
+
+  @override
+  String get verSelAndroidImportApkModeTitle => '选择导入方式';
+
+  @override
+  String verSelAndroidImportApkModeMsg(String name, String pkg) {
+    return '检测到「$name」（$pkg）。\n• 直接导入 APK（推荐）：抽取本机 APK 到独立隔离实例，免下载本体、原生 ART 直跑（支持原版与 X 端）。\n• 仅导入存档（内置 JVM）：下载对应桌面版 .jar 走 Android 桥（支持 CopperLoader）。';
+  }
+
+  @override
+  String get verSelAndroidImportApkBtn => '直接导入 APK（推荐）';
+
+  @override
+  String get verSelAndroidImportBridgeBtn => '下载桌面版并导存档';
+
+  @override
+  String get verSelAndroidPickLocalApkBtn => '选择本地 APK 文件';
+
+  @override
+  String get verSelAndroidSplitApkHint =>
+      '该应用为商店分包（Split APK），直接抽取可能缺少原生库，建议选择本地完整 APK 或下载桌面版';
+
+  @override
+  String get verSelAndroidExtractingApk => '正在提取已安装的 APK，请稍候…';
+
+  @override
+  String get verSelAndroidExtractFailed => '提取已安装 APK 失败，请确认应用未被卸载或改选本地 APK 文件';
+
+  @override
+  String verSelAndroidMigrateSavePromptTitle(String tag) {
+    return '已导入 $tag';
+  }
+
+  @override
+  String get verSelAndroidMigrateSavePromptMsg =>
+      'APK 已导入为独立隔离版本，是否顺带迁移该游戏的本地存档？';
+
+  @override
+  String get verSelAndroidMigrateSaveBtn => '导入存档';
+
+  @override
+  String get verSelAndroidSkipBtn => '暂不导入';
+
+  @override
+  String get vsBodyFormatTitle => '本体文件类型';
+
+  @override
+  String get vsBodyFormatApkValue => 'APK（ART 直跑 · 推荐）';
+
+  @override
+  String get vsBodyFormatJarValue => 'JAR（安卓桥）';
+
+  @override
+  String get vsBodyFormatApkDesc =>
+      '当前通过 android-wrapper 直接运行原生 APK；如需使用 CopperLoader 模组，可转换为 JAR（安卓桥），存档与云绑定保持不变';
+
+  @override
+  String get vsBodyFormatJarDesc =>
+      '当前使用桌面版 .jar 经安卓桥运行（支持 CopperLoader）；原版游玩推荐转换为 APK（ART 直跑），存档与云绑定保持不变';
+
+  @override
+  String get vsConvertFormatBtn => '转换文件类型';
+
+  @override
+  String get vsConvertToApkTitle => '转换为 APK（ART 直跑）';
+
+  @override
+  String get vsConvertToApkMsg =>
+      '手机端推荐使用 APK（ART 直跑），存档、配置与云存档绑定都会原样保留。\n目前暂未接入在线 APK 获取源，可从手机已安装游戏提取或选择本地 APK 文件。';
+
+  @override
+  String get vsConvertToApkCopperWarn =>
+      '当前版本正在使用 CopperLoader，转换为 APK 后将自动切回原版启动（CopperLoader 需安卓桥 + JAR）。';
+
+  @override
+  String get vsConvertReuseLibraryApkBtn => '复用本体库 APK';
+
+  @override
+  String get vsConvertExtractInstalledApkBtn => '提取已安装 APK';
+
+  @override
+  String get vsConvertPickLocalApkBtn => '选择本地 APK';
+
+  @override
+  String get vsConvertToJarTitle => '转换为 JAR（安卓桥）';
+
+  @override
+  String get vsConvertToJarMsg =>
+      '转换为桌面版 .jar 后可经安卓桥运行并支持 CopperLoader，当前版本的存档、配置与云存档绑定都会保留。';
+
+  @override
+  String get vsConvertReuseLibraryJarBtn => '复用本体库 JAR';
+
+  @override
+  String get vsConvertDownloadJarBtn => '在线下载对应 JAR';
+
+  @override
+  String get vsConvertPickLocalJarBtn => '选择本地 JAR';
+
+  @override
+  String get vsConvertSuccessApkToast => '已转换为 APK（ART 直跑）';
+
+  @override
+  String get vsConvertSuccessJarToast => '已转换为 JAR（安卓桥）';
+
+  @override
+  String get vsConvertFailedTitle => '转换文件类型失败';
+
+  @override
+  String get vsConvertNoInstalledApkToast =>
+      '未检测到手机上已安装的 Mindustry 应用，请选择本地 APK 文件';
+
+  @override
+  String get vsLoaderRequiresBridgeMsg =>
+      '当前版本为 APK（ART 直跑模式），不支持 CopperLoader。请先在「版本信息 → 本体文件类型」转换为 JAR（安卓桥）后再使用 CopperLoader。';
+
+  @override
+  String cloudBodyFormatTagged(String format) {
+    return '云存档标记：$format';
+  }
+
+  @override
+  String get cloudBodyFormatUntagged => '云存档未标记文件类型';
+
+  @override
+  String get cloudPullFormatTitle => '选择同步文件类型';
+
+  @override
+  String get cloudPullFormatRecommendApk =>
+      '同步默认使用云存档标记的文件类型，你也可以在此转换。手机端推荐使用 APK（ART 直跑）；如需使用 CopperLoader 则需要 JAR（安卓桥）。';
+
+  @override
+  String get cloudPullFormatRequiresBridge =>
+      '该云存档标记使用了 CopperLoader，手机端必须通过安卓桥（JAR）运行；默认按 JAR 同步。';
+
+  @override
+  String get cloudPullFormatApkNoSourceHint =>
+      '提示：目前暂未接入在线 APK 获取源；如本体库内暂无匹配 APK，下一步可从手机已安装游戏提取、选择本地 APK，或改用 JAR 自动下载。';
+
+  @override
+  String get cloudPullFormatApkLibraryReady => '本体库中已有可用 APK，将直接复用并同步云存档。';
+
+  @override
+  String get cloudPullFormatOptionApk => 'APK（ART 推荐）';
+
+  @override
+  String get cloudPullFormatOptionJar => 'JAR（安卓桥）';
+
+  @override
+  String get cloudPullApkSourceTitle => '选择 APK 来源';
+
+  @override
+  String cloudPullApkSourceMsg(String release) {
+    return '目前暂未接入在线 APK 获取源，且本体库中暂无 $release 的 APK。可从手机已安装游戏提取、选择本地 APK，或转换为 JAR（安卓桥）自动下载。';
+  }
+
+  @override
+  String get cloudPullSwitchToJarBtn => '改用 JAR 自动下载';
+
+  @override
+  String get cloudGapMobileApkHint =>
+      '手机端推荐使用 APK（ART 直跑）；目前暂未接入在线 APK 获取源，可直接点「装游戏版本」先按 JAR（安卓桥）下载，或在版本页导入本地/已安装 APK';
+
+  @override
+  String get cloudGapMobileCopperHint =>
+      '该云存档使用了 CopperLoader，手机端需通过 JAR（安卓桥）运行，点「装游戏版本」即可下载对应桌面版 .jar';
+
+  @override
+  String get cloudPullFormatDesktopOrigin =>
+      '该云存档由桌面端上传（原版 JAR）；手机端默认推荐 APK（ART 直跑），也可以在此切换为 JAR（安卓桥）。';
+
+  @override
+  String get cloudApkCopperMismatchTitle => '云存档已启用 CopperLoader';
+
+  @override
+  String get cloudApkCopperMismatchText =>
+      '当前版本为 APK（ART 直跑），无法加载 CopperLoader 与 Copper 模组。请前往「快捷与诊断 → 本体文件类型」转换为 JAR（安卓桥），存档与云绑定会原样保留。';
+
+  @override
+  String get cloudBodyFormatDesktopJar => '桌面 JAR';
 }

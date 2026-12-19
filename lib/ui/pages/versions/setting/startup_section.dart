@@ -50,9 +50,17 @@ class _SettingState extends State<_Setting> {
 
   String? get jvmParameter => _mindustry.jvmParameter;
 
-  /// 安卓桥入口只在 Android 语义下出现；测试可用 debugDefaultTargetPlatformOverride 覆盖
+  /// Android ART 直跑模式（.apk 走 android-wrapper）
+  bool get _isAndroidWrapper =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      _mindustry.usesAndroidWrapper;
+
+  /// 安卓桥入口只在 Android + 非 APK 语义下出现；测试可用 debugDefaultTargetPlatformOverride 覆盖
   bool get _isAndroidBridge =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      !_mindustry.usesAndroidWrapper;
 
   static Memory freeMemory = Memory(gb: 12);
   static Memory totalMemory = Memory(gb: 16);
@@ -495,6 +503,34 @@ class _SettingState extends State<_Setting> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (_isAndroidWrapper) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          VersionSettingCard(
+            enterKey: 'setting-startup',
+            order: 1,
+            animate: widget.animate,
+            enterEpoch: widget.enterEpoch,
+            title: l10n.vsLaunchCardTitle,
+            subtitle: l10n.vsLaunchCardSub,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.related),
+                child: CuNotice(
+                  tone: CuNoticeTone.info,
+                  title: l10n.vsWrapperModeNoticeTitle,
+                  text: l10n.vsWrapperModeNoticeText,
+                ),
+              ),
+              _buildIsolationRow(),
+            ],
+          ),
+        ],
+      );
+    }
+
     final performanceRows = <Widget>[
       _buildMemoryModeRow(),
       // 只在「自定义」时展开滑条区域；收起后完全不占位
@@ -515,8 +551,8 @@ class _SettingState extends State<_Setting> {
           padding: const EdgeInsets.only(bottom: AppSpacing.related),
           child: CuNotice(
             tone: CuNoticeTone.note,
-            title: AppLocalizations.of(context).vsSafetyTipTitle,
-            text: AppLocalizations.of(context).vsSafetyTipText,
+            title: l10n.vsSafetyTipTitle,
+            text: l10n.vsSafetyTipText,
             onClose: _dismissAdvancedNotice,
           ),
         ),
@@ -533,8 +569,8 @@ class _SettingState extends State<_Setting> {
           order: 1,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: AppLocalizations.of(context).vsPerfCardTitle,
-          subtitle: AppLocalizations.of(context).vsPerfCardSub,
+          title: l10n.vsPerfCardTitle,
+          subtitle: l10n.vsPerfCardSub,
           // 内存一组、显卡单独一组
           dividerAfter: {performanceRows.length - 2},
           children: performanceRows,
@@ -544,8 +580,8 @@ class _SettingState extends State<_Setting> {
           order: 2,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: AppLocalizations.of(context).vsLaunchCardTitle,
-          subtitle: AppLocalizations.of(context).vsLaunchCardSub,
+          title: l10n.vsLaunchCardTitle,
+          subtitle: l10n.vsLaunchCardSub,
           dividerAfter: const {0},
           children: [_buildIsolationRow(), _buildJavaRow()],
         ),
@@ -554,8 +590,8 @@ class _SettingState extends State<_Setting> {
           order: 3,
           animate: widget.animate,
           enterEpoch: widget.enterEpoch,
-          title: AppLocalizations.of(context).vsAdvancedCardTitle,
-          subtitle: AppLocalizations.of(context).vsAdvancedCardSub,
+          title: l10n.vsAdvancedCardTitle,
+          subtitle: l10n.vsAdvancedCardSub,
           dividerAfter: {
             for (
               var i = firstDividerIndex;

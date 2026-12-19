@@ -6,6 +6,8 @@
 /// 审核通过后跑 `test/harness/mdtbbs_probe.dart` 打一次真实响应即可核对
 library;
 
+import 'package:copper_launcher/data/mindustry/mindustry.dart';
+
 /// 上传这份存档的原因（`reason` 字段，取值来自契约 enum）
 enum CloudSaveUploadReason {
   manual('manual'),
@@ -438,11 +440,14 @@ class CloudSaveSnapshot {
 
 /// 上传体里的游戏版本信息
 class CloudSaveGameInfo {
-  const CloudSaveGameInfo({this.version, this.build});
+  const CloudSaveGameInfo({this.version, this.build, this.bodyFormat});
 
   /// 例如 `v160.5`（契约 maxLength 32）
   final String? version;
   final int? build;
+
+  /// 本体文件类型（若服务端透传/扩展了该字段则读出；默认不发给旧契约接口）
+  final GameBodyFormat? bodyFormat;
 
   Map<String, dynamic> toJson() => {
     if (version != null) 'version': version,
@@ -453,6 +458,9 @@ class CloudSaveGameInfo {
       CloudSaveGameInfo(
         version: json['version'] as String?,
         build: _intOf(json['build']),
+        bodyFormat: GameBodyFormat.tryParse(
+          json['body_format'] ?? json['bodyFormat'],
+        ),
       );
 }
 

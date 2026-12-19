@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:copper_launcher/core/app_constant.dart';
 import 'package:copper_launcher/core/app_runtime.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/wrapper_launcher.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/os.dart';
@@ -1078,6 +1079,9 @@ class VersionOptions {
       _selectedVersion = null;
       selectedVersionNotifier.value = null;
     }
+
+    // 2.5 清理该实例独享的 android-wrapper 运行缓存（无论是否共享 APK，-C 都是按实例隔离的）
+    await WrapperLauncher.deleteCacheFor(version);
 
     // 3. jar 仍被其它版本引用（共享本体，变体常见）→ 只删记录，本体留着；
     //    版本目录照删（里面是它自己的隔离数据），但本体就躺在里面时不动目录

@@ -130,6 +130,9 @@ class CloudGameInfo {
     this.build,
     this.isBe = false,
     this.loaderVersion,
+    this.bodyFormat,
+    this.usesCopperLoader = false,
+    this.isDesktopOrigin = false,
   });
 
   /// 启动器内部的 tag（`v8 Build 160.5`）；判版本以 [release] 为准
@@ -145,12 +148,32 @@ class CloudGameInfo {
   /// 走 Copper 加载器时的 loader 版本（跟包里的 mod 一起决定能不能开）
   final String? loaderVersion;
 
-  factory CloudGameInfo.fromVersion(Mindustry version) => CloudGameInfo(
+  /// 上传该云存档时的本体文件类型（`jar` / `apk`）；旧包缺失时为 null
+  final GameBodyFormat? bodyFormat;
+
+  /// 是否通过 CopperLoader 启动（移动端需走安卓桥 + `.jar`）
+  final bool usesCopperLoader;
+
+  /// 该标记是否来自桌面端上传（桌面端只有 `.jar`，不代表移动端必须走桥）
+  final bool isDesktopOrigin;
+
+  /// 是否依赖 CopperLoader（显式标记或带有 loaderVersion）
+  bool get requiresCopperLoader =>
+      usesCopperLoader || (loaderVersion?.trim().isNotEmpty ?? false);
+
+  factory CloudGameInfo.fromVersion(
+    Mindustry version, {
+    bool? isDesktopOrigin,
+  }) => CloudGameInfo(
     tag: version.tag,
     release: version.release,
     build: version.versionNumber ?? version.releaseInt,
     isBe: version.isBe,
     loaderVersion: LoaderLibraryVersion.of(version),
+    bodyFormat: version.bodyFormat,
+    usesCopperLoader: version.isViaLoader,
+    isDesktopOrigin:
+        isDesktopOrigin ?? (!Platform.isAndroid && !Platform.isIOS),
   );
 
   Map<String, dynamic> toJson() => {
@@ -158,15 +181,28 @@ class CloudGameInfo {
     if (build != null) 'build': build,
     'isBe': isBe,
     if (loaderVersion != null) 'loaderVersion': loaderVersion,
+    if (bodyFormat != null) 'bodyFormat': bodyFormat!.wire,
+    if (usesCopperLoader) 'usesCopperLoader': true,
+    if (isDesktopOrigin) 'isDesktopOrigin': true,
   };
 
-  factory CloudGameInfo.fromJson(Map<String, dynamic> json) => CloudGameInfo(
-    tag: '${json['tag'] ?? ''}',
-    release: '${json['release'] ?? ''}',
-    build: json['build'] is int ? json['build'] as int : null,
-    isBe: json['isBe'] == true,
-    loaderVersion: json['loaderVersion'] as String?,
-  );
+  factory CloudGameInfo.fromJson(Map<String, dynamic> json) {
+    final loaderVersion = json['loaderVersion'] as String?;
+    return CloudGameInfo(
+      tag: '${json['tag'] ?? ''}',
+      release: '${json['release'] ?? ''}',
+      build: json['build'] is int ? json['build'] as int : null,
+      isBe: json['isBe'] == true,
+      loaderVersion: loaderVersion,
+      bodyFormat: GameBodyFormat.tryParse(
+        json['bodyFormat'] ?? json['body_format'],
+      ),
+      usesCopperLoader:
+          json['usesCopperLoader'] == true ||
+          (loaderVersion?.trim().isNotEmpty ?? false),
+      isDesktopOrigin: json['isDesktopOrigin'] == true,
+    );
+  }
 }
 
 /// 包里的一个文件（存档 / 地图 / 蓝图 / 预览图）

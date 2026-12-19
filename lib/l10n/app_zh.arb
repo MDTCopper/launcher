@@ -4274,5 +4274,92 @@
         "type": "String"
       }
     }
-  }
+  },
+  "vsWrapperModeNoticeTitle": "Android ART 直跑模式（APK）",
+  "vsWrapperModeNoticeText": "此版本通过 android-wrapper 直接运行原生 APK，拥有独立存档与缓存隔离，无需配置 Java、内存上限或桥参数；如需使用 CopperLoader 模组，请改用桌面版 .jar。",
+  "verSelAndroidPickAppTitle": "选择手机上已安装的游戏",
+  "verSelAndroidPickAppSub": "检测到多个 Mindustry 客户端，点选要导入的版本，或直接从文件选择本地 APK",
+  "verSelAndroidImportApkModeTitle": "选择导入方式",
+  "verSelAndroidImportApkModeMsg": "检测到「{name}」（{pkg}）。\n• 直接导入 APK（推荐）：抽取本机 APK 到独立隔离实例，免下载本体、原生 ART 直跑（支持原版与 X 端）。\n• 仅导入存档（内置 JVM）：下载对应桌面版 .jar 走 Android 桥（支持 CopperLoader）。",
+  "@verSelAndroidImportApkModeMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pkg": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelAndroidImportApkBtn": "直接导入 APK（推荐）",
+  "verSelAndroidImportBridgeBtn": "下载桌面版并导存档",
+  "verSelAndroidPickLocalApkBtn": "选择本地 APK 文件",
+  "verSelAndroidSplitApkHint": "该应用为商店分包（Split APK），直接抽取可能缺少原生库，建议选择本地完整 APK 或下载桌面版",
+  "verSelAndroidExtractingApk": "正在提取已安装的 APK，请稍候…",
+  "verSelAndroidExtractFailed": "提取已安装 APK 失败，请确认应用未被卸载或改选本地 APK 文件",
+  "verSelAndroidMigrateSavePromptTitle": "已导入 {tag}",
+  "@verSelAndroidMigrateSavePromptTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelAndroidMigrateSavePromptMsg": "APK 已导入为独立隔离版本，是否顺带迁移该游戏的本地存档？",
+  "verSelAndroidMigrateSaveBtn": "导入存档",
+  "verSelAndroidSkipBtn": "暂不导入",
+  "vsBodyFormatTitle": "本体文件类型",
+  "vsBodyFormatApkValue": "APK（ART 直跑 · 推荐）",
+  "vsBodyFormatJarValue": "JAR（安卓桥）",
+  "vsBodyFormatApkDesc": "当前通过 android-wrapper 直接运行原生 APK；如需使用 CopperLoader 模组，可转换为 JAR（安卓桥），存档与云绑定保持不变",
+  "vsBodyFormatJarDesc": "当前使用桌面版 .jar 经安卓桥运行（支持 CopperLoader）；原版游玩推荐转换为 APK（ART 直跑），存档与云绑定保持不变",
+  "vsConvertFormatBtn": "转换文件类型",
+  "vsConvertToApkTitle": "转换为 APK（ART 直跑）",
+  "vsConvertToApkMsg": "手机端推荐使用 APK（ART 直跑），存档、配置与云存档绑定都会原样保留。\n目前暂未接入在线 APK 获取源，可从手机已安装游戏提取或选择本地 APK 文件。",
+  "vsConvertToApkCopperWarn": "当前版本正在使用 CopperLoader，转换为 APK 后将自动切回原版启动（CopperLoader 需安卓桥 + JAR）。",
+  "vsConvertReuseLibraryApkBtn": "复用本体库 APK",
+  "vsConvertExtractInstalledApkBtn": "提取已安装 APK",
+  "vsConvertPickLocalApkBtn": "选择本地 APK",
+  "vsConvertToJarTitle": "转换为 JAR（安卓桥）",
+  "vsConvertToJarMsg": "转换为桌面版 .jar 后可经安卓桥运行并支持 CopperLoader，当前版本的存档、配置与云存档绑定都会保留。",
+  "vsConvertReuseLibraryJarBtn": "复用本体库 JAR",
+  "vsConvertDownloadJarBtn": "在线下载对应 JAR",
+  "vsConvertPickLocalJarBtn": "选择本地 JAR",
+  "vsConvertSuccessApkToast": "已转换为 APK（ART 直跑）",
+  "vsConvertSuccessJarToast": "已转换为 JAR（安卓桥）",
+  "vsConvertFailedTitle": "转换文件类型失败",
+  "vsConvertNoInstalledApkToast": "未检测到手机上已安装的 Mindustry 应用，请选择本地 APK 文件",
+  "vsLoaderRequiresBridgeMsg": "当前版本为 APK（ART 直跑模式），不支持 CopperLoader。请先在「版本信息 → 本体文件类型」转换为 JAR（安卓桥）后再使用 CopperLoader。",
+  "cloudBodyFormatTagged": "云存档标记：{format}",
+  "@cloudBodyFormatTagged": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBodyFormatUntagged": "云存档未标记文件类型",
+  "cloudPullFormatTitle": "选择同步文件类型",
+  "cloudPullFormatRecommendApk": "同步默认使用云存档标记的文件类型，你也可以在此转换。手机端推荐使用 APK（ART 直跑）；如需使用 CopperLoader 则需要 JAR（安卓桥）。",
+  "cloudPullFormatRequiresBridge": "该云存档标记使用了 CopperLoader，手机端必须通过安卓桥（JAR）运行；默认按 JAR 同步。",
+  "cloudPullFormatApkNoSourceHint": "提示：目前暂未接入在线 APK 获取源；如本体库内暂无匹配 APK，下一步可从手机已安装游戏提取、选择本地 APK，或改用 JAR 自动下载。",
+  "cloudPullFormatApkLibraryReady": "本体库中已有可用 APK，将直接复用并同步云存档。",
+  "cloudPullFormatOptionApk": "APK（ART 推荐）",
+  "cloudPullFormatOptionJar": "JAR（安卓桥）",
+  "cloudPullApkSourceTitle": "选择 APK 来源",
+  "cloudPullApkSourceMsg": "目前暂未接入在线 APK 获取源，且本体库中暂无 {release} 的 APK。可从手机已安装游戏提取、选择本地 APK，或转换为 JAR（安卓桥）自动下载。",
+  "@cloudPullApkSourceMsg": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudPullSwitchToJarBtn": "改用 JAR 自动下载",
+  "cloudGapMobileApkHint": "手机端推荐使用 APK（ART 直跑）；目前暂未接入在线 APK 获取源，可直接点「装游戏版本」先按 JAR（安卓桥）下载，或在版本页导入本地/已安装 APK",
+  "cloudGapMobileCopperHint": "该云存档使用了 CopperLoader，手机端需通过 JAR（安卓桥）运行，点「装游戏版本」即可下载对应桌面版 .jar",
+  "cloudPullFormatDesktopOrigin": "该云存档由桌面端上传（原版 JAR）；手机端默认推荐 APK（ART 直跑），也可以在此切换为 JAR（安卓桥）。",
+  "cloudApkCopperMismatchTitle": "云存档已启用 CopperLoader",
+  "cloudApkCopperMismatchText": "当前版本为 APK（ART 直跑），无法加载 CopperLoader 与 Copper 模组。请前往「快捷与诊断 → 本体文件类型」转换为 JAR（安卓桥），存档与云绑定会原样保留。",
+  "cloudBodyFormatDesktopJar": "桌面 JAR"
 }

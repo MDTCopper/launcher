@@ -48,6 +48,22 @@ object AndroidLocalGame {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getInstalledMindustryInfo" -> result.success(readInstalledInfo(appContext))
+                "listInstalledMindustryApps" -> {
+                    val includeAll = call.argument<Boolean>("includeAllUserApps") == true
+                    Thread {
+                        val apps = listInstalledApps(appContext, includeAllUserApps = includeAll)
+                        mainHandler.post { result.success(apps) }
+                    }.start()
+                }
+                "extractInstalledApk" -> {
+                    val pkg = call.argument<String>("packageName")?.trim().orEmpty()
+                    val destPath = call.argument<String>("destPath")?.trim().orEmpty()
+                    if (pkg.isEmpty() || destPath.isEmpty()) {
+                        result.error("INVALID_ARGS", "packageName and destPath are required", null)
+                    } else {
+                        extractInstalledApkAsync(appContext, pkg, destPath, result)
+                    }
+                }
                 "pickDataDirViaSaf" -> {
                     val pkg = call.argument<String>("packageName")
                         ?.trim()
@@ -225,21 +241,151 @@ object AndroidLocalGame {
         val pm = context.packageManager
         for (pkg in candidatePackages) {
             val info = getPackageInfoCompat(pm, pkg) ?: continue
-            val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                info.longVersionCode
-            } else {
-                @Suppress("DEPRECATION")
-                info.versionCode.toLong()
-            }
-            return mapOf(
-                "packageName" to pkg,
-                "versionName" to info.versionName,
-                "versionCode" to versionCode,
-                "dataDir" to "/storage/emulated/0/Android/data/$pkg/files",
-                "sdkInt" to Build.VERSION.SDK_INT,
-            )
+            return buildAppMap(pm, pkg, info)
         }
         return null
+    }
+
+    /**
+     * 列出手机上已安装的 Mindustry 及第三方客户端（如 MindustryX / X 端等）。
+     *
+     * 默认仅返回官方包名与包名/应用名含 Mindustry / Anuke / 像素工厂 特征的应用；
+     * 若 [includeAllUserApps] 为 true，则返回全部可启动的非系统应用，供自定义改名客户端兜底选择。
+     */
+    private fun listInstalledApps(
+        context: Context,
+        includeAllUserApps: Boolean,
+    ): List<Map<String, Any?>> {
+        val pm = context.packageManager
+        val selfPkg = context.packageName
+        val seen = LinkedHashSet<String>()
+        val results = ArrayList<Map<String, Any?>>()
+
+        fun tryAdd(pkg: String, mustMatchKeyword: Boolean) {
+            if (pkg == selfPkg || !seen.add(pkg)) return
+            val info = getPackageInfoCompat(pm, pkg) ?: return
+            val appInfo = info.applicationInfo ?: return
+            if (mustMatchKeyword) {
+                val label = pm.getApplicationLabel(appInfo)?.toString().orEmpty()
+                if (!looksLikeMindustryApp(pkg, label)) return
+            }
+            results.add(buildAppMap(pm, pkg, info))
+        }
+
+        // 1. 优先把官方原版 / BE 排在前面
+        for (pkg in candidatePackages) {
+            tryAdd(pkg, mustMatchKeyword = false)
+        }
+
+        // 2. 通过 LAUNCHER intent 查询第三方 Mindustry / X 端（无需 QUERY_ALL_PACKAGES）
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val resolved = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(
+                    launcherIntent,
+                    PackageManager.ResolveInfoFlags.of(0),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(launcherIntent, 0)
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        for (item in resolved) {
+            val pkg = item.activityInfo?.packageName ?: continue
+            val isSystem = (item.activityInfo?.applicationInfo?.flags ?: 0) and
+                android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+            if (includeAllUserApps && isSystem && pkg !in candidatePackages) continue
+            tryAdd(pkg, mustMatchKeyword = !includeAllUserApps)
+        }
+
+        return results
+    }
+
+    private fun looksLikeMindustryApp(pkg: String, label: String): Boolean {
+        val p = pkg.lowercase()
+        val l = label.lowercase()
+        return p.contains("mindustry") ||
+            p.contains("anuke") ||
+            l.contains("mindustry") ||
+            l.contains("像素工厂")
+    }
+
+    private fun buildAppMap(
+        pm: PackageManager,
+        pkg: String,
+        info: PackageInfo,
+    ): Map<String, Any?> {
+        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+        val appInfo = info.applicationInfo
+        val appName = appInfo?.let { pm.getApplicationLabel(it)?.toString() }?.takeIf { it.isNotBlank() } ?: pkg
+        val apkPath = appInfo?.publicSourceDir?.takeIf { it.isNotBlank() }
+            ?: appInfo?.sourceDir?.takeIf { it.isNotBlank() }
+        val isSplitApk = !(appInfo?.splitPublicSourceDirs.isNullOrEmpty())
+        return mapOf(
+            "packageName" to pkg,
+            "appName" to appName,
+            "versionName" to info.versionName,
+            "versionCode" to versionCode,
+            "apkPath" to apkPath,
+            "isSplitApk" to isSplitApk,
+            "dataDir" to "/storage/emulated/0/Android/data/$pkg/files",
+            "sdkInt" to Build.VERSION.SDK_INT,
+        )
+    }
+
+    private fun extractInstalledApkAsync(
+        context: Context,
+        packageName: String,
+        destPath: String,
+        result: MethodChannel.Result,
+    ) {
+        Thread {
+            try {
+                val info = getPackageInfoCompat(context.packageManager, packageName)
+                val appInfo = info?.applicationInfo
+                val sourcePath = appInfo?.publicSourceDir?.takeIf { it.isNotBlank() }
+                    ?: appInfo?.sourceDir?.takeIf { it.isNotBlank() }
+                if (sourcePath == null) {
+                    mainHandler.post {
+                        result.error("APK_NOT_FOUND", "Cannot locate APK for $packageName", null)
+                    }
+                    return@Thread
+                }
+                val srcFile = File(sourcePath)
+                if (!srcFile.exists() || !srcFile.canRead()) {
+                    mainHandler.post {
+                        result.error("APK_UNREADABLE", "Cannot read APK: $sourcePath", null)
+                    }
+                    return@Thread
+                }
+                val destFile = File(destPath)
+                destFile.parentFile?.mkdirs()
+                val partFile = File("$destPath.part")
+                srcFile.inputStream().use { input ->
+                    partFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                if (destFile.exists()) destFile.delete()
+                if (!partFile.renameTo(destFile)) {
+                    partFile.copyTo(destFile, overwrite = true)
+                    partFile.delete()
+                }
+                mainHandler.post { result.success(destFile.absolutePath) }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    result.error("APK_EXTRACT_FAILED", e.message ?: "Failed to copy APK", null)
+                }
+            }
+        }.start()
     }
 
     private fun getPackageInfoCompat(pm: PackageManager, pkg: String): PackageInfo? {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_models.dart';
 import 'package:copper_launcher/domain/cloud/cloud_archive.dart';
@@ -8,28 +10,44 @@ import 'package:copper_launcher/domain/cloud/cloud_restore_gap.dart';
 import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/domain/cloud/game_version_fill.dart';
 import 'package:copper_launcher/domain/cloud/mod_fill_runner.dart';
+import 'package:copper_launcher/domain/mindustry_body.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/tasks/cloud_sync_task.dart';
+import 'package:copper_launcher/domain/version_body_converter.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 
 /// 从云拉取**一个槽位**到本机
 ///
-/// 缺游戏版本时静默装（默认隔离）；缺的模组也静默补，补不回来的记进 [missingMods]
+/// 缺游戏版本时静默装（默认隔离，按云存档标记的本体文件类型或用户转换后的 [targetBodyFormat] 建实例）；
+/// 缺的模组也静默补，补不回来的记进 [missingMods]
 class CloudPullTask extends CloudSyncTask {
-  CloudPullTask({required this.accessToken, required this.slot})
-    : super(
-        direction: CloudSyncDirection.download,
-        versionTag: slot.name,
-        idOverride: 'cloud_pull_${slot.id}',
-        onRun: _run,
-      );
+  CloudPullTask({
+    required this.accessToken,
+    required this.slot,
+    this.targetBodyFormat,
+    this.localApkPath,
+  }) : super(
+         direction: CloudSyncDirection.download,
+         versionTag: slot.name,
+         idOverride: 'cloud_pull_${slot.id}',
+         onRun: _run,
+       );
 
   final String accessToken;
   final CloudSaveSlot slot;
 
+  /// 覆盖新建实例使用的本体文件类型；为 null 时按 [resolveCloudBodyFormatPlan] 决定
+  final GameBodyFormat? targetBodyFormat;
+
+  /// 目标类型为 APK 且用户提供了本地/已提取 APK 路径时直接导入使用
+  final String? localApkPath;
+
   /// 补不回来的模组：名字 + 原因，调用方在完成后列成一张表
   final List<({String name, String reason})> missingMods = [];
+
+  /// 本次拉取落到本地 `.apk` 版本后，检测到云存档已启用 CopperLoader（需提醒用户转换为 JAR）
+  bool apkNeedsCopperBridge = false;
 
   @override
   String get displayTitle => '从云拉取';
@@ -88,41 +106,101 @@ class CloudPullTask extends CloudSyncTask {
           tag: 'Cloud',
         );
       }
-      final prep = await _prepareVersion(release, isolation: !isDefaultSlot);
-      if (prep.task == null) {
-        updateQueueItem(item, failed: true);
-        final reason = prep.failure ?? '未知原因';
-        addLog(
-          .warning,
-          '拉取 [$slot.name]：游戏版本 $release 装不上（$reason）',
-          tag: 'Cloud',
+      final formatPlan = resolveCloudBodyFormatPlan(
+        taggedFormat: CloudSaveService.bodyFormatOfSlot(slot),
+        requiresCopperLoader: CloudSaveService.usesCopperLoaderOfSlot(slot),
+        isAndroid: Platform.isAndroid,
+        isDesktopOrigin: CloudSaveService.isDesktopOriginOfSlot(slot),
+      );
+      final effectiveFormat = targetBodyFormat ?? formatPlan.defaultFormat;
+
+      if (effectiveFormat == GameBodyFormat.apk) {
+        final isBe =
+            !release.toLowerCase().startsWith('v') &&
+            int.tryParse(release) != null &&
+            (int.tryParse(release) ?? 0) > 1000;
+        final apkSourcePath =
+            (localApkPath != null && File(localApkPath!).existsSync())
+            ? localApkPath
+            : MindustryBody.findUsableLibraryBody(
+                isBe: isBe,
+                release: release,
+                bodyFormat: GameBodyFormat.apk,
+              )?.resolvedJarPath;
+        if (apkSourcePath == null) {
+          final prep = await _prepareVersion(
+            release,
+            isolation: !isDefaultSlot,
+            targetFormat: GameBodyFormat.apk,
+          );
+          updateQueueItem(item, failed: true);
+          final reason = prep.failure ?? '暂未接入在线 APK 获取源';
+          addLog(
+            .warning,
+            '拉取 [$slot.name]：目标类型为 APK 但本机无可用 APK（$reason）',
+            tag: 'Cloud',
+          );
+          return '版本装不上：$release（$reason）';
+        }
+        setPhase('创建 APK 版本 $release');
+        final cloudTag = CloudSaveService.boundTagOfSlotName(slot.name);
+        version = await VersionBodyConverter.createIsolatedApkVersion(
+          apkPath: apkSourcePath,
+          release: release,
+          isBe: isBe,
+          versionNumber: slot.currentSnapshot?.game?.build,
+          preferredTag: cloudTag ?? release,
         );
-        return '版本装不上：$release（$reason）';
-      }
-      final installTask = prep.task!;
-      bindQueueSubTask(item, installTask);
-      await installTask.startAsync();
-      if (installTask.status != TaskStatus.completed) {
-        updateQueueItem(item, failed: true);
-        addLog(
-          .warning,
-          '拉取 [$slot.name]：游戏版本没装成'
-          '（${installTask.statusLabel ?? installTask.status.name}），中止',
-          tag: 'Cloud',
+        if (version == null) {
+          updateQueueItem(item, failed: true);
+          addLog(
+            .warning,
+            '拉取 [$slot.name]：基于 APK 创建隔离版本失败，中止',
+            tag: 'Cloud',
+          );
+          return '基于 APK 创建版本失败：$release';
+        }
+      } else {
+        final prep = await _prepareVersion(
+          release,
+          isolation: !isDefaultSlot,
+          targetFormat: GameBodyFormat.jar,
         );
-        return '游戏版本没装成，拉取中止';
-      }
-      // 用刚建好的那条版本记录，不按 release 回查：本机可能有同 release 的旧版本，
-      // 回查到旧版本会把存档写进别人的数据目录
-      version = installTask.createdVersion;
-      if (version == null) {
-        updateQueueItem(item, failed: true);
-        addLog(
-          .warning,
-          '拉取 [$slot.name]：游戏版本装完但没建出版本记录，中止',
-          tag: 'Cloud',
-        );
-        return '版本装完没建出记录：$release';
+        if (prep.task == null) {
+          updateQueueItem(item, failed: true);
+          final reason = prep.failure ?? '未知原因';
+          addLog(
+            .warning,
+            '拉取 [$slot.name]：游戏版本 $release 装不上（$reason）',
+            tag: 'Cloud',
+          );
+          return '版本装不上：$release（$reason）';
+        }
+        final installTask = prep.task!;
+        bindQueueSubTask(item, installTask);
+        await installTask.startAsync();
+        if (installTask.status != TaskStatus.completed) {
+          updateQueueItem(item, failed: true);
+          addLog(
+            .warning,
+            '拉取 [$slot.name]：游戏版本没装成'
+            '（${installTask.statusLabel ?? installTask.status.name}），中止',
+            tag: 'Cloud',
+          );
+          return '游戏版本没装成，拉取中止';
+        }
+        // 用刚建好的那条版本记录，不按 release 回查：本机可能有同 release 的旧版本，
+        // 回查到旧版本会把存档写进别人的数据目录
+        version = installTask.createdVersion;
+        if (version == null) {
+          updateQueueItem(item, failed: true);
+          addLog(
+            .warning,
+            '拉取 [$slot.name]：游戏版本装完但没建出版本记录，中止',
+            tag: 'Cloud',
+          );
+          return '版本装完没建出记录：$release';
+        }
       }
       // 非默认云存档只能进隔离实例：未隔离会落到默认存档的 profile 与数据目录
       if (!isDefaultSlot && !version.isolation) {
@@ -194,6 +272,11 @@ class CloudPullTask extends CloudSyncTask {
     );
     // 默认数据目录同样自动补齐缺失模组（游戏版本本身不在这里重装）
     await _fillMods(version: version, report: report);
+    final requiresCopper =
+        CloudSaveService.usesCopperLoaderOfSlot(slot) ||
+        report.manifest.game.requiresCopperLoader ||
+        report.manifest.mods.any((mod) => mod.isCopper);
+    apkNeedsCopperBridge = version.isApk && requiresCopper;
     updateQueueItem(item, done: true);
 
     final parts = ['已拉取 ${slot.name}', '写入 ${version.dataPath}'];
@@ -205,11 +288,17 @@ class CloudPullTask extends CloudSyncTask {
   Future<GameVersionPrep> _prepareVersion(
     String release, {
     required bool isolation,
+    GameBodyFormat? targetFormat,
   }) async {
     setPhase('查找游戏版本 $release');
     return prepareGameVersion(
       // 新实例 tag 用游戏版本号，避免被设备名 / 云端名污染
-      game: CloudGameInfo(tag: release, release: release),
+      game: CloudGameInfo(
+        tag: release,
+        release: release,
+        bodyFormat: targetFormat,
+      ),
+      targetFormat: targetFormat,
       // 非默认云存档新建隔离实例；默认存档用默认数据目录
       isolation: isolation,
     );

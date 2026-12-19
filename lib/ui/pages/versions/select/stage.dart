@@ -207,6 +207,8 @@ extension _VersionSelectStage on _VersionSelectPageState {
                                   ),
                                 ),
                                 CuBadge(label: source.localizedLabel(context), tone: source.tone),
+                                if (isMobileJarBadgeVisible(version))
+                                  buildBodyFormatBadge(GameBodyFormat.jar),
                               ],
                             ),
                           ],

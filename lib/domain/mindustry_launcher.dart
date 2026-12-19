@@ -12,12 +12,14 @@ import 'package:copper_launcher/domain/launch_arg_guard.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/steam_client.dart';
 import 'package:copper_launcher/domain/steam_library.dart';
+import 'package:copper_launcher/domain/wrapper_launcher.dart';
+import 'package:copper_launcher/domain/wrapper_library.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/generated/android_call.g.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/gpu_preference.dart';
 import 'package:copper_launcher/util/mindustry_version_era.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:flutter/widgets.dart'
     show AppLifecycleListener, AppLifecycleState;
 
@@ -129,15 +131,21 @@ class MindustryLauncher {
     String? javaExecutable,
     List<String>? extraArgs = const [],
 
-    /// Android 桥参数（版本设置页按版本落盘；桌面路忽略）
+    /// Android 桥参数（版本设置页按版本落盘；桌面路与 wrapper 路忽略）
     BridgeLaunchParams? bridgeParams,
+
+    /// 启动准备阶段状态回调（如 wrapper 构建缓存提示）
+    void Function(String status)? onStatus,
   }) async {
     final cleanedExtraArgs = LaunchArgGuard.guardJvmArgList(
       extraArgs ?? const [],
     ).args;
 
-    // Android 上没有「桌面 JDK」这回事：Java 是载荷里的 JRE，进程由桥在游戏进程里起
+    // Android 上按本体类型分流：.apk 走 android-wrapper（ART），.jar 走 android-bridge（真 JVM）
     if (Platform.isAndroid) {
+      if (mindustry.usesAndroidWrapper) {
+        return _startWithWrapper(mindustry, onStatus: onStatus);
+      }
       return _startWithBridge(
         mindustry,
         maxMemory: maxMemory,
@@ -481,6 +489,98 @@ class MindustryLauncher {
     addLogAndPrint(
       .info,
       'Android 桥：已交给桥启动（${mindustry.tag}）：${args.join(' ')}',
+      tag: 'Launch',
+    );
+    return true;
+  }
+
+  /// Android ART 直跑路径（`android-wrapper`）：直接运行官方或第三方 `.apk`
+  ///
+  /// 跳过 `BridgeInstaller.isRuntimeReady()` 的 JRE 检查与 arc/GDX 原生库安装，
+  /// 按两阶段执行：`buildWrapper`（后台线程准备按实例隔离的 `-C` 缓存）→ `launchWrapper`，
+  /// 随后直接复用 `_watchBridgeGameExit()` 监听 `:mdt_process` 退出。
+  Future<bool> _startWithWrapper(
+    Mindustry mindustry, {
+    void Function(String status)? onStatus,
+  }) async {
+    if (_logController == null || _logController!.isClosed) {
+      _logController = StreamController<String>.broadcast();
+    }
+
+    if (mindustry.isViaLoader) {
+      const msg =
+          'APK 版本走 android-wrapper（ART 路径），不支持 Copper 模组加载器；'
+          '请切回原版启动或使用桌面版 .jar 走 Android 桥';
+      addLogAndPrint(.warning, msg, tag: 'Wrapper');
+      _logController?.add(msg);
+      _logController?.close();
+      return false;
+    }
+
+    final apkPath = mindustry.resolvedJarPath;
+    if (!await File(apkPath).exists()) {
+      addLogAndPrint(.warning, '游戏 APK 不存在：$apkPath', tag: 'Wrapper');
+      _logController?.close();
+      return false;
+    }
+
+    final wrapperJar = await WrapperLibrary.ensureWrapperJar(
+      onStatus: (status) {
+        onStatus?.call(status);
+        addLogAndPrint(.info, 'android-wrapper：$status', tag: 'Wrapper');
+      },
+    );
+    if (wrapperJar == null || !wrapperJar.existsSync()) {
+      addLogAndPrint(
+        .error,
+        'android-wrapper 载荷不可用：缺少 wrapper.jar，请检查网络或手动放入内部存储',
+        tag: 'Wrapper',
+      );
+      _logController?.close();
+      return false;
+    }
+
+    final cacheDir = WrapperLauncher.cacheDirPathFor(mindustry);
+    final dataDir = mindustry.dataPath;
+    await Directory(cacheDir).create(recursive: true);
+    await Directory(dataDir).create(recursive: true);
+
+    final buildArgs = WrapperLauncher.buildArguments(
+      apkPath: apkPath,
+      cacheDirPath: cacheDir,
+      debug: kDebugMode,
+    );
+    final launchArgs = WrapperLauncher.launchArguments(
+      apkPath: apkPath,
+      dataPath: dataDir,
+      cacheDirPath: cacheDir,
+      debug: kDebugMode,
+    );
+
+    try {
+      onStatus?.call('正在准备运行缓存…');
+      addLogAndPrint(
+        .info,
+        'android-wrapper：准备缓存（${mindustry.tag}）：${buildArgs.join(' ')}',
+        tag: 'Wrapper',
+      );
+      await AndroidCall.buildWrapper(wrapperJar.path, buildArgs);
+
+      onStatus?.call('正在启动游戏…');
+      await AndroidCall.launchWrapper(wrapperJar.path, launchArgs);
+    } catch (error) {
+      final line = 'android-wrapper 启动失败：${removeNewlines('$error')}';
+      addLogAndPrint(.error, line, tag: 'Wrapper');
+      _logController?.add(line);
+      _logController?.close();
+      return false;
+    }
+
+    _dataPath = dataDir;
+    _watchBridgeGameExit();
+    addLogAndPrint(
+      .info,
+      'android-wrapper：已交给 wrapper 启动（${mindustry.tag}）：${launchArgs.join(' ')}',
       tag: 'Launch',
     );
     return true;

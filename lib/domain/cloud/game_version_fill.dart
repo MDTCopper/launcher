@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_constant.dart';
+import 'package:copper_launcher/data/mindustry/mindustry.dart';
 import 'package:copper_launcher/data/net/mindustry/mindustry_release.dart';
 import 'package:copper_launcher/data/net/mindustry/mindustry_release_manifest.dart';
 import 'package:copper_launcher/domain/cloud/cloud_manifest.dart';
@@ -33,23 +34,118 @@ MindustryRelease? pickGameRelease(
   return null;
 }
 
+/// 云存档同步时目标本体文件类型的决策结果
+///
+/// 规则：
+/// - 桌面端只运行 `.jar`（即使云端标记为 `.apk` 也会自动转为 `.jar`）；
+/// - 手机端（Android）若云存档依赖 CopperLoader（强约束），必须走 `.jar` + 安卓桥；
+/// - 手机端若云存档是桌面端上传的原版存档（`isDesktopOrigin == true`，无移动端偏好），
+///   默认推荐 `.apk`（ART 直跑），同时允许手动切 `.jar`；
+/// - 手机端若云存档带有移动端标记（`[apk]` / `[jar]`），默认沿用该标记并支持转换。
+class CloudBodyFormatPlan {
+  const CloudBodyFormatPlan({
+    required this.defaultFormat,
+    required this.taggedFormat,
+    required this.requiresBridgeForLoader,
+    required this.recommendsApkOnAndroid,
+    required this.canUseApk,
+    this.isDesktopOriginTag = false,
+  });
+
+  /// 同步时默认选中的本体文件类型
+  final GameBodyFormat defaultFormat;
+
+  /// 云存档本身记录的文件类型（旧存档未标记时为 null）
+  final GameBodyFormat? taggedFormat;
+
+  /// 是否因依赖 CopperLoader 而需要安卓桥（`.jar`）
+  final bool requiresBridgeForLoader;
+
+  /// 在 Android 上是否向用户推荐转为 `.apk`（原版 / 非 CopperLoader）
+  final bool recommendsApkOnAndroid;
+
+  /// 当前平台 + 存档组合是否允许使用 `.apk`
+  final bool canUseApk;
+
+  /// 云端标记是否来自桌面端原版上传（无移动端偏好，手机端据此推荐 APK）
+  final bool isDesktopOriginTag;
+}
+
+/// 根据云存档标记与当前平台决定默认文件类型与推荐提示
+CloudBodyFormatPlan resolveCloudBodyFormatPlan({
+  required GameBodyFormat? taggedFormat,
+  required bool requiresCopperLoader,
+  required bool isAndroid,
+  bool isDesktopOrigin = false,
+}) {
+  if (!isAndroid) {
+    return CloudBodyFormatPlan(
+      defaultFormat: GameBodyFormat.jar,
+      taggedFormat: taggedFormat,
+      requiresBridgeForLoader: false,
+      recommendsApkOnAndroid: false,
+      canUseApk: false,
+      isDesktopOriginTag: isDesktopOrigin,
+    );
+  }
+  if (requiresCopperLoader) {
+    return CloudBodyFormatPlan(
+      defaultFormat: GameBodyFormat.jar,
+      taggedFormat: taggedFormat,
+      requiresBridgeForLoader: true,
+      recommendsApkOnAndroid: false,
+      canUseApk: false,
+      isDesktopOriginTag: isDesktopOrigin,
+    );
+  }
+  // 桌面端原版上传的 [pc·jar] 不代表手机端必须走桥：手机端默认推荐 APK
+  final defaultOnAndroid = isDesktopOrigin
+      ? GameBodyFormat.apk
+      : (taggedFormat ?? GameBodyFormat.apk);
+  return CloudBodyFormatPlan(
+    defaultFormat: defaultOnAndroid,
+    taggedFormat: taggedFormat,
+    requiresBridgeForLoader: false,
+    recommendsApkOnAndroid: true,
+    canUseApk: true,
+    isDesktopOriginTag: isDesktopOrigin,
+  );
+}
+
 /// 查到本体版本后准备出来的下载任务：交给调用方决定是排进任务抽屉还是就地跑
 class GameVersionPrep {
-  const GameVersionPrep({this.task, this.failure});
+  const GameVersionPrep({
+    this.task,
+    this.failure,
+    this.missingApkSource = false,
+  });
 
   final MindustryDownloadTask? task;
 
   /// 没准备出来的原因（给人看）
   final String? failure;
+
+  /// 目标要求下载 `.apk` 但当前尚未接入在线 APK 获取源
+  final bool missingApkSource;
 }
 
 /// 查到云包记的那个本体版本、把下载任务准备好（**不启动**）
+///
+/// [targetFormat] 指定目标本体类型（默认走桌面版 `.jar`；显式传 `.apk` 时因暂无在线 APK 获取源会
+/// 返回 [GameVersionPrep.missingApkSource] = true，由调用方复用本地/已安装 APK 或转为 `.jar`）
 Future<GameVersionPrep> prepareGameVersion({
   required CloudGameInfo game,
+  GameBodyFormat? targetFormat,
   Map<String, String> headers = _defaultHeaders,
   void Function(String status)? onStatus,
   bool? isolation,
 }) async {
+  if (targetFormat == GameBodyFormat.apk) {
+    return const GameVersionPrep(
+      failure: '目前暂未接入在线 APK 获取源，可导入手机已安装/本地 APK，或转换为 JAR（安卓桥）自动下载',
+      missingApkSource: true,
+    );
+  }
   onStatus?.call('读取游戏本体版本列表');
   final releases = await _loadReleases(headers);
   if (releases == null) {

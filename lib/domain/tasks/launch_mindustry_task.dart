@@ -19,6 +19,7 @@ import 'package:copper_launcher/domain/launch_record.dart';
 import 'package:copper_launcher/domain/launch_settings_override.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/mindustry_launcher.dart';
+import 'package:copper_launcher/domain/wrapper_library.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_service.dart';
 import 'package:copper_launcher/domain/shortcut_session.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
@@ -477,8 +478,34 @@ class LaunchMindustryTask extends Task {
     // Android：版本设置页「安卓桥参数」在启动时消费（渲染后端 / logcat / 附加参数）。
     // 文件没配置 / 读坏了都用默认值，不拦启动；任务日志写明这次实际用了什么
     // （读取失败的原文由 launcher 记到运行日志，不往用户可见层塞路径）
+    // Android：仅 bridge（.jar）消费「安卓桥参数」；wrapper（.apk）路径跳过 bridge 专属参数
+    final useAndroidWrapper = Platform.isAndroid && mindustry.usesAndroidWrapper;
+    if (useAndroidWrapper && mindustry.isViaLoader) {
+      _lastErrorMessage =
+          'APK 版本不支持 Copper 模组加载器：请切回原版启动，或改用桌面版 .jar 走 Android 桥';
+      recordTaskLog(LogEntry(LogType.error, _lastErrorMessage!));
+      addLog(.warning, _lastErrorMessage!, tag: 'Wrapper');
+      _restoreShortcutOverlay();
+      if (AppRuntime.headless) {
+        AppRuntime.markNeedsUi('launch_failed');
+        status = TaskStatus.failed;
+        updateDisplay();
+        return;
+      }
+      AppFeedback.notify(
+        tone: FeedbackTone.danger,
+        icon: FeedbackIcon.error,
+        title: '启动失败',
+        content: _lastErrorMessage!,
+        groupKey: 'launch_error',
+      );
+      status = TaskStatus.failed;
+      updateDisplay();
+      return;
+    }
+
     BridgeLaunchParams? bridgeParams;
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid && !useAndroidWrapper) {
       bridgeParams = BridgeLaunchParams.loadFor(mindustry);
       final bridgeGl3 = bridgeParams.resolveGl3(
         highPerformanceFallback:
@@ -495,8 +522,10 @@ class LaunchMindustryTask extends Task {
 
     // 启动参数清洗、错误格式容错与高危参数风控拦截
     final argInspection = LaunchArgGuard.inspectAll(
-      jvmParameter: rawJvmParameter,
-      loaderArgs: mindustry.isViaLoader ? mindustry.loaderArgs : null,
+      jvmParameter: useAndroidWrapper ? null : rawJvmParameter,
+      loaderArgs: !useAndroidWrapper && mindustry.isViaLoader
+          ? mindustry.loaderArgs
+          : null,
       bridgeExtraArgs: bridgeParams?.extraArgs,
     );
     if (argInspection.hasIgnored) {
@@ -524,15 +553,21 @@ class LaunchMindustryTask extends Task {
       javaExecutable: javaPath,
       extraArgs: argInspection.jvm.args,
       bridgeParams: bridgeParams,
+      onStatus: (statusText) => recordTaskLog(LogEntry(LogType.info, statusText)),
     );
 
     if (!isLaunchStarted) {
       _restoreShortcutOverlay();
       //走加载器时常见原因是 loader jar 不在了
       final isLoaderMissing =
+          !useAndroidWrapper &&
           mindustry.isViaLoader &&
           MindustryLauncher.usableLoaderPath(mindustry) == null;
-      final reason = isLoaderMissing ? '缺少 Copper 加载器' : 'Java 环境或游戏本体不可用';
+      final reason = useAndroidWrapper
+          ? 'android-wrapper 缓存准备或启动失败'
+          : isLoaderMissing
+          ? '缺少 Copper 加载器'
+          : 'Java 环境或游戏本体不可用';
       final suggestion = isLoaderMissing ? '到版本设置的模组加载器处补齐' : '详见运行日志';
       _lastErrorMessage = '$reason：$suggestion';
       recordTaskLog(LogEntry(LogType.error, '启动失败：$reason'));
@@ -1039,7 +1074,11 @@ class LaunchMindustryTask extends Task {
         loaderVersion: loaderPath == null
             ? null
             : LoaderLibrary.versionOf(File(loaderPath)),
-        bridgeReady: isAndroid ? BridgeInstaller.isRuntimeReady() : true,
+        bridgeReady: isAndroid
+            ? (mindustry.usesAndroidWrapper
+                  ? WrapperLibrary.isWrapperReady()
+                  : BridgeInstaller.isRuntimeReady())
+            : true,
         bridgeAbi: isAndroid ? await BridgeInstaller.detectDeviceAbi() : null,
         // Android 上的 Java 由桥载荷里的 JRE 提供，可用性归 bridgeReady 判
         javaReady:

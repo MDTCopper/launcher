@@ -249,6 +249,8 @@ class _BindWizardBody extends StatelessWidget {
         CloudSaveService.boundTagOfSlotName(slot.name) ??
         CloudSaveService.releaseFromSlotName(slot.name);
     final release = CloudSaveService.releaseFromSlotName(slot.name);
+    final bodyFormat = CloudSaveService.bodyFormatOfSlot(slot);
+    final usesCopper = CloudSaveService.usesCopperLoaderOfSlot(slot);
     final head = slot.currentSnapshot;
     final boundProfile = CloudSaveService.profileIdBoundToSlot(slot.id);
     final boundVersion = boundProfile == null
@@ -329,6 +331,9 @@ class _BindWizardBody extends StatelessWidget {
                             ? CuBadgeTone.warning
                             : CuBadgeTone.neutral,
                       ),
+                    if (bodyFormat != null) buildBodyFormatBadge(bodyFormat),
+                    if (usesCopper)
+                      const CuBadge(label: 'Copper', tone: CuBadgeTone.accent),
                     CuBadge(label: statusLabel, tone: statusTone),
                   ],
                 ),

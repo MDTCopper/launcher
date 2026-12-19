@@ -4,23 +4,29 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_models.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
+import 'package:copper_launcher/domain/android_local_game_import.dart';
 import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
+import 'package:copper_launcher/domain/cloud/game_version_fill.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_error_text.dart';
+import 'package:copper_launcher/domain/mindustry_body.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/cloud_pull_task.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_percent_bar.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
+import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/setting_bar/cu_setting_row.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/components/version/version_row.dart';
 import 'package:copper_launcher/ui/dialog/cloud_tag_conflict_dialog.dart';
 import 'package:copper_launcher/ui/dialog/missing_mods_dialog.dart';
 import 'package:copper_launcher/ui/pages/versions/setting/version_setting_page.dart';
@@ -33,6 +39,9 @@ import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/format/time_since.dart';
+import 'package:copper_launcher/util/io/path_selector.dart';
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
@@ -218,7 +227,25 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       }
       return;
     }
-    final task = CloudPullTask(accessToken: token, slot: slot);
+
+    GameBodyFormat? selectedFormat;
+    String? localApkPath;
+    final needsNewVersion =
+        !_isDefaultSlot(slot) && _boundVersionOfSlot(slot) == null;
+    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    if (needsNewVersion && isAndroid) {
+      final pick = await _pickAndroidPullFormat(slot);
+      if (pick == null || !mounted) return;
+      selectedFormat = pick.format;
+      localApkPath = pick.localApkPath;
+    }
+
+    final task = CloudPullTask(
+      accessToken: token,
+      slot: slot,
+      targetBodyFormat: selectedFormat,
+      localApkPath: localApkPath,
+    );
     task.cancelWhenLoggedOut();
     addTask(task);
     await task.done;
@@ -232,6 +259,15 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         tone: CuNoticeTone.success,
       );
       setState(() {});
+      if (task.apkNeedsCopperBridge) {
+        showFeedbackNotice(
+          context: context,
+          icon: CuIcons.mod,
+          title: AppL10n.current.cloudApkCopperMismatchTitle,
+          content: AppL10n.current.cloudApkCopperMismatchText,
+          tone: CuNoticeTone.warning,
+        );
+      }
       if (task.missingMods.isNotEmpty) {
         await showMissingModsDialog(context, task.missingMods);
       }
@@ -244,6 +280,271 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
         tone: CuNoticeTone.danger,
       );
     }
+  }
+
+  /// Android 拉取未关联云存档时：默认使用云存档标记的文件类型，支持转换并处理暂缺在线 APK 源的退路
+  Future<({GameBodyFormat format, String? localApkPath})?>
+  _pickAndroidPullFormat(CloudSaveSlot slot) async {
+    final l10n = AppLocalizations.of(context);
+    final release = CloudSaveService.releaseFromSlotName(slot.name);
+    final isBe =
+        !release.toLowerCase().startsWith('v') &&
+        int.tryParse(release) != null &&
+        (int.tryParse(release) ?? 0) > 1000;
+    final taggedFormat = CloudSaveService.bodyFormatOfSlot(slot);
+    final requiresCopper = CloudSaveService.usesCopperLoaderOfSlot(slot);
+    final isDesktopOrigin = CloudSaveService.isDesktopOriginOfSlot(slot);
+    final plan = resolveCloudBodyFormatPlan(
+      taggedFormat: taggedFormat,
+      requiresCopperLoader: requiresCopper,
+      isAndroid: true,
+      isDesktopOrigin: isDesktopOrigin,
+    );
+    final libraryApk = MindustryBody.findUsableLibraryBody(
+      isBe: isBe,
+      release: release,
+      bodyFormat: GameBodyFormat.apk,
+    );
+
+    final selected = ValueNotifier<GameBodyFormat>(plan.defaultFormat);
+    final confirmed = await CuDialog.showPanel<GameBodyFormat>(
+      context,
+      title: l10n.cloudPullFormatTitle,
+      icon: CuIcons.cloudDownload,
+      maxWidth: 440,
+      actions: [
+        CuDialogAction<GameBodyFormat>(label: l10n.commonCancel),
+        CuDialogAction<GameBodyFormat>(
+          label: l10n.commonConfirm,
+          style: CuDialogActionStyle.primary,
+          onTap: () {},
+        ),
+      ],
+      footerBuilder: (dialogContext) => ValueListenableBuilder<GameBodyFormat>(
+        valueListenable: selected,
+        builder: (context, current, _) => Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          spacing: AppSpacing.related,
+          children: [
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: l10n.commonCancel,
+              onTap: () => Navigator.of(dialogContext).pop(),
+            ),
+            CuButton(
+              kind: CuButtonKind.solid,
+              label: l10n.commonConfirm,
+              icon: CuIcons.cloudDownload,
+              onTap: () => Navigator.of(dialogContext).pop(current),
+            ),
+          ],
+        ),
+      ),
+      builder: (dialogContext) {
+        final colors = AppColors.of(dialogContext);
+        final textTheme = Theme.of(dialogContext).textTheme;
+        return ValueListenableBuilder<GameBodyFormat>(
+          valueListenable: selected,
+          builder: (context, current, _) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.related,
+              children: [
+                Wrap(
+                  spacing: AppSpacing.tight,
+                  runSpacing: AppSpacing.tight,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      taggedFormat != null
+                          ? l10n.cloudBodyFormatTagged(
+                              isDesktopOrigin
+                                  ? l10n.cloudBodyFormatDesktopJar
+                                  : taggedFormat.label,
+                            )
+                          : l10n.cloudBodyFormatUntagged,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.itemPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (taggedFormat != null)
+                      buildBodyFormatBadge(taggedFormat),
+                    if (requiresCopper)
+                      const CuBadge(label: 'Copper', tone: CuBadgeTone.accent),
+                  ],
+                ),
+                Text(
+                  plan.requiresBridgeForLoader
+                      ? l10n.cloudPullFormatRequiresBridge
+                      : plan.isDesktopOriginTag
+                      ? l10n.cloudPullFormatDesktopOrigin
+                      : l10n.cloudPullFormatRecommendApk,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.itemSecondary,
+                  ),
+                ),
+                CuSegment(
+                  options: [
+                    l10n.cloudPullFormatOptionApk,
+                    l10n.cloudPullFormatOptionJar,
+                  ],
+                  value: current == GameBodyFormat.apk ? 0 : 1,
+                  onChanged: (index) {
+                    selected.value =
+                        index == 0 ? GameBodyFormat.apk : GameBodyFormat.jar;
+                  },
+                ),
+                if (current == GameBodyFormat.apk)
+                  CuNotice(
+                    tone: libraryApk != null
+                        ? CuNoticeTone.success
+                        : CuNoticeTone.info,
+                    text: libraryApk != null
+                        ? l10n.cloudPullFormatApkLibraryReady
+                        : l10n.cloudPullFormatApkNoSourceHint,
+                  ),
+                if (current == GameBodyFormat.apk &&
+                    plan.requiresBridgeForLoader)
+                  CuNotice(
+                    tone: CuNoticeTone.warning,
+                    text: l10n.vsConvertToApkCopperWarn,
+                  ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    selected.dispose();
+    if (confirmed == null || !mounted) return null;
+
+    if (confirmed == GameBodyFormat.jar) {
+      return (format: GameBodyFormat.jar, localApkPath: null);
+    }
+    if (libraryApk != null) {
+      return (format: GameBodyFormat.apk, localApkPath: libraryApk.resolvedJarPath);
+    }
+
+    // 暂无在线 APK 下载源且库内无匹配 APK：引导提取已安装 APK、选本地 APK 或改用 JAR 下载
+    final source = await CuDialog.showValue<_CloudPullApkSource>(
+      context,
+      kind: CuDialogKind.confirm,
+      title: l10n.cloudPullApkSourceTitle,
+      message: l10n.cloudPullApkSourceMsg(release),
+      actions: [
+        CuDialogAction<_CloudPullApkSource>(label: l10n.commonCancel),
+        CuDialogAction<_CloudPullApkSource>(
+          label: l10n.cloudPullSwitchToJarBtn,
+          value: _CloudPullApkSource.switchToJar,
+        ),
+        CuDialogAction<_CloudPullApkSource>(
+          label: l10n.vsConvertPickLocalApkBtn,
+          value: _CloudPullApkSource.localApk,
+        ),
+        CuDialogAction<_CloudPullApkSource>(
+          label: l10n.vsConvertExtractInstalledApkBtn,
+          style: CuDialogActionStyle.primary,
+          value: _CloudPullApkSource.installedApp,
+        ),
+      ],
+    );
+    if (source == null || !mounted) return null;
+    if (source == _CloudPullApkSource.switchToJar) {
+      return (format: GameBodyFormat.jar, localApkPath: null);
+    }
+    if (source == _CloudPullApkSource.localApk) {
+      final picked = await PathSelector.selectFile(
+        confirmButtonText: l10n.vsImportBtn,
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: 'APK',
+            extensions: ['apk'],
+            mimeTypes: [
+              'application/vnd.android.package-archive',
+              'application/octet-stream',
+            ],
+          ),
+        ],
+      );
+      if (picked == null || picked.trim().isEmpty) return null;
+      return (format: GameBodyFormat.apk, localApkPath: picked.trim());
+    }
+
+    final extracted = await _extractInstalledApkForPull(l10n);
+    if (extracted == null) return null;
+    return (format: GameBodyFormat.apk, localApkPath: extracted);
+  }
+
+  Future<String?> _extractInstalledApkForPull(AppLocalizations l10n) async {
+    final apps = (await AndroidLocalGameImport.listInstalledApps())
+        .where((app) => app.canImportApk)
+        .toList();
+    if (!mounted) return null;
+    if (apps.isEmpty) {
+      showToast(
+        context: context,
+        text: l10n.vsConvertNoInstalledApkToast,
+        icon: CuIcons.info,
+        tone: CuNoticeTone.warning,
+      );
+      return null;
+    }
+
+    AndroidInstalledMindustry? picked;
+    if (apps.length == 1) {
+      picked = apps.first;
+    } else {
+      picked = await CuDialog.showPanel<AndroidInstalledMindustry>(
+        context,
+        title: l10n.verSelAndroidPickAppTitle,
+        icon: CuIcons.smartphone,
+        maxWidth: 440,
+        actions: [
+          CuDialogAction<AndroidInstalledMindustry>(label: l10n.commonCancel),
+        ],
+        builder: (dialogContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            for (final app in apps)
+              CuEntryTile(
+                icon: CuIcons.smartphone,
+                title: app.displayLabel,
+                subtitle: [
+                  app.packageName,
+                  if (app.versionName != null &&
+                      app.versionName!.trim().isNotEmpty)
+                    app.versionName!.trim(),
+                ].join(' · '),
+                onTap: () => Navigator.of(dialogContext).pop(app),
+              ),
+          ],
+        ),
+      );
+    }
+    if (picked == null || !mounted) return null;
+
+    showToast(
+      context: context,
+      text: l10n.verSelAndroidExtractingApk,
+      icon: CuIcons.download,
+      tone: CuNoticeTone.info,
+    );
+    final extracted = await AndroidLocalGameImport.extractInstalledApkToLibrary(
+      picked,
+    );
+    if (extracted == null && mounted) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.cloudDownloadFailedTitle,
+        content: l10n.verSelAndroidExtractFailed,
+        tone: CuNoticeTone.danger,
+      );
+    }
+    return extracted;
   }
 
   Future<Mindustry?> _pickTargetVersionDialog(CloudSaveSlot slot) async {
@@ -756,6 +1057,11 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       title: AppLocalizations.of(context).cloudDefaultSave,
       badgeLabel: badgeLabel,
       badgeTone: badgeTone,
+      bodyFormat: defaultSlot == null
+          ? null
+          : CloudSaveService.bodyFormatOfSlot(defaultSlot),
+      usesCopperLoader: defaultSlot != null &&
+          CloudSaveService.usesCopperLoaderOfSlot(defaultSlot),
       timeText: timeText,
       relationText: relationText,
       action: defaultVersion != null
@@ -852,6 +1158,8 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
       title: _cloudSlotLabel(slot),
       badgeLabel: badgeLabel,
       badgeTone: badgeTone,
+      bodyFormat: CloudSaveService.bodyFormatOfSlot(slot),
+      usesCopperLoader: CloudSaveService.usesCopperLoaderOfSlot(slot),
       timeText: timeText,
       relationText: relationText,
       action: action,
@@ -860,13 +1168,17 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
   }
 }
 
-/// 紧凑槽位卡：首行标题 + 状态徽标；次行关联说明 + 相对时间；末行紧凑操作按钮与更多菜单
+enum _CloudPullApkSource { installedApp, localApk, switchToJar }
+
+/// 紧凑槽位卡：首行标题 + 格式 / 状态徽标；次行关联说明 + 相对时间；末行紧凑操作按钮与更多菜单
 class _SlotCompactCard extends StatelessWidget {
   const _SlotCompactCard({
     required this.title,
     required this.badgeLabel,
     required this.badgeTone,
     required this.relationText,
+    this.bodyFormat,
+    this.usesCopperLoader = false,
     this.timeText,
     this.action,
     this.menuItems = const [],
@@ -875,6 +1187,8 @@ class _SlotCompactCard extends StatelessWidget {
   final String title;
   final String badgeLabel;
   final CuBadgeTone badgeTone;
+  final GameBodyFormat? bodyFormat;
+  final bool usesCopperLoader;
   final String? timeText;
   final String relationText;
   final Widget? action;
@@ -909,6 +1223,9 @@ class _SlotCompactCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (bodyFormat != null) buildBodyFormatBadge(bodyFormat!),
+              if (usesCopperLoader)
+                const CuBadge(label: 'Copper', tone: CuBadgeTone.accent),
               CuBadge(label: badgeLabel, tone: badgeTone),
             ],
           ),
@@ -1006,6 +1323,8 @@ class _VersionPickRow extends StatelessWidget {
               ],
             ),
           ),
+          if (isMobileJarBadgeVisible(version))
+            buildBodyFormatBadge(GameBodyFormat.jar),
           if (isCurrent)
             CuBadge(label: AppLocalizations.of(context).commonCurrent, tone: CuBadgeTone.accent),
         ],

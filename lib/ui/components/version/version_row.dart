@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
@@ -48,6 +49,19 @@ VersionSource versionSourceOf(Mindustry version) {
   if (version.launcher == LauncherType.copper) return VersionSource.copper;
   return VersionSource.vanilla;
 }
+
+/// 手机端（Android）是否给该版本展示 `JAR` 标签：
+/// 手机默认推荐 APK（ART 直跑），仅 `.jar`（安卓桥）版本需要显眼区分；桌面端全为 `.jar` 不额外打标
+bool isMobileJarBadgeVisible(Mindustry version) =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android && !version.isApk;
+
+/// 统一的本体文件类型徽标（`JAR` 偏琥珀警示 / `APK` 偏绿推荐）
+Widget buildBodyFormatBadge(GameBodyFormat format) => CuBadge(
+  label: format.label,
+  tone: format == GameBodyFormat.apk
+      ? CuBadgeTone.success
+      : CuBadgeTone.warning,
+);
 
 /// jar 路径的后两段：宽行上够认出版本，又不至于把行撑乱
 String versionJarLabel(String jarPath) {
@@ -183,6 +197,8 @@ class VersionRow extends StatelessWidget {
 
     final badges = <Widget>[
       CuBadge(label: source.localizedLabel(context), tone: source.tone),
+      if (isMobileJarBadgeVisible(version))
+        buildBodyFormatBadge(GameBodyFormat.jar),
       if (version.isolation)
         CuBadge(label: l10n.verRowBadgeIsolated, tone: CuBadgeTone.neutral),
       if (cloudSave)

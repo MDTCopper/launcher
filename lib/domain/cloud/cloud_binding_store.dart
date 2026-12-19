@@ -167,6 +167,7 @@ class CloudSyncState {
     this.release,
     this.build,
     this.isBe,
+    this.bodyFormat,
     this.dataPath,
     this.stale = false,
   });
@@ -196,6 +197,10 @@ class CloudSyncState {
   final String? release;
   final int? build;
   final bool? isBe;
+
+  /// 同步时使用的本体文件类型（`jar` / `apk`）；旧记录为 null
+  final GameBodyFormat? bodyFormat;
+
   final String? dataPath;
   final bool stale;
 
@@ -218,6 +223,7 @@ class CloudSyncState {
     String? release,
     int? build,
     bool? isBe,
+    GameBodyFormat? bodyFormat,
     String? dataPath,
     bool? stale,
   }) => CloudSyncState(
@@ -234,6 +240,7 @@ class CloudSyncState {
     release: release ?? this.release,
     build: build ?? this.build,
     isBe: isBe ?? this.isBe,
+    bodyFormat: bodyFormat ?? this.bodyFormat,
     dataPath: dataPath ?? this.dataPath,
     stale: stale ?? this.stale,
   );
@@ -252,6 +259,7 @@ class CloudSyncState {
     if (release != null) 'release': release,
     if (build != null) 'build': build,
     if (isBe != null) 'is_be': isBe,
+    if (bodyFormat != null) 'body_format': bodyFormat!.wire,
     if (dataPath != null) 'data_path': dataPath,
     if (stale) 'stale': true,
   };
@@ -295,6 +303,9 @@ class CloudSyncState {
       release: value['release'] as String?,
       build: value['build'] is int ? value['build'] as int : null,
       isBe: value['is_be'] is bool ? value['is_be'] as bool : null,
+      bodyFormat: GameBodyFormat.tryParse(
+        value['body_format'] ?? value['bodyFormat'],
+      ),
       dataPath: value['data_path'] as String?,
       stale: value['stale'] == true,
     );

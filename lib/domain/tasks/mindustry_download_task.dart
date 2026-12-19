@@ -153,10 +153,11 @@ class MindustryDownloadTask extends Task {
     TaskLogManager.addLog(LogEntry(LogType.info, '正在下载游戏[$tag]'));
 
     try {
-      //本体库里已有这个版本的可用本体就直接复用，不再下一次（重复下载同一个版本、或变体共用本体都走这里）
+      //本体库里已有这个版本的可用 .jar 本体就直接复用，不再下一次（避免误复用 .apk）
       final reusableVersion = MindustryBody.findUsableLibraryBody(
         isBe: mindustryMeta.isBe,
         release: mindustryMeta.tag,
+        bodyFormat: GameBodyFormat.jar,
       );
       if (reusableVersion != null) {
         file = File(reusableVersion.resolvedJarPath);

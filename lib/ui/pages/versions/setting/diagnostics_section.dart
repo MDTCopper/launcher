@@ -269,34 +269,24 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     }
   }
 
-  /// 查看崩溃日志：扫描崩溃日志目录并弹出崩溃日志查看器
+  /// 查看崩溃日志：扫描崩溃日志目录（以及 android-wrapper 的 wrapper_log.txt）并弹出崩溃日志查看器
   Future<void> _viewCrashLogs() async {
     final dir = Directory(_crashesPath);
-    if (!(await dir.exists())) {
-      showToast(
-        context: mounted ? context : null,
-        text: AppL10n.current.vsNoCrashLogs,
-        icon: CuIcons.info,
-        tone: CuNoticeTone.info,
-      );
-      return;
-    }
     final crashFiles = <File>[];
-    try {
-      await for (final entity in dir.list(followLinks: false)) {
-        if (entity is File) {
-          crashFiles.add(entity);
+    if (await dir.exists()) {
+      try {
+        await for (final entity in dir.list(followLinks: false)) {
+          if (entity is File) {
+            crashFiles.add(entity);
+          }
         }
+      } catch (e) {
+        addLog(.warning, '读取崩溃日志目录失败 [$_crashesPath]：$e', tag: 'Version');
       }
-    } catch (e) {
-      addLog(.warning, '读取崩溃日志目录失败 [$_crashesPath]：$e', tag: 'Version');
-      showToast(
-        context: mounted ? context : null,
-        text: AppL10n.current.vsNoCrashLogs,
-        icon: CuIcons.info,
-        tone: CuNoticeTone.warning,
-      );
-      return;
+    }
+    final wrapperLog = File(p.join(_mindustry.dataPath, 'wrapper_log.txt'));
+    if (await wrapperLog.exists()) {
+      crashFiles.add(wrapperLog);
     }
     if (crashFiles.isEmpty) {
       showToast(
@@ -514,22 +504,24 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     );
   }
 
-  /// 版本信息卡的设置行：名称 / 版本图标 / 添加时间 / 加载器 / 收藏 / 删除
+  /// 版本信息卡的设置行：名称 / 版本图标 / 本体文件类型（仅 Android） / 添加时间 / 加载器 / 收藏 / 删除
   List<Widget> _buildVersionInfoRows() {
+    final l10n = AppLocalizations.of(context);
     final loaderMissing = _isLoaderMissing;
+    final showAndroidBodyFormat = Platform.isAndroid;
     return [
       _buildActionRow(
-        title: AppLocalizations.of(context).vsVersionNameTitle(_mindustry.tag),
-        description: AppLocalizations.of(context).vsVersionNameDesc,
-        label: AppLocalizations.of(context).vsRenameBtn,
+        title: l10n.vsVersionNameTitle(_mindustry.tag),
+        description: l10n.vsVersionNameDesc,
+        label: l10n.vsRenameBtn,
         icon: CuIcons.edit,
         onTap: _changeVersionTag,
       ),
       _buildRow(
-        title: AppLocalizations.of(context).vsVersionIconTitle,
+        title: l10n.vsVersionIconTitle,
         description: isDesktop
-            ? AppLocalizations.of(context).vsVersionIconDescDesktop
-            : AppLocalizations.of(context).vsVersionIconDescAndroid,
+            ? l10n.vsVersionIconDescDesktop
+            : l10n.vsVersionIconDescAndroid,
         controlMinWidth: 210,
         control: Wrap(
           spacing: AppSpacing.related,
@@ -538,13 +530,13 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           children: [
             CuButton(
               kind: CuButtonKind.plain,
-              label: AppLocalizations.of(context).vsChangeIconBtn,
+              label: l10n.vsChangeIconBtn,
               icon: CuIcons.image,
               onTap: _changeVersionIcon,
             ),
             CuButton(
               kind: CuButtonKind.plain,
-              label: AppLocalizations.of(context).vsRestoreDefaultBtn,
+              label: l10n.vsRestoreDefaultBtn,
               icon: CuIcons.history,
               enabled: _mindustry.iconPath != null,
               onTap: _resetVersionIcon,
@@ -552,23 +544,55 @@ class _AboutState extends State<_About> with _VersionFolderActions {
           ],
         ),
       ),
+      if (showAndroidBodyFormat)
+        _buildRow(
+          title: l10n.vsBodyFormatTitle,
+          description: _mindustry.isApk
+              ? l10n.vsBodyFormatApkDesc
+              : l10n.vsBodyFormatJarDesc,
+          fullWidthDescription: true,
+          controlMinWidth: 220,
+          control: Wrap(
+            spacing: AppSpacing.related,
+            runSpacing: AppSpacing.tight,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.end,
+            children: [
+              buildBodyFormatBadge(_mindustry.bodyFormat),
+              Text(
+                _mindustry.isApk
+                    ? l10n.vsBodyFormatApkValue
+                    : l10n.vsBodyFormatJarValue,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.of(context).itemSecondary,
+                ),
+              ),
+              CuButton(
+                kind: CuButtonKind.plain,
+                label: l10n.vsConvertFormatBtn,
+                icon: CuIcons.swapHoriz,
+                onTap: _convertBodyFormat,
+              ),
+            ],
+          ),
+        ),
       _buildRow(
-        title: AppLocalizations.of(context).vsAddedTimeTitle,
+        title: l10n.vsAddedTimeTitle,
         control: _buildReadOnlyText(
           _mindustry.addTime.toString().split('.').first,
         ),
       ),
       _buildRow(
-        title: AppLocalizations.of(context).vsModLoaderTitle,
+        title: l10n.vsModLoaderTitle,
         description: loaderMissing
-            ? AppLocalizations.of(context).vsLoaderMissingDesc
-            : AppLocalizations.of(context).vsLoaderDesc,
+            ? l10n.vsLoaderMissingDesc
+            : l10n.vsLoaderDesc,
         fullWidthDescription: true,
         controlMinWidth: loaderMissing ? 150 : 120,
         control: _buildLoaderControl(loaderMissing: loaderMissing),
       ),
       _buildRow(
-        title: AppLocalizations.of(context).vsFavoriteTitle,
+        title: l10n.vsFavoriteTitle,
         control: CuSwitch(
           value: _mindustry.like,
           onChanged: (_) => _toggleLike(),
@@ -576,14 +600,304 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         controlMinWidth: 52,
       ),
       _buildActionRow(
-        title: AppLocalizations.of(context).vsDeleteVersionRowTitle,
-        description: AppLocalizations.of(context).vsDeleteVersionRowDesc,
-        label: AppLocalizations.of(context).commonDelete,
+        title: l10n.vsDeleteVersionRowTitle,
+        description: l10n.vsDeleteVersionRowDesc,
+        label: l10n.commonDelete,
         icon: CuIcons.trash,
         danger: true,
         onTap: _deleteVersion,
       ),
     ];
+  }
+
+  /// Android：原地转换当前版本的本体文件类型（JAR ↔ APK），保留版本身份、存档与云绑定
+  Future<void> _convertBodyFormat() async {
+    if (_mindustry.isApk) {
+      await _convertCurrentToJar();
+    } else {
+      await _convertCurrentToApk();
+    }
+  }
+
+  Future<void> _convertCurrentToApk() async {
+    final l10n = AppLocalizations.of(context);
+    final libraryApk = MindustryBody.findUsableLibraryBody(
+      isBe: _mindustry.isBe,
+      release: _mindustry.release,
+      bodyFormat: GameBodyFormat.apk,
+    );
+    final message = _mindustry.isViaLoader
+        ? '${l10n.vsConvertToApkCopperWarn}\n\n${l10n.vsConvertToApkMsg}'
+        : l10n.vsConvertToApkMsg;
+
+    final action = await CuDialog.showValue<_ConvertApkSource>(
+      context,
+      kind: _mindustry.isViaLoader
+          ? CuDialogKind.warning
+          : CuDialogKind.confirm,
+      title: l10n.vsConvertToApkTitle,
+      message: message,
+      actions: [
+        CuDialogAction<_ConvertApkSource>(label: l10n.commonCancel),
+        if (libraryApk != null)
+          CuDialogAction<_ConvertApkSource>(
+            label: l10n.vsConvertReuseLibraryApkBtn,
+            style: CuDialogActionStyle.primary,
+            value: _ConvertApkSource.library,
+          ),
+        CuDialogAction<_ConvertApkSource>(
+          label: l10n.vsConvertPickLocalApkBtn,
+          value: _ConvertApkSource.localFile,
+        ),
+        CuDialogAction<_ConvertApkSource>(
+          label: l10n.vsConvertExtractInstalledApkBtn,
+          style: libraryApk == null
+              ? CuDialogActionStyle.primary
+              : CuDialogActionStyle.secondary,
+          value: _ConvertApkSource.installedApp,
+        ),
+      ],
+    );
+    if (action == null || !mounted) return;
+
+    String? apkPath;
+    if (action == _ConvertApkSource.library) {
+      apkPath = libraryApk?.resolvedJarPath;
+    } else if (action == _ConvertApkSource.localFile) {
+      apkPath = await PathSelector.selectFile(
+        confirmButtonText: l10n.vsImportBtn,
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: 'APK',
+            extensions: ['apk'],
+            mimeTypes: [
+              'application/vnd.android.package-archive',
+              'application/octet-stream',
+            ],
+          ),
+        ],
+      );
+    } else if (action == _ConvertApkSource.installedApp) {
+      apkPath = await _extractInstalledApkForConversion(l10n);
+    }
+    if (apkPath == null || apkPath.trim().isEmpty || !mounted) return;
+
+    final ok = await VersionBodyConverter.convertToApk(
+      _mindustry,
+      apkPath: apkPath.trim(),
+    );
+    if (!mounted) return;
+    if (!ok) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.vsConvertFailedTitle,
+        content: l10n.verSelAndroidExtractFailed,
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+    setState(() {});
+    showToast(
+      context: context,
+      text: l10n.vsConvertSuccessApkToast,
+      icon: CuIcons.check,
+      tone: CuNoticeTone.success,
+    );
+  }
+
+  Future<String?> _extractInstalledApkForConversion(
+    AppLocalizations l10n,
+  ) async {
+    final apps = (await AndroidLocalGameImport.listInstalledApps())
+        .where((app) => app.canImportApk)
+        .toList();
+    if (!mounted) return null;
+    if (apps.isEmpty) {
+      showToast(
+        context: context,
+        text: l10n.vsConvertNoInstalledApkToast,
+        icon: CuIcons.info,
+        tone: CuNoticeTone.warning,
+      );
+      return null;
+    }
+
+    AndroidInstalledMindustry? picked;
+    if (apps.length == 1) {
+      picked = apps.first;
+    } else {
+      picked = await CuDialog.showPanel<AndroidInstalledMindustry>(
+        context,
+        title: l10n.verSelAndroidPickAppTitle,
+        icon: CuIcons.smartphone,
+        maxWidth: 440,
+        actions: [
+          CuDialogAction<AndroidInstalledMindustry>(label: l10n.commonCancel),
+        ],
+        builder: (dialogContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            for (final app in apps)
+              CuEntryTile(
+                icon: CuIcons.smartphone,
+                title: app.displayLabel,
+                subtitle: [
+                  app.packageName,
+                  if (app.versionName != null &&
+                      app.versionName!.trim().isNotEmpty)
+                    app.versionName!.trim(),
+                ].join(' · '),
+                onTap: () => Navigator.of(dialogContext).pop(app),
+              ),
+          ],
+        ),
+      );
+    }
+    if (picked == null || !mounted) return null;
+
+    showToast(
+      context: context,
+      text: l10n.verSelAndroidExtractingApk,
+      icon: CuIcons.download,
+      tone: CuNoticeTone.info,
+    );
+    final extracted = await AndroidLocalGameImport.extractInstalledApkToLibrary(
+      picked,
+    );
+    if (extracted == null && mounted) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.vsConvertFailedTitle,
+        content: l10n.verSelAndroidExtractFailed,
+        tone: CuNoticeTone.danger,
+      );
+    }
+    return extracted;
+  }
+
+  Future<void> _convertCurrentToJar() async {
+    final l10n = AppLocalizations.of(context);
+    final libraryJar = MindustryBody.findUsableLibraryBody(
+      isBe: _mindustry.isBe,
+      release: _mindustry.release,
+      bodyFormat: GameBodyFormat.jar,
+    );
+    final action = await CuDialog.showValue<_ConvertJarSource>(
+      context,
+      kind: CuDialogKind.confirm,
+      title: l10n.vsConvertToJarTitle,
+      message: l10n.vsConvertToJarMsg,
+      actions: [
+        CuDialogAction<_ConvertJarSource>(label: l10n.commonCancel),
+        if (libraryJar != null)
+          CuDialogAction<_ConvertJarSource>(
+            label: l10n.vsConvertReuseLibraryJarBtn,
+            style: CuDialogActionStyle.primary,
+            value: _ConvertJarSource.library,
+          ),
+        CuDialogAction<_ConvertJarSource>(
+          label: l10n.vsConvertPickLocalJarBtn,
+          value: _ConvertJarSource.localFile,
+        ),
+        CuDialogAction<_ConvertJarSource>(
+          label: l10n.vsConvertDownloadJarBtn,
+          style: libraryJar == null
+              ? CuDialogActionStyle.primary
+              : CuDialogActionStyle.secondary,
+          value: _ConvertJarSource.download,
+        ),
+      ],
+    );
+    if (action == null || !mounted) return;
+
+    String? jarPath;
+    Mindustry? tempCreated;
+    if (action == _ConvertJarSource.library) {
+      jarPath = libraryJar?.resolvedJarPath;
+    } else if (action == _ConvertJarSource.localFile) {
+      jarPath = await PathSelector.selectFile(
+        confirmButtonText: l10n.vsImportBtn,
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Mindustry JAR', extensions: ['jar']),
+        ],
+      );
+    } else if (action == _ConvertJarSource.download) {
+      final prep = await prepareGameVersion(
+        game: CloudGameInfo.fromVersion(_mindustry),
+        targetFormat: GameBodyFormat.jar,
+      );
+      if (!mounted) return;
+      final downloadTask = prep.task;
+      if (downloadTask == null) {
+        showFeedbackNotice(
+          context: context,
+          title: l10n.vsConvertFailedTitle,
+          content: prep.failure ?? l10n.cloudInstallGameFailed,
+          tone: CuNoticeTone.danger,
+        );
+        return;
+      }
+      final done = Completer<void>();
+      void onTaskUpdate() {
+        if (downloadTask.status == TaskStatus.completed ||
+            downloadTask.status == TaskStatus.failed ||
+            downloadTask.status == TaskStatus.cancel) {
+          if (!done.isCompleted) done.complete();
+        }
+      }
+
+      downloadTask.addListener(onTaskUpdate);
+      addTask(downloadTask);
+      onTaskUpdate();
+      try {
+        await done.future;
+      } finally {
+        downloadTask.removeListener(onTaskUpdate);
+      }
+      if (!mounted) return;
+      final created = downloadTask.createdVersion;
+      if (downloadTask.status != TaskStatus.completed || created == null) {
+        showFeedbackNotice(
+          context: context,
+          title: l10n.vsConvertFailedTitle,
+          content: downloadTask.statusLabel ?? l10n.cloudInstallGameFailed,
+          tone: CuNoticeTone.danger,
+        );
+        return;
+      }
+      tempCreated = created;
+      jarPath = created.resolvedJarPath;
+    }
+    if (jarPath == null || jarPath.trim().isEmpty || !mounted) return;
+
+    final ok = await VersionBodyConverter.convertToJar(
+      _mindustry,
+      jarPath: jarPath.trim(),
+    );
+    // 先把当前版本切到新 .jar 引用，再删下载任务顺手建的临时版本记录，避免把唯一引用删空连带清掉本体
+    if (ok && tempCreated != null) {
+      await config.versionOptions.deleteVersion(tempCreated);
+      await config.save();
+    }
+    if (!mounted) return;
+    if (!ok) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.vsConvertFailedTitle,
+        content: l10n.vsImportFailedTitle,
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+    setState(() {});
+    showToast(
+      context: context,
+      text: l10n.vsConvertSuccessJarToast,
+      icon: CuIcons.check,
+      tone: CuNoticeTone.success,
+    );
   }
 
   /// 快捷方式卡：数据文件夹使用响应式网格，再加快捷方式 / 存档导入
@@ -1139,8 +1453,17 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
     );
   }
 
-  /// 走 Copper：先提醒版本可能不兼容（不拦，选择页里会按适配表逐项标注），再弹加载器选择页
+  /// 走 Copper：APK 版本先明确提示需转为 JAR（安卓桥）并拦截；旧版本 jar 则提醒不兼容（不拦，选择页逐项标注）
   Future<void> _chooseLoaderAndPick() async {
+    if (widget.mindustry.isApk) {
+      showFeedbackNotice(
+        context: context,
+        title: AppL10n.current.vsLoaderIncompatibleTitle,
+        content: AppL10n.current.vsLoaderRequiresBridgeMsg,
+        tone: CuNoticeTone.warning,
+      );
+      return;
+    }
     if (!widget.mindustry.supportsLoader) {
       showFeedbackNotice(
         context: context,
@@ -1186,3 +1509,7 @@ void _showAdaptiveMenuBelow(
   }
   ContextMenu.showBelow(context: context, entries: entries);
 }
+
+enum _ConvertApkSource { library, installedApp, localFile }
+
+enum _ConvertJarSource { library, download, localFile }

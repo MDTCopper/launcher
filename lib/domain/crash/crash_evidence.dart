@@ -18,6 +18,7 @@ class CrashEvidence {
     this.reachedMainMenu = false,
     this.logTail = '',
     this.lastLog,
+    this.wrapperLog,
     this.crashReport,
     this.crashReportPath,
     this.crashReportModifiedAt,
@@ -52,6 +53,9 @@ class CrashEvidence {
 
   /// `<数据目录>/last_log.txt` 全文，只留尾部
   final String? lastLog;
+
+  /// `<数据目录>/wrapper_log.txt`（android-wrapper 运行日志尾部）
+  final String? wrapperLog;
 
   /// 最新一份 `crash-report-*.txt` 的头部与首个异常块
   final String? crashReport;
@@ -120,10 +124,15 @@ class CrashEvidence {
     return modifiedAt.isBefore(earliest) ? null : report;
   }
 
-  /// 三份证据文本，按可信度排序：崩溃报告 → last_log → stdout 尾部
+  /// 四份证据文本，按可信度排序：崩溃报告 → last_log → wrapper_log → stdout 尾部
   List<String> get evidenceTexts {
     final texts = <String>[];
-    for (final text in [crashReportOfThisLaunch, lastLog, logTail]) {
+    for (final text in [
+      crashReportOfThisLaunch,
+      lastLog,
+      wrapperLog,
+      logTail,
+    ]) {
       if (text == null) continue;
       final trimmed = text.trim();
       if (trimmed.isEmpty) continue;
@@ -135,9 +144,10 @@ class CrashEvidence {
   /// 规则扫描用的合并文本
   String get diagnosticText => evidenceTexts.join('\n');
 
-  /// 换掉三份从磁盘读出来的文本，其余字段照抄
+  /// 换掉从磁盘读出来的文本，其余字段照抄
   CrashEvidence copyWithCrashFiles({
     String? lastLog,
+    String? wrapperLog,
     String? crashReport,
     String? crashReportPath,
     DateTime? crashReportModifiedAt,
@@ -148,6 +158,7 @@ class CrashEvidence {
       reachedMainMenu: reachedMainMenu,
       logTail: logTail,
       lastLog: lastLog ?? this.lastLog,
+      wrapperLog: wrapperLog ?? this.wrapperLog,
       crashReport: crashReport ?? this.crashReport,
       crashReportPath: crashReportPath ?? this.crashReportPath,
       crashReportModifiedAt:
@@ -236,6 +247,14 @@ String gameLastLogPathIn(String dataDirPath) =>
 String? readGameLastLog(String dataDirPath, {int maxLines = 200}) =>
     readTextTail(gameLastLogPathIn(dataDirPath), maxLines: maxLines);
 
+/// `android-wrapper` 的 `wrapper_log.txt` 路径
+String wrapperLogPathIn(String dataDirPath) =>
+    p.join(dataDirPath, 'wrapper_log.txt');
+
+/// 读 `wrapper_log.txt` 的尾部
+String? readWrapperLog(String dataDirPath, {int maxLines = 200}) =>
+    readTextTail(wrapperLogPathIn(dataDirPath), maxLines: maxLines);
+
 /// 读文本文件的头部若干行；文件不存在或读不出来返回空
 ///
 /// 只读，读失败不抛
@@ -283,6 +302,7 @@ CrashEvidence readEvidenceFiles({
     crashReport: reportPath == null ? null : readTextHead(reportPath),
     crashReportModifiedAt: lastModifiedOf(reportPath),
     lastLog: readGameLastLog(dataDirPath),
+    wrapperLog: readWrapperLog(dataDirPath),
   );
 }
 

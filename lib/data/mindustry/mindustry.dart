@@ -10,6 +10,39 @@ part 'mindustry.g.dart';
 
 enum LauncherType { mindustry, copper }
 
+/// 游戏本体文件类型：桌面版 `.jar`（桌面 JVM / Android 桥）或原生 `.apk`（Android ART `android-wrapper`）
+enum GameBodyFormat {
+  jar('jar', 'JAR', '.jar'),
+  apk('apk', 'APK', '.apk');
+
+  const GameBodyFormat(this.wire, this.label, this.extension);
+
+  /// 持久化 / 云存档清单里使用的稳定键
+  final String wire;
+
+  /// UI 徽标使用的简短标签
+  final String label;
+
+  /// 本体文件扩展名
+  final String extension;
+
+  /// 解析持久化值；未知或空值返回 null（兼容旧清单 / 旧配置）
+  static GameBodyFormat? tryParse(Object? raw) {
+    if (raw is! String) return null;
+    return switch (raw.trim().toLowerCase()) {
+      'jar' => GameBodyFormat.jar,
+      'apk' => GameBodyFormat.apk,
+      _ => null,
+    };
+  }
+
+  /// 按本体路径后缀判定文件类型
+  static GameBodyFormat fromPath(String path) =>
+      path.trim().toLowerCase().endsWith('.apk')
+      ? GameBodyFormat.apk
+      : GameBodyFormat.jar;
+}
+
 ///按 Copper 的规则算游戏版本的可比形式（已**去掉主版本号**）
 ///
 /// - 正式版：`<大版本>.<构建号>`（`v159.7` → `159.7`、`v146` → `146`）
@@ -152,12 +185,22 @@ class Mindustry {
   ///是否通过模组加载器启动
   bool get isViaLoader => launcher == LauncherType.copper;
 
+  ///本体是否为 Android APK（Android 上走 `android-wrapper` ART 直跑路径，不走真 JVM 桥）
+  bool get isApk => jarPath.trim().toLowerCase().endsWith('.apk');
+
+  ///游戏本体文件类型（`.apk` 或 `.jar`）
+  GameBodyFormat get bodyFormat =>
+      isApk ? GameBodyFormat.apk : GameBodyFormat.jar;
+
+  ///在 Android 上是否应走 `android-wrapper`（`.apk` 走 wrapper，`.jar` 走 bridge）
+  bool get usesAndroidWrapper => isApk;
+
   ///Copper 加载器最低兼容的游戏版本（v146，对应过滤器里的 `>=146`）；
   ///拿不到适配表时用它兜底提醒
   static const int loaderMinRelease = 146;
 
-  ///这个游戏版本能不能走 Copper 加载器
-  bool get supportsLoader => isBe || releaseDouble >= loaderMinRelease;
+  ///这个游戏版本能不能走 Copper 加载器（APK 走 ART 路径，不支持 Mixin / CopperLoader）
+  bool get supportsLoader => !isApk && (isBe || releaseDouble >= loaderMinRelease);
 
   ///游戏版本的可比形式，按 Copper 的规则拼（见 [gameVersionOf]）
   String? get gameVersionString => gameVersionOf(release: release, isBe: isBe);
@@ -165,12 +208,13 @@ class Mindustry {
   ///游戏目录路径
   String get foldPath => p.join(resolvedPath, tag);
 
-  ///本体是否在启动器本体库（[AppPaths.mindustrys]）里
+  ///本体是否在启动器本体库（[AppPaths.mindustrys] 或 [AppPaths.wrapperApks]）里
   ///
   ///库外的本体是**用户自己的文件**——「添加目录」扫描到的 jar、以及早期落在各自版本目录里
   ///的那份：启动器不复制，删版本时也不碰（只删记录）
   bool get isBodyInLibrary =>
-      _isPathWithin(AppPaths.mindustrys, resolvedJarPath);
+      _isPathWithin(AppPaths.mindustrys, resolvedJarPath) ||
+      _isPathWithin(AppPaths.wrapperApks, resolvedJarPath);
 
   ///本体就在版本自己的目录 `[foldPath]` 里：老布局的下载 / 导入落点，
   ///以及「添加目录」扫到的 `<目录>/<tag>/xxx.jar` 形态
@@ -234,15 +278,18 @@ class Mindustry {
   ///[releaseDouble] / [releaseInt] / [gameVersionOf] 与 loader 兼容门禁都靠它解析
   String get displayRelease => steam ? 'steam $release' : release;
 
-  ///能否把资源导入到该版本：v126 起靠官方数据目录参数；更早的版本在 Windows / Linux
-  ///上只能隐式顶走系统目录（数据落在 `<外层目录>/Mindustry`，见 [dataPath]），
+  ///能否把资源导入到该版本：APK 经 wrapper 固定收 `-D` 数据目录；jar 端 v126 起靠官方数据目录参数，
+  ///更早的版本在 Windows / Linux 上只能隐式顶走系统目录（数据落在 `<外层目录>/Mindustry`，见 [dataPath]），
   ///Android / macOS 的老版本两样都没有，导入的文件游戏读不到
   ///
-  ///release 读不出 build 时一律不放行：分不清新老版本，导入可能落错目录
+  ///jar 版 release 读不出 build 时一律不放行：分不清新老版本，导入可能落错目录
   bool get supportsResourceImport =>
-      releaseDouble > 0 &&
-      (MindustryVersionEra.supportsDataDirOverride(releaseDouble) ||
-          MindustryVersionEra.supportsImplicitDataDirOverride(releaseDouble));
+      isApk ||
+      (releaseDouble > 0 &&
+          (MindustryVersionEra.supportsDataDirOverride(releaseDouble) ||
+              MindustryVersionEra.supportsImplicitDataDirOverride(
+                releaseDouble,
+              )));
 
   String get modsPath => p.join(dataPath, 'mods');
 

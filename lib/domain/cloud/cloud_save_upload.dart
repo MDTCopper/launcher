@@ -36,6 +36,13 @@ abstract final class _CloudSaveUpload {
       allowCreate: allowCreateSlot,
       cancelToken: cancelToken,
     );
+    await _syncSlotBodyFormatTagQuietly(
+      accessToken: accessToken,
+      slot: slot,
+      version: version,
+      deviceName: name,
+      cancelToken: cancelToken,
+    );
 
     final quota = await _quotaOrNull(accessToken, cancelToken);
     if (quota?.supportsManifest ?? false) {
@@ -869,6 +876,53 @@ abstract final class _CloudSaveUpload {
       paths: paths,
       hashes: hashes,
     );
+  }
+
+  /// 按跨设备规则决定是否静默同步云端槽位格式尾标（防止 PC ↔ 手机反复翻牌改名）
+  ///
+  /// 规则见 [CloudSaveService.shouldUpdateSlotFormatTag]；失败仅记日志，不阻塞上传
+  static Future<void> _syncSlotBodyFormatTagQuietly({
+    required String accessToken,
+    required CloudSaveSlot slot,
+    required Mindustry version,
+    required String deviceName,
+    CancelToken? cancelToken,
+  }) async {
+    if (!CloudSaveService.shouldUpdateSlotFormatTag(
+      existingSlotName: slot.name,
+      localFormat: version.bodyFormat,
+      localUsesCopperLoader: version.isViaLoader,
+      isAndroid: Platform.isAndroid,
+    )) {
+      return;
+    }
+    try {
+      final isDefault =
+          CloudSaveService.isDefaultSlotName(slot.name) ||
+          CloudSaveService.profileIdOf(version) == 'default';
+      final boundTag =
+          CloudSaveService.boundTagOfSlotName(slot.name) ?? version.tag;
+      final signature = cloudSignatureForSlot(slot.id);
+      final updatedName = CloudSaveService.slotNameFor(
+        deviceName: deviceName,
+        game: CloudGameInfo.fromVersion(version),
+        boundTag: isDefault ? null : boundTag,
+        isDefault: isDefault,
+        signatureShort: cloudSignatureShort(signature),
+      );
+      await MdtbbsCloudSaveApi.renameSlot(
+        accessToken: accessToken,
+        slotId: slot.id,
+        name: updatedName,
+        cancelToken: cancelToken,
+      );
+    } on Object catch (error) {
+      addLog(
+        .warning,
+        '同步云槽位文件类型标记失败（不影响上传）：${removeNewlines('$error')}',
+        tag: 'Cloud',
+      );
+    }
   }
 
   /// 把没用完的上传会话交回去（服务端据此释放它占的配额）

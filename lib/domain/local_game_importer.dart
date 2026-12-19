@@ -47,10 +47,17 @@ Future<Mindustry?> importLocalGame({
   }
 
   final fold = targetFold ?? defaultVersionFold();
+  final isApk = p.extension(reader.path).toLowerCase() == '.apk';
   final isBe = meta.type == 'bleeding-edge';
-  final defaultTag = isBe
+  final hasBuild = meta.build.trim().isNotEmpty;
+  final fallbackName = p.basenameWithoutExtension(reader.path).trim();
+  final defaultTag = !hasBuild
+      ? (fallbackName.isEmpty ? 'Mindustry APK' : fallbackName)
+      : isBe
       ? 'Build ${meta.build}'
-      : 'v${meta.version} Build ${meta.build}';
+      : meta.version.trim().isNotEmpty
+      ? 'v${meta.version} Build ${meta.build}'
+      : 'Build ${meta.build}';
   final usedTags = versionTags();
 
   final tag = await promptTag(defaultTag, (tag) {
@@ -63,9 +70,13 @@ Future<Mindustry?> importLocalGame({
 
   //本体收进本体库集中存放（同一份文件重复导入时直接复用库内那份）；
   //版本目录只留版本自己的数据，不再往里塞本体
-  final bodyIdentity = isBe
+  final bodyIdentity = !hasBuild
+      ? (fallbackName.isEmpty ? 'apk' : fallbackName)
+      : isBe
       ? 'Build ${meta.build}'
-      : 'v${meta.version} Build ${meta.build}';
+      : meta.version.trim().isNotEmpty
+      ? 'v${meta.version} Build ${meta.build}'
+      : 'Build ${meta.build}';
   final jarPath = await MindustryBody.importIntoLibrary(
     File(reader.path),
     identity: bodyIdentity,
@@ -78,20 +89,26 @@ Future<Mindustry?> importLocalGame({
     );
     addLog(
       .warning,
-      '导入失败：文件 [${reader.path}] 无法写入本体库 [${AppPaths.mindustrys}]',
+      '导入失败：文件 [${reader.path}] 无法写入本体库 [${isApk && Platform.isAndroid ? AppPaths.wrapperApks : AppPaths.mindustrys}]',
       tag: 'Import',
     );
     return null;
   }
 
+  final releaseText = !hasBuild
+      ? (isApk ? 'apk' : '')
+      : isBe
+      ? meta.build
+      : 'v${meta.build}';
   final version = Mindustry(
     id: const Uuid().v4(),
-    launcher: LauncherType.mindustry, //TODO 等待后续接入Copper Loader
+    launcher: LauncherType.mindustry,
     tag: tag,
     jarPath: AppPaths.toStoredPath(jarPath),
     isBe: isBe,
     path: fold.path,
-    release: isBe ? meta.build : 'v${meta.build}',
+    release: releaseText,
+    versionNumber: int.tryParse(meta.version.trim()),
     addTime: DateTime.now(),
     //隔离与否取设置页的「游戏默认隔离设置」，不再写死
     isolation: config.setting.launchOptions.isIsolatedByDefault(

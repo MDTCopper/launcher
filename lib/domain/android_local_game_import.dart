@@ -1,31 +1,91 @@
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/local_game_importer.dart';
+import 'package:copper_launcher/domain/mindustry_body.dart';
 import 'package:copper_launcher/util/io/archive_extract.dart';
+import 'package:copper_launcher/util/io/file_reader.dart';
+import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
+import 'package:uuid/uuid.dart';
 
-/// 手机上已安装的独立版 Mindustry 包信息
+/// 手机上已安装的独立版 / 第三方 Mindustry 客户端包信息
 class AndroidInstalledMindustry {
   const AndroidInstalledMindustry({
     required this.packageName,
     required this.dataDir,
+    this.appName,
     this.versionName,
     this.versionCode,
+    this.apkPath,
+    this.isSplitApk = false,
     this.sdkInt,
   });
 
   final String packageName;
   final String dataDir;
+  final String? appName;
   final String? versionName;
   final int? versionCode;
+
+  /// 已安装应用的 APK 路径（`publicSourceDir` / `sourceDir`）
+  final String? apkPath;
+
+  /// 是否为 Play Store / AAB Split APK（分包时单抽 base.apk 可能缺失原生 .so）
+  final bool isSplitApk;
 
   /// Android API 等级（例如 Android 11 = 30，Android 13 = 33）
   final int? sdkInt;
 
   /// Android 11+ (API 30+) 内核层封禁第三方应用直接访问其他应用的 `Android/data`
   bool get hasScopedAndroidDataRestriction => (sdkInt ?? 30) >= 30;
+
+  /// 能否直接抽取单体 APK 交给 `android-wrapper` 运行
+  bool get canImportApk =>
+      apkPath != null && apkPath!.trim().isNotEmpty && !isSplitApk;
+
+  /// 展示名（优先应用标签，回退包名）
+  String get displayLabel =>
+      (appName != null && appName!.trim().isNotEmpty) ? appName!.trim() : packageName;
+
+  /// 导入为本地实例时的默认 tag
+  String get defaultImportTag {
+    final parsed = versionName == null
+        ? null
+        : AndroidLocalGameImport.parseMindustryVersionTag(versionName!);
+    if (packageName == 'io.anuke.mindustry' && parsed != null) return parsed;
+    if (packageName == 'io.anuke.mindustry.be' && parsed != null) {
+      return '$parsed BE';
+    }
+    final ver = (versionName ?? '').trim();
+    if (ver.isNotEmpty && !displayLabel.contains(ver)) {
+      return '$displayLabel $ver';
+    }
+    return displayLabel;
+  }
+
+  static AndroidInstalledMindustry? fromMap(Map<Object?, Object?>? raw) {
+    if (raw == null) return null;
+    final pkg = raw['packageName'] as String?;
+    final dataDir = raw['dataDir'] as String?;
+    if (pkg == null || pkg.isEmpty || dataDir == null || dataDir.isEmpty) {
+      return null;
+    }
+    return AndroidInstalledMindustry(
+      packageName: pkg,
+      dataDir: dataDir,
+      appName: raw['appName'] as String?,
+      versionName: raw['versionName'] as String?,
+      versionCode: (raw['versionCode'] as num?)?.toInt(),
+      apkPath: raw['apkPath'] as String?,
+      isSplitApk: raw['isSplitApk'] == true,
+      sdkInt: (raw['sdkInt'] as num?)?.toInt(),
+    );
+  }
 }
 
 /// Android 手机版 Mindustry 存档探测、授权、压缩包解包与版本识别
@@ -58,23 +118,168 @@ class AndroidLocalGameImport {
       final raw = await _channel.invokeMapMethod<String, dynamic>(
         'getInstalledMindustryInfo',
       );
-      if (raw == null) return null;
-      final pkg = raw['packageName'] as String?;
-      final dataDir = raw['dataDir'] as String?;
-      if (pkg == null || pkg.isEmpty || dataDir == null || dataDir.isEmpty) {
-        return null;
-      }
-      return AndroidInstalledMindustry(
-        packageName: pkg,
-        dataDir: dataDir,
-        versionName: raw['versionName'] as String?,
-        versionCode: (raw['versionCode'] as num?)?.toInt(),
-        sdkInt: (raw['sdkInt'] as num?)?.toInt(),
-      );
+      return AndroidInstalledMindustry.fromMap(raw);
     } on MissingPluginException {
       return null;
     } on PlatformException {
       return null;
+    }
+  }
+
+  /// 列出手机上已安装的 Mindustry / 第三方魔改端（如 MindustryX / X 端）
+  static Future<List<AndroidInstalledMindustry>> listInstalledApps({
+    bool includeAllUserApps = false,
+  }) async {
+    if (!Platform.isAndroid) return const [];
+    try {
+      final raw = await _channel.invokeListMethod<dynamic>(
+        'listInstalledMindustryApps',
+        <String, dynamic>{'includeAllUserApps': includeAllUserApps},
+      );
+      if (raw == null) return const [];
+      return [
+        for (final item in raw)
+          if (item is Map<Object?, Object?>)
+            ?AndroidInstalledMindustry.fromMap(item),
+      ];
+    } on MissingPluginException {
+      return const [];
+    } on PlatformException {
+      return const [];
+    }
+  }
+
+  /// 通过原生层把已安装应用的 APK 复制到目标路径（后台线程执行，不阻塞 UI）
+  static Future<String?> extractInstalledApk({
+    required String packageName,
+    required String destPath,
+  }) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final path = await _channel.invokeMethod<String>(
+        'extractInstalledApk',
+        <String, dynamic>{'packageName': packageName, 'destPath': destPath},
+      );
+      if (path == null || path.trim().isEmpty) return null;
+      return path.trim();
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// 抽取手机已安装应用的 APK 并直接收进本体库（`AppPaths.wrapperApks`），同时自动清理临时目录
+  ///
+  /// 供「版本类型转换（JAR → APK）」与「云存档按 APK 拉取」复用，避免临时 APK 残留。
+  static Future<String?> extractInstalledApkToLibrary(
+    AndroidInstalledMindustry app, {
+    Future<String?> Function(String packageName, String destPath)? extractor,
+  }) async {
+    final tempDir = await Directory.systemTemp.createTemp(
+      'copper_apk_extract_',
+    );
+    try {
+      final tempApkPath = p.join(tempDir.path, '${app.packageName}.apk');
+      final extractedPath = extractor != null
+          ? await extractor(app.packageName, tempApkPath)
+          : await extractInstalledApk(
+              packageName: app.packageName,
+              destPath: tempApkPath,
+            );
+      if (extractedPath == null || !File(extractedPath).existsSync()) {
+        return null;
+      }
+      var identity = app.packageName;
+      try {
+        final reader = await FileReader.fromPath(extractedPath);
+        final meta = reader.mindustry;
+        if (meta != null && meta.build.trim().isNotEmpty) {
+          final isBe =
+              meta.type == 'bleeding-edge' ||
+              app.packageName == 'io.anuke.mindustry.be';
+          identity = isBe
+              ? 'Build ${meta.build.trim()}'
+              : 'v${meta.build.trim()}';
+        }
+      } catch (_) {}
+      return await MindustryBody.importIntoLibrary(
+        File(extractedPath),
+        identity: identity,
+      );
+    } finally {
+      await cleanupStagingDir(tempDir.path);
+    }
+  }
+
+  /// 直接抽取手机上已安装的 APK 并创建独立的 `android-wrapper` 隔离版本
+  ///
+  /// 流程：原生拷贝 `publicSourceDir` 到临时文件 → 解析元数据（兼容无 `version.properties` 的第三方客户端）
+  /// → 收进应用内部 `AppPaths.wrapperApks` → 建隔离版本记录并保存配置。
+  static Future<Mindustry?> importInstalledApkAsVersion({
+    required AndroidInstalledMindustry app,
+    VersionFold? targetFold,
+    String? tag,
+    Future<String?> Function(String packageName, String destPath)? extractor,
+  }) async {
+    final tempDir = await Directory.systemTemp.createTemp(
+      'copper_apk_extract_',
+    );
+    try {
+      final tempApkPath = p.join(tempDir.path, '${app.packageName}.apk');
+      final extractedPath = extractor != null
+          ? await extractor(app.packageName, tempApkPath)
+          : await extractInstalledApk(
+              packageName: app.packageName,
+              destPath: tempApkPath,
+            );
+      if (extractedPath == null || !File(extractedPath).existsSync()) {
+        return null;
+      }
+
+      final reader = await FileReader.fromPath(extractedPath);
+      final meta = reader.mindustry;
+      final isBe =
+          meta?.type == 'bleeding-edge' ||
+          app.packageName == 'io.anuke.mindustry.be';
+      final hasBuild = meta != null && meta.build.trim().isNotEmpty;
+      final parsedRelease = hasBuild
+          ? (isBe ? meta.build.trim() : 'v${meta.build.trim()}')
+          : (parseMindustryVersionTag(app.versionName ?? '') ?? 'apk');
+      final bodyIdentity = hasBuild
+          ? (isBe ? 'Build ${meta.build.trim()}' : 'v${meta.build.trim()}')
+          : app.packageName;
+
+      final storedApkAbs = await MindustryBody.importIntoLibrary(
+        File(extractedPath),
+        identity: bodyIdentity,
+      );
+      if (storedApkAbs == null) return null;
+
+      final fold = targetFold ?? defaultVersionFold();
+      final finalTag = uniqueTagFor(
+        (tag != null && tag.trim().isNotEmpty) ? tag.trim() : app.defaultImportTag,
+      );
+      final version = Mindustry(
+        id: const Uuid().v4(),
+        launcher: LauncherType.mindustry,
+        tag: finalTag,
+        jarPath: AppPaths.toStoredPath(storedApkAbs),
+        isBe: isBe,
+        path: fold.path,
+        release: parsedRelease,
+        versionNumber: int.tryParse(meta?.version.trim() ?? ''),
+        addTime: DateTime.now(),
+        isolation: true,
+      );
+      fold.versions.add(version);
+      config.save();
+      addLog(
+        .info,
+        '直接导入已安装 APK [${version.tag}]（${app.packageName}）→ $storedApkAbs',
+        tag: 'Wrapper',
+      );
+      return version;
+    } finally {
+      await cleanupStagingDir(tempDir.path);
     }
   }
 

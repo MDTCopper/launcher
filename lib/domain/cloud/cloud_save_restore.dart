@@ -622,6 +622,12 @@ abstract final class _CloudSaveRestore {
         tag: '',
         release: '${game['version'] ?? ''}',
         build: game['build'] is int ? game['build'] as int : null,
+        bodyFormat: GameBodyFormat.tryParse(
+          game['bodyFormat'] ?? game['body_format'],
+        ),
+        usesCopperLoader:
+            game['usesCopperLoader'] == true ||
+            mods.any((mod) => mod.isCopper),
       ),
       exportedAt: DateTime.now(),
       deviceName: '',

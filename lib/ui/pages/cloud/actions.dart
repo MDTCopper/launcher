@@ -566,6 +566,21 @@ extension _VersionCloudSaveActions on _VersionCloudSaveContentState {
       );
       await _reload();
       if (!mounted) return;
+      final restoredReport = restored;
+      final needsBridgeForCopper =
+          version.isApk &&
+          ((restoredReport?.manifest.game.requiresCopperLoader ?? false) ||
+              (restoredReport?.manifest.mods.any((mod) => mod.isCopper) ??
+                  false) ||
+              (_slot != null &&
+                  CloudSaveService.usesCopperLoaderOfSlot(_slot!)));
+      if (needsBridgeForCopper) {
+        addNotice(
+          icon: CuIcons.mod,
+          title: AppL10n.current.cloudApkCopperMismatchTitle,
+          content: AppL10n.current.cloudApkCopperMismatchText,
+        );
+      }
       if (_restoreMissingMods.isNotEmpty) {
         await showMissingModsDialog(context, _restoreMissingMods);
       }

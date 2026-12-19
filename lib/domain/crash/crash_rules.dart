@@ -149,6 +149,21 @@ const List<CrashRule> kCrashRules = [
     action: CrashAction.disableMod,
   ),
   CrashRule(
+    id: 'WRAPPER_ABI_INCOMPATIBLE',
+    title: 'APK 架构与当前设备不兼容',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 94,
+    reason: '目标 APK 不包含当前设备的 CPU ABI 原生库（例如纯 32 位旧包跑在纯 64 位设备上），ART 无法加载游戏 .so',
+    suggestions: [
+      '更换包含 arm64-v8a / 对应设备架构的 APK 版本',
+      '或者改用桌面版 .jar 通过 Android 桥运行该版本',
+      '查看数据目录下的 wrapper_log.txt 核对 APK 原生库搜索路径',
+    ],
+    matcher: _matchWrapperAbiIncompatible,
+    action: CrashAction.openGameLog,
+  ),
+  CrashRule(
     id: 'MOD_GAME_VERSION_MISMATCH',
     title: '模组与游戏版本不匹配',
     severity: CrashSeverity.fatal,
@@ -326,6 +341,21 @@ const List<CrashRule> kCrashRules = [
     ],
     matcher: _matchSteamApiFailed,
     action: CrashAction.openVersionSettings,
+  ),
+  CrashRule(
+    id: 'WRAPPER_RUNTIME_FAILED',
+    title: 'Android Wrapper 运行缓存或启动失败',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 84,
+    reason: 'android-wrapper 准备运行缓存或拉起 APK Activity 失败，可能是 wrapper.jar 缺失、APK 损坏或缓存异常',
+    suggestions: [
+      '查看数据目录下的 wrapper_log.txt 定位具体报错',
+      '确认 APK 文件完整且可正常安装，必要时重新导入',
+      '删掉该实例后重建，或检查内部存储空间是否充足',
+    ],
+    matcher: _matchWrapperRuntimeFailed,
+    action: CrashAction.openGameLog,
   ),
   CrashRule(
     id: 'AUDIO_INIT_FAILED',
@@ -739,6 +769,28 @@ final _bridgeEnvPatterns = [
   RegExp(r'Android API level:'),
 ];
 
+/// android-wrapper 运行特征（出现在 wrapper_log.txt 或启动异常日志中）
+final _wrapperEnvPatterns = [
+  RegExp(r'copper\.wrapper\.'),
+  RegExp(r'android-wrapper'),
+  RegExp(r'wrapper_log\.txt'),
+  RegExp(r'WrapperActivity'),
+];
+
+final _wrapperAbiErrorPatterns = [
+  RegExp(r'UnsatisfiedLinkError'),
+  RegExp(r'dlopen failed'),
+  RegExp(r"couldn't find .*\.so", caseSensitive: false),
+  RegExp(r'no matching abi', caseSensitive: false),
+];
+
+final _wrapperRuntimePatterns = [
+  RegExp(r'failed to build wrapper'),
+  RegExp(r'Runtime cache does not exist; call Wrapper\.build first'),
+  RegExp(r'wrapper jar not existed'),
+  RegExp(r'android-wrapper 启动失败'),
+];
+
 /// 模组误判运行在 ART 上后访问 Android/Dalvik 专有反射字段或类
 final _bridgeAndroidVmConflictPatterns = [
   RegExp(r'NoSuchFieldException:\s*accessFlags'),
@@ -1061,6 +1113,19 @@ String? _matchBridgeAndroidVmConflict(CrashEvidence evidence) {
   if (!onBridge) return null;
   return _matchPatterns(text, _bridgeAndroidVmConflictPatterns);
 }
+
+String? _matchWrapperAbiIncompatible(CrashEvidence evidence) {
+  final text = evidence.diagnosticText;
+  if (text.isEmpty) return null;
+  final fromWrapper =
+      (evidence.wrapperLog != null && evidence.wrapperLog!.trim().isNotEmpty) ||
+      _wrapperEnvPatterns.any((pattern) => pattern.hasMatch(text));
+  if (!fromWrapper) return null;
+  return _matchPatterns(text, _wrapperAbiErrorPatterns);
+}
+
+String? _matchWrapperRuntimeFailed(CrashEvidence evidence) =>
+    _matchPatterns(evidence.diagnosticText, _wrapperRuntimePatterns);
 
 String? _matchBridgeRuntime(CrashEvidence evidence) {
   if (!evidence.bridgeReady) return '桥运行环境：不可用';

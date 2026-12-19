@@ -2,10 +2,13 @@ import 'dart:io';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/cloud/cloud_manifest.dart';
 import 'package:copper_launcher/domain/cloud/cloud_restore_gap.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
+import 'package:copper_launcher/ui/components/version/version_row.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
@@ -143,14 +146,35 @@ class _CloudRestoreGapBody extends StatelessWidget {
   }
 
   Widget _buildMissingGame(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final game = gap.missingGame!;
+    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final requiresCopper =
+        game.requiresCopperLoader || gap.missingMods.any((mod) => mod.isCopper);
+    final hint = isAndroid
+        ? (requiresCopper
+              ? l10n.cloudGapMobileCopperHint
+              : l10n.cloudGapMobileApkHint)
+        : l10n.cloudGapMissingGameHint;
+    final badges = <Widget>[
+      if (game.bodyFormat case final format?) buildBodyFormatBadge(format),
+      if (requiresCopper)
+        const CuBadge(label: 'Copper', tone: CuBadgeTone.accent),
+    ];
+
     return _GapSectionCard(
-      title: AppLocalizations.of(context).cloudGapMissingGameTitle,
+      title: l10n.cloudGapMissingGameTitle,
       children: [
+        if (badges.isNotEmpty)
+          Wrap(
+            spacing: AppSpacing.tight,
+            runSpacing: AppSpacing.tight,
+            children: badges,
+          ),
         _GapLine(
           title:
               '${game.tag}（${game.release}${game.build == null ? '' : ' · build ${game.build}'}）',
-          hint: AppLocalizations.of(context).cloudGapMissingGameHint,
+          hint: hint,
         ),
       ],
     );

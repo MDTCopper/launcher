@@ -48,6 +48,17 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
           ),
         ),
       if (showDefaultIsolationCard) _buildDefaultIsolationBanner(local),
+      if (_version.isApk &&
+          slot != null &&
+          CloudSaveService.usesCopperLoaderOfSlot(slot))
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.tight),
+          child: CuNotice(
+            tone: CuNoticeTone.warning,
+            title: AppLocalizations.of(context).cloudApkCopperMismatchTitle,
+            text: AppLocalizations.of(context).cloudApkCopperMismatchText,
+          ),
+        ),
     ];
 
     final dividerAfter = <int>{rows.length - 1};

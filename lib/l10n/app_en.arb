@@ -3961,5 +3961,92 @@
         "type": "String"
       }
     }
-  }
+  },
+  "vsWrapperModeNoticeTitle": "Android ART Direct Mode (APK)",
+  "vsWrapperModeNoticeText": "This instance runs a native APK via android-wrapper with isolated saves and cache. Java, heap limits, and bridge options do not apply. Use a desktop .jar if you need CopperLoader mods.",
+  "verSelAndroidPickAppTitle": "Select Installed Game",
+  "verSelAndroidPickAppSub": "Multiple Mindustry clients were found. Choose one to import, or pick a local APK file.",
+  "verSelAndroidImportApkModeTitle": "Choose Import Mode",
+  "verSelAndroidImportApkModeMsg": "Detected \"{name}\" ({pkg}).\n• Import APK directly (Recommended): Copy the installed APK into an isolated ART instance with no extra download (supports official & third-party clients).\n• Saves only (Built-in JVM): Download matching desktop .jar for Android Bridge (supports CopperLoader).",
+  "@verSelAndroidImportApkModeMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pkg": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelAndroidImportApkBtn": "Import APK (Recommended)",
+  "verSelAndroidImportBridgeBtn": "Download Desktop & Import Saves",
+  "verSelAndroidPickLocalApkBtn": "Pick Local APK File",
+  "verSelAndroidSplitApkHint": "This install uses Split APKs, so extracting base.apk may miss native libraries. Pick a full APK file or download desktop .jar instead.",
+  "verSelAndroidExtractingApk": "Extracting installed APK…",
+  "verSelAndroidExtractFailed": "Failed to extract installed APK. Confirm the app is still installed or pick a local APK file.",
+  "verSelAndroidMigrateSavePromptTitle": "Imported {tag}",
+  "@verSelAndroidMigrateSavePromptTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelAndroidMigrateSavePromptMsg": "The APK has been imported as an isolated version. Would you also like to migrate saves from this app?",
+  "verSelAndroidMigrateSaveBtn": "Import Saves",
+  "verSelAndroidSkipBtn": "Skip",
+  "vsBodyFormatTitle": "Game Body Format",
+  "vsBodyFormatApkValue": "APK (ART Direct · Recommended)",
+  "vsBodyFormatJarValue": "JAR (Android Bridge)",
+  "vsBodyFormatApkDesc": "Runs native APK via android-wrapper. Convert to JAR (Android Bridge) if you need CopperLoader mods; saves and cloud links stay intact.",
+  "vsBodyFormatJarDesc": "Runs desktop .jar via Android Bridge (supports CopperLoader). APK (ART Direct) is recommended for vanilla play; saves and cloud links stay intact.",
+  "vsConvertFormatBtn": "Convert Format",
+  "vsConvertToApkTitle": "Convert to APK (ART Direct)",
+  "vsConvertToApkMsg": "APK (ART Direct) is recommended on Android; saves, settings, and cloud bindings stay intact.\nNo online APK download source is available yet — extract from an installed game or pick a local APK file.",
+  "vsConvertToApkCopperWarn": "This version uses CopperLoader. Converting to APK switches it back to vanilla (CopperLoader requires Bridge + JAR).",
+  "vsConvertReuseLibraryApkBtn": "Reuse Library APK",
+  "vsConvertExtractInstalledApkBtn": "Extract Installed APK",
+  "vsConvertPickLocalApkBtn": "Pick Local APK",
+  "vsConvertToJarTitle": "Convert to JAR (Android Bridge)",
+  "vsConvertToJarMsg": "Converting to desktop .jar enables Android Bridge and CopperLoader while keeping this version's saves, settings, and cloud bindings.",
+  "vsConvertReuseLibraryJarBtn": "Reuse Library JAR",
+  "vsConvertDownloadJarBtn": "Download Matching JAR",
+  "vsConvertPickLocalJarBtn": "Pick Local JAR",
+  "vsConvertSuccessApkToast": "Converted to APK (ART Direct)",
+  "vsConvertSuccessJarToast": "Converted to JAR (Android Bridge)",
+  "vsConvertFailedTitle": "Format Conversion Failed",
+  "vsConvertNoInstalledApkToast": "No installed Mindustry app detected; please pick a local APK file",
+  "vsLoaderRequiresBridgeMsg": "This version uses APK (ART Direct mode), which does not support CopperLoader. Convert it to JAR (Android Bridge) under Version Info → Game Body Format first.",
+  "cloudBodyFormatTagged": "Cloud tag: {format}",
+  "@cloudBodyFormatTagged": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudBodyFormatUntagged": "Cloud save has no format tag",
+  "cloudPullFormatTitle": "Choose Sync Body Format",
+  "cloudPullFormatRecommendApk": "Sync defaults to the cloud save's tagged format and can be converted here. APK (ART Direct) is recommended on mobile; CopperLoader requires JAR (Android Bridge).",
+  "cloudPullFormatRequiresBridge": "This cloud save uses CopperLoader, which requires Android Bridge (JAR) on mobile. Defaulting to JAR.",
+  "cloudPullFormatApkNoSourceHint": "Note: No online APK download source yet. If no matching APK is in your library, you can extract an installed app, pick a local APK, or switch to JAR download.",
+  "cloudPullFormatApkLibraryReady": "A matching APK is already in your library and will be reused.",
+  "cloudPullFormatOptionApk": "APK (ART)",
+  "cloudPullFormatOptionJar": "JAR (Bridge)",
+  "cloudPullApkSourceTitle": "Choose APK Source",
+  "cloudPullApkSourceMsg": "No online APK download source yet and no cached APK for {release}. Extract from an installed game, pick a local APK, or convert to JAR (Bridge) to download automatically.",
+  "@cloudPullApkSourceMsg": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudPullSwitchToJarBtn": "Switch to JAR Download",
+  "cloudGapMobileApkHint": "APK (ART Direct) is recommended on Android. Online APK sources are not available yet — tap Install Game to download JAR (Bridge), or import a local/installed APK on the Versions page.",
+  "cloudGapMobileCopperHint": "This cloud save uses CopperLoader and requires JAR (Android Bridge) on mobile. Tap Install Game to download the matching desktop .jar.",
+  "cloudPullFormatDesktopOrigin": "This cloud save was uploaded from desktop (vanilla JAR). APK (ART Direct) is recommended by default on mobile, or you can switch to JAR (Android Bridge).",
+  "cloudApkCopperMismatchTitle": "Cloud Save Uses CopperLoader",
+  "cloudApkCopperMismatchText": "This local version runs APK (ART Direct), which cannot load CopperLoader or Copper mods. Convert it to JAR (Android Bridge) under Diagnostics → Game Body Format; saves and cloud bindings stay intact.",
+  "cloudBodyFormatDesktopJar": "Desktop JAR"
 }

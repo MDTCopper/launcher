@@ -6,6 +6,8 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final slot = _slot;
+    final slotFormat = slot == null ? null : CloudSaveService.bodyFormatOfSlot(slot);
+    final slotCopper = slot != null && CloudSaveService.usesCopperLoaderOfSlot(slot);
     final label = slot != null
         ? AppLocalizations.of(context).cloudAssocLinkedTo(_shortSlotLabel(slot))
         : AppLocalizations.of(context).cloudAssocBroken;
@@ -68,6 +70,9 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
                   ),
                 ),
               ),
+              if (slotFormat != null) buildBodyFormatBadge(slotFormat),
+              if (slotCopper)
+                const CuBadge(label: 'Copper', tone: CuBadgeTone.accent),
             ],
           );
           if (_isCompactWidth(context, constraints.maxWidth, threshold: 500)) {

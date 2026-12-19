@@ -11952,6 +11952,342 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{target}的存档已经解压完成，但这份云包里还有本机没有的东西。'**
   String cloudGapMsgMobile(String target);
+
+  /// No description provided for @vsWrapperModeNoticeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Android ART 直跑模式（APK）'**
+  String get vsWrapperModeNoticeTitle;
+
+  /// No description provided for @vsWrapperModeNoticeText.
+  ///
+  /// In zh, this message translates to:
+  /// **'此版本通过 android-wrapper 直接运行原生 APK，拥有独立存档与缓存隔离，无需配置 Java、内存上限或桥参数；如需使用 CopperLoader 模组，请改用桌面版 .jar。'**
+  String get vsWrapperModeNoticeText;
+
+  /// No description provided for @verSelAndroidPickAppTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择手机上已安装的游戏'**
+  String get verSelAndroidPickAppTitle;
+
+  /// No description provided for @verSelAndroidPickAppSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到多个 Mindustry 客户端，点选要导入的版本，或直接从文件选择本地 APK'**
+  String get verSelAndroidPickAppSub;
+
+  /// No description provided for @verSelAndroidImportApkModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择导入方式'**
+  String get verSelAndroidImportApkModeTitle;
+
+  /// No description provided for @verSelAndroidImportApkModeMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到「{name}」（{pkg}）。\n• 直接导入 APK（推荐）：抽取本机 APK 到独立隔离实例，免下载本体、原生 ART 直跑（支持原版与 X 端）。\n• 仅导入存档（内置 JVM）：下载对应桌面版 .jar 走 Android 桥（支持 CopperLoader）。'**
+  String verSelAndroidImportApkModeMsg(String name, String pkg);
+
+  /// No description provided for @verSelAndroidImportApkBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接导入 APK（推荐）'**
+  String get verSelAndroidImportApkBtn;
+
+  /// No description provided for @verSelAndroidImportBridgeBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载桌面版并导存档'**
+  String get verSelAndroidImportBridgeBtn;
+
+  /// No description provided for @verSelAndroidPickLocalApkBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择本地 APK 文件'**
+  String get verSelAndroidPickLocalApkBtn;
+
+  /// No description provided for @verSelAndroidSplitApkHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'该应用为商店分包（Split APK），直接抽取可能缺少原生库，建议选择本地完整 APK 或下载桌面版'**
+  String get verSelAndroidSplitApkHint;
+
+  /// No description provided for @verSelAndroidExtractingApk.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在提取已安装的 APK，请稍候…'**
+  String get verSelAndroidExtractingApk;
+
+  /// No description provided for @verSelAndroidExtractFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'提取已安装 APK 失败，请确认应用未被卸载或改选本地 APK 文件'**
+  String get verSelAndroidExtractFailed;
+
+  /// No description provided for @verSelAndroidMigrateSavePromptTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 {tag}'**
+  String verSelAndroidMigrateSavePromptTitle(String tag);
+
+  /// No description provided for @verSelAndroidMigrateSavePromptMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'APK 已导入为独立隔离版本，是否顺带迁移该游戏的本地存档？'**
+  String get verSelAndroidMigrateSavePromptMsg;
+
+  /// No description provided for @verSelAndroidMigrateSaveBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入存档'**
+  String get verSelAndroidMigrateSaveBtn;
+
+  /// No description provided for @verSelAndroidSkipBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不导入'**
+  String get verSelAndroidSkipBtn;
+
+  /// No description provided for @vsBodyFormatTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本体文件类型'**
+  String get vsBodyFormatTitle;
+
+  /// No description provided for @vsBodyFormatApkValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'APK（ART 直跑 · 推荐）'**
+  String get vsBodyFormatApkValue;
+
+  /// No description provided for @vsBodyFormatJarValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'JAR（安卓桥）'**
+  String get vsBodyFormatJarValue;
+
+  /// No description provided for @vsBodyFormatApkDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前通过 android-wrapper 直接运行原生 APK；如需使用 CopperLoader 模组，可转换为 JAR（安卓桥），存档与云绑定保持不变'**
+  String get vsBodyFormatApkDesc;
+
+  /// No description provided for @vsBodyFormatJarDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前使用桌面版 .jar 经安卓桥运行（支持 CopperLoader）；原版游玩推荐转换为 APK（ART 直跑），存档与云绑定保持不变'**
+  String get vsBodyFormatJarDesc;
+
+  /// No description provided for @vsConvertFormatBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'转换文件类型'**
+  String get vsConvertFormatBtn;
+
+  /// No description provided for @vsConvertToApkTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'转换为 APK（ART 直跑）'**
+  String get vsConvertToApkTitle;
+
+  /// No description provided for @vsConvertToApkMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机端推荐使用 APK（ART 直跑），存档、配置与云存档绑定都会原样保留。\n目前暂未接入在线 APK 获取源，可从手机已安装游戏提取或选择本地 APK 文件。'**
+  String get vsConvertToApkMsg;
+
+  /// No description provided for @vsConvertToApkCopperWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本正在使用 CopperLoader，转换为 APK 后将自动切回原版启动（CopperLoader 需安卓桥 + JAR）。'**
+  String get vsConvertToApkCopperWarn;
+
+  /// No description provided for @vsConvertReuseLibraryApkBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'复用本体库 APK'**
+  String get vsConvertReuseLibraryApkBtn;
+
+  /// No description provided for @vsConvertExtractInstalledApkBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'提取已安装 APK'**
+  String get vsConvertExtractInstalledApkBtn;
+
+  /// No description provided for @vsConvertPickLocalApkBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择本地 APK'**
+  String get vsConvertPickLocalApkBtn;
+
+  /// No description provided for @vsConvertToJarTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'转换为 JAR（安卓桥）'**
+  String get vsConvertToJarTitle;
+
+  /// No description provided for @vsConvertToJarMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'转换为桌面版 .jar 后可经安卓桥运行并支持 CopperLoader，当前版本的存档、配置与云存档绑定都会保留。'**
+  String get vsConvertToJarMsg;
+
+  /// No description provided for @vsConvertReuseLibraryJarBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'复用本体库 JAR'**
+  String get vsConvertReuseLibraryJarBtn;
+
+  /// No description provided for @vsConvertDownloadJarBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线下载对应 JAR'**
+  String get vsConvertDownloadJarBtn;
+
+  /// No description provided for @vsConvertPickLocalJarBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择本地 JAR'**
+  String get vsConvertPickLocalJarBtn;
+
+  /// No description provided for @vsConvertSuccessApkToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已转换为 APK（ART 直跑）'**
+  String get vsConvertSuccessApkToast;
+
+  /// No description provided for @vsConvertSuccessJarToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已转换为 JAR（安卓桥）'**
+  String get vsConvertSuccessJarToast;
+
+  /// No description provided for @vsConvertFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'转换文件类型失败'**
+  String get vsConvertFailedTitle;
+
+  /// No description provided for @vsConvertNoInstalledApkToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'未检测到手机上已安装的 Mindustry 应用，请选择本地 APK 文件'**
+  String get vsConvertNoInstalledApkToast;
+
+  /// No description provided for @vsLoaderRequiresBridgeMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本为 APK（ART 直跑模式），不支持 CopperLoader。请先在「版本信息 → 本体文件类型」转换为 JAR（安卓桥）后再使用 CopperLoader。'**
+  String get vsLoaderRequiresBridgeMsg;
+
+  /// No description provided for @cloudBodyFormatTagged.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档标记：{format}'**
+  String cloudBodyFormatTagged(String format);
+
+  /// No description provided for @cloudBodyFormatUntagged.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档未标记文件类型'**
+  String get cloudBodyFormatUntagged;
+
+  /// No description provided for @cloudPullFormatTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择同步文件类型'**
+  String get cloudPullFormatTitle;
+
+  /// No description provided for @cloudPullFormatRecommendApk.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步默认使用云存档标记的文件类型，你也可以在此转换。手机端推荐使用 APK（ART 直跑）；如需使用 CopperLoader 则需要 JAR（安卓桥）。'**
+  String get cloudPullFormatRecommendApk;
+
+  /// No description provided for @cloudPullFormatRequiresBridge.
+  ///
+  /// In zh, this message translates to:
+  /// **'该云存档标记使用了 CopperLoader，手机端必须通过安卓桥（JAR）运行；默认按 JAR 同步。'**
+  String get cloudPullFormatRequiresBridge;
+
+  /// No description provided for @cloudPullFormatApkNoSourceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示：目前暂未接入在线 APK 获取源；如本体库内暂无匹配 APK，下一步可从手机已安装游戏提取、选择本地 APK，或改用 JAR 自动下载。'**
+  String get cloudPullFormatApkNoSourceHint;
+
+  /// No description provided for @cloudPullFormatApkLibraryReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'本体库中已有可用 APK，将直接复用并同步云存档。'**
+  String get cloudPullFormatApkLibraryReady;
+
+  /// No description provided for @cloudPullFormatOptionApk.
+  ///
+  /// In zh, this message translates to:
+  /// **'APK（ART 推荐）'**
+  String get cloudPullFormatOptionApk;
+
+  /// No description provided for @cloudPullFormatOptionJar.
+  ///
+  /// In zh, this message translates to:
+  /// **'JAR（安卓桥）'**
+  String get cloudPullFormatOptionJar;
+
+  /// No description provided for @cloudPullApkSourceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择 APK 来源'**
+  String get cloudPullApkSourceTitle;
+
+  /// No description provided for @cloudPullApkSourceMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前暂未接入在线 APK 获取源，且本体库中暂无 {release} 的 APK。可从手机已安装游戏提取、选择本地 APK，或转换为 JAR（安卓桥）自动下载。'**
+  String cloudPullApkSourceMsg(String release);
+
+  /// No description provided for @cloudPullSwitchToJarBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'改用 JAR 自动下载'**
+  String get cloudPullSwitchToJarBtn;
+
+  /// No description provided for @cloudGapMobileApkHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机端推荐使用 APK（ART 直跑）；目前暂未接入在线 APK 获取源，可直接点「装游戏版本」先按 JAR（安卓桥）下载，或在版本页导入本地/已安装 APK'**
+  String get cloudGapMobileApkHint;
+
+  /// No description provided for @cloudGapMobileCopperHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'该云存档使用了 CopperLoader，手机端需通过 JAR（安卓桥）运行，点「装游戏版本」即可下载对应桌面版 .jar'**
+  String get cloudGapMobileCopperHint;
+
+  /// No description provided for @cloudPullFormatDesktopOrigin.
+  ///
+  /// In zh, this message translates to:
+  /// **'该云存档由桌面端上传（原版 JAR）；手机端默认推荐 APK（ART 直跑），也可以在此切换为 JAR（安卓桥）。'**
+  String get cloudPullFormatDesktopOrigin;
+
+  /// No description provided for @cloudApkCopperMismatchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云存档已启用 CopperLoader'**
+  String get cloudApkCopperMismatchTitle;
+
+  /// No description provided for @cloudApkCopperMismatchText.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本为 APK（ART 直跑），无法加载 CopperLoader 与 Copper 模组。请前往「快捷与诊断 → 本体文件类型」转换为 JAR（安卓桥），存档与云绑定会原样保留。'**
+  String get cloudApkCopperMismatchText;
+
+  /// No description provided for @cloudBodyFormatDesktopJar.
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面 JAR'**
+  String get cloudBodyFormatDesktopJar;
 }
 
 class _AppLocalizationsDelegate
