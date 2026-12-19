@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/dialog/launcher_update_dialog.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/pages/setting/license_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -59,28 +60,37 @@ class AboutPage extends StatelessWidget {
     );
   }
 
-  /// 启动器本体与两位作者：三行独立信息，行间分割线
+  /// 启动器本体与两位作者：仅在身份行之间放分割线，底部操作区不额外加线
   Widget _buildLauncherCard(BuildContext context) {
+    final borderColor = AppColors.of(context).border;
     return CuContentPanel(
       title: AppLocalizations.of(context).aboutSectionTitle,
       subtitle: AppLocalizations.of(context).aboutSectionSubtitle,
-      divider: true,
+      divider: false,
+      spacing: AppSpacing.group,
       children: [
-        _buildIdentityTile(
-          image: Images.copper,
-          title: 'Copper Launcher',
-          subtitle: AppLocalizations.of(context).aboutVersionLine(appVersion, '$appBuildNumber'),
-          badge: const CuBadge(label: 'MIT', tone: CuBadgeTone.neutral),
-        ),
-        _buildIdentityTile(
-          image: Images.rainfall,
-          title: 'rainfallllll（落雨）',
-          subtitle: AppLocalizations.of(context).aboutAuthorLauncher,
-        ),
-        _buildIdentityTile(
-          image: Images.wxp,
-          title: 'DSFdsfWxp',
-          subtitle: AppLocalizations.of(context).aboutAuthorLoader,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildIdentityTile(
+              image: Images.copper,
+              title: 'Copper Launcher',
+              subtitle: AppLocalizations.of(context).aboutVersionLine(appVersion, '$appBuildNumber'),
+              badge: const CuBadge(label: 'MIT', tone: CuBadgeTone.neutral),
+            ),
+            Divider(height: 1, thickness: 1, color: borderColor),
+            _buildIdentityTile(
+              image: Images.rainfall,
+              title: 'rainfallllll（落雨）',
+              subtitle: AppLocalizations.of(context).aboutAuthorLauncher,
+            ),
+            Divider(height: 1, thickness: 1, color: borderColor),
+            _buildIdentityTile(
+              image: Images.wxp,
+              title: 'DSFdsfWxp',
+              subtitle: AppLocalizations.of(context).aboutAuthorLoader,
+            ),
+          ],
         ),
         _buildActionGrid(context, [
           (

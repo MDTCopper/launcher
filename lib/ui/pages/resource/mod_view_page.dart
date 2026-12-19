@@ -44,6 +44,7 @@ import 'package:string_similarity/string_similarity.dart';
 import '../../../core/app_config.dart';
 import '../../vars.dart';
 import '../setting/setting_page.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 
 /// 模组浏览页面：官方 GitHub 模组列表的检索 / 筛选 / 排序 / 翻页
 class ModViewPage extends StatefulWidget {
@@ -563,6 +564,7 @@ class _ModViewPageState extends State<ModViewPage> {
       _applyMods([
         for (final entry in entries) ModOfficialListEntry.fromDataIndex(entry),
       ]);
+      if (mounted) setState(() {});
       return true;
     } catch (error) {
       addLog(
@@ -1021,7 +1023,7 @@ class _ModViewPageState extends State<ModViewPage> {
         const MultiCheckOption(
           value: 'json',
           label: 'Json',
-          icon: CuIcons.deployedCode,
+          icon: CuIcons.json,
         ),
       ],
     );
@@ -1160,16 +1162,28 @@ class _ModViewPageState extends State<ModViewPage> {
             (snapshot.connectionState == ConnectionState.done &&
                 snapshot.data != true);
 
+        Widget wrapState(String key, Widget child) => SectionStage.section(
+          stageId: 'mod_view_$key',
+          child: StageItem(
+            slot: 0,
+            transitionBuilder: StageTransitions.depthSlide(
+              enterBegin: 0.98,
+              exitEnd: 0.985,
+            ),
+            child: child,
+          ),
+        );
+
         // 只有「真没数据」时才给骨架 / 错误态；刷新时保留旧列表不闪
         if (modMetas.isEmpty && waiting) {
-          return _buildLoadingState();
+          return wrapState('loading', _buildLoadingState());
         }
         if (modMetas.isEmpty) {
-          return _buildErrorState();
+          return wrapState('error', _buildErrorState());
         }
         // 刷新失败但仍有旧数据：展示旧列表 + 轻提示
         if (failed && rows.isEmpty && waiting == false) {
-          return _buildErrorState();
+          return wrapState('error_empty', _buildErrorState());
         }
 
         final endIndex =
@@ -1182,7 +1196,7 @@ class _ModViewPageState extends State<ModViewPage> {
             ? const <ModOfficialListEntry>[]
             : rows.sublist(begin, end);
 
-        return Column(
+        return wrapState('ready', Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.related,
           children: [
@@ -1245,7 +1259,7 @@ class _ModViewPageState extends State<ModViewPage> {
             if (endIndex > 1)
               _buildPager(index: index, endIndex: endIndex),
           ],
-        );
+        ));
       },
     );
   }
@@ -1263,7 +1277,21 @@ class _ModViewPageState extends State<ModViewPage> {
         ),
       ),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
-      child: const Center(child: DotMatrixLoading(size: 64)),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.related,
+          children: [
+            const DotMatrixLoading(size: 64),
+            Text(
+              AppLocalizations.of(context).versionSelectLoadingList,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.itemHint,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

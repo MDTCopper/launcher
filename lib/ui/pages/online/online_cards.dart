@@ -314,15 +314,7 @@ extension _OnlineCards on _OnlinePageState {
     return Row(
       spacing: AppSpacing.related,
       children: [
-        SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            value: 0.72,
-            strokeWidth: 2,
-            color: colors.interactive,
-          ),
-        ),
+        DotMatrixLoading(size: 18, steadyAll: true),
         Expanded(
           child: Text(
             message,
@@ -1120,9 +1112,10 @@ extension _OnlineCards on _OnlinePageState {
       subtitle: Text(
         createdAt == null ? AppLocalizations.of(context).onlineAppliedDefault : AppLocalizations.of(context).onlineAppliedAgo(timeSince(createdAt)),
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+      trailing: Wrap(
         spacing: AppSpacing.related,
+        runSpacing: AppSpacing.tight,
+        alignment: WrapAlignment.end,
         children: [
           CuButton(
             kind: CuButtonKind.plain,

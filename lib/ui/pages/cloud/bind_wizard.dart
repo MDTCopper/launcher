@@ -133,35 +133,57 @@ class _BindWizardBody extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
+        Widget wrap(String key, Widget child) => SectionStage.section(
+          stageId: key,
+          animateHeight: true,
+          clipContent: true,
+          child: StageItem(
+            slot: 0,
+            transitionBuilder: StageTransitions.depthSlide(
+              enterBegin: 0.98,
+              exitEnd: 0.985,
+            ),
+            child: child,
+          ),
+        );
         if (controller.loading && controller.slots.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.section),
-            child: CuLoadingState(message: AppL10n.current.cloudWizardLoading),
+          return wrap(
+            'bind_loading',
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.section),
+              child: CuLoadingState(message: AppL10n.current.cloudWizardLoading),
+            ),
           );
         }
         if (controller.error != null && controller.slots.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.group),
-            child: CuNotice(
-              tone: CuNoticeTone.danger,
-              title: AppL10n.current.cloudLoadSlotsFailedTitle,
-              text: controller.error!,
-              action: CuButton(
-                kind: CuButtonKind.quiet,
-                icon: CuIcons.refresh,
-                label: AppL10n.current.commonRetry,
-                onTap: () => unawaited(controller.reload()),
+          return wrap(
+            'bind_error',
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.group),
+              child: CuNotice(
+                tone: CuNoticeTone.danger,
+                title: AppL10n.current.cloudLoadSlotsFailedTitle,
+                text: controller.error!,
+                action: CuButton(
+                  kind: CuButtonKind.quiet,
+                  icon: CuIcons.refresh,
+                  label: AppL10n.current.commonRetry,
+                  onTap: () => unawaited(controller.reload()),
+                ),
               ),
             ),
           );
         }
         if (controller.slots.isEmpty) {
-          return Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.group),
-            child: CuEmptyState(
-              icon: CuIcons.cloudOff,
-              title: AppL10n.current.cloudWizardEmptyTitle,
-              message: AppL10n.current.cloudWizardEmptyMsg,
+          return wrap(
+            'bind_empty',
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.group),
+              child: CuEmptyState(
+                icon: CuIcons.cloudOff,
+                title: AppL10n.current.cloudWizardEmptyTitle,
+                message: AppL10n.current.cloudWizardEmptyMsg,
+              ),
             ),
           );
         }

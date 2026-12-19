@@ -63,7 +63,7 @@ class CopperGameActivity : BridgeActivity() {
      *
      * 与启动器侧共用同一份 SharedPreferences 契约（另一 lane 在写，不能改）：
      * 文件名 [ORIENTATION_PREFS]，键 [ORIENTATION_LANDSCAPE_KEY]（Boolean）。
-     * 锁定 → 固定横屏；不锁 → [ActivityInfo.SCREEN_ORIENTATION_USER]，跟随手机系统旋转锁。
+     * 锁定 → 横屏（可正反翻转）；不锁 → [ActivityInfo.SCREEN_ORIENTATION_USER]，跟随手机系统旋转锁。
      * 清单里的 `locked` 保证 Activity 创建时按当前 display 方向来（启动遮罩方向不翻转），
      * 这里的覆盖负责之后跟随系统旋转锁 / 锁定横屏。
      *
@@ -74,7 +74,7 @@ class CopperGameActivity : BridgeActivity() {
         val locked = getSharedPreferences(ORIENTATION_PREFS, Context.MODE_PRIVATE)
             .getBoolean(ORIENTATION_LANDSCAPE_KEY, false)
         requestedOrientation = if (locked) {
-            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         } else {
             ActivityInfo.SCREEN_ORIENTATION_USER
         }

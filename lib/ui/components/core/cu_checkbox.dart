@@ -127,34 +127,66 @@ class CuCheckbox extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
         decoration: BoxDecoration(
           borderRadius: radius,
-          border: borderColor == null
-              ? null
-              : Border.all(color: borderColor, width: 1),
+          // 始终保留 1px 边框占位，避免选中/未选切换时水平宽度跳变 2px
+          border: Border.all(
+            color: borderColor ?? Colors.transparent,
+            width: 1,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            AnimatedSize(
-              duration: const Duration(milliseconds: 140),
-              curve: Curves.easeOutCubic,
-              child: showStatusIcon
-                  ? Padding(
-                      padding: EdgeInsets.only(right: gap),
-                      child: Icon(statusIcon, size: iconSize, color: foreground),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-            if (icon != null && !showStatusIcon)
+            if (icon != null)
               Padding(
                 padding: EdgeInsets.only(right: label != null ? gap : 0),
-                child: Icon(
-                  icon,
-                  size: iconSize,
-                  color: enabled
-                      ? (iconColor ?? skin.textSecondary)
-                      : skin.textDisabled,
+                child: SizedBox(
+                  width: iconSize,
+                  height: iconSize,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 140),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.78, end: 1.0)
+                            .animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: showStatusIcon
+                        ? Icon(
+                            statusIcon,
+                            key: ValueKey('status_$indeterminate'),
+                            size: iconSize,
+                            color: foreground,
+                          )
+                        : Icon(
+                            icon,
+                            key: const ValueKey('leading_icon'),
+                            size: iconSize,
+                            color: enabled
+                                ? (iconColor ?? skin.textSecondary)
+                                : skin.textDisabled,
+                          ),
+                  ),
                 ),
+              )
+            else
+              AnimatedSize(
+                duration: const Duration(milliseconds: 140),
+                curve: Curves.easeOutCubic,
+                child: showStatusIcon
+                    ? Padding(
+                        padding: EdgeInsets.only(right: gap),
+                        child: Icon(
+                          statusIcon,
+                          size: iconSize,
+                          color: foreground,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
             if (label != null)
               Text(
@@ -167,9 +199,8 @@ class CuCheckbox extends StatelessWidget {
                             : TemplateType.item)
                         .copyWith(
                           color: foreground,
-                          fontWeight: checked
-                              ? FontWeight.w600
-                              : FontWeight.w500,
+                          // 保持字重一致，避免选中态文字宽度变化导致邻近元素抖动
+                          fontWeight: FontWeight.w500,
                         ),
               ),
           ],
@@ -223,7 +254,8 @@ class CuCheckbox extends StatelessWidget {
         height: boxSize,
         decoration: BoxDecoration(
           borderRadius: boxRadius,
-          border: border == null ? null : Border.all(color: border, width: 1.5),
+          // 始终保留 1.5px 边框占位，避免边框突然出现/消失
+          border: Border.all(color: border ?? Colors.transparent, width: 1.5),
         ),
         child: Center(
           child: AnimatedScale(

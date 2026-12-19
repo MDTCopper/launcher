@@ -27,6 +27,8 @@ import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 
 const friendsPageRouteKey = '/friends';
 
@@ -286,31 +288,55 @@ class _FriendsPageState extends State<FriendsPage> {
           flush: true,
           margin: EdgeInsets.zero,
           children: [
-            if (friends.loading && visible.isEmpty)
-              Padding(
-                padding: EdgeInsets.all(AppSpacing.group),
-                child: CuLoadingState(message: AppLocalizations.of(context).friendsLoading),
-              )
-            else if (visible.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.group),
-                child: CuEmptyState(
-                  icon: CuIcons.community,
-                  title: _query.isEmpty ? AppLocalizations.of(context).friendsEmptyTitle : AppLocalizations.of(context).friendsEmptyNoMatch,
-                  message: _query.isEmpty
-                      ? AppLocalizations.of(context).friendsEmptyMsg
-                      : AppLocalizations.of(context).friendsEmptyNoMatchMsg,
+            SectionStage.section(
+              stageId: (friends.loading && visible.isEmpty)
+                  ? 'friends_loading'
+                  : visible.isEmpty
+                  ? 'friends_empty'
+                  : 'friends_ready',
+              animateHeight: true,
+              clipContent: true,
+              child: StageItem(
+                slot: 0,
+                transitionBuilder: StageTransitions.depthSlide(
+                  enterBegin: 0.98,
+                  exitEnd: 0.985,
                 ),
-              )
-            else
-              for (final entry in visible)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.group,
-                    vertical: AppSpacing.related,
-                  ),
-                  child: _buildFriendRow(entry),
-                ),
+                child: (friends.loading && visible.isEmpty)
+                    ? Padding(
+                        padding: const EdgeInsets.all(AppSpacing.group),
+                        child: CuLoadingState(
+                          message: AppLocalizations.of(context).friendsLoading,
+                        ),
+                      )
+                    : visible.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(AppSpacing.group),
+                        child: CuEmptyState(
+                          icon: CuIcons.community,
+                          title: _query.isEmpty
+                              ? AppLocalizations.of(context).friendsEmptyTitle
+                              : AppLocalizations.of(context).friendsEmptyNoMatch,
+                          message: _query.isEmpty
+                              ? AppLocalizations.of(context).friendsEmptyMsg
+                              : AppLocalizations.of(context).friendsEmptyNoMatchMsg,
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final entry in visible)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.group,
+                                vertical: AppSpacing.related,
+                              ),
+                              child: _buildFriendRow(entry),
+                            ),
+                        ],
+                      ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.group,

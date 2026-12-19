@@ -6,7 +6,6 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/window_ime.dart';
 import 'package:flutter/gestures.dart';
@@ -14,6 +13,7 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 
 /// 弹窗捕获一个键位；用户取消时返回 null
 Future<MindustryKeyCode?> showKeyCaptureDialog(
@@ -170,8 +170,8 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
     final skin = cuSkinOf(context);
     final size = MediaQuery.sizeOf(context);
     final horizontalInset = size.width < 600
-        ? TemplateSpace.lg
-        : TemplateSpace.xl;
+        ? AppSpacing.section
+        : AppSpacing.block;
 
     return Listener(
       behavior: HitTestBehavior.opaque,
@@ -180,7 +180,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: horizontalInset,
-          vertical: TemplateSpace.xl,
+          vertical: AppSpacing.block,
         ),
         child: Center(
           child: CuDialog<MindustryKeyCode>(
@@ -193,12 +193,12 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: TemplateSpace.sm,
+              spacing: AppSpacing.related,
               children: [
                 Text(
                   widget.title,
                   textAlign: TextAlign.center,
-                  style: TemplateType.item.copyWith(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: skin.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
@@ -206,7 +206,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
                 Text(
                   AppLocalizations.of(context).keyCapturePrompt,
                   textAlign: TextAlign.center,
-                  style: TemplateType.section.copyWith(
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: skin.accentText,
                     fontSize: 20,
                   ),
@@ -219,7 +219,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
                           : AppLocalizations.of(context)
                               .keyCaptureDefaultHintDesktop),
                   textAlign: TextAlign.center,
-                  style: TemplateType.caption.copyWith(
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: skin.textSecondary,
                   ),
                 ),
@@ -227,7 +227,7 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
                   Text(
                     _message!,
                     textAlign: TextAlign.center,
-                    style: TemplateType.caption.copyWith(
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: skin.dangerText,
                     ),
                   ),

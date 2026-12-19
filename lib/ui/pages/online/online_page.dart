@@ -47,6 +47,7 @@ import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 
 part 'online_actions.dart';
 part 'online_cards.dart';

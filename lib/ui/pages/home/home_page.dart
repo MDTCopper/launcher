@@ -1213,17 +1213,37 @@ class _HomeCloudStatusCard extends StatefulWidget {
   State<_HomeCloudStatusCard> createState() => _HomeCloudStatusCardState();
 }
 
+class _CachedCloudStatus {
+  const _CachedCloudStatus(this.outcome, this.fetchedAt);
+  final CloudSyncOutcome outcome;
+  final DateTime fetchedAt;
+}
+
 class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
+  static const _cacheTtl = Duration(seconds: 90);
+  static final Map<String, _CachedCloudStatus> _statusCache = {};
+
   CloudSyncOutcome? _outcome;
   bool _refreshing = false;
   int _requestEpoch = 0;
   CancelToken? _cancelToken;
+  String? _lastAccountKey;
 
   AccountManager get _accounts => AccountManager.instance;
+
+  String? _cacheKeyFor(Mindustry? version) {
+    if (version == null || !_accounts.isLoggedIn) return null;
+    final userId = _accounts.snapshot.value.subject ?? 'signed_in';
+    return '$userId::${version.id}::${version.isolation}';
+  }
+
+  String _currentAccountKey() =>
+      '${_accounts.isLoggedIn}::${_accounts.snapshot.value.subject ?? ''}';
 
   @override
   void initState() {
     super.initState();
+    _lastAccountKey = _currentAccountKey();
     _accounts.snapshot.addListener(_onAccountChanged);
     _scheduleStatusRefresh();
   }
@@ -1256,7 +1276,11 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
 
   void _onAccountChanged() {
     if (!mounted) return;
+    final nextKey = _currentAccountKey();
+    if (nextKey == _lastAccountKey) return;
+    _lastAccountKey = nextKey;
     _cancelInFlight();
+    _statusCache.clear();
     setState(() {
       _outcome = null;
       _refreshing = false;
@@ -1264,7 +1288,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     _scheduleStatusRefresh();
   }
 
-  void _scheduleStatusRefresh() {
+  void _scheduleStatusRefresh({bool force = false}) {
     final version = widget.selectedVersion;
     if (version == null ||
         !_accounts.isLoggedIn ||
@@ -1273,16 +1297,28 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         CloudSaveService.isLocked(version)) {
       return;
     }
+    final key = _cacheKeyFor(version);
+    if (key != null) {
+      final cached = _statusCache[key];
+      if (cached != null) {
+        _outcome = cached.outcome;
+        if (!force &&
+            DateTime.now().difference(cached.fetchedAt) < _cacheTtl) {
+          return;
+        }
+      }
+    }
     final epoch = ++_requestEpoch;
     final tokenCancel = CancelToken();
     _cancelToken = tokenCancel;
-    unawaited(_loadRemoteStatus(version, epoch, tokenCancel));
+    unawaited(_loadRemoteStatus(version, epoch, tokenCancel, key));
   }
 
   Future<void> _loadRemoteStatus(
     Mindustry version,
     int epoch,
     CancelToken cancelToken,
+    String? cacheKey,
   ) async {
     if (mounted) {
       setState(() => _refreshing = true);
@@ -1296,6 +1332,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         cancelToken: cancelToken,
       );
       if (!mounted || epoch != _requestEpoch) return;
+      if (cacheKey != null) {
+        _statusCache[cacheKey] = _CachedCloudStatus(outcome, DateTime.now());
+      }
       setState(() => _outcome = outcome);
     } on Object {
       // 静默回退到本地快速态，不阻塞主页展示
@@ -1608,13 +1647,19 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             style: textTheme.labelSmall?.copyWith(color: colors.itemHint),
           );
 
-    final statusText = Text(
-      view.statusLabel,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: textTheme.headlineLarge?.copyWith(
-        color: view.statusColor ?? colors.itemPrimary,
-        height: 1.0,
+    final statusText = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: Text(
+        view.statusLabel,
+        key: ValueKey('cloud_status_${view.statusLabel}'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: textTheme.headlineLarge?.copyWith(
+          color: view.statusColor ?? colors.itemPrimary,
+          height: 1.0,
+        ),
       ),
     );
 

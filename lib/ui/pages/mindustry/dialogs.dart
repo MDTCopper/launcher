@@ -186,7 +186,7 @@ class _DownloadMindustryBodyState extends State<_DownloadMindustryBody> {
                       Expanded(
                         child: Text(
                           l10n.mindustryDlLoaderMode,
-                          style: TemplateType.item.copyWith(
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: skin.textPrimary,
                             fontWeight: FontWeight.w500,
                           ),
@@ -273,8 +273,8 @@ class _DownloadMindustryFooter extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
+            spacing: AppSpacing.related,
+            runSpacing: AppSpacing.related,
             children: [
               CuButton(
                 label: l10n.commonCancel,
@@ -405,7 +405,7 @@ class _BeBuildBodyState extends State<_BeBuildBody> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: TemplateSpace.sm,
+            spacing: AppSpacing.related,
             children: [
               CuTextField(
                 label: AppLocalizations.of(context).mindustryDlBuildLabel,
@@ -419,7 +419,7 @@ class _BeBuildBodyState extends State<_BeBuildBody> {
               ),
               Text(
                 AppLocalizations.of(context).mindustryDlBuildHint,
-                style: TemplateType.caption.copyWith(color: skin.textSecondary),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: skin.textSecondary),
               ),
             ],
           ),
@@ -444,8 +444,8 @@ class _BeBuildFooter extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
+            spacing: AppSpacing.related,
+            runSpacing: AppSpacing.related,
             children: [
               CuButton(
                 label: AppLocalizations.of(context).commonCancel,

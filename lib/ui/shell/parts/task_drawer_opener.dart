@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/task.dart';
 import '../../../domain/task_manager.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 
 enum _OpenerVisualState { idle, process, error, success }
 
@@ -315,12 +316,18 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
             height: 14,
             child: ValueListenableBuilder<double?>(
               valueListenable: taskManager.totalProcessProgress,
-              builder: (context, progress, _) => CircularProgressIndicator(
-                value: progress,
-                strokeWidth: 2,
-                color: colors.interactive,
-                backgroundColor: colors.interactive.withValues(alpha: 0.18),
-              ),
+              builder: (context, progress, _) {
+                if (progress == null) {
+                  return DotMatrixLoading(size: 14);
+                }
+                return CustomPaint(
+                  painter: _MiniProgressRingPainter(
+                    progress: progress.clamp(0.0, 1.0),
+                    color: colors.interactive,
+                    trackColor: colors.interactive.withValues(alpha: 0.18),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(width: 6),
@@ -674,4 +681,41 @@ class _TaskOpenerBorderGlowPainter extends CustomPainter {
         oldDelegate.accentColor != accentColor ||
         oldDelegate.disableAnimations != disableAnimations;
   }
+}
+
+
+class _MiniProgressRingPainter extends CustomPainter {
+  const _MiniProgressRingPainter({
+    required this.progress,
+    required this.color,
+    required this.trackColor,
+  });
+
+  final double progress;
+  final Color color;
+  final Color trackColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = 2.0;
+    final rect = Offset.zero & size;
+    final inset = rect.deflate(strokeWidth / 2);
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    final fgPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(inset, 0, 6.283185307179586, false, trackPaint);
+    canvas.drawArc(inset, -1.5707963267948966, progress * 6.283185307179586, false, fgPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniProgressRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.color != color ||
+      oldDelegate.trackColor != trackColor;
 }

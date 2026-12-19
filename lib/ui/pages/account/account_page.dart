@@ -16,7 +16,6 @@ import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/input/color_picker.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -193,8 +192,8 @@ class _AccountPageState extends State<AccountPage> {
         alignment: Alignment.centerRight,
         child: Wrap(
           alignment: WrapAlignment.end,
-          spacing: TemplateSpace.sm,
-          runSpacing: TemplateSpace.sm,
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.related,
           children: [
             CuButton(
               label: AppLocalizations.of(context).commonCustom,

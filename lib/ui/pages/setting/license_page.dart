@@ -1,4 +1,5 @@
 import 'package:copper_launcher/core/app_constant.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
@@ -8,7 +9,7 @@ import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
+import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -18,7 +19,6 @@ import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
-import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
 
 /// 开源许可子路由（从「关于」页进入）
 const licensePageRouteKey = '/setting/license';
@@ -82,27 +82,31 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
       future: _grouped,
       builder: (context, snapshot) {
         final grouped = snapshot.data;
-        if (grouped == null) {
-          return Center(child: CuLoadingState(message: AppLocalizations.of(context).licenseLoading));
-        }
-
         final narrow = AppBreakpoints.isPortraitLayout(
           MediaQuery.sizeOf(context),
         );
         final padding = narrow ? AppSpacing.group : AppSpacing.section;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 页内块级入场：两张说明卡与包列表各占一个 slot，与路由舞台共用时间轴
-              _stagedBlock(1, _buildProjectCard(context)),
-              _stagedBlock(2, _buildSummaryCard(context, grouped.length)),
-              Expanded(
-                child: _stagedBlock(3, _buildPackageCard(context, grouped)),
-              ),
-            ],
-          ),
+        return SectionStage.section(
+          stageId: grouped == null ? 'license-loading' : 'license-ready',
+          child: grouped == null
+              ? _stagedBlock(
+                  0,
+                  Center(
+                    child: CuLoadingState(
+                      message: AppLocalizations.of(context).licenseLoading,
+                    ),
+                  ),
+                )
+              : CuListView(
+                  showScrollbar: true,
+                  padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
+                  children: [
+                    _stagedBlock(1, _buildProjectCard(context)),
+                    _stagedBlock(2, _buildSummaryCard(context, grouped.length)),
+                    _stagedBlock(3, _buildPackageCard(context, grouped)),
+                    const ShellBottomNavSpacer(),
+                  ],
+                ),
         );
       },
     );
@@ -188,32 +192,19 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
                 ),
               ),
             )
-          : ScrollFadeSurface(
-              color: colors.cardBackground,
-              child: CuSingleChildScrollView(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    CuLazyColumn(
-                      itemCount: packages.length,
-                      estimatedItemExtent: 64,
-                      cacheKey: packages.length,
-                      itemBuilder: (context, index) {
-                        final item = packages[index];
-                        return _LicensePackageTile(
-                          name: item.key,
-                          text: _packagesText(item.value),
-                          count: item.value.length,
-                          showDivider: index != packages.length - 1,
-                        );
-                      },
-                    ),
-                    // 末尾留竖屏底部浮岛占位：滚到底时最后一个包不会被导航岛压住
-                    const ShellBottomNavSpacer(),
-                  ],
-                ),
-              ),
+          : CuLazyColumn(
+              itemCount: packages.length,
+              estimatedItemExtent: 64,
+              cacheKey: packages.length,
+              itemBuilder: (context, index) {
+                final item = packages[index];
+                return _LicensePackageTile(
+                  name: item.key,
+                  text: _packagesText(item.value),
+                  count: item.value.length,
+                  showDivider: index != packages.length - 1,
+                );
+              },
             ),
     );
   }

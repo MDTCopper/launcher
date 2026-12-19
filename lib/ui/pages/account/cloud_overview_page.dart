@@ -37,6 +37,8 @@ import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 
 /// 账户抽屉里的「云存档总览」：账号云盘总控台
 ///
@@ -641,40 +643,68 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
           : null,
       children: [
         _buildDefaultSlotCard(defaultSlot),
-        if (!loggedIn)
-          CuEmptyState(
-            icon: CuIcons.cloudOff,
-            title: AppLocalizations.of(context).cloudSignInEmptyTitle,
-            message: AppLocalizations.of(context).cloudSignInEmptyMsg,
-          )
-        else if (_loadingSlots && slots == null)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.group),
-            child: CuLoadingState(message: AppLocalizations.of(context).cloudLoadingSlots),
-          )
-        else if (_slotsError != null && slots == null)
-          CuErrorState(
-            title: AppLocalizations.of(context).cloudLoadSlotsFailedTitle,
-            message: _slotsError,
-            action: CuButton(
-              label: AppLocalizations.of(context).commonRetry,
-              icon: CuIcons.refresh,
-              kind: CuButtonKind.plain,
-              onTap: () => unawaited(_loadSlots()),
+        SectionStage.section(
+          stageId: !loggedIn
+              ? 'co_logged_out'
+              : (_loadingSlots && slots == null)
+              ? 'co_loading'
+              : (_slotsError != null && slots == null)
+              ? 'co_error'
+              : otherSlots.isEmpty
+              ? 'co_empty'
+              : 'co_ready',
+          animateHeight: true,
+          clipContent: true,
+          child: StageItem(
+            slot: 0,
+            transitionBuilder: StageTransitions.depthSlide(
+              enterBegin: 0.98,
+              exitEnd: 0.985,
             ),
-          )
-        else if (otherSlots.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.tight),
-            child: Text(
-              AppLocalizations.of(context).cloudNoOtherSlots,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.of(context).itemHint,
-              ),
-            ),
-          )
-        else
-          for (final slot in otherSlots) _buildSlotCard(slot),
+            child: !loggedIn
+                ? CuEmptyState(
+                    icon: CuIcons.cloudOff,
+                    title: AppLocalizations.of(context).cloudSignInEmptyTitle,
+                    message: AppLocalizations.of(context).cloudSignInEmptyMsg,
+                  )
+                : (_loadingSlots && slots == null)
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.group,
+                    ),
+                    child: CuLoadingState(
+                      message: AppLocalizations.of(context).cloudLoadingSlots,
+                    ),
+                  )
+                : (_slotsError != null && slots == null)
+                ? CuErrorState(
+                    title: AppLocalizations.of(context).cloudLoadSlotsFailedTitle,
+                    message: _slotsError,
+                    action: CuButton(
+                      label: AppLocalizations.of(context).commonRetry,
+                      icon: CuIcons.refresh,
+                      kind: CuButtonKind.plain,
+                      onTap: () => unawaited(_loadSlots()),
+                    ),
+                  )
+                : otherSlots.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.tight),
+                    child: Text(
+                      AppLocalizations.of(context).cloudNoOtherSlots,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.of(context).itemHint,
+                      ),
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final slot in otherSlots) _buildSlotCard(slot),
+                    ],
+                  ),
+          ),
+        ),
       ],
     );
   }

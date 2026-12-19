@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 
 const notificationsPageRouteKey = '/notifications';
 
@@ -159,32 +160,33 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   color: colors.itemSecondary,
                 ),
               ),
-              if (busy)
-                Row(
-                  spacing: AppSpacing.tight,
-                  children: [
-                    SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: colors.interactive,
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: busy
+                    ? Row(
+                        key: const ValueKey('notify_busy'),
+                        spacing: AppSpacing.tight,
+                        children: [
+                          DotMatrixLoading(size: 14),
+                          Flexible(
+                            child: Text(
+                              AppLocalizations.of(context).notifyProcessing,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.itemHint,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : KeyedSubtree(
+                        key: const ValueKey('notify_actions'),
+                        child: _buildActions(context, item),
                       ),
-                    ),
-                    Flexible(
-                      child: Text(
-                        AppLocalizations.of(context).notifyProcessing,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.itemHint,
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              else
-                _buildActions(context, item),
+              ),
             ],
           ),
         ),

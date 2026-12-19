@@ -130,7 +130,7 @@ extension _ModsViews on _ModsState {
                   hint: AppLocalizations.of(context).vsModsOpenFolderBtn,
                   child: CuIconButton(
                     icon: CuIcons.folder,
-                    size: AppControlHeight.compact,
+                    size: AppControlHeight.standard,
                     iconSize: 18,
                     onTap: _openModsFolder,
                   ),
@@ -260,9 +260,23 @@ extension _ModsViews on _ModsState {
         enabledCount: enabledCount,
       ),
       empty: _buildEmptyState(hasAnyMods: _entries.isNotEmpty),
-      skeletonBuilder: (context, _, _) => const Padding(
-        padding: EdgeInsets.symmetric(vertical: AppSpacing.block * 2),
-        child: Center(child: DotMatrixLoading(size: 56)),
+      skeletonBuilder: (context, _, _) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.block * 2),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.related,
+            children: [
+              const DotMatrixLoading(size: 56),
+              Text(
+                AppLocalizations.of(context).versionSelectLoadingList,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.of(context).itemHint,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
       rowBuilder: (context, entry, index) => KeyedSubtree(
         key: ObjectKey(entry),

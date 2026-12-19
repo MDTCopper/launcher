@@ -541,10 +541,10 @@ class _CuBottomSheetViewState extends State<_CuBottomSheetView> {
         splashFactory: InkRipple.splashFactory,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.group,
-          vertical: AppSpacing.related,
+          vertical: AppSpacing.tight,
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppControlHeight.item),
+          constraints: const BoxConstraints(minHeight: AppControlHeight.standard),
           child: Row(
             children: [
               if (leading != null)

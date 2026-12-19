@@ -59,8 +59,8 @@ object ScreenOrientation {
         activity.requestedOrientation = orientationFor(locked)
     }
 
-    /** 锁定 → 固定横屏；不锁 → user（有系统旋转锁时遵循锁，无锁时跟随传感器） */
+    /** 锁定 → 横屏（可正反翻转）；不锁 → user（有系统旋转锁时遵循锁，无锁时跟随传感器） */
     private fun orientationFor(locked: Boolean): Int =
-        if (locked) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        if (locked) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         else ActivityInfo.SCREEN_ORIENTATION_USER
 }

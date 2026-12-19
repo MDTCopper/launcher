@@ -65,6 +65,8 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 
 part 'actions.dart';
 part 'status_cards.dart';

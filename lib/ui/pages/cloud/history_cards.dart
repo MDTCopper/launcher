@@ -206,6 +206,27 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
       }
     }
 
+    final historyStateKey = _historyTab == 0
+        ? ((_loading && _snapshots.isEmpty)
+            ? 'hist_loading'
+            : _snapshots.isEmpty
+            ? 'hist_empty'
+            : 'hist_ready')
+        : (backups.isEmpty ? 'bk_empty' : 'bk_ready');
+    final animatedBody = SectionStage.section(
+      stageId: 'cloud_history_$historyStateKey',
+      animateHeight: true,
+      clipContent: true,
+      child: StageItem(
+        slot: 0,
+        transitionBuilder: StageTransitions.depthSlide(
+          enterBegin: 0.98,
+          exitEnd: 0.985,
+        ),
+        child: body,
+      ),
+    );
+
     return VersionSettingCard(
       enterKey: 'cloud-history',
       order: 2,
@@ -214,7 +235,7 @@ extension _VersionCloudSaveHistoryCards on _VersionCloudSaveContentState {
       title: AppLocalizations.of(context).cloudHistorySectionTitle,
       subtitle: AppLocalizations.of(context).cloudHistorySectionSub,
       dividerAfter: const {0},
-      children: [headerRow, body],
+      children: [headerRow, animatedBody],
     );
   }
 

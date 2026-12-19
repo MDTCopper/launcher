@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'template_skin.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 
 /// 空 / 错误 / 加载三态的公共排版：图标 + 标题 + 说明 + 可选动作，整体居中
 class _StateBody extends StatelessWidget {
@@ -138,13 +139,9 @@ class TemplateLoadingState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: TemplateSpace.md,
           children: [
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: skin.accent,
-              ),
+            DotMatrixLoading(
+              size: 22,
+              steadyAll: MediaQuery.disableAnimationsOf(context),
             ),
             if (message != null)
               Text(

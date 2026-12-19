@@ -24,7 +24,6 @@ import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -39,6 +38,7 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 
 /// mindustry.top 社区地图站
 ///
@@ -583,16 +583,23 @@ class _MapViewPageState extends State<MapViewPage> {
     required bool stackToolbar,
     required double availableWidth,
   }) {
-    if (_loading && _maps.isEmpty) {
-      return _buildLoadingState();
-    }
-
+    final isLoading = _loading && _maps.isEmpty;
     final visible = _visibleMaps;
     final effectiveMode = stackToolbar
         ? CuCollectionViewMode.list
         : _viewMode;
 
-    return CuCollectionView<MindustryTopMapMeta>(
+    return SectionStage.section(
+      stageId: isLoading ? 'map_loading' : 'map_ready',
+      child: StageItem(
+        slot: 0,
+        transitionBuilder: StageTransitions.depthSlide(
+          enterBegin: 0.98,
+          exitEnd: 0.985,
+        ),
+        child: isLoading
+            ? _buildLoadingState()
+            : CuCollectionView<MindustryTopMapMeta>(
       items: visible,
       mode: effectiveMode,
       cardMinWidth: 260,
@@ -634,7 +641,7 @@ class _MapViewPageState extends State<MapViewPage> {
           _buildMapRow(map: map, compact: compact),
       cardBuilder: (context, map, index) =>
           _buildMapCard(map: map, compact: compact),
-    );
+    )));
   }
 
   Widget _buildLoadingState() {
@@ -650,7 +657,21 @@ class _MapViewPageState extends State<MapViewPage> {
         ),
       ),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
-      child: const Center(child: DotMatrixLoading(size: 64)),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.related,
+          children: [
+            const DotMatrixLoading(size: 64),
+            Text(
+              AppLocalizations.of(context).versionSelectLoadingList,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.itemHint,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -965,8 +986,8 @@ class _MapViewPageState extends State<MapViewPage> {
           alignment: Alignment.centerRight,
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
+            spacing: AppSpacing.related,
+            runSpacing: AppSpacing.related,
             children: [
               CuButton(
                 label: l10n.commonClose,
@@ -1138,7 +1159,7 @@ class _MapDetailBodyState extends State<_MapDetailBody> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: TemplateSpace.md,
+      spacing: AppSpacing.group,
       children: [
         Center(
           child: ConstrainedBox(
@@ -1175,8 +1196,8 @@ class _MapDetailBodyState extends State<_MapDetailBody> {
             if (detail == null) {
               return Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: TemplateSpace.md,
-                  vertical: TemplateSpace.sm,
+                  horizontal: AppSpacing.group,
+                  vertical: AppSpacing.related,
                 ),
                 decoration: BoxDecoration(
                   color: colors.lowBackgroundOnCard,
@@ -1252,8 +1273,8 @@ class _MapDetailBodyState extends State<_MapDetailBody> {
 
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: TemplateSpace.md,
-        vertical: TemplateSpace.sm + 2,
+        horizontal: AppSpacing.group,
+        vertical: AppSpacing.related + 2,
       ),
       decoration: BoxDecoration(
         color: colors.lowBackgroundOnCard,

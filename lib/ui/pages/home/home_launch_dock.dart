@@ -19,8 +19,8 @@ import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 主页底部启动区布局样式（默认底部悬浮岛）
 enum HomeDockStyle {
-  island('island', '底部悬浮岛', CuIcons.dockRight),
-  cornerPod('corner_pod', '右下启动舱', CuIcons.layers),
+  island('island', '底部悬浮岛', CuIcons.dockIsland),
+  cornerPod('corner_pod', '右下启动舱', CuIcons.dockCornerPod),
   splitAnchors('split_anchors', '左右双锚点', CuIcons.swapHoriz);
 
   const HomeDockStyle(this.storageKey, this.label, this.icon);

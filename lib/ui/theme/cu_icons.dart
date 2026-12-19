@@ -332,4 +332,10 @@ abstract final class CuIcons {
   static const IconData pauseCircleFilled = IconData(0xE996, fontFamily: _fontFamily);
   /// 已选复选框（实心态）
   static const IconData checkboxCheckedFilled = IconData(0xE997, fontFamily: _fontFamily);
+  /// JSON 模组（圆角花括号）
+  static const IconData json = IconData(0xE998, fontFamily: _fontFamily);
+  /// 底部悬浮岛布局
+  static const IconData dockIsland = IconData(0xE999, fontFamily: _fontFamily);
+  /// 右下启动舱布局
+  static const IconData dockCornerPod = IconData(0xE99A, fontFamily: _fontFamily);
 }

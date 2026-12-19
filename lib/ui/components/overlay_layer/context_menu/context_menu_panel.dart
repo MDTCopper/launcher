@@ -2,6 +2,8 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_entry.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_host.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_position.dart';
+import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
+import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/util/io/os.dart';
@@ -73,7 +75,7 @@ class ContextMenuStyle {
 
   double get resolvedItemHeight =>
       itemHeight ??
-      (isMobile ? AppControlHeight.item : AppControlHeight.compact);
+      (isMobile ? 40.0 : AppControlHeight.compact);
 
   /// 条目行的实际高度
   ///
@@ -494,11 +496,17 @@ class _ContextMenuPanelState extends State<ContextMenuPanel>
                     data: const IconThemeData(size: AppIconSize.inline),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: _maxPanelHeight()),
-                      child: SingleChildScrollView(
-                        // 换内容（同级菜单替换）时淡入，位置与尺寸交给外面的布局动画
-                        child: FadeTransition(
-                          opacity: _content,
-                          child: _buildEntries(),
+                      child: ScrollFadeSurface(
+                        color: AppColors.of(context).cardBackground,
+                        child: CuSingleChildScrollView(
+                          showScrollbar: false,
+                          fadeMask: true,
+                          fadeSize: 20,
+                          // 换内容（同级菜单替换）时淡入，位置与尺寸交给外面的布局动画
+                          child: FadeTransition(
+                            opacity: _content,
+                            child: _buildEntries(),
+                          ),
                         ),
                       ),
                     ),
@@ -510,13 +518,20 @@ class _ContextMenuPanelState extends State<ContextMenuPanel>
   }
 
   Widget _buildHorizontalBody() {
+    final colors = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.tight),
       child: IconTheme(
         data: const IconThemeData(size: AppIconSize.inline),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: FadeTransition(opacity: _content, child: _buildEntries()),
+        child: ScrollFadeSurface(
+          color: colors.cardBackground,
+          child: CuSingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            showScrollbar: false,
+            fadeMask: true,
+            fadeSize: 20,
+            child: FadeTransition(opacity: _content, child: _buildEntries()),
+          ),
         ),
       ),
     );

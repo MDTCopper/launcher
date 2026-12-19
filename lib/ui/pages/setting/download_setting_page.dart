@@ -582,7 +582,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).downloadSettingMirrorSectionTitle,
       subtitle: AppLocalizations.of(context).downloadSettingMirrorSectionSubtitle,
-      dividerAfter: const {1},
+      dividerAfter: const {1, 4},
       children: [
         _buildRow(
           title: AppLocalizations.of(context).downloadSettingMirrorEnableTitle,
@@ -677,18 +677,18 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     );
   }
 
-  /// 添加自定义节点：空间不够时输入框与按钮上下排
+  /// 添加自定义节点：输入框与按钮同基线对齐，窄屏自动上下排
   Widget _buildAddNodeRow() {
+    final l10n = AppLocalizations.of(context);
     final field = CuTextField(
       controller: customNodeController,
       focusNode: _customNodeFocusNode,
-      label: AppLocalizations.of(context).downloadSettingNodePrefixLabel,
-      hint: 'https://example.com/',
+      hint: '${l10n.downloadSettingNodePrefixLabel}（https://example.com/）',
       error: _customNodeError,
       onSubmitted: (_) => _addCustomNode(),
     );
     final button = CuButton(
-      label: AppLocalizations.of(context).downloadSettingAddCustomNode,
+      label: l10n.downloadSettingAddCustomNode,
       icon: CuIcons.add,
       kind: CuButtonKind.plain,
       onTap: _addCustomNode,
@@ -706,6 +706,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
           );
         }
         return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppSpacing.related,
           children: [
             Expanded(child: field),
@@ -728,10 +729,20 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
         ),
       );
     }
-    return SizedBox(
+    final colors = AppColors.of(context);
+    return Container(
       height: _nodeListHeight,
+      decoration: BoxDecoration(
+        color: colors.lowBackgroundOnCard,
+        borderRadius: AppRadius.itemShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: ScrollFadeSurface(
-        color: AppColors.of(context).cardBackground,
+        color: colors.lowBackgroundOnCard,
         child: CuSingleChildScrollView(
           padding: EdgeInsets.zero,
           child: Column(

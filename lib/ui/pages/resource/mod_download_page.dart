@@ -28,7 +28,6 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -712,7 +711,21 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
         ),
       ),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
-      child: const Center(child: DotMatrixLoading(size: 64)),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.related,
+          children: [
+            const DotMatrixLoading(size: 64),
+            Text(
+              AppLocalizations.of(context).versionSelectLoadingList,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.itemHint,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1181,7 +1194,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: TemplateSpace.md,
+      spacing: AppSpacing.group,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1525,7 +1538,7 @@ class _ModDownloadBody extends StatelessWidget {
         final showPickOther =
             !state.javaDownloadBan && (!_isMobile || state.version == null);
         return Column(
-          spacing: TemplateSpace.md,
+          spacing: AppSpacing.group,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1552,8 +1565,8 @@ class _ModDownloadBody extends StatelessWidget {
     required AppColors colors,
     required Widget child,
     EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
-      horizontal: TemplateSpace.md,
-      vertical: TemplateSpace.sm + 2,
+      horizontal: AppSpacing.group,
+      vertical: AppSpacing.related + 2,
     ),
   }) {
     return Container(
@@ -1606,7 +1619,7 @@ class _ModDownloadBody extends StatelessWidget {
       return _buildSurfaceCard(
         colors: colors,
         child: Row(
-          spacing: TemplateSpace.sm,
+          spacing: AppSpacing.related,
           children: [
             Container(
               width: 32,
@@ -1630,7 +1643,7 @@ class _ModDownloadBody extends StatelessWidget {
                 asset.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TemplateType.item.copyWith(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: colors.itemPrimary,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1647,12 +1660,12 @@ class _ModDownloadBody extends StatelessWidget {
 
     final value = state.selectedAssetIndex.clamp(0, candidates.length - 1);
     return Column(
-      spacing: TemplateSpace.xs,
+      spacing: AppSpacing.tight,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           l10n.modDlPickFileHint,
-          style: TemplateType.caption.copyWith(color: colors.itemSecondary),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
         ),
         CuSelect<int>(
           expanded: true,
@@ -1706,17 +1719,17 @@ class _ModDownloadBody extends StatelessWidget {
       }
       final displayPath = _isMobile ? p.basename(savePath) : savePath;
       return Column(
-        spacing: TemplateSpace.xs,
+        spacing: AppSpacing.tight,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             l10n.modDlSavePath,
-            style: TemplateType.caption.copyWith(color: colors.itemSecondary),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
           ),
           _buildSurfaceCard(
             colors: colors,
             child: Row(
-              spacing: TemplateSpace.sm,
+              spacing: AppSpacing.related,
               children: [
                 Icon(
                   CuIcons.folder,
@@ -1728,7 +1741,7 @@ class _ModDownloadBody extends StatelessWidget {
                     displayPath,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TemplateType.item.copyWith(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: colors.itemPrimary,
                       fontFamily: _isMobile ? null : 'Consolas',
                       fontFamilyFallback: _isMobile
@@ -1753,22 +1766,22 @@ class _ModDownloadBody extends StatelessWidget {
     }
 
     return Column(
-      spacing: TemplateSpace.sm,
+      spacing: AppSpacing.related,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (state.canDownload) ...[
           Text(
             l10n.modDlTargetCurrentVersion,
-            style: TemplateType.caption.copyWith(color: colors.itemSecondary),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
           ),
           _buildSurfaceCard(
             colors: colors,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: TemplateSpace.xs + 2,
+              spacing: AppSpacing.tight + 2,
               children: [
                 Row(
-                  spacing: TemplateSpace.sm,
+                  spacing: AppSpacing.related,
                   children: [
                     Container(
                       width: 34,
@@ -1798,7 +1811,7 @@ class _ModDownloadBody extends StatelessWidget {
                             version.tag,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TemplateType.item.copyWith(
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: colors.itemPrimary,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1807,7 +1820,7 @@ class _ModDownloadBody extends StatelessWidget {
                             version.release,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TemplateType.caption.copyWith(
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: colors.itemSecondary,
                             ),
                           ),
@@ -1821,7 +1834,7 @@ class _ModDownloadBody extends StatelessWidget {
                     savePath,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TemplateType.caption.copyWith(
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: colors.itemHint,
                       fontFamily: 'Consolas',
                       fontFamilyFallback: const ['Courier New', 'monospace'],
@@ -1857,8 +1870,8 @@ class _ModDownloadFooter extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
+            spacing: AppSpacing.related,
+            runSpacing: AppSpacing.related,
             children: [
               CuButton(
                 label: l10n.commonCancel,

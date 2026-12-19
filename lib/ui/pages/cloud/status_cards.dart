@@ -129,15 +129,16 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
 
   /// 8 态同步主控卡；无有效缓存且正在加载时先展示清晰载入态，避免闪现旧存档或误判未关联
   Widget _buildMasterStatusCard(_LocalCloudContext local) {
-    if (_loading &&
+    final isLoading =
+        _loading &&
         _syncOutcome == null &&
         _slot == null &&
         _error == null &&
-        !local.locked) {
-      return _buildLoadingStatusCard();
-    }
+        !local.locked;
     final status = _resolveWorkbenchStatus(local);
-    return switch (status) {
+    final Widget body = isLoading
+        ? _buildLoadingStatusCard()
+        : switch (status) {
       _WorkbenchStatus.upToDate => _buildSimpleStatusCard(
         local: local,
         icon: CuIcons.cloudDone,
@@ -161,6 +162,19 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
       _WorkbenchStatus.locked => _buildLockedCard(local),
       _WorkbenchStatus.stale => _buildStaleCard(local),
     };
+    return SectionStage.section(
+      stageId: 'cloud_master_${isLoading ? 'loading' : status.name}',
+      animateHeight: true,
+      clipContent: true,
+      child: StageItem(
+        slot: 0,
+        transitionBuilder: StageTransitions.depthSlide(
+          enterBegin: 0.98,
+          exitEnd: 0.985,
+        ),
+        child: body,
+      ),
+    );
   }
 
   /// 尊重 `MediaQuery.disableAnimationsOf(context)` 的柔和载入态
@@ -177,15 +191,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.group,
           children: [
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                value: 0.72,
-                strokeWidth: 2.5,
-                color: colors.interactive,
-              ),
-            ),
+            DotMatrixLoading(size: 22, steadyAll: true),
             Text(
               message,
               style: textTheme.bodySmall?.copyWith(color: colors.itemHint),

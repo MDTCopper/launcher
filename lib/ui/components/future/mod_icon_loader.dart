@@ -7,6 +7,7 @@ import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 
 /// 图标加载结果：把「确认没有图标」和「网络失败」分开
 ///
@@ -141,7 +142,7 @@ class _ModNetworkIconState extends State<ModNetworkIcon> {
     final scheme = Theme.of(context).colorScheme;
     final onWaiting =
         widget.onWaiting ??
-        CircularProgressIndicator(padding: EdgeInsets.all(widget.size * 0.25));
+        Center(child: DotMatrixLoading(size: widget.size * 0.6));
     //没有图标：中性（该模组就是没放图标）
     final onMissing =
         widget.onMissing ?? _defaultPlaceholder(CuIcons.mod);

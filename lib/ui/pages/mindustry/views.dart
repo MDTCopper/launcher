@@ -243,10 +243,25 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
   Widget _buildStateCard() {
     final Widget child;
     if (_loading) {
+      final colors = AppColors.of(context);
       child = Container(
         decoration: _cardSurfaceDecoration(),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
-        child: const Center(child: DotMatrixLoading(size: 64)),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.related,
+            children: [
+              const DotMatrixLoading(size: 64),
+              Text(
+                AppLocalizations.of(context).versionSelectLoadingList,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.itemHint,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     } else if (_failed) {
       child = _buildErrorState();
