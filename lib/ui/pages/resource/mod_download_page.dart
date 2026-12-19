@@ -429,7 +429,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
             : l10n.modDlLatestTag(latest.tag),
         color: colors.itemPrimary,
       ),
-      if (downloads != null)
+      if (downloads != null && downloads > 0)
         _buildAlignedInfoCell(
           icon: CuIcons.arrowDown,
           text: formatDownloadCount(downloads),
@@ -1276,13 +1276,14 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                 ),
               ),
             ),
-            if (modListMeta.totalDownloads != null)
+            if (modListMeta.totalDownloads case final downloads?
+                when downloads > 0)
               buildDetailRow(
                 theme,
                 colors,
                 l10n.modDlMetaTotalDownloads,
                 Text(
-                  formatDownloadCount(modListMeta.totalDownloads),
+                  formatDownloadCount(downloads),
                   style: theme.textTheme.bodyLarge,
                 ),
               ),

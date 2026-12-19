@@ -37,7 +37,6 @@ import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
 import 'package:copper_launcher/ui/page_framework/page_navigation_rail.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';

@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
-import 'package:copper_launcher/data/net/mindustry_top/mindustry_top_map_meta.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';

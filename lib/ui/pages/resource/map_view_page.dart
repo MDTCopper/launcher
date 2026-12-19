@@ -38,7 +38,6 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
-import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 
 /// mindustry.top 社区地图站
 ///
@@ -589,31 +588,27 @@ class _MapViewPageState extends State<MapViewPage> {
         ? CuCollectionViewMode.list
         : _viewMode;
 
-    return SectionStage.section(
-      stageId: isLoading ? 'map_loading' : 'map_ready',
-      child: StageItem(
-        slot: 0,
-        transitionBuilder: StageTransitions.depthSlide(
-          enterBegin: 0.98,
-          exitEnd: 0.985,
-        ),
-        child: isLoading
-            ? _buildLoadingState()
-            : CuCollectionView<MindustryTopMapMeta>(
-      items: visible,
+    return CuCollectionView<MindustryTopMapMeta>(
+      items: isLoading ? const [] : visible,
       mode: effectiveMode,
+      loading: isLoading,
       cardMinWidth: 260,
       maxColumns: 3,
       stageKey: ValueKey(
-        'map-view-${effectiveMode.name}-${_modeFilter?.name ?? 'all'}-${_versionFilter ?? 'all'}',
+        'map-view-${effectiveMode.name}-${isLoading ? 'loading' : 'ready'}-${_modeFilter?.name ?? 'all'}-${_versionFilter ?? 'all'}',
       ),
       stageDirection: _stageDirection,
       parentSlotOffset: 2,
-      header: _buildCollectionHeader(
-        compact: compact,
-        availableWidth: availableWidth,
-        effectiveMode: effectiveMode,
-      ),
+      header: isLoading
+          ? null
+          : _buildCollectionHeader(
+              compact: compact,
+              availableWidth: availableWidth,
+              effectiveMode: effectiveMode,
+            ),
+      skeletonBuilder: (context, mode, _) => mode == CuCollectionViewMode.list
+          ? _buildLoadingContent()
+          : _buildLoadingState(),
       empty: _error != null
           ? CuErrorState(
               title: AppLocalizations.of(context).mapFetchFailedTitle,
@@ -641,21 +636,12 @@ class _MapViewPageState extends State<MapViewPage> {
           _buildMapRow(map: map, compact: compact),
       cardBuilder: (context, map, index) =>
           _buildMapCard(map: map, compact: compact),
-    )));
+    );
   }
 
-  Widget _buildLoadingState() {
+  Widget _buildLoadingContent() {
     final colors = AppColors.of(context);
-    return Container(
-      key: const ValueKey('map-view-loading'),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: AppRadius.panelShape,
-        border: Border.all(
-          color: colors.border,
-          width: AppBorderWidth.hairline,
-        ),
-      ),
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
       child: Center(
         child: Column(
@@ -672,6 +658,22 @@ class _MapViewPageState extends State<MapViewPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    final colors = AppColors.of(context);
+    return Container(
+      key: const ValueKey('map-view-loading'),
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: AppRadius.panelShape,
+        border: Border.all(
+          color: colors.border,
+          width: AppBorderWidth.hairline,
+        ),
+      ),
+      child: _buildLoadingContent(),
     );
   }
 

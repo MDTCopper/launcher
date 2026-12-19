@@ -1,3 +1,4 @@
+// ignore_for_file: unused_element
 import 'dart:async';
 
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';

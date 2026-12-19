@@ -44,7 +44,6 @@ import 'package:string_similarity/string_similarity.dart';
 import '../../../core/app_config.dart';
 import '../../vars.dart';
 import '../setting/setting_page.dart';
-import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 
 /// 模组浏览页面：官方 GitHub 模组列表的检索 / 筛选 / 排序 / 翻页
 class ModViewPage extends StatefulWidget {
@@ -1162,45 +1161,36 @@ class _ModViewPageState extends State<ModViewPage> {
             (snapshot.connectionState == ConnectionState.done &&
                 snapshot.data != true);
 
-        Widget wrapState(String key, Widget child) => SectionStage.section(
-          stageId: 'mod_view_$key',
-          child: StageItem(
-            slot: 0,
-            transitionBuilder: StageTransitions.depthSlide(
-              enterBegin: 0.98,
-              exitEnd: 0.985,
-            ),
-            child: child,
-          ),
-        );
+        // 只有「真没数据」时才进入加载 / 错误态；刷新时保留旧列表不闪
+        final isLoading = modMetas.isEmpty && waiting;
+        final isHardError =
+            (!isLoading && modMetas.isEmpty) ||
+            (failed && rows.isEmpty && !waiting);
 
-        // 只有「真没数据」时才给骨架 / 错误态；刷新时保留旧列表不闪
-        if (modMetas.isEmpty && waiting) {
-          return wrapState('loading', _buildLoadingState());
-        }
-        if (modMetas.isEmpty) {
-          return wrapState('error', _buildErrorState());
-        }
-        // 刷新失败但仍有旧数据：展示旧列表 + 轻提示
-        if (failed && rows.isEmpty && waiting == false) {
-          return wrapState('error_empty', _buildErrorState());
-        }
-
-        final endIndex =
-            rows.length ~/ _perPage + (rows.length % _perPage == 0 ? 0 : 1);
+        final endIndex = (isLoading || isHardError)
+            ? 0
+            : (rows.length ~/ _perPage + (rows.length % _perPage == 0 ? 0 : 1));
         final begin = (index - 1) * _perPage;
         final end = rows.length < index * _perPage
             ? rows.length
             : index * _perPage;
-        final pageRows = begin >= rows.length
+        final pageRows = (isLoading || isHardError || begin >= rows.length)
             ? const <ModOfficialListEntry>[]
             : rows.sublist(begin, end);
 
-        return wrapState('ready', Column(
+        final effectiveMode = _viewMode;
+        final typeKey = (modTypeSet.toList()..sort()).join(',');
+        final phase = isLoading
+            ? 'loading'
+            : isHardError
+            ? 'error'
+            : 'ready';
+
+        return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.related,
           children: [
-            if (failed)
+            if (failed && !isHardError && !isLoading)
               CuNotice(
                 tone: CuNoticeTone.warning,
                 icon: CuIcons.cloudOff,
@@ -1213,69 +1203,60 @@ class _ModViewPageState extends State<ModViewPage> {
                   onTap: _refreshList,
                 ),
               ),
-            Builder(
-              builder: (context) {
-                final effectiveMode = _viewMode;
-                final typeKey = (modTypeSet.toList()..sort()).join(',');
-                return CuCollectionView<ModOfficialListEntry>(
-                  items: pageRows,
-                  mode: effectiveMode,
-                  cardMinWidth: 290,
-                  maxColumns: 3,
-                  stageKey: ValueKey(
-                    'mod-view-${effectiveMode.name}-$sort-$order-$version-$typeKey-p$index',
-                  ),
-                  stageDirection: _stageDirection,
-                  parentSlotOffset: 3,
-                  header: effectiveMode == CuCollectionViewMode.list
-                      ? _buildCollectionHeader(
-                          compact: compact,
-                          availableWidth: availableWidth,
-                          filteredCount: rows.length,
-                        )
-                      : null,
-              empty: CuEmptyState(
-                icon: CuIcons.searchOff,
-                title: AppLocalizations.of(context).modListEmptyTitle,
-                message: AppLocalizations.of(context).modListEmptyMsg,
-                action: CuButton(
-                  kind: CuButtonKind.plain,
-                  label: AppLocalizations.of(context).commonClearFilters,
-                  icon: CuIcons.filterOff,
-                  onTap: _resetFilters,
-                ),
+            CuCollectionView<ModOfficialListEntry>(
+              items: pageRows,
+              mode: effectiveMode,
+              loading: isLoading,
+              cardMinWidth: 290,
+              maxColumns: 3,
+              stageKey: ValueKey(
+                'mod-view-${effectiveMode.name}-$phase-$sort-$order-$version-$typeKey-p$index',
               ),
+              stageDirection: _stageDirection,
+              parentSlotOffset: 3,
+              header: (!isLoading && !isHardError && effectiveMode == CuCollectionViewMode.list)
+                  ? _buildCollectionHeader(
+                      compact: compact,
+                      availableWidth: availableWidth,
+                      filteredCount: rows.length,
+                    )
+                  : null,
+              skeletonBuilder: (context, mode, _) => mode == CuCollectionViewMode.list
+                  ? _buildLoadingContent()
+                  : _buildLoadingState(),
+              empty: isHardError
+                  ? _buildErrorStateContent()
+                  : CuEmptyState(
+                      icon: CuIcons.searchOff,
+                      title: AppLocalizations.of(context).modListEmptyTitle,
+                      message: AppLocalizations.of(context).modListEmptyMsg,
+                      action: CuButton(
+                        kind: CuButtonKind.plain,
+                        label: AppLocalizations.of(context).commonClearFilters,
+                        icon: CuIcons.filterOff,
+                        onTap: _resetFilters,
+                      ),
+                    ),
               rowBuilder: (context, mod, rowIndex) => KeyedSubtree(
                 key: ValueKey('mod-row-${mod.repo}'),
                 child: _buildModRow(mod: mod, compact: compact),
               ),
-                  cardBuilder: (context, mod, cardIndex) => KeyedSubtree(
-                    key: ValueKey('mod-card-${mod.repo}'),
-                    child: _buildModCard(mod: mod, compact: compact),
-                  ),
-                );
-              },
+              cardBuilder: (context, mod, cardIndex) => KeyedSubtree(
+                key: ValueKey('mod-card-${mod.repo}'),
+                child: _buildModCard(mod: mod, compact: compact),
+              ),
             ),
             if (endIndex > 1)
               _buildPager(index: index, endIndex: endIndex),
           ],
-        ));
+        );
       },
     );
   }
 
-  Widget _buildLoadingState() {
+  Widget _buildLoadingContent() {
     final colors = AppColors.of(context);
-    return Container(
-      key: const ValueKey('mod-view-loading'),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: AppRadius.panelShape,
-        border: Border.all(
-          color: colors.border,
-          width: AppBorderWidth.hairline,
-        ),
-      ),
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.page),
       child: Center(
         child: Column(
@@ -1295,9 +1276,10 @@ class _ModViewPageState extends State<ModViewPage> {
     );
   }
 
-  Widget _buildErrorState() {
+  Widget _buildLoadingState() {
     final colors = AppColors.of(context);
     return Container(
+      key: const ValueKey('mod-view-loading'),
       decoration: BoxDecoration(
         color: colors.cardBackground,
         borderRadius: AppRadius.panelShape,
@@ -1306,21 +1288,22 @@ class _ModViewPageState extends State<ModViewPage> {
           width: AppBorderWidth.hairline,
         ),
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.section,
-        vertical: AppSpacing.page,
-      ),
-      child: CuErrorState(
-        title: AppLocalizations.of(context).modListFetchFailedTitle,
-        message: AppLocalizations.of(context).modListFetchFailedMsg,
-        action: CuButton(
-          label: AppLocalizations.of(context).commonRetry,
-          icon: CuIcons.refresh,
-          onTap: _refreshList,
-        ),
+      child: _buildLoadingContent(),
+    );
+  }
+
+  Widget _buildErrorStateContent() {
+    return CuErrorState(
+      title: AppLocalizations.of(context).modListFetchFailedTitle,
+      message: AppLocalizations.of(context).modListFetchFailedMsg,
+      action: CuButton(
+        label: AppLocalizations.of(context).commonRetry,
+        icon: CuIcons.refresh,
+        onTap: _refreshList,
       ),
     );
   }
+
 
   /// 集合顶栏：数量统计 + 交互提示（列表模式嵌在卡头内，卡片模式平铺在网格上方）
   Widget _buildCollectionHeader({
@@ -1658,10 +1641,10 @@ class _ModViewPageState extends State<ModViewPage> {
     return _versionSupportOf(mod) == false ? AppColors.of(context).error : null;
   }
 
-  /// 下载量 meta：没有下载量数据时不显示
+  /// 下载量 meta：没有下载量或下载量为 0 时不显示
   Widget? _downloadCountMeta(ModOfficialListEntry mod) {
     final downloads = mod.totalDownloads;
-    if (downloads == null) return null;
+    if (downloads == null || downloads <= 0) return null;
     return _buildMetaText(
       CuIcons.arrowDown,
       formatDownloadCount(downloads),

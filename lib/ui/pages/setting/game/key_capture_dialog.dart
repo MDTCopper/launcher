@@ -140,8 +140,9 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
   }
 
   MindustryKeyCode? _arcKeyForButtons(int buttons) {
-    if (buttons & kBackMouseButton != 0)
+    if (buttons & kBackMouseButton != 0) {
       return mindustryKeyCodeNamed('mouseBack');
+    }
     if (buttons & kForwardMouseButton != 0) {
       return mindustryKeyCodeNamed('mouseForward');
     }
@@ -151,8 +152,9 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
     if (buttons & kSecondaryButton != 0) {
       return mindustryKeyCodeNamed('mouseRight');
     }
-    if (buttons & kPrimaryButton != 0)
+    if (buttons & kPrimaryButton != 0) {
       return mindustryKeyCodeNamed('mouseLeft');
+    }
     return null;
   }
 

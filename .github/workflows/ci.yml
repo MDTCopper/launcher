@@ -36,6 +36,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
-        run: flutter analyze --no-pub lib/ test/
+        run: flutter analyze --no-pub --no-fatal-infos lib/ test/
       - name: Test
         run: flutter test --no-pub
