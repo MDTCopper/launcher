@@ -125,15 +125,16 @@ extension _ModsViews on _ModsState {
                 icon: CuIcons.add,
                 onTap: _importMods,
               ),
-              HintLayer(
-                hint: AppLocalizations.of(context).vsModsOpenFolderBtn,
-                child: CuIconButton(
-                  icon: CuIcons.folder,
-                  size: AppControlHeight.compact,
-                  iconSize: 18,
-                  onTap: _openModsFolder,
+              if (isDesktop)
+                HintLayer(
+                  hint: AppLocalizations.of(context).vsModsOpenFolderBtn,
+                  child: CuIconButton(
+                    icon: CuIcons.folder,
+                    size: AppControlHeight.compact,
+                    iconSize: 18,
+                    onTap: _openModsFolder,
+                  ),
                 ),
-              ),
             ],
           );
 

@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -11721,6 +11724,234 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'本地 jar'**
   String get loaderLocalJar;
+
+  /// No description provided for @vsShortcutsCardSubDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'一键打开这个版本的各个数据文件夹'**
+  String get vsShortcutsCardSubDesktop;
+
+  /// No description provided for @vsShortcutsCardSubAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'把此版本固定到主屏幕，点它直接启动游戏'**
+  String get vsShortcutsCardSubAndroid;
+
+  /// No description provided for @vsCreateShortcutTitleDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建桌面快捷方式'**
+  String get vsCreateShortcutTitleDesktop;
+
+  /// No description provided for @vsCreateShortcutTitleAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加到主屏幕'**
+  String get vsCreateShortcutTitleAndroid;
+
+  /// No description provided for @vsVersionIconDescDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动器内与之后创建的桌面图标都用这张图'**
+  String get vsVersionIconDescDesktop;
+
+  /// No description provided for @vsVersionIconDescAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动器内与之后创建的主屏幕图标都用这张图'**
+  String get vsVersionIconDescAndroid;
+
+  /// No description provided for @versionSelectEmptyCategoryMsgDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地游戏，或添加一个已有游戏目录'**
+  String get versionSelectEmptyCategoryMsgDesktop;
+
+  /// No description provided for @versionSelectEmptyCategoryMsgMobile.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载新版本，或新建一个分类'**
+  String get versionSelectEmptyCategoryMsgMobile;
+
+  /// No description provided for @versionSelectRefreshCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新分类'**
+  String get versionSelectRefreshCategory;
+
+  /// No description provided for @versionSelectCategoryActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类操作'**
+  String get versionSelectCategoryActions;
+
+  /// No description provided for @versionSelectRenameCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名分类'**
+  String get versionSelectRenameCategory;
+
+  /// No description provided for @versionSelectDeleteCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除分类'**
+  String get versionSelectDeleteCategory;
+
+  /// No description provided for @versionSelectCategoryTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前分类 {tag}，{count} 个版本，{liked} 个收藏；点按切换分类'**
+  String versionSelectCategoryTooltip(String tag, int count, int liked);
+
+  /// No description provided for @verSelRenameCategoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名分类'**
+  String get verSelRenameCategoryTitle;
+
+  /// No description provided for @verSelDeleteCategoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要删除分类 [{tag}] ？'**
+  String verSelDeleteCategoryTitle(String tag);
+
+  /// No description provided for @verSelDeleteCategoryMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'将移除该分类下的所有版本记录'**
+  String get verSelDeleteCategoryMsg;
+
+  /// No description provided for @launchSettingOptionsSubtitleDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载与导入游戏时的默认隔离、窗口大小与 Java 运行时'**
+  String get launchSettingOptionsSubtitleDesktop;
+
+  /// No description provided for @launchSettingOptionsSubtitleAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载与导入游戏时的默认隔离选项'**
+  String get launchSettingOptionsSubtitleAndroid;
+
+  /// No description provided for @launchSettingAdvancedSubtitleDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'显卡、Steam 唤醒与启动参数'**
+  String get launchSettingAdvancedSubtitleDesktop;
+
+  /// No description provided for @launchSettingAdvancedSubtitleAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动参数与移动端运行环境'**
+  String get launchSettingAdvancedSubtitleAndroid;
+
+  /// No description provided for @settingSectionLaunchSubDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'Java 运行时与默认启动参数'**
+  String get settingSectionLaunchSubDesktop;
+
+  /// No description provided for @settingSectionLaunchSubAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动参数与移动端运行环境'**
+  String get settingSectionLaunchSubAndroid;
+
+  /// No description provided for @settingSectionLauncherSubDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'主题外观、语言与窗口行为'**
+  String get settingSectionLauncherSubDesktop;
+
+  /// No description provided for @settingSectionLauncherSubAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'主题外观、语言与显示'**
+  String get settingSectionLauncherSubAndroid;
+
+  /// No description provided for @keyCaptureDefaultHintDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'键盘键、鼠标键、滚轮都可以'**
+  String get keyCaptureDefaultHintDesktop;
+
+  /// No description provided for @keyCaptureDefaultHintAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前环境仅支持部分外接键盘按键'**
+  String get keyCaptureDefaultHintAndroid;
+
+  /// No description provided for @keybindCaptureHintDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮'**
+  String get keybindCaptureHintDesktop;
+
+  /// No description provided for @keybindCaptureHintAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前环境仅支持部分外接键盘按键；想取消请点按下面按钮'**
+  String get keybindCaptureHintAndroid;
+
+  /// No description provided for @modDlReleasesHintDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'单击选择下载文件 · 右键更多操作'**
+  String get modDlReleasesHintDesktop;
+
+  /// No description provided for @modDlReleasesHintTouch.
+  ///
+  /// In zh, this message translates to:
+  /// **'点按选择下载文件 · 长按更多操作'**
+  String get modDlReleasesHintTouch;
+
+  /// No description provided for @mapSectionHintDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'单击查详情 · 行尾直接下载'**
+  String get mapSectionHintDesktop;
+
+  /// No description provided for @mapSectionHintTouch.
+  ///
+  /// In zh, this message translates to:
+  /// **'点按查详情 · 行尾直接下载'**
+  String get mapSectionHintTouch;
+
+  /// No description provided for @modListClickHintDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'单击查看版本与下载'**
+  String get modListClickHintDesktop;
+
+  /// No description provided for @modListClickHintTouch.
+  ///
+  /// In zh, this message translates to:
+  /// **'点按查看版本与下载'**
+  String get modListClickHintTouch;
+
+  /// No description provided for @impGameUseImportGameDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏本体请用「导入游戏」或拖入启动器'**
+  String get impGameUseImportGameDesktop;
+
+  /// No description provided for @impGameUseImportGameMobile.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏本体请用「导入游戏」'**
+  String get impGameUseImportGameMobile;
+
+  /// No description provided for @cloudGapMsgDesktop.
+  ///
+  /// In zh, this message translates to:
+  /// **'{target}的存档已经解到 {path}，但这份云包里还有本机没有的东西。'**
+  String cloudGapMsgDesktop(String target, String path);
+
+  /// No description provided for @cloudGapMsgMobile.
+  ///
+  /// In zh, this message translates to:
+  /// **'{target}的存档已经解压完成，但这份云包里还有本机没有的东西。'**
+  String cloudGapMsgMobile(String target);
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/data/models.dart';
@@ -1337,7 +1338,9 @@ class _ModViewPageState extends State<ModViewPage> {
           if (showHint)
             Flexible(
               child: Text(
-                AppLocalizations.of(context).modListClickHint,
+                (Platform.isAndroid || Platform.isIOS)
+                    ? AppLocalizations.of(context).modListClickHintTouch
+                    : AppLocalizations.of(context).modListClickHintDesktop,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,

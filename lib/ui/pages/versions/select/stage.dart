@@ -429,7 +429,9 @@ extension _VersionSelectStage on _VersionSelectPageState {
         ? AppLocalizations.of(context).versionSelectEmptySearchMsg
         : _likeOnly
         ? AppLocalizations.of(context).versionSelectEmptyStarredMsg
-        : AppLocalizations.of(context).versionSelectEmptyCategoryMsg;
+        : isDesktop
+        ? AppLocalizations.of(context).versionSelectEmptyCategoryMsgDesktop
+        : AppLocalizations.of(context).versionSelectEmptyCategoryMsgMobile;
 
     final empty = Container(
       decoration: _cardSurfaceDecoration(),

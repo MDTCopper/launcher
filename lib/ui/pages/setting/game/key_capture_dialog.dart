@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:copper_launcher/data/mindustry/settings/key_code.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
@@ -211,7 +212,12 @@ class _KeyCapturePageState extends State<_KeyCapturePage> {
                   ),
                 ),
                 Text(
-                  widget.hint ?? AppLocalizations.of(context).keyCaptureDefaultHint,
+                  widget.hint ??
+                      (Platform.isAndroid
+                          ? AppLocalizations.of(context)
+                              .keyCaptureDefaultHintAndroid
+                          : AppLocalizations.of(context)
+                              .keyCaptureDefaultHintDesktop),
                   textAlign: TextAlign.center,
                   style: TemplateType.caption.copyWith(
                     color: skin.textSecondary,

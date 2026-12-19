@@ -53,7 +53,9 @@ Future<CloudRestoreGapChoice> showRestoreGapPrompt({
     icon: CuIcons.mod,
     title: l10n.cloudGapTitle,
     maxWidth: 480,
-    message: l10n.cloudGapMsg(target, (Platform.isAndroid || Platform.isIOS) ? target : gap.dataPath),
+    message: (Platform.isAndroid || Platform.isIOS)
+        ? l10n.cloudGapMsgMobile(target)
+        : l10n.cloudGapMsgDesktop(target, gap.dataPath),
     content: _CloudRestoreGapBody(gap: gap),
     actions: [
       CuDialogAction<CloudRestoreGapChoice>(

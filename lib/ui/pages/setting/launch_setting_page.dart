@@ -436,7 +436,9 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       order: 1,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).launchSettingOptionsTitle,
-      subtitle: AppLocalizations.of(context).launchSettingOptionsSubtitle,
+      subtitle: isDesktop
+          ? AppLocalizations.of(context).launchSettingOptionsSubtitleDesktop
+          : AppLocalizations.of(context).launchSettingOptionsSubtitleAndroid,
       dividerAfter: dividerAfter,
       children: rows,
     );
@@ -823,7 +825,9 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       order: 3,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).launchSettingAdvancedTitle,
-      subtitle: AppLocalizations.of(context).launchSettingAdvancedSubtitle,
+      subtitle: isDesktop
+          ? AppLocalizations.of(context).launchSettingAdvancedSubtitleDesktop
+          : AppLocalizations.of(context).launchSettingAdvancedSubtitleAndroid,
       children: rows,
     );
   }

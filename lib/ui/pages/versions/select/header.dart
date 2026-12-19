@@ -326,8 +326,9 @@ extension _VersionSelectHeader on _VersionSelectPageState {
         final colors = AppColors.of(cardAnchorContext);
         return Semantics(
           button: true,
-          label:
-              AppLocalizations.of(context).versionSelectFolderTooltip(localizedVersionFoldName(context, fold.tag), fold.versions.length, liked),
+          label: isDesktop
+              ? AppLocalizations.of(context).versionSelectFolderTooltip(localizedVersionFoldName(context, fold.tag), fold.versions.length, liked)
+              : AppLocalizations.of(context).versionSelectCategoryTooltip(localizedVersionFoldName(context, fold.tag), fold.versions.length, liked),
           child: FocusableActionDetector(
             focusNode: _directoryCardFocusFor(_VersionSelectPageState._index),
             shortcuts: const {
@@ -539,7 +540,9 @@ extension _VersionSelectHeader on _VersionSelectPageState {
   Widget _buildRefreshButton({double size = _VersionSelectPageState._navActionSize}) {
     final colors = AppColors.of(context);
     return HintLayer(
-      hint: AppLocalizations.of(context).versionSelectRefreshFolder,
+      hint: isDesktop
+          ? AppLocalizations.of(context).versionSelectRefreshFolder
+          : AppLocalizations.of(context).versionSelectRefreshCategory,
       child: CuPressable(
         onTap: () => _updateView(forceRefresh: true),
         borderRadius: AppRadius.controlShape,
@@ -628,7 +631,9 @@ extension _VersionSelectHeader on _VersionSelectPageState {
       children: [
         _buildCardAction(
           icon: CuIcons.refresh,
-          hint: AppLocalizations.of(context).versionSelectRefreshFolder,
+          hint: isDesktop
+          ? AppLocalizations.of(context).versionSelectRefreshFolder
+          : AppLocalizations.of(context).versionSelectRefreshCategory,
           onTap: () => _updateView(forceRefresh: true),
         ),
         _buildCardMoreMenu(),
@@ -640,17 +645,23 @@ extension _VersionSelectHeader on _VersionSelectPageState {
   Widget _buildCardMoreMenu() {
     return CuMenuButton(
       size: _VersionSelectPageState._navActionSize,
-      hint: AppLocalizations.of(context).versionSelectFolderActions,
+      hint: isDesktop
+          ? AppLocalizations.of(context).versionSelectFolderActions
+          : AppLocalizations.of(context).versionSelectCategoryActions,
       items: [
         CuMenuItem(
           icon: CuIcons.edit,
-          label: AppLocalizations.of(context).versionSelectRenameFolder,
+          label: isDesktop
+              ? AppLocalizations.of(context).versionSelectRenameFolder
+              : AppLocalizations.of(context).versionSelectRenameCategory,
           onSelected: () => _renameFold(_VersionSelectPageState._index),
         ),
         if (_VersionSelectPageState._index != 0)
           CuMenuItem(
             icon: CuIcons.trash,
-            label: AppLocalizations.of(context).versionSelectDeleteFolder,
+            label: isDesktop
+                ? AppLocalizations.of(context).versionSelectDeleteFolder
+                : AppLocalizations.of(context).versionSelectDeleteCategory,
             danger: true,
             onSelected: () => _deleteFold(_VersionSelectPageState._index),
           ),

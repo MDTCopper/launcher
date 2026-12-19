@@ -416,7 +416,9 @@ class ResourceImporterState extends State<ResourceImporter> {
         );
       case ResourceType.mindustry:
         //分流后走不到这里：列表里有游戏本体时 showResourceImporter 直接去建版本了
-        return AppL10n.current.impGameUseImportGame;
+        return (Platform.isAndroid || Platform.isIOS)
+            ? AppL10n.current.impGameUseImportGameMobile
+            : AppL10n.current.impGameUseImportGameDesktop;
       case ResourceType.settings:
         return AppL10n.current.impSettingsUnsupported;
       case null:

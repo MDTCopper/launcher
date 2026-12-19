@@ -527,7 +527,9 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       ),
       _buildRow(
         title: AppLocalizations.of(context).vsVersionIconTitle,
-        description: AppLocalizations.of(context).vsVersionIconDesc,
+        description: isDesktop
+            ? AppLocalizations.of(context).vsVersionIconDescDesktop
+            : AppLocalizations.of(context).vsVersionIconDescAndroid,
         controlMinWidth: 210,
         control: Wrap(
           spacing: AppSpacing.related,
@@ -636,14 +638,14 @@ class _AboutState extends State<_About> with _VersionFolderActions {
         ),
       if (!isDesktop)
         _buildActionRow(
-          title: AppLocalizations.of(context).vsCreateShortcutTitle,
+          title: AppLocalizations.of(context).vsCreateShortcutTitleAndroid,
           label: AppLocalizations.of(context).commonCreate,
           icon: CuIcons.smartphone,
           onTap: _createDesktopShortcut,
         ),
       if (isDesktop && Platform.isWindows)
         _buildActionRow(
-          title: AppLocalizations.of(context).vsCreateShortcutTitle,
+          title: AppLocalizations.of(context).vsCreateShortcutTitleDesktop,
           label: AppLocalizations.of(context).commonCreate,
           icon: CuIcons.smartphone,
           onTap: _createWindowsDesktopShortcut,
@@ -971,7 +973,9 @@ class _AboutState extends State<_About> with _VersionFolderActions {
             animate: widget.animate,
             enterEpoch: widget.enterEpoch,
             title: AppLocalizations.of(context).vsShortcutsCardTitle,
-            subtitle: AppLocalizations.of(context).vsShortcutsCardSub,
+            subtitle: isDesktop
+                ? AppLocalizations.of(context).vsShortcutsCardSubDesktop
+                : AppLocalizations.of(context).vsShortcutsCardSubAndroid,
             dividerAfter: {for (var i = 0; i < shortcutRows.length - 1; i++) i},
             children: shortcutRows,
           ),

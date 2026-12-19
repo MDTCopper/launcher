@@ -578,7 +578,7 @@
   },
   "homeBoardEditHint": "Edit Board · Drag to reorder / resize",
   "homeBoardAddCard": "Add Card",
-  "homeBoardEmptyMessage": "No board cards enabled. Click Add Card above to add one.",
+  "homeBoardEmptyMessage": "No board cards enabled. Use Add Card above to add one.",
   "homeBoardSwitchNarrowHint": "Switch to compact (1×1)",
   "homeBoardSwitchWideHint": "Switch to wide (2×1)",
   "homeBoardRemoveCardHint": "Remove card",
@@ -743,7 +743,7 @@
   "versionSelectEmptyStarredTitle": "No starred versions yet",
   "versionSelectEmptyCategoryTitle": "No versions in this category",
   "versionSelectEmptySearchMsg": "Try another keyword or clear filters",
-  "versionSelectEmptyStarredMsg": "Click the star on any version card to favorite it",
+  "versionSelectEmptyStarredMsg": "Select the star on any version card to favorite it",
   "versionSelectEmptyCategoryMsg": "Import a local game or add an existing game folder",
   "mindustryDlCategories": "Categories",
   "mindustryDlRefreshList": "Refresh version list",
@@ -3145,7 +3145,7 @@
   "vsRestoreDefaultBtn": "Reset",
   "vsAddedTimeTitle": "Added",
   "vsModLoaderTitle": "Mod Loader",
-  "vsLoaderMissingDesc": "Loader file is missing so this version cannot start. Click right to install one.",
+  "vsLoaderMissingDesc": "Loader file is missing so this version cannot start. Use the button on the right to install one.",
   "vsLoaderDesc": "Loads Copper Loader at startup; Vanilla launches without it.",
   "vsFavoriteTitle": "Favorite",
   "vsDeleteVersionRowTitle": "Delete Version",
@@ -3886,5 +3886,80 @@
   "loaderSectionRemote": "Available Online",
   "loaderModeVanilla": "Vanilla",
   "loaderModeCopper": "Copper Loader",
-  "loaderLocalJar": "Local .jar"
+  "loaderLocalJar": "Local .jar",
+  "vsShortcutsCardSubDesktop": "Open this version's data folders with one click",
+  "vsShortcutsCardSubAndroid": "Pin this version to your home screen to launch it directly",
+  "vsCreateShortcutTitleDesktop": "Create Desktop Shortcut",
+  "vsCreateShortcutTitleAndroid": "Create Home Screen Shortcut",
+  "vsVersionIconDescDesktop": "Used in the launcher and for new desktop shortcuts.",
+  "vsVersionIconDescAndroid": "Used in the launcher and for new home screen shortcuts.",
+  "versionSelectEmptyCategoryMsgDesktop": "Import a local game or add an existing game folder.",
+  "versionSelectEmptyCategoryMsgMobile": "Download a game version or create a new category.",
+  "versionSelectRefreshCategory": "Refresh category",
+  "versionSelectCategoryActions": "Category actions",
+  "versionSelectRenameCategory": "Rename category",
+  "versionSelectDeleteCategory": "Delete category",
+  "versionSelectCategoryTooltip": "Current category {tag}, {count} versions, {liked} starred; tap to switch",
+  "@versionSelectCategoryTooltip": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "liked": {
+        "type": "int"
+      }
+    }
+  },
+  "verSelRenameCategoryTitle": "Rename category",
+  "verSelDeleteCategoryTitle": "Delete category [{tag}]?",
+  "@verSelDeleteCategoryTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelDeleteCategoryMsg": "All version entries in this category will be removed.",
+  "launchSettingOptionsSubtitleDesktop": "Default isolation, window size, and Java runtime for downloads and imports",
+  "launchSettingOptionsSubtitleAndroid": "Default isolation setting for downloads and imports",
+  "launchSettingAdvancedSubtitleDesktop": "GPU preference, Steam startup, and launch arguments",
+  "launchSettingAdvancedSubtitleAndroid": "Launch arguments and mobile runtime",
+  "settingSectionLaunchSubDesktop": "Java runtime and default launch arguments",
+  "settingSectionLaunchSubAndroid": "Launch arguments and mobile runtime",
+  "settingSectionLauncherSubDesktop": "Theme, language, and window behavior",
+  "settingSectionLauncherSubAndroid": "Theme, language, and display",
+  "keyCaptureDefaultHintDesktop": "Keyboard keys, mouse buttons, and scroll wheel are supported",
+  "keyCaptureDefaultHintAndroid": "Only limited external keyboard keys are supported on mobile",
+  "keybindCaptureHintDesktop": "Keyboard keys, mouse buttons, or scroll wheel; click Cancel below to stop",
+  "keybindCaptureHintAndroid": "Only limited external keyboard keys are supported on mobile; tap Cancel below to stop",
+  "modDlReleasesHintDesktop": "Click to choose download · Right-click for more actions",
+  "modDlReleasesHintTouch": "Tap to choose download · Long-press for more actions",
+  "mapSectionHintDesktop": "Click for details · Download from row end",
+  "mapSectionHintTouch": "Tap for details · Download from row end",
+  "modListClickHintDesktop": "Click to view versions and download",
+  "modListClickHintTouch": "Tap to view versions and download",
+  "impGameUseImportGameDesktop": "Use \"Import Game\" or drag the game file into the launcher",
+  "impGameUseImportGameMobile": "Use \"Import Game\" to import the game",
+  "cloudGapMsgDesktop": "{target}'s save has been extracted to {path}, but this cloud package includes items missing locally.",
+  "@cloudGapMsgDesktop": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapMsgMobile": "{target}'s save has been extracted, but this cloud package includes items missing locally.",
+  "@cloudGapMsgMobile": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  }
 }

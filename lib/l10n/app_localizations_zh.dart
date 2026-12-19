@@ -6439,4 +6439,127 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get loaderLocalJar => '本地 jar';
+
+  @override
+  String get vsShortcutsCardSubDesktop => '一键打开这个版本的各个数据文件夹';
+
+  @override
+  String get vsShortcutsCardSubAndroid => '把此版本固定到主屏幕，点它直接启动游戏';
+
+  @override
+  String get vsCreateShortcutTitleDesktop => '创建桌面快捷方式';
+
+  @override
+  String get vsCreateShortcutTitleAndroid => '添加到主屏幕';
+
+  @override
+  String get vsVersionIconDescDesktop => '启动器内与之后创建的桌面图标都用这张图';
+
+  @override
+  String get vsVersionIconDescAndroid => '启动器内与之后创建的主屏幕图标都用这张图';
+
+  @override
+  String get versionSelectEmptyCategoryMsgDesktop => '导入本地游戏，或添加一个已有游戏目录';
+
+  @override
+  String get versionSelectEmptyCategoryMsgMobile => '下载新版本，或新建一个分类';
+
+  @override
+  String get versionSelectRefreshCategory => '刷新分类';
+
+  @override
+  String get versionSelectCategoryActions => '分类操作';
+
+  @override
+  String get versionSelectRenameCategory => '重命名分类';
+
+  @override
+  String get versionSelectDeleteCategory => '删除分类';
+
+  @override
+  String versionSelectCategoryTooltip(String tag, int count, int liked) {
+    return '当前分类 $tag，$count 个版本，$liked 个收藏；点按切换分类';
+  }
+
+  @override
+  String get verSelRenameCategoryTitle => '重命名分类';
+
+  @override
+  String verSelDeleteCategoryTitle(String tag) {
+    return '确定要删除分类 [$tag] ？';
+  }
+
+  @override
+  String get verSelDeleteCategoryMsg => '将移除该分类下的所有版本记录';
+
+  @override
+  String get launchSettingOptionsSubtitleDesktop =>
+      '下载与导入游戏时的默认隔离、窗口大小与 Java 运行时';
+
+  @override
+  String get launchSettingOptionsSubtitleAndroid => '下载与导入游戏时的默认隔离选项';
+
+  @override
+  String get launchSettingAdvancedSubtitleDesktop => '显卡、Steam 唤醒与启动参数';
+
+  @override
+  String get launchSettingAdvancedSubtitleAndroid => '启动参数与移动端运行环境';
+
+  @override
+  String get settingSectionLaunchSubDesktop => 'Java 运行时与默认启动参数';
+
+  @override
+  String get settingSectionLaunchSubAndroid => '启动参数与移动端运行环境';
+
+  @override
+  String get settingSectionLauncherSubDesktop => '主题外观、语言与窗口行为';
+
+  @override
+  String get settingSectionLauncherSubAndroid => '主题外观、语言与显示';
+
+  @override
+  String get keyCaptureDefaultHintDesktop => '键盘键、鼠标键、滚轮都可以';
+
+  @override
+  String get keyCaptureDefaultHintAndroid => '当前环境仅支持部分外接键盘按键';
+
+  @override
+  String get keybindCaptureHintDesktop => '键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮';
+
+  @override
+  String get keybindCaptureHintAndroid => '当前环境仅支持部分外接键盘按键；想取消请点按下面按钮';
+
+  @override
+  String get modDlReleasesHintDesktop => '单击选择下载文件 · 右键更多操作';
+
+  @override
+  String get modDlReleasesHintTouch => '点按选择下载文件 · 长按更多操作';
+
+  @override
+  String get mapSectionHintDesktop => '单击查详情 · 行尾直接下载';
+
+  @override
+  String get mapSectionHintTouch => '点按查详情 · 行尾直接下载';
+
+  @override
+  String get modListClickHintDesktop => '单击查看版本与下载';
+
+  @override
+  String get modListClickHintTouch => '点按查看版本与下载';
+
+  @override
+  String get impGameUseImportGameDesktop => '游戏本体请用「导入游戏」或拖入启动器';
+
+  @override
+  String get impGameUseImportGameMobile => '游戏本体请用「导入游戏」';
+
+  @override
+  String cloudGapMsgDesktop(String target, String path) {
+    return '$target的存档已经解到 $path，但这份云包里还有本机没有的东西。';
+  }
+
+  @override
+  String cloudGapMsgMobile(String target) {
+    return '$target的存档已经解压完成，但这份云包里还有本机没有的东西。';
+  }
 }

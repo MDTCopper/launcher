@@ -4199,5 +4199,80 @@
   "loaderSectionRemote": "在线可下载",
   "loaderModeVanilla": "原版启动",
   "loaderModeCopper": "Copper 加载器",
-  "loaderLocalJar": "本地 jar"
+  "loaderLocalJar": "本地 jar",
+  "vsShortcutsCardSubDesktop": "一键打开这个版本的各个数据文件夹",
+  "vsShortcutsCardSubAndroid": "把此版本固定到主屏幕，点它直接启动游戏",
+  "vsCreateShortcutTitleDesktop": "创建桌面快捷方式",
+  "vsCreateShortcutTitleAndroid": "添加到主屏幕",
+  "vsVersionIconDescDesktop": "启动器内与之后创建的桌面图标都用这张图",
+  "vsVersionIconDescAndroid": "启动器内与之后创建的主屏幕图标都用这张图",
+  "versionSelectEmptyCategoryMsgDesktop": "导入本地游戏，或添加一个已有游戏目录",
+  "versionSelectEmptyCategoryMsgMobile": "下载新版本，或新建一个分类",
+  "versionSelectRefreshCategory": "刷新分类",
+  "versionSelectCategoryActions": "分类操作",
+  "versionSelectRenameCategory": "重命名分类",
+  "versionSelectDeleteCategory": "删除分类",
+  "versionSelectCategoryTooltip": "当前分类 {tag}，{count} 个版本，{liked} 个收藏；点按切换分类",
+  "@versionSelectCategoryTooltip": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "liked": {
+        "type": "int"
+      }
+    }
+  },
+  "verSelRenameCategoryTitle": "重命名分类",
+  "verSelDeleteCategoryTitle": "确定要删除分类 [{tag}] ？",
+  "@verSelDeleteCategoryTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "verSelDeleteCategoryMsg": "将移除该分类下的所有版本记录",
+  "launchSettingOptionsSubtitleDesktop": "下载与导入游戏时的默认隔离、窗口大小与 Java 运行时",
+  "launchSettingOptionsSubtitleAndroid": "下载与导入游戏时的默认隔离选项",
+  "launchSettingAdvancedSubtitleDesktop": "显卡、Steam 唤醒与启动参数",
+  "launchSettingAdvancedSubtitleAndroid": "启动参数与移动端运行环境",
+  "settingSectionLaunchSubDesktop": "Java 运行时与默认启动参数",
+  "settingSectionLaunchSubAndroid": "启动参数与移动端运行环境",
+  "settingSectionLauncherSubDesktop": "主题外观、语言与窗口行为",
+  "settingSectionLauncherSubAndroid": "主题外观、语言与显示",
+  "keyCaptureDefaultHintDesktop": "键盘键、鼠标键、滚轮都可以",
+  "keyCaptureDefaultHintAndroid": "当前环境仅支持部分外接键盘按键",
+  "keybindCaptureHintDesktop": "键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮",
+  "keybindCaptureHintAndroid": "当前环境仅支持部分外接键盘按键；想取消请点按下面按钮",
+  "modDlReleasesHintDesktop": "单击选择下载文件 · 右键更多操作",
+  "modDlReleasesHintTouch": "点按选择下载文件 · 长按更多操作",
+  "mapSectionHintDesktop": "单击查详情 · 行尾直接下载",
+  "mapSectionHintTouch": "点按查详情 · 行尾直接下载",
+  "modListClickHintDesktop": "单击查看版本与下载",
+  "modListClickHintTouch": "点按查看版本与下载",
+  "impGameUseImportGameDesktop": "游戏本体请用「导入游戏」或拖入启动器",
+  "impGameUseImportGameMobile": "游戏本体请用「导入游戏」",
+  "cloudGapMsgDesktop": "{target}的存档已经解到 {path}，但这份云包里还有本机没有的东西。",
+  "@cloudGapMsgDesktop": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudGapMsgMobile": "{target}的存档已经解压完成，但这份云包里还有本机没有的东西。",
+  "@cloudGapMsgMobile": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  }
 }

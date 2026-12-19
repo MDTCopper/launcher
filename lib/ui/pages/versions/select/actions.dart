@@ -193,8 +193,12 @@ extension _VersionSelectActions on _VersionSelectPageState {
     final tag = await showAnimatedDialog<String>(
       context: context,
       pageBuilder: (_, _, _) => TagInputDialog(
-        title: l10n.verSelRenameFolderTitle,
-        label: l10n.verSelFolderNameLabel,
+        title: isDesktop
+            ? l10n.verSelRenameFolderTitle
+            : l10n.verSelRenameCategoryTitle,
+        label: isDesktop
+            ? l10n.verSelFolderNameLabel
+            : l10n.verSelCategoryNameLabel,
         defaultText: fold.tag,
         validate: (tag) {
           final error = WindowsFileNameValidator.tagValidate(tag);
@@ -222,8 +226,12 @@ extension _VersionSelectActions on _VersionSelectPageState {
       CuDialog.show(
         context,
         kind: CuDialogKind.warning,
-        title: l10n.verSelDeleteFolderTitle(localizedVersionFoldName(context, fold.tag)),
-        message: l10n.verSelDeleteFolderMsg,
+        title: isDesktop
+            ? l10n.verSelDeleteFolderTitle(localizedVersionFoldName(context, fold.tag))
+            : l10n.verSelDeleteCategoryTitle(localizedVersionFoldName(context, fold.tag)),
+        message: isDesktop
+            ? l10n.verSelDeleteFolderMsg
+            : l10n.verSelDeleteCategoryMsg,
         actions: [
           CuDialogAction(label: l10n.commonCancel),
           CuDialogAction(

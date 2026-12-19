@@ -1448,7 +1448,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeBoardEmptyMessage =>
-      'No board cards enabled. Click Add Card above to add one.';
+      'No board cards enabled. Use Add Card above to add one.';
 
   @override
   String get homeBoardSwitchNarrowHint => 'Switch to compact (1×1)';
@@ -1721,7 +1721,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get versionSelectEmptyStarredMsg =>
-      'Click the star on any version card to favorite it';
+      'Select the star on any version card to favorite it';
 
   @override
   String get versionSelectEmptyCategoryMsg =>
@@ -5297,7 +5297,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsLoaderMissingDesc =>
-      'Loader file is missing so this version cannot start. Click right to install one.';
+      'Loader file is missing so this version cannot start. Use the button on the right to install one.';
 
   @override
   String get vsLoaderDesc =>
@@ -6721,4 +6721,149 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loaderLocalJar => 'Local .jar';
+
+  @override
+  String get vsShortcutsCardSubDesktop =>
+      'Open this version\'s data folders with one click';
+
+  @override
+  String get vsShortcutsCardSubAndroid =>
+      'Pin this version to your home screen to launch it directly';
+
+  @override
+  String get vsCreateShortcutTitleDesktop => 'Create Desktop Shortcut';
+
+  @override
+  String get vsCreateShortcutTitleAndroid => 'Create Home Screen Shortcut';
+
+  @override
+  String get vsVersionIconDescDesktop =>
+      'Used in the launcher and for new desktop shortcuts.';
+
+  @override
+  String get vsVersionIconDescAndroid =>
+      'Used in the launcher and for new home screen shortcuts.';
+
+  @override
+  String get versionSelectEmptyCategoryMsgDesktop =>
+      'Import a local game or add an existing game folder.';
+
+  @override
+  String get versionSelectEmptyCategoryMsgMobile =>
+      'Download a game version or create a new category.';
+
+  @override
+  String get versionSelectRefreshCategory => 'Refresh category';
+
+  @override
+  String get versionSelectCategoryActions => 'Category actions';
+
+  @override
+  String get versionSelectRenameCategory => 'Rename category';
+
+  @override
+  String get versionSelectDeleteCategory => 'Delete category';
+
+  @override
+  String versionSelectCategoryTooltip(String tag, int count, int liked) {
+    return 'Current category $tag, $count versions, $liked starred; tap to switch';
+  }
+
+  @override
+  String get verSelRenameCategoryTitle => 'Rename category';
+
+  @override
+  String verSelDeleteCategoryTitle(String tag) {
+    return 'Delete category [$tag]?';
+  }
+
+  @override
+  String get verSelDeleteCategoryMsg =>
+      'All version entries in this category will be removed.';
+
+  @override
+  String get launchSettingOptionsSubtitleDesktop =>
+      'Default isolation, window size, and Java runtime for downloads and imports';
+
+  @override
+  String get launchSettingOptionsSubtitleAndroid =>
+      'Default isolation setting for downloads and imports';
+
+  @override
+  String get launchSettingAdvancedSubtitleDesktop =>
+      'GPU preference, Steam startup, and launch arguments';
+
+  @override
+  String get launchSettingAdvancedSubtitleAndroid =>
+      'Launch arguments and mobile runtime';
+
+  @override
+  String get settingSectionLaunchSubDesktop =>
+      'Java runtime and default launch arguments';
+
+  @override
+  String get settingSectionLaunchSubAndroid =>
+      'Launch arguments and mobile runtime';
+
+  @override
+  String get settingSectionLauncherSubDesktop =>
+      'Theme, language, and window behavior';
+
+  @override
+  String get settingSectionLauncherSubAndroid => 'Theme, language, and display';
+
+  @override
+  String get keyCaptureDefaultHintDesktop =>
+      'Keyboard keys, mouse buttons, and scroll wheel are supported';
+
+  @override
+  String get keyCaptureDefaultHintAndroid =>
+      'Only limited external keyboard keys are supported on mobile';
+
+  @override
+  String get keybindCaptureHintDesktop =>
+      'Keyboard keys, mouse buttons, or scroll wheel; click Cancel below to stop';
+
+  @override
+  String get keybindCaptureHintAndroid =>
+      'Only limited external keyboard keys are supported on mobile; tap Cancel below to stop';
+
+  @override
+  String get modDlReleasesHintDesktop =>
+      'Click to choose download · Right-click for more actions';
+
+  @override
+  String get modDlReleasesHintTouch =>
+      'Tap to choose download · Long-press for more actions';
+
+  @override
+  String get mapSectionHintDesktop =>
+      'Click for details · Download from row end';
+
+  @override
+  String get mapSectionHintTouch => 'Tap for details · Download from row end';
+
+  @override
+  String get modListClickHintDesktop => 'Click to view versions and download';
+
+  @override
+  String get modListClickHintTouch => 'Tap to view versions and download';
+
+  @override
+  String get impGameUseImportGameDesktop =>
+      'Use \"Import Game\" or drag the game file into the launcher';
+
+  @override
+  String get impGameUseImportGameMobile =>
+      'Use \"Import Game\" to import the game';
+
+  @override
+  String cloudGapMsgDesktop(String target, String path) {
+    return '$target\'s save has been extracted to $path, but this cloud package includes items missing locally.';
+  }
+
+  @override
+  String cloudGapMsgMobile(String target) {
+    return '$target\'s save has been extracted, but this cloud package includes items missing locally.';
+  }
 }

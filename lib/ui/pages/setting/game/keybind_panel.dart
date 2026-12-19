@@ -175,7 +175,9 @@ class _KeybindPanelState extends State<KeybindPanel> {
     final code = await showKeyCaptureDialog(
       context,
       title: spec.title,
-      hint: AppLocalizations.of(context).keybindCaptureHint,
+      hint: Platform.isAndroid
+          ? AppLocalizations.of(context).keybindCaptureHintAndroid
+          : AppLocalizations.of(context).keybindCaptureHintDesktop,
     );
     if (code == null || !mounted) return;
     await _writeSingle(spec, code.ordinal);
@@ -186,7 +188,9 @@ class _KeybindPanelState extends State<KeybindPanel> {
     final code = await showKeyCaptureDialog(
       context,
       title: '${spec.title} (${maxSide ? AppLocalizations.of(context).keybindAxisPositive : AppLocalizations.of(context).keybindAxisNegative})',
-      hint: AppLocalizations.of(context).keybindCaptureHint,
+      hint: Platform.isAndroid
+          ? AppLocalizations.of(context).keybindCaptureHintAndroid
+          : AppLocalizations.of(context).keybindCaptureHintDesktop,
     );
     if (code == null || !mounted) return;
     await _writeAxis(spec, maxSide: maxSide, ordinal: code.ordinal);

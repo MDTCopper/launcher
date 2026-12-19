@@ -812,7 +812,9 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           if (showHint)
             Flexible(
               child: Text(
-                AppLocalizations.of(context).modDlReleasesHint,
+                (Platform.isAndroid || Platform.isIOS)
+                    ? AppLocalizations.of(context).modDlReleasesHintTouch
+                    : AppLocalizations.of(context).modDlReleasesHintDesktop,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,

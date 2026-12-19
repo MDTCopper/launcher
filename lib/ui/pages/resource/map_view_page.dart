@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/net/mindustry_top/mindustry_top_map_api.dart';
@@ -699,7 +700,9 @@ class _MapViewPageState extends State<MapViewPage> {
           if (showHint)
             Flexible(
               child: Text(
-                AppLocalizations.of(context).mapSectionHint,
+                (Platform.isAndroid || Platform.isIOS)
+                    ? AppLocalizations.of(context).mapSectionHintTouch
+                    : AppLocalizations.of(context).mapSectionHintDesktop,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,

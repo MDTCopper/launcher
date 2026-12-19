@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
@@ -66,7 +68,9 @@ class _SettingPageState extends State<SettingPage> {
       _SettingSectionMeta(
         index: 0,
         label: l10n.settingSectionLaunch,
-        subtitle: l10n.settingSectionLaunchSub,
+        subtitle: Platform.isAndroid
+            ? l10n.settingSectionLaunchSubAndroid
+            : l10n.settingSectionLaunchSubDesktop,
         icon: CuIcons.rocket,
       ),
       _SettingSectionMeta(
@@ -78,7 +82,9 @@ class _SettingPageState extends State<SettingPage> {
       _SettingSectionMeta(
         index: 2,
         label: l10n.settingSectionLauncher,
-        subtitle: l10n.settingSectionLauncherSub,
+        subtitle: Platform.isAndroid
+            ? l10n.settingSectionLauncherSubAndroid
+            : l10n.settingSectionLauncherSubDesktop,
         icon: CuIcons.deployedCode,
       ),
       _SettingSectionMeta(
