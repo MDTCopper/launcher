@@ -1,15 +1,22 @@
 import { loadChannels, detectPlatform } from './release.js';
-import { bindReveal, bindScrollEffects } from './motion.js';
+import { bindCardSpotlight, bindHeroTilt, bindReveal, bindScrollEffects } from './motion.js';
+import { createCopperCanvas } from './canvas-bg.js';
 
 const PLATFORM_NAMES = { windows: 'Windows', linux: 'Linux', android: 'Android' };
 const VALID_THEMES = new Set(['copper', 'titanium', 'thorium', 'plastanium']);
 const VALID_MODES = new Set(['dark', 'light']);
-const VALID_BGS = new Set(['grid', 'hex', 'none']);
+const VALID_BGS = new Set(['grid', 'hex', 'contour', 'starfield']);
 
 const STORAGE_KEYS = {
   theme: 'copper_site_theme',
   mode: 'copper_site_mode',
   bg: 'copper_site_bg',
+};
+
+const DOCK_PROFILES = {
+  v149: { label: 'v149 · 正式版', meta: 'Java 17 · 独立存档 · 堆内存自动 2.5G' },
+  be: { label: 'BE-26204 · 预览版', meta: 'ART Wrapper / Java 21 · Delta 云存档已就绪' },
+  classic: { label: 'v104 · Classic', meta: '自动匹配 Java 8 · 经典时代隔离目录' },
 };
 
 const SUN_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`;
@@ -28,10 +35,15 @@ const heroHint = document.querySelector('[data-role="hero-hint"]');
 const heroDownload = document.getElementById('hero-download');
 const modeToggle = document.querySelector('[data-role="mode-toggle"]');
 const themeColorMeta = document.getElementById('theme-color-meta');
+const dockStatusNode = document.querySelector('[data-role="dock-status"]');
+const dockLaunchBtn = document.querySelector('[data-role="dock-launch"]');
 
+const canvasEngine = createCopperCanvas(document.getElementById('copper-bg-canvas'));
 const platform = detectPlatform();
+let activeDockVersion = 'v149';
 
 initAppearance();
+initHeroDock();
 start();
 
 function initAppearance() {
@@ -48,7 +60,10 @@ function initAppearance() {
   applyBg(initialBg, false);
 
   document.querySelectorAll('[data-set-theme]').forEach((btn) => {
-    btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme, true));
+    btn.addEventListener('click', (e) => {
+      applyTheme(btn.dataset.setTheme, true);
+      canvasEngine.triggerRipple(e.clientX, e.clientY);
+    });
   });
 
   document.querySelectorAll('[data-set-bg]').forEach((btn) => {
@@ -56,9 +71,10 @@ function initAppearance() {
   });
 
   if (modeToggle) {
-    modeToggle.addEventListener('click', () => {
+    modeToggle.addEventListener('click', (e) => {
       const next = root.dataset.mode === 'dark' ? 'light' : 'dark';
       applyMode(next, true);
+      canvasEngine.triggerRipple(e.clientX, e.clientY);
     });
   }
 }
@@ -66,6 +82,7 @@ function initAppearance() {
 function applyTheme(theme, persist) {
   if (!VALID_THEMES.has(theme)) return;
   root.dataset.theme = theme;
+  canvasEngine.setTheme(theme);
   document.querySelectorAll('[data-set-theme]').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.setTheme === theme));
   });
@@ -75,12 +92,13 @@ function applyTheme(theme, persist) {
 function applyMode(mode, persist) {
   if (!VALID_MODES.has(mode)) return;
   root.dataset.mode = mode;
+  canvasEngine.setMode(mode);
   if (modeToggle) {
     modeToggle.innerHTML = mode === 'dark' ? SUN_ICON : MOON_ICON;
     modeToggle.title = mode === 'dark' ? '切换到浅色模式' : '切换到深色模式';
   }
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', mode === 'dark' ? '#121212' : '#d4d4d4');
+    themeColorMeta.setAttribute('content', mode === 'dark' ? '#0e0e0f' : '#dfe1e5');
   }
   if (persist) writeStorage(STORAGE_KEYS.mode, mode);
 }
@@ -88,15 +106,45 @@ function applyMode(mode, persist) {
 function applyBg(bg, persist) {
   if (!VALID_BGS.has(bg)) return;
   root.dataset.bg = bg;
+  canvasEngine.setStyle(bg);
   document.querySelectorAll('[data-set-bg]').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.setBg === bg));
   });
   if (persist) writeStorage(STORAGE_KEYS.bg, bg);
 }
 
+function initHeroDock() {
+  const verButtons = document.querySelectorAll('[data-dock-ver]');
+  verButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeDockVersion = btn.dataset.dockVer;
+      verButtons.forEach((item) => {
+        item.setAttribute('aria-pressed', String(item === btn));
+      });
+      const profile = DOCK_PROFILES[activeDockVersion];
+      if (dockStatusNode && profile) {
+        dockStatusNode.textContent = profile.meta;
+      }
+      canvasEngine.triggerBoost();
+    });
+  });
+
+  if (dockLaunchBtn) {
+    dockLaunchBtn.addEventListener('click', (e) => {
+      const profile = DOCK_PROFILES[activeDockVersion];
+      canvasEngine.triggerRipple(e.clientX, e.clientY);
+      if (dockStatusNode && profile) {
+        dockStatusNode.textContent = `脉冲已触发 · ${profile.label} 启动流程就绪`;
+      }
+    });
+  }
+}
+
 async function start() {
   bindHeaderShadow();
   bindScrollEffects();
+  bindCardSpotlight();
+  bindHeroTilt();
   bindReveal();
 
   if (platform && heroDownload) {
@@ -153,7 +201,7 @@ function renderChannelVersion(node, channel) {
 }
 
 function buildPlatformCard(platformInfo) {
-  const card = el('article', 'cu-panel platform-card');
+  const card = el('article', 'cu-panel cu-glow-card platform-card');
   card.dataset.platform = platformInfo.id;
 
   const head = el('header', 'platform-head');
@@ -250,7 +298,7 @@ function writeStorage(key, value) {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    // 隐私模式或禁用存储时静默降级
+    // 隐私模式静默忽略
   }
 }
 

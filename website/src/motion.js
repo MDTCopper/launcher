@@ -1,37 +1,27 @@
-// Copper 官网滚动动效：顶栏进度条、首屏窗口轻视差、StageItem 错峰进场
+// 动效系统：顶栏滚动进度、卡片光标金属光泽追踪、首屏窗口3D轻倾斜、StageItem错峰进场
 
 const STAGE_SELECTOR = [
   '.section-head',
-  '.feature-card',
-  '.design-panel',
+  '.bento-card',
+  '.lab-panel',
   '.platform-card',
   '.download-notes li',
 ].join(', ');
 
-const PARALLAX_RATIO = 0.045;
-const PARALLAX_LIMIT = 22;
 const STAGGER_STEP = 55;
 const STAGGER_LIMIT = 5;
 
 export function bindScrollEffects() {
   const progress = document.querySelector('[data-role="scroll-progress"]');
-  const parallaxTarget = reducedMotion() ? null : document.querySelector('.hero-window');
   let scheduled = false;
 
   const apply = () => {
     scheduled = false;
-
     const scrolled = window.scrollY;
     const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-
     if (progress) {
       const ratio = scrollable > 0 ? Math.min(scrolled / scrollable, 1) : 0;
       progress.style.setProperty('--scroll-progress', ratio.toFixed(4));
-    }
-
-    if (parallaxTarget) {
-      const offset = Math.min(scrolled * PARALLAX_RATIO, PARALLAX_LIMIT);
-      parallaxTarget.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
     }
   };
 
@@ -46,22 +36,59 @@ export function bindScrollEffects() {
   window.addEventListener('resize', schedule, { passive: true });
 }
 
+export function bindCardSpotlight() {
+  if (reducedMotion() || window.matchMedia('(pointer: coarse)').matches) {
+    return;
+  }
+
+  document.addEventListener(
+    'pointermove',
+    (event) => {
+      const card = event.target.closest?.('.cu-glow-card');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${(event.clientX - rect.left).toFixed(1)}px`);
+      card.style.setProperty('--my', `${(event.clientY - rect.top).toFixed(1)}px`);
+    },
+    { passive: true },
+  );
+}
+
+export function bindHeroTilt() {
+  if (reducedMotion() || window.matchMedia('(pointer: coarse)').matches) {
+    return;
+  }
+
+  const stage = document.querySelector('.hero-stage');
+  const win = document.querySelector('.hero-window');
+  if (!stage || !win) return;
+
+  stage.addEventListener('pointermove', (event) => {
+    const rect = stage.getBoundingClientRect();
+    const nx = (event.clientX - rect.left) / rect.width - 0.5;
+    const ny = (event.clientY - rect.top) / rect.height - 0.5;
+    const rx = (-ny * 5.5).toFixed(2);
+    const ry = (nx * 6.5).toFixed(2);
+    win.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  });
+
+  stage.addEventListener('pointerleave', () => {
+    win.style.transform = 'rotateX(0deg) rotateY(0deg)';
+  });
+}
+
 export function bindReveal() {
   if (reducedMotion() || !('IntersectionObserver' in window)) {
     return;
   }
 
   const targets = [...document.querySelectorAll(STAGE_SELECTOR)].filter(needsReveal);
-  if (targets.length === 0) {
-    return;
-  }
+  if (targets.length === 0) return;
 
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) {
-          continue;
-        }
+        if (!entry.isIntersecting) continue;
         entry.target.classList.add('is-visible');
         observer.unobserve(entry.target);
       }

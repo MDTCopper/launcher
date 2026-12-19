@@ -1,8 +1,5 @@
 /* Copper Launcher 官网设计令牌
- * 色值与几何刻度直接对齐启动器源码：
- * - lib/ui/theme/palette.dart
- * - lib/ui/theme/app_colors.dart
- * - lib/ui/theme/design_system.dart
+ * 对齐启动器源码：lib/ui/theme/palette.dart / app_colors.dart / design_system.dart
  */
 
 :root,
@@ -18,59 +15,57 @@
   --accent-700: #b8863e;
   --accent-900: #7a4e22;
   --accent-rgb: 200, 160, 110;
-  --accent-tint: rgba(200, 160, 110, 0.14);
+  --accent-tint: rgba(200, 160, 110, 0.13);
   --accent-tint-strong: rgba(200, 160, 110, 0.24);
-  --accent-glow: rgba(200, 160, 110, 0.16);
+  --accent-glow: rgba(200, 160, 110, 0.22);
 
-  /* 中性灰阶（暗色模式） */
-  --page: #121212;
-  --surface: #202020;
-  --surface-sunken: #121212;
-  --surface-raised: #2f2f2f;
-  --elevated: #252525;
+  /* 中性暗色面 */
+  --page: #0e0e0f;
+  --surface: #1a1a1c;
+  --surface-sunken: #131315;
+  --surface-raised: #26262a;
+  --elevated: #222226;
 
   /* 磨砂浮层（CuFrostedPanel） */
-  --frosted: rgba(32, 32, 32, 0.80);
-  --frosted-subtle: rgba(32, 32, 32, 0.64);
-  --frosted-header: rgba(18, 18, 18, 0.82);
-  --frosted-border: rgba(92, 92, 92, 0.48);
+  --frosted: rgba(26, 26, 28, 0.78);
+  --frosted-subtle: rgba(26, 26, 28, 0.56);
+  --frosted-header: rgba(14, 14, 15, 0.76);
+  --frosted-border: rgba(255, 255, 255, 0.095);
+  --specular-edge: rgba(255, 255, 255, 0.16);
 
   /* 文本与图标 */
-  --text: #dfdfdf;
-  --text-secondary: #c8c8c8;
-  --text-hint: #9a9a9a;
-  --on-accent: #f5f5f5;
+  --text: #e8e8ea;
+  --text-secondary: #b8b8be;
+  --text-hint: #82828a;
+  --on-accent: #141210;
 
   /* 交互语义 */
-  --brand: var(--accent-600);
-  --brand-hover: var(--accent-500);
+  --brand: var(--accent-500);
+  --brand-hover: var(--accent-400);
   --brand-strong: var(--accent-700);
   --brand-soft: var(--accent-400);
-  --brand-line: var(--accent-500);
 
-  /* 描边与网格 */
-  --border: #3c3c3c;
-  --border-strong: #5c5c5c;
+  /* 描边 */
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
   --focus: var(--accent-500);
-  --grid-line: rgba(223, 223, 223, 0.065);
-  --grid-dot: rgba(200, 160, 110, 0.22);
 
   /* 状态语义 */
-  --error: #c94f4f;
+  --error: #d45858;
   --success: #6baa6b;
   --warning: #d9a64a;
   --info: #5b9bd5;
 
   /* 阴影 */
-  --shadow-panel: 0 8px 28px rgba(0, 0, 0, 0.36);
-  --shadow-window: 0 24px 64px rgba(0, 0, 0, 0.58);
-  --shadow-header: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.38);
+  --shadow-window: 0 28px 72px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(var(--accent-rgb), 0.14);
+  --shadow-header: 0 10px 28px rgba(0, 0, 0, 0.45);
 
   /* 排版 */
   --font-sans: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Cascadia Mono', 'JetBrains Mono', Consolas, ui-monospace, monospace;
 
-  /* 几何刻度（对齐 AppRadius / AppSpacing / AppControlHeight） */
+  /* 几何刻度（AppRadius / AppControlHeight / AppSpacing） */
   --radius-badge: 4px;
   --radius-control: 8px;
   --radius-panel: 12px;
@@ -90,15 +85,14 @@
   --space-7: 48px;
   --space-8: 72px;
 
-  --page-max: 1140px;
+  --page-max: 1160px;
   --header-height: 60px;
 
-  /* 动效曲线（对齐 StageTimeline） */
   --ease-stage: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-press: cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* 矿石主题：钛蓝 Titanium */
+/* 钛蓝 Titanium */
 [data-theme='titanium'] {
   --accent-100: #f0f4f9;
   --accent-300: #d6e3f1;
@@ -110,15 +104,14 @@
   --accent-rgb: 129, 176, 227;
   --accent-tint: rgba(129, 176, 227, 0.14);
   --accent-tint-strong: rgba(129, 176, 227, 0.24);
-  --accent-glow: rgba(129, 176, 227, 0.16);
-  --grid-dot: rgba(129, 176, 227, 0.24);
+  --accent-glow: rgba(129, 176, 227, 0.22);
 }
 
-/* 矿石主题：钍粉 Thorium */
+/* 钍粉 Thorium */
 [data-theme='thorium'] {
   --accent-100: #f9f0f8;
   --accent-300: #f0d1f0;
-  --accent-400: #e4a4dd;
+  --accent-400: #e8b0e2;
   --accent-500: #e587dd;
   --accent-600: #e671e0;
   --accent-700: #d650db;
@@ -126,11 +119,10 @@
   --accent-rgb: 229, 135, 221;
   --accent-tint: rgba(229, 135, 221, 0.14);
   --accent-tint-strong: rgba(229, 135, 221, 0.24);
-  --accent-glow: rgba(229, 135, 221, 0.15);
-  --grid-dot: rgba(229, 135, 221, 0.24);
+  --accent-glow: rgba(229, 135, 221, 0.22);
 }
 
-/* 矿石主题：塑钢绿 Plastanium */
+/* 塑钢绿 Plastanium */
 [data-theme='plastanium'] {
   --accent-100: #f2f9f0;
   --accent-300: #e5f0e0;
@@ -142,43 +134,42 @@
   --accent-rgb: 144, 200, 110;
   --accent-tint: rgba(144, 200, 110, 0.14);
   --accent-tint-strong: rgba(144, 200, 110, 0.24);
-  --accent-glow: rgba(144, 200, 110, 0.15);
-  --grid-dot: rgba(144, 200, 110, 0.24);
+  --accent-glow: rgba(144, 200, 110, 0.22);
 }
 
-/* 浅色模式（对齐 AppColors.light） */
+/* 浅色模式 */
 [data-mode='light'] {
   color-scheme: light;
 
-  --page: #d4d4d4;
-  --surface: #e9e9e9;
-  --surface-sunken: #dfdfdf;
-  --surface-raised: #f5f5f5;
-  --elevated: #f5f5f5;
+  --page: #dfe1e5;
+  --surface: #eceef1;
+  --surface-sunken: #d5d8de;
+  --surface-raised: #f7f8fa;
+  --elevated: #ffffff;
 
-  --frosted: rgba(238, 238, 238, 0.84);
-  --frosted-subtle: rgba(238, 238, 238, 0.72);
-  --frosted-header: rgba(228, 228, 228, 0.84);
-  --frosted-border: rgba(160, 160, 160, 0.65);
+  --frosted: rgba(244, 245, 248, 0.82);
+  --frosted-subtle: rgba(244, 245, 248, 0.64);
+  --frosted-header: rgba(232, 234, 238, 0.80);
+  --frosted-border: rgba(32, 36, 44, 0.12);
+  --specular-edge: rgba(255, 255, 255, 0.72);
 
-  --text: #343434;
-  --text-secondary: #565656;
-  --text-hint: #6f6f6f;
-  --on-accent: #fafafa;
+  --text: #1f2228;
+  --text-secondary: #4a505c;
+  --text-hint: #6b7280;
+  --on-accent: #ffffff;
 
   --brand: var(--accent-700);
   --brand-hover: var(--accent-600);
   --brand-soft: var(--accent-700);
 
-  --border: #b5b5b5;
-  --border-strong: #8a8a8a;
-  --grid-line: rgba(60, 60, 60, 0.075);
+  --border: rgba(32, 36, 44, 0.12);
+  --border-strong: rgba(32, 36, 44, 0.24);
 
   --error: #c84b4b;
-  --success: #4a8c4a;
-  --warning: #b88122;
+  --success: #3e8544;
+  --warning: #b07a19;
 
-  --shadow-panel: 0 6px 20px rgba(32, 32, 32, 0.08);
-  --shadow-window: 0 20px 52px rgba(32, 32, 32, 0.18);
-  --shadow-header: 0 6px 18px rgba(32, 32, 32, 0.10);
+  --shadow-panel: 0 10px 28px rgba(20, 24, 34, 0.08);
+  --shadow-window: 0 24px 60px rgba(20, 24, 34, 0.16), 0 0 0 1px rgba(var(--accent-rgb), 0.22);
+  --shadow-header: 0 8px 20px rgba(20, 24, 34, 0.09);
 }
