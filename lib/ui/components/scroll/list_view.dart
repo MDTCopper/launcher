@@ -3,6 +3,9 @@ import 'package:copper_launcher/ui/components/scroll/desktop_scroll_view.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+// Flutter 3.47 需显式导入 rendering.dart 以提供 ScrollCacheExtent
+// ignore: unnecessary_import
+import 'package:flutter/rendering.dart';
 
 /// Copper 列表视图：桌面端套 [DesktopScrollViewContainer]（自研滚动条 +
 /// 滚轮/触控板处理），非桌面端用官方 [ListView]（原生物理），
