@@ -1,17 +1,31 @@
-| 支持语言 | Support Language  |
-|:--:|:--:|
-| [中文](../README.md) | [English](README-en.md) |
-
 <p align="center">
-  <img src="../assets/images/copper.png" alt="Copper Launcher">
+  <img src="../assets/images/copper.png" alt="Copper Launcher" width="96">
 </p>
 
-# Copper Launcher
+<h1 align="center">Copper Launcher</h1>
 
-A multi-platform game launcher for [Mindustry](https://github.com/Anuken/Mindustry), built with **Flutter**.
+<p align="center">
+  A multi-platform third-party launcher for <a href="https://github.com/Anuken/Mindustry">Mindustry</a>, built with <strong>Flutter</strong><br>
+  <sub>Multi-version isolation · Android ART Wrapper · Mods &amp; Maps · Delta Cloud Saves &amp; Relay · Custom Copper UI</sub>
+</p>
+
+<p align="center">
+  <a href="https://mdtcopper.github.io/launcher/">Website</a> ·
+  <a href="https://github.com/MDTCopper/launcher/releases">Releases</a> ·
+  <a href="https://github.com/MDTCopper/launcher/issues">Issues</a> ·
+  <a href="https://github.com/MDTCopper/loader">Copper Loader</a> ·
+  <a href="../README.md">中文</a> / <strong>English</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Flutter-Multi--Platform-C8A06E?style=flat-square&logo=flutter&logoColor=white" alt="Flutter">
+  <img src="https://img.shields.io/badge/Dart-%5E3.11.5-5C5C5C?style=flat-square&logo=dart&logoColor=white" alt="Dart">
+  <img src="https://img.shields.io/github/license/MDTCopper/launcher?style=flat-square&color=6BAA6B" alt="License">
+  <img src="https://img.shields.io/github/v/release/MDTCopper/launcher?include_prereleases&style=flat-square&color=D9A64A&label=build" alt="Release">
+</p>
 
 > [!WARNING]
-> **Under active development**: features and UI are still changing fast. No stable release yet.
+> **Under active development**: features and UI are still evolving rapidly. No stable release yet.
 
 <p align="center">
   <img src="UI-demo.png" alt="Copper Launcher interface preview" width="900">
@@ -21,92 +35,82 @@ A multi-platform game launcher for [Mindustry](https://github.com/Anuken/Mindust
 
 | Platform | Status |
 |:--|:--|
-| **Windows / Linux / macOS** | Fully supported, all launcher features available |
-| **Android** | Supported. The first launch downloads a Java runtime and the Copper bridge (~40 MB); after that the desktop game runs. Mod (CopperModLoader) support is still in progress |
-| **iOS** | Not supported. Heavy platform restrictions, and Java mods cannot run there anyway |
+| **Windows** | Fully supported (Setup installer &amp; portable Zip, in-app auto-updater, system tray, launch script export) |
+| **Linux** | Fully supported (AppImage &amp; tar.gz, in-app auto-updater) |
+| **macOS** | Fully supported (source builds / dmg packaging) |
+| **Android** | Fully supported. Integrates **Copper ART Wrapper** to run desktop JARs and imported local APKs with automatic first-launch setup and foreground background downloads |
+| **iOS** | Not supported due to platform restrictions and inability to run Java mods |
 
-## Features
+## Core Features
 
-### Version Management
+### Version Management & Diagnostics
 
-- Manage multiple game versions side by side, with **isolated save data** per version
-- The version list comes from the official GitHub repository, with a bundled snapshot so history stays browsable when the network fails
-- Grouped by **era** (Modern / Classic / Legacy), with notes on what each era supports (e.g. whether mods work)
-- Download a specific build, or preview builds (BE)
-- Import / export resources (saves, maps, mods, blueprints); importing is still being finished
-- View and export game crash logs
-- Track play time and last launch time per version
-- Generate launch scripts (`.bat` / `.sh`) so the game can start without the launcher (desktop)
+- **Multi-Version Isolation**: Manage multiple Mindustry installations side by side with isolated saves and settings
+- **Era Grouping & Offline Snapshot**: Organized into Modern / Classic / Legacy eras with capability notes; ships with a bundled version snapshot for offline browsing
+- **Flexible Sources**: Download specific builds or BE previews, detect Steam installations, and import local JAR / APK files
+- **Playtime & Crash Diagnosis**: Tracks playtime and last launch, diagnoses crash logs with mod attribution rules, and exports standalone `.bat` / `.sh` scripts on desktop
 
-### Launching the Game
+### Launch & Runtime
 
-- Configure JVM arguments before launch, with **automatic heap allocation** (estimated from available memory and the size of enabled mods)
-- Manage multiple Java runtimes, download from Adoptium when a runtime is missing, and pick a Java version compatible with each game version (Java 8 is safest for old versions)
-- On Android no Java install is needed: the runtime downloaded on first launch is used automatically
-- Override in-game settings and the multiplayer username
-- Move the launcher into the **system tray** while playing, then restore the window when the game exits (desktop)
-- Single-instance: launching again brings the existing window back
+- **Automatic Java Management (Desktop)**: Manage multiple Java runtimes, auto-download from Adoptium when missing, and match compatible versions (Java 8 for legacy builds)
+- **Smart Heap Sizing**: Customize JVM arguments or auto-estimate heap memory from available RAM and enabled mod sizes
+- **Android ART Wrapper**: Runs desktop JARs and local APKs on Android without manual Java setup
+- **Desktop Polish**: System tray minimization with auto-restore on game exit, plus single-instance window focus
 
-### Mod Management
+### Mods, Maps & In-Game Settings
 
-- Browse and download mods: the list comes from the official MindustryMods repository, with jar / zip downloads; for non-Java mods the launcher can fetch source and name it automatically
-- Enable / disable mods by writing both the game settings and the file extension, so the official loader never picks up disabled mods
-- Batch operations: multi-select, drag-to-select, search and category filters
-- Drag and drop files to import on desktop
-- Dedicated support for **CopperModLoader**
+- **Mod Center**: Browse and download from the official MindustryMods repository (jar / zip / source fetch for non-Java mods), with dedicated **CopperModLoader** support
+- **Reliable Toggling & Batch Tools**: Syncs both game settings and file extensions when enabling/disabling mods; supports multi-select, drag-select, search/filter, and desktop drag-and-drop import
+- **Map Browser**: Built-in `mindustry.top` map discovery, search, and one-click download
+- **Visual Game Settings**: Reads `settings.bin` baselines directly, with cross-category search, per-item override, one-click reset, and import from another version
 
-### Network & Downloads
+### Cloud Saves & Multiplayer
 
-- Unified network layer: automatic user agent, GitHub API token injection, chunked multi-threaded downloads with resume, and speed limits
-- **GitHub mirror acceleration**: nodes are ranked separately for github.com / raw / api (measured latency, automatic failover to the next node); strategies are direct-first / mirror-first / official-only, and mirror hosts bypass the proxy; custom nodes are supported
-- Three proxy modes: follow system / custom / disabled
+- **Delta Cloud Sync**: Integrated with MDTBBS accounts for incremental cloud save uploads and pulls
+- **Cross-Device Format Sync**: Automatically resolves and converts/fills JAR and APK binaries plus mod dependencies across desktop and Android
+- **Friends & Relay Multiplayer**: Built-in friend list, presence, invites, relay multiplayer, and pre-launch multiplayer username override
 
-### Interface
+### Networking & Auto-Update
 
-- Custom UI style (not strictly Material 3), with its own press-rebound, overlay, dropdown and slide-menu components
-- Multiple accent colors, plus dark / light / follow-system themes
-- Background task drawer for download and extraction progress, with task logs
+- **Unified Download Engine**: Multi-threaded chunked downloads, resume support, speed limits, GitHub token injection, and 3 proxy modes (system / custom / off)
+- **GitHub Mirror Ranking**: Measures latency and auto-fails over separately for `github.com`, `raw`, and `api` endpoints, with custom mirror support
+- **Fast CDN & Verification**: Supports MDTBBS high-speed CDN downloads with SHA-256 verification
+- **In-App Auto-Updater**: Built-in update support for Windows (Setup / Zip) and Linux (AppImage / tar.gz)
 
-~~And an extremely good-looking UI with smooth animations~~
+### Custom Copper UI System
+
+- **Mineral Themes & Dynamic Seed**: Copper, Titanium, Thorium, and Plastanium themes + HCT seeded palette, with dark / light / follow-system modes
+- **Dynamic Geometric Backgrounds**: Drifting Grid, Hex Lattice, Contour Field, and Starfield Drift with route-transition pulse boost
+- **Custom Components & Motion**: Press-rebound buttons, frosted panels, staggered stage transitions, 3×3 dot-matrix loader, floating launch dock / corner pod, and centralized task drawer
 
 ## Building from Source
 
-Requires **Flutter** (Dart SDK `^3.11.5`). Desktop targets can only be built on their own host OS.
+Requires **Flutter** (Dart SDK `^3.11.5`). Desktop targets must be built on their respective host OS.
 
 ```bash
 flutter pub get
-flutter run -d windows     # dev run (use -d linux / -d macos instead)
-flutter test               # tests
-flutter analyze            # static analysis, aiming for 0 issues
+flutter run -d windows     # dev run (use -d linux / -d macos on other hosts)
+flutter test               # unit tests
+flutter analyze --no-pub --no-fatal-infos lib/ test/
 ```
 
-For release builds and packaging, use `tool/build_release.dart` — interactively, or with arguments:
+For release builds and packaging, use `tool/build_release.dart`:
 
 ```bash
-dart tool/build_release.dart --version 0.0.2 --channel alpha --bump --platform windows,android --package both
+dart tool/build_release.dart --version 0.2.0 --channel alpha --bump --platform windows,android --package both
 ```
 
-- Targets are multi-select: `windows` / `android` / `linux` / `macos`. The interactive prompt only lists targets the current host can build; targets passed on the command line that do not match the host are skipped with a notice
-- Packaging follows the platform: Zip / Setup on Windows, tar.gz on Linux, dmg on macOS. Artifacts land in `build/dist/`
-
-Some data ships outside the launcher (version snapshot, GitHub mirror nodes, per-version settings adapter tables). It lives in the `remote/` directory of this repository and is fetched at startup to overwrite the bundled copies.
+- Targets: `windows` / `android` / `linux` / `macos` (incompatible host targets are skipped automatically)
+- Artifacts land in `build/dist/` (Windows Zip / Setup, Linux AppImage / tar.gz, macOS dmg)
+- Dynamic remote data (version snapshot, GitHub mirrors, per-version settings adapter tables) lives in `remote/` and refreshes over bundled copies at startup
 
 ## Acknowledgements
 
-This project mainly draws on the design of third-party Minecraft launchers:
-
-1. **PCL2**: UI design and page flow
-2. **LauncherX**: background task system
-3. **HMCL**: parts of the backend logic
-
-**wayzer**, owner of a Chinese resource site: provided the map resources for this project
-
-**Various GitHub mirror nodes**
-
-**MDTBBS**, a Chinese community: provided a high-speed download node in China
+- **PCL2**, **LauncherX**, and **HMCL** for UI design, task system, and backend architecture inspiration
+- **wayzer** for map resources (`mindustry.top`)
+- **MDTBBS** for high-speed download nodes, account, cloud save, and multiplayer services
+- **GitHub mirror maintainers**
 
 ## Help Wanted
 
-The **blueprint feature** still lacks a data source: it needs a site or API that serves blueprint lists / search / downloads (the way the official repository serves mods and mindustry.top serves maps).
-
-The blueprint page is already built, but it has stayed closed because there is no usable site behind it. If you run such a site, or know a good one, please open an issue.
+The **Blueprint Center** UI is ready, but still needs a reliable public data source for blueprint listing, search, and downloads (similar to MindustryMods and `mindustry.top`). If you operate or know of such a service, please open an issue.

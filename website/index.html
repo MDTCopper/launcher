@@ -1,16 +1,15 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="copper" data-mode="dark" data-bg="grid">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Copper Launcher · Mindustry 第三方启动器</title>
-  <meta name="description" content="Copper Launcher 是基于 Flutter 开发的多平台 Mindustry 启动器：多版本管理、Copper 加载器与模组、系统托盘、Android 桥，全部收在一个界面里。">
+  <title>Copper Launcher · Mindustry 多平台第三方启动器</title>
+  <meta name="description" content="Copper Launcher 是基于 Flutter 开发的 Mindustry 多平台第三方启动器：多版本与多时代管理、Android ART Wrapper、模组与地图中心、MDTBBS 增量云存档与中继联机、自研 Copper UI 体系。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Copper Launcher · Mindustry 第三方启动器">
-  <meta property="og:description" content="多版本管理、Copper 加载器与模组、系统托盘、Android 桥，全部收在一个界面里。">
-  <!-- 分享卡片要绝对地址，换域名时这里跟着改 -->
+  <meta property="og:title" content="Copper Launcher · Mindustry 多平台第三方启动器">
+  <meta property="og:description" content="多版本管理、Android ART Wrapper、模组与地图、增量云存档与多人联机，桌面与手机同一套 Copper 体验。">
   <meta property="og:image" content="https://mdtcopper.github.io/launcher/ui-demo.png">
-  <meta name="theme-color" content="#121212">
+  <meta name="theme-color" content="#121212" id="theme-color-meta">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="stylesheet" href="/src/styles/tokens.css">
   <link rel="stylesheet" href="/src/styles/base.css">
@@ -18,200 +17,359 @@
 </head>
 <body id="top">
 
+<!-- Copper 动态几何背景层（对齐 DynamicBackground） -->
+<div class="copper-bg" aria-hidden="true">
+  <div class="copper-bg-glow"></div>
+  <div class="copper-bg-pattern"></div>
+</div>
+
 <header class="site-header" data-role="site-header">
   <div class="container header-inner">
     <a class="brand" href="#top">
-      <img class="brand-logo" src="/logo.png" alt="" width="32" height="32">
+      <img class="brand-logo" src="/logo.png" alt="" width="30" height="30">
       <span class="brand-name">Copper Launcher</span>
     </a>
-    <nav class="site-nav">
-      <a href="#features">特性</a>
-      <a href="#preview">界面</a>
-      <a href="#download">下载</a>
-      <a href="https://github.com/MDTCopper/launcher" target="_blank" rel="noreferrer noopener">GitHub</a>
-    </nav>
+
+    <div class="header-right">
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#features">特性</a>
+        <a href="#design">界面</a>
+        <a href="#download">下载</a>
+        <a href="https://github.com/MDTCopper/launcher" target="_blank" rel="noreferrer noopener">GitHub</a>
+      </nav>
+
+      <div class="theme-controls" role="group" aria-label="主题与明暗切换">
+        <div class="swatch-group">
+          <button class="theme-swatch" type="button" data-set-theme="copper" style="--swatch-color:#c8a06e" title="黄铜 Copper" aria-label="黄铜主题" aria-pressed="true"></button>
+          <button class="theme-swatch" type="button" data-set-theme="titanium" style="--swatch-color:#81b0e3" title="钛蓝 Titanium" aria-label="钛蓝主题" aria-pressed="false"></button>
+          <button class="theme-swatch" type="button" data-set-theme="thorium" style="--swatch-color:#e587dd" title="钍粉 Thorium" aria-label="钍粉主题" aria-pressed="false"></button>
+          <button class="theme-swatch" type="button" data-set-theme="plastanium" style="--swatch-color:#90c86e" title="塑钢绿 Plastanium" aria-label="塑钢绿主题" aria-pressed="false"></button>
+        </div>
+        <span class="theme-divider" aria-hidden="true"></span>
+        <button class="mode-toggle" type="button" data-role="mode-toggle" title="切换浅色 / 深色模式" aria-label="切换浅色或深色模式">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
   </div>
   <div class="scroll-progress" data-role="scroll-progress"></div>
 </header>
 
 <main>
 
+  <!-- 首屏 -->
   <section class="hero">
     <div class="container hero-inner">
       <div class="hero-copy">
-        <p class="hero-eyebrow">Mindustry 第三方启动器</p>
-        <h1 class="hero-title">把 Mindustry 装进一个趁手的启动器</h1>
+        <p class="hero-eyebrow">
+          <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+          Mindustry 多平台第三方启动器
+        </p>
+        <h1 class="hero-title">
+          把 Mindustry 装进一座<br>
+          <span class="hero-title-accent">趁手的工业启动舱</span>
+        </h1>
         <p class="hero-lead">
-          多版本共存、Copper 加载器与模组管理、GitHub 镜像加速、系统托盘，桌面端与手机端同一套体验。
-          基于 Flutter 开发，Windows / Linux / Android 三平台。
+          多版本隔离、Android ART Wrapper、模组与地图资源中心、MDTBBS 增量云存档与中继联机，
+          桌面端与移动端共用同一套自研 Copper 界面体系。
         </p>
         <div class="hero-actions">
-          <a class="button button-primary" id="hero-download" href="#download">下载启动器</a>
-          <a class="button button-secondary" href="https://github.com/MDTCopper/launcher" target="_blank" rel="noreferrer noopener">查看源码</a>
+          <a class="cu-btn cu-btn-primary" id="hero-download" href="#download">下载启动器</a>
+          <a class="cu-btn cu-btn-secondary" href="https://github.com/MDTCopper/launcher" target="_blank" rel="noreferrer noopener">查看源码</a>
         </div>
-        <p class="hero-hint" data-role="hero-hint">当前全部产物都是内测版，尚未发布正式版</p>
-        <ul class="platform-badges">
+        <p class="hero-hint" data-role="hero-hint">当前处于积极开发与内测阶段，尚未发布正式版</p>
+        <ul class="platform-pills" aria-label="支持平台">
           <li>Windows</li>
           <li>Linux</li>
+          <li>macOS</li>
           <li>Android</li>
         </ul>
       </div>
 
-      <figure class="hero-shot">
-        <img src="/ui-demo.png" alt="Copper Launcher 主界面：左侧导航、版本卡片与启动按钮" width="932" height="553">
-        <figcaption>深色 / 浅色 / 跟随系统三档，多套主题色</figcaption>
+      <figure class="hero-window">
+        <div class="window-chrome" aria-hidden="true">
+          <span class="window-title">
+            <span class="window-title-dot"></span>
+            Copper Launcher
+          </span>
+          <span class="window-controls">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+        </div>
+        <img src="/ui-demo.png" alt="Copper Launcher 主界面：左侧导航、版本卡片与启动区域" width="932" height="553">
+        <figcaption>
+          <span>自研磨砂浮层与动态几何网格，支持 4 套矿石主题与深浅色</span>
+          <span class="cu-badge cu-badge-accent">Flutter 跨端</span>
+        </figcaption>
       </figure>
     </div>
   </section>
 
+  <!-- 核心特性 -->
   <section class="section" id="features">
     <div class="container">
       <header class="section-head">
-        <h2>特性</h2>
-        <p>从建版本到进游戏，路上要用的东西都在启动器里。</p>
+        <p class="section-eyebrow">Capabilities</p>
+        <h2>从装版本到跨端联机，一处收齐</h2>
+        <p>围绕 Mindustry 玩家的高频路径打磨，不把复杂留给手动折腾。</p>
       </header>
 
       <div class="feature-grid">
-        <article class="card feature-card">
-          <h3 class="feature-title">版本管理</h3>
+        <article class="cu-panel feature-card">
+          <div class="feature-card-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2 2 7l10 5 10-5-10-5Z"></path>
+                <path d="m2 12 10 5 10-5"></path>
+                <path d="m2 17 10 5 10-5"></path>
+              </svg>
+            </span>
+            <h3 class="feature-title">多版本与时代管理</h3>
+          </div>
           <ul class="feature-list">
-            <li>同时管理多个游戏版本，版本之间可以隔离存档</li>
-            <li>版本列表取自官方仓库，并内置快照，断网也能浏览历史版本</li>
-            <li>按时代分段（正式版 / Classic / 远古版），标注各时代的能力差异</li>
-            <li>支持指定 build 与预览版（BE）</li>
-            <li>记录每个版本的游玩时长与最近启动时间</li>
-            <li>生成 <code>.bat</code> / <code>.sh</code> 启动脚本，可脱离启动器直接启动</li>
+            <li>多版本共存与独立存档隔离，按正式版 / Classic / 远古版时代分段</li>
+            <li>支持指定 build、BE 预览版、Steam 正版识别与本地 JAR / APK 导入</li>
+            <li>内置版本列表快照，弱网或离线时仍可浏览历史版本</li>
+            <li>记录游玩时长，内置崩溃日志诊断规则，并可导出 <code>.bat</code> / <code>.sh</code> 独立脚本</li>
           </ul>
         </article>
 
-        <article class="card feature-card">
-          <h3 class="feature-title">启动游戏</h3>
+        <article class="cu-panel feature-card">
+          <div class="feature-card-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="14" height="11" rx="2"></rect>
+                <path d="M6 19h6"></path>
+                <rect x="15" y="9" width="7" height="12" rx="1.5"></rect>
+              </svg>
+            </span>
+            <h3 class="feature-title">桌面与 Android 同源</h3>
+          </div>
           <ul class="feature-list">
-            <li>启动前配置 JVM 参数，并按可用内存与已启用模组体积自动分配堆内存</li>
-            <li>管理多个 Java 运行环境，缺失时从 Adoptium 自动下载</li>
-            <li>按游戏版本挑兼容的 Java，老版本用 Java 8 最稳</li>
-            <li>覆盖游戏内设置与多人游戏用户名</li>
-            <li>启动后可收进系统托盘，游戏退出自动弹回</li>
-            <li>单实例运行，重复启动会唤回已有窗口</li>
+            <li>桌面端自动管理多版本 Java（缺失时从 Adoptium 下载），按版本自动匹配并估算堆内存</li>
+            <li>Android 端集成 <b>Copper ART Wrapper</b>，直接运行桌面版 JAR 或导入的本地 APK</li>
+            <li>Android 支持后台前台服务下载与横屏自适应，无需手动折腾运行环境</li>
+            <li>桌面端支持启动后收进系统托盘与单实例唤回，游戏退出自动弹回窗口</li>
           </ul>
         </article>
 
-        <article class="card feature-card">
-          <h3 class="feature-title">模组管理</h3>
+        <article class="cu-panel feature-card">
+          <div class="feature-card-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v6m0 0 3-3m-3 3-3-3"></path>
+                <rect x="3" y="12" width="7" height="9" rx="1.5"></rect>
+                <rect x="14" y="12" width="7" height="9" rx="1.5"></rect>
+              </svg>
+            </span>
+            <h3 class="feature-title">模组、地图与游戏设置</h3>
+          </div>
           <ul class="feature-list">
-            <li>浏览并下载官方仓库模组，jar / zip 均可</li>
-            <li>启用 / 禁用模组时同时改写游戏设置与文件后缀，官方加载器不会误扫到已禁用的模组</li>
-            <li>批量多选、拖动连续选择、搜索与分类筛选</li>
-            <li>桌面端支持拖入文件一键导入</li>
-            <li>对 Copper 加载器与它的原生模组提供专门支持</li>
+            <li>直连官方 MindustryMods 仓库浏览下载，专程适配 CopperModLoader</li>
+            <li>启用/禁用模组同步改写设置与后缀，支持多选、拖动连选与桌面拖放导入</li>
+            <li>内置 <code>mindustry.top</code> 地图资源站浏览、搜索与一键下载</li>
+            <li>游戏内设置直读 <code>settings.bin</code> 基线，支持跨分类搜索、逐项覆盖与一键重置</li>
           </ul>
         </article>
 
-        <article class="card feature-card">
-          <h3 class="feature-title">网络与下载</h3>
+        <article class="cu-panel feature-card">
+          <div class="feature-card-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+              </svg>
+            </span>
+            <h3 class="feature-title">云存档与多人联机</h3>
+          </div>
           <ul class="feature-list">
-            <li>统一网络层：自动 UA、分块多线程下载、断点续传、下载限速</li>
-            <li>GitHub 镜像加速：github / raw / api 三类分别实测延迟排名，失败自动换节点</li>
-            <li>代理三模式：跟随系统 / 自定义 / 关闭</li>
-            <li>游戏本体从国内 CDN 下载并校验 sha256</li>
+            <li>接入 MDTBBS 账号体系，提供 Delta 增量云存档上传与拉取</li>
+            <li>跨设备同步时自动识别并补全 JAR / APK 本体格式与模组依赖</li>
+            <li>内置好友列表、在线状态、联机邀请与中继（Relay）联机支持</li>
+            <li>启动前可覆盖多人游戏用户名，减少跨设备切换时的重复设置</li>
+          </ul>
+        </article>
+
+        <article class="cu-panel feature-card">
+          <div class="feature-card-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"></path>
+              </svg>
+            </span>
+            <h3 class="feature-title">网络加速与自更新</h3>
+          </div>
+          <ul class="feature-list">
+            <li>统一网络层：分块多线程下载、断点续传、限速与三模式代理（系统 / 自定义 / 关闭）</li>
+            <li>GitHub 镜像分 <code>github.com</code> / <code>raw</code> / <code>api</code> 三类独立实测延迟排名与自动切换</li>
+            <li>游戏本体优先走国内高速 CDN 节点并做 SHA-256 完整性校验</li>
+            <li>Windows（安装包/免安装）与 Linux（AppImage/tar.gz）支持启动器内自动更新</li>
+          </ul>
+        </article>
+
+        <article class="cu-panel feature-card">
+          <div class="feature-card-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              </svg>
+            </span>
+            <h3 class="feature-title">自研 Copper UI 体系</h3>
+          </div>
+          <ul class="feature-list">
+            <li>独立组件体系：按压回弹按钮、磨砂浮层面板、自定义滚动条与长按右键菜单</li>
+            <li>铜 / 钛 / 钍 / 塑钢 4 套矿石主题 + HCT 种子色板，支持深浅色与跟随系统</li>
+            <li>漂移网格 / 六边形晶格 / 等高线 / 星场 4 种动态几何背景，切页联动加速脉冲</li>
+            <li>舞台编排入场动效、3×3 点阵加载器与集中式后台任务抽屉</li>
           </ul>
         </article>
       </div>
-
-      <article class="card android-callout">
-        <div class="android-callout-text">
-          <h3 class="feature-title">Android 手机也能跑桌面版游戏</h3>
-          <p>
-            首次启动会自动装好 Java 运行环境与 Copper 桥（约 40 MB），装完即可运行桌面版本体。
-            不需要自备 Java，也不需要自己折腾运行环境。
-          </p>
-        </div>
-        <span class="tag tag-warning">模组支持还在做</span>
-      </article>
     </div>
   </section>
 
-  <section class="section" id="preview">
+  <!-- 设计语言交互体验区 -->
+  <section class="section" id="design">
     <div class="container">
       <header class="section-head">
-        <h2>界面</h2>
-        <p>自研 UI 风格，不完全跟随 Material 3：按压回弹、浮层、滚动都是自己写的。</p>
+        <p class="section-eyebrow">Copper Design System</p>
+        <h2>和启动器同一套视觉语言，现在就能试</h2>
+        <p>本页的色板、圆角、发丝描边、磨砂浮层与动态网格均直接沿用 Copper 源码的语义令牌。</p>
       </header>
 
-      <ul class="ui-points">
-        <li>
-          <b>自研组件体系</b>
-          按压回弹、浮层、下拉选择、滑动菜单都是自绘的，界面里没有 Material 默认观感。
-        </li>
-        <li>
-          <b>多套主题色</b>
-          铜、钛、钍、塑钢四套配色，每套都有深色与浅色，也可以跟随系统。
-        </li>
-        <li>
-          <b>后台任务抽屉</b>
-          下载与解压进度、任务日志集中在一处查看，不挡着版本列表。
-        </li>
-      </ul>
+      <div class="cu-panel design-panel">
+        <div class="design-controls-block">
+          <div>
+            <p class="design-label">矿石主题色（点击实时切换整页）</p>
+            <div class="theme-cards">
+              <button class="theme-card-btn" type="button" data-set-theme="copper" aria-pressed="true">
+                <span class="theme-card-dot" style="--swatch-color:#c8a06e"></span>
+                <span>黄铜 Copper<span class="theme-card-sub">#C8A06E</span></span>
+              </button>
+              <button class="theme-card-btn" type="button" data-set-theme="titanium" aria-pressed="false">
+                <span class="theme-card-dot" style="--swatch-color:#81b0e3"></span>
+                <span>钛蓝 Titanium<span class="theme-card-sub">#81B0E3</span></span>
+              </button>
+              <button class="theme-card-btn" type="button" data-set-theme="thorium" aria-pressed="false">
+                <span class="theme-card-dot" style="--swatch-color:#e587dd"></span>
+                <span>钍粉 Thorium<span class="theme-card-sub">#E587DD</span></span>
+              </button>
+              <button class="theme-card-btn" type="button" data-set-theme="plastanium" aria-pressed="false">
+                <span class="theme-card-dot" style="--swatch-color:#90c86e"></span>
+                <span>塑钢绿 Plastanium<span class="theme-card-sub">#90C86E</span></span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <p class="design-label">动态几何背景</p>
+            <div class="segment-bar" role="group" aria-label="动态背景样式">
+              <button class="segment-btn" type="button" data-set-bg="grid" aria-pressed="true">漂移网格</button>
+              <button class="segment-btn" type="button" data-set-bg="hex" aria-pressed="false">六边形晶格</button>
+              <button class="segment-btn" type="button" data-set-bg="none" aria-pressed="false">极简纯色</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="design-specs">
+          <div class="spec-row">
+            <div class="spec-row-title">
+              <span>三档几何圆角</span>
+              <span class="cu-badge">8 / 12 / 16px</span>
+            </div>
+            <p>控件与列表项 8px、卡片浮层 12px、主壳容器 16px，辅以 1px 发丝描边保持工业秩序感。</p>
+          </div>
+          <div class="spec-row">
+            <div class="spec-row-title">
+              <span>舞台编排与点阵反馈</span>
+              <span class="cu-badge cu-badge-accent">SectionStage</span>
+            </div>
+            <p>页面切入与数据就绪统一走错峰淡入上移，加载态使用 Copper 自绘 3×3 点阵呼吸动画。</p>
+          </div>
+          <div class="spec-row">
+            <div class="spec-row-title">
+              <span>双端自适应外壳</span>
+              <span class="cu-badge">Desktop &amp; Touch</span>
+            </div>
+            <p>宽屏采用左侧导航栏与右下启动舱 / 底部悬浮岛，手机竖屏自动切换底部导航与触控菜单。</p>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
+  <!-- 下载中心 -->
   <section class="section" id="download">
     <div class="container">
       <header class="section-head">
-        <h2>下载</h2>
+        <p class="section-eyebrow">Downloads</p>
+        <h2>下载 Copper Launcher</h2>
         <p>
-          产物由 GitHub Actions 构建，全部发布在
-          <a href="https://github.com/MDTCopper/launcher/releases" target="_blank" rel="noreferrer noopener">GitHub Releases</a>。
-          下面的列表直接读最近的 release，不用手工挑文件。
+          产物由 GitHub Actions 自动构建并发布在
+          <a href="https://github.com/MDTCopper/launcher/releases" target="_blank" rel="noreferrer noopener">GitHub Releases</a>，
+          下方列表实时拉取各通道最新产物。
         </p>
         <p class="download-pick">
-          拿不准就按这个挑：Windows 选<b>安装包</b>，装完能在启动器里直接更新；手机选 <code>arm64-v8a</code>，
-          只有老设备才用 <code>armeabi-v7a</code>。Java 不用自备，缺了启动器会自己从 Adoptium 下。
+          快速选包：Windows 推荐选 <b>安装包</b>（支持应用内直接更新）；Linux 提供 <b>AppImage</b> 与 <code>tar.gz</code>；
+          Android 绝大多数设备选 <code>arm64-v8a</code>，老设备再选 <code>armeabi-v7a</code>。Java 无需提前安装，缺失时由启动器自动下载。
         </p>
       </header>
 
       <div class="channel" data-channel="release">
         <div class="channel-head">
           <h3>正式版</h3>
-          <span class="tag">稳定通道</span>
+          <span class="cu-badge cu-badge-success">稳定通道</span>
           <span class="channel-version" data-role="channel-version"></span>
         </div>
-        <p class="channel-note">功能冻结后才发布，同一版本号内先走内测与公测。</p>
+        <p class="channel-note">功能冻结并验证完成后发布，同一版本号内先经内测与公测迭代。</p>
         <div class="platform-grid" data-role="platforms"></div>
         <p class="channel-empty" data-role="empty" hidden>
-          还没有发布正式版，现在能下的都是内测版。
+          还没有发布正式版，目前可从下方「内测版」通道获取最新构建。
         </p>
       </div>
 
       <div class="channel" data-channel="prerelease">
         <div class="channel-head">
           <h3>内测版</h3>
-          <span class="tag tag-warning">更新更频繁</span>
+          <span class="cu-badge cu-badge-warning">更新更频繁</span>
           <span class="channel-version" data-role="channel-version"></span>
         </div>
-        <p class="channel-note">更新频繁，可能有未完成的功能与破坏性变更。</p>
+        <p class="channel-note">持续交付新特性与修复，可能包含仍在打磨中的交互与变更。</p>
         <div class="platform-grid" data-role="platforms"></div>
         <p class="channel-empty" data-role="empty" hidden>该通道暂无产物。</p>
       </div>
 
-      <p class="download-status" data-role="status">正在读取最新版本…</p>
+      <p class="download-status" data-role="status">
+        <span class="dot-matrix" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </span>
+        <span data-role="status-text">正在读取最新版本…</span>
+      </p>
 
-      <div class="download-fallback card" data-role="fallback" hidden>
-        <p>读取版本信息失败，可能是网络不通或 GitHub 接口限流。</p>
-        <a class="button button-secondary" href="https://github.com/MDTCopper/launcher/releases" target="_blank" rel="noreferrer noopener">前往 Releases 页面</a>
+      <div class="cu-panel download-fallback" data-role="fallback" hidden>
+        <p>读取 GitHub Releases 失败，可能是网络波动或接口限流。</p>
+        <a class="cu-btn cu-btn-secondary cu-btn-standard" href="https://github.com/MDTCopper/launcher/releases" target="_blank" rel="noreferrer noopener">前往 Releases 页面</a>
       </div>
 
       <noscript>
         <p class="download-status">
-          下载列表需要用 JavaScript 读取版本信息，请直接前往
-          <a href="https://github.com/MDTCopper/launcher/releases">Releases 页面</a>。
+          下载列表需要 JavaScript 读取版本信息，请直接前往
+          <a href="https://github.com/MDTCopper/launcher/releases">GitHub Releases</a>。
         </p>
       </noscript>
 
       <ul class="download-notes">
-        <li>安装包与可执行文件<b>未做代码签名</b>，Windows 上会触发 SmartScreen，提示时选「更多信息 → 仍要运行」即可。</li>
-        <li>解压版的数据根目录就在 exe 旁边，安装版在当前用户目录下；换版本前留意一下自己的存档位置。</li>
-        <li>Android 首次启动需要联网装运行环境，装好之后才进得去主界面。</li>
+        <li>安装包与可执行文件<b>未做商业代码签名</b>，Windows 首次运行可能触发 SmartScreen，选择「更多信息 → 仍要运行」即可。</li>
+        <li>Windows 免安装版的数据根目录位于可执行文件旁，安装版位于用户目录下；切换版本前请留意存档位置。</li>
+        <li>Android 首次启动需联网初始化运行环境，完成后即可直接运行桌面版 JAR 或导入的 APK。</li>
       </ul>
     </div>
   </section>
@@ -221,14 +379,14 @@
 <footer class="site-footer">
   <div class="container footer-inner">
     <div class="footer-brand">
-      <img src="/logo.png" alt="" width="40" height="40">
+      <img src="/logo.png" alt="" width="38" height="38">
       <div>
         <p class="footer-name">Copper Launcher</p>
-        <p class="footer-desc">第三方 Mindustry 启动器，并非 Mindustry 官方项目。</p>
+        <p class="footer-desc">第三方 Mindustry 多平台启动器，并非 Mindustry 官方项目。</p>
       </div>
     </div>
 
-    <nav class="footer-links">
+    <nav class="footer-links" aria-label="页脚链接">
       <div>
         <p class="footer-group">项目</p>
         <a href="https://github.com/MDTCopper/launcher" target="_blank" rel="noreferrer noopener">源码仓库</a>
@@ -237,15 +395,16 @@
         <a href="https://github.com/MDTCopper/loader" target="_blank" rel="noreferrer noopener">Copper 加载器</a>
       </div>
       <div>
-        <p class="footer-group">社区</p>
+        <p class="footer-group">社区与资源</p>
         <a href="https://mdtbbs.cn" target="_blank" rel="noreferrer noopener">MDTBBS 社区</a>
+        <a href="https://github.com/Anuken/Mindustry" target="_blank" rel="noreferrer noopener">Mindustry 官方仓库</a>
       </div>
     </nav>
   </div>
 
   <div class="container footer-fine">
-    <p>以 MIT 协议开源。界面设计参考 PCL2 与 LauncherX，后端逻辑参考 HMCL；地图资源来自 wayzer，国内下载节点由 MDTBBS 提供。</p>
-    <p>Mindustry 版权归其作者 Anuken 所有。</p>
+    <p>以 MIT 协议开源。界面与交互参考 PCL2 与 LauncherX，部分后端架构参考 HMCL；地图资源来自 wayzer，国内高速节点与云服务由 MDTBBS 提供。</p>
+    <p>Mindustry 版权归其原作者 Anuken 所有。</p>
   </div>
 </footer>
 

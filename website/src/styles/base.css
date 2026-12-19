@@ -1,4 +1,4 @@
-/* 基础：重置、排版、通用件（容器 / 卡片 / 按钮 / 标签） */
+/* 基础排版、动态背景层与 Copper 核心控件（CuFrostedPanel / CuButton / CuBadge / DotMatrix） */
 
 *,
 *::before,
@@ -12,21 +12,87 @@ html {
 }
 
 body {
+  position: relative;
   margin: 0;
+  min-height: 100vh;
   background: var(--page);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.7;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
+
+/* ── Copper 动态几何背景（对齐 DynamicBackground） ── */
+
+.copper-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.copper-bg-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(880px 460px at 16% -6%, var(--accent-glow), transparent 72%),
+    radial-gradient(640px 380px at 88% 12%, var(--accent-tint), transparent 70%);
+  transition: background 0.35s ease;
+}
+
+.copper-bg-pattern {
+  position: absolute;
+  inset: -64px;
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  animation: copperGridDrift 28s linear infinite;
+  will-change: transform;
+}
+
+[data-bg='hex'] .copper-bg-pattern {
+  background-size: 40px 40px;
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--grid-dot) 1.2px, transparent 0),
+    linear-gradient(30deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(150deg, var(--grid-line) 1px, transparent 1px);
+  animation: copperGridDrift 36s linear infinite;
+}
+
+[data-bg='none'] .copper-bg-pattern {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes copperGridDrift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(48px, 48px, 0);
+  }
+}
+
+.site-header,
+main,
+.site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── 排版基础 ── */
 
 h1,
 h2,
 h3,
 h4 {
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.28;
   font-weight: 600;
   color: var(--text);
 }
@@ -53,24 +119,26 @@ a {
 }
 
 a:hover {
-  color: var(--copper-300);
+  color: var(--brand);
 }
 
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-badge);
 }
 
 code {
-  padding: 1px 5px;
-  border-radius: var(--radius-sm);
-  background: var(--card-high);
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-badge);
+  background: var(--surface-raised);
   font-family: var(--font-mono);
-  font-size: 0.85em;
+  font-size: 0.84em;
+  color: var(--text);
 }
 
-/* 容器 */
+/* ── 容器与分节 ── */
 
 .container {
   width: 100%;
@@ -79,19 +147,38 @@ code {
   padding: 0 var(--space-5);
 }
 
-/* 分节 */
-
 .section {
   padding: var(--space-8) 0;
 }
 
 .section-head {
-  max-width: 46em;
+  max-width: 48em;
   margin-bottom: var(--space-6);
 }
 
+.section-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--brand-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.section-eyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: var(--brand);
+}
+
 .section-head h2 {
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-size: clamp(1.55rem, 3vw, 2.05rem);
+  letter-spacing: -0.01em;
 }
 
 .section-head p {
@@ -99,94 +186,169 @@ code {
   color: var(--text-secondary);
 }
 
-/* 卡片 */
+/* ── CuFrostedPanel 磨砂浮层卡片 ── */
 
-.card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
+.cu-panel {
+  border: 1px solid var(--frosted-border);
+  border-radius: var(--radius-panel);
+  background: var(--frosted);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color 0.18s ease, background-color 0.25s ease, transform 0.18s var(--ease-press);
 }
 
-/* 按钮 */
+.cu-panel-subtle {
+  border: 1px solid var(--frosted-border);
+  border-radius: var(--radius-panel);
+  background: var(--frosted-subtle);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.18s ease, background-color 0.25s ease, transform 0.18s var(--ease-press);
+}
 
-.button {
+/* ── CuButton（三档高度 + 按压回弹） ── */
+
+.cu-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 44px;
+  height: var(--h-large);
   padding: 0 var(--space-5);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  user-select: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.12s var(--ease-press);
 }
 
-.button:active {
-  transform: translateY(1px);
+.cu-btn:active {
+  transform: scale(0.975);
 }
 
-.button-primary {
+.cu-btn-primary {
   background: var(--brand);
-  color: var(--on-interactive);
+  color: var(--on-accent);
 }
 
-.button-primary:hover {
-  background: var(--copper-500);
-  color: var(--on-interactive);
+.cu-btn-primary:hover {
+  background: var(--brand-hover);
+  color: var(--on-accent);
 }
 
-.button-secondary {
+.cu-btn-secondary {
   border-color: var(--border);
-  background: transparent;
+  background: var(--frosted-subtle);
+  color: var(--text);
+}
+
+.cu-btn-secondary:hover {
+  border-color: var(--focus);
+  background: var(--accent-tint);
   color: var(--brand-soft);
 }
 
-.button-secondary:hover {
-  border-color: var(--focus);
-  background: var(--splash);
-  color: var(--copper-300);
-}
-
-.button-small {
-  height: 36px;
+.cu-btn-standard {
+  height: var(--h-standard);
   padding: 0 var(--space-4);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
-/* 标签 */
+.cu-btn-compact {
+  height: var(--h-compact);
+  padding: 0 var(--space-3);
+  font-size: 0.8rem;
+}
 
-.tag {
-  display: inline-block;
-  padding: 2px var(--space-2);
+/* ── CuBadge（4px 圆角状态徽标） ── */
+
+.cu-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--card-high);
+  border-radius: var(--radius-badge);
+  background: var(--surface-raised);
   color: var(--text-hint);
-  font-size: 0.78rem;
-  line-height: 1.6;
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
-.tag-warning {
-  border-color: rgba(217, 166, 74, 0.4);
+.cu-badge-accent {
+  border-color: rgba(var(--accent-rgb), 0.42);
+  background: var(--accent-tint);
+  color: var(--brand-soft);
+}
+
+.cu-badge-warning {
+  border-color: rgba(217, 166, 74, 0.42);
   background: rgba(217, 166, 74, 0.12);
   color: var(--warning);
 }
 
-/* 滚动进场：类由 motion.js 加；没 JS 或系统要求减少动效时，元素保持原本可见 */
-.reveal-pending {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
-  transition-delay: var(--reveal-delay, 0ms);
+.cu-badge-success {
+  border-color: rgba(107, 170, 107, 0.42);
+  background: rgba(107, 170, 107, 0.14);
+  color: var(--success);
 }
 
-.reveal-pending.is-visible {
+/* ── DotMatrixLoading（Copper 3×3 点阵加载器） ── */
+
+.dot-matrix {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 4px);
+  gap: 3px;
+  vertical-align: middle;
+}
+
+.dot-matrix span {
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--brand);
+  opacity: 0.25;
+  animation: dotMatrixPulse 1.08s ease-in-out infinite;
+}
+
+.dot-matrix span:nth-child(1) { animation-delay: 0.00s; }
+.dot-matrix span:nth-child(2) { animation-delay: 0.12s; }
+.dot-matrix span:nth-child(3) { animation-delay: 0.24s; }
+.dot-matrix span:nth-child(4) { animation-delay: 0.12s; }
+.dot-matrix span:nth-child(5) { animation-delay: 0.24s; }
+.dot-matrix span:nth-child(6) { animation-delay: 0.36s; }
+.dot-matrix span:nth-child(7) { animation-delay: 0.24s; }
+.dot-matrix span:nth-child(8) { animation-delay: 0.36s; }
+.dot-matrix span:nth-child(9) { animation-delay: 0.48s; }
+
+@keyframes dotMatrixPulse {
+  0%, 100% { opacity: 0.22; transform: scale(0.85); }
+  45% { opacity: 1; transform: scale(1.05); }
+}
+
+/* ── StageItem 错峰进场动画 ── */
+
+.stage-pending {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.48s var(--ease-stage), transform 0.48s var(--ease-stage);
+  transition-delay: var(--stage-delay, 0ms);
+}
+
+.stage-pending.is-visible {
   opacity: 1;
   transform: none;
 }
@@ -194,6 +356,11 @@ code {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .copper-bg-pattern,
+  .dot-matrix span {
+    animation: none !important;
   }
 
   * {

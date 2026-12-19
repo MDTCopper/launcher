@@ -2,39 +2,120 @@ import { loadChannels, detectPlatform } from './release.js';
 import { bindReveal, bindScrollEffects } from './motion.js';
 
 const PLATFORM_NAMES = { windows: 'Windows', linux: 'Linux', android: 'Android' };
+const VALID_THEMES = new Set(['copper', 'titanium', 'thorium', 'plastanium']);
+const VALID_MODES = new Set(['dark', 'light']);
+const VALID_BGS = new Set(['grid', 'hex', 'none']);
+
+const STORAGE_KEYS = {
+  theme: 'copper_site_theme',
+  mode: 'copper_site_mode',
+  bg: 'copper_site_bg',
+};
+
+const SUN_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`;
+const MOON_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
 
 const channelNodes = new Map(
   [...document.querySelectorAll('[data-channel]')].map((node) => [node.dataset.channel, node]),
 );
 
+const root = document.documentElement;
 const header = document.querySelector('[data-role="site-header"]');
 const statusNode = document.querySelector('[data-role="status"]');
+const statusTextNode = document.querySelector('[data-role="status-text"]');
 const fallbackNode = document.querySelector('[data-role="fallback"]');
 const heroHint = document.querySelector('[data-role="hero-hint"]');
+const heroDownload = document.getElementById('hero-download');
+const modeToggle = document.querySelector('[data-role="mode-toggle"]');
+const themeColorMeta = document.getElementById('theme-color-meta');
 
 const platform = detectPlatform();
 
+initAppearance();
 start();
+
+function initAppearance() {
+  const savedTheme = readStorage(STORAGE_KEYS.theme);
+  const savedMode = readStorage(STORAGE_KEYS.mode);
+  const savedBg = readStorage(STORAGE_KEYS.bg);
+
+  const initialTheme = VALID_THEMES.has(savedTheme) ? savedTheme : 'copper';
+  const initialMode = VALID_MODES.has(savedMode) ? savedMode : 'dark';
+  const initialBg = VALID_BGS.has(savedBg) ? savedBg : 'grid';
+
+  applyTheme(initialTheme, false);
+  applyMode(initialMode, false);
+  applyBg(initialBg, false);
+
+  document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme, true));
+  });
+
+  document.querySelectorAll('[data-set-bg]').forEach((btn) => {
+    btn.addEventListener('click', () => applyBg(btn.dataset.setBg, true));
+  });
+
+  if (modeToggle) {
+    modeToggle.addEventListener('click', () => {
+      const next = root.dataset.mode === 'dark' ? 'light' : 'dark';
+      applyMode(next, true);
+    });
+  }
+}
+
+function applyTheme(theme, persist) {
+  if (!VALID_THEMES.has(theme)) return;
+  root.dataset.theme = theme;
+  document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.setTheme === theme));
+  });
+  if (persist) writeStorage(STORAGE_KEYS.theme, theme);
+}
+
+function applyMode(mode, persist) {
+  if (!VALID_MODES.has(mode)) return;
+  root.dataset.mode = mode;
+  if (modeToggle) {
+    modeToggle.innerHTML = mode === 'dark' ? SUN_ICON : MOON_ICON;
+    modeToggle.title = mode === 'dark' ? '切换到浅色模式' : '切换到深色模式';
+  }
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute('content', mode === 'dark' ? '#121212' : '#d4d4d4');
+  }
+  if (persist) writeStorage(STORAGE_KEYS.mode, mode);
+}
+
+function applyBg(bg, persist) {
+  if (!VALID_BGS.has(bg)) return;
+  root.dataset.bg = bg;
+  document.querySelectorAll('[data-set-bg]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.setBg === bg));
+  });
+  if (persist) writeStorage(STORAGE_KEYS.bg, bg);
+}
 
 async function start() {
   bindHeaderShadow();
   bindScrollEffects();
-
-  // 先接管静态内容的进场，不等接口；视觉不该被网络卡住
   bindReveal();
+
+  if (platform && heroDownload) {
+    heroDownload.textContent = `下载 ${PLATFORM_NAMES[platform]} 版`;
+  }
 
   try {
     const channels = await loadChannels();
     renderChannels(channels);
     markDetectedPlatform();
-    statusNode.textContent = `以上版本信息读取于 ${clockNow()}`;
+    const matrix = statusNode.querySelector('.dot-matrix');
+    if (matrix) matrix.hidden = true;
+    statusTextNode.textContent = `以上版本信息读取于 ${clockNow()}`;
   } catch (error) {
     statusNode.hidden = true;
     fallbackNode.hidden = false;
     console.warn('[website] 读取版本信息失败', error);
   }
 
-  // 接口补上的卡片渲染完，再接管一次
   bindReveal();
 }
 
@@ -59,7 +140,6 @@ function renderChannels(channels) {
   }
 }
 
-// 版本行右侧给一个直达该 release 的入口，想知道这版改了什么就点进去
 function renderChannelVersion(node, channel) {
   const notes = el('a', null, '更新说明');
   notes.href = channel.url;
@@ -73,7 +153,7 @@ function renderChannelVersion(node, channel) {
 }
 
 function buildPlatformCard(platformInfo) {
-  const card = el('article', 'card platform-card');
+  const card = el('article', 'cu-panel platform-card');
   card.dataset.platform = platformInfo.id;
 
   const head = el('header', 'platform-head');
@@ -104,7 +184,7 @@ function buildVariantRow(variant) {
 
   info.append(label, el('p', 'variant-note', variant.note), fileName);
 
-  const download = el('a', 'button button-secondary button-small', '下载');
+  const download = el('a', 'cu-btn cu-btn-secondary cu-btn-standard', '下载');
   download.href = variant.url;
   download.rel = 'noreferrer noopener';
 
@@ -113,17 +193,14 @@ function buildVariantRow(variant) {
   return row;
 }
 
-// 认出的平台在下载区打标；认不出来就保持原样
 function markDetectedPlatform() {
-  if (!platform) {
-    return;
-  }
+  if (!platform) return;
 
   const markers = document.querySelectorAll(`[data-platform="${platform}"] .platform-head`);
-  markers.forEach((head) => head.append(el('span', 'tag', '你的平台')));
+  markers.forEach((head) => head.append(el('span', 'cu-badge cu-badge-accent', '你的平台')));
 
-  if (markers.length > 0) {
-    heroHint.textContent = `已识别到 ${PLATFORM_NAMES[platform]}，下载区里标出来了；当前全部产物都是内测版，尚未发布正式版`;
+  if (markers.length > 0 && heroHint) {
+    heroHint.textContent = `已识别到 ${PLATFORM_NAMES[platform]}，已在下载区高亮标注；当前全部产物均为内测版`;
   }
 }
 
@@ -138,28 +215,21 @@ function countVariants(channel) {
 }
 
 function formatSize(bytes) {
-  if (!bytes) {
-    return '';
-  }
-
+  if (!bytes) return '';
   const units = ['B', 'KB', 'MB', 'GB'];
   let value = bytes;
   let unit = 0;
-
   while (value >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit += 1;
   }
-
   const digits = unit === 0 || value >= 100 ? 0 : 1;
   return `${value.toFixed(digits)} ${units[unit]}`;
 }
 
 function formatDate(iso) {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
+  if (Number.isNaN(date.getTime())) return '';
   return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 }
 
@@ -168,13 +238,25 @@ function clockNow() {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
+function readStorage(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // 隐私模式或禁用存储时静默降级
+  }
+}
+
 function el(tag, className, text) {
   const node = document.createElement(tag);
-  if (className) {
-    node.className = className;
-  }
-  if (text !== undefined) {
-    node.textContent = text;
-  }
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
   return node;
 }

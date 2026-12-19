@@ -1,22 +1,21 @@
-// 滚动特效：顶部进度条、首屏轻微视差、进入视口的淡入上移
+// Copper 官网滚动动效：顶栏进度条、首屏窗口轻视差、StageItem 错峰进场
 
-const REVEAL_SELECTOR = [
+const STAGE_SELECTOR = [
   '.section-head',
   '.feature-card',
-  '.android-callout',
-  '.ui-points li',
+  '.design-panel',
   '.platform-card',
   '.download-notes li',
 ].join(', ');
 
-const PARALLAX_RATIO = 0.06;
-const PARALLAX_LIMIT = 28;
-const STAGGER_STEP = 70;
-const STAGGER_LIMIT = 3;
+const PARALLAX_RATIO = 0.045;
+const PARALLAX_LIMIT = 22;
+const STAGGER_STEP = 55;
+const STAGGER_LIMIT = 5;
 
 export function bindScrollEffects() {
   const progress = document.querySelector('[data-role="scroll-progress"]');
-  const parallaxTarget = reducedMotion() ? null : document.querySelector('.hero-shot');
+  const parallaxTarget = reducedMotion() ? null : document.querySelector('.hero-window');
   let scheduled = false;
 
   const apply = () => {
@@ -52,37 +51,37 @@ export function bindReveal() {
     return;
   }
 
-  // 只接管还没被接管过、且加载时仍在视口下方的元素；已在视口里的不碰，免得闪一下
-  const targets = [...document.querySelectorAll(REVEAL_SELECTOR)].filter(needsReveal);
-
+  const targets = [...document.querySelectorAll(STAGE_SELECTOR)].filter(needsReveal);
   if (targets.length === 0) {
     return;
   }
 
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) {
-        continue;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) {
+          continue;
+        }
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
       }
-      entry.target.classList.add('is-visible');
-      observer.unobserve(entry.target);
-    }
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+    },
+    { rootMargin: '0px 0px -6% 0px', threshold: 0.05 },
+  );
 
   for (const node of targets) {
-    node.style.setProperty('--reveal-delay', `${staggerDelay(node)}ms`);
-    node.classList.add('reveal-pending');
+    node.style.setProperty('--stage-delay', `${staggerDelay(node)}ms`);
+    node.classList.add('stage-pending');
     observer.observe(node);
   }
 }
 
 function needsReveal(node) {
-  return !node.classList.contains('reveal-pending') && node.getBoundingClientRect().top > window.innerHeight;
+  return !node.classList.contains('stage-pending') && node.getBoundingClientRect().top > window.innerHeight;
 }
 
-// 同一组里的兄弟依次晚一点进场，不至于齐刷刷地一起冒出来
 function staggerDelay(node) {
-  const siblings = [...node.parentElement.children].filter((child) => child.matches(REVEAL_SELECTOR));
+  const siblings = [...node.parentElement.children].filter((child) => child.matches(STAGE_SELECTOR));
   return Math.min(siblings.indexOf(node), STAGGER_LIMIT) * STAGGER_STEP;
 }
 

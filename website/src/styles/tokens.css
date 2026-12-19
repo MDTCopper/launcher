@@ -1,57 +1,86 @@
-/* 设计令牌；颜色取自启动器暗色主题（lib/ui/theme/palette.dart 与 app_colors.dart 的 AppColors.dark） */
-:root {
+/* Copper Launcher 官网设计令牌
+ * 色值与几何刻度直接对齐启动器源码：
+ * - lib/ui/theme/palette.dart
+ * - lib/ui/theme/app_colors.dart
+ * - lib/ui/theme/design_system.dart
+ */
+
+:root,
+[data-theme='copper'] {
   color-scheme: dark;
 
-  /* copper 阶 */
-  --copper-100: #f9f5f0;
-  --copper-300: #f0e9e0;
-  --copper-400: #d9c1a0;
-  --copper-500: #c8a06e;
-  --copper-600: #c89958;
-  --copper-700: #b8863e;
+  /* 主题强调色阶（默认：黄铜 Copper） */
+  --accent-100: #f9f5f0;
+  --accent-300: #f0e9e0;
+  --accent-400: #d9c1a0;
+  --accent-500: #c8a06e;
+  --accent-600: #c89958;
+  --accent-700: #b8863e;
+  --accent-900: #7a4e22;
+  --accent-rgb: 200, 160, 110;
+  --accent-tint: rgba(200, 160, 110, 0.14);
+  --accent-tint-strong: rgba(200, 160, 110, 0.24);
+  --accent-glow: rgba(200, 160, 110, 0.16);
 
-  /* neutral 阶 */
-  --neutral-100: #f5f5f5;
-  --neutral-200: #dfdfdf;
-  --neutral-300: #c8c8c8;
-  --neutral-400: #adadad;
-  --neutral-500: #7d7d7d;
-  --neutral-700: #4c4c4c;
-  --neutral-750: #3c3c3c;
-  --neutral-800: #2f2f2f;
-  --neutral-850: #202020;
-  --neutral-950: #121212;
-
-  /* 语义色 */
-  --page: var(--neutral-950);
-  --card: var(--neutral-850);
-  --card-low: var(--neutral-950);
-  --card-high: var(--neutral-800);
+  /* 中性灰阶（暗色模式） */
+  --page: #121212;
+  --surface: #202020;
+  --surface-sunken: #121212;
+  --surface-raised: #2f2f2f;
   --elevated: #252525;
-  --text: var(--neutral-200);
-  --text-secondary: var(--neutral-300);
-  --text-hint: var(--neutral-400);
-  --on-interactive: var(--neutral-100);
-  --brand: var(--copper-600);
-  --brand-strong: var(--copper-700);
-  --brand-soft: var(--copper-400);
-  --brand-line: var(--copper-500);
-  --splash: rgba(194, 166, 134, 0.125);
-  --border: var(--neutral-750);
-  --border-strong: var(--neutral-500);
-  --focus: var(--copper-500);
-  --warning: #d9a64a;
+
+  /* 磨砂浮层（CuFrostedPanel） */
+  --frosted: rgba(32, 32, 32, 0.80);
+  --frosted-subtle: rgba(32, 32, 32, 0.64);
+  --frosted-header: rgba(18, 18, 18, 0.82);
+  --frosted-border: rgba(92, 92, 92, 0.48);
+
+  /* 文本与图标 */
+  --text: #dfdfdf;
+  --text-secondary: #c8c8c8;
+  --text-hint: #9a9a9a;
+  --on-accent: #f5f5f5;
+
+  /* 交互语义 */
+  --brand: var(--accent-600);
+  --brand-hover: var(--accent-500);
+  --brand-strong: var(--accent-700);
+  --brand-soft: var(--accent-400);
+  --brand-line: var(--accent-500);
+
+  /* 描边与网格 */
+  --border: #3c3c3c;
+  --border-strong: #5c5c5c;
+  --focus: var(--accent-500);
+  --grid-line: rgba(223, 223, 223, 0.065);
+  --grid-dot: rgba(200, 160, 110, 0.22);
+
+  /* 状态语义 */
   --error: #c94f4f;
   --success: #6baa6b;
+  --warning: #d9a64a;
+  --info: #5b9bd5;
+
+  /* 阴影 */
+  --shadow-panel: 0 8px 28px rgba(0, 0, 0, 0.36);
+  --shadow-window: 0 24px 64px rgba(0, 0, 0, 0.58);
+  --shadow-header: 0 8px 24px rgba(0, 0, 0, 0.42);
 
   /* 排版 */
   --font-sans: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'Cascadia Mono', Consolas, 'JetBrains Mono', monospace;
+  --font-mono: 'Cascadia Mono', 'JetBrains Mono', Consolas, ui-monospace, monospace;
 
-  /* 圆角与间距 */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 14px;
+  /* 几何刻度（对齐 AppRadius / AppSpacing / AppControlHeight） */
+  --radius-badge: 4px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-container: 16px;
+  --radius-pill: 999px;
+
+  --h-compact: 28px;
+  --h-standard: 36px;
+  --h-large: 44px;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -61,6 +90,95 @@
   --space-7: 48px;
   --space-8: 72px;
 
-  --page-max: 1120px;
+  --page-max: 1140px;
   --header-height: 60px;
+
+  /* 动效曲线（对齐 StageTimeline） */
+  --ease-stage: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 矿石主题：钛蓝 Titanium */
+[data-theme='titanium'] {
+  --accent-100: #f0f4f9;
+  --accent-300: #d6e3f1;
+  --accent-400: #adc7e9;
+  --accent-500: #81b0e3;
+  --accent-600: #6593d8;
+  --accent-700: #4b75cf;
+  --accent-900: #1138a5;
+  --accent-rgb: 129, 176, 227;
+  --accent-tint: rgba(129, 176, 227, 0.14);
+  --accent-tint-strong: rgba(129, 176, 227, 0.24);
+  --accent-glow: rgba(129, 176, 227, 0.16);
+  --grid-dot: rgba(129, 176, 227, 0.24);
+}
+
+/* 矿石主题：钍粉 Thorium */
+[data-theme='thorium'] {
+  --accent-100: #f9f0f8;
+  --accent-300: #f0d1f0;
+  --accent-400: #e4a4dd;
+  --accent-500: #e587dd;
+  --accent-600: #e671e0;
+  --accent-700: #d650db;
+  --accent-900: #bf13b1;
+  --accent-rgb: 229, 135, 221;
+  --accent-tint: rgba(229, 135, 221, 0.14);
+  --accent-tint-strong: rgba(229, 135, 221, 0.24);
+  --accent-glow: rgba(229, 135, 221, 0.15);
+  --grid-dot: rgba(229, 135, 221, 0.24);
+}
+
+/* 矿石主题：塑钢绿 Plastanium */
+[data-theme='plastanium'] {
+  --accent-100: #f2f9f0;
+  --accent-300: #e5f0e0;
+  --accent-400: #b4d9a0;
+  --accent-500: #90c86e;
+  --accent-600: #72c858;
+  --accent-700: #67b83e;
+  --accent-900: #587a22;
+  --accent-rgb: 144, 200, 110;
+  --accent-tint: rgba(144, 200, 110, 0.14);
+  --accent-tint-strong: rgba(144, 200, 110, 0.24);
+  --accent-glow: rgba(144, 200, 110, 0.15);
+  --grid-dot: rgba(144, 200, 110, 0.24);
+}
+
+/* 浅色模式（对齐 AppColors.light） */
+[data-mode='light'] {
+  color-scheme: light;
+
+  --page: #d4d4d4;
+  --surface: #e9e9e9;
+  --surface-sunken: #dfdfdf;
+  --surface-raised: #f5f5f5;
+  --elevated: #f5f5f5;
+
+  --frosted: rgba(238, 238, 238, 0.84);
+  --frosted-subtle: rgba(238, 238, 238, 0.72);
+  --frosted-header: rgba(228, 228, 228, 0.84);
+  --frosted-border: rgba(160, 160, 160, 0.65);
+
+  --text: #343434;
+  --text-secondary: #565656;
+  --text-hint: #6f6f6f;
+  --on-accent: #fafafa;
+
+  --brand: var(--accent-700);
+  --brand-hover: var(--accent-600);
+  --brand-soft: var(--accent-700);
+
+  --border: #b5b5b5;
+  --border-strong: #8a8a8a;
+  --grid-line: rgba(60, 60, 60, 0.075);
+
+  --error: #c84b4b;
+  --success: #4a8c4a;
+  --warning: #b88122;
+
+  --shadow-panel: 0 6px 20px rgba(32, 32, 32, 0.08);
+  --shadow-window: 0 20px 52px rgba(32, 32, 32, 0.18);
+  --shadow-header: 0 6px 18px rgba(32, 32, 32, 0.10);
 }
