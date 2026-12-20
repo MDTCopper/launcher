@@ -3457,6 +3457,21 @@
     }
   },
   "mrReinstallWrapperBtn": "重装模组加载器适配层",
+  "mrAndroidWrapperTitle": "Android 包装器",
+  "mrAndroidWrapperSub": "在 ART 上直接运行 .apk 实例（无需 JRE）",
+  "mrAndroidWrapperVersionDesc": "跟随最新或钉住某个 tag",
+  "mrAndroidWrapperCaption": "仅用于直接启动 .apk 安装包，不支持 Copper 模组加载器（当前上游提供 snapshot 构建）",
+  "mrReinstallAndroidWrapperBtn": "安装 / 重装 Android 包装器",
+  "mrImportAndroidWrapperBtn": "导入本地 wrapper.jar",
+  "mrImportAndroidWrapperSuccess": "已导入 Android 包装器：{tag}",
+  "@mrImportAndroidWrapperSuccess": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportAndroidWrapperFailed": "导入 Android 包装器失败",
   "mrCleanSectionTitle": "清理",
   "mrCleanSectionSub": "删掉 Java、桥与适配层，arc 原生库保留",
   "mrCleanCaption": "删掉上面三项（共 {size}），arc 原生库保留；下次启动会自动重新下载",

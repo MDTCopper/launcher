@@ -38,14 +38,14 @@ void main() {
       );
     });
 
-    test('BE：0.构建号', () {
+    test('BE：纯构建号（> 4000）', () {
       expect(
         makeVersion(
           versionNumber: 8,
           release: '24369',
           isBe: true,
         ).gameVersionString,
-        '0.24369',
+        '24369',
       );
     });
 
@@ -59,14 +59,14 @@ void main() {
   });
 
   group('适配表判断', () {
-    //loader 现在的表：>=0.1 支持 >=146 || (<1 >=0.24369)
+    //loader 现在的表：>=0.1 支持 146 - 160.8 || 24369 - 27928
     final support = LoaderSupport.parse({
-      '>=0.1': '>=146 || (<1 >=0.24369)',
+      '>=0.1': '146 - 160.8 || 24369 - 27928',
     });
 
     test('支持的组合判 true', () {
       expect(
-        support.supports(loaderVersion: '0.1.1', gameVersion: '160.4'),
+        support.supports(loaderVersion: '0.2.0', gameVersion: '160.8'),
         isTrue,
       );
       expect(
@@ -74,19 +74,55 @@ void main() {
         isTrue,
       );
       expect(
-        support.supports(loaderVersion: '0.1.1', gameVersion: '0.24369'),
+        support.supports(loaderVersion: '0.2.0', gameVersion: '24369'),
         isTrue,
         reason: 'BE 走第二支',
       );
+      expect(
+        support.supports(loaderVersion: '0.2.0', gameVersion: '27928'),
+        isTrue,
+      );
     });
 
-    test('命中 loader 范围但游戏版本太低判 false', () {
+    test('命中 loader 范围但游戏版本超出区间判 false', () {
       expect(
         support.supports(loaderVersion: '0.1.1', gameVersion: '145'),
         isFalse,
       );
       expect(
-        support.supports(loaderVersion: '0.1.1', gameVersion: '0.24368'),
+        support.supports(loaderVersion: '0.2.0', gameVersion: '160.9'),
+        isFalse,
+      );
+      expect(
+        support.supports(loaderVersion: '0.1.1', gameVersion: '24368'),
+        isFalse,
+      );
+      expect(
+        support.supports(loaderVersion: '0.2.0', gameVersion: '27929'),
+        isFalse,
+      );
+    });
+
+    test('vX 大版本规则需要 gameMajor 上下文', () {
+      final majorSupport = LoaderSupport.parse({'>=0.1': 'v8'});
+      expect(
+        majorSupport.supports(
+          loaderVersion: '0.2.0',
+          gameVersion: '160.8',
+          gameMajor: 8,
+        ),
+        isTrue,
+      );
+      expect(
+        majorSupport.supports(
+          loaderVersion: '0.2.0',
+          gameVersion: '146',
+          gameMajor: 7,
+        ),
+        isFalse,
+      );
+      expect(
+        majorSupport.supports(loaderVersion: '0.2.0', gameVersion: '160.8'),
         isFalse,
       );
     });

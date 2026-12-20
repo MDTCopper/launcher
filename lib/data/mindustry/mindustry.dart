@@ -43,16 +43,16 @@ enum GameBodyFormat {
       : GameBodyFormat.jar;
 }
 
-///按 Copper 的规则算游戏版本的可比形式（已**去掉主版本号**）
+///按 Copper 的 `GameVersionFilter` 规则算游戏版本的可比形式
 ///
-/// - 正式版：`<大版本>.<构建号>`（`v159.7` → `159.7`、`v146` → `146`）
-/// - BE：`0.<构建号>`（`0.24369`）
+/// - 正式版：`<构建号>[.<修订号>]`（`v159.7` → `159.7`、`v146` → `146`，`< 4000`）
+/// - BE：`<构建号>`（`24369` → `24369`，`> 4000`）
 ///
 /// 解析不出数字时返回 null（未知，按「不判断」处理）
 String? gameVersionOf({required String release, required bool isBe}) {
-  final digits = release.trim().replaceFirst(RegExp('^v'), '');
+  final digits = release.trim().replaceFirst(RegExp(r'^[vV]'), '');
   if (digits.isEmpty || double.tryParse(digits) == null) return null;
-  return isBe ? '0.$digits' : digits;
+  return digits;
 }
 
 ///配置文件存储游戏信息的数据类

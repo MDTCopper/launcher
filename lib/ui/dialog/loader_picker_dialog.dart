@@ -74,6 +74,7 @@ Future<LoaderChoice?> pickLoaderChoice(
   BuildContext? context, {
   String? currentLoaderPath,
   String? gameVersion,
+  int? gameMajor,
   bool allowNone = false,
 }) async {
   final selection = ValueNotifier<LoaderChoice?>(
@@ -92,6 +93,7 @@ Future<LoaderChoice?> pickLoaderChoice(
       builder: (_) => LoaderSelectorView(
         currentLoaderPath: currentLoaderPath,
         gameVersion: gameVersion,
+        gameMajor: gameMajor,
         allowNone: allowNone,
         selected: selection.value,
         autoSelectBest: currentLoaderPath == null && !allowNone,
@@ -173,6 +175,7 @@ class LoaderSelectorView extends StatefulWidget {
     super.key,
     this.currentLoaderPath,
     this.gameVersion,
+    this.gameMajor,
     this.allowNone = false,
     this.selected,
     required this.onSelected,
@@ -191,6 +194,7 @@ class LoaderSelectorView extends StatefulWidget {
 
   final String? currentLoaderPath;
   final String? gameVersion;
+  final int? gameMajor;
   final bool allowNone;
   final LoaderChoice? selected;
   final ValueChanged<LoaderChoice> onSelected;
@@ -283,6 +287,7 @@ class _LoaderSelectorViewState extends State<LoaderSelectorView> {
   bool? _supported(String? loaderVersion) => _support?.supports(
     loaderVersion: loaderVersion,
     gameVersion: widget.gameVersion,
+    gameMajor: widget.gameMajor,
   );
 
   List<_LoaderEntry> _buildEntries(BuildContext context) {

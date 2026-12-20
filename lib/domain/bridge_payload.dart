@@ -57,7 +57,7 @@ class BridgePayload {
   /// **运行期不检查它和 loader / 游戏版本是否匹配**：wrapper 自适配任意 loader 版本，
   /// 只要桌面 loader jar 在就注入
   static const loaderWrapperRepo = 'MDTCopper/loader-wrapper';
-  static const loaderWrapperVersion = '0.1.0';
+  static const loaderWrapperVersion = '0.2.0';
 
   /// wrapper 的主类：桥用 `--main` 指定它接管启动（桥自己的选项，不是位置参数）
   static const wrapperMainClass = 'copper.wrapper.Main';

@@ -817,7 +817,9 @@ extension _ModsActions on _ModsState {
     final requirement = mod.gameVersionFilter;
     final gameVersion = _mindustry.gameVersionString;
     if (requirement == null || gameVersion == null) return true;
-    return VersionFilter.parse(requirement).matches(gameVersion);
+    return VersionFilter.parseGame(
+      requirement,
+    ).matches(gameVersion, major: _mindustry.versionNumber);
   }
 
   /// 搜索 + 分类 + Copper + 异常过滤后的可见列表

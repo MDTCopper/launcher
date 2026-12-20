@@ -66,7 +66,7 @@ class LoaderSupport {
       json.forEach((key, value) {
         entries.add((
           loader: VersionFilter.parse(key),
-          game: VersionFilter.parse(value),
+          game: VersionFilter.parseGame(value),
         ));
       });
     }
@@ -84,6 +84,7 @@ class LoaderSupport {
   bool? supports({
     required String? loaderVersion,
     required String? gameVersion,
+    int? gameMajor,
   }) {
     if (loaderVersion == null || gameVersion == null) return null;
 
@@ -91,7 +92,7 @@ class LoaderSupport {
     for (final entry in entries) {
       if (!entry.loader.matches(loaderVersion)) continue;
       matched = true;
-      if (entry.game.matches(gameVersion)) return true;
+      if (entry.game.matches(gameVersion, major: gameMajor)) return true;
     }
     return matched ? false : null;
   }

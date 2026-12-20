@@ -159,7 +159,7 @@ void main() {
       ),
     ];
     LoaderSelectorView.debugSupport = LoaderSupport.parse({
-      '>=0.1.2': '>=146 || (<1 >=0.24369)',
+      '>=0.1.2': '146 - 160.8 || 24369 - 27928',
       '<0.1.2': '>=126 <146',
     });
   });

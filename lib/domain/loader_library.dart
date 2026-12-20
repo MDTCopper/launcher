@@ -77,16 +77,16 @@ class LoaderChoice {
 ///
 /// 现在只有 Copper 一家；以后接别的加载器时按同样的方式扩展（键是 loader 类型）
 class LoaderLibrary {
-  /// Copper 加载器的仓库：release 里的 `desktop-<版本>.jar` 就是桌面端 loader
+  /// Copper 加载器的仓库：release 里的 `standalone-<版本>.jar`（旧版为 `desktop-<版本>.jar`）就是桌面端 loader
   static const String loaderRepo = 'MDTCopper/loader';
 
   /// 桌面端 loader jar 的下载地址（按产物命名规则拼，纯函数）
   ///
-  /// loader 仓库的 release 产物名是固定的 `desktop-<tag>.jar`（见它的 release workflow
+  /// loader 仓库的新 release 产物名是 `standalone-<tag>.jar`（见它的 release workflow
   /// 与 wiki），所以拿到 tag 就能拼出地址 —— 不用查 API
   @visibleForTesting
   static String desktopAssetUrlOf(String tag) =>
-      '$githubCOM/$loaderRepo/releases/download/$tag/desktop-$tag.jar';
+      '$githubCOM/$loaderRepo/releases/download/$tag/standalone-$tag.jar';
 
   /// 查最新一版的桌面 loader；网络 / 解析失败返回 null
   static Future<({String tag, String url})?> fetchLatestDesktop() async {
@@ -156,18 +156,21 @@ class LoaderLibrary {
     final tag = json['tag_name'];
     final assets = json['assets'];
     if (tag is! String || assets is! List) return null;
+    ({String tag, String url})? legacy;
     for (final asset in assets) {
       if (asset is! Map) continue;
       final name = asset['name'];
       final url = asset['browser_download_url'];
-      if (name is String &&
-          url is String &&
-          name.startsWith('desktop-') &&
-          name.endsWith('.jar')) {
-        return (tag: tag, url: url);
+      if (name is String && url is String && name.endsWith('.jar')) {
+        if (name.startsWith('standalone-')) {
+          return (tag: tag, url: url);
+        }
+        if (legacy == null && name.startsWith('desktop-')) {
+          legacy = (tag: tag, url: url);
+        }
       }
     }
-    return null;
+    return legacy;
   }
 
   /// 从 release 列表 JSON 里挑出所有带桌面产物的版本（纯函数）
@@ -177,7 +180,7 @@ class LoaderLibrary {
     return [for (final release in json) ?parseDesktopAsset(release)];
   }
 
-  /// 库内已有的 loader 版本号集合（`desktop-0.1.1.jar` → `0.1.1`）
+  /// 库内已有的 loader 版本号集合（`standalone-0.2.0.jar` / `desktop-0.1.1.jar` → `0.2.0` / `0.1.1`）
   static Set<String> localVersions() => {
     for (final jar in list()) ?versionOf(jar),
   };
@@ -193,7 +196,7 @@ class LoaderLibrary {
   }) async {
     final libraryDir = Directory(AppPaths.copperLoader);
     await libraryDir.create(recursive: true);
-    final target = File(p.join(libraryDir.path, 'desktop-$tag.jar'));
+    final target = File(p.join(libraryDir.path, 'standalone-$tag.jar'));
     if (await target.exists()) return target.path;
 
     // 状态整份透出去（总大小 / 已下载 / 速度都在里面），调用方要显示具体进度
@@ -219,7 +222,7 @@ class LoaderLibrary {
     return target.path;
   }
 
-  /// 本地导入桌面 loader jar：校验版本读得出来，收成 `desktop-<版本>.jar`
+  /// 本地导入桌面 loader jar：校验版本读得出来，收成 `standalone-<版本>.jar`
   ///
   /// 版本以 jar 里 `version.properties` 的 `version` 为准，用户给的文件名不必带版本；
   /// 返回库内路径，写进版本记录时再用 [storedPathForRecord] 转一次
@@ -236,9 +239,9 @@ class LoaderLibrary {
       );
     }
 
-    final targetPath = p.join(AppPaths.copperLoader, 'desktop-$version.jar');
+    final targetPath = p.join(AppPaths.copperLoader, 'standalone-$version.jar');
     await copyFileAtomically(source, targetPath);
-    addLogAndPrint(.info, '加载器库：本地导入了 desktop-$version.jar', tag: 'Loader');
+    addLogAndPrint(.info, '加载器库：本地导入了 standalone-$version.jar', tag: 'Loader');
     return targetPath;
   }
 
@@ -290,7 +293,7 @@ class LoaderLibrary {
     return fallbackPath();
   }
 
-  /// 从文件名里读 loader 版本：`desktop-0.1.1.jar` → `0.1.1`
+  /// 从文件名里读 loader 版本：`standalone-0.2.0.jar` / `desktop-0.1.1.jar` → `0.2.0` / `0.1.1`
   ///
   /// 取不到就返回 null（版本适配表做出来之前，版本号只用于展示与排查）
   static String? versionOf(File loader) {

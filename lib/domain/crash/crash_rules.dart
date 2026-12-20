@@ -789,6 +789,10 @@ final _wrapperRuntimePatterns = [
   RegExp(r'Runtime cache does not exist; call Wrapper\.build first'),
   RegExp(r'wrapper jar not existed'),
   RegExp(r'android-wrapper 启动失败'),
+  RegExp(r'Wrapper launch failed'),
+  RegExp(r'Failed to inject assets from'),
+  RegExp(r'does not extend copper\.wrapper\.WrapperActivity'),
+  RegExp(r'Wrapper not launched; call Wrapper\.launch first'),
 ];
 
 /// 模组误判运行在 ART 上后访问 Android/Dalvik 专有反射字段或类

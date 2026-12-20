@@ -5637,6 +5637,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrReinstallWrapperBtn => 'Reinstall Loader Wrapper';
 
   @override
+  String get mrAndroidWrapperTitle => 'Android Wrapper';
+
+  @override
+  String get mrAndroidWrapperSub => 'Runs .apk instances directly on ART (no JRE needed).';
+
+  @override
+  String get mrAndroidWrapperVersionDesc => 'Follow latest or pin a specific tag.';
+
+  @override
+  String get mrAndroidWrapperCaption => 'Only used when launching .apk packages directly; Copper Loader is not supported (upstream currently provides snapshot builds).';
+
+  @override
+  String get mrReinstallAndroidWrapperBtn => 'Install / Reinstall Android Wrapper';
+
+  @override
+  String get mrImportAndroidWrapperBtn => 'Import Local wrapper.jar';
+
+  @override
+  String mrImportAndroidWrapperSuccess(String tag) {
+    return 'Imported Android Wrapper: $tag';
+  }
+
+  @override
+  String get mrImportAndroidWrapperFailed => 'Failed to import Android Wrapper';
+
+  @override
   String get mrCleanSectionTitle => 'Cleanup';
 
   @override

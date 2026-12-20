@@ -7,6 +7,8 @@ import 'package:copper_launcher/domain/bridge_payload.dart';
 import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/jre_library.dart';
 import 'package:copper_launcher/domain/payload_import.dart';
+import 'package:copper_launcher/domain/wrapper_library.dart';
+import 'package:copper_launcher/domain/wrapper_payload.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/archive_extract.dart';
@@ -628,6 +630,9 @@ class BridgeLibrary {
     );
     final bridgeJar = selectedBridgeJar(bridgeDirPath: bridgeDirPath);
     final wrapperJar = selectedLoaderWrapper(bridgeDirPath: bridgeDirPath);
+    final androidWrapperJar = WrapperLibrary.selectedWrapperJar(
+      bridgeDirPath: bridgeDirPath,
+    );
 
     return BridgeRuntimeStatus(
       isReady: isRuntimeReady(bridgeDirPath: bridgeDirPath),
@@ -641,6 +646,12 @@ class BridgeLibrary {
       bridgeBytes: bridgeJar == null ? 0 : _sizeOf(bridgeJar.path),
       wrapperVersion: wrapperJar == null ? null : wrapperVersionOf(wrapperJar),
       wrapperBytes: wrapperJar == null ? 0 : _sizeOf(wrapperJar.path),
+      androidWrapperTag: androidWrapperJar == null
+          ? null
+          : WrapperPayload.wrapperTagOf(androidWrapperJar.path),
+      androidWrapperBytes: androidWrapperJar == null
+          ? 0
+          : _sizeOf(androidWrapperJar.path),
     );
   }
 
@@ -667,7 +678,10 @@ class BridgeLibrary {
       final name = p.basename(entity.path);
       final isBridgeJar = name.startsWith('bridge-');
       final isWrapperJar = name.startsWith('loader-wrapper-');
-      if (isBridgeJar || isWrapperJar) _deleteQuietly(entity);
+      final isAndroidWrapperJar = WrapperPayload.wrapperTagOf(name) != null;
+      if (isBridgeJar || isWrapperJar || isAndroidWrapperJar) {
+        _deleteQuietly(entity);
+      }
     }
   }
 
@@ -792,6 +806,8 @@ class BridgeRuntimeStatus {
     required this.bridgeBytes,
     required this.wrapperVersion,
     required this.wrapperBytes,
+    this.androidWrapperTag,
+    this.androidWrapperBytes = 0,
   });
 
   /// JRE 与桥 jar 都齐了（与 [BridgeLibrary.isRuntimeReady] 同口径）
@@ -817,6 +833,11 @@ class BridgeRuntimeStatus {
   final String? wrapperVersion;
   final int wrapperBytes;
 
-  /// 三项加起来的占用
-  int get totalBytes => jreBytes + bridgeBytes + wrapperBytes;
+  /// android-wrapper 的 tag（`snapshot` / `0.1.0` / `local`），没装为 null
+  final String? androidWrapperTag;
+  final int androidWrapperBytes;
+
+  /// 各项运行环境载荷加起来的占用
+  int get totalBytes =>
+      jreBytes + bridgeBytes + wrapperBytes + androidWrapperBytes;
 }

@@ -1,4 +1,5 @@
 import 'package:copper_launcher/domain/bridge_installer.dart';
+import 'package:copper_launcher/domain/wrapper_library.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
@@ -17,6 +18,9 @@ enum BridgeRuntimeTarget {
 
   /// 模组加载器适配层
   wrapper,
+
+  /// Android 包装器（ART 直跑 .apk）
+  androidWrapper,
 }
 
 extension BridgeRuntimeTargetLabel on BridgeRuntimeTarget {
@@ -25,6 +29,7 @@ extension BridgeRuntimeTargetLabel on BridgeRuntimeTarget {
     .jre => 'Java 运行环境',
     .bridge => 'Copper 桥',
     .wrapper => '模组加载器适配层',
+    .androidWrapper => 'Android 包装器',
   };
 }
 
@@ -71,47 +76,59 @@ class BridgeRuntimeTask extends Task {
     );
 
     try {
-      final abi = await BridgeInstaller.detectDeviceAbi();
-      if (abi == null) {
-        throw StateError('认不出这台设备的 ABI，选不了对应的 Java 运行环境');
-      }
+      if (target == .androidWrapper) {
+        final tag = await WrapperLibrary.installWrapperJar(
+          force: force,
+          cancelToken: cancelToken,
+          onStatus: _setStatus,
+          onProgress: _setProgress,
+        );
+        recordTaskLog(LogEntry(LogType.info, 'Android 包装器版本：$tag'));
+      } else {
+        final abi = await BridgeInstaller.detectDeviceAbi();
+        if (abi == null) {
+          throw StateError('认不出这台设备的 ABI，选不了对应的 Java 运行环境');
+        }
 
-      switch (target) {
-        case .all:
-          await BridgeInstaller.installRuntime(
-            abi: abi,
-            force: force,
-            cancelToken: cancelToken,
-            onStatus: _setStatus,
-            onProgress: _setProgress,
-          );
-          await BridgeInstaller.installLoaderWrapper(
-            force: force,
-            cancelToken: cancelToken,
-            onStatus: _setStatus,
-          );
-        case .jre:
-          await BridgeInstaller.installJre(
-            abi: abi,
-            force: force,
-            cancelToken: cancelToken,
-            onStatus: _setStatus,
-            onProgress: _setProgress,
-          );
-        case .bridge:
-          final tag = await BridgeInstaller.installBridgeJar(
-            force: force,
-            cancelToken: cancelToken,
-            onStatus: _setStatus,
-            onProgress: _setProgress,
-          );
-          recordTaskLog(LogEntry(LogType.info, '桥版本：$tag'));
-        case .wrapper:
-          await BridgeInstaller.installLoaderWrapper(
-            force: force,
-            cancelToken: cancelToken,
-            onStatus: _setStatus,
-          );
+        switch (target) {
+          case .all:
+            await BridgeInstaller.installRuntime(
+              abi: abi,
+              force: force,
+              cancelToken: cancelToken,
+              onStatus: _setStatus,
+              onProgress: _setProgress,
+            );
+            await BridgeInstaller.installLoaderWrapper(
+              force: force,
+              cancelToken: cancelToken,
+              onStatus: _setStatus,
+            );
+          case .jre:
+            await BridgeInstaller.installJre(
+              abi: abi,
+              force: force,
+              cancelToken: cancelToken,
+              onStatus: _setStatus,
+              onProgress: _setProgress,
+            );
+          case .bridge:
+            final tag = await BridgeInstaller.installBridgeJar(
+              force: force,
+              cancelToken: cancelToken,
+              onStatus: _setStatus,
+              onProgress: _setProgress,
+            );
+            recordTaskLog(LogEntry(LogType.info, '桥版本：$tag'));
+          case .wrapper:
+            await BridgeInstaller.installLoaderWrapper(
+              force: force,
+              cancelToken: cancelToken,
+              onStatus: _setStatus,
+            );
+          case .androidWrapper:
+            break;
+        }
       }
     } catch (error) {
       if (cancelToken.isCancelled) {

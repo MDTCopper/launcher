@@ -310,6 +310,21 @@ void main() {
       expect(diagnosis.code, 'WRAPPER_RUNTIME_FAILED');
       expect(diagnosis.fatal, isTrue);
     });
+
+    test('Wrapper.launch 与 WrapperActivity 注入失败命中 WRAPPER_RUNTIME_FAILED', () {
+      for (final log in [
+        'android-wrapper snapshot+253f863 launch\n'
+            'Wrapper launch failed\n'
+            'java.lang.IllegalStateException: foo.Main does not extend copper.wrapper.WrapperActivity',
+        'java.lang.RuntimeException: Failed to inject assets from /data/game.apk',
+      ]) {
+        final diagnosis = diagnose(
+          CrashEvidence(launchSentinelLeft: true, wrapperLog: log),
+        )!;
+        expect(diagnosis.code, 'WRAPPER_RUNTIME_FAILED');
+        expect(diagnosis.fatal, isTrue);
+      }
+    });
   });
 
   group('已安装 Android APK 直接导入', () {

@@ -47,6 +47,7 @@ class _AboutState extends State<_About> with _VersionFolderActions {
       context,
       currentLoaderPath: _mindustry.resolvedLauncherPath,
       gameVersion: _mindustry.gameVersionString,
+      gameMajor: _mindustry.versionNumber,
     );
     if (choice == null || !mounted) return;
 
@@ -1478,6 +1479,7 @@ class _LauncherVariantButtonState extends State<_LauncherVariantButton> {
       context,
       currentLoaderPath: widget.mindustry.resolvedLauncherPath,
       gameVersion: widget.mindustry.gameVersionString,
+      gameMajor: widget.mindustry.versionNumber,
     );
     if (choice == null || !mounted) return;
 

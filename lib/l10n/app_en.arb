@@ -3341,6 +3341,21 @@
     }
   },
   "mrReinstallWrapperBtn": "Reinstall Loader Wrapper",
+  "mrAndroidWrapperTitle": "Android Wrapper",
+  "mrAndroidWrapperSub": "Runs .apk instances directly on ART (no JRE needed).",
+  "mrAndroidWrapperVersionDesc": "Follow latest or pin a specific tag.",
+  "mrAndroidWrapperCaption": "Only used when launching .apk packages directly; Copper Loader is not supported (upstream currently provides snapshot builds).",
+  "mrReinstallAndroidWrapperBtn": "Install / Reinstall Android Wrapper",
+  "mrImportAndroidWrapperBtn": "Import Local wrapper.jar",
+  "mrImportAndroidWrapperSuccess": "Imported Android Wrapper: {tag}",
+  "@mrImportAndroidWrapperSuccess": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportAndroidWrapperFailed": "Failed to import Android Wrapper",
   "mrCleanSectionTitle": "Cleanup",
   "mrCleanSectionSub": "Removes Java, Bridge, and Wrapper; keeps Arc native libraries.",
   "mrCleanCaption": "Deletes the three components above ({size} total). Arc native libraries stay and missing parts re-download on next launch.",

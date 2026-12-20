@@ -9835,6 +9835,54 @@ abstract class AppLocalizations {
   /// **'重装模组加载器适配层'**
   String get mrReinstallWrapperBtn;
 
+  /// No description provided for @mrAndroidWrapperTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Android 包装器'**
+  String get mrAndroidWrapperTitle;
+
+  /// No description provided for @mrAndroidWrapperSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 ART 上直接运行 .apk 实例（无需 JRE）'**
+  String get mrAndroidWrapperSub;
+
+  /// No description provided for @mrAndroidWrapperVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随最新或钉住某个 tag'**
+  String get mrAndroidWrapperVersionDesc;
+
+  /// No description provided for @mrAndroidWrapperCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅用于直接启动 .apk 安装包，不支持 Copper 模组加载器（当前上游提供 snapshot 构建）'**
+  String get mrAndroidWrapperCaption;
+
+  /// No description provided for @mrReinstallAndroidWrapperBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装 / 重装 Android 包装器'**
+  String get mrReinstallAndroidWrapperBtn;
+
+  /// No description provided for @mrImportAndroidWrapperBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地 wrapper.jar'**
+  String get mrImportAndroidWrapperBtn;
+
+  /// No description provided for @mrImportAndroidWrapperSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 Android 包装器：{tag}'**
+  String mrImportAndroidWrapperSuccess(String tag);
+
+  /// No description provided for @mrImportAndroidWrapperFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 Android 包装器失败'**
+  String get mrImportAndroidWrapperFailed;
+
   /// No description provided for @mrCleanSectionTitle.
   ///
   /// In zh, this message translates to:

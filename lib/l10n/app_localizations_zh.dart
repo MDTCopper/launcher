@@ -5385,6 +5385,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrReinstallWrapperBtn => '重装模组加载器适配层';
 
   @override
+  String get mrAndroidWrapperTitle => 'Android 包装器';
+
+  @override
+  String get mrAndroidWrapperSub => '在 ART 上直接运行 .apk 实例（无需 JRE）';
+
+  @override
+  String get mrAndroidWrapperVersionDesc => '跟随最新或钉住某个 tag';
+
+  @override
+  String get mrAndroidWrapperCaption => '仅用于直接启动 .apk 安装包，不支持 Copper 模组加载器（当前上游提供 snapshot 构建）';
+
+  @override
+  String get mrReinstallAndroidWrapperBtn => '安装 / 重装 Android 包装器';
+
+  @override
+  String get mrImportAndroidWrapperBtn => '导入本地 wrapper.jar';
+
+  @override
+  String mrImportAndroidWrapperSuccess(String tag) {
+    return '已导入 Android 包装器：$tag';
+  }
+
+  @override
+  String get mrImportAndroidWrapperFailed => '导入 Android 包装器失败';
+
+  @override
   String get mrCleanSectionTitle => '清理';
 
   @override

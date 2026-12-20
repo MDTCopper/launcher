@@ -6,6 +6,8 @@ import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/bridge_runtime_task.dart';
+import 'package:copper_launcher/domain/wrapper_library.dart';
+import 'package:copper_launcher/domain/wrapper_payload.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
@@ -21,6 +23,9 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
+import 'package:copper_launcher/util/io/git_refs.dart';
+import 'package:copper_launcher/util/io/path_selector.dart';
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -67,6 +72,12 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   /// Java 可选的大版本（`jre<版本>` 的 tag，最高的在前）
   List<String> _jreVersions = const [];
 
+  /// Android 包装器远端可选版本（仓库 tag）
+  List<String> _androidWrapperVersions = const [];
+
+  /// 本地已安装的 Android 包装器 tag
+  List<String> _localAndroidWrapperTags = const [];
+
   bool _isLoadingVersions = false;
 
   @override
@@ -79,10 +90,12 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     _options = BridgeRuntimeOptions.load();
     final status = await BridgeInstaller.readRuntimeStatus();
     final abi = await BridgeInstaller.detectDeviceAbi();
+    final localAndroidWrapperTags = WrapperLibrary.localWrapperTags();
     if (!mounted) return;
     setState(() {
       _status = status;
       _abi = abi;
+      _localAndroidWrapperTags = localAndroidWrapperTags;
     });
     _loadVersions();
   }
@@ -91,13 +104,25 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   Future<void> _loadVersions() async {
     setState(() => _isLoadingVersions = true);
     try {
+      final useDebugLoader = MobileRuntimePage.debugVersionsLoader != null;
       final versions =
           await (MobileRuntimePage.debugVersionsLoader?.call() ??
               BridgeInstaller.fetchAvailableVersions());
+      List<String> androidWrapperTags = const [];
+      if (!useDebugLoader) {
+        try {
+          androidWrapperTags = await GitRefs.fetchTags(
+            WrapperPayload.wrapperRepo,
+          );
+        } on Object {
+          // 离线或限流时保留空列表，仍可选「跟随最新」与本地版本
+        }
+      }
       if (!mounted) return;
       setState(() {
         _jreVersions = versions.jreVersions;
         _bridgeVersions = versions.bridgeTags;
+        _androidWrapperVersions = androidWrapperTags;
       });
     } on Object {
       // 拉取失败保留已加载或空列表（仍可选「跟随最新」）
@@ -158,6 +183,49 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
         ),
       ],
     );
+  }
+
+  Future<void> _importAndroidWrapper() async {
+    try {
+      final path = await PathSelector.selectFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Android Wrapper', extensions: ['jar']),
+        ],
+      );
+      if (path == null || path.isEmpty) return;
+      final imported = await WrapperLibrary.importWrapperJar(File(path));
+      final tag =
+          WrapperPayload.wrapperTagOf(imported.path) ??
+          WrapperPayload.wrapperLocalTag;
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportAndroidWrapperSuccess(tag),
+        icon: CuIcons.check,
+        tone: CuNoticeTone.success,
+      );
+      await _reload();
+    } on Object {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportAndroidWrapperFailed,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    }
+  }
+
+  /// Android 包装器下拉候选：远端 tag ∪ 本地已装 tag ∪ 当前钉住的 tag（优先级降序）
+  List<String> _androidWrapperChoices() {
+    final tags = <String>{
+      ..._androidWrapperVersions,
+      ..._localAndroidWrapperTags,
+      if (_options.androidWrapperTag != null &&
+          _options.androidWrapperTag!.isNotEmpty)
+        _options.androidWrapperTag!,
+    }.toList()..sort((a, b) => WrapperPayload.compareTags(b, a));
+    return tags;
   }
 
   /// 一行「版本 · 占用」，没装给「未安装」
@@ -292,6 +360,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
         _buildJreCard(context, status),
         _buildBridgeCard(context, status),
         _buildWrapperCard(context, status),
+        _buildAndroidWrapperCard(context, status),
         _buildClearCard(context, status, isReady),
         const ShellBottomNavSpacer(),
       ],
@@ -515,6 +584,72 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     );
   }
 
+  /// Android 包装器（ART 直跑 .apk）：当前版本 / 可选版本 / 安装重装 / 本地导入
+  Widget _buildAndroidWrapperCard(
+    BuildContext context,
+    BridgeRuntimeStatus? status,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final choices = _androidWrapperChoices();
+    return VersionSettingCard(
+      enterKey: 'mobile-runtime-android-wrapper',
+      order: 6,
+      enterEpoch: _enterEpoch,
+      title: l10n.mrAndroidWrapperTitle,
+      subtitle: l10n.mrAndroidWrapperSub,
+      dividerAfter: const {0, 1},
+      children: [
+        _buildRow(
+          title: l10n.commonCurrent,
+          control: _buildReadOnlyText(
+            _installedLine(
+              status?.androidWrapperTag,
+              status?.androidWrapperBytes ?? 0,
+            ),
+          ),
+          controlMinWidth: 140,
+        ),
+        _buildRow(
+          title: l10n.mrVersionTitle,
+          description: _isLoadingVersions
+              ? l10n.mrLoadingVersions
+              : l10n.mrAndroidWrapperVersionDesc,
+          controlWidth: 320,
+          control: CuSelect<String>(
+            value: _options.androidWrapperTag ?? _followLatest,
+            expanded: true,
+            onChanged: (value) {
+              _options.androidWrapperTag = value.isEmpty ? null : value;
+              _saveOptions();
+            },
+            options: [
+              CuSelectOption(
+                value: _followLatest,
+                label: l10n.mrFollowLatest,
+              ),
+              for (final tag in choices)
+                CuSelectOption(value: tag, label: tag),
+            ],
+          ),
+        ),
+        _buildCaption(l10n.mrAndroidWrapperCaption),
+        _buildPrimaryAction(
+          label: l10n.mrReinstallAndroidWrapperBtn,
+          icon: CuIcons.refresh,
+          onTap: () =>
+              _startTask(BridgeRuntimeTarget.androidWrapper, force: true),
+        ),
+        CuButton(
+          label: l10n.mrImportAndroidWrapperBtn,
+          icon: CuIcons.fileOpen,
+          kind: CuButtonKind.plain,
+          expanded: true,
+          onTap: _importAndroidWrapper,
+        ),
+      ],
+    );
+  }
+
   /// 清理：状态 + 危险动作
   Widget _buildClearCard(
     BuildContext context,
@@ -523,7 +658,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   ) {
     return VersionSettingCard(
       enterKey: 'mobile-runtime-clear',
-      order: 6,
+      order: 7,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).mrCleanSectionTitle,
       subtitle: AppLocalizations.of(context).mrCleanSectionSub,
