@@ -342,14 +342,14 @@
   "launchSettingOpenVersionSettingTitle": "Open Version Settings",
   "launchSettingOpenVersionSettingDesc": "Configure launch flags, memory, mods, and cloud saves per version",
   "gameSettingOverrideTitle": "Override In-Game Settings",
-  "gameSettingOverrideDesc": "Write these settings into the game on launch; off keeps game defaults",
+  "gameSettingOverrideDesc": "When off, each version keeps its own settings; when on, overridden items below apply on launch",
   "gameSettingTargetVersionTitle": "Target Version",
   "gameSettingTargetVersionDesc": "Saved per version; defaults to the currently selected version",
   "gameSettingFollowSelected": "Follow selected version",
   "gameSettingSectionVersion": "Version",
   "gameSettingSectionOverride": "Override",
   "gameSettingSectionVersionSub": "Keybinds write directly to this version's settings.bin",
-  "gameSettingSectionOverrideSub": "Managed by the launcher and saved per version",
+  "gameSettingSectionOverrideSub": "When enabled, overridden items below are applied to every launched version",
   "gameSettingKeybindTitle": "Keybinds",
   "gameSettingKeybindSubtitle": "Writes directly to settings.bin; takes effect on next launch",
   "gameSettingKeybindUnsupported": "Keybind editing is not supported for this version",
@@ -366,6 +366,88 @@
   "gameSettingGameDefault": "Game Default",
   "gameSettingKeepGame": "Keep",
   "gameSettingDoOverride": "Override",
+  "gameSettingPreviewVersionTitle": "Preview Version",
+  "gameSettingPreviewVersionDesc": "Used only to list available options and read current values; overrides apply to all versions",
+  "gameSettingImportFromVersion": "Import from {version}",
+  "@gameSettingImportFromVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSettingClearAllOverrides": "Reset All ({count})",
+  "@gameSettingClearAllOverrides": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingImportedToast": "Imported {count} settings from {version}",
+  "@gameSettingImportedToast": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingImportEmptyToast": "No importable custom settings found in {version}",
+  "@gameSettingImportEmptyToast": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSettingClearedToast": "Reset {count} overrides back to game defaults",
+  "@gameSettingClearedToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingOverrideOffNotice": "Override is off — values below are read-only previews. Turn it on to edit and apply on launch",
+  "gameSettingOverrideOffSavedNotice": "{count} overrides are saved but inactive while override is off",
+  "@gameSettingOverrideOffSavedNotice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingEnableNow": "Enable Now",
+  "gameSettingSearchHint": "Search settings by name or description…",
+  "gameSettingOnlyOverridden": "Modified only",
+  "gameSettingOnlyOverriddenCount": "Modified only ({count})",
+  "@gameSettingOnlyOverriddenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingOverriddenSectionTitle": "Modified Settings",
+  "gameSettingFilteredSectionTitle": "Search Results",
+  "gameSettingFilteredCountSub": "{count} matching settings across all categories",
+  "@gameSettingFilteredCountSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingNoOverridesTitle": "No modified settings yet",
+  "gameSettingNoOverridesDesc": "Enable override above to edit any setting, or import from the current version",
+  "gameSettingNoMatchTitle": "No matching settings",
+  "gameSettingNoMatchDesc": "Try a different keyword or clear the filter to view all categories",
+  "gameSettingClearFilter": "Clear Filter",
+  "gameSettingOverriddenBadge": "Overridden",
+  "gameSettingResetToGame": "Reset to follow game",
   "keybindSaveFailedTitle": "Failed to Save Keybind",
   "keybindSaveFailedContent": "Could not write settings.bin; keybinds unchanged",
   "keybindCaptureHint": "Press any key, mouse button, or scroll; click Cancel below to abort",

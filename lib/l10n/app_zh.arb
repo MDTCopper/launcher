@@ -458,14 +458,14 @@
   "launchSettingOpenVersionSettingTitle": "转到单独版本设置",
   "launchSettingOpenVersionSettingDesc": "按版本单独调整启动参数、内存、模组与云存档",
   "gameSettingOverrideTitle": "启动时覆盖游戏内部设置",
-  "gameSettingOverrideDesc": "开启后启动游戏时会把这里的设置写进游戏；关闭则完全用游戏自己的设置",
+  "gameSettingOverrideDesc": "关闭时保留各版本自己的游戏设置；开启后，下方修改过的内容会在启动时写入游戏",
   "gameSettingTargetVersionTitle": "编辑版本",
   "gameSettingTargetVersionDesc": "设置按版本保存；默认跟随启动器当前选中的版本",
   "gameSettingFollowSelected": "跟随选中版本",
   "gameSettingSectionVersion": "版本",
   "gameSettingSectionOverride": "覆盖",
   "gameSettingSectionVersionSub": "键位直接写进这个版本的游戏设置文件",
-  "gameSettingSectionOverrideSub": "游戏内设置由启动器统一接管，按版本保存",
+  "gameSettingSectionOverrideSub": "开启后，启动任意版本都会应用下方已覆盖的设置",
   "gameSettingKeybindTitle": "键位",
   "gameSettingKeybindSubtitle": "改动直接写入这个数据目录的 settings.bin，游戏下次启动生效",
   "gameSettingKeybindUnsupported": "当前版本不支持键位编辑",
@@ -482,6 +482,88 @@
   "gameSettingGameDefault": "游戏默认",
   "gameSettingKeepGame": "不覆盖",
   "gameSettingDoOverride": "覆盖",
+  "gameSettingPreviewVersionTitle": "预览版本",
+  "gameSettingPreviewVersionDesc": "仅用来决定显示哪些可用设置并读取当前游戏值；下方修改对所有版本生效",
+  "gameSettingImportFromVersion": "从 {version} 导入当前设置",
+  "@gameSettingImportFromVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSettingClearAllOverrides": "恢复全部默认 ({count})",
+  "@gameSettingClearAllOverrides": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingImportedToast": "已从 {version} 导入 {count} 项设置",
+  "@gameSettingImportedToast": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingImportEmptyToast": "{version} 的游戏设置文件中暂无可导入项",
+  "@gameSettingImportEmptyToast": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSettingClearedToast": "已恢复 {count} 项为跟随游戏默认",
+  "@gameSettingClearedToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingOverrideOffNotice": "总开关未开启，下方仅预览游戏当前值；开启后即可编辑并在启动时生效",
+  "gameSettingOverrideOffSavedNotice": "已暂存 {count} 项覆盖，但总开关未开启，启动游戏时不会写入",
+  "@gameSettingOverrideOffSavedNotice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingEnableNow": "立即开启",
+  "gameSettingSearchHint": "搜索设置名称或说明…",
+  "gameSettingOnlyOverridden": "仅看已修改",
+  "gameSettingOnlyOverriddenCount": "仅看已修改 ({count})",
+  "@gameSettingOnlyOverriddenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingOverriddenSectionTitle": "已修改的设置",
+  "gameSettingFilteredSectionTitle": "筛选结果",
+  "gameSettingFilteredCountSub": "跨全部分类共找到 {count} 项",
+  "@gameSettingFilteredCountSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSettingNoOverridesTitle": "还没有修改过任何设置",
+  "gameSettingNoOverridesDesc": "开启上方开关后直接调整任意项，或从当前版本一键导入",
+  "gameSettingNoMatchTitle": "没有匹配的设置项",
+  "gameSettingNoMatchDesc": "换个关键词试试，或清除筛选查看全部分类",
+  "gameSettingClearFilter": "清除筛选",
+  "gameSettingOverriddenBadge": "已覆盖",
+  "gameSettingResetToGame": "还原为跟随游戏",
   "keybindSaveFailedTitle": "保存键位失败",
   "keybindSaveFailedContent": "写入 settings.bin 失败，键位没有改动",
   "keybindCaptureHint": "键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮",

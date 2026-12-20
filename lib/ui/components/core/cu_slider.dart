@@ -908,19 +908,22 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
     double centerY,
   ) {
     if (widget.divisions <= 0 || width <= 0) return const [];
-    final span = width - CuSlider.thumbWidthIdle;
+    // 起止刻度分别对齐胶囊轨道左右半圆端帽圆心，避免终点刻度越界被裁掉或偏离末端
+    final inset = CuSlider.trackHeight / 2;
+    final span = width - inset * 2;
+    if (span <= 0) return const [];
     final spacing = span / widget.divisions;
     if (spacing < CuSlider.stopMinSpacing) return const [];
 
     final colors = AppColors.of(context);
     final dotSize = CuSlider.stopDotSize;
-    final minVisibleX = rightStart + CuSlider.trackHeight / 2;
-    final maxVisibleX = width - CuSlider.trackHeight / 2;
+    final minVisibleX = rightStart + dotSize + 2;
+    final maxVisibleX = width - inset;
     final dots = <Widget>[];
 
     for (var index = 0; index <= widget.divisions; index++) {
-      final dotCenterX = CuSlider.thumbWidthIdle / 2 + spacing * index;
-      if (dotCenterX < minVisibleX || dotCenterX > maxVisibleX) continue;
+      final dotCenterX = inset + spacing * index;
+      if (dotCenterX < minVisibleX || dotCenterX > maxVisibleX + 0.01) continue;
       dots.add(
         Positioned(
           left: (dotCenterX - dotSize / 2).clamp(0.0, width - dotSize),

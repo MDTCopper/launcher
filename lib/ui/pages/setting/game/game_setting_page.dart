@@ -13,6 +13,7 @@ import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_checkbox.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_slider.dart';
@@ -36,9 +37,8 @@ import 'keybind_panel.dart';
 
 /// 游戏内设置页（数据驱动）
 ///
-/// 顶部选参考/键位版本（自动=当前选中版本）+ 跨分类搜索 / 仅看已覆盖过滤 + 分类导航；
-/// 自动读取目标版本 `settings.bin` 的当前值作为参考基准，任何开关/滑条/下拉直接修改
-/// 即进入覆盖态，点行尾还原图标即可恢复跟随游戏默认。
+/// 顶部总开关控制启动时是否写入覆盖；关闭时下方仅以只读预览展示当前游戏值并提示开启，
+/// 开启后修改任意项即进入覆盖态（左侧铜色强调条 + 行尾还原按钮）。
 class GameSettingPage extends StatefulWidget {
   const GameSettingPage({super.key});
 
@@ -66,7 +66,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
 
   bool get settingsOverride => config.setting.mindustrySettingsOverride;
 
-  /// 当前参考/键位版本；null = 跟随选中版本
+  /// 当前预览/键位版本；null = 跟随选中版本
   Mindustry? _version;
 
   /// 当前显示的可设置列表
@@ -78,7 +78,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
   /// 键位面板与现值读取对应的版本
   Mindustry? _resolvedVersion;
 
-  /// 参考版本 `settings.bin` 的真实内容（用于展示未覆盖时的当前游戏值 & 一键导入）
+  /// 预览版本 `settings.bin` 的真实内容（用于展示未覆盖时的当前游戏值 & 一键导入）
   MindustrySettings? _versionSettings;
   bool _hasVersionSettingsFile = false;
 
@@ -93,7 +93,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
   /// 适配数据覆盖的最小 build；null = 未知（离线等），不过滤
   int? _supportedMinBuild;
 
-  /// 跨分类搜索词 & 仅看已覆盖开关
+  /// 跨分类搜索词 & 仅看已修改开关
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   bool _onlyOverridden = false;
@@ -198,13 +198,20 @@ class _GameSettingPageState extends State<GameSettingPage> {
     });
   }
 
+  void _setOverrideEnabled(bool value) {
+    setState(() {
+      config.setting.mindustrySettingsOverride = value;
+      config.save();
+    });
+  }
+
   bool get _isCrossCategoryFilter =>
       _searchQuery.trim().isNotEmpty || _onlyOverridden;
 
   int get _overriddenCount =>
       _specs.where((s) => settings.getValue(s.key) != null).length;
 
-  /// 当前可见设置项：搜索或「仅看已覆盖」开启时跨全部分类过滤，否则按当前分类展示
+  /// 当前可见设置项：搜索或「仅看已修改」开启时跨全部分类过滤，否则按当前分类展示
   List<SettingSpec> get _visibleSpecs {
     final query = _searchQuery.trim().toLowerCase();
     final Iterable<SettingSpec> source = _isCrossCategoryFilter
@@ -280,6 +287,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
     final source = _versionSettings;
     final version = _resolvedVersion;
     if (source == null || version == null) return;
+    final l10n = AppLocalizations.of(context);
     var imported = 0;
     setState(() {
       for (final spec in _specs) {
@@ -287,11 +295,13 @@ class _GameSettingPageState extends State<GameSettingPage> {
         final raw = source[spec.key];
         final dynamic normalized = switch (spec.type) {
           SettingType.bool => raw is bool ? raw : null,
-          SettingType.int => raw is int
-              ? raw.clamp(spec.min!, spec.max!)
-              : (raw is num ? raw.round().clamp(spec.min!, spec.max!) : null),
-          SettingType.options =>
-            raw is String && raw.isNotEmpty ? raw : null,
+          SettingType.int =>
+            raw is int
+                ? raw.clamp(spec.min!, spec.max!)
+                : (raw is num
+                      ? raw.round().clamp(spec.min!, spec.max!)
+                      : null),
+          SettingType.options => raw is String && raw.isNotEmpty ? raw : null,
         };
         if (normalized != null) {
           settings.setValue(spec.key, normalized);
@@ -306,8 +316,8 @@ class _GameSettingPageState extends State<GameSettingPage> {
     showToast(
       context: context,
       text: imported > 0
-          ? '已从 ${version.tag} 导入 $imported 项当前设置'
-          : '${version.tag} 的 settings.bin 中暂无可导入的自定义设置',
+          ? l10n.gameSettingImportedToast(version.tag, imported)
+          : l10n.gameSettingImportEmptyToast(version.tag),
       icon: imported > 0 ? CuIcons.checkCircle : CuIcons.info,
     );
   }
@@ -316,6 +326,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
   void _clearAllOverrides() {
     final count = _overriddenCount;
     if (count == 0) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       for (final spec in _specs) {
         if (settings.getValue(spec.key) != null) {
@@ -326,7 +337,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
     config.save();
     showToast(
       context: context,
-      text: '已清空 $count 项覆盖，全部恢复跟随游戏默认',
+      text: l10n.gameSettingClearedToast(count),
       icon: CuIcons.refresh,
     );
   }
@@ -384,6 +395,8 @@ class _GameSettingPageState extends State<GameSettingPage> {
     final categoryIndex = categories.isEmpty
         ? 0
         : categories.indexOf(_category).clamp(0, categories.length - 1);
+    final isKeybind =
+        _category == SettingCategory.keybind && !_isCrossCategoryFilter;
 
     final contentStageId = _isCrossCategoryFilter
         ? 'filter-$_onlyOverridden-${_searchQuery.trim()}'
@@ -403,6 +416,10 @@ class _GameSettingPageState extends State<GameSettingPage> {
         if (categories.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.section),
           _stagedBlock(2, _buildFilterAndCategoryBar(categories, categoryIndex)),
+          if (!isKeybind && !settingsOverride) ...[
+            const SizedBox(height: AppSpacing.related),
+            _buildOverrideOffNotice(),
+          ],
           const SizedBox(height: AppSpacing.block),
           SectionStage.section(
             stageId: contentStageId,
@@ -429,10 +446,30 @@ class _GameSettingPageState extends State<GameSettingPage> {
     );
   }
 
-  /// 顶部基础卡：全局覆盖开关 + 参考/键位版本 + 从当前版本导入
+  /// 总开关关闭时的明确提示条：一键开启，避免“改了但不知道生不生效”
+  Widget _buildOverrideOffNotice() {
+    final l10n = AppLocalizations.of(context);
+    final overridden = _overriddenCount;
+    return CuNotice(
+      tone: overridden > 0 ? CuNoticeTone.warning : CuNoticeTone.info,
+      icon: overridden > 0 ? CuIcons.warning : CuIcons.info,
+      text: overridden > 0
+          ? l10n.gameSettingOverrideOffSavedNotice(overridden)
+          : l10n.gameSettingOverrideOffNotice,
+      action: CuButton(
+        kind: CuButtonKind.plain,
+        size: CuButtonSize.compact,
+        label: l10n.gameSettingEnableNow,
+        onTap: () => _setOverrideEnabled(true),
+      ),
+    );
+  }
+
+  /// 顶部基础卡：全局覆盖开关 + 预览/键位版本 + 导入/清空工具动作
   Widget _buildBaseCard() {
     final l10n = AppLocalizations.of(context);
-    final isKeybind = _category == SettingCategory.keybind && !_isCrossCategoryFilter;
+    final isKeybind =
+        _category == SettingCategory.keybind && !_isCrossCategoryFilter;
     final overridden = _overriddenCount;
     final resolved = _resolvedVersion;
 
@@ -440,23 +477,20 @@ class _GameSettingPageState extends State<GameSettingPage> {
       if (!isKeybind)
         _buildRow(
           title: l10n.gameSettingOverrideTitle,
-          description: '${l10n.gameSettingOverrideDesc}（所有版本共用此覆盖模板，直接修改下方任意项即自动生效）',
+          description: l10n.gameSettingOverrideDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: settingsOverride,
-            onChanged: (value) {
-              setState(() {
-                config.setting.mindustrySettingsOverride = value;
-                config.save();
-              });
-            },
+            onChanged: _setOverrideEnabled,
           ),
         ),
       _buildRow(
-        title: isKeybind ? l10n.gameSettingTargetVersionTitle : '参考版本（目录与现值）',
+        title: isKeybind
+            ? l10n.gameSettingTargetVersionTitle
+            : l10n.gameSettingPreviewVersionTitle,
         description: isKeybind
             ? l10n.gameSettingTargetVersionDesc
-            : '仅用于匹配该版本支持的设置项并读取当前游戏值；普通覆盖仍全局通用',
+            : l10n.gameSettingPreviewVersionDesc,
         controlWidth: 280,
         control: CuSelect<Mindustry?>(
           options: [
@@ -490,7 +524,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
                 kind: CuButtonKind.plain,
                 size: CuButtonSize.compact,
                 icon: CuIcons.download,
-                label: '从 ${resolved.tag} 导入当前设置',
+                label: l10n.gameSettingImportFromVersion(resolved.tag),
                 onTap: _importFromResolvedVersion,
               ),
             if (overridden > 0)
@@ -498,7 +532,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
                 kind: CuButtonKind.quiet,
                 size: CuButtonSize.compact,
                 icon: CuIcons.refresh,
-                label: '清空全部覆盖 ($overridden)',
+                label: l10n.gameSettingClearAllOverrides(overridden),
                 onTap: _clearAllOverrides,
               ),
           ],
@@ -519,18 +553,19 @@ class _GameSettingPageState extends State<GameSettingPage> {
     );
   }
 
-  /// 搜索 + 仅看已覆盖 + 分类导航（宽屏分段条，窄屏下拉）
+  /// 搜索 + 仅看已修改 + 分类导航（宽屏分段条，窄屏下拉）
   Widget _buildFilterAndCategoryBar(
     List<SettingCategory> categories,
     int categoryIndex,
   ) {
+    final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     final overridden = _overriddenCount;
     final hasQuery = _searchQuery.isNotEmpty;
 
     final searchField = CuTextField(
       controller: _searchController,
-      hint: '搜索设置名称、说明或键名…',
+      hint: l10n.gameSettingSearchHint,
       prefix: Icon(
         CuIcons.search,
         size: AppIconSize.inline,
@@ -554,7 +589,9 @@ class _GameSettingPageState extends State<GameSettingPage> {
       value: _onlyOverridden,
       size: CuCheckboxSize.compact,
       icon: CuIcons.tune,
-      label: overridden > 0 ? '仅看已覆盖 ($overridden)' : '仅看已覆盖',
+      label: overridden > 0
+          ? l10n.gameSettingOnlyOverriddenCount(overridden)
+          : l10n.gameSettingOnlyOverridden,
       onChanged: (value) => setState(() => _onlyOverridden = value),
     );
 
@@ -657,11 +694,11 @@ class _GameSettingPageState extends State<GameSettingPage> {
     final specs = _visibleSpecs;
     final cardTitle = _isCrossCategoryFilter
         ? (_onlyOverridden && _searchQuery.trim().isEmpty
-            ? '已覆盖的设置'
-            : '筛选结果')
+              ? l10n.gameSettingOverriddenSectionTitle
+              : l10n.gameSettingFilteredSectionTitle)
         : _category.title;
     final cardSub = _isCrossCategoryFilter
-        ? '跨全部分类匹配 ${specs.length} 项'
+        ? l10n.gameSettingFilteredCountSub(specs.length)
         : l10n.gameSettingCategoryCountSub(specs.length);
 
     if (specs.isEmpty) {
@@ -676,17 +713,17 @@ class _GameSettingPageState extends State<GameSettingPage> {
           CuEmptyState(
             icon: _onlyOverridden ? CuIcons.tune : CuIcons.search,
             title: _onlyOverridden && _searchQuery.trim().isEmpty
-                ? '还没有自定义覆盖项'
-                : '没有匹配的设置项',
+                ? l10n.gameSettingNoOverridesTitle
+                : l10n.gameSettingNoMatchTitle,
             message: _onlyOverridden && _searchQuery.trim().isEmpty
-                ? '直接修改任意设置或点击「从当前版本导入」即可建立覆盖'
-                : '换个关键词试试，或清除过滤条件查看全部分类',
+                ? l10n.gameSettingNoOverridesDesc
+                : l10n.gameSettingNoMatchDesc,
             action: _isCrossCategoryFilter
                 ? CuButton(
                     kind: CuButtonKind.plain,
                     size: CuButtonSize.compact,
                     icon: CuIcons.close,
-                    label: '清除筛选',
+                    label: l10n.gameSettingClearFilter,
                     onTap: () {
                       _searchController.clear();
                       setState(() {
@@ -703,103 +740,109 @@ class _GameSettingPageState extends State<GameSettingPage> {
 
     final borderColor = AppColors.of(context).border;
     return VersionSettingCard(
-      enterKey: 'game-setting-${_isCrossCategoryFilter ? 'filtered' : _category.name}',
+      enterKey:
+          'game-setting-${_isCrossCategoryFilter ? 'filtered' : _category.name}',
       order: 1,
       enterEpoch: _sectionEpoch,
       title: cardTitle,
       subtitle: cardSub,
       showDividers: false,
       children: [
-        CuLazyColumn(
-          itemCount: specs.length,
-          estimatedItemExtent: 76.0,
-          spacing: VersionSettingCard.dividerOccupiedHeight,
-          cacheKey: Object.hash(
-            _isCrossCategoryFilter ? 'f' : _category,
-            _searchQuery,
-            _onlyOverridden,
-            _sectionEpoch,
-            specs.length,
-          ),
-          itemKeyBuilder: (index) =>
-              ValueKey('game-setting-spec-${specs[index].key}'),
-          dividerBuilder: (_, index) => Padding(
-            key: ValueKey('game-setting-divider-${_category.name}-$index'),
-            padding: const EdgeInsets.symmetric(
-              vertical: VersionSettingCard.dividerPadding,
+        AnimatedOpacity(
+          duration: const Duration(milliseconds: 160),
+          opacity: settingsOverride ? 1.0 : 0.62,
+          child: CuLazyColumn(
+            itemCount: specs.length,
+            estimatedItemExtent: 76.0,
+            spacing: VersionSettingCard.dividerOccupiedHeight,
+            cacheKey: Object.hash(
+              _isCrossCategoryFilter ? 'f' : _category,
+              _searchQuery,
+              _onlyOverridden,
+              _sectionEpoch,
+              settingsOverride,
+              specs.length,
             ),
-            child: SizedBox(
-              height: AppBorderWidth.hairline,
-              width: double.infinity,
-              child: ColoredBox(color: borderColor),
+            itemKeyBuilder: (index) =>
+                ValueKey('game-setting-spec-${specs[index].key}'),
+            dividerBuilder: (_, index) => Padding(
+              key: ValueKey('game-setting-divider-${_category.name}-$index'),
+              padding: const EdgeInsets.symmetric(
+                vertical: VersionSettingCard.dividerPadding,
+              ),
+              child: SizedBox(
+                height: AppBorderWidth.hairline,
+                width: double.infinity,
+                child: ColoredBox(color: borderColor),
+              ),
             ),
+            itemBuilder: (_, index) => _buildSpecItem(specs[index]),
           ),
-          itemBuilder: (_, index) {
-            final group = _buildSpecGroup(specs[index]);
-            if (group.length == 1) return group.first;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: group,
-            );
-          },
         ),
       ],
     );
   }
 
-  /// 单个设置项：直接修改即自动进入覆盖态，已覆盖项带行尾还原按钮
-  List<Widget> _buildSpecGroup(SettingSpec spec) {
-    return switch (spec.type) {
-      SettingType.bool => [_buildBoolRow(spec)],
-      SettingType.options => [_buildOptionsRow(spec)],
-      SettingType.int => [_buildIntRow(spec)],
+  /// 单个设置项：已覆盖项左侧加细铜色指示条，一眼区分「改过」与「跟随游戏」
+  Widget _buildSpecItem(SettingSpec spec) {
+    final overridden = settings.getValue(spec.key) != null;
+    final colors = AppColors.of(context);
+    final content = switch (spec.type) {
+      SettingType.bool => _buildBoolRow(spec, overridden: overridden),
+      SettingType.options => _buildOptionsRow(spec, overridden: overridden),
+      SettingType.int => _buildIntRow(spec, overridden: overridden),
     };
-  }
+    if (!overridden) return content;
 
-  String _specDescription(SettingSpec spec, {required bool overridden, required String baselineText}) {
-    final tag = overridden ? '已覆盖 · 默认: $baselineText' : '跟随游戏 · 当前: $baselineText';
-    if (spec.description.isEmpty) return tag;
-    return '${spec.description}（$tag）';
-  }
-
-  Widget _buildResetButton(SettingSpec spec) {
-    return HintLayer(
-      hint: '还原为跟随游戏默认',
-      child: CuIconButton(
-        icon: CuIcons.refresh,
-        size: AppControlHeight.compact,
-        iconSize: AppIconSize.inline,
-        onTap: () => _setValue(spec, null),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: colors.interactive, width: 3),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(left: AppSpacing.related),
+        child: content,
       ),
     );
   }
 
-  /// 开关类设置：普通开关直接切换，变动即自动覆盖 + 行尾还原
-  Widget _buildBoolRow(SettingSpec spec) {
-    final overridden = settings.getValue(spec.key) != null;
-    final effective = _effectiveBool(spec);
-    final baseBool = _baselineValueOf(spec) == true;
+  Widget _buildResetButton(SettingSpec spec) {
     final l10n = AppLocalizations.of(context);
-    final baseLabel = baseBool ? l10n.commonOn : l10n.commonOff;
+    return HintLayer(
+      hint: l10n.gameSettingResetToGame,
+      child: CuIconButton(
+        icon: CuIcons.refresh,
+        size: AppControlHeight.compact,
+        iconSize: AppIconSize.inline,
+        onTap: settingsOverride ? () => _setValue(spec, null) : null,
+      ),
+    );
+  }
+
+  /// 开关类设置：总开关开启后直接切换即覆盖，行尾提供还原按钮
+  Widget _buildBoolRow(SettingSpec spec, {required bool overridden}) {
+    final l10n = AppLocalizations.of(context);
+    final effective = _effectiveBool(spec);
 
     return _buildRow(
       title: spec.title,
-      description: _specDescription(
-        spec,
-        overridden: overridden,
-        baselineText: baseLabel,
-      ),
+      description: spec.description,
       controlMinWidth: overridden ? 132 : 56,
       control: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.related,
         children: [
           if (overridden) ...[
-            const CuBadge(label: '已覆盖', tone: CuBadgeTone.accent),
+            CuBadge(
+              label: l10n.gameSettingOverriddenBadge,
+              tone: CuBadgeTone.accent,
+            ),
             _buildResetButton(spec),
           ],
           CuSwitch(
             value: effective,
+            enabled: settingsOverride,
             onChanged: (next) => _setValue(spec, next),
           ),
         ],
@@ -807,15 +850,15 @@ class _GameSettingPageState extends State<GameSettingPage> {
     );
   }
 
-  /// 选项类设置：直接选值即覆盖，保留还原按钮与「跟随游戏默认」选项
-  Widget _buildOptionsRow(SettingSpec spec) {
+  /// 选项类设置：下拉首项即「游戏默认 (当前值)」，避免与副标题重复
+  Widget _buildOptionsRow(SettingSpec spec, {required bool overridden}) {
     final l10n = AppLocalizations.of(context);
     final over = settings.getValue(spec.key) as String?;
-    final overridden = over != null;
     final effective = _effectiveOption(spec);
     final base = _baselineValueOf(spec);
-    final baseLabel =
-        (base is String && base.isNotEmpty) ? base : l10n.gameSettingGameDefault;
+    final baseLabel = (base is String && base.isNotEmpty)
+        ? base
+        : l10n.gameSettingGameDefault;
 
     final choices = <String>[
       for (final option in spec.options ?? const <String>[])
@@ -827,11 +870,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
 
     return _buildRow(
       title: spec.title,
-      description: _specDescription(
-        spec,
-        overridden: overridden,
-        baselineText: baseLabel,
-      ),
+      description: spec.description,
       controlWidth: overridden ? 280 : 240,
       control: Row(
         mainAxisSize: MainAxisSize.min,
@@ -841,6 +880,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
           Flexible(
             child: CuSelect<String>(
               expanded: true,
+              enabled: settingsOverride,
               options: [
                 CuSelectOption<String>(
                   value: 'default',
@@ -860,16 +900,12 @@ class _GameSettingPageState extends State<GameSettingPage> {
     );
   }
 
-  /// 整数类设置：直接展示当前值滑条，拖动即自动覆盖，无需先点「覆盖」展开
-  Widget _buildIntRow(SettingSpec spec) {
+  /// 整数类设置：数值徽标 + 滑条，拖动即覆盖
+  Widget _buildIntRow(SettingSpec spec, {required bool overridden}) {
     final min = spec.min!;
     final max = spec.max!;
     final step = spec.step ?? 1;
-    final overridden = settings.getValue(spec.key) != null;
     final display = _effectiveInt(spec);
-    final baseRaw = _baselineValueOf(spec);
-    final baseInt = baseRaw is num ? baseRaw.round().clamp(min, max) : min;
-    final baseLabel = _formatIntDisplay(baseInt, spec);
     final span = max > min ? (max - min) : 1;
     final sliderValue = ((display - min) / span).clamp(0.0, 1.0);
     final divisions = _divisionsOf(spec);
@@ -880,11 +916,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
       children: [
         _buildRow(
           title: spec.title,
-          description: _specDescription(
-            spec,
-            overridden: overridden,
-            baselineText: baseLabel,
-          ),
+          description: spec.description,
           controlMinWidth: overridden ? 120 : 64,
           control: Row(
             mainAxisSize: MainAxisSize.min,
@@ -903,6 +935,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
           child: CuSlider(
             value: sliderValue,
             divisions: divisions,
+            enabled: settingsOverride,
             valueLabel: _formatIntDisplay(display, spec),
             minLabel: _formatIntDisplay(min, spec),
             maxLabel: _formatIntDisplay(max, spec),

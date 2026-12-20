@@ -914,7 +914,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gameSettingOverrideTitle => '启动时覆盖游戏内部设置';
 
   @override
-  String get gameSettingOverrideDesc => '开启后启动游戏时会把这里的设置写进游戏；关闭则完全用游戏自己的设置';
+  String get gameSettingOverrideDesc => '关闭时保留各版本自己的游戏设置；开启后，下方修改过的内容会在启动时写入游戏';
 
   @override
   String get gameSettingTargetVersionTitle => '编辑版本';
@@ -935,7 +935,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gameSettingSectionVersionSub => '键位直接写进这个版本的游戏设置文件';
 
   @override
-  String get gameSettingSectionOverrideSub => '游戏内设置由启动器统一接管，按版本保存';
+  String get gameSettingSectionOverrideSub => '开启后，启动任意版本都会应用下方已覆盖的设置';
 
   @override
   String get gameSettingKeybindTitle => '键位';
@@ -966,6 +966,92 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get gameSettingDoOverride => '覆盖';
+
+  @override
+  String get gameSettingPreviewVersionTitle => '预览版本';
+
+  @override
+  String get gameSettingPreviewVersionDesc =>
+      '仅用来决定显示哪些可用设置并读取当前游戏值；下方修改对所有版本生效';
+
+  @override
+  String gameSettingImportFromVersion(String version) {
+    return '从 $version 导入当前设置';
+  }
+
+  @override
+  String gameSettingClearAllOverrides(int count) {
+    return '恢复全部默认 ($count)';
+  }
+
+  @override
+  String gameSettingImportedToast(String version, int count) {
+    return '已从 $version 导入 $count 项设置';
+  }
+
+  @override
+  String gameSettingImportEmptyToast(String version) {
+    return '$version 的游戏设置文件中暂无可导入项';
+  }
+
+  @override
+  String gameSettingClearedToast(int count) {
+    return '已恢复 $count 项为跟随游戏默认';
+  }
+
+  @override
+  String get gameSettingOverrideOffNotice => '总开关未开启，下方仅预览游戏当前值；开启后即可编辑并在启动时生效';
+
+  @override
+  String gameSettingOverrideOffSavedNotice(int count) {
+    return '已暂存 $count 项覆盖，但总开关未开启，启动游戏时不会写入';
+  }
+
+  @override
+  String get gameSettingEnableNow => '立即开启';
+
+  @override
+  String get gameSettingSearchHint => '搜索设置名称或说明…';
+
+  @override
+  String get gameSettingOnlyOverridden => '仅看已修改';
+
+  @override
+  String gameSettingOnlyOverriddenCount(int count) {
+    return '仅看已修改 ($count)';
+  }
+
+  @override
+  String get gameSettingOverriddenSectionTitle => '已修改的设置';
+
+  @override
+  String get gameSettingFilteredSectionTitle => '筛选结果';
+
+  @override
+  String gameSettingFilteredCountSub(int count) {
+    return '跨全部分类共找到 $count 项';
+  }
+
+  @override
+  String get gameSettingNoOverridesTitle => '还没有修改过任何设置';
+
+  @override
+  String get gameSettingNoOverridesDesc => '开启上方开关后直接调整任意项，或从当前版本一键导入';
+
+  @override
+  String get gameSettingNoMatchTitle => '没有匹配的设置项';
+
+  @override
+  String get gameSettingNoMatchDesc => '换个关键词试试，或清除筛选查看全部分类';
+
+  @override
+  String get gameSettingClearFilter => '清除筛选';
+
+  @override
+  String get gameSettingOverriddenBadge => '已覆盖';
+
+  @override
+  String get gameSettingResetToGame => '还原为跟随游戏';
 
   @override
   String get keybindSaveFailedTitle => '保存键位失败';

@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1804,7 +1801,7 @@ abstract class AppLocalizations {
   /// No description provided for @gameSettingOverrideDesc.
   ///
   /// In zh, this message translates to:
-  /// **'开启后启动游戏时会把这里的设置写进游戏；关闭则完全用游戏自己的设置'**
+  /// **'关闭时保留各版本自己的游戏设置；开启后，下方修改过的内容会在启动时写入游戏'**
   String get gameSettingOverrideDesc;
 
   /// No description provided for @gameSettingTargetVersionTitle.
@@ -1846,7 +1843,7 @@ abstract class AppLocalizations {
   /// No description provided for @gameSettingSectionOverrideSub.
   ///
   /// In zh, this message translates to:
-  /// **'游戏内设置由启动器统一接管，按版本保存'**
+  /// **'开启后，启动任意版本都会应用下方已覆盖的设置'**
   String get gameSettingSectionOverrideSub;
 
   /// No description provided for @gameSettingKeybindTitle.
@@ -1902,6 +1899,144 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'覆盖'**
   String get gameSettingDoOverride;
+
+  /// No description provided for @gameSettingPreviewVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览版本'**
+  String get gameSettingPreviewVersionTitle;
+
+  /// No description provided for @gameSettingPreviewVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅用来决定显示哪些可用设置并读取当前游戏值；下方修改对所有版本生效'**
+  String get gameSettingPreviewVersionDesc;
+
+  /// No description provided for @gameSettingImportFromVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 {version} 导入当前设置'**
+  String gameSettingImportFromVersion(String version);
+
+  /// No description provided for @gameSettingClearAllOverrides.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复全部默认 ({count})'**
+  String gameSettingClearAllOverrides(int count);
+
+  /// No description provided for @gameSettingImportedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已从 {version} 导入 {count} 项设置'**
+  String gameSettingImportedToast(String version, int count);
+
+  /// No description provided for @gameSettingImportEmptyToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'{version} 的游戏设置文件中暂无可导入项'**
+  String gameSettingImportEmptyToast(String version);
+
+  /// No description provided for @gameSettingClearedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已恢复 {count} 项为跟随游戏默认'**
+  String gameSettingClearedToast(int count);
+
+  /// No description provided for @gameSettingOverrideOffNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'总开关未开启，下方仅预览游戏当前值；开启后即可编辑并在启动时生效'**
+  String get gameSettingOverrideOffNotice;
+
+  /// No description provided for @gameSettingOverrideOffSavedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂存 {count} 项覆盖，但总开关未开启，启动游戏时不会写入'**
+  String gameSettingOverrideOffSavedNotice(int count);
+
+  /// No description provided for @gameSettingEnableNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即开启'**
+  String get gameSettingEnableNow;
+
+  /// No description provided for @gameSettingSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索设置名称或说明…'**
+  String get gameSettingSearchHint;
+
+  /// No description provided for @gameSettingOnlyOverridden.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅看已修改'**
+  String get gameSettingOnlyOverridden;
+
+  /// No description provided for @gameSettingOnlyOverriddenCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅看已修改 ({count})'**
+  String gameSettingOnlyOverriddenCount(int count);
+
+  /// No description provided for @gameSettingOverriddenSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已修改的设置'**
+  String get gameSettingOverriddenSectionTitle;
+
+  /// No description provided for @gameSettingFilteredSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选结果'**
+  String get gameSettingFilteredSectionTitle;
+
+  /// No description provided for @gameSettingFilteredCountSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'跨全部分类共找到 {count} 项'**
+  String gameSettingFilteredCountSub(int count);
+
+  /// No description provided for @gameSettingNoOverridesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有修改过任何设置'**
+  String get gameSettingNoOverridesTitle;
+
+  /// No description provided for @gameSettingNoOverridesDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启上方开关后直接调整任意项，或从当前版本一键导入'**
+  String get gameSettingNoOverridesDesc;
+
+  /// No description provided for @gameSettingNoMatchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的设置项'**
+  String get gameSettingNoMatchTitle;
+
+  /// No description provided for @gameSettingNoMatchDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'换个关键词试试，或清除筛选查看全部分类'**
+  String get gameSettingNoMatchDesc;
+
+  /// No description provided for @gameSettingClearFilter.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除筛选'**
+  String get gameSettingClearFilter;
+
+  /// No description provided for @gameSettingOverriddenBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已覆盖'**
+  String get gameSettingOverriddenBadge;
+
+  /// No description provided for @gameSettingResetToGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'还原为跟随游戏'**
+  String get gameSettingResetToGame;
 
   /// No description provided for @keybindSaveFailedTitle.
   ///

@@ -959,7 +959,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gameSettingOverrideDesc =>
-      'Write these settings into the game on launch; off keeps game defaults';
+      'When off, each version keeps its own settings; when on, overridden items below apply on launch';
 
   @override
   String get gameSettingTargetVersionTitle => 'Target Version';
@@ -983,7 +983,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gameSettingSectionOverrideSub =>
-      'Managed by the launcher and saved per version';
+      'When enabled, overridden items below are applied to every launched version';
 
   @override
   String get gameSettingKeybindTitle => 'Keybinds';
@@ -1017,6 +1017,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gameSettingDoOverride => 'Override';
+
+  @override
+  String get gameSettingPreviewVersionTitle => 'Preview Version';
+
+  @override
+  String get gameSettingPreviewVersionDesc =>
+      'Used only to list available options and read current values; overrides apply to all versions';
+
+  @override
+  String gameSettingImportFromVersion(String version) {
+    return 'Import from $version';
+  }
+
+  @override
+  String gameSettingClearAllOverrides(int count) {
+    return 'Reset All ($count)';
+  }
+
+  @override
+  String gameSettingImportedToast(String version, int count) {
+    return 'Imported $count settings from $version';
+  }
+
+  @override
+  String gameSettingImportEmptyToast(String version) {
+    return 'No importable custom settings found in $version';
+  }
+
+  @override
+  String gameSettingClearedToast(int count) {
+    return 'Reset $count overrides back to game defaults';
+  }
+
+  @override
+  String get gameSettingOverrideOffNotice =>
+      'Override is off — values below are read-only previews. Turn it on to edit and apply on launch';
+
+  @override
+  String gameSettingOverrideOffSavedNotice(int count) {
+    return '$count overrides are saved but inactive while override is off';
+  }
+
+  @override
+  String get gameSettingEnableNow => 'Enable Now';
+
+  @override
+  String get gameSettingSearchHint => 'Search settings by name or description…';
+
+  @override
+  String get gameSettingOnlyOverridden => 'Modified only';
+
+  @override
+  String gameSettingOnlyOverriddenCount(int count) {
+    return 'Modified only ($count)';
+  }
+
+  @override
+  String get gameSettingOverriddenSectionTitle => 'Modified Settings';
+
+  @override
+  String get gameSettingFilteredSectionTitle => 'Search Results';
+
+  @override
+  String gameSettingFilteredCountSub(int count) {
+    return '$count matching settings across all categories';
+  }
+
+  @override
+  String get gameSettingNoOverridesTitle => 'No modified settings yet';
+
+  @override
+  String get gameSettingNoOverridesDesc =>
+      'Enable override above to edit any setting, or import from the current version';
+
+  @override
+  String get gameSettingNoMatchTitle => 'No matching settings';
+
+  @override
+  String get gameSettingNoMatchDesc =>
+      'Try a different keyword or clear the filter to view all categories';
+
+  @override
+  String get gameSettingClearFilter => 'Clear Filter';
+
+  @override
+  String get gameSettingOverriddenBadge => 'Overridden';
+
+  @override
+  String get gameSettingResetToGame => 'Reset to follow game';
 
   @override
   String get keybindSaveFailedTitle => 'Failed to Save Keybind';
