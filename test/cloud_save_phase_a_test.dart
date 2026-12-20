@@ -7,6 +7,7 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_models.dart';
 import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
@@ -495,13 +496,11 @@ void main() {
       expect(find.text('关联的云端存档已不存在'), findsNothing);
 
       final indicators = tester
-          .widgetList<CircularProgressIndicator>(
-            find.byType(CircularProgressIndicator),
-          )
+          .widgetList<DotMatrixLoading>(find.byType(DotMatrixLoading))
           .toList();
       expect(indicators, isNotEmpty);
       for (final indicator in indicators) {
-        expect(indicator.value, isNotNull);
+        expect(indicator.steadyAll, isTrue);
       }
     });
 

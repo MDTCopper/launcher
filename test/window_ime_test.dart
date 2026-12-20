@@ -6,7 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(WindowIme.resetForTesting);
+  setUp(() {
+    WindowIme.resetForTesting();
+    WindowIme.debugIsWindowsOverride = true;
+  });
+  tearDown(WindowIme.resetForTesting);
 
   const channel = MethodChannel('io.github.copper.launcher/window_ime');
 

@@ -231,6 +231,8 @@ void main() {
   });
 
   testWidgets('捕获期间摘掉窗口输入法，关掉后挂回去', (tester) async {
+    WindowIme.debugIsWindowsOverride = true;
+    addTearDown(WindowIme.resetForTesting);
     final calls = <String>[];
     final messenger = tester.binding.defaultBinaryMessenger;
     const channel = MethodChannel('io.github.copper.launcher/window_ime');

@@ -11,7 +11,10 @@ import 'package:copper_launcher/domain/tasks/loader_download_task.dart';
 import 'package:copper_launcher/domain/tasks/map_download_task.dart';
 import 'package:copper_launcher/domain/tasks/mindustry_download_task.dart';
 import 'package:copper_launcher/domain/tasks/mod_download_task.dart';
+import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/l10n/app_localizations_zh.dart';
+import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/ui/shell/drawer/task_card_renderer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,6 +150,10 @@ void main() {
     final task = JavaDownloadTask(version: 21);
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: buildTheme(Brightness.light, ThemeColor.copper),
         home: Scaffold(
           body: StandardTaskCard(
             task: task,

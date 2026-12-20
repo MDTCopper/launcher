@@ -27,11 +27,17 @@ class WindowIme {
   /// 只给日志用：真机上要判断「摘没摘对窗口」靠它
   static int lastTarget = 0;
 
+  /// 仅供测试：在非 Windows 宿主（如 Linux CI）上模拟 Windows 平台
+  @visibleForTesting
+  static bool? debugIsWindowsOverride;
+
   /// 摘掉窗口的输入法上下文；返回是否真的摘了
   ///
   /// 重复调用共用同一个请求，[restore] 会等它完成再挂回去
   static Future<bool> detach() {
-    if (!Platform.isWindows) return Future.value(false);
+    if (!(debugIsWindowsOverride ?? Platform.isWindows)) {
+      return Future.value(false);
+    }
     if (_detached) return Future.value(true);
     return _pending ??= _requestDetach();
   }
@@ -79,6 +85,7 @@ class WindowIme {
   /// 清掉静态状态：用例之间共享进程，上一次没走完的摘除会漏到下一次
   @visibleForTesting
   static void resetForTesting() {
+    debugIsWindowsOverride = null;
     _pending = null;
     _detached = false;
     lastTarget = 0;

@@ -333,12 +333,12 @@ void main() {
     );
     expect(stageFinder, findsOneWidget);
     await tapNavTab(tester, '云存档');
-    final stageForward = tester.widget<SectionStage>(stageFinder);
+    final stageForward = tester.widget<SectionStage>(stageFinder.first);
     expect(stageForward.stageId, 2);
     expect(stageForward.direction.enter.dx, greaterThan(0));
 
     await tapNavTab(tester, '账户');
-    final stageBackward = tester.widget<SectionStage>(stageFinder);
+    final stageBackward = tester.widget<SectionStage>(stageFinder.first);
     expect(stageBackward.stageId, 0);
     expect(stageBackward.direction.enter.dx, lessThan(0));
 

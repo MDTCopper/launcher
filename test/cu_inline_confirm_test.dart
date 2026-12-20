@@ -69,7 +69,7 @@ void main() {
     );
     expect(confirmBtn.kind, CuButtonKind.solid);
     expect(confirmBtn.size, CuButtonSize.compact);
-    expect(confirmBtn.icon, Icons.circle_outlined);
+    expect(confirmBtn.icon, CuIcons.radioEmpty);
     expect(confirmBtn.danger, isTrue);
 
     // 短描述使用最小宽度（明显小于 maxWidth 上限），且按钮位于描述文字下方

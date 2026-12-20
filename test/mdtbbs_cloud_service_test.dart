@@ -191,11 +191,11 @@ void main() {
     expect(result.snapshot?.id, 'snap-9');
     expect(result.dropped, isEmpty, reason: '打包期间文件没被改过');
 
-    // 槽位名按「设备名 · 游戏版本」
+    // 槽位名按「设备名 · 游戏版本 [pc·jar]」
     final createSlot = server.requestsTo('/game-saves').last;
     expect(
       createSlot.json,
-      {'name': 'DESKTOP-1 · v160.5 · v8 Build 160.5'},
+      {'name': 'DESKTOP-1 · v160.5 · v8 Build 160.5 [pc·jar]'},
     );
 
     // 申请上传时报的 sha256 / size，必须与真正 PUT 上去的字节一致
