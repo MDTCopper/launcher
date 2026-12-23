@@ -294,8 +294,21 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
         : (event.scrollDelta.dx != 0
               ? event.scrollDelta.dx
               : event.scrollDelta.dy);
-    if (raw > 0) return position.pixels < position.maxScrollExtent;
-    if (raw < 0) return position.pixels > position.minScrollExtent;
+    // 既看实际位置也看动画目标位：内层滚轮动画已瞄准边界时，
+    // 不再吞掉后续同向滚轮事件，直接放行冒泡给外层滚动容器
+    const eps = 0.5;
+    if (raw > 0) {
+      final effective = _isInnerScroll
+          ? max(position.pixels, _targetOffset)
+          : position.pixels;
+      return effective < position.maxScrollExtent - eps;
+    }
+    if (raw < 0) {
+      final effective = _isInnerScroll
+          ? min(position.pixels, _targetOffset)
+          : position.pixels;
+      return effective > position.minScrollExtent + eps;
+    }
     return false;
   }
 
@@ -355,8 +368,11 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
   void _handlePanZoomStart(PointerPanZoomStartEvent event) {
     final position = _position;
     if (position == null) return;
-    // 嵌套滚动：hit test 从内到外，最内层先收到 start，成为 PanZoom 处理者
-    _panZoomOwner ??= this;
+    // 不可滚动的内层容器不抢占 PanZoom 所有权
+    if (position.maxScrollExtent > position.minScrollExtent) {
+      // 嵌套滚动：hit test 从内到外，最内层先收到 start，成为 PanZoom 处理者
+      _panZoomOwner ??= this;
+    }
     _stopInertia();
     _isInnerScroll = true;
     _recentPan.clear();
@@ -382,13 +398,21 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     final minExtent = position.minScrollExtent;
     final maxExtent = position.maxScrollExtent;
 
+    // 已在边界且继续同向越界：立即释放所有权并让外层在同一帧接管
+    const eps = 0.5;
+    if ((position.pixels <= minExtent + eps && delta > 0) ||
+        (position.pixels >= maxExtent - eps && delta < 0)) {
+      _panZoomOwner = null;
+      return;
+    }
+
     _panZoomOffset = (_panZoomOffset - delta).clamp(minExtent, maxExtent);
     // 连续手势走 jumpTo，即时跟随无动画延迟
     _controller.jumpTo(_panZoomOffset);
 
     // 到边界继续越界滚动 → 释放处理权，让外层（若有）接管剩余滚动
-    if ((_panZoomOffset == minExtent && delta > 0) ||
-        (_panZoomOffset == maxExtent && delta < 0)) {
+    if ((_panZoomOffset <= minExtent + eps && delta > 0) ||
+        (_panZoomOffset >= maxExtent - eps && delta < 0)) {
       _panZoomOwner = null;
     }
 

@@ -1,4 +1,5 @@
 import 'package:copper_launcher/ui/components/scroll/scroll_fade_mask.dart';
+import 'package:copper_launcher/ui/components/scroll/nested_scroll_handoff.dart';
 import 'package:copper_launcher/ui/components/scroll/desktop_scroll_view.dart';
 import 'package:copper_launcher/util/io/os.dart';
 import 'package:flutter/gestures.dart';
@@ -193,12 +194,18 @@ class _CuListViewState extends State<CuListView> {
         estimatedMaxScrollExtent: widget.estimatedMaxScrollExtent,
         child: child,
       );
-    } else if (widget.fadeMask && !widget.shrinkWrap) {
-      // 非桌面端没有自绘滚动条，遮罩直接包滚动视图
-      child = ScrollFadeMask(
-        controller: _scrollController,
+    } else if (!widget.shrinkWrap) {
+      if (widget.fadeMask) {
+        // 非桌面端没有自绘滚动条，遮罩直接包滚动视图
+        child = ScrollFadeMask(
+          controller: _scrollController,
+          scrollDirection: widget.scrollDirection,
+          fadeSize: widget.fadeSize,
+          child: child,
+        );
+      }
+      child = NestedScrollHandoff(
         scrollDirection: widget.scrollDirection,
-        fadeSize: widget.fadeSize,
         child: child,
       );
     }
