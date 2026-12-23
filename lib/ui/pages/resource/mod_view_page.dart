@@ -1007,7 +1007,7 @@ class _ModViewPageState extends State<ModViewPage> {
           const MultiCheckOption(
             value: 'copper',
             label: 'Copper',
-            icon: CuIcons.bolt,
+            icon: CuIcons.copperLoader,
           ),
         const MultiCheckOption(
           value: 'java',

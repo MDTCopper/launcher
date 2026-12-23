@@ -24,7 +24,7 @@ extension _ModsViews on _ModsState {
 
     final copperChip = CuChip(
       label: 'Copper',
-      icon: CuIcons.bolt,
+      icon: CuIcons.copperLoader,
       selected: _copperOnly,
       onTap: _toggleCopperOnly,
     );
