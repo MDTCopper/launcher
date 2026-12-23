@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
+import io.github.copper.launcher.game.GameCrashRecorder
 import io.github.copper.launcher.game.GameProcess
 import io.github.copper.launcher.intent.IncomingIntake
 import io.github.copper.launcher.launch.Bridge
@@ -52,6 +53,13 @@ object AndroidCall {
                             }
                         }
                     }.start()
+                }
+                "consumeLastGameCrashReportPath" -> {
+                    try {
+                        result.success(GameCrashRecorder.consumeLastGameCrashReportPath(activity.applicationContext))
+                    } catch (error: Throwable) {
+                        result.error("call_failed", error.message, null)
+                    }
                 }
                 "finishLauncher" -> {
                     try {

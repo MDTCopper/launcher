@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.app.CoreComponentFactory
 import dalvik.system.DelegateLastClassLoader
+import io.github.copper.launcher.game.GameCrashRecorder
 import io.github.copper.launcher.game.MindustryActivity
 import io.github.copper.launcher.launch.Wrapper
 import java.io.File
@@ -43,6 +44,8 @@ class CopperComponentFactory : CoreComponentFactory() {
         val args = intent?.getStringArrayExtra(Wrapper.EXTRA_WRAPPER_ARGS)
         intent?.removeExtra(Wrapper.EXTRA_WRAPPER_JAR)
         intent?.removeExtra(Wrapper.EXTRA_WRAPPER_ARGS)
+        val dataDir = GameCrashRecorder.extractDataDirFromArgs(args)
+        GameCrashRecorder.setActiveLaunch(dataDir, "android-wrapper")
 
         return try {
             if (wrapperJar.isNullOrEmpty()) {
@@ -55,7 +58,7 @@ class CopperComponentFactory : CoreComponentFactory() {
             wrapperClass.getDeclaredMethod("instantiateActivity")
                 .invoke(null) as Activity
         } catch (error: Throwable) {
-            failure(cl, className, error)
+            failure(cl, className, error, mode = "android-wrapper", dataDir = dataDir)
         }
     }
 
@@ -72,6 +75,8 @@ class CopperComponentFactory : CoreComponentFactory() {
         intent?.removeExtra("copper_bridge_jar")
         intent?.removeExtra("copper_bridge_apk")
         intent?.removeExtra("copper_bridge_args")
+        val dataDir = GameCrashRecorder.extractDataDirFromArgs(args)
+        GameCrashRecorder.setActiveLaunch(dataDir, "android-bridge")
 
         // 桥要靠 jar 位置拼 JVM classpath；这个选项必须插在调用方第一个 `--` 之前，
         // 之后的词都按位置参数原样交给 loader / 游戏
@@ -86,7 +91,7 @@ class CopperComponentFactory : CoreComponentFactory() {
                 ?: instantiate(bridge, BASE_ACTIVITY)
                 ?: throw IllegalStateException("bridge jar carries no $BASE_ACTIVITY")
         } catch (error: Throwable) {
-            failure(cl, className, error)
+            failure(cl, className, error, mode = "android-bridge", dataDir = dataDir)
         }
     }
 
@@ -121,8 +126,19 @@ class CopperComponentFactory : CoreComponentFactory() {
         }.toTypedArray()
     }
 
-    /** 显示堆栈是失败时唯一还有用的事。 */
-    private fun failure(cl: ClassLoader, className: String, error: Throwable): Activity {
+    /** 显示堆栈是失败时唯一还有用的事，同时把堆栈落盘到崩溃目录供诊断页读取。 */
+    private fun failure(
+        cl: ClassLoader,
+        className: String,
+        error: Throwable,
+        mode: String = "unknown",
+        dataDir: String? = null,
+    ): Activity {
+        GameCrashRecorder.recordCrash(
+            mode = mode,
+            error = error,
+            dataDir = dataDir,
+        )
         return try {
             val writer = StringWriter()
             PrintWriter(writer).use { error.printStackTrace(it) }

@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:path/path.dart' as p;
@@ -317,9 +318,11 @@ class Mindustry {
 
   String get mapsPath => p.join(dataPath, 'maps');
 
-  ///无论是否隔离，游戏崩溃日志都存储在默认游戏数据目录下crashes文件夹
-  String get crashesPath =>
-      p.join(AppPaths.defaultGameData ?? dataPath, 'crashes');
+  /// 桌面端游戏崩溃日志固定落在默认数据目录下的 `crashes`；
+  /// Android 上（含 `android-wrapper` 跑 APK 与桥跑 JAR）落在实例自己的 `dataPath/crashes`
+  String get crashesPath => Platform.isAndroid
+      ? p.join(dataPath, 'crashes')
+      : p.join(AppPaths.defaultGameData ?? dataPath, 'crashes');
 
   String get settingPath => p.join(dataPath, 'settings.bin');
 

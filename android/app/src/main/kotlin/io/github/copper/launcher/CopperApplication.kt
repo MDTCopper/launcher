@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import io.github.copper.launcher.game.GameProcess
+import io.github.copper.launcher.game.GameCrashRecorder
 
 /**
  * 应用 Application。
@@ -28,6 +29,7 @@ class CopperApplication : Application() {
         // 新一局从干净状态开始：上一局的退出标记不能当成这一局的退出，存活标记也重来
         GameProcess.clearExitMarker(this)
         GameProcess.clearGameAlive(this)
+        GameCrashRecorder.install(this)
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {

@@ -189,11 +189,14 @@ class CrashEvidence {
 List<String> crashReportDirPaths({
   required String dataDirPath,
   required String defaultCrashesPath,
+  List<String> extraCrashesPaths = const [],
 }) {
   final paths = <String>{
     p.join(dataDirPath, 'crashes'),
     p.join(dataDirPath, 'Mindustry', 'crashes'),
     defaultCrashesPath,
+    for (final extra in extraCrashesPaths)
+      if (extra.trim().isNotEmpty) extra,
   };
   return paths.toList(growable: false);
 }
@@ -287,16 +290,24 @@ CrashEvidence readEvidenceFiles({
   required CrashEvidence evidence,
   required String dataDirPath,
   required String defaultCrashesPath,
+  List<String> extraCrashesPaths = const [],
+  String? recordedCrashReportPath,
   DateTime? launchStartedAt,
 }) {
   final earliestReport = launchStartedAt?.subtract(kCrashReportWindowMargin);
-  final reportPath = latestCrashReportPath(
-    crashReportDirPaths(
-      dataDirPath: dataDirPath,
-      defaultCrashesPath: defaultCrashesPath,
-    ),
-    notBefore: earliestReport,
-  );
+  final recorded = recordedCrashReportPath?.trim();
+  final hasRecorded =
+      recorded != null && recorded.isNotEmpty && File(recorded).existsSync();
+  final reportPath = hasRecorded
+      ? recorded
+      : latestCrashReportPath(
+          crashReportDirPaths(
+            dataDirPath: dataDirPath,
+            defaultCrashesPath: defaultCrashesPath,
+            extraCrashesPaths: extraCrashesPaths,
+          ),
+          notBefore: earliestReport,
+        );
   return evidence.copyWithCrashFiles(
     crashReportPath: reportPath,
     crashReport: reportPath == null ? null : readTextHead(reportPath),

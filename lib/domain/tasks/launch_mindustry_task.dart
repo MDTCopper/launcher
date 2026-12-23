@@ -1054,6 +1054,21 @@ class LaunchMindustryTask extends Task {
         ? MindustryLauncher.usableLoaderPath(mindustry)
         : null;
     final javaPath = _launchJavaPath;
+    String? recordedCrashReportPath;
+    final extraCrashesPaths = <String>[];
+    if (isAndroid) {
+      try {
+        recordedCrashReportPath =
+            await AndroidCall.consumeLastGameCrashReportPath();
+      } catch (_) {}
+      try {
+        extraCrashesPaths.add(p.join(AppPaths.copperLauncher, 'crashes'));
+        final defaultGameData = AppPaths.defaultGameData;
+        if (defaultGameData != null) {
+          extraCrashesPaths.add(p.join(defaultGameData, 'crashes'));
+        }
+      } catch (_) {}
+    }
     return assembleCrashEvidence(
       LaunchEvidenceInput(
         exitLog: exitLog,
@@ -1064,6 +1079,8 @@ class LaunchMindustryTask extends Task {
         logTail: _stdoutTail.text,
         dataDirPath: mindustry.dataPath,
         defaultCrashesPath: mindustry.crashesPath,
+        extraCrashesPaths: extraCrashesPaths,
+        recordedCrashReportPath: recordedCrashReportPath,
         versionTag: mindustry.tag,
         versionRelease: mindustry.release,
         isBleedingEdge: mindustry.isBe,

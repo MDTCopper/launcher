@@ -106,6 +106,50 @@ void main() {
 
     expect(evidence.crashReportOfThisLaunch, _coordReport);
   });
+
+  test('extraCrashesPaths 中的兜底目录可被扫描到（适配 Android APK 崩溃目录）', () {
+    final hostCrashesDir = Directory(p.join(root.path, 'host_files', 'crashes'))
+      ..createSync(recursive: true);
+    final hostReport = File(
+      p.join(hostCrashesDir.path, 'crash-report-apk.txt'),
+    )..writeAsStringSync(_coordReport);
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        extraCrashesPaths: [hostCrashesDir.path],
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    expect(evidence.crashReportPath, hostReport.path);
+    expect(evidence.crashReport, contains('IllegalStateException'));
+  });
+
+  test('游戏进程主动回传的 recordedCrashReportPath 优先于目录扫描', () {
+    final recordedDir = Directory(p.join(root.path, 'recorded', 'crashes'))
+      ..createSync(recursive: true);
+    final recordedFile = File(
+      p.join(recordedDir.path, 'crash-report-recorded.txt'),
+    )..writeAsStringSync('Mindustry has crashed.\nMode: android-wrapper\nBoom');
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        recordedCrashReportPath: recordedFile.path,
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    expect(evidence.crashReportPath, recordedFile.path);
+    expect(evidence.crashReport, contains('android-wrapper'));
+  });
 }
 
 const _coordReport =

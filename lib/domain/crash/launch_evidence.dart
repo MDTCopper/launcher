@@ -15,6 +15,8 @@ class LaunchEvidenceInput {
     this.logTail = '',
     required this.dataDirPath,
     required this.defaultCrashesPath,
+    this.extraCrashesPaths = const [],
+    this.recordedCrashReportPath,
     this.versionTag = '',
     this.versionRelease = '',
     this.isBleedingEdge = false,
@@ -52,6 +54,12 @@ class LaunchEvidenceInput {
 
   /// 游戏默认数据目录下的 crashes
   final String defaultCrashesPath;
+
+  /// 额外兜底扫描的 crashes 目录（例如 Android 宿主外部目录下的 crashes）
+  final List<String> extraCrashesPaths;
+
+  /// 游戏进程主动落盘并回传的崩溃报告绝对路径（优先直接读取）
+  final String? recordedCrashReportPath;
 
   /// 版本标签
   final String versionTag;
@@ -130,6 +138,8 @@ CrashEvidence assembleCrashEvidence(LaunchEvidenceInput input) {
     evidence: evidence,
     dataDirPath: input.dataDirPath,
     defaultCrashesPath: input.defaultCrashesPath,
+    extraCrashesPaths: input.extraCrashesPaths,
+    recordedCrashReportPath: input.recordedCrashReportPath,
     launchStartedAt: input.launchStartedAt,
   );
 }

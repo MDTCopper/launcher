@@ -28,6 +28,11 @@ class AndroidCall {
     await _channel.invokeMethod<void>('buildWrapper', <Object?>[wrapperPath, args]);
   }
 
+  static Future<String?> consumeLastGameCrashReportPath() async {
+    if (!_isAndroid) return null;
+    return await _channel.invokeMethod<String>('consumeLastGameCrashReportPath');
+  }
+
   static Future<void> finishLauncher() async {
     if (!_isAndroid) return;
     await _channel.invokeMethod<void>('finishLauncher');
