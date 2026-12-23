@@ -237,5 +237,91 @@ void main() {
       expect(state.debugIsStyleTransitioning, isFalse);
       expect(paintFinder, findsOneWidget);
     });
+
+    testWidgets('游戏启动前加速平滑提速并在进入主界面后平滑回落停表（仅切页动）', (
+      tester,
+    ) async {
+      addTearDown(() => DynamicBackground.setLaunchAccelerating(false));
+      DynamicBackground.setLaunchAccelerating(false);
+
+      await tester.pumpWidget(
+        wrap(
+          const DynamicBackground(
+            style: DynamicBackgroundStyle.driftingGrid,
+            motion: DynamicBackgroundMotion.transitionOnly,
+            cycleDuration: Duration(seconds: 10),
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final dynamic state = tester.state(find.byType(DynamicBackground));
+      expect(state.debugIsTicking, isFalse);
+      expect(state.debugLaunchExtraSpeed, 0.0);
+      final double initialPhase = state.debugPhase;
+
+      // 开启启动加速
+      DynamicBackground.setLaunchAccelerating(true);
+      await tester.pump();
+      expect(state.debugIsTicking, isTrue);
+      expect(state.debugIsLaunchAccelerating, isTrue);
+
+      // 阶梯推进：速度平滑上升且相位单调递增
+      state.debugStepLaunch(const Duration(milliseconds: 200));
+      final double speedMidUp = state.debugLaunchExtraSpeed;
+      final double phaseMidUp = state.debugPhase;
+      expect(speedMidUp, greaterThan(0.0));
+      expect(speedMidUp, lessThan(5.0));
+      expect(phaseMidUp, greaterThan(initialPhase));
+
+      for (var i = 0; i < 4; i++) {
+        state.debugStepLaunch(const Duration(milliseconds: 200));
+      }
+      expect(state.debugLaunchExtraSpeed, closeTo(5.0, 1e-6));
+      final double phasePeak = state.debugPhase;
+      expect(phasePeak, greaterThan(phaseMidUp));
+
+      // 游戏进入主界面：关闭加速，速度平滑回落而非瞬间归零
+      DynamicBackground.setLaunchAccelerating(false);
+      await tester.pump();
+      expect(state.debugIsTicking, isTrue);
+
+      state.debugStepLaunch(const Duration(milliseconds: 200));
+      final double speedMidDown = state.debugLaunchExtraSpeed;
+      expect(speedMidDown, greaterThan(0.0));
+      expect(speedMidDown, lessThan(5.0));
+      expect(state.debugPhase, greaterThan(phasePeak));
+
+      // 继续推进至完全回落到 0 后，仅切页动模式自动停表
+      for (var i = 0; i < 6; i++) {
+        state.debugStepLaunch(const Duration(milliseconds: 200));
+      }
+      expect(state.debugLaunchExtraSpeed, 0.0);
+      expect(state.debugIsLaunchAccelerating, isFalse);
+      expect(state.debugIsTicking, isFalse);
+    });
+
+    testWidgets('静止模式与关闭样式忽略启动加速', (tester) async {
+      addTearDown(() => DynamicBackground.setLaunchAccelerating(false));
+      DynamicBackground.setLaunchAccelerating(false);
+
+      await tester.pumpWidget(
+        wrap(
+          const DynamicBackground(
+            style: DynamicBackgroundStyle.hexLattice,
+            motion: DynamicBackgroundMotion.still,
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final dynamic state = tester.state(find.byType(DynamicBackground));
+      DynamicBackground.setLaunchAccelerating(true);
+      await tester.pump();
+      expect(state.debugIsTicking, isFalse);
+      expect(state.debugLaunchExtraSpeed, 0.0);
+    });
   });
 }

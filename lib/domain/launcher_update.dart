@@ -1,6 +1,8 @@
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/app_constant.dart';
@@ -453,6 +455,45 @@ class LauncherUpdate {
       !isAppImageBuild &&
       !AppPaths.isUsingFallbackDataPath;
 
+  /// 当前 Android 设备的 ABI 名称（用于匹配 split APK），非 Android 返回 null
+  static String? get currentAndroidAbi {
+    if (!Platform.isAndroid) return null;
+    return androidAbiNameFor(Abi.current());
+  }
+
+  /// 将 `dart:ffi` 的 [Abi] 映射为发行产物文件名里的 ABI 标识
+  @visibleForTesting
+  static String? androidAbiNameFor(Abi abi) => switch (abi) {
+    Abi.androidArm64 => 'arm64-v8a',
+    Abi.androidArm => 'armeabi-v7a',
+    Abi.androidX64 => 'x86_64',
+    Abi.androidIA32 => 'x86',
+    _ => null,
+  };
+
+  /// 该不该走 Android 系统安装器安装 APK
+  static bool shouldInstallAndroidApk(LauncherAsset asset) =>
+      Platform.isAndroid && asset.name.toLowerCase().endsWith('.apk');
+
+  /// 测试钩子：替换 Android APK 系统安装器调用
+  @visibleForTesting
+  static Future<OpenResult> Function(String apkPath)? androidApkInstallerOverride;
+
+  /// 拉起 Android 系统包安装器安装已下载的 APK
+  static Future<OpenResult> installAndroidApk(String apkPath) async {
+    final override = androidApkInstallerOverride;
+    if (override != null) return override(apkPath);
+    addLogAndPrint(
+      .info,
+      'Android 更新：拉起系统安装器 ${p.basename(apkPath)}',
+      tag: 'Update',
+    );
+    return OpenFilex.open(
+      apkPath,
+      type: 'application/vnd.android.package-archive',
+    );
+  }
+
   /// 按当前平台挑选合适的更新产物
   static LauncherAsset? pickAssetForCurrentPlatform(
     List<LauncherAsset> assets,
@@ -463,7 +504,41 @@ class LauncherUpdate {
     if (Platform.isLinux) {
       return pickLinuxAsset(assets, preferAppImage: isAppImageBuild);
     }
+    if (Platform.isAndroid) {
+      return pickAndroidAsset(assets, abi: currentAndroidAbi);
+    }
     return null;
+  }
+
+  /// Android 产物：优先取匹配当前设备 ABI 的 split APK，找不到时回退通用 `.apk`
+  static LauncherAsset? pickAndroidAsset(
+    List<LauncherAsset> assets, {
+    String? abi,
+  }) {
+    const knownAbis = ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'];
+    final normalizedAbi = abi?.trim().toLowerCase();
+    LauncherAsset? exactAbi;
+    LauncherAsset? universal;
+    LauncherAsset? anyApk;
+
+    for (final asset in assets) {
+      final name = asset.name.toLowerCase();
+      if (!name.endsWith('.apk')) continue;
+      anyApk ??= asset;
+      if (normalizedAbi != null &&
+          normalizedAbi.isNotEmpty &&
+          name.contains('-$normalizedAbi.apk')) {
+        exactAbi ??= asset;
+        continue;
+      }
+      final hasSpecificAbi = knownAbis.any(
+        (known) => name.contains('-$known.apk'),
+      );
+      if (!hasSpecificAbi) {
+        universal ??= asset;
+      }
+    }
+    return exactAbi ?? universal ?? (normalizedAbi == null ? anyApk : null);
   }
 
   /// Linux 产物：AppImage 运行取 AppImage、解压版取 tar.gz；要的那种没有时退另一种

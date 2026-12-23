@@ -78,7 +78,7 @@ class _LauncherUpdateState extends ChangeNotifier {
     unawaited(check());
   }
 
-  /// 当前形态要下的产物：Windows 取 Setup/zip，Linux 取 AppImage/tar.gz；
+  /// 当前形态要下的产物：Windows 取 Setup/zip，Linux 取 AppImage/tar.gz，Android 取 APK；
   /// 其它平台不下载，只跳 release 页
   LauncherAsset? get asset {
     final r = release;
@@ -200,7 +200,9 @@ class _LauncherUpdateFooter extends StatelessWidget {
     final release = state.release;
     if (release == null) return;
 
-    final isSetup = asset.name.toLowerCase().endsWith('-setup.exe');
+    final lowerName = asset.name.toLowerCase();
+    final isSetup =
+        lowerName.endsWith('-setup.exe') || lowerName.endsWith('.apk');
     final confirmed = await CuDialog.show(
       dialogContext,
       kind: CuDialogKind.confirm,

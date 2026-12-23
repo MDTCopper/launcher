@@ -79,6 +79,16 @@ class DynamicBackground extends StatefulWidget {
     );
   }
 
+  /// 游戏启动中（尚未进入主界面）的全局背景加速开关
+  static final ValueNotifier<bool> launchAcceleratingNotifier =
+      ValueNotifier<bool>(false);
+
+  /// 设置「游戏启动中」背景加速状态：开启后平滑提速，结束后平滑回落
+  static void setLaunchAccelerating(bool active) {
+    if (launchAcceleratingNotifier.value == active) return;
+    launchAcceleratingNotifier.value = active;
+  }
+
   static void syncFromConfig() {
     final options = config.setting.personalizationOptions;
     styleNotifier.value = options.dynamicBackgroundStyle;
@@ -143,6 +153,15 @@ class _DynamicBackgroundState extends State<DynamicBackground>
   int _activeBoostDurationMs = StageTimeline.routeDuration.inMilliseconds;
   double _activeBoostDelta = _boostPhaseDelta;
 
+  /// 游戏启动前背景加速：按速度倍率积分推进相位，启停平滑过渡、无相位跳变
+  static const double _launchMaxExtraSpeed = 5.0;
+  static const double _launchRampUpSeconds = 0.6;
+  static const double _launchRampDownSeconds = 0.9;
+  final Stopwatch _launchClock = Stopwatch();
+  int _lastLaunchClockUs = 0;
+  double _launchExtraSpeed = 0.0;
+  double _accumulatedLaunchPhase = 0.0;
+
   /// 不同动态背景样式切换过渡：快速位移脉冲 + 淡出/淡入交叠过渡
   static const Duration _styleTransitionDuration = Duration(milliseconds: 560);
   static const double _styleSwitchPhaseDelta = 52.0 / 120.0;
@@ -180,8 +199,32 @@ class _DynamicBackgroundState extends State<DynamicBackground>
       widget.animate &&
       widget.motion != DynamicBackgroundMotion.still;
 
+  bool get _allowsLaunchAcceleration => _allowsRouteBoost;
+
+  bool get _wantsLaunchAcceleration =>
+      _allowsLaunchAcceleration &&
+      DynamicBackground.launchAcceleratingNotifier.value;
+
+  bool get _isLaunchSpeedActive =>
+      _launchClock.isRunning || _launchExtraSpeed > 0.0001;
+
   @visibleForTesting
   bool get debugIsTicking => _ticker != null;
+
+  @visibleForTesting
+  double get debugLaunchExtraSpeed => _launchExtraSpeed;
+
+  @visibleForTesting
+  bool get debugIsLaunchAccelerating => _launchClock.isRunning;
+
+  @visibleForTesting
+  void debugStepLaunch(Duration dt) {
+    final finished = _stepLaunchAcceleration(dt.inMicroseconds);
+    _updatePhase();
+    if (finished) {
+      _syncTickerState();
+    }
+  }
 
   @visibleForTesting
   double get debugPhase => _phase.value;
@@ -200,11 +243,20 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     DynamicBackground._boostTrigger.addListener(_onBoostTriggered);
+    DynamicBackground.launchAcceleratingNotifier.addListener(
+      _onLaunchAcceleratingChanged,
+    );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_wantsLaunchAcceleration && !_launchClock.isRunning && !_isResizing) {
+      _launchClock
+        ..reset()
+        ..start();
+      _lastLaunchClockUs = 0;
+    }
     _syncTickerState();
   }
 
@@ -214,10 +266,16 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     _isResizing = true;
     _stopTicking(stopBoost: true);
     _resizeResumeTimer?.cancel();
-    if (!_allowsContinuousDrift) return;
+    if (!_allowsContinuousDrift && !_wantsLaunchAcceleration) return;
     _resizeResumeTimer = Timer(_resizeResumeDelay, () {
       _isResizing = false;
-      if (!mounted || !_allowsContinuousDrift) return;
+      if (!mounted) return;
+      if (_wantsLaunchAcceleration && !_launchClock.isRunning) {
+        _launchClock
+          ..reset()
+          ..start();
+        _lastLaunchClockUs = 0;
+      }
       _syncTickerState();
     });
   }
@@ -277,7 +335,9 @@ class _DynamicBackgroundState extends State<DynamicBackground>
       _resizeResumeTimer?.cancel();
       _isResizing = false;
       _clock.stop();
-      if (!_boostClock.isRunning && !_isStyleTransitioning) {
+      if (!_boostClock.isRunning &&
+          !_isStyleTransitioning &&
+          !_isLaunchSpeedActive) {
         _ticker?.cancel();
         _ticker = null;
         _runningInterval = null;
@@ -317,8 +377,47 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     _advance();
   }
 
+  void _onLaunchAcceleratingChanged() {
+    if (!mounted) return;
+    if (_wantsLaunchAcceleration) {
+      if (_isResizing || !TickerMode.valuesOf(context).enabled) return;
+      if (!_launchClock.isRunning) {
+        _launchClock
+          ..reset()
+          ..start();
+        _lastLaunchClockUs = 0;
+      }
+      _syncTickerState();
+      _advance();
+      return;
+    }
+
+    if (!_allowsLaunchAcceleration ||
+        _isResizing ||
+        !TickerMode.valuesOf(context).enabled ||
+        _launchExtraSpeed <= 0.0001) {
+      _launchExtraSpeed = 0.0;
+      _launchClock
+        ..stop()
+        ..reset();
+      _lastLaunchClockUs = 0;
+      _syncTickerState();
+      return;
+    }
+
+    // 仍在高速态：保持时钟运转，交由 _advance 平滑减速到 0 后自动停表
+    if (!_launchClock.isRunning) {
+      _launchClock
+        ..reset()
+        ..start();
+      _lastLaunchClockUs = 0;
+    }
+    _syncTickerState();
+  }
+
   Duration _desiredTickInterval() {
-    if (_boostClock.isRunning && _interval > _boostMaxInterval) {
+    if ((_boostClock.isRunning || _isLaunchSpeedActive) &&
+        _interval > _boostMaxInterval) {
       return _boostMaxInterval;
     }
     return _interval;
@@ -332,6 +431,7 @@ class _DynamicBackgroundState extends State<DynamicBackground>
         !_isResizing &&
         (_allowsContinuousDrift ||
             (_allowsRouteBoost && _boostClock.isRunning) ||
+            (_allowsLaunchAcceleration && _isLaunchSpeedActive) ||
             (_isStyleTransitioning && _boostClock.isRunning));
     if (!shouldTick) {
       _stopTicking(
@@ -360,6 +460,9 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     _resizeResumeTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     DynamicBackground._boostTrigger.removeListener(_onBoostTriggered);
+    DynamicBackground.launchAcceleratingNotifier.removeListener(
+      _onLaunchAcceleratingChanged,
+    );
     _stopTicking(stopBoost: true);
     _styleTransition.removeStatusListener(_onStyleTransitionStatus);
     _styleTransition.dispose();
@@ -385,6 +488,58 @@ class _DynamicBackgroundState extends State<DynamicBackground>
         ..stop()
         ..reset();
     }
+    if (stopBoost && _isLaunchSpeedActive) {
+      _launchExtraSpeed = 0.0;
+      _launchClock
+        ..stop()
+        ..reset();
+      _lastLaunchClockUs = 0;
+    } else if (_launchClock.isRunning) {
+      _launchClock.stop();
+    }
+  }
+
+  bool _stepLaunchAcceleration(int dtUs) {
+    final cycle = widget.cycleDuration.inMicroseconds;
+    if (cycle <= 0 || dtUs <= 0) {
+      if (!_wantsLaunchAcceleration && _launchExtraSpeed <= 0.0001) {
+        _launchExtraSpeed = 0.0;
+        _launchClock
+          ..stop()
+          ..reset();
+        _lastLaunchClockUs = 0;
+        return true;
+      }
+      return false;
+    }
+
+    final clampedDtUs = dtUs.clamp(0, 250000);
+    final dtSec = clampedDtUs / 1000000.0;
+    final target = _wantsLaunchAcceleration ? _launchMaxExtraSpeed : 0.0;
+    final prevSpeed = _launchExtraSpeed;
+    if (prevSpeed < target) {
+      final step = dtSec * (_launchMaxExtraSpeed / _launchRampUpSeconds);
+      _launchExtraSpeed = math.min(target, prevSpeed + step);
+    } else if (prevSpeed > target) {
+      final step = dtSec * (_launchMaxExtraSpeed / _launchRampDownSeconds);
+      _launchExtraSpeed = math.max(target, prevSpeed - step);
+    }
+
+    final avgSpeed = (prevSpeed + _launchExtraSpeed) * 0.5;
+    if (avgSpeed > 0) {
+      _accumulatedLaunchPhase =
+          (_accumulatedLaunchPhase + avgSpeed * (clampedDtUs / cycle)) % 1.0;
+    }
+
+    if (!_wantsLaunchAcceleration && _launchExtraSpeed <= 0.0001) {
+      _launchExtraSpeed = 0.0;
+      _launchClock
+        ..stop()
+        ..reset();
+      _lastLaunchClockUs = 0;
+      return true;
+    }
+    return false;
   }
 
   void _advance() {
@@ -404,8 +559,15 @@ class _DynamicBackgroundState extends State<DynamicBackground>
         boostJustFinished = true;
       }
     }
+    var launchJustFinished = false;
+    if (_launchClock.isRunning) {
+      final nowUs = _launchClock.elapsedMicroseconds;
+      final dtUs = math.max(0, nowUs - _lastLaunchClockUs);
+      _lastLaunchClockUs = nowUs;
+      launchJustFinished = _stepLaunchAcceleration(dtUs);
+    }
     _updatePhase();
-    if (boostJustFinished) {
+    if (boostJustFinished || launchJustFinished) {
       _syncTickerState();
     }
   }
@@ -418,7 +580,8 @@ class _DynamicBackgroundState extends State<DynamicBackground>
         (widget.staticPhase +
             baseOffset +
             _accumulatedBoost +
-            _lastAppliedBoost) %
+            _lastAppliedBoost +
+            _accumulatedLaunchPhase) %
         1.0;
   }
 

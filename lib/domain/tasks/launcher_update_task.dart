@@ -7,6 +7,7 @@ import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
 import 'package:copper_launcher/domain/app_feedback.dart';
@@ -176,6 +177,38 @@ class LauncherUpdateTask extends Task {
       await Future.delayed(const Duration(seconds: 1));
       await LauncherTray.instance.quitApp();
       exit(0);
+    }
+
+    if (LauncherUpdate.shouldInstallAndroidApk(asset)) {
+      statusText = '正在拉起安装器';
+      status = TaskStatus.completed;
+      recordTaskLog(LogEntry(LogType.success, '更新包已下载，拉起系统安装器：$path'));
+      final result = await LauncherUpdate.installAndroidApk(path);
+      final launched = result.type == ResultType.done;
+      if (!launched) {
+        recordTaskLog(
+          LogEntry(
+            LogType.warning,
+            '拉起系统安装器未完成（${result.type.name}）：${result.message}',
+          ),
+        );
+      }
+      feedbackNotice(
+        tone: launched ? FeedbackTone.info : FeedbackTone.warning,
+        icon: FeedbackIcon.systemUpdate,
+        title: launched ? '更新包已就绪' : '需要授权安装未知应用',
+        content: launched
+            ? '已打开系统安装界面，按提示完成覆盖安装即可'
+            : '请允许安装未知应用后点击下方按钮重新安装：${p.basename(path)}',
+        sticky: true,
+        groupKey: 'launcher_update',
+        action: FeedbackAction(
+          label: '重新安装',
+          onTap: () => unawaited(LauncherUpdate.installAndroidApk(path)),
+        ),
+      );
+      updateDisplay();
+      return;
     }
 
     status = TaskStatus.completed;

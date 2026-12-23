@@ -3,6 +3,10 @@ import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
+import 'package:copper_launcher/domain/task.dart';
+import 'package:copper_launcher/domain/task_manager.dart';
+import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
+import 'package:copper_launcher/domain/tasks/takeover_session_task.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
@@ -791,11 +795,26 @@ class AppShellState extends State<AppShell> {
   }
 
   /// 抽屉里的内容想「跳到某页并收起抽屉」时走 [AppNavigation]（避免和页面互相 import）
+  StreamSubscription<List<Task>>? _taskSub;
+
+  void _syncLaunchBackgroundAcceleration(List<Task> tasks) {
+    final launching = tasks.any(
+      (t) =>
+          t is LaunchMindustryTask &&
+          t is! TakeoverSessionTask &&
+          (t.status == TaskStatus.process || t.status == TaskStatus.pending) &&
+          !t.reachedMainMenu,
+    );
+    DynamicBackground.setLaunchAccelerating(launching);
+  }
+
   @override
   void initState() {
     super.initState();
     _bottomNavController.addListener(_syncBottomNavToToast);
     DynamicBackground.syncFromConfig();
+    _syncLaunchBackgroundAcceleration(taskManager.currentTasks);
+    _taskSub = taskManager.stream.listen(_syncLaunchBackgroundAcceleration);
     if (isDesktop) _windowSize = WindowSizeController();
     AppNavigation.handler = (route) {
       _scaffoldKey.currentState?.closeDrawer();
@@ -809,6 +828,9 @@ class AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    _taskSub?.cancel();
+    _taskSub = null;
+    DynamicBackground.setLaunchAccelerating(false);
     _bottomNavController.removeListener(_syncBottomNavToToast);
     if (_lastPortraitToastReserve > 0) {
       _lastPortraitToastReserve = 0;
