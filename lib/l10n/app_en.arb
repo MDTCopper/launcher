@@ -3566,6 +3566,9 @@
     }
   },
   "impTargetDir": "Target folder: {path}",
+  "impTargetSelectLabel": "Import target",
+  "impTargetDefaultDir": "Default data directory",
+  "impTargetUnisolated": "Shared",
   "@impTargetDir": {
     "placeholders": {
       "path": {

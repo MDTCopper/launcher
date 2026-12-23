@@ -343,6 +343,7 @@ class AppShellState extends State<AppShell> {
     await showResourceImporter(
       d.files.map((it) => it.path).toList(),
       mindustry: config.versionOptions.selectedVersion,
+      allowTargetSelection: true,
     );
   }
 

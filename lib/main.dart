@@ -511,6 +511,7 @@ Future<void> _importSharedFiles(List<String> files) async {
   await showResourceImporter(
     files,
     mindustry: config.versionOptions.selectedVersion,
+    allowTargetSelection: true,
   );
 }
 

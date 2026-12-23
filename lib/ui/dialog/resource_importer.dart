@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
@@ -36,6 +38,7 @@ bool isImporting = false;
 Future<bool> showResourceImporter(
   List<String> files, {
   Mindustry? mindustry,
+  bool allowTargetSelection = false,
 }) async {
   if (isImporting) return true;
   if (files.isEmpty) return false;
@@ -75,8 +78,8 @@ Future<bool> showResourceImporter(
   if (gameReader != null) return _importGameInstead(readers, gameReader);
 
   //v126 之前的版本游戏读不到外部指定的数据目录（数据实际在 `<dataPath>/Mindustry`），
-  //导进去也是白拷一份，直接拒绝；注意这里只拦"资源"，游戏本体走上面的分流不受影响
-  if (mindustry != null && !mindustry.supportsResourceImport) {
+  //固定目标时直接拒绝；允许选目标（冷启动 / 全局拖入）时回退为未指定让用户改选
+  if (!allowTargetSelection && mindustry != null && !mindustry.supportsResourceImport) {
     addNotice(
       icon: CuIcons.error,
       title: AppL10n.current.impUnsupportedTitle,
@@ -108,7 +111,10 @@ Future<bool> showResourceImporter(
       builder: (_) => ResourceImporter(
         key: importerKey,
         readers: readers,
-        mindustry: mindustry,
+        mindustry: (allowTargetSelection && mindustry != null && !mindustry.supportsResourceImport)
+            ? null
+            : mindustry,
+        allowTargetSelection: allowTargetSelection,
         revision: revision,
         onFinished: (imported) {
           if (!result.isCompleted) result.complete(imported);
@@ -235,6 +241,8 @@ class ResourceImporter extends StatefulWidget {
     required this.readers,
     required this.onFinished,
     this.mindustry,
+    this.allowTargetSelection = false,
+    this.availableTargets,
     this.revision,
   });
 
@@ -244,6 +252,12 @@ class ResourceImporter extends StatefulWidget {
 
   ///目标游戏版本：提供时导入到该版本的独立数据目录（版本隔离感知）
   final Mindustry? mindustry;
+
+  ///是否在弹窗顶部显示目标版本选择器（冷启动 / 分享导入 / 全局拖入用）
+  final bool allowTargetSelection;
+
+  ///可选的目标版本列表；不传时从 `config.versionOptions` 读取支持导入的版本
+  final List<Mindustry>? availableTargets;
 
   ///导入流程结束时回调（是否成功导入至少一个资源）
   final ValueChanged<bool> onFinished;
@@ -263,9 +277,29 @@ class ResourceImporterState extends State<ResourceImporter> {
 
   bool _importing = false;
 
+  ///当前选中的目标版本；null 表示导入默认数据目录
+  Mindustry? _targetVersion;
+
+  ///可选择的目标版本（已过滤不支持资源导入的 v126 之前版本）
+  late final List<Mindustry> _targetOptions = _resolveTargetOptions();
+
+  List<Mindustry> _resolveTargetOptions() {
+    if (!widget.allowTargetSelection) return const [];
+    final source = widget.availableTargets ??
+        [
+          for (final fold in config.versionOptions.versionFolds)
+            ...fold.versions,
+        ];
+    return [
+      for (final version in source)
+        if (version.supportsResourceImport) version,
+    ];
+  }
+
   @override
   void initState() {
     super.initState();
+    _targetVersion = widget.mindustry;
     init();
   }
 
@@ -300,28 +334,28 @@ class ResourceImporterState extends State<ResourceImporter> {
   /// Copper 模组导进不走加载器的版本时提醒一句（不会报错，只是白拷一份）
   String? get _copperModWarning => copperModWarning(
     copperModCount: importList.where((r) => r.mod?.copper ?? false).length,
-    version: widget.mindustry,
+    version: _targetVersion,
   );
 
   ///导入的目标数据目录；[Mindustry.dataPath] 本身是版本隔离感知的——
   ///隔离版本用它自己的数据目录，未隔离 / 没指定版本用默认游戏数据目录
   String get _targetDataPath =>
-      widget.mindustry?.dataPath ?? AppPaths.defaultGameData ?? '';
+      _targetVersion?.dataPath ?? AppPaths.defaultGameData ?? '';
 
   ///指定了目标版本但它没开隔离：资源会落到默认数据目录
   bool get _isTargetNotIsolated =>
-      widget.mindustry != null && !widget.mindustry!.isolation;
+      _targetVersion != null && !_targetVersion!.isolation;
 
   ///去重时要在哪些目录里找同一个 mod 的旧文件：目标数据目录的两个模组目录
   List<String> get _targetModsDirs {
-    final dataPath = widget.mindustry?.dataPath ?? AppPaths.defaultGameData;
+    final dataPath = _targetVersion?.dataPath ?? AppPaths.defaultGameData;
     if (dataPath == null || dataPath.isEmpty) return const [];
     return allModsDirPathsIn(dataPath);
   }
 
   ///目标数据目录的 settings.bin：判断旧版本是不是「游戏内禁用但文件名没改」
   String? get _targetSettingsPath {
-    final dataPath = widget.mindustry?.dataPath ?? AppPaths.defaultGameData;
+    final dataPath = _targetVersion?.dataPath ?? AppPaths.defaultGameData;
     if (dataPath == null || dataPath.isEmpty) return null;
     return p.join(dataPath, 'settings.bin');
   }
@@ -367,7 +401,7 @@ class ResourceImporterState extends State<ResourceImporter> {
   }) async {
     //目标数据目录：指定版本 → 该版本的独立数据目录（版本隔离感知）；
     //未指定 → 默认游戏数据目录
-    final gameData = widget.mindustry?.dataPath ?? AppPaths.defaultGameData;
+    final gameData = _targetVersion?.dataPath ?? AppPaths.defaultGameData;
     switch (reader.type) {
       case ResourceType.mod:
         final mod = reader.mod;
@@ -530,6 +564,8 @@ class ResourceImporterState extends State<ResourceImporter> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CuSpace.sm,
       children: [
+        if (widget.allowTargetSelection && _targetOptions.isNotEmpty)
+          _buildTargetSelector(context, skin),
         if (!Platform.isAndroid && !Platform.isIOS)
           Text(
             AppLocalizations.of(context).impTargetDir(formatPathForWrap(_targetDataPath)),
@@ -578,6 +614,65 @@ class ResourceImporterState extends State<ResourceImporter> {
             _notifyRevision();
           },
           itemBuilder: (context, index, _) => _buildResourceTile(index),
+        ),
+      ],
+    );
+  }
+
+  ///目标版本选择器：冷启动 / 分享导入 / 全局拖入时可直接改选目标版本
+  Widget _buildTargetSelector(BuildContext context, CuSkin skin) {
+    final l10n = AppLocalizations.of(context);
+    final selectedId = _targetVersion != null &&
+            _targetOptions.any((v) => v.id == _targetVersion!.id)
+        ? _targetVersion!.id
+        : '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        Text(
+          l10n.impTargetSelectLabel,
+          style: CuType.caption.copyWith(color: skin.textSecondary),
+        ),
+        CuSelect<String>(
+          key: const ValueKey('resource_importer_target_select'),
+          value: selectedId,
+          expanded: true,
+          enabled: !_importing,
+          options: [
+            for (final version in _targetOptions)
+              CuSelectOption<String>(
+                value: version.id,
+                label: version.tag,
+                subtitle: [
+                  version.displayRelease,
+                  if (version.isViaLoader) 'Copper',
+                  if (!version.isolation) l10n.impTargetUnisolated,
+                ].join(' · '),
+                icon: version.isViaLoader
+                    ? CuIcons.copperLoader
+                    : CuIcons.gamepad,
+              ),
+            CuSelectOption<String>(
+              value: '',
+              label: l10n.impTargetDefaultDir,
+              icon: CuIcons.folder,
+            ),
+          ],
+          onChanged: (value) {
+            Mindustry? next;
+            if (value.isNotEmpty) {
+              for (final version in _targetOptions) {
+                if (version.id == value) {
+                  next = version;
+                  break;
+                }
+              }
+            }
+            setState(() => _targetVersion = next);
+          },
         ),
       ],
     );

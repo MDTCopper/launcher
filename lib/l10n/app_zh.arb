@@ -3682,6 +3682,9 @@
     }
   },
   "impTargetDir": "目标目录：{path}",
+  "impTargetSelectLabel": "导入目标",
+  "impTargetDefaultDir": "默认数据目录",
+  "impTargetUnisolated": "未隔离",
   "@impTargetDir": {
     "placeholders": {
       "path": {
