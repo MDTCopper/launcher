@@ -67,9 +67,10 @@ class GameInstance {
   /// 返回 true 表示已补齐可继续启动，false 表示用户暂不启动
   static Future<bool> Function(Mindustry version)? onMobileRuntimeRequired;
 
-  /// 老版本无法在当前平台隔离启动时，由 UI 层弹出风险确认框；
+  /// 老版本可能读写共享默认存档时，由 UI 层弹出风险确认框；
   /// 返回 true 表示用户确认继续启动，false 表示取消
-  static Future<bool> Function(Mindustry version)? onUnisolatedLegacyLaunch;
+  static Future<bool> Function(Mindustry version, LegacyLaunchWarning warning)?
+  onLegacyLaunchWarning;
 
   static Future<void> launch(
     Mindustry version, {
@@ -116,14 +117,15 @@ class GameInstance {
         return;
       }
     }
-    if (!serviceOwned && version.cannotIsolateLaunch) {
-      final handler = onUnisolatedLegacyLaunch;
+    final legacyWarning = serviceOwned ? null : version.legacyLaunchWarning;
+    if (legacyWarning != null) {
+      final handler = onLegacyLaunchWarning;
       if (handler != null) {
-        final confirmed = await handler(version);
+        final confirmed = await handler(version, legacyWarning);
         if (!confirmed) {
           addLog(
             .info,
-            '用户取消了无法隔离的老版本 [${version.tag}] 启动',
+            '用户取消了老版本 [${version.tag}] 启动（$legacyWarning）',
             tag: 'Launch',
           );
           return;

@@ -4461,8 +4461,8 @@
   "cloudApkCopperMismatchTitle": "云存档已启用 CopperLoader",
   "cloudApkCopperMismatchText": "当前版本为 APK（ART 直跑），无法加载 CopperLoader 与 Copper 模组。请前往「快捷与诊断 → 本体文件类型」转换为 JAR（安卓桥），存档与云绑定会原样保留。",
   "cloudBodyFormatDesktopJar": "桌面 JAR",
-  "launchLegacyUnisolatedTitle": "无法隔离启动",
-  "launchLegacyUnisolatedContent": "[{tag}] 在当前平台不支持隔离数据目录，启动时会直接读写默认共享存档，可能导致现有存档损坏或版本不兼容。建议先备份存档后再继续。",
+  "launchLegacyUnisolatedTitle": "无法为该版本隔离",
+  "launchLegacyUnisolatedContent": "[{tag}] 在当前平台不支持隔离数据目录，无法与默认存档分开存放。启动后会直接读写共享默认存档，可能造成现有存档损坏或版本不兼容；建议先备份存档后再继续。",
   "@launchLegacyUnisolatedContent": {
     "placeholders": {
       "tag": {
@@ -4470,5 +4470,14 @@
       }
     }
   },
-  "launchLegacyUnisolatedConfirm": "仍然启动"
+  "launchLegacyUnisolatedConfirm": "仍然启动",
+  "launchLegacySharedSavesTitle": "共享存档风险警告",
+  "launchLegacySharedSavesContent": "[{tag}] 是较老的版本，且当前未开启版本隔离。启动后会直接读写默认共享存档，可能导致现有存档损坏或版本不兼容；建议先开启版本隔离，或备份存档后再继续。",
+  "@launchLegacySharedSavesContent": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  }
 }
