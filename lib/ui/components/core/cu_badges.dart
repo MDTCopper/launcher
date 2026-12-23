@@ -47,23 +47,21 @@ class CuBadge extends StatelessWidget {
                 softWrap: false,
                 style: CuType.micro.copyWith(color: textColor),
               )
-            : Text.rich(
-                TextSpan(
-                  children: [
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: CuSpace.xs),
-                        child: Icon(icon, size: 12, color: textColor),
-                      ),
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: CuSpace.xs,
+                children: [
+                  Icon(icon, size: 12, color: textColor),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                      style: CuType.micro.copyWith(color: textColor),
                     ),
-                    TextSpan(text: label),
-                  ],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
-                style: CuType.micro.copyWith(color: textColor),
+                  ),
+                ],
               ),
       ),
     );
