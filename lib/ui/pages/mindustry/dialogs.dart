@@ -171,7 +171,6 @@ class _DownloadMindustryBodyState extends State<_DownloadMindustryBody> {
                 label: l10n.mindustryDlGameName,
                 error: widget.state.error,
                 controller: _controller,
-                autofocus: true,
                 onSubmitted: (_) =>
                     widget.state.startDownload(widget.dialogContext),
               ),
@@ -412,7 +411,6 @@ class _BeBuildBodyState extends State<_BeBuildBody> {
                 error: widget.state.error,
                 controller: _controller,
                 enabled: !widget.state.isLoading,
-                autofocus: true,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 onSubmitted: (_) =>
                     unawaited(widget.state.confirm(widget.dialogContext)),

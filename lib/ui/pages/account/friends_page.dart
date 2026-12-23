@@ -630,7 +630,6 @@ class _AddFriendBodyState extends State<_AddFriendBody> {
             Expanded(
               child: CuTextField(
                 controller: _controller,
-                autofocus: true,
                 hint: AppLocalizations.of(context).friendsUsernameOrIdHint,
                 error: _error,
                 onChanged: (_) {

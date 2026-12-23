@@ -72,7 +72,6 @@ class _TagInputDialogState extends State<TagInputDialog> {
               label: widget.label,
               error: error,
               controller: controller,
-              autofocus: true,
             ),
             actions: [
               CuDialogAction<String>(label: (context.maybeL10n ?? AppL10n.current).commonCancel),

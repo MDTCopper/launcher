@@ -278,7 +278,6 @@ class _VariantDialogBodyState extends State<_VariantDialogBody> {
                 label: AppLocalizations.of(context).variantNewTagLabel,
                 controller: _controller,
                 error: widget.state.error,
-                autofocus: true,
               ),
               Text(
                 AppLocalizations.of(context).variantInheritData,

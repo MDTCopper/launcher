@@ -379,7 +379,6 @@ class _LanLinkJoinBodyState extends State<_LanLinkJoinBody> {
             label: AppLocalizations.of(context).onlineLanLinkCodeLabel,
             error: widget.state.error,
             enabled: !widget.state.busy,
-            autofocus: true,
             onSubmitted: (_) =>
                 unawaited(widget.state.join(widget.dialogContext)),
           ),
