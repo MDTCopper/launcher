@@ -42,6 +42,14 @@ class CloudSaveService {
 
   static const bindingFileName = 'mdtbbs_cloud_slots.json';
 
+  /// 本地云存档状态变更序号：开关切换、绑定/解绑、上传/恢复、删槽落盘时递增，
+  /// 供主页云存档卡片等 UI 即时刷新，避免停留在 90s 旧缓存里
+  static final ValueNotifier<int> stateRevision = ValueNotifier<int>(0);
+
+  static void _notifyStateChanged() {
+    stateRevision.value++;
+  }
+
   /// 用例可指定目录，默认数据根
   @visibleForTesting
   static String? directoryOverride;
@@ -99,7 +107,10 @@ class CloudSaveService {
 
   static CloudBindingStore _loadStore() => CloudBindingStore.load(_bindingPath);
 
-  static void _saveStore(CloudBindingStore store) => store.save(_bindingPath);
+  static void _saveStore(CloudBindingStore store) {
+    store.save(_bindingPath);
+    _notifyStateChanged();
+  }
 
   static String get _bindingLockPath => '$_bindingPath.lock';
 
@@ -868,11 +879,14 @@ class CloudSaveService {
     required String accessToken,
     required String slotId,
     CancelToken? cancelToken,
-  }) => _CloudSaveRestore.deleteSlot(
-    accessToken: accessToken,
-    slotId: slotId,
-    cancelToken: cancelToken,
-  );
+  }) async {
+    await _CloudSaveRestore.deleteSlot(
+      accessToken: accessToken,
+      slotId: slotId,
+      cancelToken: cancelToken,
+    );
+    _notifyStateChanged();
+  }
 
   // ---- 本地绑定：数据目录 → 云端槽位 + 上次同步到哪儿 ----
 
@@ -1166,6 +1180,7 @@ class CloudSaveService {
       File(
         enabledPath,
       ).writeAsStringSync(jsonEncode(store.toJson()), flush: true);
+      _notifyStateChanged();
     } catch (error) {
       addLog(.warning, '云存档开关写入失败：${removeNewlines('$error')}', tag: 'Cloud');
     }

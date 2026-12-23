@@ -1,9 +1,8 @@
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_inline_confirm.dart';
-import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:flutter/gestures.dart';
@@ -156,8 +155,7 @@ void main() {
         SizedBox(
           width: width,
           child: Builder(
-            builder: (context) => TemplateNotice(
-              skin: cuSkinOf(context),
+            builder: (context) => CuNotice(
               title: '提示标题',
               text: '这是一段需要足够空间阅读的提示说明文案。',
               action: CuButton(

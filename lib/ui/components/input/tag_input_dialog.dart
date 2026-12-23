@@ -1,6 +1,6 @@
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 
@@ -51,15 +51,15 @@ class _TagInputDialogState extends State<TagInputDialog> {
     final size = MediaQuery.sizeOf(context);
     final insets = MediaQuery.viewInsetsOf(context);
     final horizontalInset = size.width < 600
-        ? TemplateSpace.lg
-        : TemplateSpace.xl;
+        ? CuSpace.lg
+        : CuSpace.xl;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
         horizontalInset,
-        TemplateSpace.xl,
+        CuSpace.xl,
         horizontalInset,
-        TemplateSpace.xl + insets.bottom,
+        CuSpace.xl + insets.bottom,
       ),
       child: Center(
         child: Material(

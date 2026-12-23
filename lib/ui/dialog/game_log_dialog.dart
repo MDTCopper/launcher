@@ -6,7 +6,6 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
@@ -44,18 +43,18 @@ Future<void> showLogFileDialog(
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: TemplateSpace.sm,
+      spacing: CuSpace.sm,
       children: [
         Text(
           path,
-          style: TemplateType.caption.copyWith(color: skin.textSecondary),
+          style: CuType.caption.copyWith(color: skin.textSecondary),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
         DecoratedBox(
           decoration: BoxDecoration(
             color: skin.sunken,
-            borderRadius: BorderRadius.circular(TemplateRadius.control),
+            borderRadius: BorderRadius.circular(CuRadius.control),
             border: Border.all(color: skin.border),
           ),
           child: Padding(
@@ -261,7 +260,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
                 selected != null ? p.basename(selected.path) : AppLocalizations.of(context).gameLogNoCrashLogs,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TemplateType.item.copyWith(
+                style: CuType.item.copyWith(
                   color: skin.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
@@ -271,7 +270,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
                   widget.directoryPath,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TemplateType.caption.copyWith(
+                  style: CuType.caption.copyWith(
                     color: skin.textSecondary,
                   ),
                 ),
@@ -304,7 +303,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: TemplateSpace.md,
+      spacing: CuSpace.md,
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
@@ -312,7 +311,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: TemplateSpace.sm,
+                spacing: CuSpace.sm,
                 children: [
                   selector,
                   Align(alignment: Alignment.centerRight, child: buttons),
@@ -321,7 +320,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
             }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.center,
-              spacing: TemplateSpace.md,
+              spacing: CuSpace.md,
               children: [
                 Expanded(child: selector),
                 buttons,
@@ -332,7 +331,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
         DecoratedBox(
           decoration: BoxDecoration(
             color: skin.sunken,
-            borderRadius: BorderRadius.circular(TemplateRadius.control),
+            borderRadius: BorderRadius.circular(CuRadius.control),
             border: Border.all(color: skin.border),
           ),
           child: Padding(
@@ -345,7 +344,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
                 : _error != null
                 ? Text(
                     _error!,
-                    style: TemplateType.caption.copyWith(
+                    style: CuType.caption.copyWith(
                       color: skin.dangerText,
                     ),
                   )

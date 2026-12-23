@@ -69,6 +69,7 @@ class _CapsuleActionBarState extends State<CapsuleActionBar> {
     final isExpanded = _isExpanded;
 
     return Material(
+      animationDuration: Duration.zero,
       color: colors.cardBackground,
       elevation: 4,
       shape: const StadiumBorder(),

@@ -317,6 +317,8 @@ class _BindWizardBody extends StatelessWidget {
                   children: [
                     Text(
                       tag.isNotEmpty ? tag : slot.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: textTheme.bodyMedium?.copyWith(
                         color: colors.itemPrimary,
                         fontWeight: FontWeight.w600,

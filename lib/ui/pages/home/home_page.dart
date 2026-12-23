@@ -1225,6 +1225,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
 
   CloudSyncOutcome? _outcome;
   bool _refreshing = false;
+  bool _uploading = false;
   int _requestEpoch = 0;
   CancelToken? _cancelToken;
   String? _lastAccountKey;
@@ -1245,6 +1246,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
     super.initState();
     _lastAccountKey = _currentAccountKey();
     _accounts.snapshot.addListener(_onAccountChanged);
+    CloudSaveService.stateRevision.addListener(_onCloudStateChanged);
     _scheduleStatusRefresh();
   }
 
@@ -1265,6 +1267,7 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
   void dispose() {
     _cancelInFlight();
     _accounts.snapshot.removeListener(_onAccountChanged);
+    CloudSaveService.stateRevision.removeListener(_onCloudStateChanged);
     super.dispose();
   }
 
@@ -1286,6 +1289,23 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
       _refreshing = false;
     });
     _scheduleStatusRefresh();
+  }
+
+  /// 云存档开关、绑定、上传或恢复落盘后立即清缓存并强制刷新，消除滞后感
+  void _onCloudStateChanged() {
+    if (!mounted) return;
+    final key = _cacheKeyFor(widget.selectedVersion);
+    if (key != null) {
+      _statusCache.remove(key);
+    } else {
+      _statusCache.clear();
+    }
+    _cancelInFlight();
+    setState(() {
+      _outcome = null;
+      _refreshing = false;
+    });
+    _scheduleStatusRefresh(force: true);
   }
 
   void _scheduleStatusRefresh({bool force = false}) {
@@ -1346,7 +1366,10 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
   }
 
   Future<void> _triggerQuickUpload(Mindustry version) async {
-    final token = await _accounts.ensureAccessToken();
+    if (_uploading) return;
+    setState(() => _uploading = true);
+    try {
+      final token = await _accounts.ensureAccessToken();
     if (token == null) {
       if (mounted) {
         showToast(
@@ -1396,7 +1419,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         content: task.result ?? '',
         tone: CuNoticeTone.success,
       );
-      _scheduleStatusRefresh();
+      final key = _cacheKeyFor(version);
+      if (key != null) _statusCache.remove(key);
+      _scheduleStatusRefresh(force: true);
     } else {
       showFeedbackNotice(
         context: context,
@@ -1405,6 +1430,9 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
         content: removeNewlines('${task.error}'),
         tone: CuNoticeTone.danger,
       );
+    }
+    } finally {
+      if (mounted) setState(() => _uploading = false);
     }
   }
 
@@ -1502,10 +1530,14 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
             summary: count > 0
                 ? l10n.homeCloudSummaryPendingUploadCount(count)
                 : l10n.homeCloudSummaryPendingUpload,
-            actionLabel: l10n.homeCloudActionUploadNow,
+            actionLabel: _uploading
+                ? l10n.homeCloudTrailingSyncing
+                : l10n.homeCloudActionUploadNow,
             actionKind: CuButtonKind.solid,
             actionIcon: CuIcons.cloudUpload,
-            onAction: () => unawaited(_triggerQuickUpload(version)),
+            onAction: _uploading
+                ? null
+                : () => unawaited(_triggerQuickUpload(version)),
           );
         case CloudSyncStatus.pendingDownload:
           final rev = outcome.remote?.revision;
@@ -1651,6 +1683,13 @@ class _HomeCloudStatusCardState extends State<_HomeCloudStatusCard> {
       duration: const Duration(milliseconds: 180),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.centerLeft,
+        children: [
+          ...previousChildren,
+          ?currentChild,
+        ],
+      ),
       child: Text(
         view.statusLabel,
         key: ValueKey('cloud_status_${view.statusLabel}'),

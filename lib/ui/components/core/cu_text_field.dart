@@ -6,7 +6,6 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/text_context_menu.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +14,7 @@ import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 内核输入框：单行 / 多行、标签、错误态、前后缀、口令显隐
 ///
-/// 与 `CuButton` / `CuSelect` 同一套控件令牌：高度 [standardHeight]、圆角 `TemplateRadius.controlOuter`、
+/// 与 `CuButton` / `CuSelect` 同一套控件令牌：高度 [standardHeight]、圆角 `CuRadius.controlOuter`、
 /// 常态 1px 控件描边、聚焦 2px 强调色描边、错误态换危险色、禁用态描边与文字一起降透明度
 ///
 /// 单行被外层撑高时（例如工具栏把搜索框拉到 44 / 48），正文与 hint 始终在一个行高里垂直居中，
@@ -62,7 +61,7 @@ class CuTextField extends StatefulWidget {
   ///
   /// 设计层（`TemplateTextField`）与内核共用同一套几何 / 光学居中，
   /// 只把颜色换成设计稿里的那份皮肤，观感才不会再分成两套
-  final TemplateSkin? skin;
+  final CuSkin? skin;
 
   final TextEditingController? controller;
 
@@ -179,7 +178,7 @@ class _CuTextFieldState extends State<CuTextField>
 
   double get _fieldHeight => widget.height ?? CuTextField.standardHeight;
 
-  TextStyle get _textStyle => widget.textStyle ?? TemplateType.item;
+  TextStyle get _textStyle => widget.textStyle ?? CuType.item;
 
   TextStyle _resolveOpticalStyle(BuildContext context) {
     final base = Theme.of(context).textTheme.bodyLarge;
@@ -366,12 +365,12 @@ class _CuTextFieldState extends State<CuTextField>
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: TemplateSpace.xs,
+          spacing: CuSpace.xs,
           children: [
             if (label != null)
               Text(
                 label,
-                style: TemplateType.caption.copyWith(
+                style: CuType.caption.copyWith(
                   color: widget.enabled
                       ? skin.textTertiary
                       : skin.textDisabled,
@@ -399,8 +398,8 @@ class _CuTextFieldState extends State<CuTextField>
   }
 
   /// 底 / 悬停叠层 / 内容 / 描边四层；只有底与描边两层随状态过渡重建
-  Widget _buildFieldBox(TemplateSkin skin, double? fieldHeight) {
-    final radius = BorderRadius.circular(TemplateRadius.controlOuter);
+  Widget _buildFieldBox(CuSkin skin, double? fieldHeight) {
+    final radius = BorderRadius.circular(CuRadius.controlOuter);
 
     return Stack(
       key: _boxKey,
@@ -465,7 +464,7 @@ class _CuTextFieldState extends State<CuTextField>
     );
   }
 
-  Widget _buildContent(TemplateSkin skin, double? fieldHeight) {
+  Widget _buildContent(CuSkin skin, double? fieldHeight) {
     final prefix = widget.prefix;
     final suffix = _buildSuffix(skin);
     return Row(
@@ -475,7 +474,7 @@ class _CuTextFieldState extends State<CuTextField>
       children: [
         if (prefix != null)
           Padding(
-            padding: const EdgeInsets.only(left: TemplateSpace.sm),
+            padding: const EdgeInsets.only(left: CuSpace.sm),
             child: _buildAffixSlot(
               prefix,
               onTap: widget.onPrefixTap,
@@ -492,7 +491,7 @@ class _CuTextFieldState extends State<CuTextField>
         ),
         if (suffix != null)
           Padding(
-            padding: const EdgeInsets.only(right: TemplateSpace.sm),
+            padding: const EdgeInsets.only(right: CuSpace.sm),
             child: _buildAffixSlot(
               suffix,
               onTap: widget.onSuffixTap,
@@ -521,8 +520,8 @@ class _CuTextFieldState extends State<CuTextField>
       decorated = CuPressable(
         onTap: widget.enabled ? onTap : null,
         enabled: widget.enabled,
-        borderRadius: BorderRadius.circular(TemplateRadius.control),
-        padding: const EdgeInsets.all(TemplateSpace.xs),
+        borderRadius: BorderRadius.circular(CuRadius.control),
+        padding: const EdgeInsets.all(CuSpace.xs),
         child: child,
       );
     } else {
@@ -530,30 +529,30 @@ class _CuTextFieldState extends State<CuTextField>
         behavior: HitTestBehavior.opaque,
         onTap: canFocus ? () => _focusNode.requestFocus() : null,
         child: Padding(
-          padding: const EdgeInsets.all(TemplateSpace.xs),
+          padding: const EdgeInsets.all(CuSpace.xs),
           child: child,
         ),
       );
     }
     return alignTop
         ? Padding(
-            padding: const EdgeInsets.only(top: TemplateSpace.sm),
+            padding: const EdgeInsets.only(top: CuSpace.sm),
             child: decorated,
           )
         : Center(child: decorated);
   }
 
   Widget _buildTextField(
-    TemplateSkin skin, {
+    CuSkin skin, {
     required double? fieldHeight,
     required bool hasPrefix,
     required bool hasSuffix,
   }) {
     final hasError = widget.error != null;
     final textStyle = _renderedTextStyle;
-    final horizontal = TemplateSpace.md;
+    final horizontal = CuSpace.md;
     final vertical = fieldHeight == null
-        ? TemplateSpace.sm
+        ? CuSpace.sm
         : math.max(
             0.0,
             (fieldHeight - _lineHeightOf(context, textStyle)) / 2,
@@ -610,7 +609,7 @@ class _CuTextFieldState extends State<CuTextField>
         errorBorder: InputBorder.none,
         focusedErrorBorder: InputBorder.none,
         hintText: widget.hint.isEmpty ? null : widget.hint,
-        hintStyle: TemplateType.item.copyWith(
+        hintStyle: CuType.item.copyWith(
           height: _renderedTextStyle.height,
           leadingDistribution: _renderedTextStyle.leadingDistribution,
           color: hasError
@@ -622,8 +621,8 @@ class _CuTextFieldState extends State<CuTextField>
         // 字数由本组件画，关掉 Material 那套计数器
         counterText: '',
         contentPadding: EdgeInsets.only(
-          left: hasPrefix ? TemplateSpace.xs : horizontal,
-          right: hasSuffix ? TemplateSpace.xs : horizontal,
+          left: hasPrefix ? CuSpace.xs : horizontal,
+          right: hasSuffix ? CuSpace.xs : horizontal,
           top: vertical,
           bottom: vertical,
         ),
@@ -656,7 +655,7 @@ class _CuTextFieldState extends State<CuTextField>
     return height;
   }
 
-  Color _targetBorder(TemplateSkin skin) => !widget.enabled
+  Color _targetBorder(CuSkin skin) => !widget.enabled
       ? skin.controlBorderDisabled
       : widget.error != null
       ? skin.danger
@@ -664,7 +663,7 @@ class _CuTextFieldState extends State<CuTextField>
       ? skin.accent
       : skin.controlBorder;
 
-  Color _targetFill(TemplateSkin skin) => !widget.enabled
+  Color _targetFill(CuSkin skin) => !widget.enabled
       ? skin.sunken
       : _focused
       ? skin.accentTint
@@ -675,14 +674,14 @@ class _CuTextFieldState extends State<CuTextField>
       ? AppBorderWidth.emphasis
       : AppBorderWidth.hairline;
 
-  Color _animatedBorder(TemplateSkin skin) {
+  Color _animatedBorder(CuSkin skin) {
     final target = _targetBorder(skin);
     if (!_state.isAnimating) return target;
     final t = _stateCurve.transform(_state.value);
     return Color.lerp(_fromBorder ?? target, target, t) ?? target;
   }
 
-  Color _animatedFill(TemplateSkin skin) {
+  Color _animatedFill(CuSkin skin) {
     final target = _targetFill(skin);
     if (!_state.isAnimating) return target;
     final t = _stateCurve.transform(_state.value);
@@ -701,7 +700,7 @@ class _CuTextFieldState extends State<CuTextField>
   ///
   /// 用 [CuPressable] 而不是 Material 的 IconButton：IconButton 在暗色下默认悬停
   /// 会铺一层 onSurface 灰底（不是项目 hover 语义色），这里走同一套悬停叠层
-  Widget? _buildSuffix(TemplateSkin skin) {
+  Widget? _buildSuffix(CuSkin skin) {
     final suffix = widget.suffix;
     if (!widget.obscure) return suffix;
     final revealButton = CuPressable(
@@ -709,8 +708,8 @@ class _CuTextFieldState extends State<CuTextField>
           ? () => setState(() => _revealed = !_revealed)
           : null,
       enabled: widget.enabled,
-      borderRadius: BorderRadius.circular(TemplateRadius.control),
-      padding: const EdgeInsets.all(TemplateSpace.xs),
+      borderRadius: BorderRadius.circular(CuRadius.control),
+      padding: const EdgeInsets.all(CuSpace.xs),
       child: Icon(
         _revealed ? CuIcons.eyeOff : CuIcons.eye,
         size: 18,
@@ -724,10 +723,10 @@ class _CuTextFieldState extends State<CuTextField>
     );
   }
 
-  Widget _buildFootNote(TemplateSkin skin) {
+  Widget _buildFootNote(CuSkin skin) {
     final error = widget.error;
     return Row(
-      spacing: TemplateSpace.xs,
+      spacing: CuSpace.xs,
       children: [
         Expanded(
           child: error == null
@@ -736,13 +735,13 @@ class _CuTextFieldState extends State<CuTextField>
                   error,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TemplateType.caption.copyWith(color: skin.dangerText),
+                  style: CuType.caption.copyWith(color: skin.dangerText),
                 ),
         ),
         if (widget.maxLength != null)
           Text(
             '${_controller.text.characters.length} / ${widget.maxLength}',
-            style: TemplateType.micro.copyWith(color: skin.textTertiary),
+            style: CuType.micro.copyWith(color: skin.textTertiary),
           ),
       ],
     );

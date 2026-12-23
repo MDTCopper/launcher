@@ -8,7 +8,6 @@ import 'package:copper_launcher/ui/components/core/cu_progress.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/util/io/java/java_downloader.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -88,12 +87,12 @@ class _JavaDownloadBody extends StatelessWidget {
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: TemplateSpace.sm,
+            spacing: CuSpace.sm,
             children: [
               const CuProgress(value: 0, indeterminate: true),
               Text(
                 (context.maybeL10n ?? AppL10n.current).javaDownloadFetching,
-                style: TemplateType.caption.copyWith(color: skin.textSecondary),
+                style: CuType.caption.copyWith(color: skin.textSecondary),
               ),
             ],
           );
@@ -102,7 +101,7 @@ class _JavaDownloadBody extends StatelessWidget {
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: TemplateSpace.md,
+          spacing: CuSpace.md,
           children: [
             CuSelect<int>(
               expanded: true,
@@ -116,8 +115,8 @@ class _JavaDownloadBody extends StatelessWidget {
             if (state.recommendedVersion != null)
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: TemplateSpace.sm,
-                runSpacing: TemplateSpace.xs,
+                spacing: CuSpace.sm,
+                runSpacing: CuSpace.xs,
                 children: [
                   CuBadge(
                     label: (context.maybeL10n ?? AppL10n.current).javaDownloadRecommendedBadge(state.recommendedVersion!),
@@ -126,7 +125,7 @@ class _JavaDownloadBody extends StatelessWidget {
                   ),
                   Text(
                     (context.maybeL10n ?? AppL10n.current).javaDownloadRecommendedHint,
-                    style: TemplateType.caption.copyWith(
+                    style: CuType.caption.copyWith(
                       color: skin.textSecondary,
                     ),
                   ),
@@ -161,8 +160,8 @@ class _JavaDownloadFooter extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
+            spacing: CuSpace.sm,
+            runSpacing: CuSpace.sm,
             children: [
               CuButton(
                 label: (context.maybeL10n ?? AppL10n.current).commonCancel,

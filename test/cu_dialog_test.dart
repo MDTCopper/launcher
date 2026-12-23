@@ -5,7 +5,6 @@ import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/dialog/custom_animated_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_widgets.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -219,10 +218,10 @@ void main() {
       expect(dangerCuButton.kind, equals(CuButtonKind.solid));
       expect(dangerCuButton.danger, isTrue);
 
-      final dangerTemplate = tester.widget<TemplateButton>(
-        find.widgetWithText(TemplateButton, '确定'),
+      final dangerTemplate = tester.widget<CuButton>(
+        find.widgetWithText(CuButton, '确定'),
       );
-      expect(dangerTemplate.kind, equals(TemplateButtonKind.solid));
+      expect(dangerTemplate.kind, equals(CuButtonKind.solid));
       expect(dangerTemplate.danger, isTrue);
       expect(skin.danger, isNot(equals(skin.accent)));
 

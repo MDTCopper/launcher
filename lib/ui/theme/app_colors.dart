@@ -154,7 +154,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// 种子色板：只给一个主题色，整套 token 由 HCT 解出来
   ///
-  /// 与设计层 `TemplateSkin` 同一套算法（`TemplateTones`）：中性面色度 2.6、
+  /// 与设计层 `CuSkin` 同一套算法（`TemplateTones`）：中性面色度 2.6、
   /// 实心按模式挪 −5 档、与卡面留 2 的对比度；换主题色只换种子
   factory AppColors.seeded({required Color seed, required bool dark}) {
     final seedHct = Hct.fromInt(seed.toARGB32());
@@ -236,7 +236,7 @@ class AppColors extends ThemeExtension<AppColors> {
     );
   }
 
-  /// 状态叠层：与 [TemplateSkin] 同一套算法（亮暗方向 + 位移不足时翻转），
+  /// 状态叠层：与 [CuSkin] 同一套算法（亮暗方向 + 位移不足时翻转），
   /// 返回**半透明叠层色**，由调用方叠在底色上（CuPressable 的反馈层就是它）
   /// 悬停叠层：默认按卡面推导；不透明 [base] 由自身明度决定往黑/白推
   ///

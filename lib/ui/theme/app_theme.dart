@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'app_colors.dart';
 import 'palette.dart';
 import 'system_theme_color.dart';
@@ -458,6 +459,9 @@ ThemeData buildTheme(
     // ─────────────────────────────────────────────
     // 挂载自定义 Token
     // ─────────────────────────────────────────────
-    extensions: [colors],
+    extensions: [
+      colors,
+      CuSkinTheme(CuSkin.fromAppColors(colors: colors, dark: isDark)),
+    ],
   );
 }

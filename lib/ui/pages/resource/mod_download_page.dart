@@ -90,7 +90,7 @@ class ModDownloadPage extends StatefulWidget {
 }
 
 class _ModDownloadPageState extends State<ModDownloadPage> {
-  static const int _perPage = 25;
+  static const int _perPage = 24;
 
   late ModOfficialListEntry modListMeta;
   final selectedVersion = config.versionOptions.selectedVersion;
@@ -418,7 +418,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     final statItems = <Widget>[
       if (rangeSummary.isNotEmpty)
         _buildAlignedInfoCell(
-          icon: CuIcons.fileOpen,
+          icon: CuIcons.versionRange,
           text: rangeSummary,
           color: incompatible ? colors.error : colors.itemPrimary,
         ),
@@ -665,6 +665,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                 header: _buildCollectionHeader(
                   compact: compact,
                   availableWidth: availableWidth,
+                  totalPages: totalPages,
                 ),
                 rowBuilder: (context, mod, rowIndex) => KeyedSubtree(
                   key: ValueKey('mod-release-${modListMeta.repo}-${mod.tag}'),
@@ -683,7 +684,12 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                   ),
                 ),
               ),
-              if (totalPages > 1) _buildPager(totalPages: totalPages),
+              if (totalPages > 1)
+                _buildPager(
+                  totalPages: totalPages,
+                  showEdgeButtons: true,
+                  mainAxisSize: MainAxisSize.max,
+                ),
             ],
           );
         }
@@ -789,20 +795,22 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  /// 集合顶栏：版本数量统计 + 交互提示
+  /// 集合顶栏：版本数量统计 + 右上角换页器
   Widget _buildCollectionHeader({
     required bool compact,
     required double availableWidth,
+    required int totalPages,
   }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    // 说明行只在真正宽屏出现，标准 / 窄屏把宽度留给统计文案，避免挤压
-    final showHint = !compact && availableWidth >= 900;
+    final showPager = totalPages > 1;
+    // 无换页器且宽屏时显示说明行；有换页器时右上角留给换页器避免挤压
+    final showHint = !showPager && !compact && availableWidth >= 900;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
+      padding: EdgeInsets.symmetric(
         horizontal: AppSpacing.section,
-        vertical: AppSpacing.group,
+        vertical: showPager ? AppSpacing.related : AppSpacing.group,
       ),
       child: Row(
         spacing: AppSpacing.related,
@@ -816,13 +824,20 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           ),
           Expanded(
             child: Text(
-              AppLocalizations.of(context).modListSectionStats(metas.length, index),
+              AppLocalizations.of(context).modListSectionStats(metas.length),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
             ),
           ),
-          if (showHint)
+          if (showPager)
+            _buildPager(
+              totalPages: totalPages,
+              showEdgeButtons: false,
+              mainAxisSize: MainAxisSize.min,
+              layout: CuPagerLayout.leadingIndicator,
+            )
+          else if (showHint)
             Flexible(
               child: Text(
                 (Platform.isAndroid || Platform.isIOS)
@@ -1109,12 +1124,19 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
     );
   }
 
-  /// 翻页条：上一页 / 可点击快捷输入页码 / 下一页
-  Widget _buildPager({required int totalPages}) {
+  /// 翻页条：顶部精简版不含首末页按钮，底部完整版含首末页按钮
+  Widget _buildPager({
+    required int totalPages,
+    bool showEdgeButtons = false,
+    MainAxisSize mainAxisSize = MainAxisSize.min,
+    CuPagerLayout layout = CuPagerLayout.centered,
+  }) {
     return CuPager(
       page: index,
       totalPages: totalPages,
-      showEdgeButtons: false,
+      showEdgeButtons: showEdgeButtons,
+      mainAxisSize: mainAxisSize,
+      layout: layout,
       onPageChanged: _move,
     );
   }

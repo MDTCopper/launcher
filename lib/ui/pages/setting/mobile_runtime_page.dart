@@ -31,6 +31,8 @@ import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
+import 'jvm_setting_widgets.dart';
+
 /// 移动端运行环境子路由（从「启动设置 → 高级选项」进）
 const mobileRuntimePageRouteKey = '/setting/mobile_runtime';
 
@@ -357,6 +359,16 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
           ),
         _buildIntroCard(context),
         _buildReadyCard(context),
+        JvmMemorySettingCard(
+          enterKey: 'mobile-runtime-memory',
+          order: 3,
+          enterEpoch: _enterEpoch,
+        ),
+        JvmArgsSettingCard(
+          enterKey: 'mobile-runtime-jvm-args',
+          order: 4,
+          enterEpoch: _enterEpoch,
+        ),
         _buildJreCard(context, status),
         _buildBridgeCard(context, status),
         _buildWrapperCard(context, status),
@@ -454,7 +466,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   Widget _buildJreCard(BuildContext context, BridgeRuntimeStatus? status) {
     return VersionSettingCard(
       enterKey: 'mobile-runtime-jre',
-      order: 3,
+      order: 5,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).mrJavaTitle,
       subtitle: AppLocalizations.of(context).mrJavaSub,
@@ -507,7 +519,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   Widget _buildBridgeCard(BuildContext context, BridgeRuntimeStatus? status) {
     return VersionSettingCard(
       enterKey: 'mobile-runtime-bridge',
-      order: 4,
+      order: 6,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).mrBridgeTitle,
       subtitle: AppLocalizations.of(context).mrBridgeSub,
@@ -559,7 +571,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   Widget _buildWrapperCard(BuildContext context, BridgeRuntimeStatus? status) {
     return VersionSettingCard(
       enterKey: 'mobile-runtime-wrapper',
-      order: 5,
+      order: 7,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).mrWrapperTitle,
       subtitle: AppLocalizations.of(context).mrWrapperSub,
@@ -593,7 +605,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     final choices = _androidWrapperChoices();
     return VersionSettingCard(
       enterKey: 'mobile-runtime-android-wrapper',
-      order: 6,
+      order: 8,
       enterEpoch: _enterEpoch,
       title: l10n.mrAndroidWrapperTitle,
       subtitle: l10n.mrAndroidWrapperSub,
@@ -658,7 +670,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
   ) {
     return VersionSettingCard(
       enterKey: 'mobile-runtime-clear',
-      order: 7,
+      order: 9,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).mrCleanSectionTitle,
       subtitle: AppLocalizations.of(context).mrCleanSectionSub,

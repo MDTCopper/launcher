@@ -84,7 +84,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get routeLicense => '开源许可';
 
   @override
-  String get routeMobileRuntime => '移动端运行环境';
+  String get routeMobileRuntime => '移动端JVM运行环境';
 
   @override
   String get drawerTabTasks => '任务';
@@ -885,18 +885,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launchSettingAdvancedSubtitle => '显卡、Steam 唤醒与启动参数';
 
   @override
-  String get launchSettingMobileRuntimeTitle => '移动端运行环境';
+  String get launchSettingMobileRuntimeTitle => '移动端JVM运行环境';
 
   @override
   String get launchSettingMobileRuntimeChecking => '正在检查…';
 
   @override
   String launchSettingMobileRuntimeReady(String size) {
-    return '已就绪 · $size';
+    return '已就绪（$size）';
   }
 
   @override
   String get launchSettingMobileRuntimeIncomplete => '不齐，点开装齐';
+
+  @override
+  String get launchSettingMobileRuntimeCardSub =>
+      '仅运行桌面版 .jar 桥接模式生效，APK 原生版无需配置';
+
+  @override
+  String get mrJvmArgsCardSubtitle => '传给内置 JVM 的附加启动参数';
 
   @override
   String get launchSettingPerVersionTitle => '版本专属设置';
@@ -2126,8 +2133,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modListSectionTitle => '模组列表';
 
   @override
-  String modListSectionStats(int total, int page) {
-    return '共 $total 个 · 第 $page 页';
+  String modListSectionStats(int total) {
+    return '共 $total 个';
   }
 
   @override
@@ -5480,7 +5487,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrAndroidWrapperVersionDesc => '跟随最新或钉住某个 tag';
 
   @override
-  String get mrAndroidWrapperCaption => '仅用于直接启动 .apk 安装包，不支持 Copper 模组加载器（当前上游提供 snapshot 构建）';
+  String get mrAndroidWrapperCaption =>
+      '仅用于直接启动 .apk 安装包，不支持 Copper 模组加载器（当前上游提供 snapshot 构建）';
 
   @override
   String get mrReinstallAndroidWrapperBtn => '安装 / 重装 Android 包装器';
@@ -6621,7 +6629,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingSectionLaunchSubDesktop => 'Java 运行时与默认启动参数';
 
   @override
-  String get settingSectionLaunchSubAndroid => '启动参数与移动端运行环境';
+  String get settingSectionLaunchSubAndroid => '版本隔离与移动端JVM运行环境';
 
   @override
   String get settingSectionLauncherSubDesktop => '主题外观、语言与窗口行为';

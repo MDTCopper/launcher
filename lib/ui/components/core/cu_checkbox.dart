@@ -2,7 +2,6 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:flutter/material.dart';
@@ -64,7 +63,7 @@ class CuCheckbox extends StatelessWidget {
     return CuPressableHoverGuard(active: canTap, child: widget);
   }
 
-  Widget _buildPill(TemplateSkin skin, {required bool canTap}) {
+  Widget _buildPill(CuSkin skin, {required bool canTap}) {
     final checked = value == true;
     final indeterminate = value == null;
 
@@ -74,7 +73,7 @@ class CuCheckbox extends StatelessWidget {
         AppControlHeight.standard,
         16.0,
         14.0,
-        TemplateSpace.sm,
+        CuSpace.sm,
       ),
     };
 
@@ -102,7 +101,7 @@ class CuCheckbox extends StatelessWidget {
     }
 
     final solidHover = checked && enabled;
-    final radius = BorderRadius.circular(TemplateRadius.control);
+    final radius = BorderRadius.circular(CuRadius.control);
     final showStatusIcon = checked || indeterminate;
     final statusIcon = indeterminate ? CuIcons.remove : CuIcons.check;
 
@@ -195,8 +194,8 @@ class CuCheckbox extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style:
                     (size == CuCheckboxSize.compact
-                            ? TemplateType.caption
-                            : TemplateType.item)
+                            ? CuType.caption
+                            : CuType.item)
                         .copyWith(
                           color: foreground,
                           // 保持字重一致，避免选中态文字宽度变化导致邻近元素抖动
@@ -209,7 +208,7 @@ class CuCheckbox extends StatelessWidget {
     );
   }
 
-  Widget _buildBox(TemplateSkin skin, {required bool canTap}) {
+  Widget _buildBox(CuSkin skin, {required bool canTap}) {
     const boxSize = 20.0;
     const boxRadius = BorderRadius.all(Radius.circular(6));
     final checked = value == true;

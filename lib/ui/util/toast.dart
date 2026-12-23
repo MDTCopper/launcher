@@ -274,6 +274,7 @@ class _ToastWidgetState extends State<_ToastWidget>
           ],
         ),
         child: Material(
+          animationDuration: Duration.zero,
           color: colors.elevatedBackground,
           borderRadius: AppRadius.itemShape,
           clipBehavior: Clip.antiAlias,

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -254,13 +253,13 @@ class _CuSearchSelectState<T> extends State<CuSearchSelect<T>> {
         ],
         emptyWidget: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: TemplateSpace.sm,
-            vertical: TemplateSpace.sm,
+            horizontal: CuSpace.sm,
+            vertical: CuSpace.sm,
           ),
           child: Text(
             widget.emptyText ?? (context.maybeL10n ?? AppL10n.current).commonNoMatches,
             textAlign: TextAlign.center,
-            style: TemplateType.caption.copyWith(color: skin.textTertiary),
+            style: CuType.caption.copyWith(color: skin.textTertiary),
           ),
         ),
         headBuilder: (context, controller) => SizedBox(

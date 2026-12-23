@@ -338,4 +338,6 @@ abstract final class CuIcons {
   static const IconData dockIsland = IconData(0xE999, fontFamily: _fontFamily);
   /// 右下启动舱布局
   static const IconData dockCornerPod = IconData(0xE99A, fontFamily: _fontFamily);
+  /// 版本适配范围（起止区间）
+  static const IconData versionRange = IconData(0xE99B, fontFamily: _fontFamily);
 }

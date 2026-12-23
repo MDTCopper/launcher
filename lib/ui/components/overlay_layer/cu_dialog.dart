@@ -5,7 +5,6 @@ import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -624,8 +623,8 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     );
   }
 
-  Widget _buildCard(BuildContext context, TemplateSkin skin) {
-    final radius = BorderRadius.circular(TemplateRadius.card);
+  Widget _buildCard(BuildContext context, CuSkin skin) {
+    final radius = BorderRadius.circular(CuRadius.card);
     final background = widget.background;
     final hasFooter = widget.showFooter;
 
@@ -690,7 +689,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     );
   }
 
-  Widget _buildTitleArea(BuildContext context, TemplateSkin skin) {
+  Widget _buildTitleArea(BuildContext context, CuSkin skin) {
     final warning = widget.kind == CuDialogKind.warning;
     final icon = widget.icon ?? (warning ? CuIcons.warning : null);
     final titleColor = warning ? skin.dangerText : skin.textPrimary;
@@ -699,7 +698,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     return Row(
       key: CuDialog.titleAreaKey,
       crossAxisAlignment: CrossAxisAlignment.center,
-      spacing: TemplateSpace.md,
+      spacing: CuSpace.md,
       children: [
         if (icon != null)
           Container(
@@ -709,7 +708,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
               color: warning
                   ? skin.danger.withAlpha(((skin.dark ? 0.16 : 0.11) * 255).round())
                   : skin.accentTint,
-              borderRadius: BorderRadius.circular(TemplateRadius.control),
+              borderRadius: BorderRadius.circular(CuRadius.control),
               border: Border.all(
                 color: (warning ? skin.danger : skin.accent).withAlpha(
                   ((skin.dark ? 0.28 : 0.20) * 255).round(),
@@ -727,7 +726,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
             widget.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TemplateType.section.copyWith(color: titleColor),
+            style: CuType.section.copyWith(color: titleColor),
           ),
         ),
         if (showClose)
@@ -748,7 +747,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
 
   Widget _buildContentArea(
     BuildContext context,
-    TemplateSkin skin, {
+    CuSkin skin, {
     required bool hasFooter,
   }) {
     final message = widget.message;
@@ -758,7 +757,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     if (!hasBody) {
       return SizedBox(
         key: CuDialog.contentAreaKey,
-        height: hasFooter ? TemplateSpace.lg : 20,
+        height: hasFooter ? CuSpace.lg : 20,
       );
     }
 
@@ -775,19 +774,19 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
             child: CuSingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
                 20,
-                TemplateSpace.md,
+                CuSpace.md,
                 20,
-                hasFooter ? TemplateSpace.lg : 20,
+                hasFooter ? CuSpace.lg : 20,
               ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: TemplateSpace.md,
+              spacing: CuSpace.md,
               children: [
                 if (message != null)
                   Text(
                     message,
-                    style: TemplateType.caption.copyWith(
+                    style: CuType.caption.copyWith(
                       color: skin.textSecondary,
                       fontSize: 13,
                       height: 1.5,
@@ -803,7 +802,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     );
   }
 
-  Widget _buildActionsBar(BuildContext context, TemplateSkin skin) {
+  Widget _buildActionsBar(BuildContext context, CuSkin skin) {
     final tinted = _effectiveTintedFooter;
     final barColor = tinted
         ? (widget.background == null
@@ -828,7 +827,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
   double _measureButtonWidth(BuildContext context, String label) {
     final baseStyle = Theme.of(context).textTheme.bodyMedium;
     final textStyle = (baseStyle ?? const TextStyle()).merge(
-      TemplateType.item.copyWith(fontWeight: FontWeight.w600),
+      CuType.item.copyWith(fontWeight: FontWeight.w600),
     );
     final painter = TextPainter(
       text: TextSpan(text: label, style: textStyle),
@@ -837,7 +836,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     // TemplateButton: 水平内边距 16*2 + 图标 18 + 间距 8 + 文字 + 2px 余量
-    return TemplateSpace.lg * 2 + 18 + TemplateSpace.sm + painter.width + 2;
+    return CuSpace.lg * 2 + 18 + CuSpace.sm + painter.width + 2;
   }
 
   double _singleLineWidth(List<double> widths, double spacing) {
@@ -869,11 +868,11 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
     return styles;
   }
 
-  Widget _buildActionButtons(BuildContext context, TemplateSkin skin) {
+  Widget _buildActionButtons(BuildContext context, CuSkin skin) {
     final actions = _resolveActions(context);
     final visualStyles = _resolveVisualStyles(actions);
     final leading = widget.leadingAction;
-    const spacing = TemplateSpace.sm;
+    const spacing = CuSpace.sm;
 
     return LayoutBuilder(
       key: CuDialog.actionsAreaKey,
@@ -1064,7 +1063,7 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
   }
 
   Widget _buildStandardLayout({
-    required TemplateSkin skin,
+    required CuSkin skin,
     required double maxWidth,
     required double spacing,
     required _ActionRenderSpec<T>? leadingSpec,
@@ -1152,7 +1151,7 @@ class _DialogActionButton<T> extends StatelessWidget {
     required this.onActivate,
   });
 
-  final TemplateSkin skin;
+  final CuSkin skin;
   final _ActionRenderSpec<T> spec;
   final VoidCallback onActivate;
 
@@ -1286,14 +1285,14 @@ class _CuDialogRoute<T> extends PopupRoute<T> {
     final size = MediaQuery.sizeOf(context);
     final insets = MediaQuery.viewInsetsOf(context);
     final horizontalInset = size.width < 600
-        ? TemplateSpace.lg
-        : TemplateSpace.xl;
+        ? CuSpace.lg
+        : CuSpace.xl;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         horizontalInset,
-        TemplateSpace.xl,
+        CuSpace.xl,
         horizontalInset,
-        TemplateSpace.xl + insets.bottom,
+        CuSpace.xl + insets.bottom,
       ),
       child: Center(child: page(context)),
     );

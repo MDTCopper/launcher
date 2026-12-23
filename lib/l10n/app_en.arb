@@ -25,7 +25,7 @@
   "routeCloudSave": "Cloud Saves",
   "routeModDownload": "Mod Download",
   "routeLicense": "Licenses",
-  "routeMobileRuntime": "Mobile Runtime",
+  "routeMobileRuntime": "Mobile JVM Runtime",
   "drawerTabTasks": "Tasks",
   "drawerTabTasksWithCount": "Tasks ({count})",
   "drawerTabLogs": "Logs",
@@ -326,9 +326,9 @@
   "launchSettingJvmArgsHint": "Leave blank for defaults",
   "launchSettingAdvancedTitle": "Advanced",
   "launchSettingAdvancedSubtitle": "GPU, Steam wake-up, and JVM flags",
-  "launchSettingMobileRuntimeTitle": "Mobile Runtime",
+  "launchSettingMobileRuntimeTitle": "Mobile JVM Runtime",
   "launchSettingMobileRuntimeChecking": "Checking...",
-  "launchSettingMobileRuntimeReady": "Ready · {size}",
+  "launchSettingMobileRuntimeReady": "Ready ({size})",
   "@launchSettingMobileRuntimeReady": {
     "placeholders": {
       "size": {
@@ -337,6 +337,8 @@
     }
   },
   "launchSettingMobileRuntimeIncomplete": "Incomplete — tap to install",
+  "launchSettingMobileRuntimeCardSub": "Only applies to desktop .jar bridge mode; native APK does not need this",
+  "mrJvmArgsCardSubtitle": "Extra flags passed to the built-in JVM",
   "launchSettingPerVersionTitle": "Per-Version Settings",
   "launchSettingPerVersionSubtitle": "Global defaults; individual versions can override them",
   "launchSettingOpenVersionSettingTitle": "Open Version Settings",
@@ -1076,13 +1078,10 @@
   "modListFetchFailedTitle": "Failed to Load Mods",
   "modListFetchFailedMsg": "Check your network or proxy and retry, or configure GitHub mirrors in Settings",
   "modListSectionTitle": "Mods",
-  "modListSectionStats": "{total} total · Page {page}",
+  "modListSectionStats": "{total} total",
   "@modListSectionStats": {
     "placeholders": {
       "total": {
-        "type": "int"
-      },
-      "page": {
         "type": "int"
       }
     }
@@ -4025,7 +4024,7 @@
   "launchSettingAdvancedSubtitleDesktop": "GPU preference, Steam startup, and launch arguments",
   "launchSettingAdvancedSubtitleAndroid": "Launch arguments and mobile runtime",
   "settingSectionLaunchSubDesktop": "Java runtime and default launch arguments",
-  "settingSectionLaunchSubAndroid": "Launch arguments and mobile runtime",
+  "settingSectionLaunchSubAndroid": "Version isolation and mobile JVM runtime",
   "settingSectionLauncherSubDesktop": "Theme, language, and window behavior",
   "settingSectionLauncherSubAndroid": "Theme, language, and display",
   "keyCaptureDefaultHintDesktop": "Keyboard keys, mouse buttons, and scroll wheel are supported",

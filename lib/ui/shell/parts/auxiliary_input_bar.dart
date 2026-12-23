@@ -257,6 +257,7 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
     final safe = MediaQuery.viewPaddingOf(context);
 
     return Material(
+      animationDuration: Duration.zero,
       color: colors.cardBackground,
       borderRadius: const BorderRadius.vertical(
         top: Radius.circular(AppRadius.panel),

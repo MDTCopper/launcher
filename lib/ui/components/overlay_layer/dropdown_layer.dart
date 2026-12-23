@@ -6,7 +6,6 @@ import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/components/button/action_button.dart';
@@ -390,7 +389,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
 
   /// 头部文字的汉字光学行高（暗色 / 亮色同口径；非中文语言跳过）
   TextStyle? _opticalLabelStyle(BuildContext context, Color color) {
-    final base = DefaultTextStyle.of(context).style.merge(TemplateType.item);
+    final base = DefaultTextStyle.of(context).style.merge(CuType.item);
     final localizations = context.maybeL10n;
     final locale = localizations == null
         ? null
@@ -400,7 +399,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
       MediaQuery.textScalerOf(context),
       locale: locale,
     );
-    return TemplateType.item.copyWith(
+    return CuType.item.copyWith(
       height: factor,
       leadingDistribution: factor == null
           ? null
@@ -613,7 +612,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   Widget _buildMenu(BuildContext context, double anchorWidth) {
     final skin = cuSkinOf(context);
     final colors = AppColors.of(context);
-    final radius = BorderRadius.circular(TemplateRadius.card);
+    final radius = BorderRadius.circular(CuRadius.card);
 
     final width = anchorWidth;
     // 菜单顶部自定义区：显示在菜单内容最上方
@@ -626,7 +625,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
         constraints: BoxConstraints(maxHeight: widget.menuHeight),
         child: Container(
           width: width,
-          padding: const EdgeInsets.all(TemplateSpace.xs),
+          padding: const EdgeInsets.all(CuSpace.xs),
           decoration: BoxDecoration(
             color: widget.color ?? skin.surface,
             borderRadius: radius,
@@ -640,14 +639,14 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(TemplateRadius.control),
+            borderRadius: BorderRadius.circular(CuRadius.control),
             child: Focus(
               focusNode: _menuFocusNode,
               onKeyEvent: _handleMenuKey,
               child: CuSingleChildScrollView(
                 fadeMask: false,
                 child: Column(
-                  spacing: TemplateSpace.xxs,
+                  spacing: CuSpace.xxs,
                   children: [
                     // 菜单顶部自定义区（场景按需提供，如 全选 / 重置 工具栏）
                     ?topWidget,
@@ -669,7 +668,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   /// 选项主体：默认单行；带 [DropdownOption.labelTrailing] / [subtitle] / [hint]
   /// 时叠尾部标签、第二行动态省略与 HintLayer（不传时仍走单行结构）
   Widget _buildOptionLabelArea(
-    TemplateSkin skin,
+    CuSkin skin,
     DropdownOption<T> option, {
     required bool selected,
     required Color foreground,
@@ -680,7 +679,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
           option.label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TemplateType.item.copyWith(
+          style: CuType.item.copyWith(
             color: foreground,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
@@ -697,7 +696,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(child: labelText),
-          const SizedBox(width: TemplateSpace.xs),
+          const SizedBox(width: CuSpace.xs),
           labelTrailing,
         ],
       );
@@ -711,7 +710,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
           firstLine,
           _DynamicEllipsisText(
             subtitle,
-            style: TemplateType.caption.copyWith(color: skin.textTertiary),
+            style: CuType.caption.copyWith(color: skin.textTertiary),
           ),
         ],
       );
@@ -721,7 +720,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   }
 
   Widget _buildOption(
-    TemplateSkin skin,
+    CuSkin skin,
     AppColors colors,
     DropdownOption<T> option,
     int index,
@@ -734,8 +733,8 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
         content: Expanded(child: option.labelWidget ?? Text(option.label)),
         selected: selectValues.contains(option.value),
         padding: const EdgeInsets.symmetric(
-          horizontal: TemplateSpace.md,
-          vertical: TemplateSpace.sm - 1,
+          horizontal: CuSpace.md,
+          vertical: CuSpace.sm - 1,
         ),
         // 底色留透明：选中态本来就是叠在面板面上的强调色层，交给 CuPressable 的
         // 透明底口径算悬停 / 按下，才和单选条目、面板面上的列表行同一套
@@ -745,7 +744,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     }
 
     final selected = option.value == selectValue;
-    final radius = BorderRadius.circular(TemplateRadius.control);
+    final radius = BorderRadius.circular(CuRadius.control);
     // 条目自己不铺底（透明底 CuPressable）：悬停 / 按下按 Transparent 口径走，
     // 与同一面板面上的 CuPressable 列表行完全同值
     final itemHover = skin.hoverOn(Colors.transparent);
@@ -783,11 +782,11 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
             : itemPressed,
         rippleColor: colors.splash,
         padding: const EdgeInsets.symmetric(
-          horizontal: TemplateSpace.sm + TemplateSpace.xxs,
-          vertical: TemplateSpace.sm - 1,
+          horizontal: CuSpace.sm + CuSpace.xxs,
+          vertical: CuSpace.sm - 1,
         ),
         child: Row(
-          spacing: TemplateSpace.sm,
+          spacing: CuSpace.sm,
           children: [
             if (option.leading != null)
               IconTheme(
@@ -922,7 +921,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   /// 头部展示区：默认单行；带 [headSubtitle] / [headHint] 时叠第二行、挂 HintLayer
   ///
   /// 不传这两个参数时返回单行 AnimatedSwitcher
-  Widget _buildHeadLabelArea(BuildContext context, TemplateSkin skin) {
+  Widget _buildHeadLabelArea(BuildContext context, CuSkin skin) {
     final labelSwitcher = AnimatedSwitcher(
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
@@ -957,7 +956,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(child: labelSwitcher),
-          const SizedBox(width: TemplateSpace.xs),
+          const SizedBox(width: CuSpace.xs),
           labelTrailing,
         ],
       );
@@ -971,7 +970,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
           firstLine,
           _DynamicEllipsisText(
             subtitle,
-            style: TemplateType.caption.copyWith(color: skin.textTertiary),
+            style: CuType.caption.copyWith(color: skin.textTertiary),
           ),
         ],
       );
@@ -981,8 +980,8 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
   }
 
   /// 内置头部：文本 + 自定义区 + 箭头；悬停 / 展开的底色与描边走 140ms 过渡
-  Widget _buildHead(TemplateSkin skin, AppColors colors) {
-    final radius = BorderRadius.circular(TemplateRadius.controlOuter);
+  Widget _buildHead(CuSkin skin, AppColors colors) {
+    final radius = BorderRadius.circular(CuRadius.controlOuter);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onExit: (_) {
@@ -1020,7 +1019,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: TemplateSpace.md,
+                      horizontal: CuSpace.md,
                       vertical: 9,
                     ),
                     child: Row(
@@ -1030,7 +1029,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
                         ),
                         // 头部自定义区：位于下拉图标左侧
                         if (widget.headExtra case final headExtra?) ...[
-                          const SizedBox(width: TemplateSpace.sm),
+                          const SizedBox(width: CuSpace.sm),
                           headExtra,
                         ],
                         RotationTransition(
@@ -1067,14 +1066,14 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     );
   }
 
-  Color _headFill(TemplateSkin skin) {
+  Color _headFill(CuSkin skin) {
     final target = expanded ? skin.accentTint : skin.sunken;
     if (!_headTransition.isAnimating) return target;
     final t = _headTransitionCurve.transform(_headTransition.value);
     return Color.lerp(_fromHeadFill ?? target, target, t) ?? target;
   }
 
-  Color _headBorder(TemplateSkin skin) {
+  Color _headBorder(CuSkin skin) {
     // 与 CuTextField 家族同一状态模型：悬停只叠填充层，描边保持控件常态色；
     // 只有展开 / 聚焦才换强调色描边（避免同一工具栏里搜索框与下拉框悬停表现分叉）
     final target = expanded ? skin.accent : skin.controlBorder;

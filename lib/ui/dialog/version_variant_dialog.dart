@@ -9,7 +9,6 @@ import 'package:copper_launcher/ui/components/selection/multi_check_group.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/util/validate/windows_file_name_validator.dart';
@@ -273,7 +272,7 @@ class _VariantDialogBodyState extends State<_VariantDialogBody> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: TemplateSpace.md,
+            spacing: CuSpace.md,
             children: [
               CuTextField(
                 label: AppLocalizations.of(context).variantNewTagLabel,
@@ -283,7 +282,7 @@ class _VariantDialogBodyState extends State<_VariantDialogBody> {
               ),
               Text(
                 AppLocalizations.of(context).variantInheritData,
-                style: TemplateType.caption.copyWith(color: skin.textSecondary),
+                style: CuType.caption.copyWith(color: skin.textSecondary),
               ),
               MultiCheckGroup<VersionDataKind>(
                 options: [
@@ -325,8 +324,8 @@ class _VariantDialogFooter extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
+            spacing: CuSpace.sm,
+            runSpacing: CuSpace.sm,
             children: [
               CuButton(
                 label: AppLocalizations.of(context).commonCancel,

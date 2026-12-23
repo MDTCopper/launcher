@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
@@ -8,9 +10,18 @@ import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// 翻页器排布方式
+enum CuPagerLayout {
+  /// 经典居中排布：[首页] 上一页 [页码] 下一页 [末页]
+  centered,
+
+  /// 页码前置排布：[页码] [首页] 上一页 下一页 [末页]（适合顶栏右上角）
+  leadingIndicator,
+}
+
 /// 通用翻页器：首页 / 上一页 / 可交互页码 / 下一页 / 末页
 ///
-/// - **单击页码**：原地切换为内置 `CuTextField` 快捷输入页码，回车或点确认即可跳转（自动裁剪到 `1..totalPages`）。
+/// - **单击页码**：弹出紧凑型内置数字键盘浮窗（同时支持实体键盘输入），点确认或回车即可跳转（自动裁剪到 `1..totalPages`）。
 /// - **长按页码并左右滑动**：弹出快捷调页浮窗，左右滑动实时预览目标页码，松手跳转。
 class CuPager extends StatefulWidget {
   const CuPager({
@@ -19,12 +30,16 @@ class CuPager extends StatefulWidget {
     required this.totalPages,
     required this.onPageChanged,
     this.showEdgeButtons = true,
+    this.mainAxisSize = MainAxisSize.max,
+    this.layout = CuPagerLayout.centered,
   });
 
   final int page;
   final int totalPages;
   final ValueChanged<int> onPageChanged;
   final bool showEdgeButtons;
+  final MainAxisSize mainAxisSize;
+  final CuPagerLayout layout;
 
   @override
   State<CuPager> createState() => _CuPagerState();
@@ -32,8 +47,11 @@ class CuPager extends StatefulWidget {
 
 class _CuPagerState extends State<CuPager> {
   static const double _kPixelsPerPage = 22.0;
+  static const double _kKeypadWidth = 196.0;
+  static const double _kKeypadEstimatedHeight = 200.0;
 
   bool _editing = false;
+  bool _pristine = true;
   bool _scrubbing = false;
   int _scrubBasePage = 1;
   int _previewPage = 1;
@@ -41,7 +59,9 @@ class _CuPagerState extends State<CuPager> {
   late final TextEditingController _inputController;
   late final FocusNode _focusNode;
   final LayerLink _pillLink = LayerLink();
+  final GlobalKey _pillKey = GlobalKey();
   OverlayEntry? _scrubOverlay;
+  OverlayEntry? _keypadOverlay;
 
   int get _safeTotal => widget.totalPages < 1 ? 1 : widget.totalPages;
   int get _safePage => widget.page.clamp(1, _safeTotal);
@@ -49,42 +69,53 @@ class _CuPagerState extends State<CuPager> {
   @override
   void initState() {
     super.initState();
-    _inputController = TextEditingController();
-    _focusNode = FocusNode()..addListener(_handleFocusChanged);
+    _inputController = TextEditingController()..addListener(_handleTextChanged);
+    _focusNode = FocusNode();
   }
 
   @override
   void didUpdateWidget(covariant CuPager oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.page != widget.page && _editing && !_focusNode.hasFocus) {
-      setState(() => _editing = false);
+    if (oldWidget.page != widget.page && _editing) {
+      _closeKeypad();
     }
   }
 
   @override
   void dispose() {
     _removeScrubOverlay();
-    _focusNode
-      ..removeListener(_handleFocusChanged)
+    _removeKeypadOverlay();
+    _focusNode.dispose();
+    _inputController
+      ..removeListener(_handleTextChanged)
       ..dispose();
-    _inputController.dispose();
     super.dispose();
   }
 
-  void _handleFocusChanged() {
-    if (!_focusNode.hasFocus && _editing && mounted) {
-      setState(() => _editing = false);
+  void _handleTextChanged() {
+    if (_editing) {
+      _keypadOverlay?.markNeedsBuild();
+    }
+  }
+
+  void _toggleKeypad() {
+    if (_editing) {
+      _closeKeypad();
+    } else {
+      _enterEdit();
     }
   }
 
   void _enterEdit() {
     if (_safeTotal <= 1 || _scrubbing) return;
     final text = '$_safePage';
+    _pristine = true;
     _inputController.value = TextEditingValue(
       text: text,
       selection: TextSelection(baseOffset: 0, extentOffset: text.length),
     );
     setState(() => _editing = true);
+    _insertKeypadOverlay();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _editing) {
         _focusNode.requestFocus();
@@ -92,20 +123,321 @@ class _CuPagerState extends State<CuPager> {
     });
   }
 
-  void _cancelEdit() {
-    if (!_editing) return;
+  void _closeKeypad() {
+    _removeKeypadOverlay();
     _focusNode.unfocus();
-    setState(() => _editing = false);
+    if (_editing && mounted) {
+      setState(() => _editing = false);
+    } else {
+      _editing = false;
+    }
   }
 
   void _submitEdit() {
     final parsed = int.tryParse(_inputController.text.trim());
-    _focusNode.unfocus();
-    setState(() => _editing = false);
+    _closeKeypad();
     if (parsed == null) return;
     final clamped = parsed.clamp(1, _safeTotal);
     if (clamped != _safePage) {
       widget.onPageChanged(clamped);
+    }
+  }
+
+  void _tapDigit(String digit) {
+    HapticFeedback.selectionClick();
+    final maxDigits = math.max(_safeTotal.toString().length + 1, 4);
+    final current = _inputController.text;
+    String next;
+    if (_pristine) {
+      _pristine = false;
+      next = digit;
+    } else if (current == '0') {
+      next = digit;
+    } else {
+      if (current.length >= maxDigits) return;
+      next = '$current$digit';
+    }
+    _inputController.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    _keypadOverlay?.markNeedsBuild();
+  }
+
+  void _tapBackspace() {
+    HapticFeedback.selectionClick();
+    final current = _inputController.text;
+    String next;
+    if (_pristine || current.length <= 1) {
+      _pristine = false;
+      next = '';
+    } else {
+      next = current.substring(0, current.length - 1);
+    }
+    _inputController.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    _keypadOverlay?.markNeedsBuild();
+  }
+
+  void _insertKeypadOverlay() {
+    _removeKeypadOverlay();
+    final overlay = Overlay.maybeOf(context);
+    if (overlay == null) return;
+
+    final pillBox = _pillKey.currentContext?.findRenderObject() as RenderBox?;
+    final media = MediaQuery.of(context);
+    final screen = media.size;
+    final safePadding = media.padding;
+
+    double left = (screen.width - _kKeypadWidth) / 2;
+    double top = (screen.height - _kKeypadEstimatedHeight) / 2;
+    if (pillBox != null && pillBox.hasSize) {
+      final origin = pillBox.localToGlobal(Offset.zero);
+      final size = pillBox.size;
+      final pillCenterX = origin.dx + size.width / 2;
+      final minLeft = safePadding.left + 12.0;
+      final maxLeft = math.max(
+        minLeft,
+        screen.width - safePadding.right - _kKeypadWidth - 12.0,
+      );
+      left = (pillCenterX - _kKeypadWidth / 2).clamp(minLeft, maxLeft);
+
+      final spaceBelow =
+          screen.height - safePadding.bottom - (origin.dy + size.height);
+      final minTop = safePadding.top + 8.0;
+      final maxTop = math.max(
+        minTop,
+        screen.height - safePadding.bottom - _kKeypadEstimatedHeight - 8.0,
+      );
+      if (spaceBelow >= _kKeypadEstimatedHeight + 12.0) {
+        top = (origin.dy + size.height + 6.0).clamp(minTop, maxTop);
+      } else {
+        top = (origin.dy - _kKeypadEstimatedHeight - 6.0).clamp(minTop, maxTop);
+      }
+    }
+
+    final entry = OverlayEntry(
+      builder: (overlayContext) {
+        final colors = AppColors.of(overlayContext);
+        final textTheme = Theme.of(overlayContext).textTheme;
+        final total = _safeTotal;
+        final canSubmit = _inputController.text.trim().isNotEmpty;
+        final onAccent =
+            ThemeData.estimateBrightnessForColor(colors.interactive) ==
+                Brightness.dark
+            ? Colors.white
+            : Colors.black87;
+
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _closeKeypad,
+              ),
+            ),
+            Positioned(
+              left: left,
+              top: top,
+              width: _kKeypadWidth,
+              child: Material(
+                color: Colors.transparent,
+                child: Focus(
+                  onKeyEvent: (_, event) {
+                    if (event is KeyDownEvent &&
+                        event.logicalKey == LogicalKeyboardKey.escape) {
+                      _closeKeypad();
+                      return KeyEventResult.handled;
+                    }
+                    return KeyEventResult.ignored;
+                  },
+                  child: Container(
+                    key: const ValueKey('cu_pager_keypad'),
+                    padding: const EdgeInsets.all(AppSpacing.related),
+                    decoration: BoxDecoration(
+                      color: colors.cardBackground,
+                      borderRadius: AppRadius.panelShape,
+                      border: Border.all(
+                        color: colors.border,
+                        width: AppBorderWidth.hairline,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.shadow,
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: AppSpacing.tight,
+                      children: [
+                        SizedBox(
+                          key: const ValueKey('cu_pager_input'),
+                          width: double.infinity,
+                          child: CuTextField(
+                            controller: _inputController,
+                            focusNode: _focusNode,
+                            height: AppControlHeight.compact,
+                            keyboardType: TextInputType.none,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            textStyle: textTheme.bodySmall?.copyWith(
+                              color: colors.itemPrimary,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                            suffix: Padding(
+                              padding: const EdgeInsets.only(
+                                right: AppSpacing.related,
+                              ),
+                              child: Text(
+                                '/ $total',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colors.itemHint,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            onChanged: (_) => _pristine = false,
+                            onSubmitted: (_) => _submitEdit(),
+                          ),
+                        ),
+                        for (final row in const [
+                          ['1', '2', '3'],
+                          ['4', '5', '6'],
+                          ['7', '8', '9'],
+                        ])
+                          Row(
+                            spacing: AppSpacing.inline,
+                            children: [
+                              for (final digit in row)
+                                Expanded(
+                                  child: _buildKeypadButton(
+                                    key: ValueKey('cu_pager_key_$digit'),
+                                    colors: colors,
+                                    onTap: () => _tapDigit(digit),
+                                    child: Text(
+                                      digit,
+                                      style: textTheme.bodyMedium?.copyWith(
+                                        color: colors.itemPrimary,
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        Row(
+                          spacing: AppSpacing.inline,
+                          children: [
+                            Expanded(
+                              child: _buildKeypadButton(
+                                key: const ValueKey('cu_pager_key_backspace'),
+                                colors: colors,
+                                onTap: _tapBackspace,
+                                child: Icon(
+                                  CuIcons.arrowBack,
+                                  size: AppIconSize.inline,
+                                  color: colors.itemSecondary,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: _buildKeypadButton(
+                                key: const ValueKey('cu_pager_key_0'),
+                                colors: colors,
+                                onTap: () => _tapDigit('0'),
+                                child: Text(
+                                  '0',
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: colors.itemPrimary,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: _buildKeypadButton(
+                                key: const ValueKey('cu_pager_key_submit'),
+                                colors: colors,
+                                backgroundColor: canSubmit
+                                    ? colors.interactive
+                                    : colors.highBackgroundOnCard,
+                                onTap: canSubmit ? _submitEdit : null,
+                                child: Icon(
+                                  CuIcons.check,
+                                  size: AppIconSize.inline,
+                                  color: canSubmit
+                                      ? onAccent
+                                      : colors.itemHint,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    _keypadOverlay = entry;
+    overlay.insert(entry);
+  }
+
+  Widget _buildKeypadButton({
+    Key? key,
+    required AppColors colors,
+    required Widget child,
+    Color? backgroundColor,
+    VoidCallback? onTap,
+  }) {
+    final fill = backgroundColor ?? colors.highBackgroundOnCard;
+    return CuPressable(
+      key: key,
+      onTap: onTap,
+      backgroundColor: fill,
+      borderRadius: AppRadius.controlShape,
+      decoration: backgroundColor == null
+          ? BoxDecoration(
+              borderRadius: AppRadius.controlShape,
+              border: Border.all(
+                color: colors.border.withAlpha(110),
+                width: AppBorderWidth.hairline,
+              ),
+            )
+          : null,
+      child: SizedBox(
+        height: 32,
+        child: Center(child: child),
+      ),
+    );
+  }
+
+  void _removeKeypadOverlay() {
+    final entry = _keypadOverlay;
+    _keypadOverlay = null;
+    if (entry != null && entry.mounted) {
+      entry.remove();
     }
   }
 
@@ -277,63 +609,72 @@ class _CuPagerState extends State<CuPager> {
     final l10n = context.maybeL10n ?? AppL10n.current;
     final page = _safePage;
     final total = _safeTotal;
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: AppSpacing.tight,
-      children: [
-        if (widget.showEdgeButtons)
-          CuIconButton(
+    final firstBtn = widget.showEdgeButtons
+        ? CuIconButton(
             icon: CuIcons.chevronsLeft,
             size: AppControlHeight.compact,
             iconSize: AppIconSize.inline,
             hint: l10n.commonFirstPage,
             enabled: page > 1,
             onTap: page > 1 ? () => widget.onPageChanged(1) : null,
-          ),
-        CuIconButton(
-          icon: CuIcons.chevronLeft,
-          size: AppControlHeight.compact,
-          iconSize: AppIconSize.inline,
-          hint: l10n.commonPrevPage,
-          enabled: page > 1,
-          onTap: page > 1 ? () => widget.onPageChanged(page - 1) : null,
-        ),
-        AnimatedSwitcher(
-          duration: disableAnimations
-              ? Duration.zero
-              : const Duration(milliseconds: 160),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          child: _editing
-              ? _buildInlineJumpInput(colors, textTheme, total)
-              : _buildPagePill(
-                  colors,
-                  textTheme,
-                  l10n.commonPageOf(_scrubbing ? _previewPage : page, total),
-                  total,
-                ),
-        ),
-        CuIconButton(
-          icon: CuIcons.chevronRight,
-          size: AppControlHeight.compact,
-          iconSize: AppIconSize.inline,
-          hint: l10n.commonNextPage,
-          enabled: page < total,
-          onTap: page < total ? () => widget.onPageChanged(page + 1) : null,
-        ),
-        if (widget.showEdgeButtons)
-          CuIconButton(
+          )
+        : null;
+    final prevBtn = CuIconButton(
+      icon: CuIcons.chevronLeft,
+      size: AppControlHeight.compact,
+      iconSize: AppIconSize.inline,
+      hint: l10n.commonPrevPage,
+      enabled: page > 1,
+      onTap: page > 1 ? () => widget.onPageChanged(page - 1) : null,
+    );
+    final pill = _buildPagePill(
+      colors,
+      textTheme,
+      l10n.commonPageOf(_scrubbing ? _previewPage : page, total),
+      total,
+    );
+    final nextBtn = CuIconButton(
+      icon: CuIcons.chevronRight,
+      size: AppControlHeight.compact,
+      iconSize: AppIconSize.inline,
+      hint: l10n.commonNextPage,
+      enabled: page < total,
+      onTap: page < total ? () => widget.onPageChanged(page + 1) : null,
+    );
+    final lastBtn = widget.showEdgeButtons
+        ? CuIconButton(
             icon: CuIcons.chevronsRight,
             size: AppControlHeight.compact,
             iconSize: AppIconSize.inline,
             hint: l10n.commonLastPage,
             enabled: page < total,
             onTap: page < total ? () => widget.onPageChanged(total) : null,
-          ),
+          )
+        : null;
+
+    final children = switch (widget.layout) {
+      CuPagerLayout.centered => [
+        ?firstBtn,
+        prevBtn,
+        pill,
+        nextBtn,
+        ?lastBtn,
       ],
+      CuPagerLayout.leadingIndicator => [
+        pill,
+        ?firstBtn,
+        prevBtn,
+        nextBtn,
+        ?lastBtn,
+      ],
+    };
+
+    return Row(
+      mainAxisSize: widget.mainAxisSize,
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: AppSpacing.tight,
+      children: children,
     );
   }
 
@@ -344,95 +685,43 @@ class _CuPagerState extends State<CuPager> {
     int total,
   ) {
     final canInteract = total > 1;
+    final active = _scrubbing || _editing;
     return CompositedTransformTarget(
       key: const ValueKey('cu_pager_pill'),
       link: _pillLink,
-      child: GestureDetector(
-        onLongPressStart: canInteract ? _onLongPressStart : null,
-        onLongPressMoveUpdate: canInteract ? _onLongPressMoveUpdate : null,
-        onLongPressEnd: canInteract ? _onLongPressEnd : null,
-        onLongPressCancel: canInteract ? _onLongPressCancel : null,
-        child: CuPressable(
-          onTap: canInteract ? _enterEdit : null,
-          borderRadius: AppRadius.controlShape,
-          decoration: _scrubbing
-              ? BoxDecoration(
-                  borderRadius: AppRadius.controlShape,
-                  border: Border.all(
-                    color: colors.interactive,
-                    width: AppBorderWidth.hairline,
-                  ),
-                )
-              : null,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.related,
-            vertical: 5,
-          ),
-          child: Text(
-            label,
-            style: textTheme.bodySmall?.copyWith(
-              color: _scrubbing ? colors.interactive : colors.itemSecondary,
-              fontWeight: _scrubbing ? FontWeight.w600 : FontWeight.w400,
-              fontFeatures: const [FontFeature.tabularFigures()],
+      child: KeyedSubtree(
+        key: _pillKey,
+        child: GestureDetector(
+          onLongPressStart: canInteract ? _onLongPressStart : null,
+          onLongPressMoveUpdate: canInteract ? _onLongPressMoveUpdate : null,
+          onLongPressEnd: canInteract ? _onLongPressEnd : null,
+          onLongPressCancel: canInteract ? _onLongPressCancel : null,
+          child: CuPressable(
+            onTap: canInteract ? _toggleKeypad : null,
+            borderRadius: AppRadius.controlShape,
+            decoration: active
+                ? BoxDecoration(
+                    borderRadius: AppRadius.controlShape,
+                    border: Border.all(
+                      color: colors.interactive,
+                      width: AppBorderWidth.hairline,
+                    ),
+                  )
+                : null,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.related,
+              vertical: 5,
+            ),
+            child: Text(
+              label,
+              style: textTheme.bodySmall?.copyWith(
+                color: active ? colors.interactive : colors.itemSecondary,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInlineJumpInput(
-    AppColors colors,
-    TextTheme textTheme,
-    int total,
-  ) {
-    return Focus(
-      key: const ValueKey('cu_pager_input'),
-      onKeyEvent: (_, event) {
-        if (event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.escape) {
-          _cancelEdit();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.inline,
-        children: [
-          SizedBox(
-            width: 96,
-            child: CuTextField(
-              controller: _inputController,
-              focusNode: _focusNode,
-              height: AppControlHeight.compact,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              textStyle: textTheme.bodySmall?.copyWith(
-                color: colors.itemPrimary,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-              suffix: Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.related),
-                child: Text(
-                  '/ $total',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              onSubmitted: (_) => _submitEdit(),
-            ),
-          ),
-          CuIconButton(
-            icon: CuIcons.check,
-            size: AppControlHeight.compact,
-            iconSize: AppIconSize.inline,
-            onTap: _submitEdit,
-          ),
-        ],
       ),
     );
   }

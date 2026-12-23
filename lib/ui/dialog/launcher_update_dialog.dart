@@ -11,7 +11,6 @@ import 'package:copper_launcher/ui/components/future/readme_source.dart';
 import 'package:copper_launcher/ui/components/future/readme_view.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
@@ -114,11 +113,11 @@ class _LauncherUpdateBody extends StatelessWidget {
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: TemplateSpace.sm,
+          spacing: CuSpace.sm,
           children: [
             Text(
               AppLocalizations.of(context).updateDialogCurrentVersion(appVersion, '$appBuildNumber'),
-              style: TemplateType.caption.copyWith(color: skin.textSecondary),
+              style: CuType.caption.copyWith(color: skin.textSecondary),
             ),
             ..._buildResult(skin),
           ],
@@ -127,15 +126,15 @@ class _LauncherUpdateBody extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildResult(TemplateSkin skin) {
+  List<Widget> _buildResult(CuSkin skin) {
     switch (state.result) {
       case _CheckResult.checking:
         return [
-          const SizedBox(height: TemplateSpace.xs),
+          const SizedBox(height: CuSpace.xs),
           const CuProgress(value: 0, indeterminate: true),
           Text(
             AppL10n.current.updateDialogChecking,
-            style: TemplateType.caption.copyWith(color: skin.textSecondary),
+            style: CuType.caption.copyWith(color: skin.textSecondary),
           ),
         ];
 
@@ -143,7 +142,7 @@ class _LauncherUpdateBody extends StatelessWidget {
         return [
           Text(
             AppL10n.current.updateDialogCheckFailed,
-            style: TemplateType.item.copyWith(color: skin.dangerText),
+            style: CuType.item.copyWith(color: skin.dangerText),
           ),
         ];
 
@@ -151,7 +150,7 @@ class _LauncherUpdateBody extends StatelessWidget {
         return [
           Text(
             AppL10n.current.updateDialogUpToDate,
-            style: TemplateType.item.copyWith(color: skin.textPrimary),
+            style: CuType.item.copyWith(color: skin.textPrimary),
           ),
         ];
 
@@ -160,13 +159,13 @@ class _LauncherUpdateBody extends StatelessWidget {
         return [
           Text(
             release.displayName,
-            style: TemplateType.section.copyWith(color: skin.accentText),
+            style: CuType.section.copyWith(color: skin.accentText),
           ),
           if (release.body.trim().isNotEmpty)
             DecoratedBox(
               decoration: BoxDecoration(
                 color: skin.sunken,
-                borderRadius: BorderRadius.circular(TemplateRadius.control),
+                borderRadius: BorderRadius.circular(CuRadius.control),
                 border: Border.all(color: skin.border),
               ),
               child: ConstrainedBox(
@@ -271,8 +270,8 @@ class _LauncherUpdateFooter extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: TemplateSpace.sm,
-            runSpacing: TemplateSpace.sm,
+            spacing: CuSpace.sm,
+            runSpacing: CuSpace.sm,
             children: buttons,
           ),
         );

@@ -4,7 +4,6 @@ import 'package:copper_launcher/ui/components/core/cu_optical_center.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_stable_text.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
@@ -18,8 +17,8 @@ import 'package:flutter/material.dart';
 /// 点按的水波被分段圆角裁住；叠层按每一格当下实际坐着的面取方向：未选中格坐凹槽底、
 /// 选中格坐高亮面，与同底色的 [CuPressable] 列表行同值
 ///
-/// 圆角分两档：凹槽用 `TemplateRadius.controlOuter`（与输入框 / 下拉头部的可见外框同值），
-/// 高亮块用 `TemplateRadius.control`（凹槽圆角减一圈内衬，两者同心）；分项行在凹槽里垂直居中
+/// 圆角分两档：凹槽用 `CuRadius.controlOuter`（与输入框 / 下拉头部的可见外框同值），
+/// 高亮块用 `CuRadius.control`（凹槽圆角减一圈内衬，两者同心）；分项行在凹槽里垂直居中
 ///
 /// 选中格不是瞬切：位置从旧格补间到新格（300ms / easeInOutCubic），
 /// 文字颜色与字重挂在同一条补间上，不会先变色后移动
@@ -58,7 +57,7 @@ class CuSegment extends StatefulWidget {
 /// 才明显高出悬停格，不会被读成第二种选中；亮色取 98 / 96，是中性色阶的上限
 /// （tone > 98 会触发 material_color_utilities 的色度 bug，见 `seed_tones.dart`），
 /// 与凹槽底（90）的差靠 1px 细边 + 投影补足
-(double, double) _highlightTones(TemplateSkin skin) =>
+(double, double) _highlightTones(CuSkin skin) =>
     skin.dark ? (44, 38) : (98, 96);
 
 class _CuSegmentState extends State<CuSegment>
@@ -132,10 +131,10 @@ class _CuSegmentState extends State<CuSegment>
 
     return Container(
       constraints: const BoxConstraints(minHeight: AppControlHeight.standard),
-      padding: const EdgeInsets.all(TemplateSpace.xs),
+      padding: const EdgeInsets.all(CuSpace.xs),
       decoration: BoxDecoration(
         color: skin.sunken,
-        borderRadius: BorderRadius.circular(TemplateRadius.controlOuter),
+        borderRadius: BorderRadius.circular(CuRadius.controlOuter),
         border: Border.all(
           color: widget.enabled
               ? skin.controlBorder
@@ -149,7 +148,7 @@ class _CuSegmentState extends State<CuSegment>
                 final slotWidth = math.max(
                   0.0,
                   (constraints.maxWidth -
-                          TemplateSpace.xs * (options.length - 1)) /
+                          CuSpace.xs * (options.length - 1)) /
                       options.length,
                 );
                 return Stack(
@@ -164,7 +163,7 @@ class _CuSegmentState extends State<CuSegment>
                       options.length,
                     ),
                     Row(
-                      spacing: TemplateSpace.xs,
+                      spacing: CuSpace.xs,
                       children: [
                         for (var i = 0; i < options.length; i++)
                           Expanded(
@@ -196,7 +195,7 @@ class _CuSegmentState extends State<CuSegment>
   ///
   /// 位置按当前选项数夹住：选项变少时补间值可能还停在旧格上，不能画到凹槽外
   Widget _buildHighlight(
-    TemplateSkin skin,
+    CuSkin skin,
     double slotWidth,
     double topTone,
     double bottomTone,
@@ -207,7 +206,7 @@ class _CuSegmentState extends State<CuSegment>
       animation: _position,
       builder: (context, child) {
         final position = _position.value.clamp(0.0, maxIndex);
-        final left = position * (slotWidth + TemplateSpace.xs);
+        final left = position * (slotWidth + CuSpace.xs);
         return Positioned(
           left: left,
           top: 0,
@@ -219,7 +218,7 @@ class _CuSegmentState extends State<CuSegment>
       child: DecoratedBox(
         key: CuSegment.highlightKey,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(TemplateRadius.control),
+          borderRadius: BorderRadius.circular(CuRadius.control),
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -260,7 +259,7 @@ class _SegmentSlot extends StatefulWidget {
     this.compactHorizontal = false,
   });
 
-  final TemplateSkin skin;
+  final CuSkin skin;
   final Color splashColor;
   final String label;
   final IconData? icon;
@@ -311,7 +310,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
   void _handleOpticalChange() {
     if (!mounted) return;
     final factor = CuOpticalCenter.instance.heightFactor(
-      DefaultTextStyle.of(context).style.merge(TemplateType.item),
+      DefaultTextStyle.of(context).style.merge(CuType.item),
       MediaQuery.textScalerOf(context),
       locale: _opticalLocale,
     );
@@ -323,7 +322,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
     super.didChangeDependencies();
     _opticalLocale = _resolveAppLocale(context);
     _opticalFactor = CuOpticalCenter.instance.heightFactor(
-      DefaultTextStyle.of(context).style.merge(TemplateType.item),
+      DefaultTextStyle.of(context).style.merge(CuType.item),
       MediaQuery.textScalerOf(context),
       locale: _opticalLocale,
     );
@@ -377,7 +376,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
   Widget build(BuildContext context) {
     final skin = widget.skin;
     final enabled = widget.enabled;
-    final radius = BorderRadius.circular(TemplateRadius.control);
+    final radius = BorderRadius.circular(CuRadius.control);
 
     // 两个端点的叠层各算一次，单格内按选中进度连续插值
     // 未选中格自己不铺底，显示的就是凹槽底；凹槽底坐在卡面上，方向按「离开卡面」取
@@ -438,16 +437,16 @@ class _SegmentSlotState extends State<_SegmentSlot>
                       ),
                     Padding(
                       padding: EdgeInsets.symmetric(
-                        vertical: TemplateSpace.xs,
+                        vertical: CuSpace.xs,
                         horizontal: widget.icon == null && !widget.compactHorizontal
-                            ? TemplateSpace.md
-                            : TemplateSpace.sm,
+                            ? CuSpace.md
+                            : CuSpace.sm,
                       ),
                       child: Center(
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.center,
-                          spacing: TemplateSpace.xs,
+                          spacing: CuSpace.xs,
                           children: [
                             if (widget.icon != null)
                               Icon(
@@ -464,7 +463,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
                                 widget.label,
                                 textAlign: TextAlign.center,
                                 maxLines: 1,
-                                style: TemplateType.item.copyWith(
+                                style: CuType.item.copyWith(
                                   // 光学行高：中英文字形墨迹落在行盒中心，行盒在分段里居中；
                                   // 未量完前用紧凑 1.2 行高，避免 40px 高度下被压偏
                                   height: _opticalFactor ?? 1.2,
@@ -499,7 +498,7 @@ class _SegmentSlotState extends State<_SegmentSlot>
   }
 
   /// 前景色与高亮移动同一条补间：两格之间的中间帧是两次选中色的插值
-  Color _foreground(TemplateSkin skin, double amount, Color idleColor) {
+  Color _foreground(CuSkin skin, double amount, Color idleColor) {
     if (!widget.enabled) return skin.textDisabled;
     return Color.lerp(idleColor, skin.textPrimary, amount) ?? skin.textPrimary;
   }

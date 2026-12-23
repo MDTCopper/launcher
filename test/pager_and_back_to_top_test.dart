@@ -1,5 +1,6 @@
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/pager.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -35,7 +36,7 @@ void main() {
     );
   });
 
-  testWidgets('CuPager 单击页码展开 CuTextField 输入框并正确显示数字与跳转', (tester) async {
+  testWidgets('CuPager 单击页码展开内置数字键盘并支持实体键盘输入与跳转', (tester) async {
     int? jumpedTo;
     await tester.pumpWidget(
       _wrap(
@@ -50,11 +51,12 @@ void main() {
     );
 
     expect(find.byKey(const ValueKey('cu_pager_pill')), findsOneWidget);
-    expect(find.byType(CuTextField), findsNothing);
+    expect(find.byKey(const ValueKey('cu_pager_keypad')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('cu_pager_pill')));
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('cu_pager_keypad')), findsOneWidget);
     expect(find.byKey(const ValueKey('cu_pager_input')), findsOneWidget);
     final field = tester.widget<CuTextField>(find.byType(CuTextField));
     expect(field.controller?.text, '2');
@@ -64,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(jumpedTo, 9);
-    expect(find.byKey(const ValueKey('cu_pager_pill')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cu_pager_keypad')), findsNothing);
 
     // 越界页码自动裁剪到末页
     await tester.tap(find.byKey(const ValueKey('cu_pager_pill')));
@@ -73,6 +75,68 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(jumpedTo, 15);
+  });
+
+  testWidgets('CuPager 内置数字键盘按键支持首击覆盖、连续输入、退格与确认跳转', (tester) async {
+    int? jumpedTo;
+    await tester.pumpWidget(
+      _wrap(
+        Center(
+          child: CuPager(
+            page: 3,
+            totalPages: 24,
+            onPageChanged: (p) => jumpedTo = p,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('cu_pager_pill')));
+    await tester.pumpAndSettle();
+
+    // 首击数字键覆盖原值 3 -> 1，再按 4 -> 14，退格 -> 1，再按 2 -> 12
+    await tester.tap(find.byKey(const ValueKey('cu_pager_key_1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cu_pager_key_4')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cu_pager_key_backspace')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cu_pager_key_2')));
+    await tester.pump();
+
+    final field = tester.widget<CuTextField>(find.byType(CuTextField));
+    expect(field.controller?.text, '12');
+
+    await tester.tap(find.byKey(const ValueKey('cu_pager_key_submit')));
+    await tester.pumpAndSettle();
+
+    expect(jumpedTo, 12);
+    expect(find.byKey(const ValueKey('cu_pager_keypad')), findsNothing);
+  });
+
+  testWidgets('CuPagerLayout.leadingIndicator 将页码排在所有箭头左侧', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        Center(
+          child: CuPager(
+            page: 2,
+            totalPages: 5,
+            showEdgeButtons: false,
+            mainAxisSize: MainAxisSize.min,
+            layout: CuPagerLayout.leadingIndicator,
+            onPageChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    final pillRight = tester
+        .getTopRight(find.byKey(const ValueKey('cu_pager_pill')))
+        .dx;
+    final firstArrowLeft = tester
+        .getTopLeft(find.byType(CuIconButton).first)
+        .dx;
+    expect(pillRight, lessThanOrEqualTo(firstArrowLeft));
   });
 
   testWidgets('CuPager 长按页码后左右滑动快捷调整并松手跳转页码', (tester) async {

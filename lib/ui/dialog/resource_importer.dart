@@ -6,7 +6,6 @@ import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/selection/drag_select_list.dart';
 import 'package:copper_launcher/ui/components/tile/rebound_list_tile.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/data/models.dart'
     show Mindustry, allModsDirPathsIn, modsDirPathIn;
@@ -529,30 +528,30 @@ class ResourceImporterState extends State<ResourceImporter> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: TemplateSpace.sm,
+      spacing: CuSpace.sm,
       children: [
         if (!Platform.isAndroid && !Platform.isIOS)
           Text(
             AppLocalizations.of(context).impTargetDir(formatPathForWrap(_targetDataPath)),
-            style: TemplateType.caption.copyWith(color: skin.textSecondary),
+            style: CuType.caption.copyWith(color: skin.textSecondary),
           ),
         if (_isTargetNotIsolated)
           Text(
             AppLocalizations.of(context).impUnisolatedWarn,
-            style: TemplateType.caption.copyWith(color: skin.textSecondary),
+            style: CuType.caption.copyWith(color: skin.textSecondary),
           ),
         if (_copperModWarning case final warning?)
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: skin.danger.withAlpha(((skin.dark ? 0.16 : 0.11) * 255).round()),
-              borderRadius: BorderRadius.circular(TemplateRadius.control),
+              borderRadius: BorderRadius.circular(CuRadius.control),
               border: Border.all(
                 color: skin.danger.withAlpha(((skin.dark ? 0.42 : 0.36) * 255).round()),
               ),
             ),
             child: Row(
-              spacing: TemplateSpace.sm,
+              spacing: CuSpace.sm,
               children: [
                 Icon(
                   CuIcons.warning,
@@ -562,7 +561,7 @@ class ResourceImporterState extends State<ResourceImporter> {
                 Expanded(
                   child: Text(
                     warning,
-                    style: TemplateType.caption.copyWith(color: skin.dangerText),
+                    style: CuType.caption.copyWith(color: skin.dangerText),
                   ),
                 ),
               ],
@@ -723,12 +722,12 @@ class _ResourceImporterFooter extends StatelessWidget {
 
         final leading = Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: TemplateSpace.sm,
-          runSpacing: TemplateSpace.xs,
+          spacing: CuSpace.sm,
+          runSpacing: CuSpace.xs,
           children: [
             Text(
               AppLocalizations.of(context).impSelectedCount(selectedCount, totalCount),
-              style: TemplateType.caption.copyWith(color: skin.textSecondary),
+              style: CuType.caption.copyWith(color: skin.textSecondary),
             ),
             if (totalCount > 0)
               CuButton(
@@ -745,8 +744,8 @@ class _ResourceImporterFooter extends StatelessWidget {
 
         final actions = Wrap(
           alignment: WrapAlignment.end,
-          spacing: TemplateSpace.sm,
-          runSpacing: TemplateSpace.sm,
+          spacing: CuSpace.sm,
+          runSpacing: CuSpace.sm,
           children: [
             CuButton(
               label: AppLocalizations.of(context).commonCancel,
@@ -771,7 +770,7 @@ class _ResourceImporterFooter extends StatelessWidget {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: TemplateSpace.sm,
+                spacing: CuSpace.sm,
                 children: [
                   leading,
                   Align(alignment: Alignment.centerRight, child: actions),

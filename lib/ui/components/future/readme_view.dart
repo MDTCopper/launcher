@@ -41,7 +41,7 @@ class ReadmeView extends StatefulWidget {
   /// 覆盖默认的链接打开行为（默认用系统浏览器/内嵌 webview 打开）
   final void Function(String url)? onLinkTap;
 
-  /// 换色：设计层（`TemplateSkin`）渲染时传自己那套，不传就用 `AppColors`
+  /// 换色：设计层（`CuSkin`）渲染时传自己那套，不传就用 `AppColors`
   final AppColors? colorsOverride;
 
   /// 换字体 / 字号：同上，默认取当前 `Theme`

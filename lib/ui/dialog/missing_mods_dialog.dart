@@ -1,6 +1,5 @@
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -28,26 +27,26 @@ Future<void> showMissingModsDialog(
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: TemplateSpace.sm,
+        spacing: CuSpace.sm,
         children: [
           for (final item in missing)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: TemplateSpace.md,
+              spacing: CuSpace.md,
               children: [
                 Expanded(
                   child: Text(
                     item.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TemplateType.item.copyWith(color: skin.textPrimary),
+                    style: CuType.item.copyWith(color: skin.textPrimary),
                   ),
                 ),
                 Flexible(
                   child: Text(
                     item.reason,
                     textAlign: TextAlign.end,
-                    style: TemplateType.caption.copyWith(
+                    style: CuType.caption.copyWith(
                       color: skin.dangerText,
                     ),
                   ),

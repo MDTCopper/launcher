@@ -1,6 +1,6 @@
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -173,8 +173,8 @@ Future<Color?> showColorPickerDialog({
         alignment: Alignment.centerRight,
         child: Wrap(
           alignment: WrapAlignment.end,
-          spacing: TemplateSpace.sm,
-          runSpacing: TemplateSpace.sm,
+          spacing: CuSpace.sm,
+          runSpacing: CuSpace.sm,
           children: [
             CuButton(
               label: (dialogContext.maybeL10n ?? AppL10n.current).commonCancel,

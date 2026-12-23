@@ -1,5 +1,5 @@
 import 'package:copper_launcher/ui/components/core/cu_checkbox.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:flutter/material.dart';
 
 /// [MultiCheckGroup] 的单个可选项
@@ -30,8 +30,8 @@ class MultiCheckGroup<T> extends StatelessWidget {
     required this.selectedValues,
     this.onChanged,
     this.size = CuCheckboxSize.standard,
-    this.spacing = TemplateSpace.sm,
-    this.runSpacing = TemplateSpace.sm,
+    this.spacing = CuSpace.sm,
+    this.runSpacing = CuSpace.sm,
     this.enabled = true,
   });
 

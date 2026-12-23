@@ -35,7 +35,7 @@ class DrillLoading extends StatefulWidget {
 
   /// 轮毂亮点（正常）与错误态用的颜色；不传就取 `AppColors`
   ///
-  /// 设计层（`TemplateSkin`）换皮时由调用方传自己的强调色 / 危险色
+  /// 设计层（`CuSkin`）换皮时由调用方传自己的强调色 / 危险色
   final Color? hubColor;
   final Color? errorColor;
 

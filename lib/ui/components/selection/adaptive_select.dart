@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:flutter/material.dart';
 
 /// 自适应单选控件：在 [CuSegment]（分段）与 [CuSelect]（下拉框）之间自动切换
@@ -82,14 +82,14 @@ class AdaptiveSelect<T> extends StatelessWidget {
     final textScaler = MediaQuery.textScalerOf(context);
     final measureStyle = DefaultTextStyle.of(
       context,
-    ).style.merge(TemplateType.item).copyWith(fontWeight: FontWeight.w600);
+    ).style.merge(CuType.item).copyWith(fontWeight: FontWeight.w600);
 
     var maxSlotWidth = 0.0;
     for (final option in options) {
       final hasIcon = option.icon != null;
       final horizontalPadding = !hasIcon && !compactHorizontal
-          ? TemplateSpace.md
-          : TemplateSpace.sm;
+          ? CuSpace.md
+          : CuSpace.sm;
       final painter = TextPainter(
         text: TextSpan(text: option.label, style: measureStyle),
         textDirection: textDirection,
@@ -99,7 +99,7 @@ class AdaptiveSelect<T> extends StatelessWidget {
       final textWidth = painter.width;
       painter.dispose();
 
-      final iconExtra = hasIcon ? _slotIconSize + TemplateSpace.xs : 0.0;
+      final iconExtra = hasIcon ? _slotIconSize + CuSpace.xs : 0.0;
       final slotWidth =
           horizontalPadding * 2 +
           iconExtra +
@@ -110,8 +110,8 @@ class AdaptiveSelect<T> extends StatelessWidget {
       }
     }
 
-    final gaps = TemplateSpace.xs * (count - 1);
-    final outerChrome = TemplateSpace.xs * 2 + _outerBorderTotal;
+    final gaps = CuSpace.xs * (count - 1);
+    final outerChrome = CuSpace.xs * 2 + _outerBorderTotal;
     return maxSlotWidth * count + gaps + outerChrome;
   }
 

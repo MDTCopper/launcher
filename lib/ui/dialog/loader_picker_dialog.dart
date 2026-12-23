@@ -13,7 +13,6 @@ import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -443,7 +442,7 @@ class _LoaderSelectorViewState extends State<LoaderSelectorView> {
             widget.gameVersion == null
                 ? l10n.loaderMinCompatDesc('${Mindustry.loaderMinRelease}')
                 : l10n.loaderGameCompatDesc('${widget.gameVersion}'),
-            style: TemplateType.caption.copyWith(
+            style: CuType.caption.copyWith(
               color: skin.textSecondary,
               fontSize: 12.5,
               height: 1.45,
@@ -499,7 +498,7 @@ class _LoaderSelectorViewState extends State<LoaderSelectorView> {
   Widget _buildEmptyOrLoading(
     BuildContext context,
     AppColors colors,
-    TemplateSkin skin,
+    CuSkin skin,
     AppLocalizations l10n,
   ) {
     if (_loadingRemote) {
@@ -524,7 +523,7 @@ class _LoaderSelectorViewState extends State<LoaderSelectorView> {
             const DotMatrixLoading(size: 32),
             Text(
               l10n.loaderQueryingRemote,
-              style: TemplateType.caption.copyWith(color: skin.textSecondary),
+              style: CuType.caption.copyWith(color: skin.textSecondary),
             ),
           ],
         ),
@@ -549,7 +548,7 @@ class _LoaderSelectorViewState extends State<LoaderSelectorView> {
           Expanded(
             child: Text(
               l10n.loaderRemoteEmpty,
-              style: TemplateType.caption.copyWith(color: skin.textSecondary),
+              style: CuType.caption.copyWith(color: skin.textSecondary),
             ),
           ),
           CuButton(
@@ -567,7 +566,7 @@ class _LoaderSelectorViewState extends State<LoaderSelectorView> {
   Widget _buildListBox(
     BuildContext context,
     AppColors colors,
-    TemplateSkin skin,
+    CuSkin skin,
     AppLocalizations l10n, {
     required List<_LoaderEntry> localEntries,
     required List<_LoaderEntry> remoteEntries,
@@ -643,7 +642,7 @@ class _LoaderSelectorViewState extends State<LoaderSelectorView> {
               const DotMatrixLoading(size: 28),
               Text(
                 l10n.loaderQueryingRemote,
-                style: TemplateType.caption.copyWith(color: skin.textSecondary),
+                style: CuType.caption.copyWith(color: skin.textSecondary),
               ),
             ],
           ),

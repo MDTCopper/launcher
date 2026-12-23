@@ -84,7 +84,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeLicense => 'Licenses';
 
   @override
-  String get routeMobileRuntime => 'Mobile Runtime';
+  String get routeMobileRuntime => 'Mobile JVM Runtime';
 
   @override
   String get drawerTabTasks => 'Tasks';
@@ -926,19 +926,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'GPU, Steam wake-up, and JVM flags';
 
   @override
-  String get launchSettingMobileRuntimeTitle => 'Mobile Runtime';
+  String get launchSettingMobileRuntimeTitle => 'Mobile JVM Runtime';
 
   @override
   String get launchSettingMobileRuntimeChecking => 'Checking...';
 
   @override
   String launchSettingMobileRuntimeReady(String size) {
-    return 'Ready · $size';
+    return 'Ready ($size)';
   }
 
   @override
   String get launchSettingMobileRuntimeIncomplete =>
       'Incomplete — tap to install';
+
+  @override
+  String get launchSettingMobileRuntimeCardSub =>
+      'Only applies to desktop .jar bridge mode; native APK does not need this';
+
+  @override
+  String get mrJvmArgsCardSubtitle => 'Extra flags passed to the built-in JVM';
 
   @override
   String get launchSettingPerVersionTitle => 'Per-Version Settings';
@@ -2218,8 +2225,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modListSectionTitle => 'Mods';
 
   @override
-  String modListSectionStats(int total, int page) {
-    return '$total total · Page $page';
+  String modListSectionStats(int total) {
+    return '$total total';
   }
 
   @override
@@ -5729,16 +5736,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrAndroidWrapperTitle => 'Android Wrapper';
 
   @override
-  String get mrAndroidWrapperSub => 'Runs .apk instances directly on ART (no JRE needed).';
+  String get mrAndroidWrapperSub =>
+      'Runs .apk instances directly on ART (no JRE needed).';
 
   @override
-  String get mrAndroidWrapperVersionDesc => 'Follow latest or pin a specific tag.';
+  String get mrAndroidWrapperVersionDesc =>
+      'Follow latest or pin a specific tag.';
 
   @override
-  String get mrAndroidWrapperCaption => 'Only used when launching .apk packages directly; Copper Loader is not supported (upstream currently provides snapshot builds).';
+  String get mrAndroidWrapperCaption =>
+      'Only used when launching .apk packages directly; Copper Loader is not supported (upstream currently provides snapshot builds).';
 
   @override
-  String get mrReinstallAndroidWrapperBtn => 'Install / Reinstall Android Wrapper';
+  String get mrReinstallAndroidWrapperBtn =>
+      'Install / Reinstall Android Wrapper';
 
   @override
   String get mrImportAndroidWrapperBtn => 'Import Local wrapper.jar';
@@ -6918,7 +6929,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingSectionLaunchSubAndroid =>
-      'Launch arguments and mobile runtime';
+      'Version isolation and mobile JVM runtime';
 
   @override
   String get settingSectionLauncherSubDesktop =>

@@ -3,7 +3,6 @@ import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -37,7 +36,7 @@ class CuSelectOption<T> {
 /// 内核下拉选择：复用项目既有的 [DropdownLayer]（展开面板、选中态、外点关闭、
 /// 上下键 + Enter 都在它那），这里只把 [CuSelectOption] 映射成 [DropdownOption]
 ///
-/// 头部与输入框、按钮同一档：高度 [kCuControlHeight]、圆角 `TemplateRadius.controlOuter`、
+/// 头部与输入框、按钮同一档：高度 [kCuControlHeight]、圆角 `CuRadius.controlOuter`、
 /// 1px 控件描边，展开时换 2px 强调色描边 + 强调色软底；不用官方 MenuAnchor
 ///
 /// 需要两行内容（头部第二行 / 选项第二行）时只多传 [headSubtitle]、[headHint]、
@@ -111,7 +110,7 @@ class CuSelect<T> extends StatelessWidget {
   /// 升序态悬停提示
   final String? sortAscendingHint;
 
-  Widget? _buildHeadTrailing(TemplateSkin skin) {
+  Widget? _buildHeadTrailing(CuSkin skin) {
     final descending = sortDescending;
     if (descending == null) return headTrailing;
     final indicator = AnimatedRotation(
@@ -127,14 +126,14 @@ class CuSelect<T> extends StatelessWidget {
     if (headTrailing == null) return indicator;
     return Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: TemplateSpace.xs,
+      spacing: CuSpace.xs,
       children: [headTrailing!, indicator],
     );
   }
 
   Widget _buildSortOrderMenuOption(
     BuildContext context,
-    TemplateSkin skin,
+    CuSkin skin,
     bool descending,
   ) {
     final l10n = context.maybeL10n ?? AppL10n.current;
@@ -147,17 +146,17 @@ class CuSelect<T> extends StatelessWidget {
 
     Widget row = CuPressable(
       onTap: canToggle ? () => onSortOrderChanged!(!descending) : null,
-      borderRadius: BorderRadius.circular(TemplateRadius.control),
+      borderRadius: BorderRadius.circular(CuRadius.control),
       backgroundColor: Colors.transparent,
       hoverColor: skin.hoverOn(skin.surface),
       pressedColor: skin.pressedOn(skin.surface),
       rippleColor: colors.splash,
       padding: const EdgeInsets.symmetric(
-        horizontal: TemplateSpace.sm + TemplateSpace.xxs,
-        vertical: TemplateSpace.sm - 1,
+        horizontal: CuSpace.sm + CuSpace.xxs,
+        vertical: CuSpace.sm - 1,
       ),
       child: Row(
-        spacing: TemplateSpace.sm,
+        spacing: CuSpace.sm,
         children: [
           AnimatedRotation(
             turns: descending ? 0.0 : 0.5,
@@ -174,7 +173,7 @@ class CuSelect<T> extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TemplateType.item.copyWith(
+              style: CuType.item.copyWith(
                 color: skin.textPrimary,
                 fontWeight: FontWeight.w500,
               ),
@@ -199,8 +198,8 @@ class CuSelect<T> extends StatelessWidget {
         row,
         Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: TemplateSpace.xs,
-            vertical: TemplateSpace.xxs,
+            horizontal: CuSpace.xs,
+            vertical: CuSpace.xxs,
           ),
           child: Container(height: 1, color: skin.border),
         ),
@@ -208,7 +207,7 @@ class CuSelect<T> extends StatelessWidget {
     );
   }
 
-  Widget? _optionTrailing(TemplateSkin skin, CuSelectOption<T> option) {
+  Widget? _optionTrailing(CuSkin skin, CuSelectOption<T> option) {
     return option.labelTrailing;
   }
 

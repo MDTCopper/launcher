@@ -281,7 +281,13 @@ class CopperIO {
         if (host == Uri.parse(githubAPI).host &&
             _githubToken.isNotEmpty &&
             !hasHeader('Authorization')) {
-          headers['Authorization'] = 'token $_githubToken';
+          final rawToken = _githubToken.replaceFirst(
+            RegExp(r'^(?:Bearer|token)\s+', caseSensitive: false),
+            '',
+          );
+          if (rawToken.isNotEmpty) {
+            headers['Authorization'] = 'Bearer $rawToken';
+          }
         }
         handler.next(options);
       },

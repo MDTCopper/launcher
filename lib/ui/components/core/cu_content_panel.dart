@@ -1,6 +1,5 @@
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
-import 'package:copper_launcher/ui/pages/design/template_skin.dart';
 import 'package:flutter/material.dart';
 
 /// 标准内容卡：**标题在卡片之外**（设计层 `TemplateSection` 的口径），
@@ -18,11 +17,11 @@ class CuContentPanel extends StatelessWidget {
     this.trailing,
     this.child,
     this.children = const [],
-    this.padding = const EdgeInsets.all(TemplateSpace.md),
-    this.spacing = TemplateSpace.sm,
+    this.padding = const EdgeInsets.all(CuSpace.md),
+    this.spacing = CuSpace.sm,
     this.divider = false,
     this.flush = false,
-    this.margin = const EdgeInsets.only(bottom: TemplateSpace.md),
+    this.margin = const EdgeInsets.only(bottom: CuSpace.md),
   });
 
   final String? title;
@@ -69,25 +68,25 @@ class CuContentPanel extends StatelessWidget {
       padding: margin,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: TemplateSpace.sm,
+        spacing: CuSpace.sm,
         children: [
           if (title != null || subtitle != null || trailing != null)
             Padding(
-              padding: const EdgeInsets.only(left: TemplateSpace.xs),
+              padding: const EdgeInsets.only(left: CuSpace.xs),
               child: Row(
-                spacing: TemplateSpace.sm,
+                spacing: CuSpace.sm,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: TemplateSpace.xxs,
+                      spacing: CuSpace.xxs,
                       children: [
                         if (title != null)
                           Text(
                             title!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TemplateType.section.copyWith(
+                            style: CuType.section.copyWith(
                               color: skin.textPrimary,
                             ),
                           ),
@@ -96,7 +95,7 @@ class CuContentPanel extends StatelessWidget {
                             subtitle!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TemplateType.caption.copyWith(
+                            style: CuType.caption.copyWith(
                               color: skin.textTertiary,
                             ),
                           ),
@@ -110,7 +109,7 @@ class CuContentPanel extends StatelessWidget {
           DecoratedBox(
             decoration: BoxDecoration(
               color: skin.surface,
-              borderRadius: BorderRadius.circular(TemplateRadius.card),
+              borderRadius: BorderRadius.circular(CuRadius.card),
               border: Border.all(color: skin.border),
               boxShadow: [
                 BoxShadow(
@@ -121,7 +120,7 @@ class CuContentPanel extends StatelessWidget {
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(TemplateRadius.card),
+              borderRadius: BorderRadius.circular(CuRadius.card),
               child: body ?? const SizedBox.shrink(),
             ),
           ),

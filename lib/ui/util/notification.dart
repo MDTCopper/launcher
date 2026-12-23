@@ -1070,6 +1070,7 @@ class _NoticeItemState extends State<_NoticeItem>
     const radius = 8.0;
     final hideContent = !widget.stackExpanded && widget.stackDepth > 0;
     return Material(
+      animationDuration: Duration.zero,
       color: colors.cardBackground,
       elevation: widget.cardElevation,
       borderRadius: BorderRadius.circular(radius),

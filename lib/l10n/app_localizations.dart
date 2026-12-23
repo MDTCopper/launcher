@@ -248,7 +248,7 @@ abstract class AppLocalizations {
   /// No description provided for @routeMobileRuntime.
   ///
   /// In zh, this message translates to:
-  /// **'移动端运行环境'**
+  /// **'移动端JVM运行环境'**
   String get routeMobileRuntime;
 
   /// No description provided for @drawerTabTasks.
@@ -1747,7 +1747,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingMobileRuntimeTitle.
   ///
   /// In zh, this message translates to:
-  /// **'移动端运行环境'**
+  /// **'移动端JVM运行环境'**
   String get launchSettingMobileRuntimeTitle;
 
   /// No description provided for @launchSettingMobileRuntimeChecking.
@@ -1759,7 +1759,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingMobileRuntimeReady.
   ///
   /// In zh, this message translates to:
-  /// **'已就绪 · {size}'**
+  /// **'已就绪（{size}）'**
   String launchSettingMobileRuntimeReady(String size);
 
   /// No description provided for @launchSettingMobileRuntimeIncomplete.
@@ -1767,6 +1767,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'不齐，点开装齐'**
   String get launchSettingMobileRuntimeIncomplete;
+
+  /// No description provided for @launchSettingMobileRuntimeCardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅运行桌面版 .jar 桥接模式生效，APK 原生版无需配置'**
+  String get launchSettingMobileRuntimeCardSub;
+
+  /// No description provided for @mrJvmArgsCardSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'传给内置 JVM 的附加启动参数'**
+  String get mrJvmArgsCardSubtitle;
 
   /// No description provided for @launchSettingPerVersionTitle.
   ///
@@ -4009,8 +4021,8 @@ abstract class AppLocalizations {
   /// No description provided for @modListSectionStats.
   ///
   /// In zh, this message translates to:
-  /// **'共 {total} 个 · 第 {page} 页'**
-  String modListSectionStats(int total, int page);
+  /// **'共 {total} 个'**
+  String modListSectionStats(int total);
 
   /// No description provided for @modDlMissingTitle.
   ///
@@ -12037,7 +12049,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingSectionLaunchSubAndroid.
   ///
   /// In zh, this message translates to:
-  /// **'启动参数与移动端运行环境'**
+  /// **'版本隔离与移动端JVM运行环境'**
   String get settingSectionLaunchSubAndroid;
 
   /// No description provided for @settingSectionLauncherSubDesktop.

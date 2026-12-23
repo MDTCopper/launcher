@@ -145,7 +145,10 @@ class HomeBoardCardTemplate extends StatelessWidget {
                   ),
                 ),
               ),
-              ?trailing,
+              if (trailing != null) ...[
+                const SizedBox(width: AppSpacing.tight),
+                Flexible(child: trailing!),
+              ],
             ],
           ),
           const SizedBox(height: AppSpacing.related),

@@ -80,7 +80,6 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
   /// 节点列表固定高度：节点多时在卡内滚动，不把页面撑长
   static const double _nodeListHeight = 300;
 
-  late final TextEditingController githubTokenController;
   late final TextEditingController proxyHostController;
   late final TextEditingController proxyPortController;
   late final TextEditingController proxyUsernameController;
@@ -101,7 +100,6 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
   @override
   void initState() {
     super.initState();
-    githubTokenController = TextEditingController(text: setting.githubToken);
     proxyHostController = TextEditingController(text: proxyOptions.host);
     proxyPortController = TextEditingController(
       text: proxyOptions.port <= 0 ? '' : '${proxyOptions.port}',
@@ -118,11 +116,6 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
 
   void _persistUncommittedFields() {
     var dirty = false;
-    final token = githubTokenController.text.trim();
-    if (setting.githubToken != token) {
-      setting.githubToken = token;
-      dirty = true;
-    }
     if (proxyOptions.mode == ProxyMode.custom) {
       final host = proxyHostController.text.trim();
       final port = int.tryParse(proxyPortController.text.trim()) ?? 0;
@@ -145,7 +138,6 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
   @override
   void dispose() {
     _persistUncommittedFields();
-    githubTokenController.dispose();
     proxyHostController.dispose();
     proxyPortController.dispose();
     proxyUsernameController.dispose();
@@ -359,7 +351,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
     );
   }
 
-  /// 下载卡：限速 / 线程 / 本体来源 / GitHub Token
+  /// 下载卡：限速 / 线程 / 本体来源
   Widget _buildDownloadCard(BuildContext context) {
     final rankIndex = _speedRankIndex();
     final divisions = speedRankMBList.length - 1;
@@ -442,22 +434,6 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
                 label: AppLocalizations.of(context).downloadSettingSourceOfficialOnly,
               ),
             ],
-          ),
-        ),
-        _buildRow(
-          title: AppLocalizations.of(context).downloadSettingGithubTokenTitle,
-          description: AppLocalizations.of(context).downloadSettingGithubTokenDesc,
-          stacked: true,
-          control: CuTextField(
-            controller: githubTokenController,
-            label: 'Token',
-            hint: AppLocalizations.of(context).downloadSettingGithubTokenHint,
-            onSubmitted: (_) {
-              setState(() {
-                setting.githubToken = githubTokenController.text.trim();
-              });
-              _persistAndSync();
-            },
           ),
         ),
       ],

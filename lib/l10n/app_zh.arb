@@ -34,7 +34,7 @@
   "routeCloudSave": "版本云存档",
   "routeModDownload": "模组下载",
   "routeLicense": "开源许可",
-  "routeMobileRuntime": "移动端运行环境",
+  "routeMobileRuntime": "移动端JVM运行环境",
   "drawerTabTasks": "任务",
   "drawerTabTasksWithCount": "任务 ({count})",
   "@drawerTabTasksWithCount": {
@@ -442,9 +442,9 @@
   "launchSettingJvmArgsHint": "留空使用默认参数",
   "launchSettingAdvancedTitle": "高级选项",
   "launchSettingAdvancedSubtitle": "显卡、Steam 唤醒与启动参数",
-  "launchSettingMobileRuntimeTitle": "移动端运行环境",
+  "launchSettingMobileRuntimeTitle": "移动端JVM运行环境",
   "launchSettingMobileRuntimeChecking": "正在检查…",
-  "launchSettingMobileRuntimeReady": "已就绪 · {size}",
+  "launchSettingMobileRuntimeReady": "已就绪（{size}）",
   "@launchSettingMobileRuntimeReady": {
     "placeholders": {
       "size": {
@@ -453,6 +453,8 @@
     }
   },
   "launchSettingMobileRuntimeIncomplete": "不齐，点开装齐",
+  "launchSettingMobileRuntimeCardSub": "仅运行桌面版 .jar 桥接模式生效，APK 原生版无需配置",
+  "mrJvmArgsCardSubtitle": "传给内置 JVM 的附加启动参数",
   "launchSettingPerVersionTitle": "版本专属设置",
   "launchSettingPerVersionSubtitle": "这些是全局默认值，单个版本可以单独覆盖",
   "launchSettingOpenVersionSettingTitle": "转到单独版本设置",
@@ -1192,13 +1194,10 @@
   "modListFetchFailedTitle": "模组列表获取失败",
   "modListFetchFailedMsg": "检查网络或代理后重试；国内网络可到设置调整 GitHub 镜像策略",
   "modListSectionTitle": "模组列表",
-  "modListSectionStats": "共 {total} 个 · 第 {page} 页",
+  "modListSectionStats": "共 {total} 个",
   "@modListSectionStats": {
     "placeholders": {
       "total": {
-        "type": "int"
-      },
-      "page": {
         "type": "int"
       }
     }
@@ -4338,7 +4337,7 @@
   "launchSettingAdvancedSubtitleDesktop": "显卡、Steam 唤醒与启动参数",
   "launchSettingAdvancedSubtitleAndroid": "启动参数与移动端运行环境",
   "settingSectionLaunchSubDesktop": "Java 运行时与默认启动参数",
-  "settingSectionLaunchSubAndroid": "启动参数与移动端运行环境",
+  "settingSectionLaunchSubAndroid": "版本隔离与移动端JVM运行环境",
   "settingSectionLauncherSubDesktop": "主题外观、语言与窗口行为",
   "settingSectionLauncherSubAndroid": "主题外观、语言与显示",
   "keyCaptureDefaultHintDesktop": "键盘键、鼠标键、滚轮都可以",

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
@@ -10,12 +9,10 @@ import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/selection/adaptive_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
-import 'package:copper_launcher/ui/components/core/cu_slider.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
-import 'package:copper_launcher/ui/components/version/memory_usage.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
 import 'package:copper_launcher/ui/dialog/java_download_dialog.dart';
@@ -24,13 +21,10 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
-import 'package:copper_launcher/util/auto_memory.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
-import 'package:copper_launcher/util/format/ram_rank_list.dart';
 import 'package:copper_launcher/util/io/java/java_compat.dart';
 import 'package:copper_launcher/util/io/java/java_finder.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
-import 'package:copper_launcher/util/system_info.dart';
 import 'package:flutter/foundation.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
@@ -38,6 +32,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
+import 'jvm_setting_widgets.dart';
 import 'mobile_runtime_page.dart';
 
 /// 启动项设置页
@@ -84,9 +79,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   List<JavaInfo> get javas => javaOptions.javas;
 
-  Memory get memory => launchOptions.memory;
 
-  bool get autoMemory => launchOptions.autoMemory;
 
   bool get useGoodGPU => launchOptions.javaOptions.useBetterGPU;
 
@@ -104,70 +97,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   late final TextEditingController jvmParameterController =
       TextEditingController(text: javaOptions.jvmParameter);
 
-  static Memory freeMemory = Memory(gb: 12);
-  static Memory totalMemory = Memory(gb: 16);
-
-  /// 自动分配内存：选中版本 mod 体积之和（缓存，避免每 5 秒重扫目录）
-  int _autoModTotalBytes = 0;
-
-  /// 自动分配内存：当前估算出的分配值（随可用内存刷新）
-  Memory _autoMemoryEstimate = const Memory(gb: 1);
-
-  Timer? _getMemoryTimer;
   Future<BridgeRuntimeStatus>? _mobileRuntimeFuture;
-
-  void _getRam() async {
-    LaunchSettingPage.debugRamReadCount++;
-    final snapshot = await SysInfo.getMemorySnapshot();
-    if (!mounted) return;
-    totalMemory = Memory(bytes: snapshot.totalBytes);
-    freeMemory = Memory(bytes: snapshot.freeBytes);
-    _autoMemoryEstimate = AutoMemory.estimate(
-      availableBytes: snapshot.usableBytes,
-      enabledModTotalBytes: _autoModTotalBytes,
-    );
-    setState(() {});
-
-    // 模组体积扫描放后台更新，不阻塞首帧与切页动画
-    unawaited(() async {
-      await _loadAutoModTotal();
-      if (!mounted) return;
-      _autoMemoryEstimate = AutoMemory.estimate(
-        availableBytes: snapshot.usableBytes,
-        enabledModTotalBytes: _autoModTotalBytes,
-      );
-      setState(() {});
-    }());
-
-    // 上面的读取有多次 await：页面先退了就不要再建定时器
-    _getMemoryTimer?.cancel();
-    _getMemoryTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
-      final next = await SysInfo.getMemorySnapshot();
-      if (!mounted) return;
-      totalMemory = Memory(bytes: next.totalBytes);
-      freeMemory = Memory(bytes: next.freeBytes);
-      _autoMemoryEstimate = AutoMemory.estimate(
-        availableBytes: next.usableBytes,
-        enabledModTotalBytes: _autoModTotalBytes,
-      );
-      setState(() {});
-    });
-  }
-
-  /// 加载选中版本的启用 mod 体积之和（自动分配的 mod 依据）
-  Future<void> _loadAutoModTotal() async {
-    final version = config.versionOptions.selectedVersion;
-    _autoModTotalBytes = version == null
-        ? 0
-        : await sumEnabledModSizesIn(
-            version.modsPaths,
-            settingsPath: version.settingPath,
-          );
-  }
-
-  String _formatRam(double ram) {
-    return (ram).toStringAsFixed(1);
-  }
 
   /// JVM 参数写回配置：内容没变就不写；回车与离开页面（dispose）共用这一份
   void _persistJvmParameter() {
@@ -311,9 +241,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   void initState() {
     super.initState();
     LaunchSettingPage.debugInitCount++;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _getRam();
-    });
+
     if (Platform.isAndroid) {
       _mobileRuntimeFuture = BridgeInstaller.readRuntimeStatus();
     }
@@ -326,8 +254,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   @override
   void dispose() {
-    // _getRam 可能还没走到建定时器那一步，可空调用
-    _getMemoryTimer?.cancel();
+
     // 填了没回车就离开页面：与配置不同才补存
     _persistJvmParameter();
     widthController.dispose();
@@ -338,16 +265,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   // ── 数据处理 ──
 
-  /// 内存档位数：内存档位表里不超过物理内存的一档
-  int _memoryDivisions() {
-    final limit =
-        memoryRankList.indexWhere((element) => element >= totalMemory.inGB) - 1;
-    if (limit < 0) return memoryRankList.length - 1;
-    return limit.clamp(1, memoryRankList.length - 1);
-  }
 
-  /// 当前分配值（自动时用实时估算，手动时用配置值）
-  Memory get _displayedMemory => autoMemory ? _autoMemoryEstimate : memory;
 
   /// Java 下拉里当前选中项对应的 Java；auto 时返回 null
   JavaInfo? get _selectedJavaInfo {
@@ -405,8 +323,15 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       ),
       children: [
         _buildStartupCard(isDesktop: isDesktop),
-        _buildMemoryCard(),
-        _buildAdvancedCard(isDesktop: isDesktop),
+        if (isDesktop)
+          JvmMemorySettingCard(
+            enterKey: 'launch-setting-memory',
+            order: 2,
+            enterEpoch: _enterEpoch,
+            onRamRead: () => LaunchSettingPage.debugRamReadCount++,
+          ),
+        if (isDesktop) _buildAdvancedCard(isDesktop: isDesktop),
+        if (Platform.isAndroid) _buildMobileRuntimeCard(),
         if (config.versionOptions.selectedVersion != null)
           _buildVersionSettingCard(),
         // 竖屏底部浮岛占位：滚到底时最后一张卡不会被导航岛压住
@@ -654,106 +579,6 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     );
   }
 
-  /// 游戏内存：自动分配开关 + 滑条 + 占用条，同一联动组
-  Widget _buildMemoryCard() {
-    final divisions = _memoryDivisions();
-    var memoryRank = memoryRankList.indexWhere(
-      (element) => element >= memory.inGB,
-    );
-    // 配置值超出档位表上限（手改过配置）时按最大档展示
-    if (memoryRank < 0) memoryRank = memoryRankList.length - 1;
-    final memoryValue = (memoryRank / divisions).clamp(0.0, 1.0);
-    final selectedRank = (memoryValue * divisions).round().clamp(0, divisions);
-    final selectedGB = memoryRankList[selectedRank];
-    final valueLabel = selectedGB % 1 == 0
-        ? '${selectedGB.toStringAsFixed(0)} GB'
-        : '${selectedGB.toStringAsFixed(1)} GB';
-
-    return VersionSettingCard(
-      enterKey: 'launch-setting-memory',
-      order: 2,
-      enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).launchSettingMemoryTitle,
-      subtitle: AppLocalizations.of(context).launchSettingMemorySubtitle,
-      showDividers: false,
-      children: [
-        _buildRow(
-          title: AppLocalizations.of(context).launchSettingMemoryAutoTitle,
-          description: AppLocalizations.of(context).launchSettingMemoryAutoDesc,
-          controlMinWidth: 52,
-          control: CuSwitch(
-            value: autoMemory,
-            onChanged: (value) {
-              setState(() {
-                launchOptions.autoMemory = value;
-                config.save();
-              });
-            },
-          ),
-        ),
-        CuExpand(
-          expanded: !autoMemory,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.related),
-            child: CuSlider(
-              title: AppLocalizations.of(context).launchSettingMemoryLimitTitle,
-              value: memoryValue,
-              divisions: divisions,
-              valueLabel: valueLabel,
-              minLabel: '${memoryRankList.first} GB',
-              maxLabel: '${memoryRankList[divisions]} GB',
-              onChanged: (value) {
-                setState(() {
-                  final rank = (value * divisions).round().clamp(0, divisions);
-                  launchOptions.memory = Memory(
-                    bytes: (memoryRankList[rank] * GB).toInt(),
-                  );
-                  config.save();
-                });
-              },
-            ),
-          ),
-        ),
-        _buildMemoryUsage(),
-      ],
-    );
-  }
-
-  /// 内存占用与分配：一条轨道表达「已占用」与「将为游戏分配」
-  Widget _buildMemoryUsage() {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final displayedMemory = _displayedMemory;
-    final overLimit = displayedMemory > freeMemory;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.tight,
-        children: [
-          MemoryUsageBar(
-            totalGB: totalMemory.inGB,
-            usedGB: (totalMemory - freeMemory).inGB,
-            allocatedGB: displayedMemory.inGB,
-          ),
-          CuExpand(
-            expanded: overLimit,
-            child: Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.inline),
-              child: Text(
-                AppLocalizations.of(context).launchSettingMemoryExceedWarning(
-                  _formatRam(freeMemory.inGB),
-                ),
-                style: textTheme.bodySmall?.copyWith(color: colors.error),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// 高级选项：显卡 / Steam 唤醒 / 多开 / JVM 参数 / 移动端运行环境
   Widget _buildAdvancedCard({required bool isDesktop}) {
     final rows = <Widget>[
@@ -817,8 +642,6 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           onSubmitted: (_) => _persistJvmParameter(),
         ),
       ),
-      // Android 独有：运行环境（Java / 桥 / 适配层）单独一页，这里只留入口
-      if (Platform.isAndroid) _buildMobileRuntimeRow(),
     ];
     return VersionSettingCard(
       enterKey: 'launch-setting-advanced',
@@ -829,6 +652,19 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           ? AppLocalizations.of(context).launchSettingAdvancedSubtitleDesktop
           : AppLocalizations.of(context).launchSettingAdvancedSubtitleAndroid,
       children: rows,
+    );
+  }
+
+  /// 移动端JVM运行环境入口卡：收口所有移动端内置 JVM 设置（运行环境 / 内存 / 参数）
+  Widget _buildMobileRuntimeCard() {
+    return VersionSettingCard(
+      enterKey: 'launch-setting-mobile-runtime',
+      order: 2,
+      enterEpoch: _enterEpoch,
+      title: AppLocalizations.of(context).launchSettingMobileRuntimeTitle,
+      subtitle: AppLocalizations.of(context).launchSettingMobileRuntimeCardSub,
+      showDividers: false,
+      children: [_buildMobileRuntimeRow()],
     );
   }
 

@@ -1223,12 +1223,23 @@ class _SlotCompactCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (bodyFormat != null) buildBodyFormatBadge(bodyFormat!),
-              if (usesCopperLoader)
-                const CuBadge(label: 'Copper', tone: CuBadgeTone.accent),
-              CuBadge(label: badgeLabel, tone: badgeTone),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 132),
+                child: CuBadge(label: badgeLabel, tone: badgeTone),
+              ),
             ],
           ),
+          if (bodyFormat != null || usesCopperLoader)
+            Wrap(
+              spacing: AppSpacing.tight,
+              runSpacing: AppSpacing.tight,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (bodyFormat != null) buildBodyFormatBadge(bodyFormat!),
+                if (usesCopperLoader)
+                  const CuBadge(label: 'Copper', tone: CuBadgeTone.accent),
+              ],
+            ),
           Row(
             spacing: AppSpacing.tight,
             children: [
@@ -1243,12 +1254,15 @@ class _SlotCompactCard extends StatelessWidget {
                 ),
               ),
               if (timeText != null)
-                Text(
-                  timeText!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.itemHint,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 112),
+                  child: Text(
+                    timeText!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.itemHint,
+                    ),
                   ),
                 ),
             ],

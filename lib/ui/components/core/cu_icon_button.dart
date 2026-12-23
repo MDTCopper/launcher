@@ -1,10 +1,10 @@
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
-import 'package:copper_launcher/ui/pages/design/template_shell.dart';
+import 'package:copper_launcher/ui/components/rebound/rebound_container.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
-/// 图标按钮：搬运设计层 [TemplateIconButton]（统一 8px 圆角 + 36px 常规 / 28px 紧凑两档）
+/// 图标按钮（统一 8px 圆角 + 36px 常规 / 28px 紧凑两档）
 class CuIconButton extends StatelessWidget {
   const CuIconButton({
     super.key,
@@ -42,25 +42,38 @@ class CuIconButton extends StatelessWidget {
 
   final double iconSize;
 
-  /// 是否带底色（设计层的 plain 由 TemplateIconButton 的 selected/背景表达）
+  /// 是否带底色
   final bool plain;
 
   final String? hint;
 
+  /// 图标旋转圈数（收纳按钮用：展开 0 圈、收起 0.5 圈）
   final double rotationTurns;
 
   @override
   Widget build(BuildContext context) {
-    final button = TemplateIconButton(
-      skin: cuSkinOf(context),
-      icon: icon,
-      onTap: onTap,
-      tooltip: null,
-      iconSize: iconSize,
-      size: size,
-      selected: selected || plain,
-      enabled: enabled,
-      rotationTurns: rotationTurns,
+    final skin = cuSkinOf(context);
+    final isSelected = selected || plain;
+    final foreground = isSelected && enabled
+        ? skin.accentText
+        : (enabled ? skin.textSecondary : skin.textDisabled);
+    Widget iconWidget = Icon(icon, size: iconSize, color: foreground);
+    if (rotationTurns != 0) {
+      iconWidget = AnimatedRotation(
+        turns: rotationTurns,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.ease,
+        child: iconWidget,
+      );
+    }
+    final button = ReboundContainer(
+      onTap: enabled ? (onTap ?? () {}) : null,
+      pressedScale: 0.94,
+      borderRadius: BorderRadius.circular(CuRadius.control),
+      backgroundColor: isSelected ? skin.selected : Colors.transparent,
+      highlightColor: enabled ? skin.pressed : Colors.transparent,
+      padding: EdgeInsets.all((size - iconSize) / 2),
+      child: iconWidget,
     );
     final hintText = hint;
     if (hintText != null && hintText.isNotEmpty) {

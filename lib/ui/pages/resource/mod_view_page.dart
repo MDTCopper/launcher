@@ -159,7 +159,7 @@ class _ModViewPageState extends State<ModViewPage> {
   static Set<String> modTypeSet = {};
 
   /// 每页条数
-  static const int _perPage = 25;
+  static const int _perPage = 24;
 
   /// 视图模式（卡片 / 列表）持久化键
   static const String _viewModePageKey = PageViewModeKeys.resourceMods;
@@ -1214,11 +1214,12 @@ class _ModViewPageState extends State<ModViewPage> {
               ),
               stageDirection: _stageDirection,
               parentSlotOffset: 3,
-              header: (!isLoading && !isHardError && effectiveMode == CuCollectionViewMode.list)
+              header: (!isLoading && !isHardError)
                   ? _buildCollectionHeader(
                       compact: compact,
                       availableWidth: availableWidth,
                       filteredCount: rows.length,
+                      endIndex: endIndex,
                     )
                   : null,
               skeletonBuilder: (context, mode, _) => mode == CuCollectionViewMode.list
@@ -1246,8 +1247,13 @@ class _ModViewPageState extends State<ModViewPage> {
                 child: _buildModCard(mod: mod, compact: compact),
               ),
             ),
-            if (endIndex > 1)
-              _buildPager(index: index, endIndex: endIndex),
+            if (!isLoading && !isHardError && endIndex > 1)
+              _buildPager(
+                index: index,
+                endIndex: endIndex,
+                showEdgeButtons: true,
+                mainAxisSize: MainAxisSize.max,
+              ),
           ],
         );
       },
@@ -1305,24 +1311,25 @@ class _ModViewPageState extends State<ModViewPage> {
   }
 
 
-  /// 集合顶栏：数量统计 + 交互提示（列表模式嵌在卡头内，卡片模式平铺在网格上方）
+  /// 集合顶栏：左侧数量统计 + 右上角换页器（列表模式嵌在卡头内，卡片模式平铺在网格上方）
   Widget _buildCollectionHeader({
     required bool compact,
     required double availableWidth,
     required int filteredCount,
+    required int endIndex,
   }) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final inListCard =
-        _viewMode == CuCollectionViewMode.list;
-    // 说明行只在真正宽屏出现，标准 / 窄屏把宽度留给统计文案，避免挤压
-    final showHint = !compact && availableWidth >= 900;
+    final inListCard = _viewMode == CuCollectionViewMode.list;
+    final showPager = endIndex > 1;
+    // 无换页器且宽屏时显示说明行；有换页器时右上角留给换页器避免挤压
+    final showHint = !showPager && !compact && availableWidth >= 900;
 
     return Padding(
       padding: inListCard
-          ? const EdgeInsets.symmetric(
+          ? EdgeInsets.symmetric(
               horizontal: AppSpacing.section,
-              vertical: AppSpacing.group,
+              vertical: showPager ? AppSpacing.related : AppSpacing.group,
             )
           : const EdgeInsets.symmetric(
               horizontal: AppSpacing.inline,
@@ -1340,13 +1347,21 @@ class _ModViewPageState extends State<ModViewPage> {
           ),
           Expanded(
             child: Text(
-              AppLocalizations.of(context).modListSectionStats(filteredCount, index),
+              AppLocalizations.of(context).modListSectionStats(filteredCount),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
             ),
           ),
-          if (showHint)
+          if (showPager)
+            _buildPager(
+              index: index,
+              endIndex: endIndex,
+              showEdgeButtons: false,
+              mainAxisSize: MainAxisSize.min,
+              layout: CuPagerLayout.leadingIndicator,
+            )
+          else if (showHint)
             Flexible(
               child: Text(
                 (Platform.isAndroid || Platform.isIOS)
@@ -1422,7 +1437,7 @@ class _ModViewPageState extends State<ModViewPage> {
               if (_versionSupportLabel(mod) case final versionLabel
                   when versionLabel.isNotEmpty)
                 _buildMetaText(
-                  CuIcons.fileOpen,
+                  CuIcons.versionRange,
                   versionLabel,
                   color: _versionMetaColor(mod),
                 ),
@@ -1529,7 +1544,7 @@ class _ModViewPageState extends State<ModViewPage> {
                   child: _versionSupportLabel(mod, maxSegments: 1).isEmpty
                       ? const SizedBox.shrink()
                       : _buildMetaText(
-                          CuIcons.fileOpen,
+                          CuIcons.versionRange,
                           _versionSupportLabel(mod, maxSegments: 1),
                           flexible: true,
                           color: _versionMetaColor(mod),
@@ -1544,12 +1559,20 @@ class _ModViewPageState extends State<ModViewPage> {
     );
   }
 
-  /// 翻页条：首页 / 上一页 / 可点击快捷输入页码 / 下一页 / 末页
-  Widget _buildPager({required int index, required int endIndex}) {
+  /// 翻页条：顶部精简版不含首末页按钮，底部完整版含首末页按钮
+  Widget _buildPager({
+    required int index,
+    required int endIndex,
+    bool showEdgeButtons = true,
+    MainAxisSize mainAxisSize = MainAxisSize.max,
+    CuPagerLayout layout = CuPagerLayout.centered,
+  }) {
     return CuPager(
       page: index,
       totalPages: endIndex,
-      showEdgeButtons: true,
+      showEdgeButtons: showEdgeButtons,
+      mainAxisSize: mainAxisSize,
+      layout: layout,
       onPageChanged: _move,
     );
   }
