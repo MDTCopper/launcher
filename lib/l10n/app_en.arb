@@ -4147,5 +4147,15 @@
   "cloudPullFormatDesktopOrigin": "This cloud save was uploaded from desktop (vanilla JAR). APK (ART Direct) is recommended by default on mobile, or you can switch to JAR (Android Bridge).",
   "cloudApkCopperMismatchTitle": "Cloud Save Uses CopperLoader",
   "cloudApkCopperMismatchText": "This local version runs APK (ART Direct), which cannot load CopperLoader or Copper mods. Convert it to JAR (Android Bridge) under Diagnostics → Game Body Format; saves and cloud bindings stay intact.",
-  "cloudBodyFormatDesktopJar": "Desktop JAR"
+  "cloudBodyFormatDesktopJar": "Desktop JAR",
+  "launchLegacyUnisolatedTitle": "Cannot launch isolated",
+  "launchLegacyUnisolatedContent": "[{tag}] cannot use an isolated data directory on this platform. Launching it will read and write the shared default saves directly, which may corrupt existing saves or cause version conflicts. Back up your saves before continuing.",
+  "@launchLegacyUnisolatedContent": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "launchLegacyUnisolatedConfirm": "Launch anyway"
 }

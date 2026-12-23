@@ -291,6 +291,10 @@ class Mindustry {
                 releaseDouble,
               )));
 
+  /// 是否无法在当前平台隔离启动（启动时会直接读写默认共享存档）
+  bool get cannotIsolateLaunch =>
+      !steam && !hasExternalDataDir && !supportsResourceImport;
+
   String get modsPath => p.join(dataPath, 'mods');
 
   /// 某类模组该放哪个目录（Copper 原生的进 `<数据目录>/copper/mods`）

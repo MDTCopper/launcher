@@ -8,12 +8,14 @@ import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_host.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/onboarding/bridge_install_page.dart';
 import 'package:copper_launcher/ui/shell/app_shell.dart';
 import 'package:copper_launcher/ui/shell/parts/auxiliary_input_bar.dart';
 import 'package:copper_launcher/ui/startup/startup_page.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/system_theme_color.dart';
 import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:flutter/material.dart';
@@ -76,6 +78,7 @@ class CopperLauncherState extends State<CopperLauncher>
     ContextMenuHost.relocateOnReopenOf = () =>
         config.setting.personalizationOptions.menuRelocate;
     GameInstance.onMobileRuntimeRequired = _requireMobileRuntime;
+    GameInstance.onUnisolatedLegacyLaunch = _confirmUnisolatedLegacyLaunch;
   }
 
   void _triggerLocaleAnimationIfChanged() {
@@ -175,6 +178,24 @@ class CopperLauncherState extends State<CopperLauncher>
     }
   }
 
+  Future<bool> _confirmUnisolatedLegacyLaunch(Mindustry version) =>
+      showCuDialog(
+        kind: CuDialogKind.warning,
+        title: AppL10n.current.launchLegacyUnisolatedTitle,
+        icon: CuIcons.warning,
+        message: AppL10n.current.launchLegacyUnisolatedContent(version.tag),
+        actions: [
+          CuDialogAction(
+            label: AppL10n.current.commonCancel,
+            style: CuDialogActionStyle.secondary,
+          ),
+          CuDialogAction(
+            label: AppL10n.current.launchLegacyUnisolatedConfirm,
+            style: CuDialogActionStyle.danger,
+          ),
+        ],
+      );
+
   void _onRuntimeSkipped() {
     final pending = _pendingRuntimeCompleter;
     _pendingRuntimeCompleter = null;
@@ -193,6 +214,9 @@ class CopperLauncherState extends State<CopperLauncher>
   void dispose() {
     if (GameInstance.onMobileRuntimeRequired == _requireMobileRuntime) {
       GameInstance.onMobileRuntimeRequired = null;
+    }
+    if (GameInstance.onUnisolatedLegacyLaunch == _confirmUnisolatedLegacyLaunch) {
+      GameInstance.onUnisolatedLegacyLaunch = null;
     }
     final pending = _pendingRuntimeCompleter;
     _pendingRuntimeCompleter = null;
