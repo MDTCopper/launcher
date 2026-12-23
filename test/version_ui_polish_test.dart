@@ -186,7 +186,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(CuBadge, '云存档'), findsOneWidget);
-      expect(find.widgetWithText(CuBadge, '隔离'), findsOneWidget);
+      // BE 版本强制隔离，两个版本行都应展示「隔离」徽标
+      expect(find.widgetWithText(CuBadge, '隔离'), findsNWidgets(2));
       final beBadge = tester.widget<CuBadge>(
         find.widgetWithText(CuBadge, '测试'),
       );

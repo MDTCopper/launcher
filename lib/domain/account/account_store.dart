@@ -481,6 +481,20 @@ class AccountStore {
     }
   }
 
+  /// 账号文件原始内容快照；文件不在给 null
+  ///
+  /// Linux / tmpfs / 部分文件系统的 mtime 精度可能只有秒级，同一秒内另一个进程
+  /// 轮换等长 refresh token 时只看 lastModified 会漏判，直接比对原始文件内容最稳
+  static String? contentSnapshot() {
+    final file = File(filePath);
+    if (!file.existsSync()) return null;
+    try {
+      return file.readAsStringSync();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 写账号态；返回 false 表示没写进盘（调用方要按失败处理，不能假装成功）
   ///
   /// [tokenOwner] 只有「刚刷新完、手里就是最新 refresh token」的调用方才传 true。

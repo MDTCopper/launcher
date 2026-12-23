@@ -122,7 +122,7 @@ class AccountManager {
   void _loadFromDiskSync() {
     _restored = true;
     final stored = AccountStore.load();
-    _diskStamp = AccountStore.lastModified();
+    _diskSignature = AccountStore.contentSnapshot();
     if (stored == null) return;
     if (!MdtbbsConfig.isConfigured ||
         !stored.matchesClient(MdtbbsConfig.clientId)) {
@@ -186,7 +186,7 @@ class AccountManager {
   Future<bool>? _refreshing;
 
   /// 账号文件最后被本进程看到的时间；用来发现「另一个进程改过 / 登出了」
-  DateTime? _diskStamp;
+  String? _diskSignature;
 
   /// 资料缓存多久算旧：旧了才在后台补拉一次，不然每次冷启动都要多一趟 `/me`
   static const profileMaxAge = Duration(hours: 24);
@@ -310,7 +310,7 @@ class AccountManager {
     _restored = true;
 
     final stored = AccountStore.load();
-    _diskStamp = AccountStore.lastModified();
+    _diskSignature = AccountStore.contentSnapshot();
     if (stored == null) return;
     if (!MdtbbsConfig.isConfigured ||
         !stored.matchesClient(MdtbbsConfig.clientId)) {
@@ -474,7 +474,7 @@ class AccountManager {
       throw const MdtbbsException(message: '登录凭证没写进盘，请检查磁盘权限后重试');
     }
     _restored = true;
-    _diskStamp = AccountStore.lastModified();
+    _diskSignature = AccountStore.contentSnapshot();
     _stored = stored;
   }
 
@@ -578,8 +578,8 @@ class AccountManager {
   /// 一边轮换完另一边还在用旧 refresh token，刷新会 invalid_grant 把对方登出
   Future<void> _syncFromDiskIfChanged() async {
     if (!_restored) return;
-    final stamp = AccountStore.lastModified();
-    if (stamp == null) {
+    final snapshot = AccountStore.contentSnapshot();
+    if (snapshot == null) {
       // 盘上没有账号态了：另一个进程登出 / 换号
       if (_stored != null) {
         addLogAndPrint(.info, '账号态已被另一个进程清掉，按未登录处理', tag: 'Account');
@@ -587,10 +587,10 @@ class AccountManager {
       }
       return;
     }
-    final seen = _diskStamp;
-    if (seen != null && !stamp.isAfter(seen)) return;
+    final seen = _diskSignature;
+    if (seen != null && snapshot == seen) return;
     final disk = AccountStore.load();
-    _diskStamp = stamp;
+    _diskSignature = snapshot;
     if (disk == null) {
       _forget(persist: false);
       return;
@@ -629,7 +629,7 @@ class AccountManager {
     final stored = _stored;
     if (stored == null || !stored.isLoggedIn) return false;
     final epoch = _epoch;
-    _diskStamp = AccountStore.lastModified();
+    _diskSignature = AccountStore.contentSnapshot();
 
     final now = DateTime.now();
     final reusePending =
@@ -728,7 +728,7 @@ class AccountManager {
         tag: 'Account',
       );
     }
-    _diskStamp = AccountStore.lastModified();
+    _diskSignature = AccountStore.contentSnapshot();
     _logTimelineOnce(
       message: '登录令牌就绪（已刷新）',
       already: () => _timelineTokenReady,
@@ -823,6 +823,6 @@ class AccountManager {
     _accessToken = null;
     _accessTokenExpiresAt = null;
     _account = null;
-    _diskStamp = null;
+    _diskSignature = null;
   }
 }
