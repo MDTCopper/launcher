@@ -4479,5 +4479,35 @@
         "type": "String"
       }
     }
+  },
+  "vsIsolationForced": "已强制隔离",
+  "vsIsolationForcedDesc": "BE 与 Copper 版本强制使用独立数据目录，避免污染原版共享存档",
+  "launchSharedUpgradeTitle": "升级共享存档？",
+  "launchSharedUpgradeContent": "默认共享数据目录当前由 {recordedMajor} 使用，使用 [{tag}]（{currentMajor}）未隔离启动会迁移战役区块并升级存档格式，之后退回旧版本可能无法读取。如果只是体验新版，建议直接开启版本隔离启动。",
+  "@launchSharedUpgradeContent": {
+    "placeholders": {
+      "recordedMajor": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      },
+      "currentMajor": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSharedUpgradeContinue": "升级共享目录并启动",
+  "launchSharedIsolateAndLaunch": "开启隔离并启动",
+  "launchLegacySharedSavesWithMaxContent": "默认共享数据目录已由更高版本（{recordedMajor}）使用，[{tag}] 当前未开启版本隔离。直接启动可能损坏现有共享存档或引发版本不兼容；建议开启版本隔离后再启动。",
+  "@launchLegacySharedSavesWithMaxContent": {
+    "placeholders": {
+      "recordedMajor": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
   }
 }

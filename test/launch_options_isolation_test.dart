@@ -8,30 +8,36 @@ void main() {
     return LaunchOptions.fromJson({})..versionIsolationSet.addAll(isolationSet);
   }
 
-  test('勾选预览版：只隔离预览版，正式版与 Copper 不受影响', () {
-    final options = optionsWithIsolation({VersionIsolation.be});
+  test('BE 与 Copper 不可共享默认存档，无论设置是否勾选都默认隔离', () {
+    final empty = LaunchOptions.fromJson({});
+    expect(empty.versionIsolationSet, isEmpty);
 
     expect(
-      options.isIsolatedByDefault(isBe: true, launcher: LauncherType.mindustry),
+      empty.isIsolatedByDefault(isBe: true, launcher: LauncherType.mindustry),
       isTrue,
-      reason: '预览版在设置里勾上了',
+      reason: 'BE 预览版始终强制隔离',
     );
     expect(
-      options.isIsolatedByDefault(
+      empty.isIsolatedByDefault(isBe: false, launcher: LauncherType.copper),
+      isTrue,
+      reason: 'Copper 加载器版本始终强制隔离',
+    );
+    expect(
+      empty.isIsolatedByDefault(isBe: true, launcher: LauncherType.copper),
+      isTrue,
+      reason: 'BE + Copper 始终强制隔离',
+    );
+    expect(
+      empty.isIsolatedByDefault(
         isBe: false,
         launcher: LauncherType.mindustry,
       ),
       isFalse,
-      reason: '正式版没勾',
-    );
-    expect(
-      options.isIsolatedByDefault(isBe: false, launcher: LauncherType.copper),
-      isFalse,
-      reason: 'Copper 没勾',
+      reason: '纯官方正式版未勾选时不默认隔离',
     );
   });
 
-  test('勾选正式版：Copper 版本归 Copper 那一类，不跟着正式版走', () {
+  test('勾选正式版：纯官方正式版默认隔离', () {
     final options = optionsWithIsolation({VersionIsolation.mindustry});
 
     expect(
@@ -43,8 +49,7 @@ void main() {
     );
     expect(
       options.isIsolatedByDefault(isBe: false, launcher: LauncherType.copper),
-      isFalse,
-      reason: 'Copper 与正式版是两个分类',
+      isTrue,
     );
   });
 
@@ -57,21 +62,6 @@ void main() {
           options.isIsolatedByDefault(isBe: isBe, launcher: launcher),
           isTrue,
           reason: 'isBe=$isBe、launcher=$launcher 都应隔离',
-        );
-      }
-    }
-  });
-
-  test('默认（一项都没勾）不隔离，与原先写死的 false 一致', () {
-    final options = LaunchOptions.fromJson({});
-
-    expect(options.versionIsolationSet, isEmpty);
-    for (final isBe in [true, false]) {
-      for (final launcher in LauncherType.values) {
-        expect(
-          options.isIsolatedByDefault(isBe: isBe, launcher: launcher),
-          isFalse,
-          reason: 'isBe=$isBe、launcher=$launcher 都不隔离',
         );
       }
     }

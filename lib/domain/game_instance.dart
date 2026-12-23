@@ -5,6 +5,7 @@ import 'package:copper_launcher/data/mindustry/mindustry.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/domain/game_session.dart';
+import 'package:copper_launcher/domain/shared_data_dir_guard.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
@@ -67,10 +68,12 @@ class GameInstance {
   /// 返回 true 表示已补齐可继续启动，false 表示用户暂不启动
   static Future<bool> Function(Mindustry version)? onMobileRuntimeRequired;
 
-  /// 老版本可能读写共享默认存档时，由 UI 层弹出风险确认框；
-  /// 返回 true 表示用户确认继续启动，false 表示取消
-  static Future<bool> Function(Mindustry version, LegacyLaunchWarning warning)?
-  onLegacyLaunchWarning;
+  /// 未隔离版本触碰共享默认存档升级 / 降级 / 无法隔离风险时，由 UI 层弹出确认框
+  static Future<SharedDataDirPromptResult> Function(
+    Mindustry version,
+    SharedDataDirDecision decision,
+  )?
+  onSharedDataDirPrompt;
 
   static Future<void> launch(
     Mindustry version, {
@@ -117,20 +120,36 @@ class GameInstance {
         return;
       }
     }
-    final legacyWarning = serviceOwned ? null : version.legacyLaunchWarning;
-    if (legacyWarning != null) {
-      final handler = onLegacyLaunchWarning;
+    final sharedDecision = serviceOwned
+        ? null
+        : SharedDataDirGuard.evaluate(version);
+    if (sharedDecision != null) {
+      final handler = onSharedDataDirPrompt;
       if (handler != null) {
-        final confirmed = await handler(version, legacyWarning);
-        if (!confirmed) {
-          addLog(
-            .info,
-            '用户取消了老版本 [${version.tag}] 启动（$legacyWarning）',
-            tag: 'Launch',
-          );
-          return;
+        final choice = await handler(version, sharedDecision);
+        switch (choice) {
+          case SharedDataDirPromptResult.cancel:
+            addLog(
+              .info,
+              '用户取消了 [${version.tag}] 启动（${sharedDecision.kind}）',
+              tag: 'Launch',
+            );
+            return;
+          case SharedDataDirPromptResult.isolateAndLaunch:
+            version.isolation = true;
+            config.save();
+            addLog(
+              .info,
+              '已为 [${version.tag}] 开启版本隔离并启动，数据目录：${version.dataPath}',
+              tag: 'Launch',
+            );
+          case SharedDataDirPromptResult.launchAsIs:
+            break;
         }
       }
+    }
+    if (!serviceOwned) {
+      SharedDataDirGuard.recordSharedLaunch(version);
     }
     (debugLaunchOverride ?? _addLaunchTask)(version);
   }

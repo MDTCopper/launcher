@@ -212,6 +212,14 @@ class _SettingState extends State<_Setting> {
         controlMinWidth: 140,
       );
     }
+    if (!_mindustry.allowsSharedDataDir) {
+      return _buildRow(
+        title: AppLocalizations.of(context).vsIsolationTitle,
+        description: AppLocalizations.of(context).vsIsolationForcedDesc,
+        control: _buildReadOnlyText(AppLocalizations.of(context).vsIsolationForced),
+        controlMinWidth: 140,
+      );
+    }
     return _buildRow(
       title: AppLocalizations.of(context).vsIsolationTitle,
       description: AppLocalizations.of(context).vsIsolationDesc,

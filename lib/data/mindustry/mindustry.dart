@@ -55,15 +55,6 @@ String? gameVersionOf({required String release, required bool isBe}) {
   return digits;
 }
 
-/// 老版本启动时因共享默认存档触发的警告类型
-enum LegacyLaunchWarning {
-  /// 当前版本未开启隔离，正在使用共享默认存档（可引导开启隔离）
-  sharedSaves,
-
-  /// 当前平台无法隔离该老版本（没有可用参数或环境变量，只能提醒风险与备份）
-  cannotIsolate,
-}
-
 ///配置文件存储游戏信息的数据类
 ///游戏版本以文件夹形式存储，文件夹内是版本数据、可能包含游戏本体；不含本体的版本
 ///从其它文件目录下载本体，省掉不必要的下载
@@ -104,7 +95,15 @@ class Mindustry {
   bool like = false;
 
   /// 版本隔离
-  bool isolation;
+  bool _isolation;
+
+  /// 是否允许使用默认共享数据目录：仅纯官方正式版允许；
+  /// BE 预览版与 Copper 加载器版本（及后续同类改版）强制隔离
+  bool get allowsSharedDataDir => !isBe && !isViaLoader;
+
+  /// 存档隔离状态：不可共享的版本始终强制为 true
+  bool get isolation => _isolation || !allowsSharedDataDir;
+  set isolation(bool value) => _isolation = value;
 
   /// 启动选用java路径
   String? java;
@@ -300,18 +299,6 @@ class Mindustry {
                 releaseDouble,
               )));
 
-  /// 老版本启动时因共享默认存档触发的警告类型；null 表示无需警告
-  LegacyLaunchWarning? get legacyLaunchWarning {
-    if (steam || hasExternalDataDir) return null;
-    if (!supportsResourceImport) return LegacyLaunchWarning.cannotIsolate;
-    if (!isolation &&
-        releaseDouble > 0 &&
-        !MindustryVersionEra.supportsDataDirOverride(releaseDouble)) {
-      return LegacyLaunchWarning.sharedSaves;
-    }
-    return null;
-  }
-
   String get modsPath => p.join(dataPath, 'mods');
 
   /// 某类模组该放哪个目录（Copper 原生的进 `<数据目录>/copper/mods`）
@@ -344,7 +331,7 @@ class Mindustry {
     required this.jarPath,
     required this.launcher,
     required this.isBe,
-    required this.isolation,
+    required bool isolation,
     required this.addTime,
     this.playTime,
     this.lastLaunchTime,
@@ -359,7 +346,7 @@ class Mindustry {
     this.steam = false,
     this.externalDataPath,
     this.iconPath,
-  });
+  }) : _isolation = isolation;
 
   factory Mindustry.fromJson(Map<String, dynamic> json) =>
       _$MindustryFromJson(json);

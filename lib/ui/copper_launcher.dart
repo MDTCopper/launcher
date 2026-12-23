@@ -6,6 +6,7 @@ import 'package:copper_launcher/core/app_locale.dart';
 import 'package:copper_launcher/data/mindustry/mindustry.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
+import 'package:copper_launcher/domain/shared_data_dir_guard.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_host.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
@@ -78,7 +79,7 @@ class CopperLauncherState extends State<CopperLauncher>
     ContextMenuHost.relocateOnReopenOf = () =>
         config.setting.personalizationOptions.menuRelocate;
     GameInstance.onMobileRuntimeRequired = _requireMobileRuntime;
-    GameInstance.onLegacyLaunchWarning = _confirmLegacyLaunchWarning;
+    GameInstance.onSharedDataDirPrompt = _confirmSharedDataDirPrompt;
   }
 
   void _triggerLocaleAnimationIfChanged() {
@@ -178,37 +179,84 @@ class CopperLauncherState extends State<CopperLauncher>
     }
   }
 
-  Future<bool> _confirmLegacyLaunchWarning(
+  Future<SharedDataDirPromptResult> _confirmSharedDataDirPrompt(
     Mindustry version,
-    LegacyLaunchWarning warning,
-  ) {
+    SharedDataDirDecision decision,
+  ) async {
     final l10n = AppL10n.current;
-    final (title, message) = switch (warning) {
-      LegacyLaunchWarning.sharedSaves => (
-        l10n.launchLegacySharedSavesTitle,
-        l10n.launchLegacySharedSavesContent(version.tag),
+    final recorded = decision.recordedMajor?.label ?? '';
+    final current = decision.currentMajor?.label ?? version.displayRelease;
+    final (title, message, actions) = switch (decision.kind) {
+      SharedDataDirPromptKind.upgradeSharedDir => (
+        l10n.launchSharedUpgradeTitle,
+        l10n.launchSharedUpgradeContent(recorded, version.tag, current),
+        [
+          CuDialogAction<SharedDataDirPromptResult>(
+            label: l10n.commonCancel,
+            style: CuDialogActionStyle.secondary,
+            value: SharedDataDirPromptResult.cancel,
+          ),
+          CuDialogAction<SharedDataDirPromptResult>(
+            label: l10n.launchSharedUpgradeContinue,
+            style: CuDialogActionStyle.secondary,
+            value: SharedDataDirPromptResult.launchAsIs,
+          ),
+          CuDialogAction<SharedDataDirPromptResult>(
+            label: l10n.launchSharedIsolateAndLaunch,
+            style: CuDialogActionStyle.primary,
+            value: SharedDataDirPromptResult.isolateAndLaunch,
+          ),
+        ],
       ),
-      LegacyLaunchWarning.cannotIsolate => (
+      SharedDataDirPromptKind.downgradeOrLegacySharedSaves => (
+        l10n.launchLegacySharedSavesTitle,
+        decision.recordedMajor != null
+            ? l10n.launchLegacySharedSavesWithMaxContent(recorded, version.tag)
+            : l10n.launchLegacySharedSavesContent(version.tag),
+        [
+          CuDialogAction<SharedDataDirPromptResult>(
+            label: l10n.commonCancel,
+            style: CuDialogActionStyle.secondary,
+            value: SharedDataDirPromptResult.cancel,
+          ),
+          CuDialogAction<SharedDataDirPromptResult>(
+            label: l10n.launchLegacyUnisolatedConfirm,
+            style: CuDialogActionStyle.danger,
+            value: SharedDataDirPromptResult.launchAsIs,
+          ),
+          CuDialogAction<SharedDataDirPromptResult>(
+            label: l10n.launchSharedIsolateAndLaunch,
+            style: CuDialogActionStyle.primary,
+            value: SharedDataDirPromptResult.isolateAndLaunch,
+          ),
+        ],
+      ),
+      SharedDataDirPromptKind.cannotIsolate => (
         l10n.launchLegacyUnisolatedTitle,
         l10n.launchLegacyUnisolatedContent(version.tag),
+        [
+          CuDialogAction<SharedDataDirPromptResult>(
+            label: l10n.commonCancel,
+            style: CuDialogActionStyle.secondary,
+            value: SharedDataDirPromptResult.cancel,
+          ),
+          CuDialogAction<SharedDataDirPromptResult>(
+            label: l10n.launchLegacyUnisolatedConfirm,
+            style: CuDialogActionStyle.danger,
+            value: SharedDataDirPromptResult.launchAsIs,
+          ),
+        ],
       ),
     };
-    return showCuDialog(
+
+    final result = await showCuDialogValue<SharedDataDirPromptResult>(
       kind: CuDialogKind.warning,
       title: title,
       icon: CuIcons.warning,
       message: message,
-      actions: [
-        CuDialogAction(
-          label: l10n.commonCancel,
-          style: CuDialogActionStyle.secondary,
-        ),
-        CuDialogAction(
-          label: l10n.launchLegacyUnisolatedConfirm,
-          style: CuDialogActionStyle.danger,
-        ),
-      ],
+      actions: actions,
     );
+    return result ?? SharedDataDirPromptResult.cancel;
   }
 
   void _onRuntimeSkipped() {
@@ -230,8 +278,8 @@ class CopperLauncherState extends State<CopperLauncher>
     if (GameInstance.onMobileRuntimeRequired == _requireMobileRuntime) {
       GameInstance.onMobileRuntimeRequired = null;
     }
-    if (GameInstance.onLegacyLaunchWarning == _confirmLegacyLaunchWarning) {
-      GameInstance.onLegacyLaunchWarning = null;
+    if (GameInstance.onSharedDataDirPrompt == _confirmSharedDataDirPrompt) {
+      GameInstance.onSharedDataDirPrompt = null;
     }
     final pending = _pendingRuntimeCompleter;
     _pendingRuntimeCompleter = null;

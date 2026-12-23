@@ -4166,5 +4166,35 @@
         "type": "String"
       }
     }
+  },
+  "vsIsolationForced": "Forced isolated",
+  "vsIsolationForcedDesc": "BE and Copper versions always use an isolated data directory to avoid polluting vanilla shared saves.",
+  "launchSharedUpgradeTitle": "Upgrade shared saves?",
+  "launchSharedUpgradeContent": "The shared default data directory is currently used by {recordedMajor}. Launching [{tag}] ({currentMajor}) without isolation will migrate campaign sectors and upgrade save formats, which older versions may no longer read. If you just want to try the new version, launching isolated is recommended.",
+  "@launchSharedUpgradeContent": {
+    "placeholders": {
+      "recordedMajor": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      },
+      "currentMajor": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSharedUpgradeContinue": "Upgrade shared & launch",
+  "launchSharedIsolateAndLaunch": "Isolate & launch",
+  "launchLegacySharedSavesWithMaxContent": "The shared default data directory has been used by a newer version ({recordedMajor}), and [{tag}] is not isolated. Launching it directly may corrupt existing saves or cause version conflicts. Enable version isolation before launching.",
+  "@launchLegacySharedSavesWithMaxContent": {
+    "placeholders": {
+      "recordedMajor": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
   }
 }

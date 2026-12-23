@@ -538,10 +538,8 @@ class LaunchOptions {
     required bool isBe,
     required LauncherType launcher,
   }) {
-    if (isBe) return versionIsolationSet.contains(VersionIsolation.be);
-    if (launcher == LauncherType.copper) {
-      return versionIsolationSet.contains(VersionIsolation.copper);
-    }
+    // BE 与 Copper 版本不可共享默认数据目录，始终强制隔离
+    if (isBe || launcher == LauncherType.copper) return true;
     return versionIsolationSet.contains(VersionIsolation.mindustry);
   }
 
