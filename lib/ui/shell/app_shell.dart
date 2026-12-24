@@ -1074,23 +1074,36 @@ class AppShellState extends State<AppShell> {
     final transitionKind = _rootRoutes.contains(setting.name)
         ? CuTransitionKind.rootSwitch
         : CuTransitionKind.pushDrill;
+    final coverTransitionKind = ValueNotifier<CuTransitionKind>(transitionKind);
 
     return CuPageRoute(
       settings: setting,
       trailController: trailController,
       transitionKind: transitionKind,
-      pageBuilder: (_, animation, secondaryAnimation) => PageEntranceScope(
-        animation: animation,
-        secondaryAnimation: secondaryAnimation,
-        transitionKind: transitionKind,
-        // 空白点击由 CuPageRoute 统一吞掉（含转场期间），这里只挂顶栏回写通道
-        child: PageTopBarScope(controller: trailController, child: page),
-      ),
+      coverTransitionKind: coverTransitionKind,
+      pageBuilder: (_, animation, secondaryAnimation) =>
+          ValueListenableBuilder<CuTransitionKind>(
+            valueListenable: coverTransitionKind,
+            builder: (_, coverKind, scopedPage) => PageEntranceScope(
+              animation: animation,
+              secondaryAnimation: secondaryAnimation,
+              transitionKind: transitionKind,
+              coverTransitionKind: coverKind,
+              child: scopedPage!,
+            ),
+            // 空白点击由 CuPageRoute 统一吞掉（含转场期间），这里只挂顶栏回写通道
+            child: PageTopBarScope(controller: trailController, child: page),
+          ),
       transitionsBuilder: (_, animation, secondaryAnimation, child) =>
-          _CuRouteTransitionLayer(
-            animation: animation,
-            secondaryAnimation: secondaryAnimation,
-            isDrill: transitionKind == CuTransitionKind.pushDrill,
+          ValueListenableBuilder<CuTransitionKind>(
+            valueListenable: coverTransitionKind,
+            builder: (_, coverKind, layerChild) => _CuRouteTransitionLayer(
+              animation: animation,
+              secondaryAnimation: secondaryAnimation,
+              isDrill: transitionKind == CuTransitionKind.pushDrill,
+              coverIsDrill: coverKind == CuTransitionKind.pushDrill,
+              child: layerChild!,
+            ),
             child: child,
           ),
     );
@@ -1103,12 +1116,14 @@ class _CuRouteTransitionLayer extends StatefulWidget {
     required this.animation,
     required this.secondaryAnimation,
     required this.isDrill,
+    required this.coverIsDrill,
     required this.child,
   });
 
   final Animation<double> animation;
   final Animation<double> secondaryAnimation;
   final bool isDrill;
+  final bool coverIsDrill;
   final Widget child;
 
   @override
@@ -1139,7 +1154,8 @@ class _CuRouteTransitionLayerState extends State<_CuRouteTransitionLayer> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.animation != widget.animation ||
         oldWidget.secondaryAnimation != widget.secondaryAnimation ||
-        oldWidget.isDrill != widget.isDrill) {
+        oldWidget.isDrill != widget.isDrill ||
+        oldWidget.coverIsDrill != widget.coverIsDrill) {
       _disposeCurves();
       _initCurves();
     }
@@ -1189,7 +1205,7 @@ class _CuRouteTransitionLayerState extends State<_CuRouteTransitionLayer> {
     ).animate(_coverMotionCurve);
     _exitSlide = Tween<Offset>(
       begin: Offset.zero,
-      end: widget.isDrill
+      end: widget.coverIsDrill
           ? const Offset(-0.012, 0.0)
           : const Offset(0.0, -0.010),
     ).animate(_coverMotionCurve);

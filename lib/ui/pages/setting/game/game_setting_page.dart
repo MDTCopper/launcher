@@ -415,10 +415,10 @@ class _GameSettingPageState extends State<GameSettingPage> {
         _buildBaseCard(),
         if (categories.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.section),
-          _stagedBlock(2, _buildFilterAndCategoryBar(categories, categoryIndex)),
+          _stagedBlock(1, _buildFilterAndCategoryBar(categories, categoryIndex)),
           if (!isKeybind && !settingsOverride) ...[
             const SizedBox(height: AppSpacing.related),
-            _buildOverrideOffNotice(),
+            _stagedBlock(2, _buildOverrideOffNotice()),
           ],
           const SizedBox(height: AppSpacing.block),
           SectionStage.section(
@@ -426,7 +426,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
             direction: _isCrossCategoryFilter
                 ? StageDirection.vertical
                 : _categoryDirection,
-            parentSlotOffset: 3,
+            parentSlotOffset: (!isKeybind && !settingsOverride) ? 3 : 2,
             child: _buildCategoryContent(),
           ),
         ],
@@ -541,7 +541,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
 
     return VersionSettingCard(
       enterKey: 'game-setting-base',
-      order: 1,
+      order: 0,
       title: isKeybind
           ? l10n.gameSettingSectionVersion
           : l10n.gameSettingSectionOverride,

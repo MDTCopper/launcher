@@ -1399,7 +1399,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutCreditMdtbbsTitle => 'MDTBBS Community';
 
   @override
-  String get aboutCreditMdtbbsSub => 'CN download mirror';
+  String get aboutCreditMdtbbsSub =>
+      'Chinese Mindustry player community and forum providing domestic download mirrors, mod/map sharing, and multiplayer help';
+
+  @override
+  String get aboutCreditAndroidBridgeTitle => 'mindustry-oxygen-core';
+
+  @override
+  String get aboutCreditAndroidBridgeSub =>
+      'Primary reference repository for the Android runtime bridge (EmmmM9O/mindustry-oxygen-core)';
 
   @override
   String get aboutSponsorsTitle => 'Sponsors';

@@ -1329,7 +1329,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutCreditMdtbbsTitle => '国内论坛 MDTBBS';
 
   @override
-  String get aboutCreditMdtbbsSub => '国内下载节点';
+  String get aboutCreditMdtbbsSub =>
+      'Mindustry 中文玩家社区与讨论论坛，提供国内下载节点、模组与地图资源交流及联机互助';
+
+  @override
+  String get aboutCreditAndroidBridgeTitle => 'mindustry-oxygen-core';
+
+  @override
+  String get aboutCreditAndroidBridgeSub =>
+      '安卓运行桥核心实现的主要参考仓库（EmmmM9O/mindustry-oxygen-core）';
 
   @override
   String get aboutSponsorsTitle => '赞助名单';

@@ -361,7 +361,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
 
     return VersionSettingCard(
       enterKey: 'download-setting-download',
-      order: 1,
+      order: 0,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).downloadSettingSectionTitle,
       subtitle: AppLocalizations.of(context).downloadSettingSectionSubtitle,
@@ -444,7 +444,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
   Widget _buildProxyCard(BuildContext context) {
     return VersionSettingCard(
       enterKey: 'download-setting-proxy',
-      order: 2,
+      order: 1,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).downloadSettingProxySectionTitle,
       subtitle: AppLocalizations.of(context).downloadSettingProxySectionSubtitle,
@@ -554,7 +554,7 @@ class _DownloadSettingPageState extends State<DownloadSettingPage> {
 
     return VersionSettingCard(
       enterKey: 'download-setting-mirror',
-      order: 3,
+      order: 2,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).downloadSettingMirrorSectionTitle,
       subtitle: AppLocalizations.of(context).downloadSettingMirrorSectionSubtitle,

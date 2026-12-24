@@ -244,12 +244,14 @@ class PageEntranceScope extends StatelessWidget {
     required this.animation,
     required this.secondaryAnimation,
     required this.transitionKind,
+    this.coverTransitionKind,
     required this.child,
   });
 
   final Animation<double> animation;
   final Animation<double> secondaryAnimation;
   final CuTransitionKind transitionKind;
+  final CuTransitionKind? coverTransitionKind;
   final Widget child;
 
   /// 旧线性槽位常量（已由 [StageTimeline.route] 渐近预设替代，保留作兼容）
@@ -312,6 +314,7 @@ class PageEntranceScope extends StatelessWidget {
       animation: animation,
       secondaryAnimation: secondaryAnimation,
       transitionKind: transitionKind,
+      coverTransitionKind: coverTransitionKind,
       child: child,
     );
   }
@@ -328,13 +331,33 @@ class CuPageRoute extends PageRouteBuilder<dynamic> {
     required super.pageBuilder,
     required super.transitionsBuilder,
     this.transitionKind = CuTransitionKind.pushDrill,
+    ValueNotifier<CuTransitionKind>? coverTransitionKind,
     super.transitionDuration = StageTimeline.routeDuration,
     super.reverseTransitionDuration = StageTimeline.routeDuration,
     super.opaque = true,
-  });
+  }) : coverTransitionKind =
+           coverTransitionKind ?? ValueNotifier<CuTransitionKind>(transitionKind);
 
   final PageTopBarController trailController;
   final CuTransitionKind transitionKind;
+
+  /// 覆盖在当前路由之上的下一条路由转场类型：
+  /// 例如根路由压入子页时切换为 [CuTransitionKind.pushDrill]，让本页横向退场与回露
+  final ValueNotifier<CuTransitionKind> coverTransitionKind;
+
+  @override
+  void didChangeNext(Route<dynamic>? nextRoute) {
+    super.didChangeNext(nextRoute);
+    if (nextRoute is CuPageRoute) {
+      coverTransitionKind.value = nextRoute.transitionKind;
+    }
+  }
+
+  @override
+  void dispose() {
+    coverTransitionKind.dispose();
+    super.dispose();
+  }
 
   /// 全屏吞掉页面空白点击
   ///

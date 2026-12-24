@@ -90,8 +90,8 @@ class _AboutPageState extends State<AboutPage> {
     return CuListView(
       padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
       children: [
-        // 页内块级入场：卡片按页面顺序占 slot 1..n，与路由 / 分项舞台共用时间轴
-        for (var i = 0; i < blocks.length; i++) _stagedBlock(i + 1, blocks[i]),
+        // 页内块级入场：卡片按页面顺序占 slot 0..n-1，由外层 SectionStage 的 parentSlotOffset 顺延路由槽位
+        for (var i = 0; i < blocks.length; i++) _stagedBlock(i, blocks[i]),
         const ShellBottomNavSpacer(),
       ],
     );
@@ -238,7 +238,10 @@ class _AboutPageState extends State<AboutPage> {
     );
   }
 
-  /// 鸣谢：游戏本体 / 地图站 / 镜像节点 / 论坛节点
+  static const String _androidBridgeReferenceUrl =
+      'https://github.com/EmmmM9O/mindustry-oxygen-core';
+
+  /// 鸣谢：游戏本体 / 地图站 / 镜像节点 / 论坛社区 / 安卓桥参考仓库
   Widget _buildThanksCard(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return CuContentPanel(
@@ -265,6 +268,17 @@ class _AboutPageState extends State<AboutPage> {
           icon: CuIcons.community,
           title: l10n.aboutCreditMdtbbsTitle,
           subtitle: l10n.aboutCreditMdtbbsSub,
+        ),
+        _buildThanksTile(
+          icon: CuIcons.smartphone,
+          title: l10n.aboutCreditAndroidBridgeTitle,
+          subtitle: l10n.aboutCreditAndroidBridgeSub,
+          onTap: () async {
+            await launchUrl(
+              Uri.parse(_androidBridgeReferenceUrl),
+              mode: LaunchMode.platformDefault,
+            );
+          },
         ),
       ],
     );
@@ -306,11 +320,12 @@ class _AboutPageState extends State<AboutPage> {
     );
   }
 
-  /// 鸣谢行：图标 + 名称 + 贡献说明
+  /// 鸣谢行：图标 + 名称 + 贡献说明（可选外链点击）
   Widget _buildThanksTile({
     required IconData icon,
     required String title,
     required String subtitle,
+    VoidCallback? onTap,
   }) {
     return CuListTile(
       borderRadius: BorderRadius.zero,
@@ -318,6 +333,10 @@ class _AboutPageState extends State<AboutPage> {
       leading: Icon(icon, size: AppIconSize.item),
       title: Text(title),
       subtitle: Text(subtitle),
+      trailing: onTap == null
+          ? null
+          : const Icon(CuIcons.openInNew, size: AppIconSize.inline),
+      onTap: onTap,
     );
   }
 

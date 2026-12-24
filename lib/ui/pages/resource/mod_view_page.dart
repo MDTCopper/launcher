@@ -725,7 +725,7 @@ class _ModViewPageState extends State<ModViewPage> {
                   availableWidth: availableWidth,
                 ),
               ),
-              _buildWarningBar(),
+              _sectionEnter(2, _buildWarningBar()),
               const SizedBox(height: AppSpacing.group),
               _buildModStage(
                 compact: compact,
@@ -1186,21 +1186,29 @@ class _ModViewPageState extends State<ModViewPage> {
             ? 'error'
             : 'ready';
 
+        final showFallbackNotice = failed && !isHardError && !isLoading;
+        final warningVisible =
+            config.setting.getCustomSetting(_kWarningSettingKey, true) != false;
+        final noticeSlot = warningVisible ? 3 : 2;
+        final collectionSlotOffset = noticeSlot + (showFallbackNotice ? 1 : 0);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.related,
           children: [
-            if (failed && !isHardError && !isLoading)
-              CuNotice(
-                tone: CuNoticeTone.warning,
-                icon: CuIcons.cloudOff,
-                text: AppLocalizations.of(context).modListCachedFallback,
-                action: CuButton(
-                  label: AppLocalizations.of(context).commonRetry,
-                  icon: CuIcons.refresh,
-                  kind: CuButtonKind.quiet,
-                  size: CuButtonSize.compact,
-                  onTap: _refreshList,
+            if (showFallbackNotice)
+              _sectionEnter(
+                noticeSlot,
+                CuNotice(
+                  tone: CuNoticeTone.warning,
+                  icon: CuIcons.cloudOff,
+                  text: AppLocalizations.of(context).modListCachedFallback,
+                  action: CuButton(
+                    label: AppLocalizations.of(context).commonRetry,
+                    icon: CuIcons.refresh,
+                    kind: CuButtonKind.quiet,
+                    size: CuButtonSize.compact,
+                    onTap: _refreshList,
+                  ),
                 ),
               ),
             CuCollectionView<ModOfficialListEntry>(
@@ -1213,7 +1221,7 @@ class _ModViewPageState extends State<ModViewPage> {
                 'mod-view-${effectiveMode.name}-$phase-$sort-$order-$version-$typeKey-p$index',
               ),
               stageDirection: _stageDirection,
-              parentSlotOffset: 3,
+              parentSlotOffset: collectionSlotOffset,
               header: (!isLoading && !isHardError)
                   ? _buildCollectionHeader(
                       compact: compact,
@@ -1248,11 +1256,14 @@ class _ModViewPageState extends State<ModViewPage> {
               ),
             ),
             if (!isLoading && !isHardError && endIndex > 1)
-              _buildPager(
-                index: index,
-                endIndex: endIndex,
-                showEdgeButtons: true,
-                mainAxisSize: MainAxisSize.max,
+              _sectionEnter(
+                collectionSlotOffset + 1,
+                _buildPager(
+                  index: index,
+                  endIndex: endIndex,
+                  showEdgeButtons: true,
+                  mainAxisSize: MainAxisSize.max,
+                ),
               ),
           ],
         );

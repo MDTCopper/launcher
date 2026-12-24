@@ -187,14 +187,14 @@ class StageTimeline {
     revealSpan: 0.375,
   );
 
-  /// 页内分项 & 多元素集合预设（收敛版：起跑 14%、错峰 20%、跨度 50%，干脆整齐不拖沓）
+  /// 页内分项 & 多元素集合预设（起跑 12%、错峰 34%、跨度 46%，保证页内切换层次清晰）
   static const StageTimeline section = StageTimeline.asymptotic(
-    slotStart: 0.14,
-    staggerBudget: 0.20,
-    slotSpan: 0.50,
-    halfPoint: 2.4,
-    coverExitStep: 0.12,
-    coverExitSpan: 0.82,
+    slotStart: 0.12,
+    staggerBudget: 0.34,
+    slotSpan: 0.46,
+    halfPoint: 2.2,
+    coverExitStep: 0.18,
+    coverExitSpan: 0.78,
     coverExitMaxEnd: 1.0,
   );
 
@@ -472,22 +472,36 @@ class StageScope extends StatelessWidget {
   });
 
   /// 路由总舞台入口：接管路由 [animation] 与 [secondaryAnimation]，开启独立舞台链
+  ///
+  /// [transitionKind] 决定本页入场 / 自身弹出的方向；[coverTransitionKind] 决定本页被
+  /// 上层路由覆盖退场 / 上层弹出回露的方向（未传时默认跟随 [transitionKind]），避免
+  /// 根路由压入子页时错误沿纵向退场。
   factory StageScope.route({
     Key? key,
     required Animation<double> animation,
     required Animation<double> secondaryAnimation,
     required CuTransitionKind transitionKind,
+    CuTransitionKind? coverTransitionKind,
     required Widget child,
   }) {
-    final direction = switch (transitionKind) {
+    final effectiveCoverKind = coverTransitionKind ?? transitionKind;
+    final enterBase = switch (transitionKind) {
       CuTransitionKind.rootSwitch => StageDirection.vertical,
       CuTransitionKind.pushDrill => StageDirection.drill,
     };
+    final coverBase = switch (effectiveCoverKind) {
+      CuTransitionKind.rootSwitch => StageDirection.vertical,
+      CuTransitionKind.pushDrill => StageDirection.drill,
+    };
+    final direction = StageDirection(
+      enter: enterBase.enter,
+      exit: coverBase.exit,
+    );
     final enterOffset = switch (transitionKind) {
       CuTransitionKind.rootSwitch => const Offset(0, 0.056),
       CuTransitionKind.pushDrill => const Offset(0.060, 0),
     };
-    final coverOffset = switch (transitionKind) {
+    final coverOffset = switch (effectiveCoverKind) {
       CuTransitionKind.rootSwitch => const Offset(0, -0.044),
       CuTransitionKind.pushDrill => const Offset(-0.048, 0),
     };

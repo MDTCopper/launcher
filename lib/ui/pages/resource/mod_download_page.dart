@@ -257,7 +257,7 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
           ),
           children: [
             _sectionEnter(0, _buildIdentityCard(compact: compact)),
-            _buildWarningBar(),
+            _sectionEnter(1, _buildWarningBar()),
             const SizedBox(height: AppSpacing.group),
             _buildVersionStage(
               compact: compact,
@@ -685,20 +685,25 @@ class _ModDownloadPageState extends State<ModDownloadPage> {
                 ),
               ),
               if (totalPages > 1)
-                _buildPager(
-                  totalPages: totalPages,
-                  showEdgeButtons: true,
-                  mainAxisSize: MainAxisSize.max,
+                _sectionEnter(
+                  pageRows.length + 1,
+                  _buildPager(
+                    totalPages: totalPages,
+                    showEdgeButtons: true,
+                    mainAxisSize: MainAxisSize.max,
+                  ),
                 ),
             ],
           );
         }
 
+        final warningVisible =
+            config.setting.getCustomSetting(_kWarningSettingKey, true) != false;
         return SectionStage.section(
           stageId:
               'mod-releases-${modListMeta.repo}-$_dataEpoch-$stateKind-p$index',
           direction: _stageDirection,
-          parentSlotOffset: 1,
+          parentSlotOffset: warningVisible ? 2 : 1,
           child: body,
         );
       },

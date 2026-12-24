@@ -2563,8 +2563,20 @@ abstract class AppLocalizations {
   /// No description provided for @aboutCreditMdtbbsSub.
   ///
   /// In zh, this message translates to:
-  /// **'国内下载节点'**
+  /// **'Mindustry 中文玩家社区与讨论论坛，提供国内下载节点、模组与地图资源交流及联机互助'**
   String get aboutCreditMdtbbsSub;
+
+  /// No description provided for @aboutCreditAndroidBridgeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'mindustry-oxygen-core'**
+  String get aboutCreditAndroidBridgeTitle;
+
+  /// No description provided for @aboutCreditAndroidBridgeSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'安卓运行桥核心实现的主要参考仓库（EmmmM9O/mindustry-oxygen-core）'**
+  String get aboutCreditAndroidBridgeSub;
 
   /// No description provided for @aboutSponsorsTitle.
   ///
