@@ -391,7 +391,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingLandscapeLockTitle => '横屏锁定';
 
   @override
-  String get settingLandscapeLockDesc => '开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁';
+  String get settingLandscapeLockDesc =>
+      '开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（不影响游戏内横竖屏设置）';
 
   @override
   String get resourceTabMods => '模组';
@@ -709,17 +710,17 @@ class AppLocalizationsZh extends AppLocalizations {
       '其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置';
 
   @override
-  String get launcherSettingFullscreenTitle => '全屏（隐藏状态栏）';
+  String get launcherSettingFullscreenTitle => '横屏隐藏状态栏';
 
   @override
-  String get launcherSettingFullscreenDesc => '全屏显示启动器，隐藏状态栏与导航栏';
+  String get launcherSettingFullscreenDesc => '横屏时隐藏状态栏与导航栏；竖屏不可修改';
 
   @override
   String get launcherSettingLandscapeTitle => '横屏锁定';
 
   @override
   String get launcherSettingLandscapeDesc =>
-      '开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁（游戏同步跟随）';
+      '开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（游戏横竖屏请在游戏内设置或覆写中调整）';
 
   @override
   String get launcherSettingBackgroundTitle => '背景';

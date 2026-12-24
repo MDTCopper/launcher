@@ -51,33 +51,10 @@ class CopperGameActivity : BridgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 清单是 locked：Activity 已按当前 display 方向创建好（竖屏启动器 → 竖屏创建），
-        // 这里只是把最终策略补上（锁定 → 横屏 / 未锁 → 跟随系统旋转锁），创建方向与策略
-        // 一致时不会触发旋转，启动遮罩不再出现「先横屏再转回竖屏」的翻转
-        applyLauncherOrientation()
+        // 清单是 locked（避免启动遮罩按默认横屏先闪转一次），创建后放开为 USER 跟随系统旋转锁，
+        // 游戏自身的横竖屏完全交由游戏内设置（或游戏内设置覆写中的 landscape）控制，不再跟随启动器横屏锁定。
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
         buildVeil()
-    }
-
-    /**
-     * 横竖屏行为与启动器同步：按启动器「横屏锁定」开关决定游戏方向。
-     *
-     * 与启动器侧共用同一份 SharedPreferences 契约（另一 lane 在写，不能改）：
-     * 文件名 [ORIENTATION_PREFS]，键 [ORIENTATION_LANDSCAPE_KEY]（Boolean）。
-     * 锁定 → 横屏（可正反翻转）；不锁 → [ActivityInfo.SCREEN_ORIENTATION_USER]，跟随手机系统旋转锁。
-     * 清单里的 `locked` 保证 Activity 创建时按当前 display 方向来（启动遮罩方向不翻转），
-     * 这里的覆盖负责之后跟随系统旋转锁 / 锁定横屏。
-     *
-     * 游戏跑在 :mdt_process 里，读的是启动器主进程写在同一个应用私有目录下的偏好；
-     * 没写过 = 关，退化成「跟随系统旋转锁」。
-     */
-    private fun applyLauncherOrientation() {
-        val locked = getSharedPreferences(ORIENTATION_PREFS, Context.MODE_PRIVATE)
-            .getBoolean(ORIENTATION_LANDSCAPE_KEY, false)
-        requestedOrientation = if (locked) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_USER
-        }
     }
 
     /** 桥在游戏交出首帧时调这里：撤掉遮罩，让画面接上。 */
@@ -530,10 +507,5 @@ class CopperGameActivity : BridgeActivity() {
         const val RING_FULL_MS = 2500L
         const val STATUS_AFTER_MS = 3000L
 
-        /** 与启动器侧共享的横竖屏契约：文件名，两边必须一致。 */
-        const val ORIENTATION_PREFS = "copper_launcher_orientation"
-
-        /** 与启动器侧共享的横竖屏契约：横屏锁定布尔键，两边必须一致。 */
-        const val ORIENTATION_LANDSCAPE_KEY = "landscape_lock"
     }
 }

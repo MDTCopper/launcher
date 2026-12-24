@@ -54,6 +54,7 @@ import 'package:flutter_single_instance/flutter_single_instance.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/ui/theme/design_system.dart';
 
 /// 初始化路径表；失败不静默崩：记日志，有界面时给一个可读的失败页
 ///
@@ -643,11 +644,17 @@ Future<void> _initAndroidView() async {
   await _applySystemBars();
 }
 
-/// 全屏开关：隐藏状态栏+导航栏，或让它们常显（设置里可切）
+/// 横屏隐藏状态栏：竖屏始终常显系统栏，仅横屏按设置切换沉浸模式
 Future<void> _applySystemBars() async {
   if (!Platform.isAndroid) return;
+  final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+  final logicalSize = view == null
+      ? null
+      : view.physicalSize / view.devicePixelRatio;
+  final isPortrait =
+      logicalSize != null && AppBreakpoints.isPortraitLayout(logicalSize);
   await SystemChrome.setEnabledSystemUIMode(
-    config.setting.personalizationOptions.fullscreen
+    (!isPortrait && config.setting.personalizationOptions.fullscreen)
         ? SystemUiMode.immersiveSticky
         : SystemUiMode.edgeToEdge,
   );

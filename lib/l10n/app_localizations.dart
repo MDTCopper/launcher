@@ -799,7 +799,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingLandscapeLockDesc.
   ///
   /// In zh, this message translates to:
-  /// **'开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁'**
+  /// **'开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（不影响游戏内横竖屏设置）'**
   String get settingLandscapeLockDesc;
 
   /// No description provided for @resourceTabMods.
@@ -1411,13 +1411,13 @@ abstract class AppLocalizations {
   /// No description provided for @launcherSettingFullscreenTitle.
   ///
   /// In zh, this message translates to:
-  /// **'全屏（隐藏状态栏）'**
+  /// **'横屏隐藏状态栏'**
   String get launcherSettingFullscreenTitle;
 
   /// No description provided for @launcherSettingFullscreenDesc.
   ///
   /// In zh, this message translates to:
-  /// **'全屏显示启动器，隐藏状态栏与导航栏'**
+  /// **'横屏时隐藏状态栏与导航栏；竖屏不可修改'**
   String get launcherSettingFullscreenDesc;
 
   /// No description provided for @launcherSettingLandscapeTitle.
@@ -1429,7 +1429,7 @@ abstract class AppLocalizations {
   /// No description provided for @launcherSettingLandscapeDesc.
   ///
   /// In zh, this message translates to:
-  /// **'开启后启动器固定横屏，游戏也同步锁定横屏；关闭时跟随手机系统旋转锁（游戏同步跟随）'**
+  /// **'开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（游戏横竖屏请在游戏内设置或覆写中调整）'**
   String get launcherSettingLandscapeDesc;
 
   /// No description provided for @launcherSettingBackgroundTitle.

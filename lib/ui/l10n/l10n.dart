@@ -47,11 +47,7 @@ abstract final class AppL10n {
   }
 }
 
-/// 切换应用界面语言并持久化，实时刷新主题、字体与托盘菜单
-///
-/// [localeCode] 为空串表示跟随系统，支持 `'zh'` / `'en'`
-void localeSwitchTo(String localeCode) {
-  final normalized = AppLocalePolicy.normalizeStoredCode(localeCode);
+void _commitLocaleSwitch(String normalized) {
   final setting = config.setting.personalizationOptions;
   setting.localeCode = normalized;
   final resolved = AppLocalePolicy.resolveDisplayLocale(
@@ -64,6 +60,36 @@ void localeSwitchTo(String localeCode) {
   unawaited(LauncherTray.instance.refreshMenu());
   final display = normalized.isEmpty ? 'system' : normalized;
   addLog(.info, '切换界面语言：$display', tag: 'Setting');
+}
+
+/// 切换应用界面语言并持久化，实时刷新主题、字体与托盘菜单
+///
+/// [localeCode] 为空串表示跟随系统，支持 `'zh'` / `'en'`。
+/// 当实际显示语言发生变化且顶层壳已挂载时，先经过全屏黑屏转场（转场期间禁止一切交互）再切换。
+void localeSwitchTo(String localeCode) {
+  final normalized = AppLocalePolicy.normalizeStoredCode(localeCode);
+  final themeState = PageKeyProvider.themeKey.currentState;
+  if (themeState != null && themeState.mounted) {
+    if (themeState.isLocaleTransitioning) return;
+    final systemLocales = AppLocalePolicy.currentSystemLocales();
+    final currentResolved = AppLocalePolicy.resolveDisplayLocale(
+      storedLocaleCode: config.setting.personalizationOptions.localeCode,
+      systemLocales: systemLocales,
+    );
+    final nextResolved = AppLocalePolicy.resolveDisplayLocale(
+      storedLocaleCode: normalized,
+      systemLocales: systemLocales,
+    );
+    if (currentResolved.languageCode != nextResolved.languageCode) {
+      unawaited(
+        themeState.runLocaleSwitchTransition(
+          () => _commitLocaleSwitch(normalized),
+        ),
+      );
+      return;
+    }
+  }
+  _commitLocaleSwitch(normalized);
 }
 
 /// 将未改过名的默认版本目录 / 分类名称按当前界面语言展示；用户自定义重命名后的名称原样返回

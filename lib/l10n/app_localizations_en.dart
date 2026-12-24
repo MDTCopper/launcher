@@ -403,7 +403,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingLandscapeLockDesc =>
-      'Keep both launcher and game locked to landscape orientation';
+      'Keep the launcher locked to landscape; off follows system rotation without affecting in-game orientation';
 
   @override
   String get resourceTabMods => 'Mods';
@@ -734,18 +734,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'System-supported display modes applied directly';
 
   @override
-  String get launcherSettingFullscreenTitle => 'Fullscreen (Hide Bars)';
+  String get launcherSettingFullscreenTitle => 'Hide Status Bar in Landscape';
 
   @override
   String get launcherSettingFullscreenDesc =>
-      'Hide status and navigation bars in the launcher';
+      'Hide status and navigation bars in landscape; locked in portrait';
 
   @override
   String get launcherSettingLandscapeTitle => 'Lock Landscape';
 
   @override
   String get launcherSettingLandscapeDesc =>
-      'Locks launcher and game to landscape; off follows system rotation';
+      'Locks launcher to landscape; off follows system rotation (in-game orientation is controlled separately)';
 
   @override
   String get launcherSettingBackgroundTitle => 'Background';

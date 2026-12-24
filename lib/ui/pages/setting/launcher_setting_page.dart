@@ -609,9 +609,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
             ],
             value: storedLocale,
             hint: l10n.settingLanguageSystem,
-            onChanged: (code) {
-              setState(() => localeSwitchTo(code));
-            },
+            onChanged: localeSwitchTo,
           ),
         ),
         _buildRow(
@@ -802,9 +800,12 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     );
   }
 
-  /// 显示（仅 Android）：屏幕帧率、全屏与横屏锁定
+  /// 显示（仅 Android）：屏幕帧率、横屏隐藏状态栏与横屏锁定
   Widget _buildDisplayCard({required int order}) {
     final modes = _displayModes;
+    final isPortrait = AppBreakpoints.isPortraitLayout(
+      MediaQuery.sizeOf(context),
+    );
     return VersionSettingCard(
       enterKey: 'launcher-setting-display',
       order: order,
@@ -841,21 +842,22 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           description: AppLocalizations.of(context).launcherSettingFullscreenDesc,
           controlMinWidth: 52,
           control: CuSwitch(
+            key: const ValueKey('launcherFullscreenSwitch'),
             value: personalizationOptions.fullscreen,
-            onChanged: (value) {
-              setState(() => personalizationOptions.fullscreen = value);
-              config.save();
-              final isPortrait = AppBreakpoints.isPortraitLayout(
-                MediaQuery.sizeOf(context),
-              );
-              unawaited(
-                SystemChrome.setEnabledSystemUIMode(
-                  (!isPortrait && value)
-                      ? SystemUiMode.immersiveSticky
-                      : SystemUiMode.edgeToEdge,
-                ),
-              );
-            },
+            enabled: !isPortrait,
+            onChanged: isPortrait
+                ? null
+                : (value) {
+                    setState(() => personalizationOptions.fullscreen = value);
+                    config.save();
+                    unawaited(
+                      SystemChrome.setEnabledSystemUIMode(
+                        value
+                            ? SystemUiMode.immersiveSticky
+                            : SystemUiMode.edgeToEdge,
+                      ),
+                    );
+                  },
           ),
         ),
         _buildRow(
