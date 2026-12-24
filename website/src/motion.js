@@ -1,7 +1,8 @@
-// 动效系统：顶栏滚动进度、卡片光标金属光泽追踪、首屏窗口3D轻倾斜、StageItem错峰进场
+// 动效系统：顶栏滚动进度、导航当前分节联动、卡片光标金属光泽、首屏窗口3D倾斜、StageItem错峰进场
 
 const STAGE_SELECTOR = [
   '.section-head',
+  '.showcase-shell',
   '.bento-card',
   '.lab-panel',
   '.platform-card',
@@ -13,6 +14,14 @@ const STAGGER_LIMIT = 5;
 
 export function bindScrollEffects() {
   const progress = document.querySelector('[data-role="scroll-progress"]');
+  const navLinks = [...document.querySelectorAll('.site-nav a[href^="#"]')];
+  const sections = navLinks
+    .map((link) => ({
+      link,
+      target: document.querySelector(link.getAttribute('href')),
+    }))
+    .filter((entry) => entry.target);
+
   let scheduled = false;
 
   const apply = () => {
@@ -22,6 +31,19 @@ export function bindScrollEffects() {
     if (progress) {
       const ratio = scrollable > 0 ? Math.min(scrolled / scrollable, 1) : 0;
       progress.style.setProperty('--scroll-progress', ratio.toFixed(4));
+    }
+
+    if (sections.length > 0) {
+      const probe = scrolled + 140;
+      let active = null;
+      for (const item of sections) {
+        if (item.target.offsetTop <= probe) {
+          active = item.link;
+        }
+      }
+      for (const item of sections) {
+        item.link.classList.toggle('is-active', item.link === active);
+      }
     }
   };
 
@@ -61,19 +83,28 @@ export function bindHeroTilt() {
 
   const stage = document.querySelector('.hero-stage');
   const win = document.querySelector('.hero-window');
+  const companion = document.querySelector('.hero-mobile-float');
   if (!stage || !win) return;
 
   stage.addEventListener('pointermove', (event) => {
     const rect = stage.getBoundingClientRect();
     const nx = (event.clientX - rect.left) / rect.width - 0.5;
     const ny = (event.clientY - rect.top) / rect.height - 0.5;
-    const rx = (-ny * 5.5).toFixed(2);
-    const ry = (nx * 6.5).toFixed(2);
+    const rx = (-ny * 5.2).toFixed(2);
+    const ry = (nx * 6.2).toFixed(2);
     win.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    if (companion) {
+      const tx = (nx * 14).toFixed(1);
+      const ty = (ny * 10).toFixed(1);
+      companion.style.transform = `translate3d(${tx}px, ${ty}px, 28px) rotateY(${(nx * 4).toFixed(1)}deg)`;
+    }
   });
 
   stage.addEventListener('pointerleave', () => {
     win.style.transform = 'rotateX(0deg) rotateY(0deg)';
+    if (companion) {
+      companion.style.transform = '';
+    }
   });
 }
 

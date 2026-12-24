@@ -10,14 +10,14 @@
   <meta property="og:description" content="多版本管理、Android ART Wrapper、模组与地图、增量云存档与多人联机，桌面与手机同一套 Copper 体验。">
   <meta property="og:image" content="https://mdtcopper.github.io/launcher/ui-demo.png">
   <meta name="theme-color" content="#0e0e0f" id="theme-color-meta">
-  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="stylesheet" href="/src/styles/tokens.css">
   <link rel="stylesheet" href="/src/styles/base.css">
   <link rel="stylesheet" href="/src/styles/sections.css">
 </head>
 <body id="top">
 
-<!-- Copper 动态几何 Canvas 背景（4 种模式 + 光标探照灯 + 脉冲波纹） -->
+<!-- Copper 动态几何 Canvas 背景（4 种模式 + 阻尼探照灯 + 能量微粒 + 双环波纹） -->
 <div class="copper-canvas-wrap" aria-hidden="true">
   <div class="copper-ambient-glow"></div>
   <canvas id="copper-bg-canvas"></canvas>
@@ -26,12 +26,14 @@
 <header class="site-header" data-role="site-header">
   <div class="container header-inner">
     <a class="brand" href="#top">
-      <img class="brand-logo" src="/logo.png" alt="" width="28" height="28">
+      <img class="brand-logo" src="./logo.png" alt="" width="28" height="28">
       <span class="brand-name">Copper Launcher</span>
+      <span class="cu-badge cu-badge-accent brand-ver">v0.2</span>
     </a>
 
     <div class="header-right">
       <nav class="site-nav" aria-label="主导航">
+        <a href="#showcase">实机界面</a>
         <a href="#features">特性</a>
         <a href="#design">实验室</a>
         <a href="#download">下载</a>
@@ -55,7 +57,7 @@
 
 <main>
 
-  <!-- 首屏 Hero：左侧标语与指标，右侧 3D 窗口 + 底部悬浮启动岛 -->
+  <!-- 首屏 Hero：左侧标语与核心规格，右侧 3D 实机窗口 + 悬浮手机联动预览 + 底部悬浮启动岛 -->
   <section class="hero">
     <div class="container hero-inner">
       <div class="hero-copy">
@@ -73,7 +75,8 @@
         </p>
         <div class="hero-actions">
           <a class="cu-btn cu-btn-primary" id="hero-download" href="#download">下载启动器</a>
-          <a class="cu-btn cu-btn-secondary" href="https://github.com/MDTCopper/launcher" target="_blank" rel="noreferrer noopener">GitHub 源码</a>
+          <a class="cu-btn cu-btn-secondary" href="#showcase">浏览实机界面</a>
+          <a class="cu-btn cu-btn-secondary hero-gh-btn" href="https://github.com/MDTCopper/launcher" target="_blank" rel="noreferrer noopener">GitHub</a>
         </div>
         <p class="hero-hint" data-role="hero-hint">当前处于积极开发与内测阶段，尚未发布正式版</p>
 
@@ -84,11 +87,11 @@
           </div>
           <div class="metric-chip">
             <span class="metric-val">ART Wrapper</span>
-            <span class="metric-label">手机直跑桌面 JAR / APK</span>
+            <span class="metric-label">手机直跑 JAR &amp; 导入 APK</span>
           </div>
           <div class="metric-chip">
             <span class="metric-val">Delta Sync</span>
-            <span class="metric-label">MDTBBS 增量云存档</span>
+            <span class="metric-label">跨端格式标记增量云存档</span>
           </div>
         </div>
       </div>
@@ -101,7 +104,7 @@
                 <rect x="7" y="7" width="10" height="10" rx="1.5"></rect>
                 <path d="M12 2v5M12 17v5M2 12h5M17 12h5"></path>
               </svg>
-              Copper Launcher · Workstation
+              <span data-role="hero-window-title">Copper Launcher · 主页工作台</span>
             </span>
             <span class="window-controls">
               <span></span>
@@ -110,23 +113,158 @@
             </span>
           </div>
 
-          <div class="hero-shot-wrap">
-            <img src="/ui-demo.png" alt="Copper Launcher 主界面：左侧导航、版本卡片与启动区域" width="932" height="553">
+          <div class="hero-shot-wrap" data-role="hero-shot-wrap">
+            <img
+              id="hero-shot-img"
+              src="./screenshots/home-dark.png"
+              alt="Copper Launcher 实机主界面：左侧导航栏、模数栅格看板、云存档状态与底部悬浮启动岛"
+              width="1800"
+              height="1050"
+              decoding="async"
+            >
+            <span class="shot-scanline" aria-hidden="true"></span>
+            <button class="shot-zoom-pill" type="button" data-role="hero-zoom" title="放大查看当前界面" aria-label="放大查看当前实机界面">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+              <span>实机高清</span>
+            </button>
           </div>
 
-          <!-- 交互式底部悬浮启动岛 -->
+          <!-- 交互式底部悬浮启动岛：实时切换首屏实机视图 + 触发启动脉冲 -->
           <div class="hero-dock">
-            <div class="dock-versions" role="group" aria-label="切换演示版本">
-              <button class="dock-ver-btn" type="button" data-dock-ver="v149" aria-pressed="true">v149 正式</button>
-              <button class="dock-ver-btn" type="button" data-dock-ver="be" aria-pressed="false">BE 预览</button>
-              <button class="dock-ver-btn" type="button" data-dock-ver="classic" aria-pressed="false">Classic</button>
+            <div class="dock-versions" role="group" aria-label="切换首屏实机预览页面">
+              <button class="dock-ver-btn" type="button" data-dock-view="home" aria-pressed="true">主页</button>
+              <button class="dock-ver-btn" type="button" data-dock-view="versions" aria-pressed="false">版本管理</button>
+              <button class="dock-ver-btn" type="button" data-dock-view="download" aria-pressed="false">版本下载</button>
+              <button class="dock-ver-btn" type="button" data-dock-view="mods" aria-pressed="false">模组</button>
             </div>
-            <button class="cu-btn cu-btn-primary dock-launch-btn" type="button" data-role="dock-launch">触发启动脉冲</button>
+            <button class="cu-btn cu-btn-primary dock-launch-btn" type="button" data-role="dock-launch">
+              <span class="dock-launch-dot" aria-hidden="true"></span>
+              <span data-role="dock-launch-text">触发启动脉冲</span>
+            </button>
           </div>
         </figure>
+
+        <!-- 桌面宽屏悬浮的同源手机竖屏预览卡片 -->
+        <button class="hero-mobile-float" type="button" data-role="open-mobile-showcase" title="查看手机竖屏自适应界面" aria-label="查看手机竖屏自适应界面">
+          <span class="phone-notch" aria-hidden="true"></span>
+          <img src="./screenshots/mobile.png" alt="Copper Launcher Android 竖屏界面预览" width="780" height="1560" loading="eager">
+          <span class="phone-float-tag">Android 同源</span>
+        </button>
+
         <div class="dock-status-toast">
-          <span data-role="dock-status">Java 17 · 独立存档 · 堆内存自动 2.5G</span>
-          <span>Copper UI</span>
+          <span class="dock-status-left">
+            <span class="telemetry-dot" aria-hidden="true"></span>
+            <span data-role="dock-status">v159.7 正式版 · Copper · 独立隔离目录 · 228.8h</span>
+          </span>
+          <span class="dock-status-right" data-role="dock-mode-badge">随网页明暗联动</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 全景实机画廊：6 大核心页面真实渲染 + 热点标注 + 高清灯箱 -->
+  <section class="section" id="showcase">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-eyebrow">Live UI Tour</p>
+        <h2>六大核心界面，全套实机引擎直出</h2>
+        <p>以下均为 Copper Launcher 真实 Flutter 界面渲染截图。点击侧栏切页，或点击画面中的铜色标号探索交互细节。</p>
+      </header>
+
+      <div class="cu-panel cu-glow-card showcase-shell">
+        <!-- 模拟启动器左侧导航轨 -->
+        <aside class="showcase-rail" role="tablist" aria-label="实机界面导览">
+          <button class="showcase-tab" type="button" role="tab" data-showcase="home" aria-selected="true">
+            <span class="showcase-tab-index">01</span>
+            <span class="showcase-tab-body">
+              <strong>主页工作台</strong>
+              <span>模数看板 · 悬浮启动岛 · 云同步</span>
+            </span>
+          </button>
+          <button class="showcase-tab" type="button" role="tab" data-showcase="versions" aria-selected="false">
+            <span class="showcase-tab-index">02</span>
+            <span class="showcase-tab-body">
+              <strong>版本管理</strong>
+              <span>多目录隔离 · Steam · BE / Classic</span>
+            </span>
+          </button>
+          <button class="showcase-tab" type="button" role="tab" data-showcase="download" aria-selected="false">
+            <span class="showcase-tab-index">03</span>
+            <span class="showcase-tab-body">
+              <strong>版本下载</strong>
+              <span>193 版离线快照 · v8+ 至 v3 分段</span>
+            </span>
+          </button>
+          <button class="showcase-tab" type="button" role="tab" data-showcase="mods" aria-selected="false">
+            <span class="showcase-tab-index">04</span>
+            <span class="showcase-tab-body">
+              <strong>模组中心</strong>
+              <span>元数据解析 · 双轨启停 · 批量管理</span>
+            </span>
+          </button>
+          <button class="showcase-tab" type="button" role="tab" data-showcase="settings" aria-selected="false">
+            <span class="showcase-tab-index">05</span>
+            <span class="showcase-tab-body">
+              <strong>外观与主题</strong>
+              <span>钛蓝实机 · 蜂窝晶格 · 4 矿石色板</span>
+            </span>
+          </button>
+          <button class="showcase-tab" type="button" role="tab" data-showcase="mobile" aria-selected="false">
+            <span class="showcase-tab-index">06</span>
+            <span class="showcase-tab-body">
+              <strong>移动竖屏形态</strong>
+              <span>底部导航浮岛 · ART / JAR 双态</span>
+            </span>
+          </button>
+        </aside>
+
+        <!-- 右侧实机舞台：画面 + 热点标号 + 底部解说栏 -->
+        <div class="showcase-stage">
+          <div class="showcase-topbar">
+            <div class="showcase-meta">
+              <span class="cu-badge cu-badge-accent" data-role="sc-tag">HOME WORKSTATION</span>
+              <h3 data-role="sc-title">主页工作台：看板与启动岛合二为一</h3>
+            </div>
+            <div class="showcase-actions">
+              <button class="cu-btn cu-btn-secondary cu-btn-compact" type="button" data-role="sc-pins-toggle" aria-pressed="true">热点标注</button>
+              <button class="cu-btn cu-btn-secondary cu-btn-compact" type="button" data-role="sc-lightbox">全屏查看</button>
+            </div>
+          </div>
+
+          <div class="showcase-viewport" data-role="sc-viewport" data-layout="desktop">
+            <div class="showcase-frame" data-role="sc-frame">
+              <img
+                data-role="sc-img"
+                src="./screenshots/home-dark.png"
+                alt="Copper Launcher 主页工作台实机截图"
+                width="1800"
+                height="1050"
+                loading="lazy"
+              >
+              <span class="shot-scanline" aria-hidden="true"></span>
+              <div class="showcase-pins" data-role="sc-pins" aria-label="界面功能热点"></div>
+            </div>
+
+            <!-- 手机竖屏模式附带同屏跨端说明卡 -->
+            <div class="mobile-companion-spec" data-role="sc-mobile-spec" hidden>
+              <span class="cu-badge cu-badge-accent">Adaptive Mobile Shell</span>
+              <h4>一套 Flutter 代码，原生桌面与单手竖屏双态自适应</h4>
+              <p>当窗口缩窄或运行在 Android 手机上时，左侧栏自动折叠为底部悬浮导航岛，看板卡片重排为单列流，保留完整版本管理、模组与云存档能力。</p>
+              <ul class="mobile-spec-list">
+                <li><strong>Copper ART Wrapper</strong>：直接导入本地已安装 APK 或外部安装包，原生 ART 运行并享受独立存档隔离</li>
+                <li><strong>JAR / APK 格式标签</strong>：手机端自动识别 <code>JAR</code> 与 <code>APK</code> 本体类型，支持原地格式转换</li>
+                <li><strong>CopperLoader 智能分流</strong>：含 CopperLoader 模组时自动提醒切换桥接 JAR 环境，不误丢模组</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- 热点对应解说条（3 条，点击可反向高亮对应标号） -->
+          <div class="showcase-highlights" data-role="sc-highlights"></div>
         </div>
       </div>
     </div>
@@ -142,7 +280,7 @@
       </header>
 
       <div class="bento-grid">
-        <!-- 1. 多版本与时代分段（宽卡） -->
+        <!-- 1. 多版本与时代分段（宽卡，支持点击切换时代参数） -->
         <article class="cu-panel cu-glow-card bento-card bento-wide">
           <div class="bento-head">
             <div class="bento-title-wrap">
@@ -162,12 +300,13 @@
             <li>内置版本快照离线可浏览，统计游玩时长与崩溃日志诊断归因，桌面端可导出 <code>.bat</code> / <code>.sh</code> 独立脚本</li>
           </ul>
           <div class="bento-visual">
-            <div class="era-track">
-              <div class="era-node"><strong>远古版</strong><span>Java 8</span></div>
-              <div class="era-node"><strong>Classic</strong><span>经典时代</span></div>
-              <div class="era-node is-active"><strong>正式版</strong><span>全特性</span></div>
-              <div class="era-node"><strong>BE / Steam</strong><span>前沿构建</span></div>
+            <div class="era-track" role="group" aria-label="点击查看 Mindustry 时代规格">
+              <button class="era-node" type="button" data-era="ancient" aria-pressed="false"><strong>远古版</strong><span>v3–v4</span></button>
+              <button class="era-node" type="button" data-era="classic" aria-pressed="false"><strong>Classic</strong><span>v5 经典</span></button>
+              <button class="era-node is-active" type="button" data-era="modern" aria-pressed="true"><strong>正式版</strong><span>v7–v8</span></button>
+              <button class="era-node" type="button" data-era="be" aria-pressed="false"><strong>BE / Steam</strong><span>前沿构建</span></button>
             </div>
+            <p class="era-detail" data-role="era-detail">v146 – v159.7 · Java 17/21 · 完整隔离目录、CopperLoader 与增量云存档</p>
           </div>
         </article>
 
@@ -188,7 +327,7 @@
           </div>
           <ul class="feature-list">
             <li>桌面端自动下载 Adoptium Java 并估算堆内存，支持系统托盘与单实例唤回</li>
-            <li>Android 内置 <b>Copper ART Wrapper</b>，直接运行桌面 JAR 与导入本地 APK，支持后台前台下载</li>
+            <li>Android 内置 <b>Copper ART Wrapper</b> 与桌面桥双引擎，直跑 JAR / 导入本地已装 APK，原地互转不丢存档</li>
           </ul>
           <div class="bento-visual">
             <div class="bridge-flow" aria-hidden="true">
@@ -201,7 +340,7 @@
           </div>
         </article>
 
-        <!-- 3. 云存档与中继联机（窄卡） -->
+        <!-- 3. 云存档与中继联机（窄卡，展示跨端槽位标签语义） -->
         <article class="cu-panel cu-glow-card bento-card bento-narrow">
           <div class="bento-head">
             <div class="bento-title-wrap">
@@ -215,10 +354,16 @@
             <span class="cu-badge cu-badge-success">MDTBBS</span>
           </div>
           <ul class="feature-list">
-            <li>接入 MDTBBS 账号体系，提供 Delta 增量云存档与跨设备 JAR / APK 本体格式自动补全</li>
+            <li>接入 MDTBBS 账号体系，提供 Delta 增量云存档，按设备与加载器智能标记跨端槽位格式，消除 PC / 手机互抢</li>
             <li>内置好友列表、在线状态、联机邀请、Relay 中继联机与多人用户名覆写</li>
           </ul>
           <div class="bento-visual">
+            <div class="cloud-tag-row" aria-label="云存档跨设备格式标记">
+              <span class="cu-badge" title="桌面原版槽位，拉到手机默认推荐 APK">[pc·jar]</span>
+              <span class="cu-badge cu-badge-success" title="移动端推荐原生 ART APK 槽位">[apk]</span>
+              <span class="cu-badge cu-badge-warning" title="移动端桥接 JAR 槽位">[jar]</span>
+              <span class="cu-badge cu-badge-accent" title="含 CopperLoader 模组，跨端保留桥接提醒">[jar+copper]</span>
+            </div>
             <div class="bridge-flow" aria-hidden="true">
               <span class="flow-node">PC</span>
               <span class="flow-line"><span class="flow-packet"></span></span>
@@ -229,7 +374,7 @@
           </div>
         </article>
 
-        <!-- 4. 网络加速与镜像测速（宽卡） -->
+        <!-- 4. 网络加速与镜像测速（宽卡，可点击重新模拟测速） -->
         <article class="cu-panel cu-glow-card bento-card bento-wide">
           <div class="bento-head">
             <div class="bento-title-wrap">
@@ -240,25 +385,25 @@
               </span>
               <h3 class="feature-title">镜像测速与统一网络层</h3>
             </div>
-            <span class="cu-badge">SHA-256</span>
+            <button class="cu-btn cu-btn-secondary cu-btn-compact" type="button" data-role="mirror-ping">重新测速</button>
           </div>
           <ul class="feature-list">
             <li>分块多线程下载、断点续传、限速与三模式代理；GitHub <code>github / raw / api</code> 三类独立测速排名与故障转移</li>
             <li>国内高速 CDN + SHA-256 校验，Windows 安装包/免安装与 Linux AppImage/tar.gz 均支持应用内自更新</li>
           </ul>
           <div class="bento-visual">
-            <div class="mirror-bars" aria-hidden="true">
-              <div class="mirror-row">
+            <div class="mirror-bars" data-role="mirror-bars">
+              <div class="mirror-row" data-mirror="cdn">
                 <span>MDTBBS CDN</span>
                 <div class="mirror-bar-track"><div class="mirror-bar-fill" style="width:94%"></div></div>
                 <span class="mirror-ms">18ms</span>
               </div>
-              <div class="mirror-row">
+              <div class="mirror-row" data-mirror="m1">
                 <span>Mirror #1</span>
-                <div class="mirror-bar-track"><div class="mirror-bar-fill" style="width:72%"></div></div>
+                <div class="mirror-bar-track"><div class="mirror-bar-fill" style="width:74%"></div></div>
                 <span class="mirror-ms">46ms</span>
               </div>
-              <div class="mirror-row">
+              <div class="mirror-row" data-mirror="gh">
                 <span>GitHub Direct</span>
                 <div class="mirror-bar-track"><div class="mirror-bar-fill" style="width:36%"></div></div>
                 <span class="mirror-ms">168ms</span>
@@ -313,19 +458,19 @@
     </div>
   </section>
 
-  <!-- Copper 视觉实验室（实时操控整页主题 + Canvas 4 种动态背景） -->
+  <!-- Copper 视觉实验室：矿石主题 + 4 种动态背景 + 实时 HCT 色阶与交互沙盒 -->
   <section class="section" id="design">
     <div class="container">
       <header class="section-head">
         <p class="section-eyebrow">Copper Design Lab</p>
         <h2>把启动器的视觉引擎，直接搬到网页里试玩</h2>
-        <p>切换矿石主题或动态背景纹理，实时感受 Copper 的色板算法、光标金属高光与切页脉冲。</p>
+        <p>切换矿石主题、明暗模式或动态背景纹理，实时操控下方的 Copper 控件沙盒与 HCT 色板。</p>
       </header>
 
       <div class="cu-panel cu-glow-card lab-panel">
         <div class="lab-controls">
           <div>
-            <p class="lab-label">矿石主题色（点击触发脉冲）</p>
+            <p class="lab-label">矿石主题色（点击触发全屏谐波脉冲）</p>
             <div class="theme-cards">
               <button class="theme-card-btn" type="button" data-set-theme="copper" aria-pressed="true">
                 <span class="theme-card-dot" style="--swatch-color:#c8a06e"></span>
@@ -355,29 +500,86 @@
               <button class="segment-btn" type="button" data-set-bg="starfield" aria-pressed="false">星场漂移</button>
             </div>
           </div>
+
+          <!-- 实时 HCT 色阶条 -->
+          <div>
+            <div class="lab-label-row">
+              <p class="lab-label">HCT 种子色阶（当前激活令牌）</p>
+              <span class="lab-token-hex" data-role="lab-seed-hex">Copper · #C8A06E</span>
+            </div>
+            <div class="hct-ramp" aria-hidden="true">
+              <span style="background:var(--accent-100)" title="100"></span>
+              <span style="background:var(--accent-300)" title="300"></span>
+              <span style="background:var(--accent-400)" title="400"></span>
+              <span style="background:var(--accent-500)" title="500"></span>
+              <span style="background:var(--accent-600)" title="600"></span>
+              <span style="background:var(--accent-700)" title="700"></span>
+              <span style="background:var(--accent-900)" title="900"></span>
+            </div>
+          </div>
         </div>
 
-        <div class="design-specs">
-          <div class="spec-row">
-            <div class="spec-row-title">
-              <span>三档几何圆角与发丝描边</span>
-              <span class="cu-badge">8 / 12 / 16px</span>
+        <!-- 右侧：实时 Copper UI 交互控件沙盒 + 规范说明 -->
+        <div class="lab-sandbox-col">
+          <div class="sandbox-card">
+            <div class="sandbox-head">
+              <span class="sandbox-title">
+                <span class="dot-matrix" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                  <span></span><span></span><span></span>
+                  <span></span><span></span><span></span>
+                </span>
+                Copper UI 交互沙盒
+              </span>
+              <span class="cu-badge cu-badge-accent">Live Tokens</span>
             </div>
-            <p>控件 8px、卡片浮层 12px、主壳容器 16px，配合 1px 发丝高光描边维持克制的工业秩序。</p>
+
+            <div class="sandbox-row">
+              <div class="sandbox-row-info">
+                <strong>自动版本存档隔离</strong>
+                <span>独立数据目录，切换版本互不串档</span>
+              </div>
+              <button class="cu-switch" type="button" role="switch" aria-checked="true" data-role="lab-switch" aria-label="切换版本存档隔离演示">
+                <span class="cu-switch-thumb"></span>
+              </button>
+            </div>
+
+            <div class="sandbox-row sandbox-slider-row">
+              <div class="sandbox-row-info">
+                <strong>JVM 最大堆内存</strong>
+                <span data-role="lab-ram-desc">自动估算推荐 · 2.5 GB</span>
+              </div>
+              <div class="cu-slider-wrap">
+                <input class="cu-slider" type="range" min="10" max="80" step="5" value="25" data-role="lab-ram-slider" aria-label="JVM 最大堆内存模拟">
+                <span class="cu-slider-val" data-role="lab-ram-val">2.5G</span>
+              </div>
+            </div>
+
+            <div class="sandbox-footer">
+              <div class="sandbox-badges">
+                <span class="cu-badge cu-badge-accent">8/12/16px</span>
+                <span class="cu-badge cu-badge-success">SectionStage</span>
+                <span class="cu-badge">Hairline 1px</span>
+              </div>
+              <button class="cu-btn cu-btn-primary cu-btn-compact" type="button" data-role="lab-pulse-btn">发送背景波纹</button>
+            </div>
           </div>
-          <div class="spec-row">
-            <div class="spec-row-title">
-              <span>舞台编排与点阵加载</span>
-              <span class="cu-badge cu-badge-accent">SectionStage</span>
+
+          <div class="design-specs-mini">
+            <div class="spec-row">
+              <div class="spec-row-title">
+                <span>舞台编排与点阵加载</span>
+                <span class="cu-badge cu-badge-accent">610ms</span>
+              </div>
+              <p>路由转场与动态背景脉冲时长统一对齐 610ms，列表与弹窗走错峰波浪入场。</p>
             </div>
-            <p>所有页面与资源列表走错峰波浪入场，加载态统一使用 3×3 点阵呼吸动画与机械钻头图标。</p>
-          </div>
-          <div class="spec-row">
-            <div class="spec-row-title">
-              <span>桌面与触控双态外壳</span>
-              <span class="cu-badge">Adaptive Shell</span>
+            <div class="spec-row">
+              <div class="spec-row-title">
+                <span>桌面与触控双态外壳</span>
+                <span class="cu-badge">Adaptive Shell</span>
+              </div>
+              <p>宽屏左栏 + 悬浮启动岛，手机竖屏自动切换底部浮岛导航与触控右键底栏。</p>
             </div>
-            <p>宽屏采用左栏导航 + 右下启动舱 / 底部悬浮岛，手机竖屏自动切换底部导航与触控浮层菜单。</p>
           </div>
         </div>
       </div>
@@ -449,7 +651,7 @@
       <ul class="download-notes">
         <li>安装包与可执行文件<b>未做商业代码签名</b>，Windows 首次运行可能触发 SmartScreen，选择「更多信息 → 仍要运行」即可。</li>
         <li>Windows 免安装版的数据根目录位于可执行文件旁，安装版位于用户目录下；切换版本前请留意存档位置。</li>
-        <li>Android 首次启动需联网初始化运行环境，完成后即可直接运行桌面版 JAR 或导入的 APK。</li>
+        <li>Android 首次启动需联网初始化运行环境，完成后即可直接运行桌面版 JAR 或导入已安装的 APK。</li>
       </ul>
     </div>
   </section>
@@ -459,7 +661,7 @@
 <footer class="site-footer">
   <div class="container footer-inner">
     <div class="footer-brand">
-      <img src="/logo.png" alt="" width="38" height="38">
+      <img src="./logo.png" alt="" width="38" height="38">
       <div>
         <p class="footer-name">Copper Launcher</p>
         <p class="footer-desc">第三方 Mindustry 多平台启动器，并非 Mindustry 官方项目。</p>
@@ -487,6 +689,28 @@
     <p>Mindustry 版权归其原作者 Anuken 所有。</p>
   </div>
 </footer>
+
+<!-- 高清实机截图灯箱模态框 -->
+<div class="cu-lightbox" data-role="lightbox" hidden aria-modal="true" role="dialog" aria-label="实机截图高清预览">
+  <div class="cu-lightbox-backdrop" data-role="lb-close"></div>
+  <div class="cu-lightbox-dialog">
+    <div class="cu-lightbox-bar">
+      <div class="cu-lightbox-meta">
+        <span class="cu-badge cu-badge-accent" data-role="lb-tag">HOME</span>
+        <strong data-role="lb-title">主页工作台</strong>
+      </div>
+      <div class="cu-lightbox-controls">
+        <button class="cu-btn cu-btn-secondary cu-btn-compact" type="button" data-role="lb-prev" aria-label="上一张">← 上一页</button>
+        <button class="cu-btn cu-btn-secondary cu-btn-compact" type="button" data-role="lb-next" aria-label="下一张">下一页 →</button>
+        <button class="cu-btn cu-btn-secondary cu-btn-compact" type="button" data-role="lb-close" aria-label="关闭预览">Esc 关闭</button>
+      </div>
+    </div>
+    <div class="cu-lightbox-body">
+      <img data-role="lb-img" src="./screenshots/home-dark.png" alt="">
+    </div>
+    <p class="cu-lightbox-caption" data-role="lb-desc"></p>
+  </div>
+</div>
 
 <script type="module" src="/src/main.js"></script>
 </body>

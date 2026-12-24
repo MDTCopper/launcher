@@ -29,7 +29,7 @@
   /* 磨砂浮层（CuFrostedPanel） */
   --frosted: rgba(26, 26, 28, 0.78);
   --frosted-subtle: rgba(26, 26, 28, 0.56);
-  --frosted-header: rgba(14, 14, 15, 0.76);
+  --frosted-header: rgba(14, 14, 15, 0.9);
   --frosted-border: rgba(255, 255, 255, 0.095);
   --specular-edge: rgba(255, 255, 255, 0.16);
 
@@ -149,7 +149,7 @@
 
   --frosted: rgba(244, 245, 248, 0.82);
   --frosted-subtle: rgba(244, 245, 248, 0.64);
-  --frosted-header: rgba(232, 234, 238, 0.80);
+  --frosted-header: rgba(232, 234, 238, 0.92);
   --frosted-border: rgba(32, 36, 44, 0.12);
   --specular-edge: rgba(255, 255, 255, 0.72);
 
