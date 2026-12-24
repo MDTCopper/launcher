@@ -174,6 +174,45 @@ class LauncherRelease {
   String get displayName => name.trim().isEmpty ? tag : name.trim();
 }
 
+/// 自动检查更新的提醒策略
+enum LauncherAutoUpdateMode {
+  /// 每次有新版本都提醒
+  every,
+
+  /// 仅重要版本更新（更新日志标明或篇幅较长）或严重修复时提醒
+  major,
+
+  /// 仅严重 Bug 修复（更新日志明确标明）时提醒
+  critical,
+
+  /// 关闭自动检查，仅手动触发
+  off,
+}
+
+/// 单次发布的更新重要度级别（从标题与更新日志解析）
+enum LauncherUpdateImportance {
+  normal(0),
+  major(1),
+  critical(2);
+
+  const LauncherUpdateImportance(this.rank);
+
+  final int rank;
+}
+
+/// 自动检查更新命中的待提醒结果
+class AutoUpdateCheckOutcome {
+  const AutoUpdateCheckOutcome({
+    required this.release,
+    required this.channel,
+    required this.importance,
+  });
+
+  final LauncherRelease release;
+  final LauncherChannel channel;
+  final LauncherUpdateImportance importance;
+}
+
 /// 启动器自身更新：查仓库 release、挑产物、下载、拉起安装
 ///
 /// 只做 Windows 的产物挑选与安装拉起；其余平台交给 release 页面手动下载
@@ -190,9 +229,44 @@ class LauncherUpdate {
   /// 持久化到 `customSetting` 的更新通道配置键
   static const String updateChannelConfigKey = 'launcher_update_channel';
 
+  /// 持久化到 `customSetting` 的自动检查更新策略键
+  static const String autoUpdateModeConfigKey = 'launcher_auto_update_mode';
+
+  /// 持久化到 `customSetting` 的已忽略版本 tag 列表键（「下次一定」）
+  static const String ignoredTagsConfigKey = 'launcher_update_ignored_tags';
+
+  /// 持久化到 `customSetting` 的暂停自动提醒截止时间戳（UTC 毫秒）
+  static const String snoozeUntilConfigKey = 'launcher_update_snooze_until';
+
+  /// 重要更新的更新日志篇幅兜底阈值（非空白字符数 / 有效行数）
+  static const int majorBodyMinChars = 600;
+  static const int majorBodyMinLines = 18;
+
   /// 测试钩子：覆盖用户选择的更新通道
   @visibleForTesting
   static LauncherChannel? debugSelectedChannelOverride;
+
+  /// 测试钩子：覆盖自动检查更新策略
+  @visibleForTesting
+  static LauncherAutoUpdateMode? debugAutoUpdateModeOverride;
+
+  /// 测试钩子：覆盖已忽略版本 tag 集合
+  @visibleForTesting
+  static Set<String>? debugIgnoredTagsOverride;
+
+  /// 测试钩子：覆盖暂停提醒截止时间
+  @visibleForTesting
+  static DateTime? debugSnoozeUntilOverride;
+
+  /// 测试钩子：覆盖当前时钟
+  @visibleForTesting
+  static DateTime Function()? debugClockOverride;
+
+  /// 测试钩子：覆盖拉取 release 列表的函数
+  @visibleForTesting
+  static Future<List<LauncherRelease>?> Function()? debugFetchReleasesOverride;
+
+  static DateTime _now() => (debugClockOverride?.call() ?? DateTime.now()).toUtc();
 
   /// 当前这份的版本（`app_constant.dart` 里由构建脚本写入的版本信息）
   static LauncherVersion? get currentVersion =>
@@ -236,6 +310,289 @@ class LauncherUpdate {
       config.setting.customSetting[updateChannelConfigKey] = channel.name;
       config.save();
     } catch (_) {}
+  }
+
+  /// 解析配置中的自动检查更新模式
+  static LauncherAutoUpdateMode? parseAutoUpdateMode(String? raw) =>
+      switch (raw?.trim().toLowerCase()) {
+        'every' => LauncherAutoUpdateMode.every,
+        'major' => LauncherAutoUpdateMode.major,
+        'critical' => LauncherAutoUpdateMode.critical,
+        'off' => LauncherAutoUpdateMode.off,
+        _ => null,
+      };
+
+  /// 用户当前选择的自动检查更新模式（默认：每次更新都提醒）
+  static LauncherAutoUpdateMode get autoUpdateMode {
+    final override = debugAutoUpdateModeOverride;
+    if (override != null) return override;
+    try {
+      final raw = config.setting.customSetting[autoUpdateModeConfigKey];
+      if (raw is String) {
+        final parsed = parseAutoUpdateMode(raw);
+        if (parsed != null) return parsed;
+      }
+    } catch (_) {}
+    return LauncherAutoUpdateMode.every;
+  }
+
+  /// 保存自动检查更新模式；切到 off 时同时清除暂停截止时间
+  static void setAutoUpdateMode(LauncherAutoUpdateMode mode) {
+    if (debugAutoUpdateModeOverride != null) {
+      debugAutoUpdateModeOverride = mode;
+    }
+    try {
+      config.setting.customSetting[autoUpdateModeConfigKey] = mode.name;
+      if (mode == LauncherAutoUpdateMode.off) {
+        config.setting.customSetting.remove(snoozeUntilConfigKey);
+        debugSnoozeUntilOverride = null;
+      }
+      config.save();
+    } catch (_) {}
+  }
+
+  /// 已忽略（「下次一定」）的版本 tag 集合（统一小写去空白）
+  static Set<String> get ignoredReleaseTags {
+    final override = debugIgnoredTagsOverride;
+    if (override != null) {
+      return override.map((e) => e.trim().toLowerCase()).toSet();
+    }
+    try {
+      final raw = config.setting.customSetting[ignoredTagsConfigKey];
+      if (raw is List) {
+        return raw
+            .whereType<String>()
+            .map((e) => e.trim().toLowerCase())
+            .where((e) => e.isNotEmpty)
+            .toSet();
+      }
+    } catch (_) {}
+    return const <String>{};
+  }
+
+  static bool isTagIgnored(String tag) {
+    final normalized = tag.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
+    return ignoredReleaseTags.contains(normalized);
+  }
+
+  /// 忽略指定版本 tag（下次不再提示该版本，直到有更新版本出现）
+  static void ignoreReleaseTag(String tag) {
+    final normalized = tag.trim().toLowerCase();
+    if (normalized.isEmpty) return;
+    if (debugIgnoredTagsOverride != null) {
+      debugIgnoredTagsOverride = {...debugIgnoredTagsOverride!, normalized};
+    }
+    try {
+      final list = <String>[
+        ...ignoredReleaseTags.where((e) => e != normalized),
+        normalized,
+      ];
+      // 最多保留最近 50 个被忽略的 tag，避免配置无限膨胀
+      final trimmed = list.length > 50 ? list.sublist(list.length - 50) : list;
+      config.setting.customSetting[ignoredTagsConfigKey] = trimmed;
+      config.save();
+    } catch (_) {}
+  }
+
+  /// 暂停自动提醒的截止时间（UTC）；未设置返回 null
+  static DateTime? get snoozeUntil {
+    if (debugSnoozeUntilOverride != null) {
+      return debugSnoozeUntilOverride!.toUtc();
+    }
+    try {
+      final raw = config.setting.customSetting[snoozeUntilConfigKey];
+      if (raw is int && raw > 0) {
+        return DateTime.fromMillisecondsSinceEpoch(raw, isUtc: true);
+      }
+      if (raw is String) {
+        final ms = int.tryParse(raw);
+        if (ms != null && ms > 0) {
+          return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+        }
+        return DateTime.tryParse(raw)?.toUtc();
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// 当前是否处于「xx 天内不再提醒」的暂停期内
+  static bool isSnoozedAt([DateTime? now]) {
+    final until = snoozeUntil;
+    if (until == null) return false;
+    final current = (now ?? _now()).toUtc();
+    return current.isBefore(until);
+  }
+
+  static bool get isSnoozed => isSnoozedAt();
+
+  /// 暂停自动提醒指定天数（覆盖自动检查，期间即使有新版本也不提醒）
+  static DateTime snoozeForDays(int days, {DateTime? now}) {
+    final until = (now ?? _now()).toUtc().add(Duration(days: days));
+    if (debugSnoozeUntilOverride != null) {
+      debugSnoozeUntilOverride = until;
+    }
+    try {
+      config.setting.customSetting[snoozeUntilConfigKey] =
+          until.millisecondsSinceEpoch;
+      config.save();
+    } catch (_) {}
+    return until;
+  }
+
+  /// 清除暂停提醒状态
+  static void clearSnooze() {
+    debugSnoozeUntilOverride = null;
+    try {
+      config.setting.customSetting.remove(snoozeUntilConfigKey);
+      config.save();
+    } catch (_) {}
+  }
+
+  /// 当前是否允许执行启动自动检查（关闭或暂停期内直接跳过网络请求）
+  static bool shouldAutoCheckNow({DateTime? now}) {
+    if (autoUpdateMode == LauncherAutoUpdateMode.off) return false;
+    if (isSnoozedAt(now)) return false;
+    return true;
+  }
+
+  static final RegExp _criticalMarkerPattern = RegExp(
+    r'(\[\s*(critical|hotfix|security|严重修复|严重\s*bug\s*修复|紧急修复|关键修复)\s*\]'
+    r'|【\s*(严重修复|严重\s*bug\s*修复|紧急修复|关键修复)\s*】'
+    r'|<!--\s*update\s*:\s*critical\s*-->'
+    r'|严重\s*bug\s*修复|严重漏洞修复|严重问题修复|关键漏洞修复|紧急修复'
+    r'|\bcritical\s+bug\s*fix\b|\bcritical\s+fix\b|\bsecurity\s+fix\b|\bhotfix\b)',
+    caseSensitive: false,
+  );
+
+  static final RegExp _majorMarkerPattern = RegExp(
+    r'(\[\s*(major|重要更新|重要版本|重大更新|大版本)\s*\]'
+    r'|【\s*(重要更新|重要版本|重大更新|大版本)\s*】'
+    r'|<!--\s*update\s*:\s*major\s*-->'
+    r'|重要版本更新|重要更新|重大更新|大版本更新'
+    r'|\bmajor\s+update\b|\bmajor\s+release\b)',
+    caseSensitive: false,
+  );
+
+  /// 判定单条 release 的更新重要度：
+  /// - 标题或日志中明确标明严重 Bug / 安全 / 紧急修复 → [LauncherUpdateImportance.critical]
+  /// - 标题或日志中标明重要/重大版本更新，或更新日志篇幅较长 → [LauncherUpdateImportance.major]
+  /// - 其余 → [LauncherUpdateImportance.normal]
+  static LauncherUpdateImportance classifyRelease(LauncherRelease release) {
+    final combined = '${release.name}\n${release.body}';
+    if (_criticalMarkerPattern.hasMatch(combined)) {
+      return LauncherUpdateImportance.critical;
+    }
+    if (_majorMarkerPattern.hasMatch(combined)) {
+      return LauncherUpdateImportance.major;
+    }
+    final trimmedBody = release.body.trim();
+    if (trimmedBody.isNotEmpty) {
+      final nonWhitespaceLen =
+          trimmedBody.replaceAll(RegExp(r'\s+'), '').length;
+      final nonEmptyLines = trimmedBody
+          .split('\n')
+          .where((line) => line.trim().isNotEmpty)
+          .length;
+      if (nonWhitespaceLen >= majorBodyMinChars ||
+          nonEmptyLines >= majorBodyMinLines) {
+        return LauncherUpdateImportance.major;
+      }
+    }
+    return LauncherUpdateImportance.normal;
+  }
+
+  /// 从已拉取的 release 列表中选出满足自动提醒条件的候选更新
+  ///
+  /// 规则：
+  /// 1. `mode == off` 或处于暂停期（`now < snoozeUntil`）时直接返回 null（暂停期覆盖自动检查）
+  /// 2. 仅考虑通道等级 `>= targetChannel` 且严格新于 `local` 的版本（如 alpha 接收全部通道）
+  /// 3. 最新候选版本若已被「下次一定」忽略，则返回 null
+  /// 4. 按 `mode` 过滤：
+  ///    - `every`：任意新版本
+  ///    - `major`：待升级区间内存在重要更新或严重修复
+  ///    - `critical`：待升级区间内存在严重修复
+  static AutoUpdateCheckOutcome? selectAutoUpdateCandidate({
+    required LauncherVersion? local,
+    required List<LauncherRelease> releases,
+    LauncherChannel? channel,
+    LauncherAutoUpdateMode? mode,
+    Set<String>? ignoredTags,
+    DateTime? snoozeUntil,
+    DateTime? now,
+  }) {
+    final effectiveMode = mode ?? autoUpdateMode;
+    if (effectiveMode == LauncherAutoUpdateMode.off) return null;
+
+    final effectiveNow = (now ?? _now()).toUtc();
+    final effectiveSnooze = snoozeUntil?.toUtc();
+    if (effectiveSnooze != null && effectiveNow.isBefore(effectiveSnooze)) {
+      return null;
+    }
+
+    final targetChannel = channel ?? local?.channel ?? LauncherChannel.release;
+    final eligibleNewer = <LauncherRelease>[
+      for (final release in releases)
+        if (release.channel.rank >= targetChannel.rank &&
+            isNewer(release, local: local))
+          release,
+    ];
+    if (eligibleNewer.isEmpty) return null;
+
+    final candidate = newestOf(eligibleNewer);
+    if (candidate == null) return null;
+
+    final effectiveIgnored = (ignoredTags ?? ignoredReleaseTags)
+        .map((e) => e.trim().toLowerCase())
+        .toSet();
+    if (effectiveIgnored.contains(candidate.tag.trim().toLowerCase())) {
+      return null;
+    }
+
+    var highest = LauncherUpdateImportance.normal;
+    for (final release in eligibleNewer) {
+      final level = classifyRelease(release);
+      if (level.rank > highest.rank) highest = level;
+    }
+
+    final shouldRemind = switch (effectiveMode) {
+      LauncherAutoUpdateMode.every => true,
+      LauncherAutoUpdateMode.major =>
+        highest.rank >= LauncherUpdateImportance.major.rank,
+      LauncherAutoUpdateMode.critical =>
+        highest == LauncherUpdateImportance.critical,
+      LauncherAutoUpdateMode.off => false,
+    };
+    if (!shouldRemind) return null;
+
+    return AutoUpdateCheckOutcome(
+      release: candidate,
+      channel: targetChannel,
+      importance: highest,
+    );
+  }
+
+  /// 执行一次启动自动更新检查；关闭、暂停期、离线或无符合条件的更新时返回 null
+  static Future<AutoUpdateCheckOutcome?> checkAutoUpdate({
+    LauncherVersion? local,
+    DateTime? now,
+  }) async {
+    final effectiveNow = (now ?? _now()).toUtc();
+    if (!shouldAutoCheckNow(now: effectiveNow)) return null;
+
+    final fetcher = debugFetchReleasesOverride ?? fetchReleases;
+    final releases = await fetcher();
+    if (releases == null || releases.isEmpty) return null;
+
+    return selectAutoUpdateCandidate(
+      local: local ?? currentVersion,
+      releases: releases,
+      channel: selectedUpdateChannel,
+      mode: autoUpdateMode,
+      ignoredTags: ignoredReleaseTags,
+      snoozeUntil: snoozeUntil,
+      now: effectiveNow,
+    );
   }
 
   /// 查 release 列表（含预发布），按版本号自己排序、不吃接口返回顺序；

@@ -4528,5 +4528,49 @@
         "type": "String"
       }
     }
-  }
+  },
+  "aboutAutoUpdateTitle": "自动检查更新",
+  "aboutAutoUpdateSubtitle": "启动时按所选通道及更稳定通道自动检查新版本",
+  "aboutAutoUpdateModeEvery": "每次更新都提醒",
+  "aboutAutoUpdateModeEveryDesc": "所选通道及更稳定通道发布任意新版本时提醒",
+  "aboutAutoUpdateModeMajor": "重要版本更新",
+  "aboutAutoUpdateModeMajorDesc": "仅在更新日志标明重要更新或更新篇幅较长时提醒（含严重 Bug 修复）",
+  "aboutAutoUpdateModeCritical": "仅严重 Bug 修复",
+  "aboutAutoUpdateModeCriticalDesc": "仅在更新日志明确标明严重 Bug 修复、安全或紧急修复时提醒",
+  "aboutAutoUpdateModeOff": "不提醒",
+  "aboutAutoUpdateModeOffDesc": "关闭启动自动检查，仅在手动点击「检查更新」时查询",
+  "aboutAutoUpdateSnoozedNotice": "已暂停自动更新提醒至 {date}（期间即使有新版本也不会提醒）",
+  "@aboutAutoUpdateSnoozedNotice": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAutoUpdateResumeNow": "立即恢复",
+  "updateAutoPromptTitle": "发现新版本",
+  "updateBadgeMajor": "重要更新",
+  "updateBadgeCritical": "严重修复",
+  "updateAutoNextTime": "下次一定",
+  "updateAutoUpdateNow": "更新",
+  "updateAutoSnoozeMenu": "不再提醒",
+  "updateAutoSnoozeDays": "{days} 天内不再提醒",
+  "@updateAutoSnoozeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAutoSnoozeNever": "永不（关闭自动检查）",
+  "updateAutoBackgroundStarted": "已转入后台下载更新，可在任务列表查看进度",
+  "updateAutoSnoozedToast": "已暂停自动更新提醒 {days} 天",
+  "@updateAutoSnoozedToast": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAutoDisabledToast": "已关闭自动检查更新，可在「关于」页重新开启"
 }

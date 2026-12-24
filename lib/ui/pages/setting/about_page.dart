@@ -7,6 +7,7 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/dialog/launcher_update_dialog.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
@@ -41,13 +42,76 @@ class _AboutPageState extends State<AboutPage> {
     LauncherChannel.alpha,
   ];
 
+  static const List<LauncherAutoUpdateMode> _autoUpdateOrder = [
+    LauncherAutoUpdateMode.every,
+    LauncherAutoUpdateMode.major,
+    LauncherAutoUpdateMode.critical,
+    LauncherAutoUpdateMode.off,
+  ];
+
   late LauncherChannel _selectedChannel = LauncherUpdate.selectedUpdateChannel;
+  late LauncherAutoUpdateMode _autoUpdateMode = LauncherUpdate.autoUpdateMode;
+  late DateTime? _snoozeUntil = LauncherUpdate.snoozeUntil;
 
   void _selectChannel(LauncherChannel channel) {
     if (_selectedChannel == channel) return;
     LauncherUpdate.setSelectedUpdateChannel(channel);
     setState(() => _selectedChannel = channel);
   }
+
+  void _selectAutoUpdateMode(LauncherAutoUpdateMode mode) {
+    final wasSnoozed = LauncherUpdate.isSnoozed;
+    if (_autoUpdateMode == mode && !wasSnoozed) return;
+    if (mode != LauncherAutoUpdateMode.off && wasSnoozed) {
+      LauncherUpdate.clearSnooze();
+    }
+    LauncherUpdate.setAutoUpdateMode(mode);
+    setState(() {
+      _autoUpdateMode = mode;
+      _snoozeUntil = LauncherUpdate.snoozeUntil;
+    });
+  }
+
+  void _resumeAutoUpdate() {
+    LauncherUpdate.clearSnooze();
+    setState(() => _snoozeUntil = null);
+  }
+
+  static String _formatDate(DateTime dateTime) {
+    final local = dateTime.toLocal();
+    final y = local.year.toString().padLeft(4, '0');
+    final m = local.month.toString().padLeft(2, '0');
+    final d = local.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  static String _autoUpdateLabel(
+    AppLocalizations l10n,
+    LauncherAutoUpdateMode mode,
+  ) => switch (mode) {
+    LauncherAutoUpdateMode.every => l10n.aboutAutoUpdateModeEvery,
+    LauncherAutoUpdateMode.major => l10n.aboutAutoUpdateModeMajor,
+    LauncherAutoUpdateMode.critical => l10n.aboutAutoUpdateModeCritical,
+    LauncherAutoUpdateMode.off => l10n.aboutAutoUpdateModeOff,
+  };
+
+  static String _autoUpdateDesc(
+    AppLocalizations l10n,
+    LauncherAutoUpdateMode mode,
+  ) => switch (mode) {
+    LauncherAutoUpdateMode.every => l10n.aboutAutoUpdateModeEveryDesc,
+    LauncherAutoUpdateMode.major => l10n.aboutAutoUpdateModeMajorDesc,
+    LauncherAutoUpdateMode.critical => l10n.aboutAutoUpdateModeCriticalDesc,
+    LauncherAutoUpdateMode.off => l10n.aboutAutoUpdateModeOffDesc,
+  };
+
+  static IconData _autoUpdateIcon(LauncherAutoUpdateMode mode) =>
+      switch (mode) {
+        LauncherAutoUpdateMode.every => CuIcons.systemUpdate,
+        LauncherAutoUpdateMode.major => CuIcons.star,
+        LauncherAutoUpdateMode.critical => CuIcons.warning,
+        LauncherAutoUpdateMode.off => CuIcons.close,
+      };
 
   static String _channelLabel(AppLocalizations l10n, LauncherChannel channel) =>
       switch (channel) {
@@ -84,6 +148,7 @@ class _AboutPageState extends State<AboutPage> {
     final blocks = <Widget>[
       _buildLauncherCard(context),
       _buildUpdateChannelCard(context),
+      _buildAutoUpdateCard(context),
       _buildThanksCard(context),
       _buildLicenseCard(context),
     ];
@@ -235,6 +300,56 @@ class _AboutPageState extends State<AboutPage> {
       ),
       subtitle: Text(_channelDescription(l10n, channel)),
       trailing: Icon(_channelIcon(channel), size: AppIconSize.inline),
+    );
+  }
+
+  /// 自动检查更新策略：4 档提醒频率 + 暂停期提示与恢复入口
+  Widget _buildAutoUpdateCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final snoozeUntil = _snoozeUntil;
+    final snoozed =
+        snoozeUntil != null &&
+        _autoUpdateMode != LauncherAutoUpdateMode.off &&
+        LauncherUpdate.isSnoozed;
+    return CuContentPanel(
+      title: l10n.aboutAutoUpdateTitle,
+      subtitle: l10n.aboutAutoUpdateSubtitle,
+      divider: true,
+      children: [
+        if (snoozed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.related),
+            child: CuNotice(
+              tone: CuNoticeTone.info,
+              icon: CuIcons.clock,
+              text: l10n.aboutAutoUpdateSnoozedNotice(
+                _formatDate(snoozeUntil),
+              ),
+              action: CuButton(
+                label: l10n.aboutAutoUpdateResumeNow,
+                kind: CuButtonKind.plain,
+                size: CuButtonSize.compact,
+                onTap: _resumeAutoUpdate,
+              ),
+            ),
+          ),
+        for (final mode in _autoUpdateOrder)
+          CuListTile(
+            borderRadius: BorderRadius.zero,
+            padding: _tilePadding,
+            selected: _autoUpdateMode == mode,
+            onTap: () => _selectAutoUpdateMode(mode),
+            leading: Icon(
+              _autoUpdateMode == mode
+                  ? CuIcons.radioChecked
+                  : CuIcons.radioEmpty,
+              size: AppIconSize.item,
+            ),
+            title: Text(_autoUpdateLabel(l10n, mode)),
+            subtitle: Text(_autoUpdateDesc(l10n, mode)),
+            trailing: Icon(_autoUpdateIcon(mode), size: AppIconSize.inline),
+          ),
+      ],
     );
   }
 

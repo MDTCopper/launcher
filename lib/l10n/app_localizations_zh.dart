@@ -6978,4 +6978,81 @@ class AppLocalizationsZh extends AppLocalizations {
   ) {
     return '默认共享数据目录已由更高版本（$recordedMajor）使用，[$tag] 当前未开启版本隔离。直接启动可能损坏现有共享存档或引发版本不兼容；建议开启版本隔离后再启动。';
   }
+
+  @override
+  String get aboutAutoUpdateTitle => '自动检查更新';
+
+  @override
+  String get aboutAutoUpdateSubtitle => '启动时按所选通道及更稳定通道自动检查新版本';
+
+  @override
+  String get aboutAutoUpdateModeEvery => '每次更新都提醒';
+
+  @override
+  String get aboutAutoUpdateModeEveryDesc => '所选通道及更稳定通道发布任意新版本时提醒';
+
+  @override
+  String get aboutAutoUpdateModeMajor => '重要版本更新';
+
+  @override
+  String get aboutAutoUpdateModeMajorDesc =>
+      '仅在更新日志标明重要更新或更新篇幅较长时提醒（含严重 Bug 修复）';
+
+  @override
+  String get aboutAutoUpdateModeCritical => '仅严重 Bug 修复';
+
+  @override
+  String get aboutAutoUpdateModeCriticalDesc =>
+      '仅在更新日志明确标明严重 Bug 修复、安全或紧急修复时提醒';
+
+  @override
+  String get aboutAutoUpdateModeOff => '不提醒';
+
+  @override
+  String get aboutAutoUpdateModeOffDesc => '关闭启动自动检查，仅在手动点击「检查更新」时查询';
+
+  @override
+  String aboutAutoUpdateSnoozedNotice(String date) {
+    return '已暂停自动更新提醒至 $date（期间即使有新版本也不会提醒）';
+  }
+
+  @override
+  String get aboutAutoUpdateResumeNow => '立即恢复';
+
+  @override
+  String get updateAutoPromptTitle => '发现新版本';
+
+  @override
+  String get updateBadgeMajor => '重要更新';
+
+  @override
+  String get updateBadgeCritical => '严重修复';
+
+  @override
+  String get updateAutoNextTime => '下次一定';
+
+  @override
+  String get updateAutoUpdateNow => '更新';
+
+  @override
+  String get updateAutoSnoozeMenu => '不再提醒';
+
+  @override
+  String updateAutoSnoozeDays(int days) {
+    return '$days 天内不再提醒';
+  }
+
+  @override
+  String get updateAutoSnoozeNever => '永不（关闭自动检查）';
+
+  @override
+  String get updateAutoBackgroundStarted => '已转入后台下载更新，可在任务列表查看进度';
+
+  @override
+  String updateAutoSnoozedToast(int days) {
+    return '已暂停自动更新提醒 $days 天';
+  }
+
+  @override
+  String get updateAutoDisabledToast => '已关闭自动检查更新，可在「关于」页重新开启';
 }

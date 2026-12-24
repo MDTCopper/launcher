@@ -7294,4 +7294,86 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'The shared default data directory has been used by a newer version ($recordedMajor), and [$tag] is not isolated. Launching it directly may corrupt existing saves or cause version conflicts. Enable version isolation before launching.';
   }
+
+  @override
+  String get aboutAutoUpdateTitle => 'Auto-Check for Updates';
+
+  @override
+  String get aboutAutoUpdateSubtitle =>
+      'Check for new versions at startup on the selected channel and more stable channels';
+
+  @override
+  String get aboutAutoUpdateModeEvery => 'Every update';
+
+  @override
+  String get aboutAutoUpdateModeEveryDesc =>
+      'Notify whenever any newer version is published on the selected or a more stable channel';
+
+  @override
+  String get aboutAutoUpdateModeMajor => 'Major updates';
+
+  @override
+  String get aboutAutoUpdateModeMajorDesc =>
+      'Notify for major updates marked in release notes or with substantial changelogs (including critical fixes)';
+
+  @override
+  String get aboutAutoUpdateModeCritical => 'Critical bug fixes only';
+
+  @override
+  String get aboutAutoUpdateModeCriticalDesc =>
+      'Notify only when release notes explicitly mark a critical bug fix, security fix, or hotfix';
+
+  @override
+  String get aboutAutoUpdateModeOff => 'Off';
+
+  @override
+  String get aboutAutoUpdateModeOffDesc =>
+      'Disable automatic startup checks; check manually when needed';
+
+  @override
+  String aboutAutoUpdateSnoozedNotice(String date) {
+    return 'Auto-update reminders paused until $date (newer versions will not prompt during this period)';
+  }
+
+  @override
+  String get aboutAutoUpdateResumeNow => 'Resume now';
+
+  @override
+  String get updateAutoPromptTitle => 'Update Available';
+
+  @override
+  String get updateBadgeMajor => 'Major Update';
+
+  @override
+  String get updateBadgeCritical => 'Critical Fix';
+
+  @override
+  String get updateAutoNextTime => 'Skip this version';
+
+  @override
+  String get updateAutoUpdateNow => 'Update';
+
+  @override
+  String get updateAutoSnoozeMenu => 'Remind later';
+
+  @override
+  String updateAutoSnoozeDays(int days) {
+    return 'Don\'t remind for $days days';
+  }
+
+  @override
+  String get updateAutoSnoozeNever => 'Never (turn off auto-check)';
+
+  @override
+  String get updateAutoBackgroundStarted =>
+      'Downloading update in the background. Check Tasks for progress.';
+
+  @override
+  String updateAutoSnoozedToast(int days) {
+    return 'Update reminders paused for $days days';
+  }
+
+  @override
+  String get updateAutoDisabledToast =>
+      'Auto-check for updates turned off. You can re-enable it in About.';
 }

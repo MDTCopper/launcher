@@ -21,9 +21,11 @@ import 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart';
 import 'package:copper_launcher/domain/sync_proxy.dart';
 import 'package:copper_launcher/ui/dialog/cloud_conflict_prompt.dart';
 import 'package:copper_launcher/ui/dialog/java_missing_prompt.dart';
+import 'package:copper_launcher/ui/dialog/launcher_update_dialog.dart';
 import 'package:copper_launcher/ui/sync_proxy/sync_proxy_app.dart';
 import 'package:copper_launcher/domain/sync_proxy_process.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
+import 'package:copper_launcher/domain/launcher_update.dart';
 import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
 import 'package:copper_launcher/domain/tasks/startup_background_task.dart';
 import 'package:copper_launcher/ui/components/core/cu_hover_style.dart';
@@ -408,6 +410,8 @@ Future<void> _initializeUi(
   MdtbbsRealtimeService.instance;
   //启动即登录：读盘 → 拉一次资料（头像 / 用户名给顶栏与好友用），失败不打扰
   unawaited(_warmUpAccount());
+  //启动自动检查更新：关闭或暂停期内直接跳过，不阻塞首屏
+  unawaited(_checkAutoUpdateOnStartup());
 
   //宿主 → Dart 事件：先装通道 handler（非安卓平台它自己短路），之后各自取冷启动数据
   AndroidEvent.start();
@@ -513,6 +517,33 @@ Future<void> _importSharedFiles(List<String> files) async {
     mindustry: config.versionOptions.selectedVersion,
     allowTargetSelection: true,
   );
+}
+
+/// 启动时静默检查启动器更新；命中条件后等待壳层就绪并弹出提醒
+Future<void> _checkAutoUpdateOnStartup() async {
+  if (!LauncherUpdate.shouldAutoCheckNow()) return;
+  if (!await _waitForShell()) return;
+  // 等首屏入场动画落定，避免与启动帧抢焦点
+  await Future.delayed(const Duration(milliseconds: 1500));
+  if (!LauncherUpdate.shouldAutoCheckNow()) return;
+  try {
+    final outcome = await LauncherUpdate.checkAutoUpdate();
+    if (outcome == null) return;
+    final shellContext = PageKeyProvider.shellKey.currentContext;
+    if (shellContext == null || !shellContext.mounted) return;
+    await showLauncherAutoUpdatePrompt(
+      context: shellContext,
+      release: outcome.release,
+      channel: outcome.channel,
+      importance: outcome.importance,
+    );
+  } on Object catch (error) {
+    addLog(
+      .warning,
+      '启动自动检查更新失败：${removeNewlines('$error')}',
+      tag: 'Update',
+    );
+  }
 }
 
 /// 等 shell 挂上 Context；最多 30 秒，等不到返回 false

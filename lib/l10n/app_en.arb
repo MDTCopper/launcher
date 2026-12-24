@@ -4215,5 +4215,49 @@
         "type": "String"
       }
     }
-  }
+  },
+  "aboutAutoUpdateTitle": "Auto-Check for Updates",
+  "aboutAutoUpdateSubtitle": "Check for new versions at startup on the selected channel and more stable channels",
+  "aboutAutoUpdateModeEvery": "Every update",
+  "aboutAutoUpdateModeEveryDesc": "Notify whenever any newer version is published on the selected or a more stable channel",
+  "aboutAutoUpdateModeMajor": "Major updates",
+  "aboutAutoUpdateModeMajorDesc": "Notify for major updates marked in release notes or with substantial changelogs (including critical fixes)",
+  "aboutAutoUpdateModeCritical": "Critical bug fixes only",
+  "aboutAutoUpdateModeCriticalDesc": "Notify only when release notes explicitly mark a critical bug fix, security fix, or hotfix",
+  "aboutAutoUpdateModeOff": "Off",
+  "aboutAutoUpdateModeOffDesc": "Disable automatic startup checks; check manually when needed",
+  "aboutAutoUpdateSnoozedNotice": "Auto-update reminders paused until {date} (newer versions will not prompt during this period)",
+  "@aboutAutoUpdateSnoozedNotice": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAutoUpdateResumeNow": "Resume now",
+  "updateAutoPromptTitle": "Update Available",
+  "updateBadgeMajor": "Major Update",
+  "updateBadgeCritical": "Critical Fix",
+  "updateAutoNextTime": "Skip this version",
+  "updateAutoUpdateNow": "Update",
+  "updateAutoSnoozeMenu": "Remind later",
+  "updateAutoSnoozeDays": "Don't remind for {days} days",
+  "@updateAutoSnoozeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAutoSnoozeNever": "Never (turn off auto-check)",
+  "updateAutoBackgroundStarted": "Downloading update in the background. Check Tasks for progress.",
+  "updateAutoSnoozedToast": "Update reminders paused for {days} days",
+  "@updateAutoSnoozedToast": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAutoDisabledToast": "Auto-check for updates turned off. You can re-enable it in About."
 }
