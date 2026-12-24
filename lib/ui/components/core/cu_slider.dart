@@ -997,6 +997,10 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
     final labelStyle = textTheme.bodySmall?.copyWith(color: colors.itemHint);
 
     return Row(
+      mainAxisAlignment: widget.minLabel == null
+          ? MainAxisAlignment.end
+          : MainAxisAlignment.spaceBetween,
+      spacing: AppSpacing.related,
       children: [
         if (widget.minLabel != null)
           Flexible(
@@ -1007,7 +1011,6 @@ class _CuSliderState extends State<CuSlider> with TickerProviderStateMixin {
               style: labelStyle,
             ),
           ),
-        const Spacer(),
         if (widget.maxLabel != null)
           Flexible(
             child: Text(
