@@ -10,6 +10,8 @@ import 'package:copper_launcher/ui/components/core/cu_slider.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/pages/setting/game/game_setting_page.dart';
+import 'package:copper_launcher/ui/pages/setting/setting_page.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -207,6 +209,56 @@ void main() {
       bridgeSlider = tester.widget<CuSlider>(bridgeSliderFinder);
       expect(bridgeSlider.enabled, isTrue);
       expect(config.setting.mindustrySettings.getValue('bridgeopacity'), 45);
+    },
+  );
+
+  testWidgets(
+    '设置页分项来回切换时，游戏设置页的大滚动偏移不会莫名跳到最底部',
+    (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(1280, 720);
+      SettingPage.debugResetSection(1);
+
+      await tester.pumpWidget(_wrapPage(const SettingPage()));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+
+      ScrollableState findGameScrollable() {
+        final listFinder = find.descendant(
+          of: find.byType(GameSettingPage),
+          matching: find.byType(Scrollable),
+        );
+        return tester.state<ScrollableState>(listFinder.first);
+      }
+
+      for (final scrollTo in [1000.0, 1400.0, 1800.0]) {
+        final beforeScrollable = findGameScrollable();
+        beforeScrollable.position.jumpTo(scrollTo);
+        await tester.pumpAndSettle();
+        final expectedPixels = beforeScrollable.position.pixels;
+
+        // 切换到启动项分项
+        await tester.tap(find.byIcon(CuIcons.rocket));
+        await tester.pumpAndSettle();
+
+        // 切回游戏内设置分项
+        await tester.tap(find.byIcon(CuIcons.gamepad));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+
+        final afterScrollable = findGameScrollable();
+        expect(
+          afterScrollable.position.pixels,
+          closeTo(expectedPixels, 1.0),
+          reason:
+              '切回游戏设置页后偏移量应保持在 $expectedPixels 附近，实际为 ${afterScrollable.position.pixels} / ${afterScrollable.position.maxScrollExtent}',
+        );
+      }
     },
   );
 }
