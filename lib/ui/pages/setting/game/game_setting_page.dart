@@ -20,7 +20,6 @@ import 'package:copper_launcher/ui/components/core/cu_slider.dart';
 import 'package:copper_launcher/ui/components/core/cu_states.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
-import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/lazy_column.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
@@ -38,7 +37,7 @@ import 'keybind_panel.dart';
 /// 游戏内设置页（数据驱动）
 ///
 /// 顶部总开关控制启动时是否写入覆盖；关闭时下方仅以只读预览展示当前游戏值并提示开启，
-/// 开启后修改任意项即进入覆盖态（左侧铜色强调条 + 行尾还原按钮）。
+/// 开启后按下对应项的「覆盖」按钮即可解锁控件编辑，未覆盖时控件禁用并展示当前游戏 `settings.bin` 配置。
 class GameSettingPage extends StatefulWidget {
   const GameSettingPage({super.key});
 
@@ -269,17 +268,37 @@ class _GameSettingPageState extends State<GameSettingPage> {
     return min;
   }
 
-  String _effectiveOption(SettingSpec spec) {
-    final over = settings.getValue(spec.key);
-    if (over is String && over.isNotEmpty) return over;
+  List<String> _optionChoices(SettingSpec spec) => [
+    for (final option in spec.options ?? const <String>[])
+      if (option != 'default') option,
+  ];
+
+  String _initialOptionOverride(SettingSpec spec) {
     final base = _baselineValueOf(spec);
-    if (base is String && base.isNotEmpty) return base;
+    if (base is String && base.isNotEmpty && base != 'default') {
+      return base;
+    }
+    final choices = _optionChoices(spec);
+    if (choices.isNotEmpty) return choices.first;
     return 'default';
   }
 
   void _setValue(SettingSpec spec, dynamic value) {
     setState(() => settings.setValue(spec.key, value));
     config.save();
+  }
+
+  void _toggleItemOverride(SettingSpec spec, bool enable) {
+    if (!enable) {
+      _setValue(spec, null);
+      return;
+    }
+    final dynamic initial = switch (spec.type) {
+      SettingType.bool => _effectiveBool(spec),
+      SettingType.int => _effectiveInt(spec),
+      SettingType.options => _initialOptionOverride(spec),
+    };
+    _setValue(spec, initial);
   }
 
   /// 将目标版本 `settings.bin` 里已记录的适配项一键导入到全局覆盖模板
@@ -783,66 +802,46 @@ class _GameSettingPageState extends State<GameSettingPage> {
     );
   }
 
-  /// 单个设置项：已覆盖项左侧加细铜色指示条，一眼区分「改过」与「跟随游戏」
+  /// 单个设置项：通过行内「覆盖」按钮控制是否启用控件编辑，未覆盖时展示当前游戏 `settings.bin` 配置
   Widget _buildSpecItem(SettingSpec spec) {
     final overridden = settings.getValue(spec.key) != null;
-    final colors = AppColors.of(context);
-    final content = switch (spec.type) {
+    return switch (spec.type) {
       SettingType.bool => _buildBoolRow(spec, overridden: overridden),
       SettingType.options => _buildOptionsRow(spec, overridden: overridden),
       SettingType.int => _buildIntRow(spec, overridden: overridden),
     };
-    if (!overridden) return content;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(color: colors.interactive, width: 3),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.only(left: AppSpacing.related),
-        child: content,
-      ),
-    );
   }
 
-  Widget _buildResetButton(SettingSpec spec) {
+  /// 单项「覆盖」切换按钮：按下启用该项覆盖并解锁控件，关闭则清除覆盖并恢复展示 `settings.bin` 配置
+  Widget _buildOverrideToggle(SettingSpec spec, {required bool overridden}) {
     final l10n = AppLocalizations.of(context);
-    return HintLayer(
-      hint: l10n.gameSettingResetToGame,
-      child: CuIconButton(
-        icon: CuIcons.refresh,
-        size: AppControlHeight.compact,
-        iconSize: AppIconSize.inline,
-        onTap: settingsOverride ? () => _setValue(spec, null) : null,
-      ),
+    return CuCheckbox(
+      key: ValueKey('game-setting-override-${spec.key}'),
+      value: overridden,
+      size: CuCheckboxSize.compact,
+      label: l10n.gameSettingDoOverride,
+      enabled: settingsOverride,
+      onChanged: (enable) => _toggleItemOverride(spec, enable),
     );
   }
 
-  /// 开关类设置：总开关开启后直接切换即覆盖，行尾提供还原按钮
+  /// 开关类设置：按下覆盖按钮解锁开关，未覆盖时禁用并显示当前游戏配置
   Widget _buildBoolRow(SettingSpec spec, {required bool overridden}) {
-    final l10n = AppLocalizations.of(context);
     final effective = _effectiveBool(spec);
+    final canEdit = settingsOverride && overridden;
 
     return _buildRow(
       title: spec.title,
       description: spec.description,
-      controlMinWidth: overridden ? 132 : 56,
+      controlMinWidth: 132,
       control: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.related,
         children: [
-          if (overridden) ...[
-            CuBadge(
-              label: l10n.gameSettingOverriddenBadge,
-              tone: CuBadgeTone.accent,
-            ),
-            _buildResetButton(spec),
-          ],
+          _buildOverrideToggle(spec, overridden: overridden),
           CuSwitch(
             value: effective,
-            enabled: settingsOverride,
+            enabled: canEdit,
             onChanged: (next) => _setValue(spec, next),
           ),
         ],
@@ -850,49 +849,42 @@ class _GameSettingPageState extends State<GameSettingPage> {
     );
   }
 
-  /// 选项类设置：下拉首项即「游戏默认 (当前值)」，避免与副标题重复
+  /// 选项类设置：按下覆盖按钮解锁下拉，未覆盖时禁用并展示当前游戏 `settings.bin` 的配置值
   Widget _buildOptionsRow(SettingSpec spec, {required bool overridden}) {
     final l10n = AppLocalizations.of(context);
+    final canEdit = settingsOverride && overridden;
     final over = settings.getValue(spec.key) as String?;
-    final effective = _effectiveOption(spec);
     final base = _baselineValueOf(spec);
-    final baseLabel = (base is String && base.isNotEmpty)
-        ? base
-        : l10n.gameSettingGameDefault;
+    final baseValue = (base is String && base.isNotEmpty) ? base : null;
+    final displayValue = overridden ? over : baseValue;
 
-    final choices = <String>[
-      for (final option in spec.options ?? const <String>[])
-        if (option != 'default') option,
-    ];
-    if (effective != 'default' && !choices.contains(effective)) {
-      choices.add(effective);
+    final choices = _optionChoices(spec);
+    if (displayValue != null &&
+        displayValue.isNotEmpty &&
+        !choices.contains(displayValue)) {
+      choices.add(displayValue);
     }
 
     return _buildRow(
       title: spec.title,
       description: spec.description,
-      controlWidth: overridden ? 280 : 240,
+      controlWidth: 280,
       control: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.tight,
         children: [
-          if (overridden) _buildResetButton(spec),
+          _buildOverrideToggle(spec, overridden: overridden),
           Flexible(
             child: CuSelect<String>(
               expanded: true,
-              enabled: settingsOverride,
+              enabled: canEdit,
               options: [
-                CuSelectOption<String>(
-                  value: 'default',
-                  label: '${l10n.gameSettingGameDefault} ($baseLabel)',
-                ),
                 for (final choice in choices)
                   CuSelectOption<String>(value: choice, label: choice),
               ],
-              value: overridden ? over : 'default',
+              value: displayValue,
               hint: l10n.gameSettingGameDefault,
-              onChanged: (choice) =>
-                  _setValue(spec, choice == 'default' ? null : choice),
+              onChanged: (choice) => _setValue(spec, choice),
             ),
           ),
         ],
@@ -900,11 +892,12 @@ class _GameSettingPageState extends State<GameSettingPage> {
     );
   }
 
-  /// 整数类设置：数值徽标 + 滑条，拖动即覆盖
+  /// 整数类设置：数值徽标 + 覆盖按钮 + 滑条，未覆盖时滑条禁用并显示当前游戏配置
   Widget _buildIntRow(SettingSpec spec, {required bool overridden}) {
     final min = spec.min!;
     final max = spec.max!;
     final step = spec.step ?? 1;
+    final canEdit = settingsOverride && overridden;
     final display = _effectiveInt(spec);
     final span = max > min ? (max - min) : 1;
     final sliderValue = ((display - min) / span).clamp(0.0, 1.0);
@@ -917,7 +910,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
         _buildRow(
           title: spec.title,
           description: spec.description,
-          controlMinWidth: overridden ? 120 : 64,
+          controlMinWidth: 132,
           control: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: AppSpacing.tight,
@@ -926,7 +919,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
                 label: _formatIntDisplay(display, spec),
                 tone: overridden ? CuBadgeTone.accent : CuBadgeTone.neutral,
               ),
-              if (overridden) _buildResetButton(spec),
+              _buildOverrideToggle(spec, overridden: overridden),
             ],
           ),
         ),
@@ -935,7 +928,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
           child: CuSlider(
             value: sliderValue,
             divisions: divisions,
-            enabled: settingsOverride,
+            enabled: canEdit,
             valueLabel: _formatIntDisplay(display, spec),
             minLabel: _formatIntDisplay(min, spec),
             maxLabel: _formatIntDisplay(max, spec),
