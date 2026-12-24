@@ -49,7 +49,7 @@ void main() {
       expect(url, isNot(contains('+')));
     });
 
-    test('默认 scope 一次申请全（云存档 + 资源 + 联机）', () {
+    test('默认 scope 严格对齐 MindAuth 标准 OIDC 清单（不携带已废弃的业务 scope）', () {
       final url = MdtbbsAccountApi.authorizeUrl(
         redirectUri: 'http://127.0.0.1:1/oauth/callback',
         state: 's',
@@ -57,27 +57,20 @@ void main() {
         clientId: 'cid',
       );
       final scope = Uri.parse(url).queryParameters['scope']!;
-      expect(scope, contains('game_content.saves.read'));
-      expect(scope, contains('game_content.saves.write'));
-      expect(scope, contains('game_content.saves.delete'));
-      expect(scope, contains('resource.upload'));
-      expect(scope, contains('presence.write'));
-      expect(scope, contains('multiplayer.write'));
+      expect(scope.split(' '), equals(['openid', 'profile', 'email']));
+      expect(scope, isNot(contains('game_content.saves')));
+      expect(scope, isNot(contains('resource.')));
+      expect(scope, isNot(contains('friends.')));
+      expect(scope, isNot(contains('presence.')));
+      expect(scope, isNot(contains('multiplayer.')));
     });
 
-    test('scope 列表要带 openid：联机换令牌那条路要求它', () {
-      // 口径改过两次，别再翻回去：
-      // · 10-03：以为本应用未获批 openid（带上会 invalid_scope）⇒ 当时移除了
-      // · 10-11（提交 73cb802）：联机服务的换令牌端点**实测要求 openid**，
-      //   对照组（模组客户端）带 openid 就通 ⇒ 加回来。获批清单可用公开目录接口核对：
-      //   GET https://auth.mdtbbs.cn/api/public/apps/<clientId>
+    test('scope 列表仅含 openid / profile / email（业务权限由 MindDev 统一管理）', () {
       expect(
         MdtbbsConfig.scopes,
-        contains('openid'),
-        reason: '联机换令牌要求 openid；它给的是稳定账号标识 sub',
+        equals(const ['openid', 'profile', 'email']),
+        reason: 'MindAuth 仅接受标准 OIDC scope，旧业务 scope 会触发 invalid_scope',
       );
-      expect(MdtbbsConfig.scopes, contains('profile'));
-      expect(MdtbbsConfig.scopes, contains('multiplayer.write'));
     });
 
     test('公开客户端不带 client_secret', () {
