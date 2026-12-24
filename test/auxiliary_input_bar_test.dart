@@ -189,4 +189,81 @@ void main() {
       reason: '不该有任何输入框还握着焦点',
     );
   });
+
+  testWidgets('聚焦 CuTextField 时在辅助输入条上方带动画显示提示语与实时错误提示', (tester) async {
+    useFixedScreen(tester);
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    String? errorText;
+    late StateSetter setPageState;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark, ThemeColor.copper),
+        builder: (context, child) => AuxiliaryInputBar(
+          child: MediaQuery(
+            data: MediaQuery.of(context).removeViewInsets(removeBottom: true),
+            child: child!,
+          ),
+        ),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              setPageState = setState;
+              return Center(
+                child: CuTextField(
+                  key: fieldKey,
+                  controller: controller,
+                  label: '实例名称',
+                  hint: '请输入新的实例名称',
+                  error: errorText,
+                  maxLength: 20,
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await focusField(tester);
+    await showKeyboard(tester);
+
+    final promptFinder = find.byKey(const ValueKey('auxiliary_input_prompt'));
+    expect(promptFinder, findsOneWidget);
+    expect(
+      find.descendant(of: promptFinder, matching: find.text('实例名称')),
+      findsOneWidget,
+    );
+
+    // 提示胶囊位于辅助输入条上方附近
+    final promptRect = tester.getRect(promptFinder);
+    final auxBarField = find.byType(CuTextField).last;
+    final barFieldRect = tester.getRect(auxBarField);
+    expect(promptRect.bottom, lessThanOrEqualTo(barFieldRect.top));
+
+    // 触发校验错误：提示语实时切换为错误文案并带过渡动画
+    setPageState(() => errorText = '名称不能为空');
+    await tester.pump();
+    await tester.pump(); // metadataRevision 帧后同步
+    await tester.pump(const Duration(milliseconds: 60));
+
+    expect(
+      find.descendant(of: promptFinder, matching: find.text('名称不能为空')),
+      findsOneWidget,
+    );
+
+    // 清除错误后恢复原标签提示语
+    setPageState(() => errorText = null);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: promptFinder, matching: find.text('实例名称')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: promptFinder, matching: find.text('名称不能为空')),
+      findsNothing,
+    );
+  });
 }
