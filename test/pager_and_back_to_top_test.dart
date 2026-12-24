@@ -170,4 +170,55 @@ void main() {
     expect(jumpedTo, 6);
     expect(find.byKey(const ValueKey('cu_pager_scrub_pill')), findsNothing);
   });
+
+  testWidgets('CuPager 在偏移嵌套 Navigator 右上角展开数字键盘时不超出窗口右边界', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1.0;
+
+    int? jumpedTo;
+    await tester.pumpWidget(
+      _wrap(
+        Padding(
+          padding: const EdgeInsets.only(left: 168, top: 56),
+          child: Navigator(
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (_) => Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12, right: 16),
+                  child: CuPager(
+                    page: 2,
+                    totalPages: 49,
+                    showEdgeButtons: false,
+                    mainAxisSize: MainAxisSize.min,
+                    layout: CuPagerLayout.leadingIndicator,
+                    onPageChanged: (p) => jumpedTo = p,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('cu_pager_pill')));
+    await tester.pumpAndSettle();
+
+    final keypadFinder = find.byKey(const ValueKey('cu_pager_keypad'));
+    expect(keypadFinder, findsOneWidget);
+    final rect = tester.getRect(keypadFinder);
+    expect(rect.left, greaterThanOrEqualTo(12.0));
+    expect(rect.right, lessThanOrEqualTo(960.0 - 12.0));
+    expect(rect.top, greaterThanOrEqualTo(8.0));
+    expect(rect.bottom, lessThanOrEqualTo(540.0 - 8.0));
+
+    // 右侧列按钮（3 / 确认）完整落在视口内并可直接点击
+    await tester.tap(find.byKey(const ValueKey('cu_pager_key_3')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cu_pager_key_submit')));
+    await tester.pumpAndSettle();
+    expect(jumpedTo, 3);
+  });
 }

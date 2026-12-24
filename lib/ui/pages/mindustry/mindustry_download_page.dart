@@ -99,6 +99,10 @@ class MindustryDownloadPage extends StatefulWidget {
   @visibleForTesting
   static bool debugForceLoading = false;
 
+  /// 仅供测试：拦截版本列表拉取，用于复现异步载入完成后的舞台切换
+  @visibleForTesting
+  static Future<bool> Function()? debugFetchLoader;
+
   /// 仅供测试：版本列表的真实加载次数（resize / 切分类不应增加）
   @visibleForTesting
   static int debugFetchCount = 0;
@@ -128,6 +132,7 @@ class MindustryDownloadPage extends StatefulWidget {
     _MindustryDownloadPageState._latestBeta = null;
     _MindustryDownloadPageState._versionListSource = null;
     debugForceLoading = false;
+    debugFetchLoader = null;
     debugFetchCount = 0;
     debugEntryBuildCount = 0;
   }
@@ -186,7 +191,7 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
   int _dataEpoch = 0;
 
   /// 中层数据舞台的空间大方向指挥
-  StageDirection _dataDirection = StageDirection.none;
+  StageDirection _dataDirection = StageDirection.vertical;
 
   @override
   void initState() {

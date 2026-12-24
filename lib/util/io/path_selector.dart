@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -96,6 +98,14 @@ class PathSelector {
     );
   }
 
+  static const MethodChannel _androidGalleryChannel = MethodChannel(
+    'io.github.copper.launcher/android_gallery_picker',
+  );
+
+  /// 仅供测试：覆盖是否走 Android 原生图库通道
+  @visibleForTesting
+  static bool? debugForceAndroidGallery;
+
   static Future<String?> selectFile({
     String? initialDirectory,
     String? confirmButtonText,
@@ -108,6 +118,44 @@ class PathSelector {
       acceptedTypeGroups: acceptedTypeGroups,
     );
     return file?.path;
+  }
+
+  /// 选择单张图片：Android 优先直达系统图库 / Photo Picker，桌面端与异常时回退到系统文件选择器
+  static Future<String?> selectImage({
+    String? initialDirectory,
+    String? confirmButtonText,
+    String typeLabel = 'Image',
+    List<String> extensions = const ['png', 'jpg', 'jpeg', 'webp'],
+    List<String> mimeTypes = const ['image/png', 'image/jpeg', 'image/webp'],
+  }) async {
+    final useAndroidGallery = debugForceAndroidGallery ?? Platform.isAndroid;
+    if (useAndroidGallery) {
+      try {
+        final picked = await _androidGalleryChannel.invokeMethod<String>(
+          'pickImage',
+        );
+        return (picked != null && picked.isNotEmpty) ? picked : null;
+      } on MissingPluginException {
+        // 宿主未注册原生图库通道时回退到通用文件选择器
+      } on PlatformException catch (e) {
+        addLogAndPrint(
+          .warning,
+          '打开系统图库失败，回退文件选择器：${removeNewlines('${e.code}: ${e.message}')}',
+          tag: 'Path',
+        );
+      }
+    }
+    return selectFile(
+      initialDirectory: initialDirectory,
+      confirmButtonText: confirmButtonText,
+      acceptedTypeGroups: [
+        XTypeGroup(
+          label: typeLabel,
+          extensions: extensions,
+          mimeTypes: mimeTypes,
+        ),
+      ],
+    );
   }
 
   ///多选文件（批量导入等多种资源时使用）
