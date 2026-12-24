@@ -6742,6 +6742,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '此版本通过 android-wrapper 直接运行原生 APK，拥有独立存档与缓存隔离，无需配置 Java、内存上限或桥参数；如需使用 CopperLoader 模组，请改用桌面版 .jar。';
 
   @override
+  String get vsAndroidJarNoticeTitle => 'Android 桌面版运行模式（JAR）';
+
+  @override
+  String get vsAndroidJarNoticeText =>
+      '此版本通过安卓桥运行桌面版 .jar，支持 CopperLoader 模组与完整启动参数；如需更轻量的原生直跑体验，可改用 APK 版本。';
+
+  @override
   String get verSelAndroidPickAppTitle => '选择手机上已安装的游戏';
 
   @override

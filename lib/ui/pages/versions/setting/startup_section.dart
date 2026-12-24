@@ -523,17 +523,7 @@ class _SettingState extends State<_Setting> {
             enterEpoch: widget.enterEpoch,
             title: l10n.vsLaunchCardTitle,
             subtitle: l10n.vsLaunchCardSub,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.related),
-                child: CuNotice(
-                  tone: CuNoticeTone.info,
-                  title: l10n.vsWrapperModeNoticeTitle,
-                  text: l10n.vsWrapperModeNoticeText,
-                ),
-              ),
-              _buildIsolationRow(),
-            ],
+            children: [_buildIsolationRow()],
           ),
         ],
       );
@@ -569,9 +559,37 @@ class _SettingState extends State<_Setting> {
       if (_isAndroidBridge) _buildAndroidBridgeRow(),
     ];
     final firstDividerIndex = noticeVisible ? 1 : 0;
+    final jarTopNotice = _isAndroidBridge
+        ? Padding(
+            padding: const EdgeInsets.only(
+              bottom: VersionSettingCard.cardSpacing,
+            ),
+            child: CuNotice(
+              key: const ValueKey('vs_android_jar_notice'),
+              tone: CuNoticeTone.info,
+              title: l10n.vsAndroidJarNoticeTitle,
+              text: l10n.vsAndroidJarNoticeText,
+            ),
+          )
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (jarTopNotice != null)
+          widget.animate
+              ? StageItem(
+                  key: ValueKey(
+                    'version-setting-card-android-jar-notice-${widget.enterEpoch}',
+                  ),
+                  slot: 0,
+                  transitionBuilder: StageTransitions.depthSlide(
+                    enterBegin: 0.98,
+                    exitEnd: 0.985,
+                  ),
+                  child: jarTopNotice,
+                )
+              : jarTopNotice,
         VersionSettingCard(
           enterKey: 'setting-performance',
           order: 1,

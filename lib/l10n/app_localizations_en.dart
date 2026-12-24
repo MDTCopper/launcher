@@ -7054,6 +7054,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This instance runs a native APK via android-wrapper with isolated saves and cache. Java, heap limits, and bridge options do not apply. Use a desktop .jar if you need CopperLoader mods.';
 
   @override
+  String get vsAndroidJarNoticeTitle => 'Android Desktop Runtime Mode (JAR)';
+
+  @override
+  String get vsAndroidJarNoticeText =>
+      'This instance runs a desktop .jar via the Android bridge, supporting CopperLoader mods and full launch options. Use an APK instance for lighter native ART execution.';
+
+  @override
   String get verSelAndroidPickAppTitle => 'Select Installed Game';
 
   @override

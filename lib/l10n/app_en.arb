@@ -4082,6 +4082,8 @@
   },
   "vsWrapperModeNoticeTitle": "Android ART Direct Mode (APK)",
   "vsWrapperModeNoticeText": "This instance runs a native APK via android-wrapper with isolated saves and cache. Java, heap limits, and bridge options do not apply. Use a desktop .jar if you need CopperLoader mods.",
+  "vsAndroidJarNoticeTitle": "Android Desktop Runtime Mode (JAR)",
+  "vsAndroidJarNoticeText": "This instance runs a desktop .jar via the Android bridge, supporting CopperLoader mods and full launch options. Use an APK instance for lighter native ART execution.",
   "verSelAndroidPickAppTitle": "Select Installed Game",
   "verSelAndroidPickAppSub": "Multiple Mindustry clients were found. Choose one to import, or pick a local APK file.",
   "verSelAndroidImportApkModeTitle": "Choose Import Mode",

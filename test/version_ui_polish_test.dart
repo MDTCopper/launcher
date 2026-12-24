@@ -25,6 +25,7 @@ import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/util/page_view_mode.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -373,7 +374,9 @@ void main() {
       );
 
       // 高级选项安全说明 CuNotice(tone: CuNoticeTone.note) 与当前文案匹配
-      final noticeFinder = find.byType(CuNotice);
+      final noticeFinder = find.byWidgetPredicate(
+        (w) => w is CuNotice && w.tone == CuNoticeTone.note,
+      );
       expect(noticeFinder, findsOneWidget);
       final notice = tester.widget<CuNotice>(noticeFinder);
       expect(notice.tone, CuNoticeTone.note);
@@ -420,10 +423,13 @@ void main() {
     }
 
     // 验证关闭安全声明并持久化记住关闭状态
-    final noticeWidget = tester.widget<CuNotice>(find.byType(CuNotice));
+    final safetyNoticeFinder = find.byWidgetPredicate(
+      (w) => w is CuNotice && w.tone == CuNoticeTone.note,
+    );
+    final noticeWidget = tester.widget<CuNotice>(safetyNoticeFinder);
     noticeWidget.onClose!();
     await tester.pumpAndSettle();
-    expect(find.byType(CuNotice), findsNothing);
+    expect(safetyNoticeFinder, findsNothing);
     expect(
       config.setting.customSetting['version_setting.advanced_notice_dismissed'],
       isTrue,
@@ -440,7 +446,7 @@ void main() {
     expect(find.text('自动选择'), findsAtLeastNWidgets(1));
 
     // 重新挂载页面后安全声明仍保持隐藏
-    expect(find.byType(CuNotice), findsNothing);
+    expect(safetyNoticeFinder, findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -647,5 +653,85 @@ void main() {
     expect(find.text('crash-test.txt'), findsAtLeastNWidgets(1));
     expect(find.textContaining('Crash log line 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Android 启动项页：APK 不显示模式提醒，JAR 在最顶部卡片外展示提示语', (
+    tester,
+  ) async {
+    final prevPlatform = debugDefaultTargetPlatformOverride;
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = prevPlatform);
+
+    final tempDir = Directory.systemTemp.createTempSync('android_startup_tip_');
+    addTearDown(() {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+
+    config = AppConfig(version: '1');
+    VersionSettingPage.resetTestingHooks();
+
+    // 1. APK 实例：去掉提醒横幅
+    final apkVersion = Mindustry(
+      id: 'apk-v150',
+      tag: 'v150 APK',
+      release: 'v150',
+      path: tempDir.path,
+      jarPath: p.join(tempDir.path, 'mindustry-v150.apk'),
+      launcher: LauncherType.mindustry,
+      isBe: false,
+      isolation: true,
+      addTime: DateTime(2026, 12, 1),
+      versionNumber: 8,
+    );
+    config.versionOptions.versionFolds
+      ..clear()
+      ..add(VersionFold(tag: '默认', path: tempDir.path, versions: [apkVersion]));
+    config.versionOptions.selectedVersion = apkVersion;
+
+    await _pumpVersionSettingPage(
+      tester,
+      version: apkVersion,
+      surfaceSize: const Size(420, 800),
+    );
+    expect(find.byType(CuNotice), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    // 2. JAR 实例：提示语放在最顶部且不在任何卡片内
+    final jarVersion = Mindustry(
+      id: 'jar-v150',
+      tag: 'v150 JAR',
+      release: 'v150',
+      path: tempDir.path,
+      jarPath: p.join(tempDir.path, 'mindustry-v150.jar'),
+      launcher: LauncherType.mindustry,
+      isBe: false,
+      isolation: true,
+      addTime: DateTime(2026, 12, 1),
+      versionNumber: 8,
+    );
+    config.versionOptions.versionFolds
+      ..clear()
+      ..add(VersionFold(tag: '默认', path: tempDir.path, versions: [jarVersion]));
+    config.versionOptions.selectedVersion = jarVersion;
+
+    await _pumpVersionSettingPage(
+      tester,
+      version: jarVersion,
+      surfaceSize: const Size(420, 800),
+    );
+
+    final jarNotice = find.byKey(const ValueKey('vs_android_jar_notice'));
+    expect(jarNotice, findsOneWidget);
+    expect(
+      find.ancestor(of: jarNotice, matching: find.byType(VersionSettingCard)),
+      findsNothing,
+    );
+    final firstCard = find.byType(VersionSettingCard).first;
+    expect(
+      tester.getRect(jarNotice).bottom,
+      lessThanOrEqualTo(tester.getRect(firstCard).top),
+    );
   });
 }
