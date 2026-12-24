@@ -745,7 +745,7 @@ class PersonalizationOptions {
   @JsonKey(defaultValue: true)
   bool fullscreen;
 
-  ///横屏锁定（仅 Android）：开启后启动器固定横屏，游戏侧也同步锁定横屏
+  /// 横屏锁定（仅 Android）：开启后仅启动器固定横屏，不影响游戏内横竖屏设置
   ///
   /// 关闭时方向是 `user` —— 有系统旋转锁就遵循系统锁，没锁时跟随传感器；
   /// 原生侧把同一个开关存在 SharedPreferences 里，启动早期就能生效

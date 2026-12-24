@@ -73,7 +73,7 @@ class MdtbbsAccount {
         ?.cast<String, dynamic>();
     return MdtbbsAccount(
       subject: '${json['sub'] ?? json['id'] ?? ''}',
-      username: json['username'] as String?,
+      username: (json['username'] ?? json['display_name']) as String?,
       // 论坛 /me 给的是 `avatar_url`，不是 `avatar`
       avatar: (json['avatar_url'] ?? json['avatar']) as String?,
       phoneVerified: verification?['phone'] as bool?,

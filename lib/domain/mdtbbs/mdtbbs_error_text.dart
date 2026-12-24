@@ -47,6 +47,12 @@ const Map<String, String> _byCode = {
   'USER_BANNED': '这个账号暂时不能执行该操作',
   'CLIENT_CAPABILITY_NOT_APPROVED': '本启动器还没通过联机客户端能力审核',
   'FEATURE_DISABLED': '社区暂时关闭了这项功能',
+  'THIRD_PARTY_ACCESS_DISABLED': '社区未开放第三方客户端访问这项功能',
+  'LAUNCHER_TARGET_REQUIRED': '缺少启动器目标信息',
+  'LAUNCHER_TARGET_NOT_FOUND': '未找到对应的启动器客户端',
+  'LAUNCHER_TARGET_UNSUPPORTED': '目标启动器不支持该加入方式',
+  'LAUNCHER_CONSUMER_UNSUPPORTED': '当前启动器不支持处理这条加入凭证',
+  'HANDOFF_TARGET_MISMATCH': '加入凭证目标与当前启动器不匹配',
   'RATE_LIMITED': '操作太频繁，稍等一下再试',
 
   // ── 会话 ──

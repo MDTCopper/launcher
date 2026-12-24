@@ -52,7 +52,6 @@ void main() {
     bool overrideEnabled = true,
     bool supportsOverride = true,
     bool fullscreen = false,
-    bool? landscape,
     String? identityName,
     int? identityColor,
     bool backgroundPauseOff = false,
@@ -65,7 +64,6 @@ void main() {
     overrideEnabled: overrideEnabled,
     settingsPatch: patch,
     fullscreen: fullscreen,
-    landscape: landscape,
     identityName: identityName,
     identityColor: identityColor,
     forceBackgroundPauseOff: backgroundPauseOff,
@@ -249,98 +247,32 @@ void main() {
     });
   });
 
-  group('横竖屏同步（settings.bin landscape）', () {
-    test('landscape=true：写入并重读校验通过', () async {
+  group('游戏内横屏锁定（完全交由 settingsPatch 覆写控制）', () {
+    test('overrideEnabled=true 且 patch 指定 landscape 时写入并校验通过', () async {
       writeSettings({'fullscreen': false, 'landscape': false, 'uiscale': 100});
+      final patch = patchOf()..landscape = true;
 
-      final result = await run(patch: patchOf(), landscape: true);
+      final result = await run(patch: patch, overrideEnabled: true);
 
       expect(result.readable, isTrue);
       expect(result.wrote, isTrue);
       expect(result.verified, isTrue);
-      expect(result.changedKeys, contains('landscape'));
+      expect(result.changedKeys, ['landscape']);
       expect(result.writtenValues['landscape'], isTrue);
       expect(readSettings()['landscape'], true);
-      expect(readSettings()['uiscale'], 100, reason: '只动 landscape，不碰别的键');
+      expect(readSettings()['uiscale'], 100);
     });
 
-    test('landscape=false：从 true 改回 false 也写入并校验通过', () async {
-      writeSettings({'fullscreen': false, 'landscape': true});
-
-      final result = await run(patch: patchOf(), landscape: false);
-
-      expect(result.wrote, isTrue);
-      expect(result.verified, isTrue);
-      expect(result.changedKeys, ['landscape']);
-      expect(result.writtenValues['landscape'], isFalse);
-      expect(readSettings()['landscape'], false);
-    });
-
-    test('overrideEnabled=false（关掉设置覆写）时 landscape 仍写入，其它覆盖项不写', () async {
-      writeSettings({
-        'fullscreen': false,
-        'landscape': true,
-        'uiscale': 100,
-        'fpscap': 240,
-        'hints': true,
-      });
-
-      final result = await run(
-        patch: patchOf(uiScale: 130, fpsCap: 60, hints: false),
-        overrideEnabled: false,
-        landscape: false,
-      );
-
-      expect(result.wrote, isTrue);
-      expect(result.changedKeys, ['landscape'], reason: '横竖屏同步与覆写开关解耦');
-      expect(result.writtenValues['landscape'], isFalse);
-      final onDisk = readSettings();
-      expect(onDisk['landscape'], false);
-      expect(onDisk['uiscale'], 100, reason: '没开覆写，patch 一项都不能落盘');
-      expect(onDisk['fpscap'], 240);
-      expect(onDisk['hints'], true);
-    });
-
-    test('文件读不出来：跳过 landscape 写入、不崩、一个字节都不动', () async {
-      final broken = Uint8List.fromList([
-        0, 0, 0, 1, // 条目数 = 1
-        0, 3, 0x6d, 0x6f, 0x64, // 键长 3 + "mod"
-        9, // 不认识的类型
-      ]);
-      File(path).writeAsBytesSync(broken);
-
-      final result = await run(patch: patchOf(), landscape: true);
-
-      expect(result.readable, isFalse);
-      expect(result.wrote, isFalse);
-      expect(result.changedKeys, isEmpty);
-      expect(result.writtenValues, isEmpty);
-      expect(result.summary, contains('未写入'));
-      expect(File(path).readAsBytesSync(), broken);
-    });
-
-    test('writtenValues 只含本次写入的 landscape，起进程后复核可用', () async {
-      writeSettings({'fullscreen': false, 'landscape': false});
-
-      final result = await run(patch: patchOf(), landscape: true);
-
-      expect(result.changedKeys, ['landscape']);
-      expect(result.writtenValues, {'landscape': true});
-      expect(
-        settingsOverrideKeysLostAfterStart(result, path),
-        isEmpty,
-        reason: '刚写完，landscape 还在盘上',
-      );
-    });
-
-    test('landscape 为 null（桌面）时不碰 settings.bin 的 landscape 键', () async {
-      writeSettings({'fullscreen': false, 'landscape': true});
+    test('overrideEnabled=false 时保留游戏原有 landscape，不再由启动器强行同步', () async {
+      writeSettings({'fullscreen': false, 'landscape': true, 'uiscale': 100});
+      final patch = patchOf()..landscape = false;
       final before = File(path).readAsBytesSync();
 
-      final result = await run(patch: patchOf());
+      final result = await run(patch: patch, overrideEnabled: false);
 
       expect(result.wrote, isFalse);
       expect(result.changedKeys, isEmpty);
+      expect(readSettings()['landscape'], true);
       expect(File(path).readAsBytesSync(), before);
     });
   });
@@ -440,7 +372,6 @@ void main() {
         overrideEnabled: true,
         settingsPatch: patchOf(uiScale: 130),
         fullscreen: true,
-        landscape: null,
         identityName: null,
         identityColor: null,
         forceBackgroundPauseOff: false,

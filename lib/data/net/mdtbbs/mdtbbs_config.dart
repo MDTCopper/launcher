@@ -104,32 +104,20 @@ class MdtbbsConfig {
   static String redirectUriFor(int port) =>
       'http://127.0.0.1:$port/oauth/callback';
 
-  /// 申请的 scope
+  /// 申请的 OIDC 身份 scope
   ///
-  /// 这一份**必须与 MindAuth 上该应用获批的 scope 对齐**：请求未获批的 scope
-  /// 会直接在授权页报 `invalid_scope`（实测过）。本应用的获批清单见
-  /// `GET https://auth.mdtbbs.cn/api/public/apps/<clientId>`（无需登录）
+  /// 2026-12-21 MindDev（`https://dev.mdtbbs.cn/`）与 MindAuth 完成架构拆分后，
+  /// MindAuth 只负责账号核心与标准 OAuth2/OIDC 身份授权，仅接受 `openid`、
+  /// `profile`、`email`（见 `/.well-known/openid-configuration`）。
   ///
-  /// - 一次申请全（`resource.*` 与联机那几项是给后续功能占位）：用户只授权一次，
-  ///   后面新功能不必再弹一次授权页
-  /// - `openid`（2026-10-11 补上）：**联机服务的换令牌端点实测要求它** ——
-  ///   没有它的令牌会被 `POST /api/auth/mindauth/exchange` 以 401 `invalid_oauth_token`
-  ///   挡下（对照组：模组客户端带 openid 就通）。它给的是**稳定账号标识** `sub`；
-  ///   ⇒ **加了之后，已授权的用户要重新授权一次**，否则换不出联机令牌
+  /// 旧的 `game_content.saves.*`、`resource.*`、`friends.*`、`presence.*`、
+  /// `multiplayer.*` 等论坛业务 scope 已全部废弃，再传会在授权页直接报
+  /// `invalid_scope`；L1 普通身份接口与 L2 特殊权限改为由 MindDev 按 `client_id`
+  /// 统一管理并由论坛校验。
   static const scopes = <String>[
     'openid',
     'profile',
-    'game_content.saves.read',
-    'game_content.saves.write',
-    'game_content.saves.delete',
-    'resource.read',
-    'resource.download',
-    'resource.upload',
-    'friends.read',
-    'presence.read',
-    'presence.write',
-    'multiplayer.read',
-    'multiplayer.write',
+    'email',
   ];
 
   static String get scopeParam => scopes.join(' ');
