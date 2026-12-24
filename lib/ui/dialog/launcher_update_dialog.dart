@@ -46,9 +46,11 @@ enum _CheckResult { checking, upToDate, available, failed }
 class _LauncherUpdateState extends ChangeNotifier {
   _CheckResult result = _CheckResult.checking;
   LauncherRelease? release;
+  LauncherChannel channel = LauncherUpdate.selectedUpdateChannel;
   bool _disposed = false;
 
   Future<void> check() async {
+    channel = LauncherUpdate.selectedUpdateChannel;
     final releases = await LauncherUpdate.fetchReleases();
     if (_disposed) return;
 
@@ -57,10 +59,11 @@ class _LauncherUpdateState extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    // 正式版用户不吃预发布：候选按本地通道筛过（内测 / 公测才看预发布）
+    // 按用户所选更新通道筛选候选（默认跟随当前安装构建的通道）
     final candidate = LauncherUpdate.newestFor(
       local: LauncherUpdate.currentVersion,
       releases: releases,
+      channel: channel,
     );
     if (candidate != null && LauncherUpdate.isNewer(candidate)) {
       release = candidate;
@@ -116,7 +119,7 @@ class _LauncherUpdateBody extends StatelessWidget {
           spacing: CuSpace.sm,
           children: [
             Text(
-              AppLocalizations.of(context).updateDialogCurrentVersion(appVersion, '$appBuildNumber'),
+              '${AppLocalizations.of(context).updateDialogCurrentVersion(appVersion, '$appBuildNumber')} · ${AppLocalizations.of(context).updateDialogChannelLine(_channelDisplayLabel(AppLocalizations.of(context), state.channel))}',
               style: CuType.caption.copyWith(color: skin.textSecondary),
             ),
             ..._buildResult(skin),
@@ -125,6 +128,15 @@ class _LauncherUpdateBody extends StatelessWidget {
       },
     );
   }
+
+  static String _channelDisplayLabel(
+    AppLocalizations l10n,
+    LauncherChannel channel,
+  ) => switch (channel) {
+    LauncherChannel.release => l10n.aboutChannelRelease,
+    LauncherChannel.beta => l10n.aboutChannelBeta,
+    LauncherChannel.alpha => l10n.aboutChannelAlpha,
+  };
 
   List<Widget> _buildResult(CuSkin skin) {
     switch (state.result) {

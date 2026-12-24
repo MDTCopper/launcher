@@ -1420,6 +1420,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutLicenseMit => 'Open-sourced under the MIT License';
 
   @override
+  String get aboutChannelRelease => 'Release';
+
+  @override
+  String get aboutChannelBeta => 'Beta';
+
+  @override
+  String get aboutChannelAlpha => 'Alpha';
+
+  @override
+  String get aboutUpdateChannelTitle => 'Update Channel';
+
+  @override
+  String get aboutUpdateChannelSubtitle =>
+      'Choose which release channel to receive updates from';
+
+  @override
+  String get aboutUpdateChannelCurrentInstalled => 'Installed';
+
+  @override
+  String get aboutUpdateChannelReleaseDesc =>
+      'Thoroughly tested stable builds with lower update frequency; recommended for everyday use';
+
+  @override
+  String get aboutUpdateChannelBetaDesc =>
+      'Preview upcoming features and fixes with occasional minor issues; also receives Release updates';
+
+  @override
+  String get aboutUpdateChannelAlphaDesc =>
+      'Earliest access to new features and experimental changes; updates frequently and may be unstable; receives all channels';
+
+  @override
+  String updateDialogChannelLine(String channel) {
+    return 'Update channel: $channel';
+  }
+
+  @override
   String get helpTitle => 'Help';
 
   @override
@@ -5883,6 +5919,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get impTargetSelectLabel => 'Import target';
+
+  @override
+  String get impTargetDefaultDir => 'Default data directory';
+
+  @override
+  String get impTargetUnisolated => 'Shared';
+
+  @override
   String get impUnisolatedWarn =>
       'This version is not isolated; files will go into the default data directory. Consider enabling isolation in settings.';
 
@@ -7188,4 +7233,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudBodyFormatDesktopJar => 'Desktop JAR';
+
+  @override
+  String get launchLegacyUnisolatedTitle =>
+      'Isolation unavailable on this platform';
+
+  @override
+  String launchLegacyUnisolatedContent(String tag) {
+    return '[$tag] cannot use an isolated data directory on this platform, so it cannot be separated from your default saves. Launching it will read and write the shared default saves directly, which may corrupt existing saves or cause version conflicts. Back up your saves before continuing.';
+  }
+
+  @override
+  String get launchLegacyUnisolatedConfirm => 'Launch anyway';
+
+  @override
+  String get launchLegacySharedSavesTitle => 'Shared saves risk';
+
+  @override
+  String launchLegacySharedSavesContent(String tag) {
+    return '[$tag] is an older version with version isolation turned off. Launching it will read and write the shared default saves directly, which may corrupt existing saves or cause version conflicts. Enable version isolation or back up your saves before continuing.';
+  }
+
+  @override
+  String get vsIsolationForced => 'Forced isolated';
+
+  @override
+  String get vsIsolationForcedDesc =>
+      'BE and Copper versions always use an isolated data directory to avoid polluting vanilla shared saves.';
+
+  @override
+  String get launchSharedUpgradeTitle => 'Upgrade shared saves?';
+
+  @override
+  String launchSharedUpgradeContent(
+    String recordedMajor,
+    String tag,
+    String currentMajor,
+  ) {
+    return 'The shared default data directory is currently used by $recordedMajor. Launching [$tag] ($currentMajor) without isolation will migrate campaign sectors and upgrade save formats, which older versions may no longer read. If you just want to try the new version, launching isolated is recommended.';
+  }
+
+  @override
+  String get launchSharedUpgradeContinue => 'Upgrade shared & launch';
+
+  @override
+  String get launchSharedIsolateAndLaunch => 'Isolate & launch';
+
+  @override
+  String launchLegacySharedSavesWithMaxContent(
+    String recordedMajor,
+    String tag,
+  ) {
+    return 'The shared default data directory has been used by a newer version ($recordedMajor), and [$tag] is not isolated. Launching it directly may corrupt existing saves or cause version conflicts. Enable version isolation before launching.';
+  }
 }

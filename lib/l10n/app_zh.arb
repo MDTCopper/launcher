@@ -706,6 +706,23 @@
   "aboutLicenseTitle": "许可证",
   "aboutLicenseSubtitle": "开源协议",
   "aboutLicenseMit": "本项目基于 MIT 许可证开源",
+  "aboutChannelRelease": "正式",
+  "aboutChannelBeta": "公测",
+  "aboutChannelAlpha": "内测",
+  "aboutUpdateChannelTitle": "更新通道",
+  "aboutUpdateChannelSubtitle": "选择检查更新时接收的版本通道",
+  "aboutUpdateChannelCurrentInstalled": "当前安装",
+  "aboutUpdateChannelReleaseDesc": "经过完整测试的稳定版本，更新频率较低，适合日常长期使用",
+  "aboutUpdateChannelBetaDesc": "抢先体验即将发布的新特性与修复，整体较稳定，偶发小问题；可同时接收正式版更新",
+  "aboutUpdateChannelAlphaDesc": "第一时间获取最新功能与实验改动，更新最频繁，可能不稳定；可接收全部通道更新",
+  "updateDialogChannelLine": "更新通道：{channel}",
+  "@updateDialogChannelLine": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
   "helpTitle": "帮助",
   "licenseUnattributed": "（未标注）",
   "licenseLoading": "正在读取开源许可…",

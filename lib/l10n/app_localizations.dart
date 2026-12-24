@@ -2602,6 +2602,66 @@ abstract class AppLocalizations {
   /// **'本项目基于 MIT 许可证开源'**
   String get aboutLicenseMit;
 
+  /// No description provided for @aboutChannelRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'正式'**
+  String get aboutChannelRelease;
+
+  /// No description provided for @aboutChannelBeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'公测'**
+  String get aboutChannelBeta;
+
+  /// No description provided for @aboutChannelAlpha.
+  ///
+  /// In zh, this message translates to:
+  /// **'内测'**
+  String get aboutChannelAlpha;
+
+  /// No description provided for @aboutUpdateChannelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新通道'**
+  String get aboutUpdateChannelTitle;
+
+  /// No description provided for @aboutUpdateChannelSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择检查更新时接收的版本通道'**
+  String get aboutUpdateChannelSubtitle;
+
+  /// No description provided for @aboutUpdateChannelCurrentInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前安装'**
+  String get aboutUpdateChannelCurrentInstalled;
+
+  /// No description provided for @aboutUpdateChannelReleaseDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'经过完整测试的稳定版本，更新频率较低，适合日常长期使用'**
+  String get aboutUpdateChannelReleaseDesc;
+
+  /// No description provided for @aboutUpdateChannelBetaDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'抢先体验即将发布的新特性与修复，整体较稳定，偶发小问题；可同时接收正式版更新'**
+  String get aboutUpdateChannelBetaDesc;
+
+  /// No description provided for @aboutUpdateChannelAlphaDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一时间获取最新功能与实验改动，更新最频繁，可能不稳定；可接收全部通道更新'**
+  String get aboutUpdateChannelAlphaDesc;
+
+  /// No description provided for @updateDialogChannelLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新通道：{channel}'**
+  String updateDialogChannelLine(String channel);
+
   /// No description provided for @helpTitle.
   ///
   /// In zh, this message translates to:
@@ -10210,6 +10270,24 @@ abstract class AppLocalizations {
   /// **'目标目录：{path}'**
   String impTargetDir(String path);
 
+  /// No description provided for @impTargetSelectLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入目标'**
+  String get impTargetSelectLabel;
+
+  /// No description provided for @impTargetDefaultDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认数据目录'**
+  String get impTargetDefaultDir;
+
+  /// No description provided for @impTargetUnisolated.
+  ///
+  /// In zh, this message translates to:
+  /// **'未隔离'**
+  String get impTargetUnisolated;
+
   /// No description provided for @impUnisolatedWarn.
   ///
   /// In zh, this message translates to:
@@ -12483,6 +12561,85 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'桌面 JAR'**
   String get cloudBodyFormatDesktopJar;
+
+  /// No description provided for @launchLegacyUnisolatedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法为该版本隔离'**
+  String get launchLegacyUnisolatedTitle;
+
+  /// No description provided for @launchLegacyUnisolatedContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'[{tag}] 在当前平台不支持隔离数据目录，无法与默认存档分开存放。启动后会直接读写共享默认存档，可能造成现有存档损坏或版本不兼容；建议先备份存档后再继续。'**
+  String launchLegacyUnisolatedContent(String tag);
+
+  /// No description provided for @launchLegacyUnisolatedConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍然启动'**
+  String get launchLegacyUnisolatedConfirm;
+
+  /// No description provided for @launchLegacySharedSavesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'共享存档风险警告'**
+  String get launchLegacySharedSavesTitle;
+
+  /// No description provided for @launchLegacySharedSavesContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'[{tag}] 是较老的版本，且当前未开启版本隔离。启动后会直接读写默认共享存档，可能导致现有存档损坏或版本不兼容；建议先开启版本隔离，或备份存档后再继续。'**
+  String launchLegacySharedSavesContent(String tag);
+
+  /// No description provided for @vsIsolationForced.
+  ///
+  /// In zh, this message translates to:
+  /// **'已强制隔离'**
+  String get vsIsolationForced;
+
+  /// No description provided for @vsIsolationForcedDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'BE 与 Copper 版本强制使用独立数据目录，避免污染原版共享存档'**
+  String get vsIsolationForcedDesc;
+
+  /// No description provided for @launchSharedUpgradeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'升级共享存档？'**
+  String get launchSharedUpgradeTitle;
+
+  /// No description provided for @launchSharedUpgradeContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认共享数据目录当前由 {recordedMajor} 使用，使用 [{tag}]（{currentMajor}）未隔离启动会迁移战役区块并升级存档格式，之后退回旧版本可能无法读取。如果只是体验新版，建议直接开启版本隔离启动。'**
+  String launchSharedUpgradeContent(
+    String recordedMajor,
+    String tag,
+    String currentMajor,
+  );
+
+  /// No description provided for @launchSharedUpgradeContinue.
+  ///
+  /// In zh, this message translates to:
+  /// **'升级共享目录并启动'**
+  String get launchSharedUpgradeContinue;
+
+  /// No description provided for @launchSharedIsolateAndLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启隔离并启动'**
+  String get launchSharedIsolateAndLaunch;
+
+  /// No description provided for @launchLegacySharedSavesWithMaxContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认共享数据目录已由更高版本（{recordedMajor}）使用，[{tag}] 当前未开启版本隔离。直接启动可能损坏现有共享存档或引发版本不兼容；建议开启版本隔离后再启动。'**
+  String launchLegacySharedSavesWithMaxContent(
+    String recordedMajor,
+    String tag,
+  );
 }
 
 class _AppLocalizationsDelegate

@@ -590,6 +590,23 @@
   "aboutLicenseTitle": "License",
   "aboutLicenseSubtitle": "Open source license",
   "aboutLicenseMit": "Open-sourced under the MIT License",
+  "aboutChannelRelease": "Release",
+  "aboutChannelBeta": "Beta",
+  "aboutChannelAlpha": "Alpha",
+  "aboutUpdateChannelTitle": "Update Channel",
+  "aboutUpdateChannelSubtitle": "Choose which release channel to receive updates from",
+  "aboutUpdateChannelCurrentInstalled": "Installed",
+  "aboutUpdateChannelReleaseDesc": "Thoroughly tested stable builds with lower update frequency; recommended for everyday use",
+  "aboutUpdateChannelBetaDesc": "Preview upcoming features and fixes with occasional minor issues; also receives Release updates",
+  "aboutUpdateChannelAlphaDesc": "Earliest access to new features and experimental changes; updates frequently and may be unstable; receives all channels",
+  "updateDialogChannelLine": "Update channel: {channel}",
+  "@updateDialogChannelLine": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
   "helpTitle": "Help",
   "licenseUnattributed": "(Unattributed)",
   "licenseLoading": "Loading open source licenses...",

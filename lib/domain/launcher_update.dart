@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/app_config.dart';
 import '../core/app_constant.dart';
 import '../core/app_paths.dart';
 import '../generated/android_call.g.dart';
@@ -186,9 +187,56 @@ class LauncherUpdate {
   /// 正是靠预发布标记发出去的；吃不吃预发布由 [newestFor] 按本地通道决定
   static const int fetchLimit = 10;
 
+  /// 持久化到 `customSetting` 的更新通道配置键
+  static const String updateChannelConfigKey = 'launcher_update_channel';
+
+  /// 测试钩子：覆盖用户选择的更新通道
+  @visibleForTesting
+  static LauncherChannel? debugSelectedChannelOverride;
+
   /// 当前这份的版本（`app_constant.dart` 里由构建脚本写入的版本信息）
   static LauncherVersion? get currentVersion =>
       parseLocalVersion(appVersion, appBuildNumber);
+
+  /// 当前已安装构建所属的发布通道（读不出版本时按正式版处理）
+  static LauncherChannel get currentBuildChannel =>
+      currentVersion?.channel ?? LauncherChannel.release;
+
+  /// 将配置中的通道名字符串解析为 [LauncherChannel]
+  static LauncherChannel? parseChannelName(String? raw) =>
+      switch (raw?.trim().toLowerCase()) {
+        'release' => LauncherChannel.release,
+        'beta' => LauncherChannel.beta,
+        'alpha' => LauncherChannel.alpha,
+        _ => null,
+      };
+
+  /// 用户当前选择的检查更新通道；未手动设置时默认跟随 [currentBuildChannel]
+  static LauncherChannel get selectedUpdateChannel {
+    final override = debugSelectedChannelOverride;
+    if (override != null) return override;
+    try {
+      final raw = config.setting.customSetting[updateChannelConfigKey];
+      if (raw is String) {
+        final parsed = parseChannelName(raw);
+        if (parsed != null) return parsed;
+      }
+    } catch (_) {
+      // 单元测试未初始化全局 config 时回退到当前构建通道
+    }
+    return currentBuildChannel;
+  }
+
+  /// 保存用户选择的检查更新通道
+  static void setSelectedUpdateChannel(LauncherChannel channel) {
+    if (debugSelectedChannelOverride != null) {
+      debugSelectedChannelOverride = channel;
+    }
+    try {
+      config.setting.customSetting[updateChannelConfigKey] = channel.name;
+      config.save();
+    } catch (_) {}
+  }
 
   /// 查 release 列表（含预发布），按版本号自己排序、不吃接口返回顺序；
   /// **拉取失败返回 null**（与「没有候选」区分开：后者返回空列表）
@@ -217,11 +265,12 @@ class LauncherUpdate {
   static LauncherRelease? newestFor({
     required LauncherVersion? local,
     required List<LauncherRelease> releases,
+    LauncherChannel? channel,
   }) {
-    final localChannel = local?.channel ?? LauncherChannel.release;
+    final targetChannel = channel ?? local?.channel ?? LauncherChannel.release;
     return newestOf([
       for (final release in releases)
-        if (release.channel.rank >= localChannel.rank) release,
+        if (release.channel.rank >= targetChannel.rank) release,
     ]);
   }
 
