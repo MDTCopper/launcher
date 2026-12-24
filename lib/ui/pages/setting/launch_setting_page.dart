@@ -312,6 +312,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     final isNarrow = VersionSettingRow.isNarrowLayout(context);
     final pagePadding = isNarrow ? AppSpacing.group : AppSpacing.section;
 
+    var order = 0;
     return CuListView(
       key: const PageStorageKey<String>('launch-setting-scroll'),
       showScrollbar: true,
@@ -322,18 +323,18 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
         AppSpacing.section,
       ),
       children: [
-        _buildStartupCard(isDesktop: isDesktop),
+        _buildStartupCard(isDesktop: isDesktop, order: order++),
         if (isDesktop)
           JvmMemorySettingCard(
             enterKey: 'launch-setting-memory',
-            order: 2,
+            order: order++,
             enterEpoch: _enterEpoch,
             onRamRead: () => LaunchSettingPage.debugRamReadCount++,
           ),
-        if (isDesktop) _buildAdvancedCard(isDesktop: isDesktop),
-        if (Platform.isAndroid) _buildMobileRuntimeCard(),
+        if (isDesktop) _buildAdvancedCard(isDesktop: isDesktop, order: order++),
+        if (Platform.isAndroid) _buildMobileRuntimeCard(order: order++),
         if (config.versionOptions.selectedVersion != null)
-          _buildVersionSettingCard(),
+          _buildVersionSettingCard(order: order++),
         // 竖屏底部浮岛占位：滚到底时最后一张卡不会被导航岛压住
         const ShellBottomNavSpacer(),
       ],
@@ -341,7 +342,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   }
 
   /// 启动选项：隔离 / 窗口大小 / Java 运行时
-  Widget _buildStartupCard({required bool isDesktop}) {
+  Widget _buildStartupCard({required bool isDesktop, required int order}) {
     final rows = <Widget>[
       _buildIsolationRow(),
       if (isDesktop) _buildWindowSizeRow(),
@@ -358,7 +359,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     final dividerAfter = <int>{if (isDesktop) ...[0, 2]};
     return VersionSettingCard(
       enterKey: 'launch-setting-startup',
-      order: 1,
+      order: order,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).launchSettingOptionsTitle,
       subtitle: isDesktop
@@ -580,7 +581,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   }
 
   /// 高级选项：显卡 / Steam 唤醒 / 多开 / JVM 参数 / 移动端运行环境
-  Widget _buildAdvancedCard({required bool isDesktop}) {
+  Widget _buildAdvancedCard({required bool isDesktop, required int order}) {
     final rows = <Widget>[
       // 仅桌面端双显卡切换有意义，移动端隐藏
       if (isDesktop)
@@ -645,7 +646,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     ];
     return VersionSettingCard(
       enterKey: 'launch-setting-advanced',
-      order: 3,
+      order: order,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).launchSettingAdvancedTitle,
       subtitle: isDesktop
@@ -656,10 +657,10 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   }
 
   /// 移动端JVM运行环境入口卡：收口所有移动端内置 JVM 设置（运行环境 / 内存 / 参数）
-  Widget _buildMobileRuntimeCard() {
+  Widget _buildMobileRuntimeCard({required int order}) {
     return VersionSettingCard(
       enterKey: 'launch-setting-mobile-runtime',
-      order: 2,
+      order: order,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).launchSettingMobileRuntimeTitle,
       subtitle: AppLocalizations.of(context).launchSettingMobileRuntimeCardSub,
@@ -697,10 +698,10 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   }
 
   /// 版本专属设置入口：转到单个版本的设置页
-  Widget _buildVersionSettingCard() {
+  Widget _buildVersionSettingCard({required int order}) {
     return VersionSettingCard(
       enterKey: 'launch-setting-version',
-      order: 4,
+      order: order,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).launchSettingPerVersionTitle,
       subtitle: AppLocalizations.of(context).launchSettingPerVersionSubtitle,

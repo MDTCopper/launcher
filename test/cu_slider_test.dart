@@ -445,4 +445,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('50%'), findsOneWidget);
   });
+
+  testWidgets('底部最小/最大刻度文本分别贴齐轨道左右两端', (tester) async {
+    await tester.pumpWidget(const _SliderHarness(initialValue: 0.5));
+    await tester.pumpAndSettle();
+
+    final trackRect = tester.getRect(find.byKey(CuSlider.trackKey));
+    final minRect = tester.getRect(find.text('0 GB'));
+    final maxRect = tester.getRect(find.text('10 GB'));
+
+    expect(minRect.left, closeTo(trackRect.left, 0.5));
+    expect(maxRect.right, closeTo(trackRect.right, 0.5));
+  });
+
+  testWidgets('仅传入 maxLabel 时底部最大值刻度仍贴齐轨道右端', (tester) async {
+    final theme = buildTheme(Brightness.dark, ThemeColor.copper);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 360,
+              child: CuSlider(
+                value: 0.5,
+                maxLabel: '16 GB',
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final trackRect = tester.getRect(find.byKey(CuSlider.trackKey));
+    final maxRect = tester.getRect(find.text('16 GB'));
+    expect(maxRect.right, closeTo(trackRect.right, 0.5));
+  });
 }

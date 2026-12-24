@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -185,6 +186,10 @@ class _CuLazyFlexState extends State<CuLazyFlex> with WidgetsBindingObserver {
   bool _postFrameScheduled = false;
   bool _measurementsScheduled = false;
 
+  /// 挂载或重置缓存后是否发生过真实滚动；仅滚动之后才对视口前侧的实测差值做滚动补偿，
+  /// 避免页内分项切回恢复大偏移时把首帧实测差值误叠加到 scrollPixels 导致跳到底部
+  bool _hasScrolledSinceReset = false;
+
   bool get _isVertical => widget.direction == Axis.vertical;
   bool get _isFixedExtent => widget.itemExtent != null;
 
@@ -222,6 +227,9 @@ class _CuLazyFlexState extends State<CuLazyFlex> with WidgetsBindingObserver {
         oldWidget.cacheKey != widget.cacheKey ||
         oldWidget.itemExtent != widget.itemExtent ||
         oldWidget.estimatedItemExtent != widget.estimatedItemExtent;
+    if (resetCache) {
+      _hasScrolledSinceReset = false;
+    }
     if (resetCache || oldWidget.itemCount != widget.itemCount) {
       _syncMeasuredList(reset: resetCache);
       _clampActiveRange();
@@ -297,6 +305,7 @@ class _CuLazyFlexState extends State<CuLazyFlex> with WidgetsBindingObserver {
     _scrollable = nextScrollable;
     _scrollPosition = nextPosition;
     _anchorInScroll = null;
+    _hasScrolledSinceReset = false;
     _scrollPosition?.addListener(_handleScroll);
   }
 
@@ -404,6 +413,7 @@ class _CuLazyFlexState extends State<CuLazyFlex> with WidgetsBindingObserver {
 
   void _handleScroll() {
     if (!mounted || widget.itemCount <= 0) return;
+    _hasScrolledSinceReset = true;
     if (!_measureAnchor() && _anchorInScroll == null) {
       return;
     }
@@ -589,9 +599,12 @@ class _CuLazyFlexState extends State<CuLazyFlex> with WidgetsBindingObserver {
     _pendingMeasurements.clear();
     if (!changed) return;
 
-    // 视口前侧缓存项实测尺寸变化时同步补偿滚动偏移，避免回滚画面跳动
+    // 仅在非退场态且挂载/重置后发生过滚动时补偿视口前侧实测差值，避免切回大偏移页面时被推到底部
     final position = _scrollPosition;
-    if (beforeDelta.abs() >= 0.5 &&
+    final isExitingStage = StageScope.maybeOf(context)?.overlayTimeline != null;
+    if (_hasScrolledSinceReset &&
+        !isExitingStage &&
+        beforeDelta.abs() >= 0.5 &&
         position != null &&
         position.hasPixels &&
         position.pixels > 0) {

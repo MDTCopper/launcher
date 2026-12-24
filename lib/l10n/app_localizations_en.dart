@@ -1399,7 +1399,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutCreditMdtbbsTitle => 'MDTBBS Community';
 
   @override
-  String get aboutCreditMdtbbsSub => 'CN download mirror';
+  String get aboutCreditMdtbbsSub =>
+      'Chinese Mindustry player community and forum providing domestic download mirrors, mod/map sharing, and multiplayer help';
+
+  @override
+  String get aboutCreditAndroidBridgeTitle => 'mindustry-oxygen-core';
+
+  @override
+  String get aboutCreditAndroidBridgeSub =>
+      'Primary reference repository for the Android runtime bridge (EmmmM9O/mindustry-oxygen-core)';
 
   @override
   String get aboutSponsorsTitle => 'Sponsors';
@@ -1418,6 +1426,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLicenseMit => 'Open-sourced under the MIT License';
+
+  @override
+  String get aboutChannelRelease => 'Release';
+
+  @override
+  String get aboutChannelBeta => 'Beta';
+
+  @override
+  String get aboutChannelAlpha => 'Alpha';
+
+  @override
+  String get aboutUpdateChannelTitle => 'Update Channel';
+
+  @override
+  String get aboutUpdateChannelSubtitle =>
+      'Choose which release channel to receive updates from';
+
+  @override
+  String get aboutUpdateChannelCurrentInstalled => 'Installed';
+
+  @override
+  String get aboutUpdateChannelReleaseDesc =>
+      'Thoroughly tested stable builds with lower update frequency; recommended for everyday use';
+
+  @override
+  String get aboutUpdateChannelBetaDesc =>
+      'Preview upcoming features and fixes with occasional minor issues; also receives Release updates';
+
+  @override
+  String get aboutUpdateChannelAlphaDesc =>
+      'Earliest access to new features and experimental changes; updates frequently and may be unstable; receives all channels';
+
+  @override
+  String updateDialogChannelLine(String channel) {
+    return 'Update channel: $channel';
+  }
 
   @override
   String get helpTitle => 'Help';
@@ -7010,6 +7054,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This instance runs a native APK via android-wrapper with isolated saves and cache. Java, heap limits, and bridge options do not apply. Use a desktop .jar if you need CopperLoader mods.';
 
   @override
+  String get vsAndroidJarNoticeTitle => 'Android Desktop Runtime Mode (JAR)';
+
+  @override
+  String get vsAndroidJarNoticeText =>
+      'This instance runs a desktop .jar via the Android bridge, supporting CopperLoader mods and full launch options. Use an APK instance for lighter native ART execution.';
+
+  @override
   String get verSelAndroidPickAppTitle => 'Select Installed Game';
 
   @override
@@ -7250,4 +7301,86 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'The shared default data directory has been used by a newer version ($recordedMajor), and [$tag] is not isolated. Launching it directly may corrupt existing saves or cause version conflicts. Enable version isolation before launching.';
   }
+
+  @override
+  String get aboutAutoUpdateTitle => 'Auto-Check for Updates';
+
+  @override
+  String get aboutAutoUpdateSubtitle =>
+      'Check for new versions at startup on the selected channel and more stable channels';
+
+  @override
+  String get aboutAutoUpdateModeEvery => 'Every update';
+
+  @override
+  String get aboutAutoUpdateModeEveryDesc =>
+      'Notify whenever any newer version is published on the selected or a more stable channel';
+
+  @override
+  String get aboutAutoUpdateModeMajor => 'Major updates';
+
+  @override
+  String get aboutAutoUpdateModeMajorDesc =>
+      'Notify for major updates marked in release notes or with substantial changelogs (including critical fixes)';
+
+  @override
+  String get aboutAutoUpdateModeCritical => 'Critical bug fixes only';
+
+  @override
+  String get aboutAutoUpdateModeCriticalDesc =>
+      'Notify only when release notes explicitly mark a critical bug fix, security fix, or hotfix';
+
+  @override
+  String get aboutAutoUpdateModeOff => 'Off';
+
+  @override
+  String get aboutAutoUpdateModeOffDesc =>
+      'Disable automatic startup checks; check manually when needed';
+
+  @override
+  String aboutAutoUpdateSnoozedNotice(String date) {
+    return 'Auto-update reminders paused until $date (newer versions will not prompt during this period)';
+  }
+
+  @override
+  String get aboutAutoUpdateResumeNow => 'Resume now';
+
+  @override
+  String get updateAutoPromptTitle => 'Update Available';
+
+  @override
+  String get updateBadgeMajor => 'Major Update';
+
+  @override
+  String get updateBadgeCritical => 'Critical Fix';
+
+  @override
+  String get updateAutoNextTime => 'Skip this version';
+
+  @override
+  String get updateAutoUpdateNow => 'Update';
+
+  @override
+  String get updateAutoSnoozeMenu => 'Remind later';
+
+  @override
+  String updateAutoSnoozeDays(int days) {
+    return 'Don\'t remind for $days days';
+  }
+
+  @override
+  String get updateAutoSnoozeNever => 'Never (turn off auto-check)';
+
+  @override
+  String get updateAutoBackgroundStarted =>
+      'Downloading update in the background. Check Tasks for progress.';
+
+  @override
+  String updateAutoSnoozedToast(int days) {
+    return 'Update reminders paused for $days days';
+  }
+
+  @override
+  String get updateAutoDisabledToast =>
+      'Auto-check for updates turned off. You can re-enable it in About.';
 }

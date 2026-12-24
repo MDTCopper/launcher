@@ -313,31 +313,36 @@ class _MapViewPageState extends State<MapViewPage> {
             ),
             const SizedBox(height: AppSpacing.group),
             if (_error != null && _visibleMaps.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.group),
-                child: CuNotice(
-                  tone: CuNoticeTone.danger,
-                  icon: CuIcons.cloudOff,
-                  text: _error!,
-                  action: CuButton(
-                    label: AppLocalizations.of(context).commonRetry,
-                    icon: CuIcons.refresh,
-                    kind: CuButtonKind.quiet,
-                    size: CuButtonSize.compact,
-                    onTap: _loadMore,
+              _sectionEnter(
+                2,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.group),
+                  child: CuNotice(
+                    tone: CuNoticeTone.danger,
+                    icon: CuIcons.cloudOff,
+                    text: _error!,
+                    action: CuButton(
+                      label: AppLocalizations.of(context).commonRetry,
+                      icon: CuIcons.refresh,
+                      kind: CuButtonKind.quiet,
+                      size: CuButtonSize.compact,
+                      onTap: _loadMore,
+                    ),
                   ),
                 ),
               ),
-            _sectionEnter(
-              2,
-              _buildCollection(
-                compact: compact,
-                stackToolbar: stackToolbar,
-                availableWidth: availableWidth,
-              ),
+            _buildCollection(
+              compact: compact,
+              stackToolbar: stackToolbar,
+              availableWidth: availableWidth,
+              parentSlotOffset:
+                  (_error != null && _visibleMaps.isNotEmpty) ? 3 : 2,
             ),
             const SizedBox(height: AppSpacing.group),
-            _buildFooter(),
+            _sectionEnter(
+              (_error != null && _visibleMaps.isNotEmpty) ? 4 : 3,
+              _buildFooter(),
+            ),
             const ShellBottomNavSpacer(),
           ],
         );
@@ -581,6 +586,7 @@ class _MapViewPageState extends State<MapViewPage> {
     required bool compact,
     required bool stackToolbar,
     required double availableWidth,
+    required int parentSlotOffset,
   }) {
     final isLoading = _loading && _maps.isEmpty;
     final visible = _visibleMaps;
@@ -598,7 +604,7 @@ class _MapViewPageState extends State<MapViewPage> {
         'map-view-${effectiveMode.name}-${isLoading ? 'loading' : 'ready'}-${_modeFilter?.name ?? 'all'}-${_versionFilter ?? 'all'}',
       ),
       stageDirection: _stageDirection,
-      parentSlotOffset: 2,
+      parentSlotOffset: parentSlotOffset,
       header: isLoading
           ? null
           : _buildCollectionHeader(

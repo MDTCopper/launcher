@@ -49,6 +49,7 @@ class CuTextField extends StatefulWidget {
     this.contextMenuBuilder,
     this.height,
     this.skin,
+    this.showFootNote = true,
   });
 
   /// 标准控件高度，与 `CuButton` 同档
@@ -62,6 +63,12 @@ class CuTextField extends StatefulWidget {
   /// 设计层（`TemplateTextField`）与内核共用同一套几何 / 光学居中，
   /// 只把颜色换成设计稿里的那份皮肤，观感才不会再分成两套
   final CuSkin? skin;
+
+  /// 是否在输入框下方渲染错误提示与字数脚注（辅助输入条等外部自行展示提示语时可关闭）
+  final bool showFootNote;
+
+  /// 输入框元信息（label / hint / error / maxLength）变更信号，供辅助输入条实时同步提示语
+  static final ValueNotifier<int> metadataRevision = ValueNotifier<int>(0);
 
   final TextEditingController? controller;
 
@@ -253,6 +260,13 @@ class _CuTextFieldState extends State<CuTextField>
         oldWidget.enabled != widget.enabled) {
       _restartStateTransition();
     }
+    if (widget.showFootNote &&
+        (oldWidget.label != widget.label ||
+            oldWidget.hint != widget.hint ||
+            oldWidget.error != widget.error ||
+            oldWidget.maxLength != widget.maxLength)) {
+      CuTextField.metadataRevision.value++;
+    }
     if (oldWidget.maxLength != widget.maxLength) setState(() {});
     if (oldWidget.textStyle != widget.textStyle) {
       _opticalStyle = _resolveOpticalStyle(context);
@@ -348,7 +362,9 @@ class _CuTextFieldState extends State<CuTextField>
   Widget build(BuildContext context) {
     final skin = widget.skin ?? cuSkinOf(context);
     final label = widget.label;
-    final hasFootNote = widget.error != null || widget.maxLength != null;
+    final hasFootNote =
+        widget.showFootNote &&
+        (widget.error != null || widget.maxLength != null);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -365,15 +381,17 @@ class _CuTextFieldState extends State<CuTextField>
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: CuSpace.xs,
           children: [
             if (label != null)
-              Text(
-                label,
-                style: CuType.caption.copyWith(
-                  color: widget.enabled
-                      ? skin.textTertiary
-                      : skin.textDisabled,
+              Padding(
+                padding: const EdgeInsets.only(bottom: CuSpace.xs),
+                child: Text(
+                  label,
+                  style: CuType.caption.copyWith(
+                    color: widget.enabled
+                        ? skin.textTertiary
+                        : skin.textDisabled,
+                  ),
                 ),
               ),
             ConstrainedBox(
@@ -390,7 +408,8 @@ class _CuTextFieldState extends State<CuTextField>
                 ),
               ),
             ),
-            if (hasFootNote) _buildFootNote(skin),
+            if (widget.showFootNote)
+              _buildAnimatedFootNote(skin, visible: hasFootNote),
           ],
         );
       },
@@ -723,20 +742,62 @@ class _CuTextFieldState extends State<CuTextField>
     );
   }
 
-  Widget _buildFootNote(CuSkin skin) {
+  Widget _buildAnimatedFootNote(CuSkin skin, {required bool visible}) {
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final duration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+    return AnimatedSize(
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: visible
+          ? Padding(
+              padding: const EdgeInsets.only(top: CuSpace.xs),
+              child: _buildFootNote(skin, duration: duration),
+            )
+          : const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildFootNote(CuSkin skin, {required Duration duration}) {
     final error = widget.error;
     return Row(
       spacing: CuSpace.xs,
       children: [
         Expanded(
-          child: error == null
-              ? const SizedBox.shrink()
-              : Text(
-                  error,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: CuType.caption.copyWith(color: skin.dangerText),
-                ),
+          child: AnimatedSwitcher(
+            duration: duration,
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                ...previousChildren,
+                ?currentChild,
+              ],
+            ),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, -0.18),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: error == null
+                ? const SizedBox.shrink(key: ValueKey('cu_tf_err_empty'))
+                : Text(
+                    error,
+                    key: ValueKey('cu_tf_err_$error'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CuType.caption.copyWith(color: skin.dangerText),
+                  ),
+          ),
         ),
         if (widget.maxLength != null)
           Text(

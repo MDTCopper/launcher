@@ -13,6 +13,7 @@ class TagInputDialog extends StatefulWidget {
   final String label;
   final String defaultText;
   final String? Function(String tag) validate;
+  final bool tintedFooter;
 
   const TagInputDialog({
     super.key,
@@ -20,6 +21,7 @@ class TagInputDialog extends StatefulWidget {
     required this.label,
     required this.defaultText,
     required this.validate,
+    this.tintedFooter = false,
   });
 
   @override
@@ -68,6 +70,7 @@ class _TagInputDialogState extends State<TagInputDialog> {
             kind: CuDialogKind.confirm,
             title: widget.title,
             maxWidth: 420,
+            tintedFooter: widget.tintedFooter,
             content: CuTextField(
               label: widget.label,
               error: error,

@@ -48,7 +48,7 @@ class CuPager extends StatefulWidget {
 class _CuPagerState extends State<CuPager> {
   static const double _kPixelsPerPage = 22.0;
   static const double _kKeypadWidth = 196.0;
-  static const double _kKeypadEstimatedHeight = 200.0;
+  static const double _kKeypadEstimatedHeight = 216.0;
 
   bool _editing = false;
   bool _pristine = true;
@@ -183,33 +183,36 @@ class _CuPagerState extends State<CuPager> {
 
   void _insertKeypadOverlay() {
     _removeKeypadOverlay();
-    final overlay = Overlay.maybeOf(context);
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
 
+    final overlayBox = overlay.context.findRenderObject() as RenderBox?;
     final pillBox = _pillKey.currentContext?.findRenderObject() as RenderBox?;
-    final media = MediaQuery.of(context);
-    final screen = media.size;
+    final media = MediaQuery.of(overlay.context);
+    final bounds = (overlayBox != null && overlayBox.hasSize)
+        ? overlayBox.size
+        : media.size;
     final safePadding = media.padding;
 
-    double left = (screen.width - _kKeypadWidth) / 2;
-    double top = (screen.height - _kKeypadEstimatedHeight) / 2;
+    double left = (bounds.width - _kKeypadWidth) / 2;
+    double top = (bounds.height - _kKeypadEstimatedHeight) / 2;
     if (pillBox != null && pillBox.hasSize) {
-      final origin = pillBox.localToGlobal(Offset.zero);
+      final origin = pillBox.localToGlobal(Offset.zero, ancestor: overlayBox);
       final size = pillBox.size;
       final pillCenterX = origin.dx + size.width / 2;
       final minLeft = safePadding.left + 12.0;
       final maxLeft = math.max(
         minLeft,
-        screen.width - safePadding.right - _kKeypadWidth - 12.0,
+        bounds.width - safePadding.right - _kKeypadWidth - 12.0,
       );
       left = (pillCenterX - _kKeypadWidth / 2).clamp(minLeft, maxLeft);
 
       final spaceBelow =
-          screen.height - safePadding.bottom - (origin.dy + size.height);
+          bounds.height - safePadding.bottom - (origin.dy + size.height);
       final minTop = safePadding.top + 8.0;
       final maxTop = math.max(
         minTop,
-        screen.height - safePadding.bottom - _kKeypadEstimatedHeight - 8.0,
+        bounds.height - safePadding.bottom - _kKeypadEstimatedHeight - 8.0,
       );
       if (spaceBelow >= _kKeypadEstimatedHeight + 12.0) {
         top = (origin.dy + size.height + 6.0).clamp(minTop, maxTop);
@@ -483,7 +486,7 @@ class _CuPagerState extends State<CuPager> {
 
   void _insertScrubOverlay() {
     _removeScrubOverlay();
-    final overlay = Overlay.maybeOf(context);
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
     final entry = OverlayEntry(
       builder: (overlayContext) {

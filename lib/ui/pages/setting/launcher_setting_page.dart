@@ -368,6 +368,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     final isNarrow = VersionSettingRow.isNarrowLayout(context);
     final pagePadding = isNarrow ? AppSpacing.group : AppSpacing.section;
 
+    var order = 0;
     return CuListView(
       key: const PageStorageKey<String>('launcher-setting-scroll'),
       showScrollbar: true,
@@ -379,13 +380,14 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       ),
       children: [
         //关窗行为与托盘相关，移动端没有这些概念；托盘不可用的桌面（比如没有状态栏宿主的 Linux）也不显示
-        if (LauncherTray.traySupported) _buildLauncherBehaviorCard(),
+        if (LauncherTray.traySupported)
+          _buildLauncherBehaviorCard(order: order++),
         //快捷方式启动：安卓与 Windows 有桌面快捷方式，退出后的去处单独一块
         if (Platform.isAndroid || Platform.isWindows)
-          _buildShortcutLaunchCard(),
-        _buildThemeCard(),
-        _buildLogCard(),
-        if (Platform.isAndroid) _buildDisplayCard(),
+          _buildShortcutLaunchCard(order: order++),
+        _buildThemeCard(order: order++),
+        _buildLogCard(order: order++),
+        if (Platform.isAndroid) _buildDisplayCard(order: order++),
         // 竖屏底部浮岛占位：滚到底时最后一张卡不会被导航岛压住
         const ShellBottomNavSpacer(),
       ],
@@ -393,10 +395,10 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   }
 
   /// 启动器行为：关窗 / 游戏运行时关窗 / 游戏启动后 / 菜单跟随移动
-  Widget _buildLauncherBehaviorCard() {
+  Widget _buildLauncherBehaviorCard({required int order}) {
     return VersionSettingCard(
       enterKey: 'launcher-setting-behavior',
-      order: 1,
+      order: order,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).launcherSettingBehaviorTitle,
       subtitle: AppLocalizations.of(context).launcherSettingBehaviorSubtitle,
@@ -522,11 +524,11 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   }
 
   /// 快捷方式启动：从桌面快捷方式启动的游戏退出后去哪
-  Widget _buildShortcutLaunchCard() {
+  Widget _buildShortcutLaunchCard({required int order}) {
     final isAndroid = Platform.isAndroid;
     return VersionSettingCard(
       enterKey: 'launcher-setting-shortcut',
-      order: 2,
+      order: order,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).launcherSettingShortcutTitle,
       subtitle: AppLocalizations.of(context).launcherSettingShortcutSubtitle,
@@ -579,7 +581,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   }
 
   /// 外观与语言：语言热切换 / 主题色 / 明暗模式 / 多彩背景
-  Widget _buildThemeCard() {
+  Widget _buildThemeCard({required int order}) {
     final l10n = context.maybeL10n ?? AppL10n.current;
     final storedLocale = AppLocalePolicy.normalizeStoredCode(
       personalizationOptions.localeCode,
@@ -587,7 +589,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
 
     return VersionSettingCard(
       enterKey: 'launcher-setting-theme',
-      order: 3,
+      order: order,
       enterEpoch: _enterEpoch,
       title: l10n.settingThemeTitle,
       subtitle: l10n.settingThemeSubtitle,
@@ -761,11 +763,11 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   }
 
   /// 日志：说明 + 查看 / 导出 / 分享日志的快捷操作
-  Widget _buildLogCard() {
+  Widget _buildLogCard({required int order}) {
     final l10n = context.maybeL10n ?? AppL10n.current;
     return VersionSettingCard(
       enterKey: 'launcher-setting-log',
-      order: 4,
+      order: order,
       enterEpoch: _enterEpoch,
       title: l10n.settingLogTitle,
       subtitle: Platform.isAndroid
@@ -801,11 +803,11 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   }
 
   /// 显示（仅 Android）：屏幕帧率、全屏与横屏锁定
-  Widget _buildDisplayCard() {
+  Widget _buildDisplayCard({required int order}) {
     final modes = _displayModes;
     return VersionSettingCard(
       enterKey: 'launcher-setting-display',
-      order: 5,
+      order: order,
       enterEpoch: _enterEpoch,
       title: AppLocalizations.of(context).launcherSettingDisplayTitle,
       subtitle: AppLocalizations.of(context).launcherSettingDisplaySubtitle,

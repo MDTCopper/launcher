@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -5,6 +6,8 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
+import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/pages/mindustry/mindustry_download_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
@@ -229,5 +232,66 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
     }
     expect(MindustryDownloadPage.debugFetchCount, 1);
+  });
+
+  testWidgets('异步载入完成后通过 SectionStage 舞台动画切换到版本列表与最新版卡片', (tester) async {
+    final completer = Completer<bool>();
+    MindustryDownloadPage.debugFetchLoader = () => completer.future;
+
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(1024, 720);
+    tester.view.devicePixelRatio = 1.0;
+
+    final key = GlobalKey();
+    await tester.pumpWidget(wrapPage(key));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // 载入中：显示加载态，尚未出现版本行
+    expect(find.byType(DotMatrixLoading), findsOneWidget);
+    expect(find.byKey(const ValueKey('mindustry-row-v146')), findsNothing);
+
+    // 模拟网络拉取完成并写入结果
+    MindustryDownloadPage.debugSeed(
+      versions: [
+        _release(tag: 'v146', name: 'v146', date: '2024-03-10T00:00:00Z'),
+        _release(tag: 'v135', name: 'v135', date: '2022-01-15T00:00:00Z'),
+      ],
+      latestBeta: _release(
+        tag: '26400',
+        name: 'BE 26400',
+        isBe: true,
+        date: '2026-12-10T00:00:00Z',
+      ),
+    );
+    completer.complete(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+
+    // 过渡中段：加载态正在退场队列播放退场，版本列表与最新版卡片均在舞台时间轴推进中
+    expect(find.byType(DotMatrixLoading), findsOneWidget);
+    final rowFinder = find.byKey(const ValueKey('mindustry-row-v146'));
+    expect(rowFinder, findsOneWidget);
+    final rowScope = StageScope.maybeOf(tester.element(rowFinder));
+    expect(rowScope, isNotNull);
+    expect(rowScope!.timeline.value, greaterThan(0.0));
+    expect(rowScope.timeline.value, lessThan(1.0));
+
+    final latestStageFinder = find.byKey(const ValueKey('mindustry-latest-stage'));
+    expect(latestStageFinder, findsOneWidget);
+    final latestTitleFinder = find.descendant(
+      of: latestStageFinder,
+      matching: find.text('最新正式版'),
+    );
+    expect(latestTitleFinder, findsOneWidget);
+    final latestScope = StageScope.maybeOf(tester.element(latestTitleFinder));
+    expect(latestScope, isNotNull);
+    expect(latestScope!.timeline.value, greaterThan(0.0));
+    expect(latestScope.timeline.value, lessThan(1.0));
+
+    // 动画落定后：加载态已退清，新列表保持就位
+    await tester.pumpAndSettle();
+    expect(find.byType(DotMatrixLoading), findsNothing);
+    expect(rowFinder, findsOneWidget);
+    expect(StageScope.maybeOf(tester.element(rowFinder))?.timeline.value, 1.0);
   });
 }

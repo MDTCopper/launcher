@@ -583,13 +583,32 @@
   "aboutCreditMirrorsTitle": "GitHub Mirror Providers",
   "aboutCreditMirrorsSub": "Download acceleration",
   "aboutCreditMdtbbsTitle": "MDTBBS Community",
-  "aboutCreditMdtbbsSub": "CN download mirror",
+  "aboutCreditMdtbbsSub": "Chinese Mindustry player community and forum providing domestic download mirrors, mod/map sharing, and multiplayer help",
+  "aboutCreditAndroidBridgeTitle": "mindustry-oxygen-core",
+  "aboutCreditAndroidBridgeSub": "Primary reference repository for the Android runtime bridge (EmmmM9O/mindustry-oxygen-core)",
   "aboutSponsorsTitle": "Sponsors",
   "aboutSponsorsEmpty": "No sponsors listed yet",
   "aboutJoinUsTitle": "Join Us",
   "aboutLicenseTitle": "License",
   "aboutLicenseSubtitle": "Open source license",
   "aboutLicenseMit": "Open-sourced under the MIT License",
+  "aboutChannelRelease": "Release",
+  "aboutChannelBeta": "Beta",
+  "aboutChannelAlpha": "Alpha",
+  "aboutUpdateChannelTitle": "Update Channel",
+  "aboutUpdateChannelSubtitle": "Choose which release channel to receive updates from",
+  "aboutUpdateChannelCurrentInstalled": "Installed",
+  "aboutUpdateChannelReleaseDesc": "Thoroughly tested stable builds with lower update frequency; recommended for everyday use",
+  "aboutUpdateChannelBetaDesc": "Preview upcoming features and fixes with occasional minor issues; also receives Release updates",
+  "aboutUpdateChannelAlphaDesc": "Earliest access to new features and experimental changes; updates frequently and may be unstable; receives all channels",
+  "updateDialogChannelLine": "Update channel: {channel}",
+  "@updateDialogChannelLine": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
   "helpTitle": "Help",
   "licenseUnattributed": "(Unattributed)",
   "licenseLoading": "Loading open source licenses...",
@@ -4063,6 +4082,8 @@
   },
   "vsWrapperModeNoticeTitle": "Android ART Direct Mode (APK)",
   "vsWrapperModeNoticeText": "This instance runs a native APK via android-wrapper with isolated saves and cache. Java, heap limits, and bridge options do not apply. Use a desktop .jar if you need CopperLoader mods.",
+  "vsAndroidJarNoticeTitle": "Android Desktop Runtime Mode (JAR)",
+  "vsAndroidJarNoticeText": "This instance runs a desktop .jar via the Android bridge, supporting CopperLoader mods and full launch options. Use an APK instance for lighter native ART execution.",
   "verSelAndroidPickAppTitle": "Select Installed Game",
   "verSelAndroidPickAppSub": "Multiple Mindustry clients were found. Choose one to import, or pick a local APK file.",
   "verSelAndroidImportApkModeTitle": "Choose Import Mode",
@@ -4196,5 +4217,49 @@
         "type": "String"
       }
     }
-  }
+  },
+  "aboutAutoUpdateTitle": "Auto-Check for Updates",
+  "aboutAutoUpdateSubtitle": "Check for new versions at startup on the selected channel and more stable channels",
+  "aboutAutoUpdateModeEvery": "Every update",
+  "aboutAutoUpdateModeEveryDesc": "Notify whenever any newer version is published on the selected or a more stable channel",
+  "aboutAutoUpdateModeMajor": "Major updates",
+  "aboutAutoUpdateModeMajorDesc": "Notify for major updates marked in release notes or with substantial changelogs (including critical fixes)",
+  "aboutAutoUpdateModeCritical": "Critical bug fixes only",
+  "aboutAutoUpdateModeCriticalDesc": "Notify only when release notes explicitly mark a critical bug fix, security fix, or hotfix",
+  "aboutAutoUpdateModeOff": "Off",
+  "aboutAutoUpdateModeOffDesc": "Disable automatic startup checks; check manually when needed",
+  "aboutAutoUpdateSnoozedNotice": "Auto-update reminders paused until {date} (newer versions will not prompt during this period)",
+  "@aboutAutoUpdateSnoozedNotice": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAutoUpdateResumeNow": "Resume now",
+  "updateAutoPromptTitle": "Update Available",
+  "updateBadgeMajor": "Major Update",
+  "updateBadgeCritical": "Critical Fix",
+  "updateAutoNextTime": "Skip this version",
+  "updateAutoUpdateNow": "Update",
+  "updateAutoSnoozeMenu": "Remind later",
+  "updateAutoSnoozeDays": "Don't remind for {days} days",
+  "@updateAutoSnoozeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAutoSnoozeNever": "Never (turn off auto-check)",
+  "updateAutoBackgroundStarted": "Downloading update in the background. Check Tasks for progress.",
+  "updateAutoSnoozedToast": "Update reminders paused for {days} days",
+  "@updateAutoSnoozedToast": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAutoDisabledToast": "Auto-check for updates turned off. You can re-enable it in About."
 }

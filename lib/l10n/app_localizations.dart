@@ -2566,8 +2566,20 @@ abstract class AppLocalizations {
   /// No description provided for @aboutCreditMdtbbsSub.
   ///
   /// In zh, this message translates to:
-  /// **'国内下载节点'**
+  /// **'Mindustry 中文玩家社区与讨论论坛，提供国内下载节点、模组与地图资源交流及联机互助'**
   String get aboutCreditMdtbbsSub;
+
+  /// No description provided for @aboutCreditAndroidBridgeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'mindustry-oxygen-core'**
+  String get aboutCreditAndroidBridgeTitle;
+
+  /// No description provided for @aboutCreditAndroidBridgeSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'安卓运行桥核心实现的主要参考仓库（EmmmM9O/mindustry-oxygen-core）'**
+  String get aboutCreditAndroidBridgeSub;
 
   /// No description provided for @aboutSponsorsTitle.
   ///
@@ -2604,6 +2616,66 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'本项目基于 MIT 许可证开源'**
   String get aboutLicenseMit;
+
+  /// No description provided for @aboutChannelRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'正式'**
+  String get aboutChannelRelease;
+
+  /// No description provided for @aboutChannelBeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'公测'**
+  String get aboutChannelBeta;
+
+  /// No description provided for @aboutChannelAlpha.
+  ///
+  /// In zh, this message translates to:
+  /// **'内测'**
+  String get aboutChannelAlpha;
+
+  /// No description provided for @aboutUpdateChannelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新通道'**
+  String get aboutUpdateChannelTitle;
+
+  /// No description provided for @aboutUpdateChannelSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择检查更新时接收的版本通道'**
+  String get aboutUpdateChannelSubtitle;
+
+  /// No description provided for @aboutUpdateChannelCurrentInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前安装'**
+  String get aboutUpdateChannelCurrentInstalled;
+
+  /// No description provided for @aboutUpdateChannelReleaseDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'经过完整测试的稳定版本，更新频率较低，适合日常长期使用'**
+  String get aboutUpdateChannelReleaseDesc;
+
+  /// No description provided for @aboutUpdateChannelBetaDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'抢先体验即将发布的新特性与修复，整体较稳定，偶发小问题；可同时接收正式版更新'**
+  String get aboutUpdateChannelBetaDesc;
+
+  /// No description provided for @aboutUpdateChannelAlphaDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一时间获取最新功能与实验改动，更新最频繁，可能不稳定；可接收全部通道更新'**
+  String get aboutUpdateChannelAlphaDesc;
+
+  /// No description provided for @updateDialogChannelLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新通道：{channel}'**
+  String updateDialogChannelLine(String channel);
 
   /// No description provided for @helpTitle.
   ///
@@ -12181,6 +12253,18 @@ abstract class AppLocalizations {
   /// **'此版本通过 android-wrapper 直接运行原生 APK，拥有独立存档与缓存隔离，无需配置 Java、内存上限或桥参数；如需使用 CopperLoader 模组，请改用桌面版 .jar。'**
   String get vsWrapperModeNoticeText;
 
+  /// No description provided for @vsAndroidJarNoticeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Android 桌面版运行模式（JAR）'**
+  String get vsAndroidJarNoticeTitle;
+
+  /// No description provided for @vsAndroidJarNoticeText.
+  ///
+  /// In zh, this message translates to:
+  /// **'此版本通过安卓桥运行桌面版 .jar，支持 CopperLoader 模组与完整启动参数；如需更轻量的原生直跑体验，可改用 APK 版本。'**
+  String get vsAndroidJarNoticeText;
+
   /// No description provided for @verSelAndroidPickAppTitle.
   ///
   /// In zh, this message translates to:
@@ -12583,6 +12667,144 @@ abstract class AppLocalizations {
     String recordedMajor,
     String tag,
   );
+
+  /// No description provided for @aboutAutoUpdateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动检查更新'**
+  String get aboutAutoUpdateTitle;
+
+  /// No description provided for @aboutAutoUpdateSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动时按所选通道及更稳定通道自动检查新版本'**
+  String get aboutAutoUpdateSubtitle;
+
+  /// No description provided for @aboutAutoUpdateModeEvery.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次更新都提醒'**
+  String get aboutAutoUpdateModeEvery;
+
+  /// No description provided for @aboutAutoUpdateModeEveryDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选通道及更稳定通道发布任意新版本时提醒'**
+  String get aboutAutoUpdateModeEveryDesc;
+
+  /// No description provided for @aboutAutoUpdateModeMajor.
+  ///
+  /// In zh, this message translates to:
+  /// **'重要版本更新'**
+  String get aboutAutoUpdateModeMajor;
+
+  /// No description provided for @aboutAutoUpdateModeMajorDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在更新日志标明重要更新或更新篇幅较长时提醒（含严重 Bug 修复）'**
+  String get aboutAutoUpdateModeMajorDesc;
+
+  /// No description provided for @aboutAutoUpdateModeCritical.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅严重 Bug 修复'**
+  String get aboutAutoUpdateModeCritical;
+
+  /// No description provided for @aboutAutoUpdateModeCriticalDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在更新日志明确标明严重 Bug 修复、安全或紧急修复时提醒'**
+  String get aboutAutoUpdateModeCriticalDesc;
+
+  /// No description provided for @aboutAutoUpdateModeOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'不提醒'**
+  String get aboutAutoUpdateModeOff;
+
+  /// No description provided for @aboutAutoUpdateModeOffDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭启动自动检查，仅在手动点击「检查更新」时查询'**
+  String get aboutAutoUpdateModeOffDesc;
+
+  /// No description provided for @aboutAutoUpdateSnoozedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停自动更新提醒至 {date}（期间即使有新版本也不会提醒）'**
+  String aboutAutoUpdateSnoozedNotice(String date);
+
+  /// No description provided for @aboutAutoUpdateResumeNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即恢复'**
+  String get aboutAutoUpdateResumeNow;
+
+  /// No description provided for @updateAutoPromptTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本'**
+  String get updateAutoPromptTitle;
+
+  /// No description provided for @updateBadgeMajor.
+  ///
+  /// In zh, this message translates to:
+  /// **'重要更新'**
+  String get updateBadgeMajor;
+
+  /// No description provided for @updateBadgeCritical.
+  ///
+  /// In zh, this message translates to:
+  /// **'严重修复'**
+  String get updateBadgeCritical;
+
+  /// No description provided for @updateAutoNextTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次一定'**
+  String get updateAutoNextTime;
+
+  /// No description provided for @updateAutoUpdateNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get updateAutoUpdateNow;
+
+  /// No description provided for @updateAutoSnoozeMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'不再提醒'**
+  String get updateAutoSnoozeMenu;
+
+  /// No description provided for @updateAutoSnoozeDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天内不再提醒'**
+  String updateAutoSnoozeDays(int days);
+
+  /// No description provided for @updateAutoSnoozeNever.
+  ///
+  /// In zh, this message translates to:
+  /// **'永不（关闭自动检查）'**
+  String get updateAutoSnoozeNever;
+
+  /// No description provided for @updateAutoBackgroundStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已转入后台下载更新，可在任务列表查看进度'**
+  String get updateAutoBackgroundStarted;
+
+  /// No description provided for @updateAutoSnoozedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停自动更新提醒 {days} 天'**
+  String updateAutoSnoozedToast(int days);
+
+  /// No description provided for @updateAutoDisabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭自动检查更新，可在「关于」页重新开启'**
+  String get updateAutoDisabledToast;
 }
 
 class _AppLocalizationsDelegate

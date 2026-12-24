@@ -1,4 +1,5 @@
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu_host.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -11,7 +12,8 @@ import 'package:copper_launcher/ui/l10n/l10n.dart';
 ///
 /// 启动器在 Android 上不让输入法改动自己的尺寸，输入改由这条承接：
 /// 哪个输入框聚焦，条里显示的就是哪个框的内容，在条里打字等于在那个框里打字
-/// 条浮在键盘上沿，原输入框被键盘盖住也能看清自己在输什么
+/// 条浮在键盘上沿，原输入框被键盘盖住也能看清自己在输什么；
+/// 原输入框的标签 / 占位提示 / 校验错误也会带动画浮在辅助条上方，输入时实时反馈
 class AuxiliaryInputBar extends StatefulWidget {
   const AuxiliaryInputBar({super.key, required this.child});
 
@@ -25,17 +27,39 @@ class AuxiliaryInputBar extends StatefulWidget {
   State<AuxiliaryInputBar> createState() => _AuxiliaryInputBarState();
 }
 
-/// 条的显隐与落点：接管到了输入框、且输入法真在屏上时才浮出来
-typedef _BarState = ({bool visible, double keyboardInset});
+/// 被接管输入框的提示元信息
+typedef _FieldMeta = ({
+  String? label,
+  String hint,
+  String? error,
+  int? maxLength,
+});
+
+const _FieldMeta _emptyMeta = (
+  label: null,
+  hint: '',
+  error: null,
+  maxLength: null,
+);
+
+/// 条的显隐、落点与提示元信息：接管到了输入框、且输入法真在屏上时才浮出来
+typedef _BarState = ({bool visible, double keyboardInset, _FieldMeta meta});
 
 class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
   final inputController = TextEditingController();
   final inputFocusNode = FocusNode(debugLabel: '辅助输入条');
 
-  final barState = ValueNotifier<_BarState>((visible: false, keyboardInset: 0));
+  final barState = ValueNotifier<_BarState>((
+    visible: false,
+    keyboardInset: 0,
+    meta: _emptyMeta,
+  ));
 
   /// 收起 / 弹出的动画时长
   static const barAnimationDuration = Duration(milliseconds: 180);
+
+  /// 提示条出现 / 切换 / 收起的动画时长
+  static const promptAnimationDuration = Duration(milliseconds: 180);
 
   /// 当前接管的输入框
   EditableTextState? holder;
@@ -43,7 +67,7 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
   /// 双向同步的互触发保护：两边写的是同一份内容，回调会互相触发
   bool syncing = false;
 
-  /// 焦点可能在 build / dispose 途中变化，刷新统一挪到帧后
+  /// 焦点或元信息可能在 build / dispose 途中变化，刷新统一挪到帧后
   bool refreshScheduled = false;
 
   /// 上一帧条是不是可见：用来抓「键盘被系统收起」那一瞬
@@ -64,6 +88,7 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
   void initState() {
     super.initState();
     FocusManager.instance.addListener(_handleFocusChanged);
+    CuTextField.metadataRevision.addListener(_handleMetadataChanged);
     inputController.addListener(_pushToHolder);
     ContextMenuHost.overlayResolver = _resolveOverlay;
     _handleFocusChanged();
@@ -72,6 +97,7 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
   @override
   void dispose() {
     FocusManager.instance.removeListener(_handleFocusChanged);
+    CuTextField.metadataRevision.removeListener(_handleMetadataChanged);
     if (ContextMenuHost.overlayResolver == _resolveOverlay) {
       ContextMenuHost.overlayResolver = null;
     }
@@ -102,7 +128,48 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
   TextEditingController? get holderController =>
       holder != null && holder!.mounted ? holder!.widget.controller : null;
 
+  /// 读取被接管输入框的标签 / 占位提示 / 校验错误 / 字数上限
+  _FieldMeta _readHolderMeta() {
+    final active = holder;
+    if (active == null || !active.mounted) return _emptyMeta;
+
+    final cuField = active.context.findAncestorWidgetOfExactType<CuTextField>();
+    if (cuField != null) {
+      return (
+        label: cuField.label,
+        hint: cuField.hint,
+        error: cuField.error,
+        maxLength: cuField.maxLength,
+      );
+    }
+
+    final materialField = active.context
+        .findAncestorWidgetOfExactType<TextField>();
+    if (materialField != null) {
+      final dec = materialField.decoration;
+      final label = dec?.labelText;
+      final hint = dec?.hintText ?? '';
+      final error = dec?.errorText;
+      final helper = dec?.helperText;
+      return (
+        label: (label != null && label.trim().isNotEmpty)
+            ? label
+            : (helper != null && helper.trim().isNotEmpty ? helper : null),
+        hint: hint,
+        error: error,
+        maxLength: materialField.maxLength,
+      );
+    }
+
+    return _emptyMeta;
+  }
+
   // ── 接管 ──
+
+  void _handleMetadataChanged() {
+    if (holder == null) return;
+    _scheduleRefresh();
+  }
 
   void _handleFocusChanged() {
     // 条自己拿到焦点：接管对象不变，不然点条的那一瞬就丢目标了
@@ -141,6 +208,7 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
     syncing = true;
     inputController.value = value;
     syncing = false;
+    _scheduleRefresh();
   }
 
   void _pushToHolder() {
@@ -154,6 +222,8 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
       composing: TextRange.empty,
     );
     syncing = false;
+    // 普通 TextField 校验变化不走 CuTextField.metadataRevision，帧后补一次元信息同步
+    _scheduleRefresh();
   }
 
   // ── 交互 ──
@@ -198,10 +268,15 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     // 条只借键盘上方那块地方，启动器自己的布局一动不动
     final visible = holder != null && keyboardInset > 0;
+    final meta = visible ? _readHolderMeta() : _emptyMeta;
     // 键盘被系统收起（输入法自己的退出键 / 返回）时，趁条还在树上先把焦点放掉
     if (wasVisible && !visible) _scheduleFocusRelease();
     wasVisible = visible;
-    barState.value = (visible: visible, keyboardInset: keyboardInset);
+    barState.value = (
+      visible: visible,
+      keyboardInset: keyboardInset,
+      meta: meta,
+    );
     if (visible) _schedulePublishObstruction();
 
     return Stack(
@@ -242,7 +317,13 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
                   alignment: Alignment.bottomCenter,
                   child: Padding(
                     padding: EdgeInsets.only(bottom: state.keyboardInset),
-                    child: KeyedSubtree(key: barKey, child: _buildInputBar()),
+                    child: KeyedSubtree(
+                      key: barKey,
+                      child: _buildInputArea(
+                        meta: state.meta,
+                        disableAnimations: disableAnimations,
+                      ),
+                    ),
                   ),
                 )
               : const SizedBox.shrink(),
@@ -251,10 +332,180 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
     );
   }
 
-  Widget _buildInputBar() {
-    final colors = AppColors.of(context);
-    // 横屏时挖孔在左右两侧，条里的输入别伸进挖孔
+  /// 辅助条整体：上方浮动提示条（带进出与切换动画）+ 下方输入条本体
+  Widget _buildInputArea({
+    required _FieldMeta meta,
+    required bool disableAnimations,
+  }) {
     final safe = MediaQuery.viewPaddingOf(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildPromptBanner(
+          meta: meta,
+          safe: safe,
+          disableAnimations: disableAnimations,
+        ),
+        _buildInputBar(meta: meta, safe: safe),
+      ],
+    );
+  }
+
+  /// 浮在辅助输入条上方的提示语胶囊：展示原输入框的校验错误、标签或占位提示，带展开与文字切换动画
+  Widget _buildPromptBanner({
+    required _FieldMeta meta,
+    required EdgeInsets safe,
+    required bool disableAnimations,
+  }) {
+    final colors = AppColors.of(context);
+    final skin = cuSkinOf(context);
+    final error = meta.error?.trim();
+    final hasError = error != null && error.isNotEmpty;
+    final label = meta.label?.trim();
+    final hint = meta.hint.trim();
+    final promptText = hasError
+        ? error
+        : (label != null && label.isNotEmpty
+              ? label
+              : (hint.isNotEmpty ? hint : null));
+    final hasContent = promptText != null || meta.maxLength != null;
+    final duration = disableAnimations
+        ? Duration.zero
+        : promptAnimationDuration;
+
+    final backgroundColor = hasError
+        ? Color.alphaBlend(skin.danger.withAlpha(30), colors.cardBackground)
+        : colors.cardBackground;
+    final borderColor = hasError ? skin.danger.withAlpha(150) : colors.border;
+
+    return AnimatedSize(
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.bottomCenter,
+      child: AnimatedSwitcher(
+        duration: duration,
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.25),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: !hasContent
+            ? const SizedBox.shrink(key: ValueKey('auxiliary_prompt_empty'))
+            : Padding(
+                key: const ValueKey('auxiliary_input_prompt'),
+                padding: EdgeInsets.fromLTRB(
+                  safe.left + AppSpacing.related,
+                  0,
+                  safe.right + AppSpacing.related,
+                  AppSpacing.tight,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: AnimatedContainer(
+                      duration: duration,
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.related,
+                        vertical: AppSpacing.inline + 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: backgroundColor,
+                        borderRadius: BorderRadius.circular(AppRadius.control),
+                        border: Border.all(
+                          color: borderColor,
+                          width: AppBorderWidth.hairline,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colors.shadow,
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: AppSpacing.tight,
+                        children: [
+                          Icon(
+                            hasError ? CuIcons.error : CuIcons.info,
+                            size: 14,
+                            color: hasError
+                                ? skin.dangerText
+                                : skin.textTertiary,
+                          ),
+                          if (promptText != null)
+                            Flexible(
+                              child: AnimatedSwitcher(
+                                duration: duration,
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeInCubic,
+                                layoutBuilder:
+                                    (currentChild, previousChildren) => Stack(
+                                      alignment: Alignment.centerLeft,
+                                      children: [
+                                        ...previousChildren,
+                                        ?currentChild,
+                                      ],
+                                    ),
+                                transitionBuilder: (child, animation) =>
+                                    FadeTransition(
+                                      opacity: animation,
+                                      child: SlideTransition(
+                                        position: Tween<Offset>(
+                                          begin: const Offset(0, 0.2),
+                                          end: Offset.zero,
+                                        ).animate(animation),
+                                        child: child,
+                                      ),
+                                    ),
+                                child: Text(
+                                  promptText,
+                                  key: ValueKey(
+                                    '${hasError ? 'err' : 'hint'}_$promptText',
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CuType.caption.copyWith(
+                                    color: hasError
+                                        ? skin.dangerText
+                                        : skin.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (meta.maxLength != null)
+                            ValueListenableBuilder<TextEditingValue>(
+                              valueListenable: inputController,
+                              builder: (context, value, _) => Text(
+                                '${value.text.characters.length} / ${meta.maxLength}',
+                                style: CuType.micro.copyWith(
+                                  color: skin.textTertiary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildInputBar({required _FieldMeta meta, required EdgeInsets safe}) {
+    final colors = AppColors.of(context);
 
     return Material(
       animationDuration: Duration.zero,
@@ -295,6 +546,9 @@ class _AuxiliaryInputBarState extends State<AuxiliaryInputBar> {
               child: CuTextField(
                 controller: inputController,
                 focusNode: inputFocusNode,
+                hint: meta.hint,
+                error: meta.error,
+                showFootNote: false,
                 onSubmitted: (_) => _finish(),
               ),
             ),

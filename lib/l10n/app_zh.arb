@@ -699,13 +699,32 @@
   "aboutCreditMirrorsTitle": "GitHub 镜像节点提供者",
   "aboutCreditMirrorsSub": "加速下载",
   "aboutCreditMdtbbsTitle": "国内论坛 MDTBBS",
-  "aboutCreditMdtbbsSub": "国内下载节点",
+  "aboutCreditMdtbbsSub": "Mindustry 中文玩家社区与讨论论坛，提供国内下载节点、模组与地图资源交流及联机互助",
+  "aboutCreditAndroidBridgeTitle": "mindustry-oxygen-core",
+  "aboutCreditAndroidBridgeSub": "安卓运行桥核心实现的主要参考仓库（EmmmM9O/mindustry-oxygen-core）",
   "aboutSponsorsTitle": "赞助名单",
   "aboutSponsorsEmpty": "暂无赞助名单",
   "aboutJoinUsTitle": "加入我们",
   "aboutLicenseTitle": "许可证",
   "aboutLicenseSubtitle": "开源协议",
   "aboutLicenseMit": "本项目基于 MIT 许可证开源",
+  "aboutChannelRelease": "正式",
+  "aboutChannelBeta": "公测",
+  "aboutChannelAlpha": "内测",
+  "aboutUpdateChannelTitle": "更新通道",
+  "aboutUpdateChannelSubtitle": "选择检查更新时接收的版本通道",
+  "aboutUpdateChannelCurrentInstalled": "当前安装",
+  "aboutUpdateChannelReleaseDesc": "经过完整测试的稳定版本，更新频率较低，适合日常长期使用",
+  "aboutUpdateChannelBetaDesc": "抢先体验即将发布的新特性与修复，整体较稳定，偶发小问题；可同时接收正式版更新",
+  "aboutUpdateChannelAlphaDesc": "第一时间获取最新功能与实验改动，更新最频繁，可能不稳定；可接收全部通道更新",
+  "updateDialogChannelLine": "更新通道：{channel}",
+  "@updateDialogChannelLine": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
   "helpTitle": "帮助",
   "licenseUnattributed": "（未标注）",
   "licenseLoading": "正在读取开源许可…",
@@ -4376,6 +4395,8 @@
   },
   "vsWrapperModeNoticeTitle": "Android ART 直跑模式（APK）",
   "vsWrapperModeNoticeText": "此版本通过 android-wrapper 直接运行原生 APK，拥有独立存档与缓存隔离，无需配置 Java、内存上限或桥参数；如需使用 CopperLoader 模组，请改用桌面版 .jar。",
+  "vsAndroidJarNoticeTitle": "Android 桌面版运行模式（JAR）",
+  "vsAndroidJarNoticeText": "此版本通过安卓桥运行桌面版 .jar，支持 CopperLoader 模组与完整启动参数；如需更轻量的原生直跑体验，可改用 APK 版本。",
   "verSelAndroidPickAppTitle": "选择手机上已安装的游戏",
   "verSelAndroidPickAppSub": "检测到多个 Mindustry 客户端，点选要导入的版本，或直接从文件选择本地 APK",
   "verSelAndroidImportApkModeTitle": "选择导入方式",
@@ -4509,5 +4530,49 @@
         "type": "String"
       }
     }
-  }
+  },
+  "aboutAutoUpdateTitle": "自动检查更新",
+  "aboutAutoUpdateSubtitle": "启动时按所选通道及更稳定通道自动检查新版本",
+  "aboutAutoUpdateModeEvery": "每次更新都提醒",
+  "aboutAutoUpdateModeEveryDesc": "所选通道及更稳定通道发布任意新版本时提醒",
+  "aboutAutoUpdateModeMajor": "重要版本更新",
+  "aboutAutoUpdateModeMajorDesc": "仅在更新日志标明重要更新或更新篇幅较长时提醒（含严重 Bug 修复）",
+  "aboutAutoUpdateModeCritical": "仅严重 Bug 修复",
+  "aboutAutoUpdateModeCriticalDesc": "仅在更新日志明确标明严重 Bug 修复、安全或紧急修复时提醒",
+  "aboutAutoUpdateModeOff": "不提醒",
+  "aboutAutoUpdateModeOffDesc": "关闭启动自动检查，仅在手动点击「检查更新」时查询",
+  "aboutAutoUpdateSnoozedNotice": "已暂停自动更新提醒至 {date}（期间即使有新版本也不会提醒）",
+  "@aboutAutoUpdateSnoozedNotice": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAutoUpdateResumeNow": "立即恢复",
+  "updateAutoPromptTitle": "发现新版本",
+  "updateBadgeMajor": "重要更新",
+  "updateBadgeCritical": "严重修复",
+  "updateAutoNextTime": "下次一定",
+  "updateAutoUpdateNow": "更新",
+  "updateAutoSnoozeMenu": "不再提醒",
+  "updateAutoSnoozeDays": "{days} 天内不再提醒",
+  "@updateAutoSnoozeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAutoSnoozeNever": "永不（关闭自动检查）",
+  "updateAutoBackgroundStarted": "已转入后台下载更新，可在任务列表查看进度",
+  "updateAutoSnoozedToast": "已暂停自动更新提醒 {days} 天",
+  "@updateAutoSnoozedToast": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAutoDisabledToast": "已关闭自动检查更新，可在「关于」页重新开启"
 }

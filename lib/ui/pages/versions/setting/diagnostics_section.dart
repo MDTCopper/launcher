@@ -133,13 +133,11 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     }
   }
 
-  /// 换版本图标：复制进数据根，启动器内显示与之后创建的桌面图标都用它
+  /// 换版本图标：手机端直达系统图库，复制进数据根，启动器内显示与之后创建的桌面图标都用它
   Future<void> _changeVersionIcon() async {
-    final path = await PathSelector.selectFile(
+    final path = await PathSelector.selectImage(
       confirmButtonText: AppL10n.current.vsPickIconConfirm,
-      acceptedTypeGroups: [
-        XTypeGroup(label: AppL10n.current.vsFileTypeImage, extensions: const ['png', 'jpg', 'jpeg', 'webp']),
-      ],
+      typeLabel: AppL10n.current.vsFileTypeImage,
     );
     if (path == null || !mounted) return;
     try {

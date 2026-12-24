@@ -21,6 +21,7 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     _setState(() {
       _loading = false;
       _failed = !ok;
+      _dataDirection = StageDirection.vertical;
       _recomputeFilters();
     });
   }
@@ -28,6 +29,10 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
   /// 版本列表：来源策略决定列表从哪来，保证列出来的版本都下得动
   Future<bool> _fetchVersionAssets() async {
     MindustryDownloadPage.debugFetchCount++;
+    final customLoader = MindustryDownloadPage.debugFetchLoader;
+    if (customLoader != null) {
+      return customLoader();
+    }
     if (MindustryDownloadPage.debugForceLoading) {
       return Completer<bool>().future;
     }
@@ -357,6 +362,7 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
       _visible = const [];
       _loading = true;
       _failed = false;
+      _dataDirection = StageDirection.vertical;
       _loadVersionAssets();
     });
   }

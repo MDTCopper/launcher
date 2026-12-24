@@ -198,6 +198,11 @@ void main() {
       ),
     );
     await _pumpEntrance(tester);
+    final aboutScrollState = tester.state<ScrollableState>(
+      find.descendant(of: find.byType(CuListView), matching: find.byType(Scrollable)).first,
+    );
+    aboutScrollState.position.jumpTo(aboutScrollState.position.maxScrollExtent);
+    await _pumpEntrance(tester);
     expect(find.byType(CuEntryTile), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

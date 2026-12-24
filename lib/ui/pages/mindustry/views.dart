@@ -166,6 +166,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
           ),
           children: [
             StageItem(
+              key: const ValueKey('mindustry-identity-item'),
               slot: 0,
               transitionBuilder: StageTransitions.depthSlide(
                 enterBegin: 0.98,
@@ -176,20 +177,13 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
                 child: _buildIdentityCard(tier),
               ),
             ),
-            if (latest != null || beta != null)
-              StageItem(
-                slot: 1,
-                transitionBuilder: StageTransitions.fadeSlide(),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.group),
-                  child: _buildLatestBlock(
-                    latest: latest,
-                    beta: beta,
-                    compact: contentWidth < 460,
-                  ),
-                ),
-              ),
+            _buildLatestStage(
+              latest: latest,
+              beta: beta,
+              compact: contentWidth < 460,
+            ),
             StageItem(
+              key: const ValueKey('mindustry-stats-item'),
               slot: 2,
               transitionBuilder: StageTransitions.fadeSlide(),
               child: Padding(
@@ -198,6 +192,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
               ),
             ),
             StageItem(
+              key: const ValueKey('mindustry-toolbar-item'),
               slot: 3,
               transitionBuilder: StageTransitions.fadeSlide(),
               child: Padding(
@@ -216,6 +211,39 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
   /// 是否处于「有数据可展示」的稳态
   bool get _hasRows => !_loading && !_failed && _visible.isNotEmpty;
 
+  /// 最新版本快捷区舞台：保持列表槽位恒定并在载入完成后播放舞台入场，避免顶掉下方列表舞台
+  Widget _buildLatestStage({
+    required MindustryRelease? latest,
+    required MindustryRelease? beta,
+    required bool compact,
+  }) {
+    final hasLatest = latest != null || beta != null;
+    final latestStageId = hasLatest
+        ? 'mindustry-latest-${latest?.tag ?? ''}-${beta?.tag ?? ''}'
+        : 'mindustry-latest-empty';
+    return SectionStage.section(
+      key: const ValueKey('mindustry-latest-stage'),
+      stageId: latestStageId,
+      direction: StageDirection.vertical,
+      parentSlotOffset: 1,
+      animateHeight: true,
+      child: hasLatest
+          ? StageItem(
+              slot: 0,
+              transitionBuilder: StageTransitions.fadeSlide(),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.group),
+                child: _buildLatestBlock(
+                  latest: latest,
+                  beta: beta,
+                  compact: compact,
+                ),
+              ),
+            )
+          : const SizedBox.shrink(),
+    );
+  }
+
   /// 版本集合舞台：响应分类 / 排序 / 三态切换（纯列表视图，无骨架占位）
   Widget _buildCollectionStage({required bool compact}) {
     final items = List<MindustryRelease>.unmodifiable(_visible);
@@ -230,6 +258,7 @@ extension _MindustryDownloadViews on _MindustryDownloadPageState {
             : 'ready'}';
 
     return SectionStage.section(
+      key: const ValueKey('mindustry-collection-stage'),
       stageId: dataStageId,
       direction: _dataDirection,
       parentSlotOffset: _MindustryDownloadPageState._firstEntrySlot,

@@ -287,6 +287,7 @@ class _SettingPageState extends State<SettingPage> {
       builder: (context, constraints) => SectionStage.section(
         stageId: showDirectory ? -1 : _index,
         direction: _sectionDirection,
+        parentSlotOffset: isNarrow ? 0 : 1,
         child: SizedBox(
           width: constraints.maxWidth,
           height: constraints.maxHeight,
