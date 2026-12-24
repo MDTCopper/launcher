@@ -5621,6 +5621,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get impTargetSelectLabel => '导入目标';
+
+  @override
+  String get impTargetDefaultDir => '默认数据目录';
+
+  @override
+  String get impTargetUnisolated => '未隔离';
+
+  @override
   String get impUnisolatedWarn => '当前版本未隔离，将导入默认数据目录，建议到设置中开启隔离';
 
   @override
@@ -6876,4 +6885,55 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudBodyFormatDesktopJar => '桌面 JAR';
+
+  @override
+  String get launchLegacyUnisolatedTitle => '无法为该版本隔离';
+
+  @override
+  String launchLegacyUnisolatedContent(String tag) {
+    return '[$tag] 在当前平台不支持隔离数据目录，无法与默认存档分开存放。启动后会直接读写共享默认存档，可能造成现有存档损坏或版本不兼容；建议先备份存档后再继续。';
+  }
+
+  @override
+  String get launchLegacyUnisolatedConfirm => '仍然启动';
+
+  @override
+  String get launchLegacySharedSavesTitle => '共享存档风险警告';
+
+  @override
+  String launchLegacySharedSavesContent(String tag) {
+    return '[$tag] 是较老的版本，且当前未开启版本隔离。启动后会直接读写默认共享存档，可能导致现有存档损坏或版本不兼容；建议先开启版本隔离，或备份存档后再继续。';
+  }
+
+  @override
+  String get vsIsolationForced => '已强制隔离';
+
+  @override
+  String get vsIsolationForcedDesc => 'BE 与 Copper 版本强制使用独立数据目录，避免污染原版共享存档';
+
+  @override
+  String get launchSharedUpgradeTitle => '升级共享存档？';
+
+  @override
+  String launchSharedUpgradeContent(
+    String recordedMajor,
+    String tag,
+    String currentMajor,
+  ) {
+    return '默认共享数据目录当前由 $recordedMajor 使用，使用 [$tag]（$currentMajor）未隔离启动会迁移战役区块并升级存档格式，之后退回旧版本可能无法读取。如果只是体验新版，建议直接开启版本隔离启动。';
+  }
+
+  @override
+  String get launchSharedUpgradeContinue => '升级共享目录并启动';
+
+  @override
+  String get launchSharedIsolateAndLaunch => '开启隔离并启动';
+
+  @override
+  String launchLegacySharedSavesWithMaxContent(
+    String recordedMajor,
+    String tag,
+  ) {
+    return '默认共享数据目录已由更高版本（$recordedMajor）使用，[$tag] 当前未开启版本隔离。直接启动可能损坏现有共享存档或引发版本不兼容；建议开启版本隔离后再启动。';
+  }
 }
