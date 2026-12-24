@@ -293,6 +293,9 @@ class StoredAccount {
 ///   降级路径会让它明文保存，与 GitHub token 同一套口径）
 /// - 读写都**不抛**：账号态坏了只该是「未登录」，不该拦住启动
 /// - 落盘先写 `.tmp` 再改名，避免半截文件
+/// 账号文件快照读取状态：区分明确缺失与瞬时 I/O 失败
+enum AccountSnapshotStatus { present, missing, unreadable }
+
 class AccountStore {
   AccountStore._();
 
@@ -481,19 +484,35 @@ class AccountStore {
     }
   }
 
-  /// 账号文件原始内容快照；文件不在给 null
+  /// 账号文件原始内容快照；区分「不存在」与「瞬时读取失败」
   ///
   /// Linux / tmpfs / 部分文件系统的 mtime 精度可能只有秒级，同一秒内另一个进程
-  /// 轮换等长 refresh token 时只看 lastModified 会漏判，直接比对原始文件内容最稳
-  static String? contentSnapshot() {
+  /// 轮换等长 refresh token 时只看 lastModified 会漏判，直接比对原始文件内容最稳；
+  /// Windows 跨进程替换或短暂占用时读失败不能当成「已登出」，否则会误清内存会话。
+  static ({AccountSnapshotStatus status, String? content}) readSnapshot() {
     final file = File(filePath);
-    if (!file.existsSync()) return null;
+    if (!file.existsSync()) {
+      return (status: AccountSnapshotStatus.missing, content: null);
+    }
     try {
-      return file.readAsStringSync();
+      return (
+        status: AccountSnapshotStatus.present,
+        content: file.readAsStringSync(),
+      );
+    } on FileSystemException catch (e) {
+      // existsSync 与 readAsStringSync 之间文件刚被删：才按缺失处理
+      if (!file.existsSync()) {
+        return (status: AccountSnapshotStatus.missing, content: null);
+      }
+      addLog(.warning, '读取账号文件快照失败（可能正被另一进程替换）：${e.message}', tag: 'Account');
+      return (status: AccountSnapshotStatus.unreadable, content: null);
     } catch (_) {
-      return null;
+      return (status: AccountSnapshotStatus.unreadable, content: null);
     }
   }
+
+  /// 兼容旧调用：读取成功返回内容，缺失或失败返回 null
+  static String? contentSnapshot() => readSnapshot().content;
 
   /// 写账号态；返回 false 表示没写进盘（调用方要按失败处理，不能假装成功）
   ///

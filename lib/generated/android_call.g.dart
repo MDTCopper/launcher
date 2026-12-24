@@ -28,6 +28,11 @@ class AndroidCall {
     await _channel.invokeMethod<void>('buildWrapper', <Object?>[wrapperPath, args]);
   }
 
+  static Future<bool> canRequestPackageInstalls() async {
+    if (!_isAndroid) return false;
+    return await _channel.invokeMethod<bool>('canRequestPackageInstalls') ?? false;
+  }
+
   static Future<String?> consumeLastGameCrashReportPath() async {
     if (!_isAndroid) return null;
     return await _channel.invokeMethod<String>('consumeLastGameCrashReportPath');
@@ -105,6 +110,11 @@ class AndroidCall {
   static Future<bool> moveTaskToBack() async {
     if (!_isAndroid) return false;
     return await _channel.invokeMethod<bool>('moveTaskToBack') ?? false;
+  }
+
+  static Future<bool> openUnknownAppSourcesSettings() async {
+    if (!_isAndroid) return false;
+    return await _channel.invokeMethod<bool>('openUnknownAppSourcesSettings') ?? false;
   }
 
   static Future<bool> requestPinShortcut(String versionId, String tag, String jarPath, String iconPath) async {

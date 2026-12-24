@@ -89,5 +89,68 @@ void main() {
       expect(receivedPath, '/tmp/test.apk');
       expect(result.type, ResultType.done);
     });
+
+    test('pickAndroidAsset with null ABI only falls back to universal APK', () {
+      expect(
+        LauncherUpdate.pickAndroidAsset(splitAssets, abi: null),
+        isNull,
+      );
+      expect(
+        LauncherUpdate.pickAndroidAsset([...splitAssets, universalAsset], abi: null)?.name,
+        universalAsset.name,
+      );
+    });
+
+    test('pickAndroidAsset matches ABI token boundaries accurately', () {
+      const assets = [
+        LauncherAsset(
+          name: 'copper-launcher_v0.5.0_x86_64.apk',
+          url: 'https://example.com/x86_64.apk',
+        ),
+        LauncherAsset(
+          name: 'copper-launcher_v0.5.0_arm64-v8a.apk',
+          url: 'https://example.com/arm64.apk',
+        ),
+      ];
+      expect(
+        LauncherUpdate.pickAndroidAsset(assets, abi: 'x86'),
+        isNull,
+      );
+      expect(
+        LauncherUpdate.pickAndroidAsset(assets, abi: 'arm64-v8a')?.name,
+        'copper-launcher_v0.5.0_arm64-v8a.apk',
+      );
+    });
+
+    test('sanitizeAssetFileName strips path traversal and rejects invalid names', () {
+      expect(
+        LauncherUpdate.sanitizeAssetFileName('../../evil/update.apk'),
+        'update.apk',
+      );
+      expect(
+        LauncherUpdate.sanitizeAssetFileName(r'..\nested\setup.exe'),
+        'setup.exe',
+      );
+      expect(() => LauncherUpdate.sanitizeAssetFileName('..'), throwsArgumentError);
+      expect(() => LauncherUpdate.sanitizeAssetFileName('.'), throwsArgumentError);
+      expect(() => LauncherUpdate.sanitizeAssetFileName('   '), throwsArgumentError);
+    });
+
+    test('unknown app sources permission hooks delegate cleanly', () async {
+      var opened = false;
+      LauncherUpdate.canRequestAndroidPackageInstallsOverride = () async => false;
+      LauncherUpdate.openAndroidUnknownAppSourcesOverride = () async {
+        opened = true;
+        return true;
+      };
+      addTearDown(() {
+        LauncherUpdate.canRequestAndroidPackageInstallsOverride = null;
+        LauncherUpdate.openAndroidUnknownAppSourcesOverride = null;
+      });
+
+      expect(await LauncherUpdate.canRequestAndroidPackageInstalls(), isFalse);
+      expect(await LauncherUpdate.openAndroidUnknownAppSourcesSettings(), isTrue);
+      expect(opened, isTrue);
+    });
   });
 }

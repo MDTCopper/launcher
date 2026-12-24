@@ -83,10 +83,24 @@ class DynamicBackground extends StatefulWidget {
   static final ValueNotifier<bool> launchAcceleratingNotifier =
       ValueNotifier<bool>(false);
 
+  static final Object _defaultLaunchOwner = Object();
+  static final Set<Object> _launchAccelerationOwners = <Object>{};
+
+  /// 按调用方持有者设置「游戏启动中」背景加速状态，避免多实例叠加或销毁时互相覆盖
+  static void setLaunchAcceleratingFor(Object owner, bool active) {
+    final changed = active
+        ? _launchAccelerationOwners.add(owner)
+        : _launchAccelerationOwners.remove(owner);
+    if (!changed) return;
+    final next = _launchAccelerationOwners.isNotEmpty;
+    if (launchAcceleratingNotifier.value != next) {
+      launchAcceleratingNotifier.value = next;
+    }
+  }
+
   /// 设置「游戏启动中」背景加速状态：开启后平滑提速，结束后平滑回落
   static void setLaunchAccelerating(bool active) {
-    if (launchAcceleratingNotifier.value == active) return;
-    launchAcceleratingNotifier.value = active;
+    setLaunchAcceleratingFor(_defaultLaunchOwner, active);
   }
 
   static void syncFromConfig() {
@@ -270,7 +284,9 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     _resizeResumeTimer = Timer(_resizeResumeDelay, () {
       _isResizing = false;
       if (!mounted) return;
-      if (_wantsLaunchAcceleration && !_launchClock.isRunning) {
+      if (_wantsLaunchAcceleration &&
+          TickerMode.valuesOf(context).enabled &&
+          !_launchClock.isRunning) {
         _launchClock
           ..reset()
           ..start();

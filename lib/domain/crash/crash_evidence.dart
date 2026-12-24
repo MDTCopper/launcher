@@ -296,8 +296,12 @@ CrashEvidence readEvidenceFiles({
 }) {
   final earliestReport = launchStartedAt?.subtract(kCrashReportWindowMargin);
   final recorded = recordedCrashReportPath?.trim();
+  final recordedModifiedAt = (recorded != null && recorded.isNotEmpty)
+      ? lastModifiedOf(recorded)
+      : null;
   final hasRecorded =
-      recorded != null && recorded.isNotEmpty && File(recorded).existsSync();
+      recordedModifiedAt != null &&
+      (earliestReport == null || !recordedModifiedAt.isBefore(earliestReport));
   final reportPath = hasRecorded
       ? recorded
       : latestCrashReportPath(

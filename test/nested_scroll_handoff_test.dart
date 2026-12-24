@@ -92,6 +92,121 @@ void main() {
       expect(innerController.offset, closeTo(0, 1.0));
       expect(outerController.offset, lessThan(outerPeak - 60));
     });
+
+    testWidgets('BouncingScrollPhysics 内层越界拖动可接力外层，且外层到顶时不吞掉 OverscrollNotification', (
+      tester,
+    ) async {
+      final outerController = ScrollController();
+      final innerController = ScrollController();
+      var ancestorOverscrollCount = 0;
+      addTearDown(() {
+        outerController.dispose();
+        innerController.dispose();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NotificationListener<OverscrollNotification>(
+              onNotification: (_) {
+                ancestorOverscrollCount++;
+                return false;
+              },
+              child: SizedBox(
+                width: 360,
+                height: 500,
+                child: ListView(
+                  controller: outerController,
+                  physics: const ClampingScrollPhysics(),
+                  children: [
+                    const SizedBox(height: 100),
+                    SizedBox(
+                      key: const Key('bouncing_inner_box'),
+                      height: 200,
+                      child: NestedScrollHandoff(
+                        scrollDirection: Axis.vertical,
+                        child: SingleChildScrollView(
+                          controller: innerController,
+                          physics: const BouncingScrollPhysics(
+                            parent: AlwaysScrollableScrollPhysics(),
+                          ),
+                          child: const SizedBox(height: 300),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 600),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final center = tester.getCenter(find.byKey(const Key('bouncing_inner_box')));
+      final dragDown = await tester.startGesture(center);
+      for (var i = 0; i < 16; i++) {
+        await dragDown.moveBy(const Offset(0, -20));
+        await tester.pump();
+      }
+      await dragDown.up();
+      await tester.pumpAndSettle();
+      expect(outerController.offset, greaterThan(40));
+
+      // 回滚到内外层都在顶部后继续向下拉，通知应透传到外层监听者（兼容 RefreshIndicator）
+      outerController.jumpTo(0);
+      innerController.jumpTo(0);
+      await tester.pump();
+      ancestorOverscrollCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NotificationListener<OverscrollNotification>(
+              onNotification: (_) {
+                ancestorOverscrollCount++;
+                return false;
+              },
+              child: SizedBox(
+                width: 360,
+                height: 500,
+                child: ListView(
+                  controller: outerController,
+                  physics: const ClampingScrollPhysics(),
+                  children: [
+                    SizedBox(
+                      key: const Key('clamping_inner_box'),
+                      height: 200,
+                      child: NestedScrollHandoff(
+                        scrollDirection: Axis.vertical,
+                        child: SingleChildScrollView(
+                          controller: innerController,
+                          physics: const ClampingScrollPhysics(),
+                          child: const SizedBox(height: 300),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 600),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final topCenter = tester.getCenter(find.byKey(const Key('clamping_inner_box')));
+      final pullDown = await tester.startGesture(topCenter);
+      for (var i = 0; i < 4; i++) {
+        await pullDown.moveBy(const Offset(0, 30));
+        await tester.pump();
+      }
+      await pullDown.up();
+      await tester.pump();
+      expect(ancestorOverscrollCount, greaterThan(0));
+    });
   });
 
   group('DesktopScrollViewContainer（桌面端嵌套滚轮边界冒泡）', () {

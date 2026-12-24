@@ -578,19 +578,26 @@ class AccountManager {
   /// 一边轮换完另一边还在用旧 refresh token，刷新会 invalid_grant 把对方登出
   Future<void> _syncFromDiskIfChanged() async {
     if (!_restored) return;
-    final snapshot = AccountStore.contentSnapshot();
-    if (snapshot == null) {
-      // 盘上没有账号态了：另一个进程登出 / 换号
-      if (_stored != null) {
-        addLogAndPrint(.info, '账号态已被另一个进程清掉，按未登录处理', tag: 'Account');
-        _forget(persist: false);
-      }
-      return;
+    final snapshot = AccountStore.readSnapshot();
+    switch (snapshot.status) {
+      case AccountSnapshotStatus.unreadable:
+        // 瞬时文件锁或跨进程替换中：保留当前内存登录态，等下次同步再试
+        return;
+      case AccountSnapshotStatus.missing:
+        // 盘上确实没有账号态了：另一个进程登出 / 换号
+        if (_stored != null) {
+          addLogAndPrint(.info, '账号态已被另一个进程清掉，按未登录处理', tag: 'Account');
+          _forget(persist: false);
+        }
+        return;
+      case AccountSnapshotStatus.present:
+        break;
     }
+    final content = snapshot.content!;
     final seen = _diskSignature;
-    if (seen != null && snapshot == seen) return;
+    if (seen != null && content == seen) return;
     final disk = AccountStore.load();
-    _diskSignature = snapshot;
+    _diskSignature = content;
     if (disk == null) {
       _forget(persist: false);
       return;

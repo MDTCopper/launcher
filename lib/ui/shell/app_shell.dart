@@ -805,7 +805,7 @@ class AppShellState extends State<AppShell> {
           (t.status == TaskStatus.process || t.status == TaskStatus.pending) &&
           !t.reachedMainMenu,
     );
-    DynamicBackground.setLaunchAccelerating(launching);
+    DynamicBackground.setLaunchAcceleratingFor(this, launching);
   }
 
   @override
@@ -830,7 +830,7 @@ class AppShellState extends State<AppShell> {
   void dispose() {
     _taskSub?.cancel();
     _taskSub = null;
-    DynamicBackground.setLaunchAccelerating(false);
+    DynamicBackground.setLaunchAcceleratingFor(this, false);
     _bottomNavController.removeListener(_syncBottomNavToToast);
     if (_lastPortraitToastReserve > 0) {
       _lastPortraitToastReserve = 0;

@@ -139,4 +139,36 @@ void main() {
     expect(decision!.kind, SharedDataDirPromptKind.downgradeOrLegacySharedSaves);
     expect(decision.recordedMajor, isNull);
   });
+
+  test('存档嗅探仅跳过 -backup.msav 后缀，且流式读取大存档头不崩溃', () {
+    // -backup.msav 应被忽略，含 -backup 中缀的普通存档应正常识别
+    writeMsavHeader('sector-1-backup.msav', 11);
+    writeMsavHeader('my-backup-world.msav', 7);
+
+    final v8Shared = makeVersion(id: 'v154', release: 'V154', isolation: false);
+    expect(v8Shared.releaseInt, 154);
+    final upgrade = SharedDataDirGuard.evaluate(v8Shared);
+    expect(upgrade, isNotNull);
+    expect(upgrade!.recordedMajor, MindustryMajorVersion.v7);
+
+    // 写入带大负载的 v8 存档（>128KB 原始负载）验证流式只解头部 8 字节
+    final savesDir = Directory(p.join(SharedDataDirGuard.debugDefaultGameDataOverride!, 'saves'))
+      ..createSync(recursive: true);
+    final header = ByteData(8)
+      ..setUint8(0, 0x4D)
+      ..setUint8(1, 0x53)
+      ..setUint8(2, 0x41)
+      ..setUint8(3, 0x56)
+      ..setInt32(4, 11, Endian.big);
+    final payload = BytesBuilder()
+      ..add(header.buffer.asUint8List())
+      ..add(List<int>.generate(160 * 1024, (i) => i & 0xFF));
+    File(p.join(savesDir.path, 'large-v8.msav'))
+        .writeAsBytesSync(zlib.encode(payload.takeBytes()));
+
+    final v7Shared = makeVersion(id: 'v146', release: 'v146', isolation: false);
+    final downgrade = SharedDataDirGuard.evaluate(v7Shared);
+    expect(downgrade, isNotNull);
+    expect(downgrade!.recordedMajor, MindustryMajorVersion.v8Plus);
+  });
 }

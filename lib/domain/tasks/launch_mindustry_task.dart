@@ -22,6 +22,7 @@ import 'package:copper_launcher/domain/mindustry_launcher.dart';
 import 'package:copper_launcher/domain/wrapper_library.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_service.dart';
 import 'package:copper_launcher/domain/shortcut_session.dart';
+import 'package:copper_launcher/domain/shared_data_dir_guard.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
 import 'package:copper_launcher/domain/steam_version.dart';
 import 'package:copper_launcher/domain/task.dart';
@@ -545,6 +546,13 @@ class LaunchMindustryTask extends Task {
       return;
     }
 
+    // Android 启动前先清掉上一局可能残留的崩溃标记，避免旧崩溃被误判为本局
+    if (Platform.isAndroid) {
+      try {
+        await AndroidCall.consumeLastGameCrashReportPath();
+      } catch (_) {}
+    }
+
     final isLaunchStarted = await launcher.start(
       mindustry,
       maximize: maximize,
@@ -631,6 +639,8 @@ class LaunchMindustryTask extends Task {
 
     //监听游戏状态
     addLog(.info, '时间线：游戏进程已创建 +${AppRuntime.elapsedMs}ms', tag: 'Timeline');
+    // 仅在游戏进程实际创建成功后记入共享数据目录版本，避免取消或启动失败污染记录
+    SharedDataDirGuard.recordSharedLaunch(mindustry);
     // Android 桥跑在独立进程 (:mdt_process)，只写 logcat 与 last_log.txt，不回传 stdout；
     // 交给桥拉起成功后即视为已进入游戏运行态。
     if (Platform.isAndroid && !_reachedMainMenu) {

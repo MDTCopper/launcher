@@ -336,8 +336,9 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     final minExtent = position.minScrollExtent;
     final maxExtent = position.maxScrollExtent;
 
-    final isMin = (_targetOffset == minExtent && delta <= 0);
-    final isMax = (_targetOffset == maxExtent && delta >= 0);
+    const eps = 0.5;
+    final isMin = (_targetOffset <= minExtent + eps && delta <= 0);
+    final isMax = (_targetOffset >= maxExtent - eps && delta >= 0);
     if (isMin || isMax) return;
 
     final currentDelta = (_targetOffset - position.pixels);
@@ -398,11 +399,12 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     final minExtent = position.minScrollExtent;
     final maxExtent = position.maxScrollExtent;
 
-    // 已在边界且继续同向越界：立即释放所有权并让外层在同一帧接管
+    // 已在边界且继续同向越界：立即释放所有权并清空样本，让外层在同一帧接管
     const eps = 0.5;
     if ((position.pixels <= minExtent + eps && delta > 0) ||
         (position.pixels >= maxExtent - eps && delta < 0)) {
       _panZoomOwner = null;
+      _recentPan.clear();
       return;
     }
 
@@ -410,10 +412,11 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     // 连续手势走 jumpTo，即时跟随无动画延迟
     _controller.jumpTo(_panZoomOffset);
 
-    // 到边界继续越界滚动 → 释放处理权，让外层（若有）接管剩余滚动
+    // 到边界继续越界滚动 → 释放处理权并清空样本，避免松手时再对边界触发无效惯性
     if ((_panZoomOffset <= minExtent + eps && delta > 0) ||
         (_panZoomOffset >= maxExtent - eps && delta < 0)) {
       _panZoomOwner = null;
+      _recentPan.clear();
     }
 
     // 记录速度样本（缩放后的 delta + 时间秒）
@@ -428,13 +431,15 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
   }
 
   void _handlePanZoomEnd(PointerPanZoomEndEvent event) {
-    if (_panZoomOwner == this) _panZoomOwner = null;
+    final wasOwner = _panZoomOwner == this;
+    if (wasOwner) _panZoomOwner = null;
     _isInnerScroll = false;
     _targetOffset = _position?.pixels ?? _targetOffset;
 
-    // 用最近样本估算离手速度（缩放后 delta 总合 / 时间跨度）
+    // 仅当前容器仍持有 PanZoom 处理权时才估算速度并启动惯性，
+    // 避免已释放给外层的内层容器在离手时重复触发惯性
     double velocity = 0;
-    if (_recentPan.length >= 2) {
+    if (wasOwner && _recentPan.length >= 2) {
       final first = _recentPan.first;
       final last = _recentPan.last;
       final dt = last.$2 - first.$2;
@@ -448,8 +453,9 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
     }
     _recentPan.clear();
 
-    // 离手惯性：用结束速度模拟减速滑行
-    _startInertia(velocity);
+    if (wasOwner && velocity != 0) {
+      _startInertia(velocity);
+    }
   }
 
   /// 停止惯性模拟（新输入介入时调用）
@@ -805,10 +811,17 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
           return MouseRegion(
             onEnter: (_) => statesController.update(WidgetState.hovered, true),
             onExit: (_) => statesController.update(WidgetState.hovered, false),
-            // 滚动条上也支持离散滚轮滚动（滚轮事件在此转发给 _handleScroll）
+            // 滚动条上也支持离散滚轮滚动：走 pointerSignalResolver 避免双滚，
+            // 且滑到尽头时不再注册处理，让外层容器自然接管
             child: Listener(
               onPointerSignal: (PointerSignalEvent event) {
-                if (event is PointerScrollEvent) _handleScroll(event);
+                if (event is PointerScrollEvent && _canScroll(event)) {
+                  GestureBinding.instance.pointerSignalResolver.register(
+                    event,
+                    (PointerSignalEvent e) =>
+                        _handleScroll(e as PointerScrollEvent),
+                  );
+                }
               },
               child: dragArea,
             ),

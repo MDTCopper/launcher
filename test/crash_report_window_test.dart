@@ -150,6 +150,30 @@ void main() {
     expect(evidence.crashReportPath, recordedFile.path);
     expect(evidence.crashReport, contains('android-wrapper'));
   });
+
+  test('早于本局启动窗口的残留 recordedCrashReportPath 会被忽略', () {
+    final staleRecorded = File(
+      p.join(root.path, 'android_stale', 'crash-report-stale.txt'),
+    )..createSync(recursive: true);
+    staleRecorded.writeAsStringSync('Mode: android-wrapper\n$_coordReport');
+    staleRecorded.setLastModifiedSync(
+      DateTime.now().subtract(const Duration(minutes: 10)),
+    );
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        recordedCrashReportPath: staleRecorded.path,
+        launchStartedAt: DateTime.now(),
+      ),
+    );
+
+    expect(evidence.crashReportPath, isNull);
+    expect(evidence.crashReport, isNull);
+  });
 }
 
 const _coordReport =

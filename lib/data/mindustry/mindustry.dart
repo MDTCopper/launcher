@@ -170,7 +170,7 @@ class Mindustry {
   int get releaseInt => int.tryParse(_releaseDigits.split('.').first) ?? 0;
 
   /// `release` 里的纯数字部分：正式版去掉前缀 `v`（`v159.7` → `159.7`），BE 本来就是数字
-  String get _releaseDigits => isBe ? release : release.replaceFirst('v', '');
+  String get _releaseDigits => isBe ? release : release.replaceFirst(RegExp(r'^[vV]'), '');
 
   ///游戏目录路径（[path] 的可用形态）
   String get resolvedPath => AppPaths.resolveStoredPath(path);

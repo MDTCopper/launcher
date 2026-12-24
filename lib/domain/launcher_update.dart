@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/app_constant.dart';
 import '../core/app_paths.dart';
+import '../generated/android_call.g.dart';
 import '../util/format/string_cleaner.dart';
 import '../util/io/copper_io.dart';
 import '../util/io/log.dart';
@@ -259,6 +260,17 @@ class LauncherUpdate {
   static Directory get downloadDir =>
       Directory(p.join(Directory.systemTemp.path, 'copper_launcher_update'));
 
+  /// 清洗远程产物文件名：剥离目录段并拒绝 `.` / `..` / 空名，防止路径穿越
+  @visibleForTesting
+  static String sanitizeAssetFileName(String rawName) {
+    final normalized = rawName.trim().replaceAll('\\', '/');
+    final base = p.posix.basename(normalized);
+    if (base.isEmpty || base == '.' || base == '..') {
+      throw ArgumentError.value(rawName, 'asset.name', '无效的更新包文件名');
+    }
+    return base;
+  }
+
   /// 下载产物，返回落盘路径
   ///
   /// 进度、字节数与速度都通过 [onStatus] 往外报，界面据此显示具体进度
@@ -269,7 +281,20 @@ class LauncherUpdate {
   }) async {
     final dir = downloadDir;
     await dir.create(recursive: true);
-    final target = File(p.join(dir.path, asset.name));
+    final safeName = sanitizeAssetFileName(asset.name);
+    final target = File(p.join(dir.path, safeName));
+    // 清理旧的 APK 残留，避免临时目录累积多份大体积安装包
+    if (safeName.toLowerCase().endsWith('.apk')) {
+      try {
+        await for (final entity in dir.list()) {
+          if (entity is File &&
+              entity.path.toLowerCase().endsWith('.apk') &&
+              entity.path != target.path) {
+            await entity.delete();
+          }
+        }
+      } catch (_) {}
+    }
     // 每次重下：上一次中断留下的半截文件不能当成完整的更新包
     if (await target.exists()) await target.delete();
 
@@ -279,6 +304,22 @@ class LauncherUpdate {
       cancelToken: cancelToken,
       onStatus: onStatus,
     );
+    if (!await target.exists()) {
+      throw FileSystemException('更新包下载后文件缺失', target.path);
+    }
+    final expectedSize = asset.size;
+    if (expectedSize != null && expectedSize > 0) {
+      final actualSize = await target.length();
+      if (actualSize != expectedSize) {
+        try {
+          await target.delete();
+        } catch (_) {}
+        throw FileSystemException(
+          '更新包大小校验失败（期望 $expectedSize 字节，实际 $actualSize 字节）',
+          target.path,
+        );
+      }
+    }
     return target.path;
   }
 
@@ -479,6 +520,30 @@ class LauncherUpdate {
   @visibleForTesting
   static Future<OpenResult> Function(String apkPath)? androidApkInstallerOverride;
 
+  /// 测试钩子：替换 Android「安装未知应用」权限查询
+  @visibleForTesting
+  static Future<bool> Function()? canRequestAndroidPackageInstallsOverride;
+
+  /// 测试钩子：替换 Android「安装未知应用」系统设置跳转
+  @visibleForTesting
+  static Future<bool> Function()? openAndroidUnknownAppSourcesOverride;
+
+  /// 查询当前 Android 应用是否已获准安装未知来源 APK
+  static Future<bool> canRequestAndroidPackageInstalls() async {
+    final override = canRequestAndroidPackageInstallsOverride;
+    if (override != null) return override();
+    if (!Platform.isAndroid) return true;
+    return AndroidCall.canRequestPackageInstalls();
+  }
+
+  /// 打开 Android「安装未知应用」授权设置页
+  static Future<bool> openAndroidUnknownAppSourcesSettings() async {
+    final override = openAndroidUnknownAppSourcesOverride;
+    if (override != null) return override();
+    if (!Platform.isAndroid) return false;
+    return AndroidCall.openUnknownAppSourcesSettings();
+  }
+
   /// 拉起 Android 系统包安装器安装已下载的 APK
   static Future<OpenResult> installAndroidApk(String apkPath) async {
     final override = androidApkInstallerOverride;
@@ -510,7 +575,16 @@ class LauncherUpdate {
     return null;
   }
 
-  /// Android 产物：优先取匹配当前设备 ABI 的 split APK，找不到时回退通用 `.apk`
+  static bool _apkNameHasAbi(String lowerFileName, String abiToken) {
+    final escaped = RegExp.escape(abiToken);
+    final suffixGuard = abiToken == 'x86' ? '(?!_64)' : '';
+    return RegExp(
+      '(?:^|[-_.])$escaped$suffixGuard(?:[-_.]|\\.apk\$)',
+    ).hasMatch(lowerFileName);
+  }
+
+  /// Android 产物：优先取匹配当前设备 ABI 的 split APK，找不到时回退通用 `.apk`；
+  /// 无法识别设备 ABI 时仅允许回退通用 APK，避免误选其他架构的分包
   static LauncherAsset? pickAndroidAsset(
     List<LauncherAsset> assets, {
     String? abi,
@@ -519,26 +593,24 @@ class LauncherUpdate {
     final normalizedAbi = abi?.trim().toLowerCase();
     LauncherAsset? exactAbi;
     LauncherAsset? universal;
-    LauncherAsset? anyApk;
 
     for (final asset in assets) {
       final name = asset.name.toLowerCase();
       if (!name.endsWith('.apk')) continue;
-      anyApk ??= asset;
       if (normalizedAbi != null &&
           normalizedAbi.isNotEmpty &&
-          name.contains('-$normalizedAbi.apk')) {
+          _apkNameHasAbi(name, normalizedAbi)) {
         exactAbi ??= asset;
         continue;
       }
       final hasSpecificAbi = knownAbis.any(
-        (known) => name.contains('-$known.apk'),
+        (known) => _apkNameHasAbi(name, known),
       );
       if (!hasSpecificAbi) {
         universal ??= asset;
       }
     }
-    return exactAbi ?? universal ?? (normalizedAbi == null ? anyApk : null);
+    return exactAbi ?? universal;
   }
 
   /// Linux 产物：AppImage 运行取 AppImage、解压版取 tar.gz；要的那种没有时退另一种

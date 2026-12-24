@@ -302,6 +302,25 @@ void main() {
       expect(state.debugIsTicking, isFalse);
     });
 
+    test('setLaunchAcceleratingFor 按持有者隔离，互不覆盖', () {
+      final ownerA = Object();
+      final ownerB = Object();
+      addTearDown(() {
+        DynamicBackground.setLaunchAcceleratingFor(ownerA, false);
+        DynamicBackground.setLaunchAcceleratingFor(ownerB, false);
+      });
+
+      DynamicBackground.setLaunchAcceleratingFor(ownerA, true);
+      DynamicBackground.setLaunchAcceleratingFor(ownerB, true);
+      expect(DynamicBackground.launchAcceleratingNotifier.value, isTrue);
+
+      DynamicBackground.setLaunchAcceleratingFor(ownerA, false);
+      expect(DynamicBackground.launchAcceleratingNotifier.value, isTrue);
+
+      DynamicBackground.setLaunchAcceleratingFor(ownerB, false);
+      expect(DynamicBackground.launchAcceleratingNotifier.value, isFalse);
+    });
+
     testWidgets('静止模式与关闭样式忽略启动加速', (tester) async {
       addTearDown(() => DynamicBackground.setLaunchAccelerating(false));
       DynamicBackground.setLaunchAccelerating(false);

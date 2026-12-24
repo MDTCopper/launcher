@@ -260,7 +260,7 @@ class _LauncherUpdateFooter extends StatelessWidget {
             ),
             if (state.asset case final asset?)
               CuButton(
-                label: asset.name.endsWith('-setup.exe') ? AppLocalizations.of(context).updateDialogDownloadInstall : AppLocalizations.of(context).updateDialogDownloadPkg,
+                label: (asset.name.toLowerCase().endsWith('-setup.exe') || asset.name.toLowerCase().endsWith('.apk')) ? AppLocalizations.of(context).updateDialogDownloadInstall : AppLocalizations.of(context).updateDialogDownloadPkg,
                 icon: CuIcons.download,
                 kind: CuButtonKind.solid,
                 onTap: () => _download(asset),

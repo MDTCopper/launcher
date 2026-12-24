@@ -22,6 +22,7 @@ import io.github.copper.launcher.system.DisplayFrameRateInfo
 import io.github.copper.launcher.system.DownloadNotificationBridge
 import io.github.copper.launcher.system.HeapLimits
 import io.github.copper.launcher.system.MemorySnapshot
+import io.github.copper.launcher.system.PackageInstallerHelper
 import io.github.copper.launcher.system.ScreenOrientation
 import io.github.copper.launcher.system.SystemInfo
 import io.github.copper.launcher.ui.LauncherWindow
@@ -53,6 +54,13 @@ object AndroidCall {
                             }
                         }
                     }.start()
+                }
+                "canRequestPackageInstalls" -> {
+                    try {
+                        result.success(PackageInstallerHelper.canRequestPackageInstalls(activity.applicationContext))
+                    } catch (error: Throwable) {
+                        result.error("call_failed", error.message, null)
+                    }
                 }
                 "consumeLastGameCrashReportPath" -> {
                     try {
@@ -169,6 +177,13 @@ object AndroidCall {
                 "moveTaskToBack" -> {
                     try {
                         result.success(LauncherWindow.moveTaskToBack(activity))
+                    } catch (error: Throwable) {
+                        result.error("call_failed", error.message, null)
+                    }
+                }
+                "openUnknownAppSourcesSettings" -> {
+                    try {
+                        result.success(PackageInstallerHelper.openUnknownAppSourcesSettings(activity))
                     } catch (error: Throwable) {
                         result.error("call_failed", error.message, null)
                     }

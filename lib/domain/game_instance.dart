@@ -125,31 +125,41 @@ class GameInstance {
         : SharedDataDirGuard.evaluate(version);
     if (sharedDecision != null) {
       final handler = onSharedDataDirPrompt;
-      if (handler != null) {
-        final choice = await handler(version, sharedDecision);
-        switch (choice) {
-          case SharedDataDirPromptResult.cancel:
-            addLog(
-              .info,
-              '用户取消了 [${version.tag}] 启动（${sharedDecision.kind}）',
-              tag: 'Launch',
-            );
-            return;
-          case SharedDataDirPromptResult.isolateAndLaunch:
-            version.isolation = true;
-            config.save();
-            addLog(
-              .info,
-              '已为 [${version.tag}] 开启版本隔离并启动，数据目录：${version.dataPath}',
-              tag: 'Launch',
-            );
-          case SharedDataDirPromptResult.launchAsIs:
-            break;
-        }
+      if (handler == null) {
+        addLog(
+          .warning,
+          '无界面模式下拦截 [${version.tag}] 共享目录风险启动（${sharedDecision.kind}）',
+          tag: 'Launch',
+        );
+        AppFeedback.notify(
+          tone: FeedbackTone.warning,
+          icon: FeedbackIcon.warning,
+          title: '需要确认共享存档版本',
+          content: '请回到启动器主界面启动「${version.tag}」，确认共享存档兼容性后再继续',
+          duration: const Duration(seconds: 8),
+        );
+        return;
       }
-    }
-    if (!serviceOwned) {
-      SharedDataDirGuard.recordSharedLaunch(version);
+      final choice = await handler(version, sharedDecision);
+      switch (choice) {
+        case SharedDataDirPromptResult.cancel:
+          addLog(
+            .info,
+            '用户取消了 [${version.tag}] 启动（${sharedDecision.kind}）',
+            tag: 'Launch',
+          );
+          return;
+        case SharedDataDirPromptResult.isolateAndLaunch:
+          version.isolation = true;
+          config.save();
+          addLog(
+            .info,
+            '已为 [${version.tag}] 开启版本隔离并启动，数据目录：${version.dataPath}',
+            tag: 'Launch',
+          );
+        case SharedDataDirPromptResult.launchAsIs:
+          break;
+      }
     }
     (debugLaunchOverride ?? _addLaunchTask)(version);
   }

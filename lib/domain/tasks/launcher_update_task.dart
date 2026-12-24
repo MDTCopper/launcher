@@ -182,7 +182,29 @@ class LauncherUpdateTask extends Task {
     if (LauncherUpdate.shouldInstallAndroidApk(asset)) {
       statusText = '正在拉起安装器';
       status = TaskStatus.completed;
-      recordTaskLog(LogEntry(LogType.success, '更新包已下载，拉起系统安装器：$path'));
+      recordTaskLog(LogEntry(LogType.success, '更新包已下载，准备拉起系统安装器：$path'));
+      final canInstall = await LauncherUpdate.canRequestAndroidPackageInstalls();
+      if (!canInstall) {
+        recordTaskLog(
+          LogEntry(LogType.warning, '缺少「安装未知应用」权限，先引导前往系统设置授权'),
+        );
+        await LauncherUpdate.openAndroidUnknownAppSourcesSettings();
+        feedbackNotice(
+          tone: FeedbackTone.warning,
+          icon: FeedbackIcon.systemUpdate,
+          title: '需要授权安装未知应用',
+          content: '请在系统设置允许安装未知应用后返回点击下方按钮继续安装：${p.basename(path)}',
+          sticky: true,
+          groupKey: 'launcher_update',
+          action: FeedbackAction(
+            label: '重新安装',
+            onTap: () => unawaited(_retryAndroidApkInstall(path)),
+          ),
+        );
+        updateDisplay();
+        return;
+      }
+
       final result = await LauncherUpdate.installAndroidApk(path);
       final launched = result.type == ResultType.done;
       if (!launched) {
@@ -193,18 +215,43 @@ class LauncherUpdateTask extends Task {
           ),
         );
       }
+      final (title, content, actionLabel) = switch (result.type) {
+        ResultType.done => (
+          '更新包已就绪',
+          '已打开系统安装界面，按提示完成覆盖安装即可',
+          '重新安装',
+        ),
+        ResultType.permissionDenied => (
+          '需要授权安装未知应用',
+          '请允许安装未知应用后点击下方按钮重新安装：${p.basename(path)}',
+          '前往授权',
+        ),
+        ResultType.fileNotFound => (
+          '更新包文件缺失',
+          '未能找到已下载的安装包：${p.basename(path)}，请重新下载更新',
+          '重新安装',
+        ),
+        ResultType.noAppToOpen => (
+          '未找到系统安装器',
+          '当前设备没有可用的 APK 安装程序：${p.basename(path)}',
+          '重新安装',
+        ),
+        ResultType.error => (
+          '无法拉起系统安装器',
+          '打开安装包失败（${result.message}）：${p.basename(path)}',
+          '重新安装',
+        ),
+      };
       feedbackNotice(
         tone: launched ? FeedbackTone.info : FeedbackTone.warning,
         icon: FeedbackIcon.systemUpdate,
-        title: launched ? '更新包已就绪' : '需要授权安装未知应用',
-        content: launched
-            ? '已打开系统安装界面，按提示完成覆盖安装即可'
-            : '请允许安装未知应用后点击下方按钮重新安装：${p.basename(path)}',
+        title: title,
+        content: content,
         sticky: true,
         groupKey: 'launcher_update',
         action: FeedbackAction(
-          label: '重新安装',
-          onTap: () => unawaited(LauncherUpdate.installAndroidApk(path)),
+          label: actionLabel,
+          onTap: () => unawaited(_retryAndroidApkInstall(path)),
         ),
       );
       updateDisplay();
@@ -230,4 +277,12 @@ class LauncherUpdateTask extends Task {
     await PathSelector.openFolder(LauncherUpdate.downloadDir.path);
   }
 
+  Future<void> _retryAndroidApkInstall(String path) async {
+    final canInstall = await LauncherUpdate.canRequestAndroidPackageInstalls();
+    if (!canInstall) {
+      await LauncherUpdate.openAndroidUnknownAppSourcesSettings();
+      return;
+    }
+    await LauncherUpdate.installAndroidApk(path);
+  }
 }
