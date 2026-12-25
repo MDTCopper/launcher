@@ -1429,7 +1429,7 @@ abstract class AppLocalizations {
   /// No description provided for @launcherSettingLandscapeDesc.
   ///
   /// In zh, this message translates to:
-  /// **'开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（游戏横竖屏请在游戏内设置或覆写中调整）'**
+  /// **'仅固定启动器为横屏，关闭时跟随系统旋转'**
   String get launcherSettingLandscapeDesc;
 
   /// No description provided for @launcherSettingBackgroundTitle.

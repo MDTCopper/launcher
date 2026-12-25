@@ -14,6 +14,7 @@ import io.github.copper.launcher.intent.Incoming
 import io.github.copper.launcher.intent.IncomingIntake
 import io.github.copper.launcher.shortcut.DebugPinHandler
 import io.github.copper.launcher.shortcut.GameShortcut
+import io.github.copper.launcher.shortcut.LauncherIcon
 import io.github.copper.launcher.system.LanDiscoveryLock
 import io.github.copper.launcher.system.ScreenOrientation
 import io.github.copper.launcher.system.AndroidGalleryPicker
@@ -96,7 +97,17 @@ open class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) {
+            LauncherIcon.applyPendingIfNeeded(applicationContext)
+        }
+    }
+
     override fun onDestroy() {
+        if (!isChangingConfigurations) {
+            LauncherIcon.applyPendingIfNeeded(applicationContext)
+        }
         // 两条通道都挂在引擎的 BinaryMessenger 上，并且都持有 Activity 侧的对象：
         // 引擎比 Activity 活得久时（缓存引擎 / add-to-app）必须先摘掉，否则旧实例留在内存里
         androidMessenger?.let {

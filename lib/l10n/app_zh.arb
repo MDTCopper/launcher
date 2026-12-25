@@ -368,7 +368,7 @@
   "launcherSettingFullscreenTitle": "横屏隐藏状态栏",
   "launcherSettingFullscreenDesc": "横屏时隐藏状态栏与导航栏；竖屏不可修改",
   "launcherSettingLandscapeTitle": "横屏锁定",
-  "launcherSettingLandscapeDesc": "开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（游戏横竖屏请在游戏内设置或覆写中调整）",
+  "launcherSettingLandscapeDesc": "仅固定启动器为横屏，关闭时跟随系统旋转",
   "launcherSettingBackgroundTitle": "背景",
   "launcherSettingBackgroundSubtitle": "背景图片预设与自定义",
   "launcherSettingLayoutTitle": "布局",

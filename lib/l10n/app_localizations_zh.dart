@@ -719,8 +719,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launcherSettingLandscapeTitle => '横屏锁定';
 
   @override
-  String get launcherSettingLandscapeDesc =>
-      '开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（游戏横竖屏请在游戏内设置或覆写中调整）';
+  String get launcherSettingLandscapeDesc => '仅固定启动器为横屏，关闭时跟随系统旋转';
 
   @override
   String get launcherSettingBackgroundTitle => '背景';

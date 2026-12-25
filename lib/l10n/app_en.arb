@@ -252,7 +252,7 @@
   "launcherSettingFullscreenTitle": "Hide Status Bar in Landscape",
   "launcherSettingFullscreenDesc": "Hide status and navigation bars in landscape; locked in portrait",
   "launcherSettingLandscapeTitle": "Lock Landscape",
-  "launcherSettingLandscapeDesc": "Locks launcher to landscape; off follows system rotation (in-game orientation is controlled separately)",
+  "launcherSettingLandscapeDesc": "Locks launcher to landscape only; off follows system rotation",
   "launcherSettingBackgroundTitle": "Background",
   "launcherSettingBackgroundSubtitle": "Background image presets and custom wallpaper",
   "launcherSettingLayoutTitle": "Layout",

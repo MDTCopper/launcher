@@ -745,7 +745,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launcherSettingLandscapeDesc =>
-      'Locks launcher to landscape; off follows system rotation (in-game orientation is controlled separately)';
+      'Locks launcher to landscape only; off follows system rotation';
 
   @override
   String get launcherSettingBackgroundTitle => 'Background';
