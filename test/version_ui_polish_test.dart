@@ -25,7 +25,6 @@ import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/util/page_view_mode.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -655,12 +654,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Android 启动项页：APK 不显示模式提醒，JAR 在最顶部卡片外展示提示语', (
-    tester,
-  ) async {
-    final prevPlatform = debugDefaultTargetPlatformOverride;
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    addTearDown(() => debugDefaultTargetPlatformOverride = prevPlatform);
+  testWidgets(
+    'Android 启动项页：APK 不显示模式提醒，JAR 在最顶部卡片外展示提示语',
+    (tester) async {
 
     final tempDir = Directory.systemTemp.createTempSync('android_startup_tip_');
     addTearDown(() {
@@ -733,5 +729,7 @@ void main() {
       tester.getRect(jarNotice).bottom,
       lessThanOrEqualTo(tester.getRect(firstCard).top),
     );
-  });
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 }
