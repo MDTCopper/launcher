@@ -422,7 +422,9 @@ class _SettingState extends State<_Setting> {
   /// Android JVM 后端内置 JRE 选择：跟随全局 + 本地已装 JRE（含自定义命名变体）
   Widget _buildAndroidJreRow() {
     final l10n = AppLocalizations.of(context);
+    final isAuto = _mindustry.java == 'auto';
     final selectedVersion = JreLibrary.versionFromMindustryJava(_mindustry.java);
+    final selectedValue = isAuto ? 'auto' : (selectedVersion ?? '');
     final versions = <String>{
       ..._androidJreVersions,
       if (selectedVersion != null) selectedVersion,
@@ -441,12 +443,16 @@ class _SettingState extends State<_Setting> {
       controlKind: 'select',
       stretchControl: true,
       control: CuSelect<String>(
-        value: selectedVersion ?? '',
+        value: selectedValue,
         expanded: true,
         options: [
           CuSelectOption<String>(
             value: '',
             label: l10n.vsFollowGlobal,
+          ),
+          CuSelectOption<String>(
+            value: 'auto',
+            label: l10n.javaAutoSelect,
           ),
           for (final version in versions)
             CuSelectOption<String>(
@@ -458,6 +464,8 @@ class _SettingState extends State<_Setting> {
           setState(() {
             _mindustry.java = value.isEmpty
                 ? null
+                : value == 'auto'
+                ? 'auto'
                 : JreLibrary.mindustryJavaKey(value);
             config.save();
           });
