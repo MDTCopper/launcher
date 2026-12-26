@@ -13,10 +13,15 @@
     <!-- 伪局域网房间：接收 Mindustry 的组播探测（227.2.7.7:20151） -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
-    <!-- 文件定位（locatedPath）：公开存储路径需存储权限；Android 13+ 旧权限无效，用所有文件访问 -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:ignore="ScopedStorage" />
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <!-- 仅在 Android 10 及以下导入本地手机版 Mindustry 存档时直读 Android/data；
+         Android 11+ 走 ZIP / SAF，不声明 MANAGE_EXTERNAL_STORAGE 或 WRITE_EXTERNAL_STORAGE -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29"
+        tools:replace="android:maxSdkVersion" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove" />
 
     <!-- The bridge answers isVibratorAvailable() by checking this permission. It is an install time
          one, so requestPermissions can never obtain it: without the line below every Vibrator call

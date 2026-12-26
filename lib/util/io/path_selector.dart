@@ -5,7 +5,6 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/app_paths.dart';
 import 'explorer_helper.dart';
@@ -174,14 +173,6 @@ class PathSelector {
   }
 
   static Future<void> _locateFileOnAndroid(String path) async {
-    // 申请存储权限（公共存储路径需要；应用私有目录无需）
-    final bool hasPermission = await _requestAndroidFilePermission(
-      path,
-    ); //私有目录直接通过
-    if (!hasPermission) {
-      throw Exception('暂时不支持文件定位');
-    }
-
     final File file = File(path);
     final String folderPath = file.parent.path;
 
@@ -189,7 +180,7 @@ class PathSelector {
       final result = await OpenFilex.open(path, type: "file");
 
       if (result.type != ResultType.done) {
-        //兜底
+        // 兜底
         await OpenFilex.open(folderPath, type: "folder");
         addLogAndPrint(
           .warning,
@@ -206,39 +197,5 @@ class PathSelector {
         tag: 'Path',
       );
     }
-  }
-
-  /// 申请安卓存储权限
-  ///
-  /// 应用内部目录与**外部应用专属目录**（`/sdcard/Android/data/<包名>/files`，数据根
-  /// 现在就在它下面）经 OpenFilex / FileProvider 即可打开，无需任何存储权限，直接放行；
-  /// 公共存储路径按版本申请：Android 11+ 用 所有文件访问
-  /// （MANAGE_EXTERNAL_STORAGE，跳系统设置），更旧的版本降级用传统
-  /// 存储权限（READ / WRITE_EXTERNAL_STORAGE，maxSdk 32）
-  static Future<bool> _requestAndroidFilePermission(String path) async {
-    // 免权限的两个根：避免 Android 13+ 传统存储权限已失效却仍弹申请
-    for (final rootPath in <String?>[
-      AppPaths.applicationSupportPath,
-      AppPaths.androidExternalRoot,
-    ].whereType<String>()) {
-      if (path == rootPath ||
-          path.startsWith('$rootPath${Platform.pathSeparator}')) {
-        return true;
-      }
-    }
-
-    var granted = await Permission.manageExternalStorage.isGranted;
-    if (!granted) {
-      granted =
-          await Permission.manageExternalStorage.request() ==
-          PermissionStatus.granted;
-    }
-    // 旧版本不支持 MANAGE_EXTERNAL_STORAGE（request 会直接 denied），降级传统权限
-    if (!granted) {
-      granted =
-          await Permission.storage.isGranted ||
-          await Permission.storage.request() == PermissionStatus.granted;
-    }
-    return granted;
   }
 }

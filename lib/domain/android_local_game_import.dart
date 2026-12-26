@@ -414,16 +414,9 @@ class AndroidLocalGameImport {
     return null;
   }
 
-  /// 引导用户授予存储访问权限（仅用于 Android 10 及以下可直接读 `Android/data` 的设备）
+  /// 引导用户授予存储读取权限（仅用于 Android 10 及以下可直接读 `Android/data` 的设备）
   static Future<bool> requestStorageAuthorization() async {
     if (!Platform.isAndroid) return false;
-    var granted = await Permission.manageExternalStorage.isGranted;
-    if (!granted) {
-      granted =
-          await Permission.manageExternalStorage.request() ==
-          PermissionStatus.granted;
-    }
-    if (granted) return true;
     return await Permission.storage.isGranted ||
         await Permission.storage.request() == PermissionStatus.granted;
   }
