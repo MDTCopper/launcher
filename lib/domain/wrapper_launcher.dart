@@ -1,12 +1,14 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:path/path.dart' as p;
 
-/// `android-wrapper`（ART 直跑 APK）的缓存路径与命令行参数组装
+/// `android-wrapper`（ART 后端直跑 APK）的缓存路径与命令行参数组装
 ///
 /// 严格遵循 `copper.wrapper.Wrapper` 参数约定：
 /// - `buildWrapper` 只接受 `-G`、`-C`、可选 `-d`
@@ -26,7 +28,22 @@ class WrapperLauncher {
   static String cacheDirPathFor(Mindustry version) =>
       AppPaths.wrapperCacheDirPath(version.id);
 
-  /// 清理该实例的 wrapper 运行缓存（删除实例时同步调用）
+  /// 统计该实例 wrapper 缓存目录的占用字节数；不存在返回 0
+  static int cacheBytesFor(Mindustry version) {
+    final dir = Directory(cacheDirPathFor(version));
+    if (!dir.existsSync()) return 0;
+    var total = 0;
+    for (final entity in dir.listSync(recursive: true)) {
+      if (entity is File) {
+        try {
+          total += entity.lengthSync();
+        } catch (_) {}
+      }
+    }
+    return total;
+  }
+
+  /// 清理该实例的 wrapper 运行缓存（删除实例或用户在版本设置里手动清理时调用）
   static Future<void> deleteCacheFor(Mindustry version) async {
     final cachePath = cacheDirPathFor(version);
     final dir = Directory(cachePath);
@@ -35,13 +52,13 @@ class WrapperLauncher {
       await dir.delete(recursive: true);
       addLog(
         .info,
-        '删除版本 [${version.tag}]：已清理 wrapper 缓存 $cachePath',
+        '清理版本 [${version.tag}] wrapper 缓存：$cachePath',
         tag: 'Wrapper',
       );
     } catch (error) {
       addLog(
         .warning,
-        '删除版本 [${version.tag}]：清理 wrapper 缓存失败 $cachePath，${removeNewlines('$error')}',
+        '清理版本 [${version.tag}] wrapper 缓存失败 $cachePath，${removeNewlines('$error')}',
         tag: 'Wrapper',
       );
     }
@@ -79,4 +96,55 @@ class WrapperLauncher {
   /// `wrapper` 写出的运行日志路径（`<dataDir>/wrapper_log.txt`）
   static String wrapperLogPathIn(String dataDirPath) =>
       p.join(dataDirPath, 'wrapper_log.txt');
+}
+
+/// 单个版本的 ART 后端（`android-wrapper`）启动参数
+///
+/// 落盘到 `<版本 fold>/bridge/wrapper-params.json`：
+/// - `debug`（bool?，null = 跟随全局）：是否附加 `-d` 输出调试日志
+class WrapperLaunchParams {
+  const WrapperLaunchParams({this.debugOverride});
+
+  static const String fileName = 'wrapper-params.json';
+
+  static const WrapperLaunchParams defaults = WrapperLaunchParams();
+
+  /// 三态覆盖值：null 表示跟随全局 `BridgeRuntimeOptions.androidWrapperDebug`
+  final bool? debugOverride;
+
+  static String filePathFor(Mindustry version) =>
+      p.join(BridgeLauncher.bridgeDirPathFor(version), fileName);
+
+  static WrapperLaunchParams loadFor(Mindustry version, {bool? android}) {
+    if (!(android ?? Platform.isAndroid)) return defaults;
+    final file = File(filePathFor(version));
+    if (!file.existsSync()) return defaults;
+    try {
+      final decoded = jsonDecode(file.readAsStringSync());
+      if (decoded is! Map) return defaults;
+      return WrapperLaunchParams(
+        debugOverride: decoded['debug'] is bool ? decoded['debug'] as bool : null,
+      );
+    } catch (_) {
+      return defaults;
+    }
+  }
+
+  static Future<void> saveFor(
+    Mindustry version, {
+    bool? debug,
+  }) async {
+    final file = File(filePathFor(version));
+    if (debug == null) {
+      if (file.existsSync()) {
+        await file.delete();
+      }
+      return;
+    }
+    await file.parent.create(recursive: true);
+    await file.writeAsString(jsonEncode({'debug': debug}));
+  }
+
+  bool resolveDebug({required bool globalDefault}) =>
+      debugOverride ?? globalDefault;
 }

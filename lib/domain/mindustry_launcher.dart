@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/angle_library.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/bridge_launch_params.dart';
 import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/bridge_payload.dart';
+import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/jre_library.dart';
 import 'package:copper_launcher/domain/launch_arg_guard.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
@@ -345,19 +347,34 @@ class MindustryLauncher {
       _logController = StreamController<String>.broadcast();
     }
 
-    // 版本自己的安卓桥参数（渲染后端 / logcat / 额外桥参数）；页面没配过就用默认，
-    // 渲染后端沿用「使用高性能显卡」开关。调用方通常已经读过并传进来（用于任务日志），
-    // 这里再兜底读一次，保证直接调 launcher 的路径也生效
+    // 版本自己的安卓桥参数（GL 模式 / ANGLE / 禁用内置 JVM 参数 / 日志级别 / logcat / 额外桥参数）；未设置时跟随全局配置
+    final runtimeOptions = BridgeRuntimeOptions.load();
     final params = bridgeParams ?? BridgeLaunchParams.loadFor(mindustry);
-    final highPerformanceFallback =
-        mindustry.useBetterGPU ??
-        config.setting.launchOptions.javaOptions.useBetterGPU;
-    final renderGl3 = params.resolveGl3(
-      highPerformanceFallback: highPerformanceFallback,
+    final effectiveGlMode = params.resolveGlMode(
+      globalDefault: runtimeOptions.bridgeGlMode,
+    );
+    final effectiveAngle = params.resolveAngle(
+      globalDefault: runtimeOptions.bridgeAngle,
+    );
+    final rawAnglePath = params.resolveAnglePath(
+      globalDefault: runtimeOptions.bridgeAnglePath,
+    );
+    final effectiveAnglePath = AngleLibrary.resolvePath(rawAnglePath);
+    final effectiveNoJvmArgs = params.resolveNoJvmArgs(
+      globalDefault: runtimeOptions.bridgeNoJvmArgs,
+    );
+    final effectiveLogLevel = params.resolveLogLevel(
+      globalDefault: runtimeOptions.bridgeLogLevel,
+    );
+    final effectiveLogcat = params.resolveLogcat(
+      globalDefault: runtimeOptions.bridgeLogcat,
+    );
+    final effectiveExtraArgs = params.resolveExtraArgs(
+      globalDefault: runtimeOptions.bridgeExtraArgs,
     );
     addLogAndPrint(
       .info,
-      'Android 桥：${params.describeForLaunch(renderGl3: renderGl3)}'
+      'Android 桥：${params.describeForLaunch(glMode: effectiveGlMode, angle: effectiveAngle, anglePath: effectiveAnglePath, noJvmArgs: effectiveNoJvmArgs, logLevel: effectiveLogLevel, logcatEnabled: effectiveLogcat, extraText: effectiveExtraArgs)}'
       '${params.readError == null ? '' : '；读取失败原因：${params.readError}'}',
       tag: 'Launch',
     );
@@ -455,21 +472,29 @@ class MindustryLauncher {
       ...BridgeLauncher.gcSafetyArgsFor(abi),
     ];
 
+    final perVersionJre = JreLibrary.versionFromMindustryJava(mindustry.java);
+    final jreDirPath =
+        perVersionJre != null && JreLibrary.hasVersion(perVersionJre)
+        ? JreLibrary.jreRootPathOf(perVersionJre)
+        : JreLibrary.selectedJreRoot();
+
     final args = BridgeLauncher.buildArguments(
       gameJar: mindustry.resolvedJarPath,
       dataPath: mindustry.dataPath,
       cacheDirPath: BridgeLauncher.cacheDirPathFor(mindustry),
-      jreDirPath: JreLibrary.selectedJreRoot(),
+      jreDirPath: jreDirPath,
       arcDirPath: arcDirPath,
       jvmArgs: jvmArgs,
       loaderJars: loaderJars,
       loaderMainClass: loaderMainClass,
       loaderArgs: _loaderArgsOf(mindustry),
-      // 页面「安卓桥参数」优先；没配置过时沿用「使用高性能显卡」
-      // （Android 上就是向桥要 OpenGL ES 3，关掉退 ES 2）
-      gl3: renderGl3,
-      logcat: params.logcat,
-      extraBridgeArgs: LaunchArgGuard.guardBridgeArgs(params.extraArgs).args,
+      glMode: effectiveGlMode,
+      angle: effectiveAngle,
+      angleDirPath: effectiveAnglePath,
+      noJvmArgs: effectiveNoJvmArgs,
+      logLevel: effectiveLogLevel,
+      logcat: effectiveLogcat,
+      extraBridgeArgs: LaunchArgGuard.guardBridgeArgs(effectiveExtraArgs).args,
     );
 
     try {
@@ -545,16 +570,22 @@ class MindustryLauncher {
     await Directory(cacheDir).create(recursive: true);
     await Directory(dataDir).create(recursive: true);
 
+    final wrapperParams = WrapperLaunchParams.loadFor(mindustry);
+    final wrapperDebug =
+        wrapperParams.resolveDebug(
+          globalDefault: BridgeRuntimeOptions.load().androidWrapperDebug,
+        ) ||
+        kDebugMode;
     final buildArgs = WrapperLauncher.buildArguments(
       apkPath: apkPath,
       cacheDirPath: cacheDir,
-      debug: kDebugMode,
+      debug: wrapperDebug,
     );
     final launchArgs = WrapperLauncher.launchArguments(
       apkPath: apkPath,
       dataPath: dataDir,
       cacheDirPath: cacheDir,
-      debug: kDebugMode,
+      debug: wrapperDebug,
     );
 
     try {

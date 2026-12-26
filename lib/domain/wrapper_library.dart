@@ -64,6 +64,36 @@ class WrapperLibrary {
     await options.save(bridgeDirPath: bridgeDirPath);
   }
 
+  /// 删除本地已安装的指定 `android-wrapper` tag；若刚好是当前钉选则重置为跟随最新
+  static Future<bool> deleteWrapperTag(
+    String tag, {
+    String? bridgeDirPath,
+  }) async {
+    final file = File(
+      p.join(
+        bridgeDirPath ?? AppPaths.bridge,
+        WrapperPayload.wrapperJarFileName(tag),
+      ),
+    );
+    if (!file.existsSync()) return false;
+    try {
+      file.deleteSync();
+    } catch (error) {
+      addLogAndPrint(
+        .warning,
+        '删除 android-wrapper（$tag）失败：${removeNewlines('$error')}',
+        tag: 'Wrapper',
+      );
+      return false;
+    }
+    final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
+    if (options.androidWrapperTag == tag) {
+      options.androidWrapperTag = null;
+      await options.save(bridgeDirPath: bridgeDirPath);
+    }
+    return true;
+  }
+
   /// 本地是否已有可用的 `wrapper.jar`
   static bool isWrapperReady({String? bridgeDirPath}) {
     final jar = selectedWrapperJar(bridgeDirPath: bridgeDirPath);

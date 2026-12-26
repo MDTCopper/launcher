@@ -293,6 +293,23 @@ class LoaderLibrary {
     return fallbackPath();
   }
 
+  /// 删除加载器库里的单个 loader jar
+  static Future<bool> deleteJar(File jar) async {
+    if (!jar.existsSync()) return false;
+    try {
+      await jar.delete();
+      addLogAndPrint(.info, '加载器库：已删除 ${p.basename(jar.path)}', tag: 'Loader');
+      return true;
+    } catch (error) {
+      addLogAndPrint(
+        .warning,
+        '加载器库：删除 ${p.basename(jar.path)} 失败：${removeNewlines('$error')}',
+        tag: 'Loader',
+      );
+      return false;
+    }
+  }
+
   /// 从文件名里读 loader 版本：`standalone-0.2.0.jar` / `desktop-0.1.1.jar` → `0.2.0` / `0.1.1`
   ///
   /// 取不到就返回 null（版本适配表做出来之前，版本号只用于展示与排查）

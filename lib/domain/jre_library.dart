@@ -8,17 +8,36 @@ import 'package:copper_launcher/util/io/archive_extract.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:path/path.dart' as p;
 
-/// Android 桥的 **Java 运行环境库**（`<桥载荷根>/bridge/java/<Java 大版本>/`）
+/// 本地已安装的一份 Java 运行环境条目（支持不同版本与同版本不同变体，如 `jbr-21` / `openjdk-21`）
+class JreEntry {
+  const JreEntry({
+    required this.id,
+    required this.rootPath,
+    required this.majorVersion,
+    required this.implementor,
+    required this.bytes,
+  });
+
+  /// 目录名 / 标识（在线安装默认为大版本号如 `25`，导入或重命名后可为 `jbr-21`、`OpenJDK 21` 等）
+  final String id;
+  final String rootPath;
+
+  /// 从 `release` 文件或名称识别出的 Java 大版本号（如 `21`、`25`），识别不出为 null
+  final String? majorVersion;
+
+  /// 从 `release` 文件 `IMPLEMENTOR` 字段读出的发行商（如 `JetBrains s.r.o.`），识别不出为 null
+  final String? implementor;
+
+  final int bytes;
+}
+
+/// Android 桥的 **Java 运行环境库**（`<桥载荷根>/bridge/java/<条目名>/`）
 ///
-/// 每个子目录一份 JRE 根（`bin/java` + `lib/modules`），目录名就是 **Java 大版本**
-/// （`17` / `25` …），多版本并存。用哪一份由 `runtime.json` 的 `jreVersion` 钉住，
-/// 没钉就自动挑最大版本的那份。
-///
-/// 版本只认 Java 大版本，不再用上游 release 里 `version` 文件的构建号：
-/// - 上游按大版本打 release tag（`jre17` / `jre25`），装哪份由 tag 决定；
-/// - 目录名与钉住的值都是大版本，换构建不再产生新的“版本”；
-/// - 旧布局（`bridge/java/<构建号>` 与平铺的 `bridge/jre`）在读取库时按 JRE 根里的
-///   `release` 文件认出版本，改名归位到 `bridge/java/<大版本>/`，认不出来就原样留着。
+/// 每个子目录一份 JRE 根（`bin/java` + `lib/modules`）。
+/// - 在线安装的官方发行版按 Java 大版本命名（`17` / `25` …）；
+/// - 本地导入或重命名的 JRE 支持任意安全名称（如 `jbr-21`、`openjdk-21`、`JBR 21 优化版`），
+///   允许同一 Java 大版本的不同变体并存与独立选择；
+/// - 用哪一份由 `runtime.json` 的 `jreVersion` 钉住，没钉就自动挑列表第一项（大版本高的优先）。
 class JreLibrary {
   JreLibrary._();
 
@@ -39,16 +58,52 @@ class JreLibrary {
   static String legacyJreRootPath({String? bridgeDirPath}) =>
       bridgeDirPath == null ? AppPaths.bridgeJre : p.join(bridgeDirPath, 'jre');
 
-  /// 某个 Java 大版本的 JRE 根
+  /// 某个 JRE 条目的根路径
   static String jreRootPathOf(String version, {String? bridgeDirPath}) =>
       p.join(javaDirPath(bridgeDirPath: bridgeDirPath), version);
 
-  /// 库里已有的 Java 大版本（只算 `bin/java` 与 `lib/modules` 都在的目录），高的在前
+  /// 校验并清理自定义 JRE 条目名：允许中英文、数字、点、下划线、短横线与空格；禁止路径穿越与斜杠
+  static String sanitizeEntryName(String raw) {
+    final cleaned = raw.trim();
+    if (cleaned.isEmpty) {
+      throw const PayloadImportException('名称不能为空');
+    }
+    if (cleaned.length > 64) {
+      throw const PayloadImportException('名称不能超过 64 个字符');
+    }
+    if (cleaned.startsWith('.') ||
+        cleaned.contains('/') ||
+        cleaned.contains('\\') ||
+        cleaned.contains('..') ||
+        cleaned.contains(':')) {
+      throw const PayloadImportException('名称不能包含 /、\\、:、.. 或以点开头');
+    }
+    return cleaned;
+  }
+
+  /// 列出库里已有的 JRE 条目详情（含大版本、发行商、占用空间），大版本高的在前
+  static List<JreEntry> listEntries({String? bridgeDirPath}) {
+    final roots = _installedRoots(bridgeDirPath: bridgeDirPath);
+    final entries = <JreEntry>[
+      for (final entry in roots.entries)
+        JreEntry(
+          id: entry.key,
+          rootPath: entry.value,
+          majorVersion: _javaMajorOfJre(entry.value, dirName: entry.key),
+          implementor: _readImplementor(entry.value),
+          bytes: _dirSizeOf(entry.value),
+        ),
+    ];
+    entries.sort((a, b) => _compareEntries(b, a));
+    return entries;
+  }
+
+  /// 库里已有的 JRE 条目名（只算 `bin/java` 与 `lib/modules` 都在的目录），大版本高的在前
   static List<String> localVersions({String? bridgeDirPath}) =>
       _installedRoots(bridgeDirPath: bridgeDirPath).keys.toList()
         ..sort((a, b) => _compareVersions(b, a));
 
-  /// 当前选的 Java 大版本：钉住的优先（**即使还没装**，启动时也要按它装）→ 库里最高的
+  /// 当前选的 JRE 条目名：钉住的优先（**即使还没装**，启动时也要按它装）→ 库里第一项
   /// → 一份都没有返回 null
   static String? selectedVersion({String? bridgeDirPath}) {
     final pinned = BridgeRuntimeOptions.load(
@@ -73,7 +128,7 @@ class JreLibrary {
         jreRootPathOf(version, bridgeDirPath: bridgeDirPath);
   }
 
-  /// 钉住用哪个 Java 大版本（null = 跟随最新）：只写 runtime.json，不动库里的文件
+  /// 钉住用哪个 JRE 条目（null = 跟随最新）：只写 runtime.json，不动库里的文件
   static Future<void> selectJreVersion(
     String? version, {
     String? bridgeDirPath,
@@ -89,20 +144,134 @@ class JreLibrary {
     return version != null && hasVersion(version, bridgeDirPath: bridgeDirPath);
   }
 
-  /// 指定 Java 大版本那份齐不齐（联网安装前判断要不要重下）
+  /// Android 版本设置里把单版本 JRE 存在 `Mindustry.java` 里的约定前缀
+  static const String mindustryJavaPrefix = 'jre:';
+
+  /// 构造存入 `Mindustry.java` 的 Android JRE 键（如 `jre:25`、`jre:jbr-21`）
+  static String mindustryJavaKey(String version) => '$mindustryJavaPrefix$version';
+
+  /// 从 `Mindustry.java` 读出 Android 指定的 JRE 条目名；桌面路径 / `auto` / null 返回 null
+  static String? versionFromMindustryJava(String? java) {
+    if (java == null || !java.startsWith(mindustryJavaPrefix)) return null;
+    final ver = java.substring(mindustryJavaPrefix.length).trim();
+    if (ver.isEmpty ||
+        ver.startsWith('.') ||
+        ver.contains('/') ||
+        ver.contains('\\') ||
+        ver.contains('..')) {
+      return null;
+    }
+    return ver;
+  }
+
+  /// 为待导入的压缩包或目录生成建议名称（自动去后缀并避开已有重名）
+  static String suggestImportName(
+    String sourcePath, {
+    String? bridgeDirPath,
+  }) {
+    var base = p.basename(p.normalize(sourcePath)).trim();
+    final lower = base.toLowerCase();
+    for (final suffix in _archiveSuffixes) {
+      if (lower.endsWith(suffix)) {
+        base = base.substring(0, base.length - suffix.length);
+        break;
+      }
+    }
+    base = base.replaceAll(RegExp(r'[/\\:]'), '-').trim();
+    while (base.startsWith('.')) {
+      base = base.substring(1).trim();
+    }
+    if (base.isEmpty) {
+      if (FileSystemEntity.typeSync(sourcePath) ==
+          FileSystemEntityType.directory) {
+        final jreRoot = _jreRootIn(sourcePath);
+        final major = jreRoot == null ? null : _javaMajorOfJre(jreRoot);
+        if (major != null) base = 'jre-$major';
+      }
+    }
+    if (base.isEmpty) base = 'custom-jre';
+    if (base.length > 56) base = base.substring(0, 56).trim();
+
+    final existing = localVersions(bridgeDirPath: bridgeDirPath).toSet();
+    if (!existing.contains(base)) return base;
+    for (var i = 2; i <= 99; i++) {
+      final candidate = '$base-$i';
+      if (!existing.contains(candidate)) return candidate;
+    }
+    return '$base-${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  /// 重命名本地已安装的 JRE 条目，同步更新 `runtime.json` 中的 `jreVersion` 钉选
+  static Future<String> renameVersion(
+    String oldId,
+    String newRawName, {
+    String? bridgeDirPath,
+  }) async {
+    final newId = sanitizeEntryName(newRawName);
+    if (newId == oldId) return oldId;
+    final roots = _installedRoots(bridgeDirPath: bridgeDirPath);
+    final oldPath = roots[oldId];
+    if (oldPath == null) {
+      throw PayloadImportException('找不到名为 $oldId 的 Java 运行环境');
+    }
+    if (roots.containsKey(newId)) {
+      throw PayloadImportException('已存在名为 $newId 的 Java 运行环境');
+    }
+
+    final targetDir = Directory(
+      jreRootPathOf(newId, bridgeDirPath: bridgeDirPath),
+    );
+    await targetDir.parent.create(recursive: true);
+    await Directory(oldPath).rename(targetDir.path);
+
+    final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
+    if (options.jreVersion == oldId) {
+      options.jreVersion = newId;
+      await options.save(bridgeDirPath: bridgeDirPath);
+    }
+    addLogAndPrint(
+      .info,
+      'Android 桥：Java 运行环境已重命名 $oldId → $newId',
+      tag: 'Bridge',
+    );
+    return newId;
+  }
+
+  /// 删除本地已安装的指定 JRE 条目；若刚好是当前钉选则同时清除钉选
+  static Future<bool> deleteVersion(
+    String version, {
+    String? bridgeDirPath,
+  }) async {
+    final roots = _installedRoots(bridgeDirPath: bridgeDirPath);
+    final rootPath = roots[version];
+    if (rootPath == null) return false;
+    final dir = Directory(rootPath);
+    if (dir.existsSync()) {
+      _deleteQuietly(dir);
+    }
+    final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
+    if (options.jreVersion == version) {
+      options.jreVersion = null;
+      await options.save(bridgeDirPath: bridgeDirPath);
+    }
+    return !dir.existsSync();
+  }
+
+  /// 指定 JRE 条目那份齐不齐（联网安装前判断要不要重下）
   static bool hasVersion(String version, {String? bridgeDirPath}) =>
       _installedRoots(bridgeDirPath: bridgeDirPath).containsKey(version);
 
-  /// 本地导入 Java 运行环境：压缩包（zip / tar.xz）或已经解压好的目录
+  /// 本地导入 Java 运行环境：压缩包（zip / tar.xz / tar.gz）或已经解压好的目录
   ///
   /// 先收进与库同层的临时目录，验过 `bin/java` 与 `lib/modules` 才换到
-  /// `bridge/java/<版本>/`；中途失败旧的那份原样留着，返回落到的 JRE 根路径
+  /// `bridge/java/<条目名>/`；中途失败旧的那份原样留着，返回落到的 JRE 根路径。
   ///
-  /// [version] 不给就从导入内容里的 `release` 文件（或目录名）认版本；
-  /// 认不出来直接拒绝 —— 库里按 Java 大版本组织，没版本号的目录没法参与选择
+  /// [name] / [version] 支持自定义变体名称（如 `jbr-21`、`openjdk-21`、`25`）；
+  /// 都不给时按 `release` 文件大版本号识别，若同大版本已存在则结合发行商或后缀避开覆盖。
   static Future<String> importJre(
     String sourcePath, {
     String? version,
+    String? name,
     void Function(String status)? onStatus,
     String? bridgeDirPath,
   }) async {
@@ -114,7 +283,9 @@ class JreLibrary {
         !_archiveSuffixes.any(
           (suffix) => sourcePath.toLowerCase().endsWith(suffix),
         )) {
-      throw const PayloadImportException('只收 zip / tar.xz 压缩包，或者已经解压好的 JRE 目录');
+      throw const PayloadImportException(
+        '只收 zip / tar.xz / tar.gz 压缩包，或者已经解压好的 JRE 目录',
+      );
     }
 
     final rootPath = bridgeDirPath ?? AppPaths.bridge;
@@ -124,7 +295,7 @@ class JreLibrary {
     _deleteQuietly(stagingDir);
     stagingDir.createSync(recursive: true);
 
-    late final String targetVersion;
+    late final String targetId;
     try {
       final String stagedJreRootPath;
       if (sourceType == FileSystemEntityType.directory) {
@@ -149,17 +320,19 @@ class JreLibrary {
         stagedJreRootPath = extractedJreRootPath;
       }
 
-      targetVersion = _resolveImportVersion(
-        explicit: version,
+      targetId = _resolveImportId(
+        explicitName: name,
+        explicitVersion: version,
         stagedJreRootPath: stagedJreRootPath,
         sourcePath: sourcePath,
         fromDirectory: sourceType == FileSystemEntityType.directory,
+        bridgeDirPath: bridgeDirPath,
       );
 
       onStatus?.call('正在放入 Java 运行环境…');
       await _replaceVersionDirectory(
         stagedJreRootPath,
-        targetVersion,
+        targetId,
         bridgeDirPath: bridgeDirPath,
       );
     } on PayloadImportException {
@@ -177,14 +350,14 @@ class JreLibrary {
     }
 
     final jreRootPath = jreRootPathOf(
-      targetVersion,
+      targetId,
       bridgeDirPath: bridgeDirPath,
     );
     await _ensureJavaExecutable(jreRootPath);
-    await selectJreVersion(targetVersion, bridgeDirPath: bridgeDirPath);
+    await selectJreVersion(targetId, bridgeDirPath: bridgeDirPath);
     addLogAndPrint(
       .info,
-      'Android 桥：本地导入了 Java $targetVersion 运行环境',
+      'Android 桥：本地导入了 Java 运行环境（$targetId）',
       tag: 'Bridge',
     );
     return jreRootPath;
@@ -245,30 +418,32 @@ class JreLibrary {
     return jreRootPath;
   }
 
-  /// 导入内容的 Java 大版本：显式给的 → `release` 文件 / 目录名，认不出来就拒绝
-  static String _resolveImportVersion({
-    required String? explicit,
+  /// 解析导入落盘的条目名：优先显式 [explicitName] / [explicitVersion]，否则从 `release` 或文件名推断
+  static String _resolveImportId({
+    required String? explicitName,
+    required String? explicitVersion,
     required String stagedJreRootPath,
     required String sourcePath,
     required bool fromDirectory,
+    String? bridgeDirPath,
   }) {
-    if (explicit != null && explicit.trim().isNotEmpty) {
-      return _normalizeVersion(explicit);
+    if (explicitName != null && explicitName.trim().isNotEmpty) {
+      return sanitizeEntryName(explicitName);
+    }
+    if (explicitVersion != null && explicitVersion.trim().isNotEmpty) {
+      return sanitizeEntryName(explicitVersion);
     }
     final version = _javaMajorOfJre(
       stagedJreRootPath,
       dirName: fromDirectory ? p.basename(p.normalize(sourcePath)) : null,
     );
     if (version == null) {
-      throw const PayloadImportException(
-        '认不出这份 Java 的版本：JRE 根里没有 release 文件，目录名里也没有版本号；'
-        '可以把它改成 jdk-17 / jre25 这类名字再导入',
-      );
+      return suggestImportName(sourcePath, bridgeDirPath: bridgeDirPath);
     }
     return version;
   }
 
-  /// Java 大版本要当目录名：只收纯数字（`17` / `25`），其余按非法参数拒绝
+  /// 联网安装用的 Java 大版本校验：只收纯数字（`17` / `25`）
   static String _normalizeVersion(String raw) {
     final cleaned = raw.trim();
     if (!RegExp(r'^\d+$').hasMatch(cleaned) || int.parse(cleaned) < 8) {
@@ -278,7 +453,7 @@ class JreLibrary {
   }
 
   /// 一份 JRE 的 Java 大版本：`release` 里的 `JAVA_VERSION="25.0.1"` → `25`；
-  /// 没有就退回目录名（纯数字，或 `jdk-17` / `jre25` 这类形态）
+  /// 没有就退回目录名（纯数字，或 `jdk-17` / `jbr-21` / `jre25` 这类形态）
   static String? _javaMajorOfJre(String rootPath, {String? dirName}) {
     final release = File(p.join(rootPath, 'release'));
     if (release.existsSync()) {
@@ -294,11 +469,27 @@ class JreLibrary {
     return _majorFromName(dirName ?? p.basename(rootPath));
   }
 
+  /// 从 `release` 文件读取 `IMPLEMENTOR` 字段（如 `JetBrains s.r.o.`、`Eclipse Adoptium`）
+  static String? _readImplementor(String rootPath) {
+    final release = File(p.join(rootPath, 'release'));
+    if (!release.existsSync()) return null;
+    try {
+      final match = _releaseImplementorPattern.firstMatch(
+        release.readAsStringSync(),
+      );
+      final raw = match?.group(1)?.trim();
+      if (raw == null || raw.isEmpty) return null;
+      return raw;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static String? _majorFromName(String name) {
     final trimmed = name.trim();
     final pure = RegExp(r'^(\d+)$').firstMatch(trimmed);
     final tagged = RegExp(
-      r'^(?:jre|jdk|java)[-_]?(\d+)(?:\D|$)',
+      r'(?:^|[-_\s])(?:jre|jdk|java|jbr|openjdk|temurin|zulu|graalvm)[-_.\s]?(\d+)(?:\D|$)',
       caseSensitive: false,
     ).firstMatch(trimmed);
     final raw = pure?.group(1) ?? tagged?.group(1);
@@ -308,7 +499,7 @@ class JreLibrary {
     return value != null && value >= 8 ? '$value' : null;
   }
 
-  /// 库里的版本 → JRE 根。读之前先把旧布局归位；同版本有多份时优先规范目录名
+  /// 库里的条目名 → JRE 根。按目录名分别索引，支持同大版本的多变体并存
   static Map<String, String> _installedRoots({String? bridgeDirPath}) {
     _migrateLegacyLayout(bridgeDirPath: bridgeDirPath);
     final roots = <String, String>{};
@@ -318,27 +509,23 @@ class JreLibrary {
       for (final entity in javaDir.listSync()) {
         if (entity is! Directory || !_looksLikeJre(entity.path)) continue;
         final name = p.basename(entity.path);
-        final version = _javaMajorOfJre(entity.path, dirName: name);
-        if (version == null) continue;
-        if (roots[version] == null || name == version) {
-          roots[version] = entity.path;
-        }
+        if (name.startsWith('.')) continue;
+        roots[name] = entity.path;
       }
     }
 
     // 迁移失败 / 还没搬的平铺那份：仍算已安装，只是根还在 bridge/jre
     final legacyRoot = legacyJreRootPath(bridgeDirPath: bridgeDirPath);
     if (_looksLikeJre(legacyRoot)) {
-      final version = _javaMajorOfJre(legacyRoot, dirName: null);
-      if (version != null) roots.putIfAbsent(version, () => legacyRoot);
+      final version = _javaMajorOfJre(legacyRoot, dirName: null) ?? 'jre';
+      roots.putIfAbsent(version, () => legacyRoot);
     }
     return roots;
   }
 
-  /// 把旧布局按 Java 大版本归位：`bridge/jre` 与 `java/<构建号>` → `java/<大版本>`
+  /// 把旧布局归位：平铺 `bridge/jre` 与纯小数字构建号 `java/<1..7>` → `java/<大版本>`
   ///
-  /// 只改目录名，不动内容；同一版本已有一份规范目录时删掉旧构建号那份。
-  /// 失败只记日志 —— 读库不能因为一次改名失败就报错，旧目录仍会被 [_installedRoots] 认出来
+  /// 不再碰自定义变体目录名（如 `jbr-21`、`openjdk-21`），以免覆盖或误删用户命名的变体。
   static void _migrateLegacyLayout({String? bridgeDirPath}) {
     final javaDir = Directory(javaDirPath(bridgeDirPath: bridgeDirPath));
     if (!_migratedDirs.add(javaDir.path)) return;
@@ -365,17 +552,19 @@ class JreLibrary {
     for (final entity in entities) {
       if (entity is! Directory || !_looksLikeJre(entity.path)) continue;
       final name = p.basename(entity.path);
+      final numericBuild = int.tryParse(name);
+      // 仅归位旧版小构建号目录（< 8），保留所有大版本号与自定义变体名称
+      if (numericBuild == null || numericBuild >= 8) continue;
       final version = _javaMajorOfJre(entity.path, dirName: name);
       if (version == null || version == name) continue;
       final target = Directory(
         jreRootPathOf(version, bridgeDirPath: bridgeDirPath),
       );
       if (_looksLikeJre(target.path)) {
-        // 同一版本已有一份规范目录，旧构建号这份是重复的
         _deleteQuietly(entity);
         addLogAndPrint(
           .info,
-          'Android 桥：删掉重复的 Java 运行环境 ${entity.path}（已有 Java $version）',
+          'Android 桥：删掉重复的旧构建号 Java 运行环境 ${entity.path}（已有 Java $version）',
           tag: 'Bridge',
         );
         continue;
@@ -442,7 +631,7 @@ class JreLibrary {
     }
   }
 
-  /// 把验过的目录换到 `bridge/java/<版本>`：旧的先挪到临时目录，新的挪过去再删旧的
+  /// 把验过的目录换到 `bridge/java/<条目名>`：旧的先挪到临时目录，新的挪过去再删旧的
   static Future<void> _replaceVersionDirectory(
     String stagedJreRootPath,
     String version, {
@@ -490,11 +679,40 @@ class JreLibrary {
     );
   }
 
+  static int _dirSizeOf(String dirPath) {
+    final dir = Directory(dirPath);
+    if (!dir.existsSync()) return 0;
+    var total = 0;
+    try {
+      for (final entity in dir.listSync(recursive: true, followLinks: false)) {
+        if (entity is File) {
+          try {
+            total += entity.lengthSync();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    return total;
+  }
+
+  static int _compareEntries(JreEntry a, JreEntry b) {
+    final left = int.tryParse(a.majorVersion ?? '');
+    final right = int.tryParse(b.majorVersion ?? '');
+    if (left != null && right != null && left != right) {
+      return left.compareTo(right);
+    }
+    if (left != null && right == null) return 1;
+    if (left == null && right != null) return -1;
+    return a.id.toLowerCase().compareTo(b.id.toLowerCase());
+  }
+
   static int _compareVersions(String a, String b) {
-    final left = int.tryParse(a);
-    final right = int.tryParse(b);
-    if (left != null && right != null) return left.compareTo(right);
-    return a.compareTo(b);
+    final left = int.tryParse(a) ?? int.tryParse(_majorFromName(a) ?? '');
+    final right = int.tryParse(b) ?? int.tryParse(_majorFromName(b) ?? '');
+    if (left != null && right != null && left != right) {
+      return left.compareTo(right);
+    }
+    return a.toLowerCase().compareTo(b.toLowerCase());
   }
 
   static void _deleteQuietly(FileSystemEntity entity) {
@@ -515,6 +733,12 @@ class JreLibrary {
   /// `release` 里的 `JAVA_VERSION="25.0.1"` → `25`
   static final RegExp _releaseVersionPattern = RegExp(
     r'^JAVA_VERSION="?(\d+)',
+    multiLine: true,
+  );
+
+  /// `release` 里的 `IMPLEMENTOR="JetBrains s.r.o."`
+  static final RegExp _releaseImplementorPattern = RegExp(
+    r'^IMPLEMENTOR="?([^"\r\n]+)"?',
     multiLine: true,
   );
 }

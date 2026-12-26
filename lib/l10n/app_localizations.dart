@@ -12802,6 +12802,512 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已关闭自动检查更新，可在「关于」页重新开启'**
   String get updateAutoDisabledToast;
+
+  /// No description provided for @launchSettingMemorySubtitleAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅对 JVM 后端（游戏 JAR）生效；自动分配会按可用内存与模组体积估算'**
+  String get launchSettingMemorySubtitleAndroid;
+
+  /// No description provided for @launchSettingBridgeRendererTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 后端渲染'**
+  String get launchSettingBridgeRendererTitle;
+
+  /// No description provided for @launchSettingBridgeRendererDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'android-bridge 的默认 OpenGL ES 版本；GL3 性能更好，旧设备出现黑屏或花屏可切回 GL2'**
+  String get launchSettingBridgeRendererDesc;
+
+  /// No description provided for @launchSettingBridgeLogcatTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 后端输出 logcat 日志'**
+  String get launchSettingBridgeLogcatTitle;
+
+  /// No description provided for @launchSettingBridgeLogcatDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'将游戏输出同步写入 Android logcat，便于排查崩溃'**
+  String get launchSettingBridgeLogcatDesc;
+
+  /// No description provided for @launchSettingBridgeExtraArgsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 后端附加桥参数'**
+  String get launchSettingBridgeExtraArgsTitle;
+
+  /// No description provided for @launchSettingBridgeExtraArgsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'额外传给 android-bridge 的命令行参数；留空不附加'**
+  String get launchSettingBridgeExtraArgsDesc;
+
+  /// No description provided for @launchSettingArtDebugTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'ART 后端调试日志（-d）'**
+  String get launchSettingArtDebugTitle;
+
+  /// No description provided for @launchSettingArtDebugDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动游戏 APK 时向 android-wrapper 传入 -d，记录更详细的运行日志'**
+  String get launchSettingArtDebugDesc;
+
+  /// No description provided for @launchSettingMobileRuntimeSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'ART 后端：{artState} · JVM 后端：{jvmState}（{size}）'**
+  String launchSettingMobileRuntimeSummary(String artState, String jvmState, String size);
+
+  /// No description provided for @mrArtBackendStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'ART 后端状态'**
+  String get mrArtBackendStatus;
+
+  /// No description provided for @mrJvmBackendStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 后端状态'**
+  String get mrJvmBackendStatus;
+
+  /// No description provided for @mrInstallArtBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'补齐 ART 后端（android-wrapper）'**
+  String get mrInstallArtBtn;
+
+  /// No description provided for @mrInstalledVersionsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地已安装版本'**
+  String get mrInstalledVersionsTitle;
+
+  /// No description provided for @mrDeleteVersionConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除 {name}？'**
+  String mrDeleteVersionConfirmTitle(String name);
+
+  /// No description provided for @mrDeleteVersionConfirmMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后如需再次使用可重新下载或从本地导入。'**
+  String get mrDeleteVersionConfirmMsg;
+
+  /// No description provided for @mrDeletedVersionToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除 {name}'**
+  String mrDeletedVersionToast(String name);
+
+  /// No description provided for @mrImportJreBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地 JRE 压缩包'**
+  String get mrImportJreBtn;
+
+  /// No description provided for @mrImportJreSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 Java {ver}'**
+  String mrImportJreSuccess(String ver);
+
+  /// No description provided for @mrImportJreFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地 JRE 失败'**
+  String get mrImportJreFailed;
+
+  /// No description provided for @mrImportBridgeBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地 bridge.jar'**
+  String get mrImportBridgeBtn;
+
+  /// No description provided for @mrImportBridgeSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 android-bridge：{tag}'**
+  String mrImportBridgeSuccess(String tag);
+
+  /// No description provided for @mrImportBridgeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 android-bridge 失败'**
+  String get mrImportBridgeFailed;
+
+  /// No description provided for @mrWrapperVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随最新或钉住某个版本'**
+  String get mrWrapperVersionDesc;
+
+  /// No description provided for @mrImportWrapperBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地 loader-wrapper.jar'**
+  String get mrImportWrapperBtn;
+
+  /// No description provided for @mrImportWrapperSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 loader-wrapper：{ver}'**
+  String mrImportWrapperSuccess(String ver);
+
+  /// No description provided for @mrImportWrapperFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 loader-wrapper 失败'**
+  String get mrImportWrapperFailed;
+
+  /// No description provided for @mrLoaderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 后端 · 自定义加载器 (Copper Loader)'**
+  String get mrLoaderTitle;
+
+  /// No description provided for @mrLoaderSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选层，在游戏 JAR 之上加载 Copper 模组'**
+  String get mrLoaderSub;
+
+  /// No description provided for @mrLoaderCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'多个游戏版本可共用库里的 Copper Loader；原版 JAR 无需安装。'**
+  String get mrLoaderCaption;
+
+  /// No description provided for @mrLoaderCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已安装 {count} 个版本'**
+  String mrLoaderCount(int count);
+
+  /// No description provided for @mrLoaderRemoteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'可下载版本'**
+  String get mrLoaderRemoteTitle;
+
+  /// No description provided for @mrLoaderRemoteDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 MDTCopper/loader 下载到本地加载器库'**
+  String get mrLoaderRemoteDesc;
+
+  /// No description provided for @mrLoaderDownloadBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载所选加载器'**
+  String get mrLoaderDownloadBtn;
+
+  /// No description provided for @mrLoaderImportBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地 Loader JAR'**
+  String get mrLoaderImportBtn;
+
+  /// No description provided for @mrLoaderImportSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 Copper Loader：{ver}'**
+  String mrLoaderImportSuccess(String ver);
+
+  /// No description provided for @mrLoaderImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地 Loader JAR 失败'**
+  String get mrLoaderImportFailed;
+
+  /// No description provided for @mrNativeLibsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 后端 · 游戏安卓移动库 (Arc / GDX)'**
+  String get mrNativeLibsTitle;
+
+  /// No description provided for @mrNativeLibsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏本体在 Android JVM 下运行所需的原生 .so 库缓存'**
+  String get mrNativeLibsSub;
+
+  /// No description provided for @mrNativeLibsStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存 {count} 个版本 · {size}'**
+  String mrNativeLibsStatus(int count, String size);
+
+  /// No description provided for @mrNativeLibsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无缓存（首次启动游戏 JAR 时自动拉取）'**
+  String get mrNativeLibsEmpty;
+
+  /// No description provided for @mrNativeLibsCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'不同 Mindustry 版本对应各自的 Arc / GDX 原生库。出现图形或音频原生库异常时可清理后重新下载。'**
+  String get mrNativeLibsCaption;
+
+  /// No description provided for @mrClearNativeLibsBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理安卓移动库缓存'**
+  String get mrClearNativeLibsBtn;
+
+  /// No description provided for @mrClearNativeLibsConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理游戏安卓移动库缓存？'**
+  String get mrClearNativeLibsConfirmTitle;
+
+  /// No description provided for @mrClearNativeLibsConfirmMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'将删除已缓存的 Arc / GDX 原生库（共 {size}），下次启动游戏 JAR 时会按版本自动重新拉取。'**
+  String mrClearNativeLibsConfirmMsg(String size);
+
+  /// No description provided for @mrClearNativeLibsToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清理安卓移动库缓存'**
+  String get mrClearNativeLibsToast;
+
+  /// No description provided for @vsBridgeRendererDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'单独覆盖此版本的 OpenGL ES 渲染版本'**
+  String get vsBridgeRendererDesc;
+
+  /// No description provided for @vsBridgeLogcatDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'单独控制此版本是否将输出写入 Android logcat'**
+  String get vsBridgeLogcatDesc;
+
+  /// No description provided for @vsBridgeExtraArgsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'额外传给 android-bridge 的参数，留空则跟随全局设置'**
+  String get vsBridgeExtraArgsDesc;
+
+  /// No description provided for @vsAndroidJreDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择移动端内置 JRE 版本；默认跟随全局移动端运行环境设置'**
+  String get vsAndroidJreDesc;
+
+  /// No description provided for @vsArtCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'ART 后端选项'**
+  String get vsArtCardTitle;
+
+  /// No description provided for @vsArtCardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'android-wrapper 运行参数与实例缓存'**
+  String get vsArtCardSub;
+
+  /// No description provided for @vsArtDebugTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'调试日志（-d）'**
+  String get vsArtDebugTitle;
+
+  /// No description provided for @vsArtDebugDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'单独控制是否向 android-wrapper 传入 -d 输出详细日志'**
+  String get vsArtDebugDesc;
+
+  /// No description provided for @vsArtCacheTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'ART 运行缓存'**
+  String get vsArtCacheTitle;
+
+  /// No description provided for @vsArtCacheDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'APK 解包与优化缓存（当前 {size}），清理不影响存档与模组'**
+  String vsArtCacheDesc(String size);
+
+  /// No description provided for @vsArtClearCacheBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理缓存'**
+  String get vsArtClearCacheBtn;
+
+  /// No description provided for @vsArtClearCacheToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清理 ART 运行缓存'**
+  String get vsArtClearCacheToast;
+
+  /// No description provided for @bridgeGlModeAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动'**
+  String get bridgeGlModeAuto;
+
+  /// No description provided for @launchSettingBridgeAngleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用 ANGLE 渲染（--angle）'**
+  String get launchSettingBridgeAngleTitle;
+
+  /// No description provided for @launchSettingBridgeAngleDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用设备自带的 ANGLE 库提供 EGL/GLES，用于规避部分设备的图形驱动兼容问题'**
+  String get launchSettingBridgeAngleDesc;
+
+  /// No description provided for @launchSettingBridgeAnglePathTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义 ANGLE 库目录（--angle-path）'**
+  String get launchSettingBridgeAnglePathTitle;
+
+  /// No description provided for @launchSettingBridgeAnglePathDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'指定自定义 ANGLE 库目录；留空则使用系统自带 ANGLE（填写后自动启用 ANGLE）'**
+  String get launchSettingBridgeAnglePathDesc;
+
+  /// No description provided for @launchSettingBridgeAnglePathHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空不使用自定义目录'**
+  String get launchSettingBridgeAnglePathHint;
+
+  /// No description provided for @launchSettingBridgeNoJvmArgsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用桥内置 JVM 调优参数（--no-jvm-args）'**
+  String get launchSettingBridgeNoJvmArgsTitle;
+
+  /// No description provided for @launchSettingBridgeNoJvmArgsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭 android-bridge 默认注入的 G1GC、AlwaysPreTouch 等 JVM 参数，仅使用自定义参数'**
+  String get launchSettingBridgeNoJvmArgsDesc;
+
+  /// No description provided for @launchSettingBridgeLogLevelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 后端日志级别'**
+  String get launchSettingBridgeLogLevelTitle;
+
+  /// No description provided for @launchSettingBridgeLogLevelDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准为默认 INFO；调试（-d）同时开启桥与游戏调试日志；详细（--verbose）输出桥最细日志'**
+  String get launchSettingBridgeLogLevelDesc;
+
+  /// No description provided for @bridgeLogLevelNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get bridgeLogLevelNormal;
+
+  /// No description provided for @bridgeLogLevelDebug.
+  ///
+  /// In zh, this message translates to:
+  /// **'调试 (-d)'**
+  String get bridgeLogLevelDebug;
+
+  /// No description provided for @bridgeLogLevelVerbose.
+  ///
+  /// In zh, this message translates to:
+  /// **'详细'**
+  String get bridgeLogLevelVerbose;
+
+  /// No description provided for @vsBridgeAngleDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'单独覆盖此版本是否启用系统 ANGLE（--angle）'**
+  String get vsBridgeAngleDesc;
+
+  /// No description provided for @vsBridgeAnglePathDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'单独指定此版本的自定义 ANGLE 库目录（--angle-path）；留空跟随全局'**
+  String get vsBridgeAnglePathDesc;
+
+  /// No description provided for @vsBridgeNoJvmArgsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'单独覆盖是否禁用桥默认注入的 JVM 调优参数（--no-jvm-args）'**
+  String get vsBridgeNoJvmArgsDesc;
+
+  /// No description provided for @vsBridgeLogLevelDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'单独覆盖此版本的桥日志级别（标准 / 调试 -d / 详细 --verbose）'**
+  String get vsBridgeLogLevelDesc;
+
+  String get commonRename;
+
+  String get mrImportJreDirBtn;
+
+  String get mrJreNameDialogTitle;
+
+  String get mrJreNameDialogMsg;
+
+  String get mrJreNameDialogHint;
+
+  String get mrRenameJreTitle;
+
+  String mrRenameJreSuccess(String name);
+
+  String get mrRenameJreFailed;
+
+  String get mrAngleTitle;
+
+  String get mrAngleSub;
+
+  String get mrAngleEmpty;
+
+  String mrAngleSummary(String count, String size);
+
+  String mrAngleEntrySub(String count, String size);
+
+  String get mrAngleCaption;
+
+  String get mrImportAngleArchiveBtn;
+
+  String get mrImportAngleDirBtn;
+
+  String get mrAngleNameDialogTitle;
+
+  String get mrAngleNameDialogMsg;
+
+  String get mrAngleNameDialogHint;
+
+  String get mrRenameAngleTitle;
+
+  String mrImportAngleSuccess(String name);
+
+  String get mrImportAngleFailed;
+
+  String get angleModeOff;
+
+  String get angleModeSystem;
+
+  String get angleModeCustomPath;
+
+  String angleModeManaged(String name);
+
+  String get launchSettingBridgeAngleSourceTitle;
+
+  String get launchSettingBridgeAngleSourceDesc;
 }
 
 class _AppLocalizationsDelegate

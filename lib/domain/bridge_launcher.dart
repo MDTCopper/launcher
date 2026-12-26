@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/app_config.dart';
 import 'bridge_payload.dart';
+import 'bridge_runtime_options.dart';
 
 /// Android 桥（android-bridge）的载荷位置与启动参数
 ///
@@ -50,8 +51,12 @@ class BridgeLauncher {
     required String cacheDirPath,
     required String jreDirPath,
     String? arcDirPath,
+    bool angle = false,
     String? angleDirPath,
     bool gl3 = true,
+    BridgeGlMode? glMode,
+    bool noJvmArgs = false,
+    BridgeLogLevel logLevel = BridgeLogLevel.normal,
     bool logcat = true,
     List<String> jvmArgs = const [],
     List<String> loaderJars = const [],
@@ -60,6 +65,18 @@ class BridgeLauncher {
     List<String> gameArgs = const [],
     List<String> extraBridgeArgs = const [],
   }) {
+    final hasAngleDir = angleDirPath != null && angleDirPath.isNotEmpty;
+    final glFlag = switch (glMode) {
+      BridgeGlMode.auto => null,
+      BridgeGlMode.gl3 => '--gl3',
+      BridgeGlMode.gl2 => '--gl2',
+      null => gl3 ? '--gl3' : '--gl2',
+    };
+    final logFlag = switch (logLevel) {
+      BridgeLogLevel.normal => null,
+      BridgeLogLevel.debug => '-d',
+      BridgeLogLevel.verbose => '--verbose',
+    };
     final bridgeOptions = <String>[
       '-G',
       gameJar,
@@ -70,8 +87,13 @@ class BridgeLauncher {
       '--java',
       p.join(jreDirPath, 'bin', 'java'),
       if (arcDirPath != null) ...['--arc-lib', arcDirPath],
-      if (angleDirPath != null) ...['--angle-path', angleDirPath],
-      gl3 ? '--gl3' : '--gl2',
+      if (hasAngleDir)
+        ...['--angle-path', angleDirPath]
+      else if (angle)
+        '--angle',
+      if (glFlag != null) glFlag,
+      if (noJvmArgs) '--no-jvm-args',
+      if (logFlag != null) logFlag,
       for (final arg in jvmArgs) ...['-J', arg],
       if (logcat) '--logcat',
       // `-L` 的顺序就是 classpath 顺序：loader-wrapper 在前（它是主类），

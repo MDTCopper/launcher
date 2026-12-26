@@ -34,7 +34,7 @@
   "routeCloudSave": "版本云存档",
   "routeModDownload": "模组下载",
   "routeLicense": "开源许可",
-  "routeMobileRuntime": "移动端JVM运行环境",
+  "routeMobileRuntime": "移动端运行环境",
   "drawerTabTasks": "任务",
   "drawerTabTasksWithCount": "任务 ({count})",
   "@drawerTabTasksWithCount": {
@@ -442,7 +442,7 @@
   "launchSettingJvmArgsHint": "留空使用默认参数",
   "launchSettingAdvancedTitle": "高级选项",
   "launchSettingAdvancedSubtitle": "显卡、Steam 唤醒与启动参数",
-  "launchSettingMobileRuntimeTitle": "移动端JVM运行环境",
+  "launchSettingMobileRuntimeTitle": "移动端运行环境",
   "launchSettingMobileRuntimeChecking": "正在检查…",
   "launchSettingMobileRuntimeReady": "已就绪（{size}）",
   "@launchSettingMobileRuntimeReady": {
@@ -453,7 +453,7 @@
     }
   },
   "launchSettingMobileRuntimeIncomplete": "不齐，点开装齐",
-  "launchSettingMobileRuntimeCardSub": "仅运行桌面版 .jar 桥接模式生效，APK 原生版无需配置",
+  "launchSettingMobileRuntimeCardSub": "管理 ART / JVM 后端、加载器与原生库",
   "mrJvmArgsCardSubtitle": "传给内置 JVM 的附加启动参数",
   "launchSettingPerVersionTitle": "版本专属设置",
   "launchSettingPerVersionSubtitle": "这些是全局默认值，单个版本可以单独覆盖",
@@ -3452,7 +3452,7 @@
     }
   },
   "mrCleanConfirmTitle": "清理移动端运行环境？",
-  "mrCleanConfirmMsg": "会删掉 Java 运行环境、Copper 桥与模组加载器适配层（当前共 {size}）；arc 原生库保留，下次启动会自动重新下载",
+  "mrCleanConfirmMsg": "将删除 JRE、android-bridge、loader-wrapper 和 android-wrapper（共 {size}）；已安装的加载器与原生库会保留，缺失文件在下次启动时重新下载。",
   "@mrCleanConfirmMsg": {
     "placeholders": {
       "size": {
@@ -3505,21 +3505,21 @@
   },
   "mrNotAndroidTitle": "当前平台用不到",
   "mrNotAndroidPrefix": "这份运行环境只在 Android 上用得上，当前平台是",
-  "mrWhatIsThisTitle": "这是什么",
-  "mrWhatIsThisSub": "Android 上跑桌面版游戏要的那套载荷",
-  "mrWhatIsThisDesc": "Android 上跑桌面版游戏要用的一整套运行环境：一份 Java、一层 Copper 桥、一个跑模组时的适配层。与游戏版本无关，装一次所有版本共用。",
-  "mrFaqJarQ": "为什么是 .jar 而不是 apk",
-  "mrFaqJarA": "官方 Android 版是另一套工程，桌面版的模组在它上面跑不了；这里跑的是桌面版本体，所以需要下面这些。",
-  "mrFaqJavaQ": "为什么 Java 是特别定制的",
-  "mrFaqJavaA": "官方 JDK 没有对应 Android 的完整分发，这份是按设备 ABI 重新构建的。",
-  "mrFaqBridgeQ": "Copper 桥是干什么的",
-  "mrFaqBridgeA": "负责把这份 Java 拉起来、摆好参数与模组环境，再把游戏画面接到 Android 上。",
-  "mrOneClickTitle": "一键准备好",
-  "mrOneClickSub": "缺什么装什么，已经齐的不重下",
-  "mrOneClickCaption": "不想逐项挑版本就用这个：缺什么装什么，已经齐的不重下。",
-  "mrInstallAllBtn": "把运行环境装齐",
-  "mrJavaTitle": "Java 运行环境",
-  "mrJavaSub": "按 Java 大版本管理",
+  "mrWhatIsThisTitle": "后端说明",
+  "mrWhatIsThisSub": "移动端分为 ART 和 JVM 两种后端",
+  "mrWhatIsThisDesc": "ART 后端：android-wrapper → 游戏 APK\nJVM 后端：JRE + android-bridge → 可选加载器（Copper Loader + loader-wrapper）→ 游戏 JAR + 游戏安卓移动库",
+  "mrFaqJarQ": "ART 后端（游戏 APK）",
+  "mrFaqJarA": "通过 android-wrapper 直接运行游戏 APK，更省电，对依赖反射和动态类加载的模组兼容性更好；不支持 Copper 模组。",
+  "mrFaqJavaQ": "JVM 后端（可选自定义加载器 + 游戏 JAR + 安卓移动库）",
+  "mrFaqJavaA": "性能更好，可运行 Copper 模组、原版以及普通原版模组；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。",
+  "mrFaqBridgeQ": "可选自定义加载器与安卓移动库",
+  "mrFaqBridgeA": "仅运行 Copper 模组时才需要 Copper Loader 与 loader-wrapper，原版 JAR 不装也能跑；游戏安卓移动库（Arc / GDX）会在首次启动时自动下载。",
+  "mrOneClickTitle": "环境状态",
+  "mrOneClickSub": "检查并下载缺失文件，已安装的部分不会重复下载",
+  "mrOneClickCaption": "可按需补齐 JVM 后端（JRE、android-bridge、loader-wrapper）或 ART 后端（android-wrapper）。",
+  "mrInstallAllBtn": "补齐 JVM 后端",
+  "mrJavaTitle": "JVM 后端 · Java 运行环境 (JRE)",
+  "mrJavaSub": "支持多版本与不同变体共存，可自定义命名并在单版本设置中切换",
   "mrVersionTitle": "版本",
   "mrLoadingVersions": "正在读取可下载版本…",
   "mrJavaVersionDesc": "跟随最新或钉住某个大版本",
@@ -3532,7 +3532,7 @@
     }
   },
   "mrFollowLatest": "跟随最新",
-  "mrJavaCaption": "按 Java 大版本管理（17 / 25 …）：跟随最新就用上游最新的那份，钉住别的版本会缺哪份装哪份；上游换构建不会自动重下。设备 ABI：{abi}",
+  "mrJavaCaption": "跟随最新会自动选用上游最新大版本；也可导入本地 JRE（如 JBR、OpenJDK）并重命名区分。设备 ABI：{abi}",
   "@mrJavaCaption": {
     "placeholders": {
       "abi": {
@@ -3541,14 +3541,14 @@
     }
   },
   "mrInstallSelectedJavaBtn": "安装 / 重装所选版本",
-  "mrBridgeTitle": "Copper 桥",
-  "mrBridgeSub": "启动游戏时真正干活的那层",
+  "mrBridgeTitle": "JVM 后端 · android-bridge",
+  "mrBridgeSub": "启动游戏 JAR 并接管渲染与输入",
   "mrBridgeVersionDesc": "跟随最新或钉住某个 tag",
-  "mrBridgeCaption": "启动游戏时真正干活的那层（现在上游只有 snapshot：跟着 main 走）",
-  "mrReinstallBridgeBtn": "重装 Copper 桥",
-  "mrWrapperTitle": "模组加载器适配层",
-  "mrWrapperSub": "跑 Copper 模组的版本才用得上",
-  "mrWrapperCaption": "只有跑 Copper 模组的版本才用得上，原版启动不需要它（版本固定 {ver}，与加载器一起编译）",
+  "mrBridgeCaption": "JVM 后端桥接程序，通常保持跟随最新即可。",
+  "mrReinstallBridgeBtn": "安装 / 重装 android-bridge",
+  "mrWrapperTitle": "JVM 后端 · 加载器适配层 (loader-wrapper)",
+  "mrWrapperSub": "搭配 Copper Loader 使用，原版 JAR 不需要",
+  "mrWrapperCaption": "仅启用 Copper Loader 时加载（默认版本 {ver}）。",
   "@mrWrapperCaption": {
     "placeholders": {
       "ver": {
@@ -3556,12 +3556,12 @@
       }
     }
   },
-  "mrReinstallWrapperBtn": "重装模组加载器适配层",
-  "mrAndroidWrapperTitle": "Android 包装器",
-  "mrAndroidWrapperSub": "在 ART 上直接运行 .apk 实例（无需 JRE）",
+  "mrReinstallWrapperBtn": "安装 / 重装 loader-wrapper",
+  "mrAndroidWrapperTitle": "ART 后端 · android-wrapper",
+  "mrAndroidWrapperSub": "在 Android ART 上直接运行游戏 APK，不需要 JRE",
   "mrAndroidWrapperVersionDesc": "跟随最新或钉住某个 tag",
-  "mrAndroidWrapperCaption": "仅用于直接启动 .apk 安装包，不支持 Copper 模组加载器（当前上游提供 snapshot 构建）",
-  "mrReinstallAndroidWrapperBtn": "安装 / 重装 Android 包装器",
+  "mrAndroidWrapperCaption": "更省电，对反射和动态类加载模组兼容性更好；不支持 Copper 模组。",
+  "mrReinstallAndroidWrapperBtn": "安装 / 重装 android-wrapper",
   "mrImportAndroidWrapperBtn": "导入本地 wrapper.jar",
   "mrImportAndroidWrapperSuccess": "已导入 Android 包装器：{tag}",
   "@mrImportAndroidWrapperSuccess": {
@@ -3572,9 +3572,9 @@
     }
   },
   "mrImportAndroidWrapperFailed": "导入 Android 包装器失败",
-  "mrCleanSectionTitle": "清理",
-  "mrCleanSectionSub": "删掉 Java、桥与适配层，arc 原生库保留",
-  "mrCleanCaption": "删掉上面三项（共 {size}），arc 原生库保留；下次启动会自动重新下载",
+  "mrCleanSectionTitle": "清理运行环境",
+  "mrCleanSectionSub": "删除 JRE、android-bridge、loader-wrapper 与 android-wrapper",
+  "mrCleanCaption": "删除上述运行环境文件（共 {size}），已安装的加载器与原生库会保留；下次启动时自动重下。",
   "@mrCleanCaption": {
     "placeholders": {
       "size": {
@@ -4357,9 +4357,9 @@
   "launchSettingOptionsSubtitleDesktop": "下载与导入游戏时的默认隔离、窗口大小与 Java 运行时",
   "launchSettingOptionsSubtitleAndroid": "下载与导入游戏时的默认隔离选项",
   "launchSettingAdvancedSubtitleDesktop": "显卡、Steam 唤醒与启动参数",
-  "launchSettingAdvancedSubtitleAndroid": "启动参数与移动端运行环境",
+  "launchSettingAdvancedSubtitleAndroid": "JVM 后端与 ART 后端的全局运行参数",
   "settingSectionLaunchSubDesktop": "Java 运行时与默认启动参数",
-  "settingSectionLaunchSubAndroid": "版本隔离与移动端JVM运行环境",
+  "settingSectionLaunchSubAndroid": "版本隔离、游戏内存与后端选项",
   "settingSectionLauncherSubDesktop": "主题外观、语言与窗口行为",
   "settingSectionLauncherSubAndroid": "主题外观、语言与显示",
   "keyCaptureDefaultHintDesktop": "键盘键、鼠标键、滚轮都可以",
@@ -4393,10 +4393,10 @@
       }
     }
   },
-  "vsWrapperModeNoticeTitle": "Android ART 直跑模式（APK）",
-  "vsWrapperModeNoticeText": "此版本通过 android-wrapper 直接运行原生 APK，拥有独立存档与缓存隔离，无需配置 Java、内存上限或桥参数；如需使用 CopperLoader 模组，请改用桌面版 .jar。",
-  "vsAndroidJarNoticeTitle": "Android 桌面版运行模式（JAR）",
-  "vsAndroidJarNoticeText": "此版本通过安卓桥运行桌面版 .jar，支持 CopperLoader 模组与完整启动参数；如需更轻量的原生直跑体验，可改用 APK 版本。",
+  "vsWrapperModeNoticeTitle": "ART 后端（游戏 APK）",
+  "vsWrapperModeNoticeText": "当前通过 ART 后端（android-wrapper）直接运行游戏 APK，更省电且对反射/动态类加载模组兼容性更好；不支持 Copper Loader。",
+  "vsAndroidJarNoticeTitle": "JVM 后端（游戏 JAR）",
+  "vsAndroidJarNoticeText": "当前通过 JVM 后端（JRE + android-bridge）运行游戏 JAR，性能更好，兼容普通原版模组并支持 Copper Loader；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。",
   "verSelAndroidPickAppTitle": "选择手机上已安装的游戏",
   "verSelAndroidPickAppSub": "检测到多个 Mindustry 客户端，点选要导入的版本，或直接从文件选择本地 APK",
   "verSelAndroidImportApkModeTitle": "选择导入方式",
@@ -4429,10 +4429,10 @@
   "verSelAndroidMigrateSaveBtn": "导入存档",
   "verSelAndroidSkipBtn": "暂不导入",
   "vsBodyFormatTitle": "本体文件类型",
-  "vsBodyFormatApkValue": "APK（ART 直跑 · 推荐）",
-  "vsBodyFormatJarValue": "JAR（安卓桥）",
-  "vsBodyFormatApkDesc": "当前通过 android-wrapper 直接运行原生 APK；如需使用 CopperLoader 模组，可转换为 JAR（安卓桥），存档与云绑定保持不变",
-  "vsBodyFormatJarDesc": "当前使用桌面版 .jar 经安卓桥运行（支持 CopperLoader）；原版游玩推荐转换为 APK（ART 直跑），存档与云绑定保持不变",
+  "vsBodyFormatApkValue": "APK（ART 后端）",
+  "vsBodyFormatJarValue": "JAR（JVM 后端）",
+  "vsBodyFormatApkDesc": "当前以 APK（ART 后端）运行，更省电，对反射/动态类加载模组兼容性更好；需要更高性能或 Copper 模组可转为 JAR（JVM 后端），存档与云绑定不变",
+  "vsBodyFormatJarDesc": "当前以 JAR（JVM 后端）运行，性能更好，支持原版模组与 Copper Loader；需要省电或运行依赖反射/动态类加载的模组可转为 APK（ART 后端），存档与云绑定不变",
   "vsConvertFormatBtn": "转换文件类型",
   "vsConvertToApkTitle": "转换为 APK（ART 直跑）",
   "vsConvertToApkMsg": "手机端推荐使用 APK（ART 直跑），存档、配置与云存档绑定都会原样保留。\n目前暂未接入在线 APK 获取源，可从手机已安装游戏提取或选择本地 APK 文件。",
@@ -4449,7 +4449,7 @@
   "vsConvertSuccessJarToast": "已转换为 JAR（安卓桥）",
   "vsConvertFailedTitle": "转换文件类型失败",
   "vsConvertNoInstalledApkToast": "未检测到手机上已安装的 Mindustry 应用，请选择本地 APK 文件",
-  "vsLoaderRequiresBridgeMsg": "当前版本为 APK（ART 直跑模式），不支持 CopperLoader。请先在「版本信息 → 本体文件类型」转换为 JAR（安卓桥）后再使用 CopperLoader。",
+  "vsLoaderRequiresBridgeMsg": "当前版本为 APK（ART 后端），不支持 Copper Loader。请先在「版本信息 → 本体文件类型」转换为 JAR（JVM 后端）后再启用 Copper Loader。",
   "cloudBodyFormatTagged": "云存档标记：{format}",
   "@cloudBodyFormatTagged": {
     "placeholders": {
@@ -4574,5 +4574,235 @@
       }
     }
   },
-  "updateAutoDisabledToast": "已关闭自动检查更新，可在「关于」页重新开启"
+  "updateAutoDisabledToast": "已关闭自动检查更新，可在「关于」页重新开启",
+  "launchSettingMemorySubtitleAndroid": "仅对 JVM 后端（JAR）生效；自动分配会按可用内存和模组大小估算",
+  "launchSettingBridgeRendererTitle": "JVM 后端渲染",
+  "launchSettingBridgeRendererDesc": "默认由桥按设备自动选择最高 OpenGL ES 版本；需要 ES3 的版本不支持 GL2",
+  "launchSettingBridgeLogcatTitle": "JVM 后端输出 logcat 日志",
+  "launchSettingBridgeLogcatDesc": "同时把桥和游戏日志输出到 Android logcat（--logcat），默认关闭",
+  "launchSettingBridgeExtraArgsTitle": "JVM 后端附加桥参数",
+  "launchSettingBridgeExtraArgsDesc": "额外传给 android-bridge 的命令行参数；留空不附加",
+  "launchSettingArtDebugTitle": "ART 后端调试日志（-d）",
+  "launchSettingArtDebugDesc": "启动 APK 时给 android-wrapper 加上 -d，输出更详细的日志",
+  "launchSettingMobileRuntimeSummary": "ART 后端：{artState} · JVM 后端：{jvmState}（{size}）",
+  "@launchSettingMobileRuntimeSummary": {
+    "placeholders": {
+      "artState": {
+        "type": "String"
+      },
+      "jvmState": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrArtBackendStatus": "ART 后端状态",
+  "mrJvmBackendStatus": "JVM 后端状态",
+  "mrInstallArtBtn": "补齐 ART 后端",
+  "mrInstalledVersionsTitle": "已安装",
+  "mrDeleteVersionConfirmTitle": "删除 {name}？",
+  "@mrDeleteVersionConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrDeleteVersionConfirmMsg": "删除后随时可以重新下载或从本地导入。",
+  "mrDeletedVersionToast": "已删除 {name}",
+  "@mrDeletedVersionToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportJreBtn": "导入 JRE 压缩包",
+  "mrImportJreSuccess": "已导入 JRE：{ver}",
+  "@mrImportJreSuccess": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportJreFailed": "导入 JRE 失败",
+  "mrImportBridgeBtn": "导入本地 bridge.jar",
+  "mrImportBridgeSuccess": "已导入 android-bridge：{tag}",
+  "@mrImportBridgeSuccess": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportBridgeFailed": "导入 android-bridge 失败",
+  "mrWrapperVersionDesc": "跟随最新或钉住某个版本",
+  "mrImportWrapperBtn": "导入本地 loader-wrapper.jar",
+  "mrImportWrapperSuccess": "已导入 loader-wrapper：{ver}",
+  "@mrImportWrapperSuccess": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportWrapperFailed": "导入 loader-wrapper 失败",
+  "mrLoaderTitle": "JVM 后端 · 自定义加载器 (Copper Loader)",
+  "mrLoaderSub": "加载 Copper 模组用，原版 JAR 不需要安装",
+  "mrLoaderCaption": "多个游戏版本共用这里的 Copper Loader；原版 JAR 不需要装。",
+  "mrLoaderCount": "已安装 {count} 个版本",
+  "@mrLoaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mrLoaderRemoteTitle": "可下载版本",
+  "mrLoaderRemoteDesc": "从 MDTCopper/loader 下载到本地加载器库",
+  "mrLoaderDownloadBtn": "下载所选加载器",
+  "mrLoaderImportBtn": "导入本地 Loader JAR",
+  "mrLoaderImportSuccess": "已导入 Copper Loader：{ver}",
+  "@mrLoaderImportSuccess": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrLoaderImportFailed": "导入本地 Loader JAR 失败",
+  "mrNativeLibsTitle": "JVM 后端 · 游戏安卓移动库 (Arc / GDX)",
+  "mrNativeLibsSub": "游戏本体在 Android JVM 下运行所需的原生 .so 库缓存",
+  "mrNativeLibsStatus": "已缓存 {count} 个版本 · {size}",
+  "@mrNativeLibsStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrNativeLibsEmpty": "暂无缓存，首次启动 JAR 时自动下载",
+  "mrNativeLibsCaption": "不同 Mindustry 版本对应各自的 Arc / GDX 原生库；原生库异常时可清理重下。",
+  "mrClearNativeLibsBtn": "清理安卓移动库缓存",
+  "mrClearNativeLibsConfirmTitle": "清理游戏安卓移动库缓存？",
+  "mrClearNativeLibsConfirmMsg": "将删除已缓存的 Arc / GDX 原生库（共 {size}），下次启动游戏 JAR 时会按版本自动重新拉取。",
+  "@mrClearNativeLibsConfirmMsg": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrClearNativeLibsToast": "已清理安卓移动库缓存",
+  "vsBridgeRendererDesc": "OpenGL ES 版本（自动 / --gl3 / --gl2），留空或选跟随全局沿用全局设置",
+  "vsBridgeLogcatDesc": "控制此版本是否把日志输出到 Android logcat",
+  "vsBridgeExtraArgsDesc": "额外传给 android-bridge 的参数，留空则跟随全局设置",
+  "vsAndroidJreDesc": "指定此版本使用的 JRE（含自定义变体）；默认跟随全局设置",
+  "vsArtCardTitle": "ART 后端选项",
+  "vsArtCardSub": "android-wrapper 运行参数与实例缓存",
+  "vsArtDebugTitle": "调试日志（-d）",
+  "vsArtDebugDesc": "控制此版本是否给 android-wrapper 传入 -d",
+  "vsArtCacheTitle": "ART 运行缓存",
+  "vsArtCacheDesc": "APK 解包与优化缓存（当前 {size}），清理不影响存档与模组",
+  "@vsArtCacheDesc": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "vsArtClearCacheBtn": "清理缓存",
+  "vsArtClearCacheToast": "已清理 ART 运行缓存",
+  "bridgeGlModeAuto": "自动",
+  "launchSettingBridgeAngleTitle": "使用 ANGLE 渲染（--angle）",
+  "launchSettingBridgeAngleDesc": "使用设备自带 ANGLE 替代原生 GLES 驱动，原生驱动异常时开启",
+  "launchSettingBridgeAnglePathTitle": "自定义 ANGLE 库目录（--angle-path）",
+  "launchSettingBridgeAnglePathDesc": "填写包含 libEGL 与 libGLESv2 的自定义 ANGLE 目录",
+  "launchSettingBridgeAnglePathHint": "留空不使用自定义目录",
+  "launchSettingBridgeNoJvmArgsTitle": "禁用桥内置 JVM 调优参数（--no-jvm-args）",
+  "launchSettingBridgeNoJvmArgsDesc": "关闭 android-bridge 默认附带的 G1GC、AlwaysPreTouch 等 JVM 参数",
+  "launchSettingBridgeLogLevelTitle": "JVM 后端日志级别",
+  "launchSettingBridgeLogLevelDesc": "标准只记录常规日志；调试（-d）含游戏调试输出；详细（--verbose）记录完整桥日志",
+  "bridgeLogLevelNormal": "标准",
+  "bridgeLogLevelDebug": "调试 (-d)",
+  "bridgeLogLevelVerbose": "详细",
+  "vsBridgeAngleDesc": "选择此版本使用的 ANGLE 图形库，默认跟随全局设置",
+  "vsBridgeAnglePathDesc": "自定义 ANGLE 库目录（--angle-path），留空跟随全局",
+  "vsBridgeNoJvmArgsDesc": "控制是否禁用 android-bridge 默认附带的 JVM 调优参数（--no-jvm-args）",
+  "vsBridgeLogLevelDesc": "设置此版本的桥日志级别（标准 / 调试 -d / 详细 --verbose）",
+  "commonRename": "重命名",
+  "mrImportJreDirBtn": "导入 JRE 目录",
+  "mrJreNameDialogTitle": "命名 JRE",
+  "mrJreNameDialogMsg": "起个名字方便区分同版本的不同变体，如 jbr-21、openjdk-21。",
+  "mrJreNameDialogHint": "例如 jbr-21、openjdk-21",
+  "mrRenameJreTitle": "重命名 JRE",
+  "mrRenameJreSuccess": "已重命名为 {name}",
+  "@mrRenameJreSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrRenameJreFailed": "重命名失败，名称不可用或已存在",
+  "mrAngleTitle": "JVM 后端 · ANGLE 图形库（可选）",
+  "mrAngleSub": "导入自定义 ANGLE 库（含 libEGL 与 libGLESv2），通过 --angle-path 加载",
+  "mrAngleEmpty": "未导入自定义库",
+  "mrAngleSummary": "{count} 份 · 共 {size}",
+  "@mrAngleSummary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrAngleEntrySub": "{count} 个 .so · {size}",
+  "@mrAngleEntrySub": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrAngleCaption": "支持 zip / apk / tar.xz / tar.gz 或已解压目录，需包含 libEGL 与 libGLESv2 动态库；导入后可在下方高级选项或版本设置中选用。",
+  "mrImportAngleArchiveBtn": "导入 ANGLE 压缩包",
+  "mrImportAngleDirBtn": "导入 ANGLE 目录",
+  "mrAngleNameDialogTitle": "命名 ANGLE 库",
+  "mrAngleNameDialogMsg": "起个名字方便区分不同版本，如 angle-arm64、angle-vk。",
+  "mrAngleNameDialogHint": "例如 angle-arm64、angle-vk",
+  "mrRenameAngleTitle": "重命名 ANGLE 库",
+  "mrImportAngleSuccess": "已导入 ANGLE 库：{name}",
+  "@mrImportAngleSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportAngleFailed": "导入失败，未找到 libEGL 与 libGLESv2",
+  "angleModeOff": "关闭（设备原生 GLES）",
+  "angleModeSystem": "系统自带 ANGLE (--angle)",
+  "angleModeCustomPath": "自定义目录路径",
+  "angleModeManaged": "已导入：{name}",
+  "@angleModeManaged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSettingBridgeAngleSourceTitle": "ANGLE 图形库",
+  "launchSettingBridgeAngleSourceDesc": "使用 ANGLE 替代设备原生 GLES 驱动，原生驱动渲染异常时使用"
 }

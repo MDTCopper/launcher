@@ -25,7 +25,7 @@
   "routeCloudSave": "Cloud Saves",
   "routeModDownload": "Mod Download",
   "routeLicense": "Licenses",
-  "routeMobileRuntime": "Mobile JVM Runtime",
+  "routeMobileRuntime": "Mobile Runtime",
   "drawerTabTasks": "Tasks",
   "drawerTabTasksWithCount": "Tasks ({count})",
   "drawerTabLogs": "Logs",
@@ -326,7 +326,7 @@
   "launchSettingJvmArgsHint": "Leave blank for defaults",
   "launchSettingAdvancedTitle": "Advanced",
   "launchSettingAdvancedSubtitle": "GPU, Steam wake-up, and JVM flags",
-  "launchSettingMobileRuntimeTitle": "Mobile JVM Runtime",
+  "launchSettingMobileRuntimeTitle": "Mobile Runtime",
   "launchSettingMobileRuntimeChecking": "Checking...",
   "launchSettingMobileRuntimeReady": "Ready ({size})",
   "@launchSettingMobileRuntimeReady": {
@@ -337,7 +337,7 @@
     }
   },
   "launchSettingMobileRuntimeIncomplete": "Incomplete — tap to install",
-  "launchSettingMobileRuntimeCardSub": "Only applies to desktop .jar bridge mode; native APK does not need this",
+  "launchSettingMobileRuntimeCardSub": "Manage ART / JVM backends, loaders, and native libs",
   "mrJvmArgsCardSubtitle": "Extra flags passed to the built-in JVM",
   "launchSettingPerVersionTitle": "Per-Version Settings",
   "launchSettingPerVersionSubtitle": "Global defaults; individual versions can override them",
@@ -3336,7 +3336,7 @@
     }
   },
   "mrCleanConfirmTitle": "Clean Mobile Runtime?",
-  "mrCleanConfirmMsg": "Removes Java runtime, Copper Bridge, and loader wrapper ({size} total). Arc native libraries stay; missing parts will re-download on next launch.",
+  "mrCleanConfirmMsg": "Removes JRE, android-bridge, loader-wrapper, and android-wrapper ({size}). Installed loaders and native libs are kept; missing files re-download on next launch.",
   "@mrCleanConfirmMsg": {
     "placeholders": {
       "size": {
@@ -3389,21 +3389,21 @@
   },
   "mrNotAndroidTitle": "Not Needed on This Platform",
   "mrNotAndroidPrefix": "This runtime is only used on Android. Current platform: ",
-  "mrWhatIsThisTitle": "What Is This?",
-  "mrWhatIsThisSub": "The runtime payload required to run desktop Mindustry on Android.",
-  "mrWhatIsThisDesc": "The full runtime stack for running desktop Mindustry on Android: Java, Copper Bridge, and a mod loader wrapper. Installed once and shared across all versions.",
-  "mrFaqJarQ": "Why .jar instead of APK?",
-  "mrFaqJarA": "The official Android build is a separate project that cannot run desktop mods; this runs the desktop JAR directly.",
-  "mrFaqJavaQ": "Why a custom Java build?",
-  "mrFaqJavaA": "Official JDKs do not ship full Android builds; this runtime is rebuilt for your device ABI.",
-  "mrFaqBridgeQ": "What does Copper Bridge do?",
-  "mrFaqBridgeA": "Launches Java with the right arguments and mod environment, and connects game rendering to Android.",
-  "mrOneClickTitle": "One-Click Setup",
-  "mrOneClickSub": "Installs only missing components; skips anything already ready.",
-  "mrOneClickCaption": "Use this to install whatever is missing without picking versions manually.",
-  "mrInstallAllBtn": "Install Missing Components",
-  "mrJavaTitle": "Java Runtime",
-  "mrJavaSub": "Managed by major Java version.",
+  "mrWhatIsThisTitle": "Backends",
+  "mrWhatIsThisSub": "Mobile supports ART and JVM backends",
+  "mrWhatIsThisDesc": "ART backend: android-wrapper → Game APK\nJVM backend: JRE + android-bridge → Optional Loader (Copper Loader + loader-wrapper) → Game JAR + Android Native Libs",
+  "mrFaqJarQ": "ART Backend (Game APK)",
+  "mrFaqJarA": "Runs the game APK via android-wrapper. Uses less battery and handles mods with reflection or dynamic class loading well; does not support Copper mods.",
+  "mrFaqJavaQ": "JVM Backend (Optional Loader + Game JAR + Android Native Libs)",
+  "mrFaqJavaA": "Higher performance; runs Copper mods, vanilla, and normal vanilla mods. Only mods relying on reflection or dynamic class loading need a Copper adapter mod.",
+  "mrFaqBridgeQ": "Optional Custom Loader & Android Native Libs",
+  "mrFaqBridgeA": "Copper Loader and loader-wrapper are only needed for Copper mods; vanilla JAR skips them. Android native libs (Arc / GDX) download automatically on first launch.",
+  "mrOneClickTitle": "Runtime Status",
+  "mrOneClickSub": "Checks and downloads missing files without redownloading existing ones",
+  "mrOneClickCaption": "Install missing files for the JVM backend (JRE, android-bridge, loader-wrapper) or ART backend (android-wrapper).",
+  "mrInstallAllBtn": "Install JVM Backend",
+  "mrJavaTitle": "JVM Backend · Java Runtime (JRE)",
+  "mrJavaSub": "Multiple versions and variants can coexist with custom names and per-version selection",
   "mrVersionTitle": "Version",
   "mrLoadingVersions": "Loading available versions...",
   "mrJavaVersionDesc": "Follow latest or pin a specific major version.",
@@ -3416,7 +3416,7 @@
     }
   },
   "mrFollowLatest": "Follow Latest",
-  "mrJavaCaption": "Managed by major version (17 / 25...): Follow Latest tracks upstream; pinned versions install on demand. Device ABI: {abi}",
+  "mrJavaCaption": "Follow Latest uses the newest upstream version; you can also import local JREs (e.g. JBR, OpenJDK) with custom names. Device ABI: {abi}",
   "@mrJavaCaption": {
     "placeholders": {
       "abi": {
@@ -3425,14 +3425,14 @@
     }
   },
   "mrInstallSelectedJavaBtn": "Install / Reinstall Selected",
-  "mrBridgeTitle": "Copper Bridge",
-  "mrBridgeSub": "The core layer that launches and renders the game.",
+  "mrBridgeTitle": "JVM Backend · android-bridge",
+  "mrBridgeSub": "Starts the game JAR and handles rendering and input",
   "mrBridgeVersionDesc": "Follow latest or pin a specific tag.",
-  "mrBridgeCaption": "Core launch bridge (upstream currently provides snapshot builds tracking main).",
-  "mrReinstallBridgeBtn": "Reinstall Copper Bridge",
-  "mrWrapperTitle": "Mod Loader Wrapper",
-  "mrWrapperSub": "Only needed for versions running Copper mods.",
-  "mrWrapperCaption": "Only required for Copper Loader versions; Vanilla does not need it (pinned to {ver}).",
+  "mrBridgeCaption": "Bridge jar for the JVM backend. Keeping Follow Latest is usually fine.",
+  "mrReinstallBridgeBtn": "Install / Reinstall android-bridge",
+  "mrWrapperTitle": "JVM Backend · Loader Wrapper (loader-wrapper)",
+  "mrWrapperSub": "Used with Copper Loader; not needed for vanilla JAR",
+  "mrWrapperCaption": "Loaded only when Copper Loader is enabled (default {ver}).",
   "@mrWrapperCaption": {
     "placeholders": {
       "ver": {
@@ -3440,12 +3440,12 @@
       }
     }
   },
-  "mrReinstallWrapperBtn": "Reinstall Loader Wrapper",
-  "mrAndroidWrapperTitle": "Android Wrapper",
-  "mrAndroidWrapperSub": "Runs .apk instances directly on ART (no JRE needed).",
+  "mrReinstallWrapperBtn": "Install / Reinstall loader-wrapper",
+  "mrAndroidWrapperTitle": "ART Backend · android-wrapper",
+  "mrAndroidWrapperSub": "Runs game APKs directly on Android ART without a JRE",
   "mrAndroidWrapperVersionDesc": "Follow latest or pin a specific tag.",
-  "mrAndroidWrapperCaption": "Only used when launching .apk packages directly; Copper Loader is not supported (upstream currently provides snapshot builds).",
-  "mrReinstallAndroidWrapperBtn": "Install / Reinstall Android Wrapper",
+  "mrAndroidWrapperCaption": "Uses less battery and works well with reflection/dynamic-class-loading mods; does not support Copper mods.",
+  "mrReinstallAndroidWrapperBtn": "Install / Reinstall android-wrapper",
   "mrImportAndroidWrapperBtn": "Import Local wrapper.jar",
   "mrImportAndroidWrapperSuccess": "Imported Android Wrapper: {tag}",
   "@mrImportAndroidWrapperSuccess": {
@@ -3456,9 +3456,9 @@
     }
   },
   "mrImportAndroidWrapperFailed": "Failed to import Android Wrapper",
-  "mrCleanSectionTitle": "Cleanup",
-  "mrCleanSectionSub": "Removes Java, Bridge, and Wrapper; keeps Arc native libraries.",
-  "mrCleanCaption": "Deletes the three components above ({size} total). Arc native libraries stay and missing parts re-download on next launch.",
+  "mrCleanSectionTitle": "Clean Runtime",
+  "mrCleanSectionSub": "Remove JRE, android-bridge, loader-wrapper, and android-wrapper",
+  "mrCleanCaption": "Deletes these runtime files ({size}). Loaders and native libs are kept; missing parts re-download on next launch.",
   "@mrCleanCaption": {
     "placeholders": {
       "size": {
@@ -4044,9 +4044,9 @@
   "launchSettingOptionsSubtitleDesktop": "Default isolation, window size, and Java runtime for downloads and imports",
   "launchSettingOptionsSubtitleAndroid": "Default isolation setting for downloads and imports",
   "launchSettingAdvancedSubtitleDesktop": "GPU preference, Steam startup, and launch arguments",
-  "launchSettingAdvancedSubtitleAndroid": "Launch arguments and mobile runtime",
+  "launchSettingAdvancedSubtitleAndroid": "Global runtime options for JVM and ART backends",
   "settingSectionLaunchSubDesktop": "Java runtime and default launch arguments",
-  "settingSectionLaunchSubAndroid": "Version isolation and mobile JVM runtime",
+  "settingSectionLaunchSubAndroid": "Isolation, game memory, and backend options",
   "settingSectionLauncherSubDesktop": "Theme, language, and window behavior",
   "settingSectionLauncherSubAndroid": "Theme, language, and display",
   "keyCaptureDefaultHintDesktop": "Keyboard keys, mouse buttons, and scroll wheel are supported",
@@ -4080,10 +4080,10 @@
       }
     }
   },
-  "vsWrapperModeNoticeTitle": "Android ART Direct Mode (APK)",
-  "vsWrapperModeNoticeText": "This instance runs a native APK via android-wrapper with isolated saves and cache. Java, heap limits, and bridge options do not apply. Use a desktop .jar if you need CopperLoader mods.",
-  "vsAndroidJarNoticeTitle": "Android Desktop Runtime Mode (JAR)",
-  "vsAndroidJarNoticeText": "This instance runs a desktop .jar via the Android bridge, supporting CopperLoader mods and full launch options. Use an APK instance for lighter native ART execution.",
+  "vsWrapperModeNoticeTitle": "ART Backend (Game APK)",
+  "vsWrapperModeNoticeText": "Runs the game APK on the ART backend (android-wrapper). Lower battery use and better compatibility with reflection/dynamic-class-loading mods; does not support Copper Loader.",
+  "vsAndroidJarNoticeTitle": "JVM Backend (Game JAR)",
+  "vsAndroidJarNoticeText": "Runs the game JAR on the JVM backend (JRE + android-bridge) with higher performance, vanilla mod compatibility, and Copper Loader support. Only mods using reflection or dynamic class loading need a Copper adapter mod.",
   "verSelAndroidPickAppTitle": "Select Installed Game",
   "verSelAndroidPickAppSub": "Multiple Mindustry clients were found. Choose one to import, or pick a local APK file.",
   "verSelAndroidImportApkModeTitle": "Choose Import Mode",
@@ -4116,10 +4116,10 @@
   "verSelAndroidMigrateSaveBtn": "Import Saves",
   "verSelAndroidSkipBtn": "Skip",
   "vsBodyFormatTitle": "Game Body Format",
-  "vsBodyFormatApkValue": "APK (ART Direct · Recommended)",
-  "vsBodyFormatJarValue": "JAR (Android Bridge)",
-  "vsBodyFormatApkDesc": "Runs native APK via android-wrapper. Convert to JAR (Android Bridge) if you need CopperLoader mods; saves and cloud links stay intact.",
-  "vsBodyFormatJarDesc": "Runs desktop .jar via Android Bridge (supports CopperLoader). APK (ART Direct) is recommended for vanilla play; saves and cloud links stay intact.",
+  "vsBodyFormatApkValue": "APK (ART Backend)",
+  "vsBodyFormatJarValue": "JAR (JVM Backend)",
+  "vsBodyFormatApkDesc": "Runs as APK (ART backend): lower battery use and better compatibility with reflection/dynamic-class-loading mods. Convert to JAR (JVM backend) for higher performance or Copper mods; saves and cloud links stay intact.",
+  "vsBodyFormatJarDesc": "Runs as JAR (JVM backend): higher performance, vanilla mods, and Copper Loader. Convert to APK (ART backend) for lower battery use or reflection/dynamic-class-loading mods; saves and cloud links stay intact.",
   "vsConvertFormatBtn": "Convert Format",
   "vsConvertToApkTitle": "Convert to APK (ART Direct)",
   "vsConvertToApkMsg": "APK (ART Direct) is recommended on Android; saves, settings, and cloud bindings stay intact.\nNo online APK download source is available yet — extract from an installed game or pick a local APK file.",
@@ -4136,7 +4136,7 @@
   "vsConvertSuccessJarToast": "Converted to JAR (Android Bridge)",
   "vsConvertFailedTitle": "Format Conversion Failed",
   "vsConvertNoInstalledApkToast": "No installed Mindustry app detected; please pick a local APK file",
-  "vsLoaderRequiresBridgeMsg": "This version uses APK (ART Direct mode), which does not support CopperLoader. Convert it to JAR (Android Bridge) under Version Info → Game Body Format first.",
+  "vsLoaderRequiresBridgeMsg": "This version uses APK (ART backend), which does not support Copper Loader. Convert it to JAR (JVM backend) under Version Info → Game Body Format first.",
   "cloudBodyFormatTagged": "Cloud tag: {format}",
   "@cloudBodyFormatTagged": {
     "placeholders": {
@@ -4261,5 +4261,235 @@
       }
     }
   },
-  "updateAutoDisabledToast": "Auto-check for updates turned off. You can re-enable it in About."
+  "updateAutoDisabledToast": "Auto-check for updates turned off. You can re-enable it in About.",
+  "launchSettingMemorySubtitleAndroid": "Applies to the JVM backend (JAR) only; auto-allocates from free RAM and mod size",
+  "launchSettingBridgeRendererTitle": "JVM Backend Renderer",
+  "launchSettingBridgeRendererDesc": "Auto picks the highest supported OpenGL ES version; versions requiring ES3 reject GL2",
+  "launchSettingBridgeLogcatTitle": "JVM Backend logcat Output",
+  "launchSettingBridgeLogcatDesc": "Also write bridge and game logs to Android logcat (--logcat), off by default",
+  "launchSettingBridgeExtraArgsTitle": "JVM Backend Extra Bridge Args",
+  "launchSettingBridgeExtraArgsDesc": "Extra command-line flags passed to android-bridge; leave blank for none",
+  "launchSettingArtDebugTitle": "ART Backend Debug Log (-d)",
+  "launchSettingArtDebugDesc": "Pass -d to android-wrapper when launching APKs for detailed logs",
+  "launchSettingMobileRuntimeSummary": "ART: {artState} · JVM: {jvmState} ({size})",
+  "@launchSettingMobileRuntimeSummary": {
+    "placeholders": {
+      "artState": {
+        "type": "String"
+      },
+      "jvmState": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrArtBackendStatus": "ART Backend Status",
+  "mrJvmBackendStatus": "JVM Backend Status",
+  "mrInstallArtBtn": "Install ART Backend",
+  "mrInstalledVersionsTitle": "Installed",
+  "mrDeleteVersionConfirmTitle": "Delete {name}?",
+  "@mrDeleteVersionConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrDeleteVersionConfirmMsg": "You can re-download or import it again anytime.",
+  "mrDeletedVersionToast": "Deleted {name}",
+  "@mrDeletedVersionToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportJreBtn": "Import JRE archive",
+  "mrImportJreSuccess": "Imported JRE: {ver}",
+  "@mrImportJreSuccess": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportJreFailed": "Failed to import JRE",
+  "mrImportBridgeBtn": "Import Local bridge.jar",
+  "mrImportBridgeSuccess": "Imported android-bridge: {tag}",
+  "@mrImportBridgeSuccess": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportBridgeFailed": "Failed to import android-bridge",
+  "mrWrapperVersionDesc": "Follow latest or pin a specific version",
+  "mrImportWrapperBtn": "Import Local loader-wrapper.jar",
+  "mrImportWrapperSuccess": "Imported loader-wrapper: {ver}",
+  "@mrImportWrapperSuccess": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportWrapperFailed": "Failed to import loader-wrapper",
+  "mrLoaderTitle": "JVM Backend · Custom Loader (Copper Loader)",
+  "mrLoaderSub": "Loads Copper mods; not needed for vanilla JAR",
+  "mrLoaderCaption": "Shared across game instances; not needed for vanilla JAR.",
+  "mrLoaderCount": "{count} installed",
+  "@mrLoaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mrLoaderRemoteTitle": "Available Versions",
+  "mrLoaderRemoteDesc": "Download from MDTCopper/loader into the local loader library",
+  "mrLoaderDownloadBtn": "Download Selected Loader",
+  "mrLoaderImportBtn": "Import Local Loader JAR",
+  "mrLoaderImportSuccess": "Imported Copper Loader: {ver}",
+  "@mrLoaderImportSuccess": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrLoaderImportFailed": "Failed to import local Loader JAR",
+  "mrNativeLibsTitle": "JVM Backend · Android Native Libs (Arc / GDX)",
+  "mrNativeLibsSub": "Cached native .so libraries required by the game under Android JVM",
+  "mrNativeLibsStatus": "{count} cached · {size}",
+  "@mrNativeLibsStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrNativeLibsEmpty": "None cached yet; downloaded automatically on first JAR launch",
+  "mrNativeLibsCaption": "Each Mindustry version uses its own Arc / GDX native libs. Clear to re-download if native graphics or audio fail.",
+  "mrClearNativeLibsBtn": "Clear Native Libs Cache",
+  "mrClearNativeLibsConfirmTitle": "Clear Android Native Libs Cache?",
+  "mrClearNativeLibsConfirmMsg": "Deletes cached Arc / GDX native libraries ({size} total). They will be fetched again automatically on next JAR launch.",
+  "@mrClearNativeLibsConfirmMsg": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrClearNativeLibsToast": "Cleared Android native libs cache",
+  "vsBridgeRendererDesc": "OpenGL ES version (Auto / --gl3 / --gl2); follows global setting by default",
+  "vsBridgeLogcatDesc": "Control Android logcat output for this version",
+  "vsBridgeExtraArgsDesc": "Extra arguments passed to android-bridge; leave empty to follow global setting.",
+  "vsAndroidJreDesc": "Choose a JRE (including custom variants) for this version; follows global by default",
+  "vsArtCardTitle": "ART Backend Options",
+  "vsArtCardSub": "android-wrapper flags and instance cache.",
+  "vsArtDebugTitle": "Debug Log (-d)",
+  "vsArtDebugDesc": "Control passing -d to android-wrapper for this version",
+  "vsArtCacheTitle": "ART Runtime Cache",
+  "vsArtCacheDesc": "Unpacked APK and dex cache ({size}); clearing keeps saves and mods intact.",
+  "@vsArtCacheDesc": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "vsArtClearCacheBtn": "Clear Cache",
+  "vsArtClearCacheToast": "Cleared ART runtime cache",
+  "bridgeGlModeAuto": "Auto",
+  "launchSettingBridgeAngleTitle": "Use ANGLE (--angle)",
+  "launchSettingBridgeAngleDesc": "Use system ANGLE instead of native GLES drivers when graphics glitches occur",
+  "launchSettingBridgeAnglePathTitle": "Custom ANGLE Library Path (--angle-path)",
+  "launchSettingBridgeAnglePathDesc": "Path to a custom ANGLE directory containing libEGL and libGLESv2",
+  "launchSettingBridgeAnglePathHint": "Leave blank for none",
+  "launchSettingBridgeNoJvmArgsTitle": "Disable Bridge JVM Tuning (--no-jvm-args)",
+  "launchSettingBridgeNoJvmArgsDesc": "Skip default JVM tuning flags (G1GC, AlwaysPreTouch, etc.) added by android-bridge",
+  "launchSettingBridgeLogLevelTitle": "JVM Backend Log Level",
+  "launchSettingBridgeLogLevelDesc": "Normal logs INFO; Debug (-d) adds game debug logs; Verbose (--verbose) logs full bridge details",
+  "bridgeLogLevelNormal": "Normal",
+  "bridgeLogLevelDebug": "Debug (-d)",
+  "bridgeLogLevelVerbose": "Verbose",
+  "vsBridgeAngleDesc": "Choose the ANGLE library for this version; follows global by default",
+  "vsBridgeAnglePathDesc": "Custom ANGLE directory (--angle-path); leave blank to follow global",
+  "vsBridgeNoJvmArgsDesc": "Control disabling default bridge JVM tuning flags (--no-jvm-args)",
+  "vsBridgeLogLevelDesc": "Bridge log level for this version (Normal / Debug -d / Verbose --verbose)",
+  "commonRename": "Rename",
+  "mrImportJreDirBtn": "Import JRE directory",
+  "mrJreNameDialogTitle": "Name JRE",
+  "mrJreNameDialogMsg": "Give it a name to tell variants apart, e.g. jbr-21 or openjdk-21.",
+  "mrJreNameDialogHint": "e.g. jbr-21, openjdk-21",
+  "mrRenameJreTitle": "Rename JRE",
+  "mrRenameJreSuccess": "Renamed to {name}",
+  "@mrRenameJreSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrRenameJreFailed": "Rename failed: invalid or duplicate name",
+  "mrAngleTitle": "JVM Backend · ANGLE Libraries (Optional)",
+  "mrAngleSub": "Import custom ANGLE libs (libEGL & libGLESv2) for --angle-path",
+  "mrAngleEmpty": "No custom libraries imported",
+  "mrAngleSummary": "{count} imported · {size} total",
+  "@mrAngleSummary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrAngleEntrySub": "{count} .so files · {size}",
+  "@mrAngleEntrySub": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mrAngleCaption": "Supports zip / apk / tar.xz / tar.gz or extracted folders with libEGL and libGLESv2. Select imported libraries in Advanced or version settings.",
+  "mrImportAngleArchiveBtn": "Import ANGLE archive",
+  "mrImportAngleDirBtn": "Import ANGLE directory",
+  "mrAngleNameDialogTitle": "Name ANGLE library",
+  "mrAngleNameDialogMsg": "Give it a name to tell builds apart, e.g. angle-arm64 or angle-vk.",
+  "mrAngleNameDialogHint": "e.g. angle-arm64, angle-vk",
+  "mrRenameAngleTitle": "Rename ANGLE library",
+  "mrImportAngleSuccess": "Imported ANGLE library: {name}",
+  "@mrImportAngleSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrImportAngleFailed": "Import failed: libEGL and libGLESv2 not found",
+  "angleModeOff": "Off (native GLES)",
+  "angleModeSystem": "System ANGLE (--angle)",
+  "angleModeCustomPath": "Custom directory path",
+  "angleModeManaged": "Imported: {name}",
+  "@angleModeManaged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "launchSettingBridgeAngleSourceTitle": "ANGLE library",
+  "launchSettingBridgeAngleSourceDesc": "Use ANGLE instead of device native GLES when rendering issues occur"
 }

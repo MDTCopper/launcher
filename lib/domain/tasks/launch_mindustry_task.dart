@@ -7,6 +7,7 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/be_version.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/bridge_launch_params.dart';
+import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart';
 import 'package:copper_launcher/domain/crash/crash_diagnosis.dart';
@@ -478,17 +479,43 @@ class LaunchMindustryTask extends Task {
     }
 
     BridgeLaunchParams? bridgeParams;
+    String? effectiveBridgeExtraArgs;
     if (Platform.isAndroid && !useAndroidWrapper) {
+      final runtimeOptions = BridgeRuntimeOptions.load();
       bridgeParams = BridgeLaunchParams.loadFor(mindustry);
-      final bridgeGl3 = bridgeParams.resolveGl3(
-        highPerformanceFallback:
-            mindustry.useBetterGPU ??
-            config.setting.launchOptions.javaOptions.useBetterGPU,
+      final bridgeGlMode = bridgeParams.resolveGlMode(
+        globalDefault: runtimeOptions.bridgeGlMode,
+      );
+      final bridgeAngle = bridgeParams.resolveAngle(
+        globalDefault: runtimeOptions.bridgeAngle,
+      );
+      final bridgeAnglePath = bridgeParams.resolveAnglePath(
+        globalDefault: runtimeOptions.bridgeAnglePath,
+      );
+      final bridgeNoJvmArgs = bridgeParams.resolveNoJvmArgs(
+        globalDefault: runtimeOptions.bridgeNoJvmArgs,
+      );
+      final bridgeLogLevel = bridgeParams.resolveLogLevel(
+        globalDefault: runtimeOptions.bridgeLogLevel,
+      );
+      final bridgeLogcat = bridgeParams.resolveLogcat(
+        globalDefault: runtimeOptions.bridgeLogcat,
+      );
+      effectiveBridgeExtraArgs = bridgeParams.resolveExtraArgs(
+        globalDefault: runtimeOptions.bridgeExtraArgs,
       );
       recordTaskLog(
         LogEntry(
           LogType.info,
-          bridgeParams.describeForLaunch(renderGl3: bridgeGl3),
+          bridgeParams.describeForLaunch(
+            glMode: bridgeGlMode,
+            angle: bridgeAngle,
+            anglePath: bridgeAnglePath,
+            noJvmArgs: bridgeNoJvmArgs,
+            logLevel: bridgeLogLevel,
+            logcatEnabled: bridgeLogcat,
+            extraText: effectiveBridgeExtraArgs,
+          ),
         ),
       );
     }
@@ -499,7 +526,7 @@ class LaunchMindustryTask extends Task {
       loaderArgs: !useAndroidWrapper && mindustry.isViaLoader
           ? mindustry.loaderArgs
           : null,
-      bridgeExtraArgs: bridgeParams?.extraArgs,
+      bridgeExtraArgs: effectiveBridgeExtraArgs,
     );
     if (argInspection.hasIgnored) {
       final ignoredSummary = argInspection.formatIgnoredSummary();
