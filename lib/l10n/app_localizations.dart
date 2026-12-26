@@ -8770,6 +8770,18 @@ abstract class AppLocalizations {
   /// **'传给 Copper Loader 的额外参数'**
   String get vsLoaderArgsDesc;
 
+  /// No description provided for @vsLoaderVanillaModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'原版模式'**
+  String get vsLoaderVanillaModeTitle;
+
+  /// No description provided for @vsLoaderVanillaModeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议'**
+  String get vsLoaderVanillaModeDesc;
+
   /// No description provided for @vsBridgeArgsTitle.
   ///
   /// In zh, this message translates to:
@@ -13428,6 +13440,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本**
   String get mrLoaderDefaultDesc;
+
+  /// No description provided for @mrLoaderVanillaModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'原版模式'**
+  String get mrLoaderVanillaModeTitle;
+
+  /// No description provided for @mrLoaderVanillaModeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议'**
+  String get mrLoaderVanillaModeDesc;
 
   /// No description provided for @vsBridgeVersionTitle.
   ///

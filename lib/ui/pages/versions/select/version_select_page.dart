@@ -404,6 +404,7 @@ class _VersionSelectPageState extends State<VersionSelectPage> {
         version.java ?? '',
         version.launcherPath ?? '',
         version.loaderArgs ?? '',
+        version.loaderVanillaMode ?? '',
         version.versionNumber ?? '',
       ].join(':'),
   ].join('|');

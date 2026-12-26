@@ -774,9 +774,25 @@ class MindustryLauncher {
   static String? usableLoaderPath(Mindustry mindustry) =>
       LoaderLibrary.usablePath(mindustry.resolvedLauncherPath);
 
-  /// 版本里填的加载器参数：使用 [LaunchArgGuard] 做引号解析与错误格式容错
+  /// 解析版本最终传给 Copper Loader 的参数：
+  /// 先合并「单版本覆写 > 全局默认」的原版模式（开启时注入 `--vanilla`，已手写则不重复），
+  /// 再追加版本里手填的 `loaderArgs`（使用 [LaunchArgGuard] 做引号解析与错误格式容错）。
+  @visibleForTesting
+  static List<String> resolveLoaderArgs(
+    Mindustry version, {
+    bool? globalVanillaMode,
+  }) {
+    final guarded = LaunchArgGuard.guardLoaderArgs(version.loaderArgs).args;
+    final vanillaEnabled =
+        version.loaderVanillaMode ??
+        globalVanillaMode ??
+        BridgeRuntimeOptions.load().copperLoaderVanillaMode;
+    if (!vanillaEnabled || guarded.contains('--vanilla')) return guarded;
+    return ['--vanilla', ...guarded];
+  }
+
   static List<String> _loaderArgsOf(Mindustry version) =>
-      LaunchArgGuard.guardLoaderArgs(version.loaderArgs).args;
+      resolveLoaderArgs(version);
 
   static List<String> _buildMindustryArgs({
     WindowSize? windowSize,

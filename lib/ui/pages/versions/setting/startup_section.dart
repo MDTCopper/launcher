@@ -991,6 +991,35 @@ class _SettingState extends State<_Setting> {
     );
   }
 
+  /// Copper 模组加载器原版模式（`--vanilla`）：跟随全局 / 关闭 / 开启
+  Widget _buildLoaderVanillaModeRow() {
+    final l10n = AppLocalizations.of(context);
+    final value = _mindustry.loaderVanillaMode;
+    final selected = value == null ? 0 : (value ? 2 : 1);
+    return KeyedSubtree(
+      key: const ValueKey('vs_loader_vanilla_mode_row'),
+      child: _buildRow(
+        title: l10n.vsLoaderVanillaModeTitle,
+        description: l10n.vsLoaderVanillaModeDesc,
+        controlWidth: VersionSettingRow.controlWidthWide,
+        control: CuSegment(
+          options: [l10n.vsFollowGlobal, l10n.commonOff, l10n.commonOn],
+          value: selected,
+          onChanged: (index) {
+            setState(() {
+              _mindustry.loaderVanillaMode = switch (index) {
+                0 => null,
+                1 => false,
+                _ => true,
+              };
+              config.save();
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   /// Copper Loader 参数（数据键 `loaderArgs`）
   ///
   /// 只有走 Copper 加载器的版本才有这一项；固定上下布局 + 多行
@@ -1438,24 +1467,30 @@ class _SettingState extends State<_Setting> {
           dividerAfter: const {2},
           children: performanceRows,
         ),
-        VersionSettingCard(
-          enterKey: 'setting-startup',
-          order: 2,
-          animate: widget.animate,
-          enterEpoch: widget.enterEpoch,
-          title: l10n.vsLaunchCardTitle,
-          subtitle: l10n.vsLaunchCardSub,
-          dividerAfter: {
-            0,
-            if (_isAndroidBridge) 1,
-            if (_mindustry.isViaLoader) (_isAndroidBridge ? 2 : 1),
+        Builder(
+          builder: (context) {
+            final startupChildren = <Widget>[
+              _buildIsolationRow(),
+              _buildJavaRow(),
+              if (_isAndroidBridge) _buildBridgeVersionRow(),
+              if (_mindustry.isViaLoader) ...[
+                _buildCopperLoaderVersionRow(),
+                _buildLoaderVanillaModeRow(),
+              ],
+            ];
+            return VersionSettingCard(
+              enterKey: 'setting-startup',
+              order: 2,
+              animate: widget.animate,
+              enterEpoch: widget.enterEpoch,
+              title: l10n.vsLaunchCardTitle,
+              subtitle: l10n.vsLaunchCardSub,
+              dividerAfter: {
+                for (var i = 0; i < startupChildren.length - 1; i++) i,
+              },
+              children: startupChildren,
+            );
           },
-          children: [
-            _buildIsolationRow(),
-            _buildJavaRow(),
-            if (_isAndroidBridge) _buildBridgeVersionRow(),
-            if (_mindustry.isViaLoader) _buildCopperLoaderVersionRow(),
-          ],
         ),
         VersionSettingCard(
           enterKey: 'setting-advanced',

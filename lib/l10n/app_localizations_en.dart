@@ -5020,6 +5020,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsLoaderArgsDesc => 'Extra arguments passed to Copper Loader.';
 
   @override
+  String get vsLoaderVanillaModeTitle => 'Vanilla Mode';
+
+  @override
+  String get vsLoaderVanillaModeDesc =>
+      'Pass --vanilla to load only vanilla mods without Copper mods or extended network packets.';
+
+  @override
   String get vsBridgeArgsTitle => 'Android Bridge Arguments';
 
   @override
@@ -7771,6 +7778,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrLoaderDefaultDesc => 'Used by instances set to Follow Global; defaults to the newest local version';
+
+  @override
+  String get mrLoaderVanillaModeTitle => 'Vanilla Mode';
+
+  @override
+  String get mrLoaderVanillaModeDesc =>
+      'Pass --vanilla by default to load only vanilla mods without Copper mods or extended network packets.';
 
   @override
   String get vsBridgeVersionTitle => 'JVM Bridge Version';

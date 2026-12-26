@@ -11,6 +11,7 @@ import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
@@ -233,7 +234,7 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
       enterEpoch: widget.enterEpoch,
       title: l10n.mrLoaderTitle,
       subtitle: l10n.mrLoaderSub,
-      dividerAfter: {0, if (_localLoaders.isNotEmpty) 1},
+      dividerAfter: {0, 1, if (_localLoaders.isNotEmpty) 2},
       children: [
         _buildRow(
           title: l10n.mrLoaderDefaultTitle,
@@ -254,6 +255,21 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
               for (final ver in localLoaderVersions)
                 CuSelectOption(value: ver, label: ver),
             ],
+          ),
+        ),
+        KeyedSubtree(
+          key: const ValueKey('mr_loader_vanilla_mode_row'),
+          child: _buildRow(
+            title: l10n.mrLoaderVanillaModeTitle,
+            description: l10n.mrLoaderVanillaModeDesc,
+            controlMinWidth: 52,
+            control: CuSwitch(
+              value: _options.copperLoaderVanillaMode,
+              onChanged: (value) {
+                _options.copperLoaderVanillaMode = value;
+                _saveOptions();
+              },
+            ),
           ),
         ),
         if (_localLoaders.isNotEmpty)

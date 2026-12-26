@@ -4805,6 +4805,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsLoaderArgsDesc => '传给 Copper Loader 的额外参数';
 
   @override
+  String get vsLoaderVanillaModeTitle => '原版模式';
+
+  @override
+  String get vsLoaderVanillaModeDesc =>
+      '传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议';
+
+  @override
   String get vsBridgeArgsTitle => '安卓桥参数';
 
   @override
@@ -7457,6 +7464,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mrLoaderDefaultDesc => '游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本';
+
+  @override
+  String get mrLoaderVanillaModeTitle => '原版模式';
+
+  @override
+  String get mrLoaderVanillaModeDesc =>
+      '默认传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议';
 
   @override
   String get vsBridgeVersionTitle => 'JVM 后端桥版本';
