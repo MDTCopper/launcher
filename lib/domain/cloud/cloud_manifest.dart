@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/file_reader.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -920,9 +921,6 @@ class LoaderLibraryVersion {
   static String? of(Mindustry version) {
     final path = version.resolvedLauncherPath;
     if (path == null || path.isEmpty) return null;
-    final matched = RegExp(
-      r'(\d+(?:\.\d+)*)$',
-    ).firstMatch(p.basenameWithoutExtension(path));
-    return matched?.group(1);
+    return LoaderLibrary.versionOf(File(path));
   }
 }
