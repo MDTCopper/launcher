@@ -84,7 +84,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get routeLicense => '开源许可';
 
   @override
-  String get routeMobileRuntime => '移动端运行环境';
+  String get routeMobileRuntime => '后端组件与版本管理';
 
   @override
   String get drawerTabTasks => '任务';
@@ -2755,10 +2755,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notifyActionFailedTitle => '没成功';
 
   @override
-  String get loaderJarLabel => 'Copper 加载器';
+  String get loaderJarLabel => 'Copper 模组加载器';
 
   @override
-  String get loaderPickerTitle => '选择 Copper 加载器';
+  String get loaderPickerTitle => '选择 Copper 模组加载器';
 
   @override
   String get loaderPickLocal => '选本地 jar…';
@@ -5454,7 +5454,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrOneClickCaption => '可按当前所选版本或更新策略补齐 / 更新 JVM 后端（JRE、android-bridge）与 ART 后端（android-wrapper）。';
 
   @override
-  String get mrInstallAllBtn => '补齐 JVM 后端';
+  String get mrInstallAllBtn => '一键更新 / 补齐环境';
 
   @override
   String get mrJavaTitle => 'Java 运行环境';
@@ -6602,7 +6602,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loaderModeVanilla => '原版启动';
 
   @override
-  String get loaderModeCopper => 'Copper 加载器';
+  String get loaderModeCopper => 'Copper 模组加载器';
 
   @override
   String get loaderLocalJar => '本地 jar';
@@ -7149,10 +7149,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrImportWrapperFailed => '导入 loader-wrapper 失败';
 
   @override
-  String get mrLoaderTitle => 'Copper 加载器';
+  String get mrLoaderTitle => 'Copper 模组加载器';
 
   @override
-  String get mrLoaderSub => 'JVM 后端可选组件，不装 Copper 模组时无需安装';
+  String get mrLoaderSub => '运行 Copper 模组时使用的加载器，不装 Copper 模组时无需安装';
 
   @override
   String get mrLoaderCaption => '多个游戏版本共用这里的 Copper Loader；原版 JAR 不需要装。';
@@ -7172,15 +7172,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrLoaderDownloadBtn => '下载所选加载器';
 
   @override
-  String get mrLoaderImportBtn => '导入本地 Loader JAR';
+  String get mrLoaderImportBtn => '导入本地 Copper 模组加载器 JAR';
 
   @override
   String mrLoaderImportSuccess(String ver) {
-    return '已导入 Copper Loader：${ver}';
+    return '已导入 Copper 模组加载器：${ver}';
   }
 
   @override
-  String get mrLoaderImportFailed => '导入本地 Loader JAR 失败';
+  String get mrLoaderImportFailed => '导入本地 Copper 模组加载器失败';
 
   @override
   String get mrNativeLibsTitle => '游戏原生库缓存';
@@ -7417,7 +7417,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrManageComponentsTitle => '后端组件与版本管理';
 
   @override
-  String get mrManageComponentsSub => '下载、选择或导入 ART / JVM 后端组件、Java 与 Copper 加载器';
+  String get mrManageComponentsSub => '下载、选择或导入 ART / JVM 后端组件与 Java 运行环境';
 
   @override
   String get mrOneClickCheckingToast => '正在检查当前所选版本与更新策略…';
@@ -7462,8 +7462,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsArtWrapperVersionDesc => '指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择';
 
   @override
-  String get vsCopperLoaderVersionTitle => 'Copper 加载器版本';
+  String get vsCopperLoaderVersionTitle => 'Copper 模组加载器版本';
 
   @override
-  String get vsCopperLoaderVersionDesc => '指定该实例使用的 Copper 加载器版本；跟随全局时使用全局默认版本';
+  String get vsCopperLoaderVersionDesc => '指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本';
 }

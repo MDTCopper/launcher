@@ -211,7 +211,7 @@ void main() {
     expect(find.byType(CuSegment), findsOneWidget);
     expect(find.byType(LoaderSelectorView), findsNothing);
 
-    await tester.tap(find.text('Copper 加载器').last);
+    await tester.tap(find.text('Copper 模组加载器').last);
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
 
     expect(find.byType(LoaderSelectorView), findsOneWidget);

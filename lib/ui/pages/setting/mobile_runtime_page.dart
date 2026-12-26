@@ -1,17 +1,13 @@
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
-import 'package:copper_launcher/domain/angle_library.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
-import 'package:copper_launcher/domain/bridge_launch_params.dart';
 import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/payload_import.dart';
 import 'package:copper_launcher/domain/jre_library.dart';
-import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/bridge_runtime_task.dart';
-import 'package:copper_launcher/domain/tasks/loader_download_task.dart';
 import 'package:copper_launcher/domain/wrapper_library.dart';
 import 'package:copper_launcher/domain/wrapper_payload.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
@@ -160,7 +156,7 @@ class MobileRuntimeSection extends StatefulWidget {
   final VoidCallback? onRuntimeChanged;
 
   /// 本组件内部卡片数量（便于外层页面续排后续卡片的 order）
-  static const int cardCount = 8;
+  static const int cardCount = 6;
 
   @override
   State<MobileRuntimeSection> createState() => _MobileRuntimeSectionState();
@@ -179,13 +175,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
   /// JVM 后端：JRE 远端可选大版本
   List<String> _jreVersions = const [];
 
-  /// JVM 后端：Copper Loader 远端可选版本
-  List<({String tag, String url})> _loaderReleases = const [];
-  String? _selectedLoaderTag;
-
-  /// JVM 后端：本地已安装的 Copper Loader 文件
-  List<File> _localLoaders = const [];
-
   /// ART 后端：android-wrapper 远端可选版本
   List<String> _androidWrapperVersions = const [];
 
@@ -194,9 +183,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
 
   /// JVM 后端：本地已安装的 JRE 详情（含自定义命名变体）
   List<JreEntry> _localJreEntries = const [];
-
-  /// JVM 后端：本地已导入的 ANGLE 图形库条目
-  List<AngleEntry> _localAngleEntries = const [];
 
   bool _isLoadingVersions = false;
 
@@ -211,17 +197,13 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     final status = await BridgeInstaller.readRuntimeStatus();
     final abi = await BridgeInstaller.detectDeviceAbi();
     final localAndroidWrapperTags = WrapperLibrary.localWrapperTags();
-    final localLoaders = LoaderLibrary.list();
     final localJreEntries = JreLibrary.listEntries();
-    final localAngleEntries = AngleLibrary.listEntries();
     if (!mounted) return;
     setState(() {
       _status = status;
       _abi = abi;
       _localAndroidWrapperTags = localAndroidWrapperTags;
-      _localLoaders = localLoaders;
       _localJreEntries = localJreEntries;
-      _localAngleEntries = localAngleEntries;
     });
     widget.onRuntimeChanged?.call();
     _loadVersions();
@@ -237,17 +219,11 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
               BridgeInstaller.fetchAvailableVersions());
 
       List<String> androidWrapperTags = const [];
-      List<({String tag, String url})> loaderReleases = const [];
 
       if (!useDebugLoader) {
-        final results = await Future.wait<Object?>([
-          GitRefs.fetchTags(WrapperPayload.wrapperRepo)
-              .catchError((_) => const <String>[]),
-          LoaderLibrary.fetchReleases(limit: 15)
-              .catchError((_) => const <({String tag, String url})>[]),
-        ]);
-        androidWrapperTags = results[0]! as List<String>;
-        loaderReleases = results[1]! as List<({String tag, String url})>;
+        androidWrapperTags = await GitRefs.fetchTags(
+          WrapperPayload.wrapperRepo,
+        ).catchError((_) => const <String>[]);
       }
 
       if (!mounted) return;
@@ -255,10 +231,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
         _jreVersions = versions.jreVersions;
         _bridgeVersions = versions.bridgeTags;
         _androidWrapperVersions = androidWrapperTags;
-        _loaderReleases = loaderReleases;
-        if (_selectedLoaderTag == null && loaderReleases.isNotEmpty) {
-          _selectedLoaderTag = loaderReleases.first.tag;
-        }
       });
     } on Object {
       // 离线或限流时保留已加载或空列表
@@ -288,34 +260,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     showToast(
       context: context,
       text: AppL10n.current.mrTaskQueued(target.label),
-      icon: CuIcons.download,
-      tone: CuNoticeTone.info,
-    );
-  }
-
-  void _downloadSelectedLoader() {
-    final tag = _selectedLoaderTag;
-    if (tag == null || tag.isEmpty) return;
-    ({String tag, String url})? release;
-    for (final item in _loaderReleases) {
-      if (item.tag == tag) {
-        release = item;
-        break;
-      }
-    }
-    if (release == null) return;
-    final task = LoaderDownloadTask(tag: release.tag, url: release.url);
-    void onTaskChanged() {
-      if (task.status == TaskStatus.process) return;
-      task.removeListener(onTaskChanged);
-      if (mounted) _reload();
-    }
-
-    task.addListener(onTaskChanged);
-    addTask(task);
-    showToast(
-      context: context,
-      text: AppL10n.current.mrTaskQueued('Copper Loader ${release.tag}'),
       icon: CuIcons.download,
       tone: CuNoticeTone.info,
     );
@@ -573,117 +517,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     }
   }
 
-  Future<void> _importAngle({bool fromDirectory = false}) async {
-    try {
-      final path = fromDirectory
-          ? await PathSelector.selectDirectory()
-          : await PathSelector.selectFile(
-              acceptedTypeGroups: const [
-                XTypeGroup(
-                  label: 'ANGLE Archive',
-                  extensions: ['zip', 'apk', 'tar', 'gz', 'xz', 'tgz'],
-                ),
-              ],
-            );
-      if (path == null || path.isEmpty || !mounted) return;
-      final suggested = AngleLibrary.suggestImportName(path);
-      final chosenName = await _promptEntryName(
-        title: AppL10n.current.mrAngleNameDialogTitle,
-        message: AppL10n.current.mrAngleNameDialogMsg,
-        hint: AppL10n.current.mrAngleNameDialogHint,
-        initialValue: suggested,
-      );
-      if (chosenName == null || !mounted) return;
-      final importedName = await AngleLibrary.importAngle(
-        path,
-        name: chosenName,
-      );
-      if (!mounted) return;
-      showToast(
-        context: context,
-        text: AppL10n.current.mrImportAngleSuccess(importedName),
-        icon: CuIcons.check,
-        tone: CuNoticeTone.success,
-      );
-      await _reload();
-    } on PayloadImportException catch (error) {
-      if (!mounted) return;
-      showToast(
-        context: context,
-        text: error.message,
-        icon: CuIcons.warning,
-        tone: CuNoticeTone.danger,
-      );
-    } on Object {
-      if (!mounted) return;
-      showToast(
-        context: context,
-        text: AppL10n.current.mrImportAngleFailed,
-        icon: CuIcons.warning,
-        tone: CuNoticeTone.danger,
-      );
-    }
-  }
-
-  Future<void> _renameAngle(AngleEntry entry) async {
-    final chosenName = await _promptEntryName(
-      title: AppL10n.current.mrRenameAngleTitle,
-      message: AppL10n.current.mrAngleNameDialogMsg,
-      hint: AppL10n.current.mrAngleNameDialogHint,
-      initialValue: entry.name,
-    );
-    if (chosenName == null || chosenName == entry.name || !mounted) return;
-    try {
-      final renamed = await AngleLibrary.renameEntry(entry.name, chosenName);
-      if (!renamed) return;
-      final newName = AngleLibrary.sanitizeName(chosenName);
-      final oldKey = AngleLibrary.managedKey(entry.name);
-      final newKey = AngleLibrary.managedKey(newName);
-      for (final fold in config.versionOptions.versionFolds) {
-        for (final version in fold.versions) {
-          final params = BridgeLaunchParams.loadFor(version);
-          if (params.anglePath == oldKey) {
-            await BridgeLaunchParams.saveFor(
-              version,
-              glMode: params.glModeOverride,
-              angle: params.angleOverride,
-              anglePath: newKey,
-              noJvmArgs: params.noJvmArgsOverride,
-              logLevel: params.logLevelOverride,
-              logcat: params.logcatOverride,
-              extraArgs: params.extraArgs,
-              bridgeTag: params.bridgeTagOverride,
-            );
-          }
-        }
-      }
-      if (!mounted) return;
-      showToast(
-        context: context,
-        text: AppL10n.current.mrRenameAngleSuccess(newName),
-        icon: CuIcons.check,
-        tone: CuNoticeTone.success,
-      );
-      await _reload();
-    } on PayloadImportException catch (error) {
-      if (!mounted) return;
-      showToast(
-        context: context,
-        text: error.message,
-        icon: CuIcons.warning,
-        tone: CuNoticeTone.danger,
-      );
-    } on Object {
-      if (!mounted) return;
-      showToast(
-        context: context,
-        text: AppL10n.current.mrRenameAngleFailed,
-        icon: CuIcons.warning,
-        tone: CuNoticeTone.danger,
-      );
-    }
-  }
-
   Future<void> _importBridge() async {
     try {
       final path = await PathSelector.selectFile(
@@ -706,37 +539,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       showToast(
         context: context,
         text: AppL10n.current.mrImportBridgeFailed,
-        icon: CuIcons.warning,
-        tone: CuNoticeTone.danger,
-      );
-    }
-  }
-
-  Future<void> _importLoader() async {
-    try {
-      final path = await PathSelector.selectFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(label: 'Copper Loader', extensions: ['jar']),
-        ],
-      );
-      if (path == null || path.isEmpty) return;
-      final importedPath = await LoaderLibrary.importDesktopJar(File(path));
-      final ver =
-          LoaderLibrary.versionOf(File(importedPath)) ??
-          p.basename(importedPath);
-      if (!mounted) return;
-      showToast(
-        context: context,
-        text: AppL10n.current.mrLoaderImportSuccess(ver),
-        icon: CuIcons.check,
-        tone: CuNoticeTone.success,
-      );
-      await _reload();
-    } on Object {
-      if (!mounted) return;
-      showToast(
-        context: context,
-        text: AppL10n.current.mrLoaderImportFailed,
         icon: CuIcons.warning,
         tone: CuNoticeTone.danger,
       );
@@ -1015,8 +817,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
         // ── JVM 后端：基础运行时 → 可选自定义加载器 → 游戏安卓移动库 ──
         _buildJreCard(context, status, order: order++),
         _buildBridgeCard(context, status, order: order++),
-        _buildAngleCard(context, order: order++),
-        _buildLoaderCard(context, order: order++),
         _buildNativeLibsCard(context, status, order: order++),
         // ── 清理 ──
         _buildClearCard(context, status, order: order++),
@@ -1050,7 +850,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       enterEpoch: _enterEpoch,
       title: l10n.mrOneClickTitle,
       subtitle: l10n.mrOneClickSub,
-      titleHelpTooltip: l10n.backendTooltipBoth,
       dividerAfter: const {0, 1},
       children: [
         _buildRow(
@@ -1079,14 +878,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
               if (mounted) _reload();
             },
           ),
-        ),
-        CuButton(
-          label: l10n.mrInstallArtBtn,
-          icon: CuIcons.download,
-          kind: CuButtonKind.plain,
-          expanded: true,
-          onTap: () =>
-              _startTask(BridgeRuntimeTarget.androidWrapper, force: false),
         ),
       ],
     );
@@ -1190,7 +981,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       enterEpoch: _enterEpoch,
       title: l10n.mrJavaTitle,
       subtitle: l10n.mrJavaSub,
-      titleHelpTooltip: l10n.backendTooltipJvm,
       dividerAfter: {0, 1, if (localVersions.isNotEmpty) 2},
       children: [
         _buildRow(
@@ -1373,226 +1163,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     );
   }
 
-  /// ANGLE 图形库（可选，JVM 后端使用）
-  Widget _buildAngleCard(BuildContext context, {required int order}) {
-    final l10n = AppLocalizations.of(context);
-    final entries = _localAngleEntries;
-    final totalBytes = entries.fold<int>(0, (sum, e) => sum + e.bytes);
-    final activeManagedName = AngleLibrary.nameFromKey(_options.bridgeAnglePath);
-    return VersionSettingCard(
-      enterKey: 'mobile-runtime-angle',
-      order: order,
-      enterEpoch: _enterEpoch,
-      title: l10n.mrAngleTitle,
-      subtitle: l10n.mrAngleSub,
-      titleHelpTooltip: l10n.backendTooltipJvm,
-      dividerAfter: {0, if (entries.isNotEmpty) 1},
-      children: [
-        _buildRow(
-          title: l10n.commonCurrent,
-          control: _buildReadOnlyText(
-            entries.isEmpty
-                ? l10n.mrAngleEmpty
-                : l10n.mrAngleSummary('${entries.length}', formatBytes(totalBytes)),
-          ),
-          controlMinWidth: 140,
-        ),
-        if (entries.isNotEmpty)
-          _buildInstalledVersionList(
-            items: [
-              for (final entry in entries)
-                (
-                  label: entry.name,
-                  subtitle: l10n.mrAngleEntrySub(
-                    '${entry.soCount}',
-                    formatBytes(entry.bytes),
-                  ),
-                  active: entry.name == activeManagedName,
-                  onRename: () => _renameAngle(entry),
-                  onDelete: () => _confirmDeleteVersion(
-                    displayName: entry.name,
-                    onDelete: () => AngleLibrary.deleteEntry(entry.name),
-                  ),
-                ),
-            ],
-          ),
-        _buildCaption(l10n.mrAngleCaption),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final archiveBtn = CuButton(
-              label: l10n.mrImportAngleArchiveBtn,
-              icon: CuIcons.fileOpen,
-              kind: CuButtonKind.plain,
-              expanded: true,
-              onTap: () => _importAngle(fromDirectory: false),
-            );
-            final dirBtn = CuButton(
-              label: l10n.mrImportAngleDirBtn,
-              icon: CuIcons.folder,
-              kind: CuButtonKind.plain,
-              expanded: true,
-              onTap: () => _importAngle(fromDirectory: true),
-            );
-            if (constraints.maxWidth < 340) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.related,
-                children: [archiveBtn, dirBtn],
-              );
-            }
-            return Row(
-              spacing: AppSpacing.related,
-              children: [
-                Expanded(child: archiveBtn),
-                Expanded(child: dirBtn),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  /// JVM 后端 · 自定义加载器 (Copper Loader)
-  Widget _buildLoaderCard(BuildContext context, {required int order}) {
-    final l10n = AppLocalizations.of(context);
-    final installedCount = _localLoaders.length;
-    final hasRemote = _loaderReleases.isNotEmpty;
-    final selectedTag =
-        hasRemote && _loaderReleases.any((r) => r.tag == _selectedLoaderTag)
-            ? _selectedLoaderTag!
-            : (hasRemote ? _loaderReleases.first.tag : '');
-    final activeVersion = LoaderLibrary.selectedVersion();
-    final localLoaderVersions = <String>{
-      for (final jar in _localLoaders)
-        if (LoaderLibrary.versionOf(jar) != null) LoaderLibrary.versionOf(jar)!,
-      if (_options.copperLoaderVersion != null &&
-          _options.copperLoaderVersion!.isNotEmpty)
-        _options.copperLoaderVersion!,
-    }.toList()..sort((a, b) => LoaderLibrary.compareVersion(b, a));
-    final hasDefaultRow = localLoaderVersions.isNotEmpty;
-
-    var rowIdx = 0;
-    final dividers = <int>{rowIdx++}; // current row
-    if (hasDefaultRow) dividers.add(rowIdx++);
-    if (hasRemote) dividers.add(rowIdx++);
-    if (_localLoaders.isNotEmpty) dividers.add(rowIdx++);
-
-    return VersionSettingCard(
-      enterKey: 'mobile-runtime-loader',
-      order: order,
-      enterEpoch: _enterEpoch,
-      title: l10n.mrLoaderTitle,
-      subtitle: l10n.mrLoaderSub,
-      titleHelpTooltip: l10n.backendTooltipJvm,
-      dividerAfter: dividers,
-      children: [
-        _buildRow(
-          title: l10n.commonCurrent,
-          control: _buildReadOnlyText(
-            installedCount == 0
-                ? l10n.mrNotInstalled
-                : (activeVersion != null
-                      ? 'Copper $activeVersion（${l10n.mrLoaderCount(installedCount)}）'
-                      : l10n.mrLoaderCount(installedCount)),
-          ),
-          controlMinWidth: 140,
-        ),
-        if (hasDefaultRow)
-          _buildRow(
-            title: l10n.mrLoaderDefaultTitle,
-            description: l10n.mrLoaderDefaultDesc,
-            controlWidth: 320,
-            control: CuSelect<String>(
-              value: _options.copperLoaderVersion ?? _followLatest,
-              expanded: true,
-              onChanged: (value) {
-                _options.copperLoaderVersion = value.isEmpty ? null : value;
-                _saveOptions();
-              },
-              options: [
-                CuSelectOption(
-                  value: _followLatest,
-                  label: l10n.mrFollowLatest,
-                ),
-                for (final ver in localLoaderVersions)
-                  CuSelectOption(value: ver, label: 'Copper $ver'),
-              ],
-            ),
-          ),
-        if (hasRemote)
-          _buildRow(
-            title: l10n.mrLoaderRemoteTitle,
-            description: _isLoadingVersions
-                ? l10n.mrLoadingVersions
-                : l10n.mrLoaderRemoteDesc,
-            controlWidth: 320,
-            control: CuSelect<String>(
-              value: selectedTag,
-              expanded: true,
-              onChanged: (value) {
-                setState(() => _selectedLoaderTag = value);
-              },
-              options: [
-                for (final release in _loaderReleases)
-                  CuSelectOption(
-                    value: release.tag,
-                    label: 'Copper ${release.tag}',
-                  ),
-              ],
-            ),
-          ),
-        if (_localLoaders.isNotEmpty)
-          _buildInstalledVersionList(
-            items: [
-              for (final jar in _localLoaders)
-                (
-                  label:
-                      'Copper ${LoaderLibrary.versionOf(jar) ?? p.basename(jar.path)}',
-                  subtitle: jar.existsSync()
-                      ? formatBytes(jar.lengthSync())
-                      : null,
-                  active:
-                      activeVersion != null &&
-                      LoaderLibrary.versionOf(jar) == activeVersion,
-                  onRename: null,
-                  onDelete: () {
-                    final ver = LoaderLibrary.versionOf(jar);
-                    final label = 'Copper ${ver ?? p.basename(jar.path)}';
-                    _confirmDeleteVersion(
-                      displayName: label,
-                      onDelete: () async {
-                        final deleted = await LoaderLibrary.deleteJar(jar);
-                        if (deleted &&
-                            ver != null &&
-                            _options.copperLoaderVersion == ver) {
-                          _options.copperLoaderVersion = null;
-                          await _options.save();
-                        }
-                        return deleted;
-                      },
-                    );
-                  },
-                ),
-            ],
-          ),
-        if (hasRemote)
-          _buildPrimaryAction(
-            label: l10n.mrLoaderDownloadBtn,
-            icon: CuIcons.download,
-            onTap: _downloadSelectedLoader,
-          ),
-        CuButton(
-          label: l10n.mrLoaderImportBtn,
-          icon: CuIcons.fileOpen,
-          kind: CuButtonKind.plain,
-          expanded: true,
-          onTap: _importLoader,
-        ),
-      ],
-    );
-  }
-
   /// JVM 后端 · 游戏安卓移动库 (Arc / GDX 原生库缓存)
   Widget _buildNativeLibsCard(
     BuildContext context,
@@ -1608,7 +1178,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       enterEpoch: _enterEpoch,
       title: l10n.mrNativeLibsTitle,
       subtitle: l10n.mrNativeLibsSub,
-      titleHelpTooltip: l10n.backendTooltipJvm,
       dividerAfter: const {0},
       children: [
         _buildRow(

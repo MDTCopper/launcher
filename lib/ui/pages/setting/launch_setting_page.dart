@@ -5,16 +5,20 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/domain/angle_library.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
+import 'package:copper_launcher/domain/bridge_launch_params.dart';
+import 'package:copper_launcher/domain/payload_import.dart';
 import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/selection/adaptive_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
@@ -27,7 +31,9 @@ import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/io/java/java_compat.dart';
 import 'package:copper_launcher/util/io/java/java_finder.dart';
+import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/foundation.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
@@ -36,6 +42,7 @@ import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 import 'jvm_setting_widgets.dart';
+import 'copper_loader_card.dart';
 import 'mobile_runtime_page.dart';
 
 /// 启动项设置页
@@ -164,6 +171,178 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     await Navigator.pushNamed(context, mobileRuntimePageRouteKey);
     if (mounted) _reloadMobileRuntimeOptions();
   }
+  Future<String?> _promptAngleName({
+    required String title,
+    required String message,
+    required String hint,
+    required String initialValue,
+  }) async {
+    var draft = initialValue;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.content,
+      title: title,
+      message: message,
+      content: _AngleDialogNameField(
+        initialValue: initialValue,
+        hint: hint,
+        onChanged: (value) => draft = value,
+      ),
+      actions: [
+        CuDialogAction(label: l10n.commonCancel),
+        CuDialogAction(
+          label: l10n.commonConfirm,
+          style: CuDialogActionStyle.primary,
+        ),
+      ],
+    );
+    if (!confirmed) return null;
+    final trimmed = draft.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  Future<void> _importAngle({bool fromDirectory = false}) async {
+    try {
+      final path = fromDirectory
+          ? await PathSelector.selectDirectory()
+          : await PathSelector.selectFile(
+              acceptedTypeGroups: const [
+                XTypeGroup(
+                  label: 'ANGLE Archive',
+                  extensions: ['zip', 'apk', 'tar', 'gz', 'xz', 'tgz'],
+                ),
+              ],
+            );
+      if (path == null || path.isEmpty || !mounted) return;
+      final suggested = AngleLibrary.suggestImportName(path);
+      final chosenName = await _promptAngleName(
+        title: AppL10n.current.mrAngleNameDialogTitle,
+        message: AppL10n.current.mrAngleNameDialogMsg,
+        hint: AppL10n.current.mrAngleNameDialogHint,
+        initialValue: suggested,
+      );
+      if (chosenName == null || !mounted) return;
+      final importedName = await AngleLibrary.importAngle(
+        path,
+        name: chosenName,
+      );
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportAngleSuccess(importedName),
+        icon: CuIcons.check,
+        tone: CuNoticeTone.success,
+      );
+      _reloadMobileRuntimeOptions();
+    } on PayloadImportException catch (error) {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: error.message,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    } on Object {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportAngleFailed,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    }
+  }
+
+  Future<void> _renameAngle(AngleEntry entry) async {
+    final chosenName = await _promptAngleName(
+      title: AppL10n.current.mrRenameAngleTitle,
+      message: AppL10n.current.mrAngleNameDialogMsg,
+      hint: AppL10n.current.mrAngleNameDialogHint,
+      initialValue: entry.name,
+    );
+    if (chosenName == null || chosenName == entry.name || !mounted) return;
+    try {
+      final renamed = await AngleLibrary.renameEntry(entry.name, chosenName);
+      if (!renamed) return;
+      final newName = AngleLibrary.sanitizeName(chosenName);
+      final oldKey = AngleLibrary.managedKey(entry.name);
+      final newKey = AngleLibrary.managedKey(newName);
+      for (final fold in config.versionOptions.versionFolds) {
+        for (final version in fold.versions) {
+          final params = BridgeLaunchParams.loadFor(version);
+          if (params.anglePath == oldKey) {
+            await BridgeLaunchParams.saveFor(
+              version,
+              glMode: params.glModeOverride,
+              angle: params.angleOverride,
+              anglePath: newKey,
+              noJvmArgs: params.noJvmArgsOverride,
+              logLevel: params.logLevelOverride,
+              logcat: params.logcatOverride,
+              extraArgs: params.extraArgs,
+              bridgeTag: params.bridgeTagOverride,
+            );
+          }
+        }
+      }
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrRenameAngleSuccess(newName),
+        icon: CuIcons.check,
+        tone: CuNoticeTone.success,
+      );
+      _reloadMobileRuntimeOptions();
+    } on PayloadImportException catch (error) {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: error.message,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    } on Object {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrRenameAngleFailed,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    }
+  }
+
+  void _confirmDeleteAngle(AngleEntry entry) {
+    final l10n = AppLocalizations.of(context);
+    CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
+      title: l10n.mrDeleteVersionTitle,
+      message: l10n.mrDeleteVersionMsg(entry.name),
+      actions: [
+        CuDialogAction(label: l10n.commonCancel),
+        CuDialogAction(
+          label: l10n.commonDelete,
+          style: CuDialogActionStyle.danger,
+          onTap: () async {
+            final ok = await AngleLibrary.deleteEntry(entry.name);
+            if (!mounted) return;
+            showToast(
+              context: context,
+              text: ok
+                  ? AppL10n.current.mrDeleteVersionSuccess(entry.name)
+                  : AppL10n.current.mrDeleteVersionFailed(entry.name),
+              icon: ok ? CuIcons.check : CuIcons.warning,
+              tone: ok ? CuNoticeTone.success : CuNoticeTone.danger,
+            );
+            _reloadMobileRuntimeOptions();
+          },
+        ),
+      ],
+    );
+  }
+
 
   void _routeToVersionSetting() {
     Navigator.pushNamed(
@@ -396,6 +575,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       children: [
         _buildStartupCard(isDesktop: isDesktop, order: order++),
         if (isAndroid) _buildMobileRuntimeSummaryCard(order: order++),
+        if (isDesktop || isAndroid)
+          CopperLoaderSettingCard(order: order++, enterEpoch: _enterEpoch),
         if (isDesktop || isAndroid)
           JvmMemorySettingCard(
             enterKey: 'launch-setting-memory',
@@ -729,7 +910,6 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       enterEpoch: _enterEpoch,
       title: l10n.mrOneClickTitle,
       subtitle: l10n.mrOneClickSub,
-      titleHelpTooltip: l10n.backendTooltipBoth,
       dividerAfter: const {0, 1, 2},
       children: [
         _buildRow(
@@ -838,6 +1018,111 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     );
   }
 
+  /// ANGLE 图形库管理块（归属 JVM 后端选项卡片内）：已导入库列表 + 压缩包/目录导入
+  Widget _buildAngleManagementBlock(AppLocalizations l10n) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final activeManagedName = AngleLibrary.nameFromKey(
+      _mobileOptions.bridgeAnglePath,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.related,
+      children: [
+        if (_angleEntries.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.tight,
+            children: [
+              Text(
+                l10n.mrInstalledVersionsTitle,
+                style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+              ),
+              for (final entry in _angleEntries)
+                Row(
+                  spacing: AppSpacing.related,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: colors.itemPrimary,
+                            ),
+                          ),
+                          Text(
+                            l10n.mrAngleEntrySub(
+                              '${entry.soCount}',
+                              formatBytes(entry.bytes),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.itemHint,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (entry.name == activeManagedName)
+                      CuBadge(
+                        label: l10n.commonCurrent,
+                        tone: CuBadgeTone.success,
+                      ),
+                    CuIconButton.compact(
+                      icon: CuIcons.edit,
+                      hint: l10n.commonRename,
+                      onTap: () => _renameAngle(entry),
+                    ),
+                    CuIconButton.compact(
+                      icon: CuIcons.trash,
+                      hint: l10n.commonDelete,
+                      onTap: () => _confirmDeleteAngle(entry),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final archiveBtn = CuButton(
+              label: l10n.mrImportAngleArchiveBtn,
+              icon: CuIcons.fileOpen,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importAngle(fromDirectory: false),
+            );
+            final dirBtn = CuButton(
+              label: l10n.mrImportAngleDirBtn,
+              icon: CuIcons.folder,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importAngle(fromDirectory: true),
+            );
+            if (constraints.maxWidth < 340) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.related,
+                children: [archiveBtn, dirBtn],
+              );
+            }
+            return Row(
+              spacing: AppSpacing.related,
+              children: [
+                Expanded(child: archiveBtn),
+                Expanded(child: dirBtn),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   /// Android 全局 JVM 后端选项（独立卡片）
   Widget _buildJvmBackendCard({required int order}) {
     final l10n = AppLocalizations.of(context);
@@ -877,6 +1162,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             onSubmitted: (_) => _persistBridgeAnglePath(),
           ),
         ),
+      _buildAngleManagementBlock(l10n),
       _buildRow(
         title: l10n.launchSettingBridgeNoJvmArgsTitle,
         description: l10n.launchSettingBridgeNoJvmArgsDesc,
@@ -1083,6 +1369,43 @@ class _QuickActionGrid extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _AngleDialogNameField extends StatefulWidget {
+  const _AngleDialogNameField({
+    required this.initialValue,
+    required this.hint,
+    required this.onChanged,
+  });
+
+  final String initialValue;
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_AngleDialogNameField> createState() => _AngleDialogNameFieldState();
+}
+
+class _AngleDialogNameFieldState extends State<_AngleDialogNameField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CuTextField(
+      controller: _controller,
+      hint: widget.hint,
+      maxLines: 1,
+      onChanged: widget.onChanged,
     );
   }
 }

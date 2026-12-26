@@ -116,7 +116,7 @@ const Map<String, String> routeLabels = {
   helpPageRouteKey: '设置',
   aboutPageRouteKey: '设置',
   licensePageRouteKey: '开源许可',
-  mobileRuntimePageRouteKey: '移动端运行环境',
+  mobileRuntimePageRouteKey: '后端组件与版本管理',
 };
 
 //token 注入统一由 cio 拦截器处理：仅 api.github.com、且 token 非空才附加，

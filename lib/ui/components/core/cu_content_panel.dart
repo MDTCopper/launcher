@@ -167,6 +167,22 @@ class _TitleHelpButtonState extends State<_TitleHelpButton> {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       showDuration: const Duration(seconds: 6),
+      decoration: BoxDecoration(
+        color: skin.surface,
+        borderRadius: BorderRadius.circular(CuRadius.control),
+        border: Border.all(color: skin.border),
+        boxShadow: [
+          BoxShadow(
+            color: skin.shadow,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      textStyle: CuType.caption.copyWith(
+        color: skin.textPrimary,
+        height: 1.45,
+      ),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),

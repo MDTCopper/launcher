@@ -34,7 +34,7 @@
   "routeCloudSave": "版本云存档",
   "routeModDownload": "模组下载",
   "routeLicense": "开源许可",
-  "routeMobileRuntime": "移动端运行环境",
+  "routeMobileRuntime": "后端组件与版本管理",
   "drawerTabTasks": "任务",
   "drawerTabTasksWithCount": "任务 ({count})",
   "@drawerTabTasksWithCount": {
@@ -1586,8 +1586,8 @@
   "notifyIgnoreFailed": "没忽略掉，详情看提示",
   "notifyIgnoredInvite": "已忽略这条邀请",
   "notifyActionFailedTitle": "没成功",
-  "loaderJarLabel": "Copper 加载器",
-  "loaderPickerTitle": "选择 Copper 加载器",
+  "loaderJarLabel": "Copper 模组加载器",
+  "loaderPickerTitle": "选择 Copper 模组加载器",
   "loaderPickLocal": "选本地 jar…",
   "loaderCopyFailed": "无法把加载器复制进加载器库",
   "loaderRecommendedTag": "  ·  推荐",
@@ -3517,7 +3517,7 @@
   "mrOneClickTitle": "环境状态",
   "mrOneClickSub": "移动端提供 ART（直跑 APK，省电且反射模组兼容好）与 JVM（跑桌面版 JAR，性能更高并支持 Copper 模组）两种运行方式",
   "mrOneClickCaption": "可按当前所选版本或更新策略补齐 / 更新 JVM 后端（JRE、android-bridge）与 ART 后端（android-wrapper）。",
-  "mrInstallAllBtn": "补齐 JVM 后端",
+  "mrInstallAllBtn": "一键更新 / 补齐环境",
   "mrJavaTitle": "Java 运行环境",
   "mrJavaSub": "JVM 后端必需组件，用于运行桌面版游戏 JAR；支持同一版本多变体并存并自定义命名",
   "mrVersionTitle": "版本",
@@ -4316,7 +4316,7 @@
   "loaderSectionInstalled": "本机已下载",
   "loaderSectionRemote": "在线可下载",
   "loaderModeVanilla": "原版启动",
-  "loaderModeCopper": "Copper 加载器",
+  "loaderModeCopper": "Copper 模组加载器",
   "loaderLocalJar": "本地 jar",
   "vsShortcutsCardSubDesktop": "一键打开这个版本的各个数据文件夹",
   "vsShortcutsCardSubAndroid": "把此版本固定到主屏幕，点它直接启动游戏",
@@ -4650,8 +4650,8 @@
     }
   },
   "mrImportWrapperFailed": "导入 loader-wrapper 失败",
-  "mrLoaderTitle": "Copper 加载器",
-  "mrLoaderSub": "JVM 后端可选组件，不装 Copper 模组时无需安装",
+  "mrLoaderTitle": "Copper 模组加载器",
+  "mrLoaderSub": "运行 Copper 模组时使用的加载器，不装 Copper 模组时无需安装",
   "mrLoaderCaption": "多个游戏版本共用这里的 Copper Loader；原版 JAR 不需要装。",
   "mrLoaderCount": "已安装 {count} 个版本",
   "@mrLoaderCount": {
@@ -4664,8 +4664,8 @@
   "mrLoaderRemoteTitle": "可下载版本",
   "mrLoaderRemoteDesc": "从 MDTCopper/loader 下载到本地加载器库",
   "mrLoaderDownloadBtn": "下载所选加载器",
-  "mrLoaderImportBtn": "导入本地 Loader JAR",
-  "mrLoaderImportSuccess": "已导入 Copper Loader：{ver}",
+  "mrLoaderImportBtn": "导入本地 Copper 模组加载器 JAR",
+  "mrLoaderImportSuccess": "已导入 Copper 模组加载器：{ver}",
   "@mrLoaderImportSuccess": {
     "placeholders": {
       "ver": {
@@ -4673,7 +4673,7 @@
       }
     }
   },
-  "mrLoaderImportFailed": "导入本地 Loader JAR 失败",
+  "mrLoaderImportFailed": "导入本地 Copper 模组加载器失败",
   "mrNativeLibsTitle": "游戏原生库缓存",
   "mrNativeLibsSub": "JVM 后端运行桌面版 JAR 时所需的安卓原生动态库，首次启动对应版本时会自动获取并缓存",
   "mrNativeLibsStatus": "已缓存 {count} 个版本 · {size}",
@@ -4818,7 +4818,7 @@
   "backendTooltipArt": "ART 后端通过 android-wrapper 直接在 Android 运行时中加载游戏 APK，无需 JRE 与原生库缓存，适合原版或第三方修改版 APK。",
   "backendTooltipJvm": "JVM 后端通过内置 JRE 与 android-bridge 运行桌面版 Mindustry JAR，支持 Copper 模组加载器、自定义内存上限与 ANGLE 渲染层。",
   "mrManageComponentsTitle": "后端组件与版本管理",
-  "mrManageComponentsSub": "下载、选择或导入 ART / JVM 后端组件、Java 与 Copper 加载器",
+  "mrManageComponentsSub": "下载、选择或导入 ART / JVM 后端组件与 Java 运行环境",
   "mrOneClickCheckingToast": "正在检查当前所选版本与更新策略…",
   "mrOneClickUpToDateTitle": "当前环境已是目标版本",
   "mrOneClickUpToDateMsg": "本地已安装的 ART 与 JVM 运行环境与当前所选版本或更新策略一致，是否重新下载并安装？",
@@ -4833,6 +4833,6 @@
   "vsBridgeVersionDesc": "指定该实例使用的 android-bridge 版本；跟随全局时使用启动设置中的选择",
   "vsArtWrapperVersionTitle": "ART 后端包装器版本",
   "vsArtWrapperVersionDesc": "指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择",
-  "vsCopperLoaderVersionTitle": "Copper 加载器版本",
-  "vsCopperLoaderVersionDesc": "指定该实例使用的 Copper 加载器版本；跟随全局时使用全局默认版本"
+  "vsCopperLoaderVersionTitle": "Copper 模组加载器版本",
+  "vsCopperLoaderVersionDesc": "指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本"
 }

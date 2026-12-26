@@ -25,7 +25,7 @@
   "routeCloudSave": "Cloud Saves",
   "routeModDownload": "Mod Download",
   "routeLicense": "Licenses",
-  "routeMobileRuntime": "Mobile Runtime",
+  "routeMobileRuntime": "Backend Components & Versions",
   "drawerTabTasks": "Tasks",
   "drawerTabTasksWithCount": "Tasks ({count})",
   "drawerTabLogs": "Logs",
@@ -1470,8 +1470,8 @@
   "notifyIgnoreFailed": "Could not ignore invite — see notice",
   "notifyIgnoredInvite": "Invite ignored",
   "notifyActionFailedTitle": "Action Failed",
-  "loaderJarLabel": "Copper Loader",
-  "loaderPickerTitle": "Select Copper Loader",
+  "loaderJarLabel": "Copper Mod Loader",
+  "loaderPickerTitle": "Select Copper Mod Loader",
   "loaderPickLocal": "Pick local .jar...",
   "loaderCopyFailed": "Could not copy loader into library",
   "loaderRecommendedTag": "  ·  Recommended",
@@ -3401,7 +3401,7 @@
   "mrOneClickTitle": "Runtime Status",
   "mrOneClickSub": "Mobile supports ART (runs APK directly, lower battery & better reflection mod compatibility) and JVM (runs desktop JAR, higher performance & Copper mods)",
   "mrOneClickCaption": "Install or update JVM backend (JRE, android-bridge) and ART backend (android-wrapper) according to your selected version or update strategy.",
-  "mrInstallAllBtn": "Install JVM Backend",
+  "mrInstallAllBtn": "Update / Install Runtime",
   "mrJavaTitle": "Java Runtime",
   "mrJavaSub": "Required for the JVM backend to run desktop game JARs; supports multiple versions and custom-named variants",
   "mrVersionTitle": "Version",
@@ -4003,7 +4003,7 @@
   "loaderSectionInstalled": "Installed",
   "loaderSectionRemote": "Available Online",
   "loaderModeVanilla": "Vanilla",
-  "loaderModeCopper": "Copper Loader",
+  "loaderModeCopper": "Copper Mod Loader",
   "loaderLocalJar": "Local .jar",
   "vsShortcutsCardSubDesktop": "Open this version's data folders with one click",
   "vsShortcutsCardSubAndroid": "Pin this version to your home screen to launch it directly",
@@ -4337,8 +4337,8 @@
     }
   },
   "mrImportWrapperFailed": "Failed to import loader-wrapper",
-  "mrLoaderTitle": "Copper Loader",
-  "mrLoaderSub": "Optional JVM component; not required unless you use Copper mods",
+  "mrLoaderTitle": "Copper Mod Loader",
+  "mrLoaderSub": "Mod loader for Copper mods; not required unless you use Copper mods",
   "mrLoaderCaption": "Shared across game instances; not needed for vanilla JAR.",
   "mrLoaderCount": "{count} installed",
   "@mrLoaderCount": {
@@ -4351,8 +4351,8 @@
   "mrLoaderRemoteTitle": "Available Versions",
   "mrLoaderRemoteDesc": "Download from MDTCopper/loader into the local loader library",
   "mrLoaderDownloadBtn": "Download Selected Loader",
-  "mrLoaderImportBtn": "Import Local Loader JAR",
-  "mrLoaderImportSuccess": "Imported Copper Loader: {ver}",
+  "mrLoaderImportBtn": "Import Local Copper Mod Loader JAR",
+  "mrLoaderImportSuccess": "Imported Copper Mod Loader: {ver}",
   "@mrLoaderImportSuccess": {
     "placeholders": {
       "ver": {
@@ -4360,7 +4360,7 @@
       }
     }
   },
-  "mrLoaderImportFailed": "Failed to import local Loader JAR",
+  "mrLoaderImportFailed": "Failed to import local Copper Mod Loader JAR",
   "mrNativeLibsTitle": "Android Native Libs",
   "mrNativeLibsSub": "Android native libraries required when running desktop JARs on JVM; downloaded and cached automatically on first launch",
   "mrNativeLibsStatus": "{count} cached · {size}",
@@ -4505,7 +4505,7 @@
   "backendTooltipArt": "The ART backend loads Android APKs directly via android-wrapper without JRE or native lib caches — ideal for vanilla or modified APKs.",
   "backendTooltipJvm": "The JVM backend runs desktop Mindustry JARs via bundled JRE and android-bridge, supporting Copper Loader mods, custom memory limits, and ANGLE rendering.",
   "mrManageComponentsTitle": "Backend Components & Versions",
-  "mrManageComponentsSub": "Download, select, or import ART/JVM backend components, Java, and Copper Loader",
+  "mrManageComponentsSub": "Download, select, or import ART/JVM backend components and Java Runtime",
   "mrOneClickCheckingToast": "Checking selected versions and update strategy…",
   "mrOneClickUpToDateTitle": "Runtime Already Up to Date",
   "mrOneClickUpToDateMsg": "Installed ART and JVM runtime components already match your selected version or update strategy. Re-download and reinstall anyway?",
@@ -4520,6 +4520,6 @@
   "vsBridgeVersionDesc": "Override the android-bridge version for this instance; Follow Global uses the launch setting",
   "vsArtWrapperVersionTitle": "ART Wrapper Version",
   "vsArtWrapperVersionDesc": "Override the android-wrapper version for this instance; Follow Global uses the launch setting",
-  "vsCopperLoaderVersionTitle": "Copper Loader Version",
-  "vsCopperLoaderVersionDesc": "Override the Copper Loader version for this instance; Follow Global uses the global default"
+  "vsCopperLoaderVersionTitle": "Copper Mod Loader Version",
+  "vsCopperLoaderVersionDesc": "Override the Copper Mod Loader version for this instance; Follow Global uses the global default"
 }

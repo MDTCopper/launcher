@@ -84,7 +84,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeLicense => 'Licenses';
 
   @override
-  String get routeMobileRuntime => 'Mobile Runtime';
+  String get routeMobileRuntime => 'Backend Components & Versions';
 
   @override
   String get drawerTabTasks => 'Tasks';
@@ -2877,10 +2877,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyActionFailedTitle => 'Action Failed';
 
   @override
-  String get loaderJarLabel => 'Copper Loader';
+  String get loaderJarLabel => 'Copper Mod Loader';
 
   @override
-  String get loaderPickerTitle => 'Select Copper Loader';
+  String get loaderPickerTitle => 'Select Copper Mod Loader';
 
   @override
   String get loaderPickLocal => 'Pick local .jar...';
@@ -5703,7 +5703,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrOneClickCaption => 'Install or update JVM backend (JRE, android-bridge) and ART backend (android-wrapper) according to your selected version or update strategy.';
 
   @override
-  String get mrInstallAllBtn => 'Install JVM Backend';
+  String get mrInstallAllBtn => 'Update / Install Runtime';
 
   @override
   String get mrJavaTitle => 'Java Runtime';
@@ -6884,7 +6884,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loaderModeVanilla => 'Vanilla';
 
   @override
-  String get loaderModeCopper => 'Copper Loader';
+  String get loaderModeCopper => 'Copper Mod Loader';
 
   @override
   String get loaderLocalJar => 'Local .jar';
@@ -7462,10 +7462,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrImportWrapperFailed => 'Failed to import loader-wrapper';
 
   @override
-  String get mrLoaderTitle => 'Copper Loader';
+  String get mrLoaderTitle => 'Copper Mod Loader';
 
   @override
-  String get mrLoaderSub => 'Optional JVM component; not required unless you use Copper mods';
+  String get mrLoaderSub => 'Mod loader for Copper mods; not required unless you use Copper mods';
 
   @override
   String get mrLoaderCaption => 'Shared across game instances; not needed for vanilla JAR.';
@@ -7485,15 +7485,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrLoaderDownloadBtn => 'Download Selected Loader';
 
   @override
-  String get mrLoaderImportBtn => 'Import Local Loader JAR';
+  String get mrLoaderImportBtn => 'Import Local Copper Mod Loader JAR';
 
   @override
   String mrLoaderImportSuccess(String ver) {
-    return 'Imported Copper Loader: ${ver}';
+    return 'Imported Copper Mod Loader: ${ver}';
   }
 
   @override
-  String get mrLoaderImportFailed => 'Failed to import local Loader JAR';
+  String get mrLoaderImportFailed => 'Failed to import local Copper Mod Loader JAR';
 
   @override
   String get mrNativeLibsTitle => 'Android Native Libs';
@@ -7730,7 +7730,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrManageComponentsTitle => 'Backend Components & Versions';
 
   @override
-  String get mrManageComponentsSub => 'Download, select, or import ART/JVM backend components, Java, and Copper Loader';
+  String get mrManageComponentsSub => 'Download, select, or import ART/JVM backend components and Java Runtime';
 
   @override
   String get mrOneClickCheckingToast => 'Checking selected versions and update strategy…';
@@ -7775,8 +7775,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsArtWrapperVersionDesc => 'Override the android-wrapper version for this instance; Follow Global uses the launch setting';
 
   @override
-  String get vsCopperLoaderVersionTitle => 'Copper Loader Version';
+  String get vsCopperLoaderVersionTitle => 'Copper Mod Loader Version';
 
   @override
-  String get vsCopperLoaderVersionDesc => 'Override the Copper Loader version for this instance; Follow Global uses the global default';
+  String get vsCopperLoaderVersionDesc => 'Override the Copper Mod Loader version for this instance; Follow Global uses the global default';
 }

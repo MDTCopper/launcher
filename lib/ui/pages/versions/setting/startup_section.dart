@@ -567,7 +567,7 @@ class _SettingState extends State<_Setting> {
       final path = jar.path;
       seenPaths.add(path);
       final ver = LoaderLibrary.versionOf(jar) ?? p.basename(path);
-      options.add(CuSelectOption<String>(value: path, label: 'Copper $ver'));
+      options.add(CuSelectOption<String>(value: path, label: ver));
     }
     var selectedValue = '';
     if (resolvedCurrent != null && resolvedCurrent.isNotEmpty) {
@@ -578,7 +578,7 @@ class _SettingState extends State<_Setting> {
             LoaderLibrary.versionOf(File(resolvedCurrent)) ??
             p.basename(resolvedCurrent);
         options.add(
-          CuSelectOption<String>(value: resolvedCurrent, label: 'Copper $ver'),
+          CuSelectOption<String>(value: resolvedCurrent, label: ver),
         );
         selectedValue = resolvedCurrent;
       }
@@ -1166,7 +1166,6 @@ class _SettingState extends State<_Setting> {
           enterEpoch: widget.enterEpoch,
           title: l10n.vsLaunchCardTitle,
           subtitle: l10n.vsLaunchCardSub,
-          titleHelpTooltip: _isAndroidBridge ? l10n.backendTooltipJvm : null,
           dividerAfter: {
             0,
             if (_isAndroidBridge) 1,
