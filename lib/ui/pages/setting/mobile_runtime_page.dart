@@ -1298,28 +1298,37 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
           icon: CuIcons.toolbox,
           onTap: () => _startTask(BridgeRuntimeTarget.jre, force: true),
         ),
-        Row(
-          spacing: AppSpacing.related,
-          children: [
-            Expanded(
-              child: CuButton(
-                label: l10n.mrImportJreBtn,
-                icon: CuIcons.fileOpen,
-                kind: CuButtonKind.plain,
-                expanded: true,
-                onTap: () => _importJre(fromDirectory: false),
-              ),
-            ),
-            Expanded(
-              child: CuButton(
-                label: l10n.mrImportJreDirBtn,
-                icon: CuIcons.folder,
-                kind: CuButtonKind.plain,
-                expanded: true,
-                onTap: () => _importJre(fromDirectory: true),
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final archiveBtn = CuButton(
+              label: l10n.mrImportJreBtn,
+              icon: CuIcons.fileOpen,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importJre(fromDirectory: false),
+            );
+            final dirBtn = CuButton(
+              label: l10n.mrImportJreDirBtn,
+              icon: CuIcons.folder,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importJre(fromDirectory: true),
+            );
+            if (constraints.maxWidth < 340) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.related,
+                children: [archiveBtn, dirBtn],
+              );
+            }
+            return Row(
+              spacing: AppSpacing.related,
+              children: [
+                Expanded(child: archiveBtn),
+                Expanded(child: dirBtn),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -1449,28 +1458,37 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
             ],
           ),
         _buildCaption(l10n.mrAngleCaption),
-        Row(
-          spacing: AppSpacing.related,
-          children: [
-            Expanded(
-              child: CuButton(
-                label: l10n.mrImportAngleArchiveBtn,
-                icon: CuIcons.fileOpen,
-                kind: CuButtonKind.plain,
-                expanded: true,
-                onTap: () => _importAngle(fromDirectory: false),
-              ),
-            ),
-            Expanded(
-              child: CuButton(
-                label: l10n.mrImportAngleDirBtn,
-                icon: CuIcons.folder,
-                kind: CuButtonKind.plain,
-                expanded: true,
-                onTap: () => _importAngle(fromDirectory: true),
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final archiveBtn = CuButton(
+              label: l10n.mrImportAngleArchiveBtn,
+              icon: CuIcons.fileOpen,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importAngle(fromDirectory: false),
+            );
+            final dirBtn = CuButton(
+              label: l10n.mrImportAngleDirBtn,
+              icon: CuIcons.folder,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importAngle(fromDirectory: true),
+            );
+            if (constraints.maxWidth < 340) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.related,
+                children: [archiveBtn, dirBtn],
+              );
+            }
+            return Row(
+              spacing: AppSpacing.related,
+              children: [
+                Expanded(child: archiveBtn),
+                Expanded(child: dirBtn),
+              ],
+            );
+          },
         ),
       ],
     );

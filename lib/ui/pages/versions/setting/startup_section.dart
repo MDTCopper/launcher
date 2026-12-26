@@ -1011,8 +1011,8 @@ class _SettingState extends State<_Setting> {
           enterEpoch: widget.enterEpoch,
           title: l10n.vsPerfCardTitle,
           subtitle: l10n.vsPerfCardSub,
-          // 内存一组（0..2），其余渲染/显卡项各自加线
-          dividerAfter: {for (var i = 2; i < performanceRows.length - 1; i++) i},
+          // 内存一组（0..2），与下方渲染/显卡区以单条分割线隔开
+          dividerAfter: const {2},
           children: performanceRows,
         ),
         VersionSettingCard(

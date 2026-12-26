@@ -122,14 +122,28 @@ class CuButton extends StatelessWidget {
             spacing: gap,
             children: [
               if (icon != null) Icon(icon),
-              Text(
-                label,
-                style: CuType.item.copyWith(
-                  fontSize: size == CuButtonSize.compact ? 12.5 : null,
-                  color: foreground,
-                  fontWeight: FontWeight.w600,
+              if (expanded)
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CuType.item.copyWith(
+                      fontSize: size == CuButtonSize.compact ? 12.5 : null,
+                      color: foreground,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  label,
+                  style: CuType.item.copyWith(
+                    fontSize: size == CuButtonSize.compact ? 12.5 : null,
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

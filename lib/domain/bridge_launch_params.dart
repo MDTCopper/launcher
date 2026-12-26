@@ -32,6 +32,7 @@ class BridgeLaunchParams {
     this.logcatOverride,
     this.sourcePath,
     this.readError,
+    this.fromFile = false,
   });
 
   /// 参数文件在版本桥目录下的固定文件名
@@ -76,7 +77,8 @@ class BridgeLaunchParams {
   /// 读取/解析出错时的原因；成功或文件不存在时为 null
   final String? readError;
 
-  bool get fromFile => sourcePath != null && readError == null;
+  /// 是否真的从文件读到了参数（false = 非 Android / 没配置 / 读失败）
+  final bool fromFile;
 
   static String filePathFor(Mindustry version) =>
       p.join(BridgeLauncher.bridgeDirPathFor(version), fileName);
@@ -85,9 +87,11 @@ class BridgeLaunchParams {
   static BridgeLaunchParams loadFor(Mindustry version, {bool? android}) {
     if (!(android ?? Platform.isAndroid)) return defaults;
     final path = filePathFor(version);
-    final file = File(path);
-    if (!file.existsSync()) return defaults;
     try {
+      final file = File(path);
+      if (!file.existsSync()) {
+        return BridgeLaunchParams(sourcePath: path);
+      }
       final decoded = jsonDecode(file.readAsStringSync());
       return BridgeLaunchParams.fromJson(decoded, sourcePath: path);
     } catch (error) {
@@ -177,6 +181,7 @@ class BridgeLaunchParams {
       logLevelOverride: logLevelOverride,
       logcatOverride: logcatOverride,
       sourcePath: sourcePath,
+      fromFile: true,
     );
   }
 
@@ -213,33 +218,47 @@ class BridgeLaunchParams {
       extraArgs.isNotEmpty ? extraArgs : globalDefault.trim();
 
   static List<String> splitExtraArgs(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return const [];
     final tokens = <String>[];
     final current = StringBuffer();
+    var inToken = false;
     String? quote;
-    for (var i = 0; i < trimmed.length; i++) {
-      final ch = trimmed[i];
+    for (var index = 0; index < text.length; index++) {
+      final char = text[index];
+      if (char == '\\' && index + 1 < text.length) {
+        final next = text[index + 1];
+        if (next == '"' || next == "'" || next == '\\' || next.trim().isEmpty) {
+          current.write(next);
+          inToken = true;
+          index++;
+          continue;
+        }
+      }
       if (quote != null) {
-        if (ch == quote) {
+        if (char == quote) {
           quote = null;
         } else {
-          current.write(ch);
+          current.write(char);
+        }
+        inToken = true;
+        continue;
+      }
+      if (char == '"' || char == "'") {
+        quote = char;
+        inToken = true;
+        continue;
+      }
+      if (char.trim().isEmpty) {
+        if (inToken) {
+          tokens.add(current.toString());
+          current.clear();
+          inToken = false;
         }
         continue;
       }
-      if (ch == '"' || ch == "'") {
-        quote = ch;
-      } else if (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r') {
-        if (current.isNotEmpty) {
-          tokens.add(current.toString());
-          current.clear();
-        }
-      } else {
-        current.write(ch);
-      }
+      current.write(char);
+      inToken = true;
     }
-    if (current.isNotEmpty) tokens.add(current.toString());
+    if (inToken) tokens.add(current.toString());
     return tokens;
   }
 
@@ -257,6 +276,11 @@ class BridgeLaunchParams {
     bool? logcatEnabled,
     String? extraText,
   }) {
+    final source = fromFile
+        ? (sourcePath ?? '参数文件')
+        : readError != null
+        ? '默认（读取失败，详情见运行日志）'
+        : '默认（未配置）';
     final glLabel = glMode != null
         ? switch (glMode) {
             BridgeGlMode.auto => 'GL自动',
@@ -265,26 +289,22 @@ class BridgeLaunchParams {
           }
         : ((renderGl3 ?? gl3) ? 'GL3' : 'GL2');
     final logcatFlag = logcatEnabled ?? logcat;
-    final extra = extraText ?? extraArgs;
-    final parts = <String>[
-      glLabel,
+    final arguments =
+        extraText != null ? splitExtraArgs(extraText) : extraArguments;
+    final extras = <String>[
       if (anglePath != null && anglePath.isNotEmpty)
-        'ANGLE($anglePath)'
+        'ANGLE=$anglePath'
       else if (angle == true)
-        'ANGLE',
-      if (noJvmArgs == true) 'no-jvm-args',
+        'ANGLE=开',
+      if (noJvmArgs == true) 'no-jvm-args=开',
       if (logLevel == BridgeLogLevel.debug)
-        'debug(-d)'
+        '日志=debug'
       else if (logLevel == BridgeLogLevel.verbose)
-        'verbose',
-      'logcat=${logcatFlag ? '开' : '关'}',
-      if (extra.isNotEmpty) 'extra="$extra"',
+        '日志=verbose',
     ];
-    final source = readError != null
-        ? '读取失败回默认：$readError'
-        : fromFile
-        ? '来自 launch-params.json'
-        : '默认';
-    return '${parts.join(' / ')}（$source）';
+    final extraSuffix = extras.isEmpty ? '' : '；${extras.join('；')}';
+    return '桥参数：读自 $source；渲染后端=$glLabel；'
+        'logcat=${logcatFlag ? '开' : '关'}；'
+        '附加参数=${arguments.isEmpty ? '无' : arguments.join(' ')}$extraSuffix';
   }
 }
