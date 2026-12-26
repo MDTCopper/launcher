@@ -776,20 +776,19 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           title: l10n.launchSettingBridgeRendererTitle,
           description: l10n.launchSettingBridgeRendererDesc,
           controlWidth: VersionSettingRow.controlWidthWide,
-          control: CuSegment(
-            options: [l10n.bridgeGlModeAuto, 'GL3', 'GL2'],
-            value: switch (_mobileOptions.bridgeGlMode) {
-              BridgeGlMode.auto => 0,
-              BridgeGlMode.gl3 => 1,
-              BridgeGlMode.gl2 => 2,
-            },
-            onChanged: (index) {
+          control: AdaptiveSelect<BridgeGlMode>(
+            options: [
+              CuSelectOption(
+                value: BridgeGlMode.auto,
+                label: l10n.bridgeGlModeAuto,
+              ),
+              const CuSelectOption(value: BridgeGlMode.gl3, label: 'GL3'),
+              const CuSelectOption(value: BridgeGlMode.gl2, label: 'GL2'),
+            ],
+            value: _mobileOptions.bridgeGlMode,
+            onChanged: (mode) {
               setState(() {
-                _mobileOptions.bridgeGlMode = switch (index) {
-                  1 => BridgeGlMode.gl3,
-                  2 => BridgeGlMode.gl2,
-                  _ => BridgeGlMode.auto,
-                };
+                _mobileOptions.bridgeGlMode = mode;
               });
               unawaited(_mobileOptions.save());
             },
@@ -828,24 +827,25 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           title: l10n.launchSettingBridgeLogLevelTitle,
           description: l10n.launchSettingBridgeLogLevelDesc,
           controlWidth: VersionSettingRow.controlWidthWide,
-          control: CuSegment(
+          control: AdaptiveSelect<BridgeLogLevel>(
             options: [
-              l10n.bridgeLogLevelNormal,
-              l10n.bridgeLogLevelDebug,
-              l10n.bridgeLogLevelVerbose,
+              CuSelectOption(
+                value: BridgeLogLevel.normal,
+                label: l10n.bridgeLogLevelNormal,
+              ),
+              CuSelectOption(
+                value: BridgeLogLevel.debug,
+                label: l10n.bridgeLogLevelDebug,
+              ),
+              CuSelectOption(
+                value: BridgeLogLevel.verbose,
+                label: l10n.bridgeLogLevelVerbose,
+              ),
             ],
-            value: switch (_mobileOptions.bridgeLogLevel) {
-              BridgeLogLevel.normal => 0,
-              BridgeLogLevel.debug => 1,
-              BridgeLogLevel.verbose => 2,
-            },
-            onChanged: (index) {
+            value: _mobileOptions.bridgeLogLevel,
+            onChanged: (level) {
               setState(() {
-                _mobileOptions.bridgeLogLevel = switch (index) {
-                  1 => BridgeLogLevel.debug,
-                  2 => BridgeLogLevel.verbose,
-                  _ => BridgeLogLevel.normal,
-                };
+                _mobileOptions.bridgeLogLevel = level;
               });
               unawaited(_mobileOptions.save());
             },

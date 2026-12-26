@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -26,7 +25,9 @@ class HomeCanvasToolbarItem {
 
 /// 画布看板右侧的可折叠编辑工具栏
 ///
-/// - 默认折叠为单个铅笔编辑图标按钮（带悬停反馈）
+/// 与左侧看板标题同属轻量文字/图标体系（非卡片体系）：
+/// - 默认折叠为单个铅笔编辑图标按钮，宽高与展开后的高度严格一致
+/// - 未悬停时无背景、无边框、无阴影；悬停时仅出现柔和背景，不带边框与阴影
 /// - 点击后向左平滑展开既有编辑项（看板 / 布局 / 背景）
 /// - 桌面端：鼠标移出展开区域后延迟自动折叠；期间重新移入会取消折叠
 /// - 移动端：未按住展开区域时延迟自动折叠，且延迟比桌面端更长；按住期间不折叠
@@ -46,6 +47,9 @@ class HomeCanvasToolbar extends StatefulWidget {
   static const Duration defaultMobileAutoCollapseDelay = Duration(
     milliseconds: 3500,
   );
+
+  /// 折叠按钮宽高与展开行高度共用同一基准，保证切换时零垂直跳动
+  static const double _barHeight = AppControlHeight.compact;
 
   final List<HomeCanvasToolbarItem> items;
   final String expandHint;
@@ -160,31 +164,25 @@ class _HomeCanvasToolbarState extends State<HomeCanvasToolbar> {
           _isHovered = false;
           if (!_isMobile) _scheduleCollapseIfNeeded();
         },
-        child: CuFrostedPanel(
-          style: CuFrostedStyle.subtle,
-          borderRadius: AppRadius.itemShape,
-          blur: AppBlur.subtle,
-          padding: const EdgeInsets.all(AppSpacing.tight),
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.centerRight,
-            clipBehavior: Clip.hardEdge,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              layoutBuilder: (currentChild, previousChildren) => Stack(
-                alignment: Alignment.centerRight,
-                children: [
-                  ...previousChildren,
-                  ?currentChild,
-                ],
-              ),
-              child: _expanded
-                  ? _buildExpandedRow(context)
-                  : _buildCollapsedTrigger(context),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.centerRight,
+          clipBehavior: Clip.hardEdge,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.centerRight,
+              children: [
+                ...previousChildren,
+                ?currentChild,
+              ],
             ),
+            child: _expanded
+                ? _buildExpandedRow(context)
+                : _buildCollapsedTrigger(context),
           ),
         ),
       ),
@@ -203,18 +201,17 @@ class _HomeCanvasToolbarState extends State<HomeCanvasToolbar> {
       child: CuPressable(
         key: const ValueKey('home-canvas-toolbar-trigger'),
         onTap: _expand,
+        backgroundColor: Colors.transparent,
         borderRadius: AppRadius.controlShape,
-        hoverBase: colors.frostedSubtleBackground,
-        padding: const EdgeInsets.all(AppSpacing.tight),
+        hoverBase: colors.pageBackground,
+        padding: EdgeInsets.zero,
         child: SizedBox.square(
-          dimension: AppControlHeight.compact - AppSpacing.tight * 2,
+          dimension: HomeCanvasToolbar._barHeight,
           child: Center(
             child: Icon(
               CuIcons.edit,
               size: AppIconSize.inline,
-              color: _triggerHovered
-                  ? colors.itemPrimary
-                  : colors.itemSecondary,
+              color: _triggerHovered ? colors.itemPrimary : colors.itemHint,
             ),
           ),
         ),
@@ -253,28 +250,29 @@ class _HomeCanvasToolbarState extends State<HomeCanvasToolbar> {
         Builder(
           builder: (buttonContext) => CuPressable(
             onTap: () => unawaited(_handleItemTap(item, buttonContext)),
+            backgroundColor: Colors.transparent,
             borderRadius: AppRadius.controlShape,
-            hoverBase: colors.frostedSubtleBackground,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.related,
-              vertical: AppSpacing.tight,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpacing.tight,
-              children: [
-                Icon(
-                  item.icon,
-                  size: AppIconSize.inline,
-                  color: colors.itemSecondary,
-                ),
-                Text(
-                  item.label,
-                  style: textTheme.bodySmall?.copyWith(
+            hoverBase: colors.pageBackground,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.related),
+            child: SizedBox(
+              height: HomeCanvasToolbar._barHeight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.tight,
+                children: [
+                  Icon(
+                    item.icon,
+                    size: AppIconSize.inline,
                     color: colors.itemSecondary,
                   ),
-                ),
-              ],
+                  Text(
+                    item.label,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.itemSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

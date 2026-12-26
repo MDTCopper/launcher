@@ -13269,6 +13269,18 @@ abstract class AppLocalizations {
 
   String get mrRenameJreFailed;
 
+  /// No description provided for @mrRenameAngleSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已重命名为「{name}」'**
+  String mrRenameAngleSuccess(String name);
+
+  /// No description provided for @mrRenameAngleFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名 ANGLE 图形库失败'**
+  String get mrRenameAngleFailed;
+
   String get mrAngleTitle;
 
   String get mrAngleSub;

@@ -103,7 +103,7 @@ class MobileRuntimeSection extends StatefulWidget {
   final VoidCallback? onRuntimeChanged;
 
   /// 本组件内部卡片数量（便于外层页面续排后续卡片的 order）
-  static const int cardCount = 10;
+  static const int cardCount = 9;
 
   @override
   State<MobileRuntimeSection> createState() => _MobileRuntimeSectionState();
@@ -610,7 +610,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       if (!mounted) return;
       showToast(
         context: context,
-        text: AppL10n.current.mrRenameJreSuccess(newName),
+        text: AppL10n.current.mrRenameAngleSuccess(newName),
         icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
@@ -627,7 +627,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       if (!mounted) return;
       showToast(
         context: context,
-        text: AppL10n.current.mrRenameJreFailed,
+        text: AppL10n.current.mrRenameAngleFailed,
         icon: CuIcons.warning,
         tone: CuNoticeTone.danger,
       );
@@ -886,16 +886,17 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     );
   }
 
-  /// 主行动按钮：整卡宽的标准按钮
+  /// 操作按钮：整卡宽（仅顶部一键准备用 solid，其余组件卡用 plain 保持层级克制）
   Widget _buildPrimaryAction({
     required String label,
     required IconData icon,
     required VoidCallback? onTap,
+    CuButtonKind kind = CuButtonKind.plain,
   }) {
     return CuButton(
       label: label,
       icon: icon,
-      kind: CuButtonKind.solid,
+      kind: kind,
       expanded: true,
       enabled: onTap != null,
       onTap: onTap ?? () {},
@@ -979,7 +980,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
   @override
   Widget build(BuildContext context) {
     final status = _status;
-    final isReady = status?.isReady ?? false;
 
     var order = widget.startOrder;
     return Column(
@@ -998,7 +998,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
               ),
             ),
           ),
-        _buildIntroCard(context, order: order++),
         _buildReadyCard(context, status, order: order++),
         // ── ART 后端 ──
         _buildAndroidWrapperCard(context, status, order: order++),
@@ -1010,7 +1009,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
         _buildLoaderCard(context, order: order++),
         _buildNativeLibsCard(context, status, order: order++),
         // ── 清理 ──
-        _buildClearCard(context, status, isReady, order: order++),
+        _buildClearCard(context, status, order: order++),
       ],
     );
   }
@@ -1023,60 +1022,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
         exitEnd: 0.985,
       ),
       child: child,
-    );
-  }
-
-  /// 运行环境架构：后端 → ART 后端 / JVM 后端 层序与特点
-  Widget _buildIntroCard(BuildContext context, {required int order}) {
-    final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final colors = AppColors.of(context);
-    final hintStyle = textTheme.bodySmall?.copyWith(color: colors.itemHint);
-
-    return VersionSettingCard(
-      enterKey: 'mobile-runtime-intro',
-      order: order,
-      enterEpoch: _enterEpoch,
-      title: l10n.mrWhatIsThisTitle,
-      subtitle: l10n.mrWhatIsThisSub,
-      dividerAfter: const {0, 1, 2},
-      children: [
-        Text(
-          l10n.mrWhatIsThisDesc,
-          style: textTheme.bodySmall?.copyWith(
-            color: colors.itemPrimary,
-            height: 1.5,
-          ),
-        ),
-        _buildQaTile(
-          question: l10n.mrFaqJarQ,
-          answer: l10n.mrFaqJarA,
-          hintStyle: hintStyle,
-        ),
-        _buildQaTile(
-          question: l10n.mrFaqJavaQ,
-          answer: l10n.mrFaqJavaA,
-          hintStyle: hintStyle,
-        ),
-        _buildQaTile(
-          question: l10n.mrFaqBridgeQ,
-          answer: l10n.mrFaqBridgeA,
-          hintStyle: hintStyle,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildQaTile({
-    required String question,
-    required String answer,
-    required TextStyle? hintStyle,
-  }) {
-    return CuListTile(
-      borderRadius: BorderRadius.zero,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
-      title: Text(question),
-      subtitle: Text(answer, style: hintStyle),
     );
   }
 
@@ -1113,10 +1058,10 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
           ),
           controlMinWidth: 96,
         ),
-        _buildCaption(l10n.mrOneClickCaption),
         _buildPrimaryAction(
           label: l10n.mrInstallAllBtn,
           icon: CuIcons.downloadCircle,
+          kind: CuButtonKind.solid,
           onTap: () => _startTask(BridgeRuntimeTarget.all, force: false),
         ),
         CuButton(
@@ -1197,7 +1142,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
                 ),
             ],
           ),
-        _buildCaption(l10n.mrAndroidWrapperCaption),
         _buildPrimaryAction(
           label: l10n.mrReinstallAndroidWrapperBtn,
           icon: CuIcons.refresh,
@@ -1410,8 +1354,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     );
   }
 
-  /// JVM 后端 · 加载器适配层 (loader-wrapper)
-  /// JVM 后端 · ANGLE 图形库（可选）
+  /// ANGLE 图形库（可选，JVM 后端使用）
   Widget _buildAngleCard(BuildContext context, {required int order}) {
     final l10n = AppLocalizations.of(context);
     final entries = _localAngleEntries;
@@ -1648,7 +1591,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
                 ),
             ],
           ),
-        _buildCaption(l10n.mrLoaderCaption),
         if (hasRemote)
           _buildPrimaryAction(
             label: l10n.mrLoaderDownloadBtn,
@@ -1709,8 +1651,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
   /// 清理基础运行环境
   Widget _buildClearCard(
     BuildContext context,
-    BridgeRuntimeStatus? status,
-    bool isReady, {
+    BridgeRuntimeStatus? status, {
     required int order,
   }) {
     final l10n = AppLocalizations.of(context);
@@ -1720,18 +1661,10 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       enterEpoch: _enterEpoch,
       title: l10n.mrCleanSectionTitle,
       subtitle: l10n.mrCleanSectionSub,
-      dividerAfter: const {1},
+      dividerAfter: const {0},
       children: [
         _buildCaption(
           l10n.mrCleanCaption(formatBytes(status?.totalBytes ?? 0)),
-        ),
-        _buildRow(
-          title: l10n.mrStatusTitle,
-          control: CuBadge(
-            label: isReady ? l10n.mrStatusReady : l10n.mrStatusIncomplete,
-            tone: isReady ? CuBadgeTone.success : CuBadgeTone.danger,
-          ),
-          controlMinWidth: 110,
         ),
         CuButton(
           label: l10n.mrCleanRuntimeBtn,

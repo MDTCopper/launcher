@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/pages/home/home_canvas_toolbar.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
@@ -63,10 +64,14 @@ void main() {
     expect(find.text('布局'), findsNothing);
     expect(find.text('背景'), findsNothing);
 
+    expect(find.byType(CuFrostedPanel), findsNothing);
+    final collapsedSize = tester.getSize(trigger);
+    expect(collapsedSize.width, collapsedSize.height);
+
     final colors = AppColors.of(tester.element(trigger));
     expect(
       tester.widget<Icon>(find.byIcon(CuIcons.edit)).color,
-      colors.itemSecondary,
+      colors.itemHint,
     );
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -90,6 +95,8 @@ void main() {
     expect(find.text('看板'), findsOneWidget);
     expect(find.text('布局'), findsOneWidget);
     expect(find.text('背景'), findsOneWidget);
+    final expandedRow = find.byKey(const ValueKey('home-canvas-toolbar-expanded'));
+    expect(tester.getSize(expandedRow).height, collapsedSize.height);
   });
 
   testWidgets('桌面端：鼠标停留在展开区时不折叠，移出后延迟折叠，重新移入取消折叠', (tester) async {

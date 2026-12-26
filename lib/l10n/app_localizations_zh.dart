@@ -5448,7 +5448,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrOneClickTitle => '环境状态';
 
   @override
-  String get mrOneClickSub => '检查并下载缺失文件，已安装的部分不会重复下载';
+  String get mrOneClickSub => '移动端提供 ART（直跑 APK，省电且反射模组兼容好）与 JVM（跑桌面版 JAR，性能更高并支持 Copper 模组）两种运行方式';
 
   @override
   String get mrOneClickCaption => '可按需补齐 JVM 后端（JRE、android-bridge、loader-wrapper）或 ART 后端（android-wrapper）。';
@@ -5457,10 +5457,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrInstallAllBtn => '补齐 JVM 后端';
 
   @override
-  String get mrJavaTitle => 'JVM 后端 · Java 运行环境 (JRE)';
+  String get mrJavaTitle => 'Java 运行环境';
 
   @override
-  String get mrJavaSub => '支持多版本与不同变体共存，可自定义命名并在单版本设置中切换';
+  String get mrJavaSub => 'JVM 后端必需组件，用于运行桌面版游戏 JAR；支持同一版本多变体并存并自定义命名';
 
   @override
   String get mrVersionTitle => '版本';
@@ -5488,10 +5488,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrInstallSelectedJavaBtn => '安装 / 重装所选版本';
 
   @override
-  String get mrBridgeTitle => 'JVM 后端 · android-bridge';
+  String get mrBridgeTitle => '安卓桥接';
 
   @override
-  String get mrBridgeSub => '启动游戏 JAR 并接管渲染与输入';
+  String get mrBridgeSub => 'JVM 后端核心组件，负责在安卓上承接图形、输入与窗口事件';
 
   @override
   String get mrBridgeVersionDesc => '跟随最新或钉住某个 tag';
@@ -5503,10 +5503,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrReinstallBridgeBtn => '安装 / 重装 android-bridge';
 
   @override
-  String get mrWrapperTitle => 'JVM 后端 · 加载器适配层 (loader-wrapper)';
+  String get mrWrapperTitle => '加载器适配层';
 
   @override
-  String get mrWrapperSub => '搭配 Copper Loader 使用，原版 JAR 不需要';
+  String get mrWrapperSub => 'JVM 后端可选组件，仅在使用 Copper 模组加载器时需要';
 
   @override
   String mrWrapperCaption(String ver) {
@@ -5517,10 +5517,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrReinstallWrapperBtn => '安装 / 重装 loader-wrapper';
 
   @override
-  String get mrAndroidWrapperTitle => 'ART 后端 · android-wrapper';
+  String get mrAndroidWrapperTitle => 'ART 运行包装器';
 
   @override
-  String get mrAndroidWrapperSub => '在 Android ART 上直接运行游戏 APK，不需要 JRE';
+  String get mrAndroidWrapperSub => 'ART 后端组件，直接运行游戏 APK；更省电且对反射与动态类加载模组兼容性更好，不支持 Copper 模组';
 
   @override
   String get mrAndroidWrapperVersionDesc => '跟随最新或钉住某个 tag';
@@ -7059,28 +7059,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launchSettingMemorySubtitleAndroid => '仅对 JVM 后端（JAR）生效；自动分配会按可用内存和模组大小估算';
 
   @override
-  String get launchSettingBridgeRendererTitle => 'JVM 后端渲染';
+  String get launchSettingBridgeRendererTitle => '渲染模式';
 
   @override
-  String get launchSettingBridgeRendererDesc => '默认由桥按设备自动选择最高 OpenGL ES 版本；需要 ES3 的版本不支持 GL2';
+  String get launchSettingBridgeRendererDesc => '选择 OpenGL ES 版本（自动 / GL3 / GL2）；自动将交由系统按设备能力选择';
 
   @override
-  String get launchSettingBridgeLogcatTitle => 'JVM 后端输出 logcat 日志';
+  String get launchSettingBridgeLogcatTitle => '输出到系统日志';
 
   @override
-  String get launchSettingBridgeLogcatDesc => '同时把桥和游戏日志输出到 Android logcat（--logcat），默认关闭';
+  String get launchSettingBridgeLogcatDesc => '同时将启动与游戏日志输出到 Android 系统日志（logcat），默认关闭';
 
   @override
-  String get launchSettingBridgeExtraArgsTitle => 'JVM 后端附加桥参数';
+  String get launchSettingBridgeExtraArgsTitle => '附加启动参数';
 
   @override
-  String get launchSettingBridgeExtraArgsDesc => '额外传给 android-bridge 的命令行参数；留空不附加';
+  String get launchSettingBridgeExtraArgsDesc => '仅高级排查使用，附加给安卓桥接的额外参数；留空不附加';
 
   @override
-  String get launchSettingArtDebugTitle => 'ART 后端调试日志（-d）';
+  String get launchSettingArtDebugTitle => 'APK 启动调试日志';
 
   @override
-  String get launchSettingArtDebugDesc => '启动 APK 时给 android-wrapper 加上 -d，输出更详细的日志';
+  String get launchSettingArtDebugDesc => '启动游戏 APK 时输出更详细的诊断日志';
 
   @override
   String launchSettingMobileRuntimeSummary(String artState, String jvmState, String size) {
@@ -7149,10 +7149,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrImportWrapperFailed => '导入 loader-wrapper 失败';
 
   @override
-  String get mrLoaderTitle => 'JVM 后端 · 自定义加载器 (Copper Loader)';
+  String get mrLoaderTitle => 'Copper 加载器';
 
   @override
-  String get mrLoaderSub => '加载 Copper 模组用，原版 JAR 不需要安装';
+  String get mrLoaderSub => 'JVM 后端可选组件，不装 Copper 模组时无需安装';
 
   @override
   String get mrLoaderCaption => '多个游戏版本共用这里的 Copper Loader；原版 JAR 不需要装。';
@@ -7183,10 +7183,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrLoaderImportFailed => '导入本地 Loader JAR 失败';
 
   @override
-  String get mrNativeLibsTitle => 'JVM 后端 · 游戏安卓移动库 (Arc / GDX)';
+  String get mrNativeLibsTitle => '游戏原生库缓存';
 
   @override
-  String get mrNativeLibsSub => '游戏本体在 Android JVM 下运行所需的原生 .so 库缓存';
+  String get mrNativeLibsSub => 'JVM 后端运行桌面版 JAR 时所需的安卓原生动态库，首次启动对应版本时会自动获取并缓存';
 
   @override
   String mrNativeLibsStatus(int count, String size) {
@@ -7214,13 +7214,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrClearNativeLibsToast => '已清理安卓移动库缓存';
 
   @override
-  String get vsBridgeRendererDesc => 'OpenGL ES 版本（自动 / --gl3 / --gl2），留空或选跟随全局沿用全局设置';
+  String get vsBridgeRendererDesc => '选择 OpenGL ES 版本（自动 / GL3 / GL2），默认跟随全局设置';
 
   @override
   String get vsBridgeLogcatDesc => '控制此版本是否把日志输出到 Android logcat';
 
   @override
-  String get vsBridgeExtraArgsDesc => '额外传给 android-bridge 的参数，留空则跟随全局设置';
+  String get vsBridgeExtraArgsDesc => '仅高级排查使用，留空则跟随全局设置';
 
   @override
   String get vsAndroidJreDesc => '指定此版本使用的 JRE（含自定义变体）；默认跟随全局设置';
@@ -7229,13 +7229,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsArtCardTitle => 'ART 后端选项';
 
   @override
-  String get vsArtCardSub => 'android-wrapper 运行参数与实例缓存';
+  String get vsArtCardSub => '调试日志与运行缓存';
 
   @override
-  String get vsArtDebugTitle => '调试日志（-d）';
+  String get vsArtDebugTitle => '调试日志';
 
   @override
-  String get vsArtDebugDesc => '控制此版本是否给 android-wrapper 传入 -d';
+  String get vsArtDebugDesc => '控制此版本启动 APK 时是否输出详细诊断日志，默认跟随全局设置';
 
   @override
   String get vsArtCacheTitle => 'ART 运行缓存';
@@ -7255,37 +7255,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bridgeGlModeAuto => '自动';
 
   @override
-  String get launchSettingBridgeAngleTitle => '使用 ANGLE 渲染（--angle）';
+  String get launchSettingBridgeAngleTitle => '使用 ANGLE 渲染';
 
   @override
-  String get launchSettingBridgeAngleDesc => '使用设备自带 ANGLE 替代原生 GLES 驱动，原生驱动异常时开启';
+  String get launchSettingBridgeAngleDesc => '将 OpenGL ES 调用转译至 Vulkan 或系统驱动，可改善部分设备的渲染异常';
 
   @override
-  String get launchSettingBridgeAnglePathTitle => '自定义 ANGLE 库目录（--angle-path）';
+  String get launchSettingBridgeAnglePathTitle => '自定义 ANGLE 库目录';
 
   @override
-  String get launchSettingBridgeAnglePathDesc => '填写包含 libEGL 与 libGLESv2 的自定义 ANGLE 目录';
+  String get launchSettingBridgeAnglePathDesc => '指定自定义 ANGLE 图形库所在目录；留空则不指定外部目录';
 
   @override
   String get launchSettingBridgeAnglePathHint => '留空不使用自定义目录';
 
   @override
-  String get launchSettingBridgeNoJvmArgsTitle => '禁用桥内置 JVM 调优参数（--no-jvm-args）';
+  String get launchSettingBridgeNoJvmArgsTitle => '禁用默认 JVM 调优参数';
 
   @override
-  String get launchSettingBridgeNoJvmArgsDesc => '关闭 android-bridge 默认附带的 G1GC、AlwaysPreTouch 等 JVM 参数';
+  String get launchSettingBridgeNoJvmArgsDesc => '关闭内置的默认垃圾回收与内存预分配等调优参数，仅保留自定义参数';
 
   @override
   String get launchSettingBridgeLogLevelTitle => 'JVM 后端日志级别';
 
   @override
-  String get launchSettingBridgeLogLevelDesc => '标准只记录常规日志；调试（-d）含游戏调试输出；详细（--verbose）记录完整桥日志';
+  String get launchSettingBridgeLogLevelDesc => '标准仅记录常规信息；调试包含游戏调试输出；详细记录完整运行日志';
 
   @override
   String get bridgeLogLevelNormal => '标准';
 
   @override
-  String get bridgeLogLevelDebug => '调试 (-d)';
+  String get bridgeLogLevelDebug => '调试';
 
   @override
   String get bridgeLogLevelVerbose => '详细';
@@ -7294,13 +7294,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsBridgeAngleDesc => '选择此版本使用的 ANGLE 图形库，默认跟随全局设置';
 
   @override
-  String get vsBridgeAnglePathDesc => '自定义 ANGLE 库目录（--angle-path），留空跟随全局';
+  String get vsBridgeAnglePathDesc => '填写自定义 ANGLE 图形库所在目录，留空则跟随全局设置';
 
   @override
-  String get vsBridgeNoJvmArgsDesc => '控制是否禁用 android-bridge 默认附带的 JVM 调优参数（--no-jvm-args）';
+  String get vsBridgeNoJvmArgsDesc => '控制此版本是否关闭内置默认 JVM 调优参数，默认跟随全局设置';
 
   @override
-  String get vsBridgeLogLevelDesc => '设置此版本的桥日志级别（标准 / 调试 -d / 详细 --verbose）';
+  String get vsBridgeLogLevelDesc => '设置此版本的运行日志详细程度，默认跟随全局设置';
 
   @override
   String get commonRename => '重命名';
@@ -7329,10 +7329,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrRenameJreFailed => '重命名失败，名称不可用或已存在';
 
   @override
-  String get mrAngleTitle => 'JVM 后端 · ANGLE 图形库（可选）';
+  String get mrAngleTitle => 'ANGLE 图形库';
 
   @override
-  String get mrAngleSub => '导入自定义 ANGLE 库（含 libEGL 与 libGLESv2），通过 --angle-path 加载';
+  String get mrAngleSub => 'JVM 后端可选图形库（需包含 libEGL 与 libGLESv2），导入后可在高级选项或版本设置中启用';
 
   @override
   String get mrAngleEmpty => '未导入自定义库';
@@ -7380,7 +7380,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get angleModeOff => '关闭（设备原生 GLES）';
 
   @override
-  String get angleModeSystem => '系统自带 ANGLE (--angle)';
+  String get angleModeSystem => '系统自带 ANGLE';
 
   @override
   String get angleModeCustomPath => '自定义目录路径';
@@ -7395,4 +7395,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get launchSettingBridgeAngleSourceDesc => '使用 ANGLE 替代设备原生 GLES 驱动，原生驱动渲染异常时使用';
+
+  @override
+  String mrRenameAngleSuccess(String name) {
+    return '已重命名为「$name」';
+  }
+
+  @override
+  String get mrRenameAngleFailed => '重命名 ANGLE 图形库失败';
 }

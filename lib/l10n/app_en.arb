@@ -3399,11 +3399,11 @@
   "mrFaqBridgeQ": "Optional Custom Loader & Android Native Libs",
   "mrFaqBridgeA": "Copper Loader and loader-wrapper are only needed for Copper mods; vanilla JAR skips them. Android native libs (Arc / GDX) download automatically on first launch.",
   "mrOneClickTitle": "Runtime Status",
-  "mrOneClickSub": "Checks and downloads missing files without redownloading existing ones",
+  "mrOneClickSub": "Mobile supports ART (runs APK directly, lower battery & better reflection mod compatibility) and JVM (runs desktop JAR, higher performance & Copper mods)",
   "mrOneClickCaption": "Install missing files for the JVM backend (JRE, android-bridge, loader-wrapper) or ART backend (android-wrapper).",
   "mrInstallAllBtn": "Install JVM Backend",
-  "mrJavaTitle": "JVM Backend · Java Runtime (JRE)",
-  "mrJavaSub": "Multiple versions and variants can coexist with custom names and per-version selection",
+  "mrJavaTitle": "Java Runtime",
+  "mrJavaSub": "Required for the JVM backend to run desktop game JARs; supports multiple versions and custom-named variants",
   "mrVersionTitle": "Version",
   "mrLoadingVersions": "Loading available versions...",
   "mrJavaVersionDesc": "Follow latest or pin a specific major version.",
@@ -3425,13 +3425,13 @@
     }
   },
   "mrInstallSelectedJavaBtn": "Install / Reinstall Selected",
-  "mrBridgeTitle": "JVM Backend · android-bridge",
-  "mrBridgeSub": "Starts the game JAR and handles rendering and input",
+  "mrBridgeTitle": "Android Bridge",
+  "mrBridgeSub": "Core JVM backend component handling graphics, input, and window events on Android",
   "mrBridgeVersionDesc": "Follow latest or pin a specific tag.",
   "mrBridgeCaption": "Bridge jar for the JVM backend. Keeping Follow Latest is usually fine.",
   "mrReinstallBridgeBtn": "Install / Reinstall android-bridge",
-  "mrWrapperTitle": "JVM Backend · Loader Wrapper (loader-wrapper)",
-  "mrWrapperSub": "Used with Copper Loader; not needed for vanilla JAR",
+  "mrWrapperTitle": "Loader Wrapper",
+  "mrWrapperSub": "Optional JVM component, only needed when using Copper Loader mods",
   "mrWrapperCaption": "Loaded only when Copper Loader is enabled (default {ver}).",
   "@mrWrapperCaption": {
     "placeholders": {
@@ -3441,8 +3441,8 @@
     }
   },
   "mrReinstallWrapperBtn": "Install / Reinstall loader-wrapper",
-  "mrAndroidWrapperTitle": "ART Backend · android-wrapper",
-  "mrAndroidWrapperSub": "Runs game APKs directly on Android ART without a JRE",
+  "mrAndroidWrapperTitle": "ART Runtime Wrapper",
+  "mrAndroidWrapperSub": "ART backend component for launching game APKs directly; lower battery usage and better reflection/dynamic-class mod compatibility, without Copper mod support",
   "mrAndroidWrapperVersionDesc": "Follow latest or pin a specific tag.",
   "mrAndroidWrapperCaption": "Uses less battery and works well with reflection/dynamic-class-loading mods; does not support Copper mods.",
   "mrReinstallAndroidWrapperBtn": "Install / Reinstall android-wrapper",
@@ -4263,14 +4263,14 @@
   },
   "updateAutoDisabledToast": "Auto-check for updates turned off. You can re-enable it in About.",
   "launchSettingMemorySubtitleAndroid": "Applies to the JVM backend (JAR) only; auto-allocates from free RAM and mod size",
-  "launchSettingBridgeRendererTitle": "JVM Backend Renderer",
-  "launchSettingBridgeRendererDesc": "Auto picks the highest supported OpenGL ES version; versions requiring ES3 reject GL2",
-  "launchSettingBridgeLogcatTitle": "JVM Backend logcat Output",
-  "launchSettingBridgeLogcatDesc": "Also write bridge and game logs to Android logcat (--logcat), off by default",
-  "launchSettingBridgeExtraArgsTitle": "JVM Backend Extra Bridge Args",
-  "launchSettingBridgeExtraArgsDesc": "Extra command-line flags passed to android-bridge; leave blank for none",
-  "launchSettingArtDebugTitle": "ART Backend Debug Log (-d)",
-  "launchSettingArtDebugDesc": "Pass -d to android-wrapper when launching APKs for detailed logs",
+  "launchSettingBridgeRendererTitle": "Renderer Mode",
+  "launchSettingBridgeRendererDesc": "Choose the OpenGL ES version (Auto / GL3 / GL2); Auto lets the system decide based on device support",
+  "launchSettingBridgeLogcatTitle": "Write to System Log",
+  "launchSettingBridgeLogcatDesc": "Also write runtime and game logs to Android system logcat; off by default",
+  "launchSettingBridgeExtraArgsTitle": "Additional Launch Arguments",
+  "launchSettingBridgeExtraArgsDesc": "For advanced troubleshooting only; leave blank for none",
+  "launchSettingArtDebugTitle": "APK Debug Logging",
+  "launchSettingArtDebugDesc": "Output more detailed diagnostic logs when launching game APKs",
   "launchSettingMobileRuntimeSummary": "ART: {artState} · JVM: {jvmState} ({size})",
   "@launchSettingMobileRuntimeSummary": {
     "placeholders": {
@@ -4337,8 +4337,8 @@
     }
   },
   "mrImportWrapperFailed": "Failed to import loader-wrapper",
-  "mrLoaderTitle": "JVM Backend · Custom Loader (Copper Loader)",
-  "mrLoaderSub": "Loads Copper mods; not needed for vanilla JAR",
+  "mrLoaderTitle": "Copper Loader",
+  "mrLoaderSub": "Optional JVM component; not required unless you use Copper mods",
   "mrLoaderCaption": "Shared across game instances; not needed for vanilla JAR.",
   "mrLoaderCount": "{count} installed",
   "@mrLoaderCount": {
@@ -4361,8 +4361,8 @@
     }
   },
   "mrLoaderImportFailed": "Failed to import local Loader JAR",
-  "mrNativeLibsTitle": "JVM Backend · Android Native Libs (Arc / GDX)",
-  "mrNativeLibsSub": "Cached native .so libraries required by the game under Android JVM",
+  "mrNativeLibsTitle": "Android Native Libs",
+  "mrNativeLibsSub": "Android native libraries required when running desktop JARs on JVM; downloaded and cached automatically on first launch",
   "mrNativeLibsStatus": "{count} cached · {size}",
   "@mrNativeLibsStatus": {
     "placeholders": {
@@ -4387,14 +4387,14 @@
     }
   },
   "mrClearNativeLibsToast": "Cleared Android native libs cache",
-  "vsBridgeRendererDesc": "OpenGL ES version (Auto / --gl3 / --gl2); follows global setting by default",
+  "vsBridgeRendererDesc": "Choose the OpenGL ES version (Auto / GL3 / GL2); follows global setting by default",
   "vsBridgeLogcatDesc": "Control Android logcat output for this version",
-  "vsBridgeExtraArgsDesc": "Extra arguments passed to android-bridge; leave empty to follow global setting.",
+  "vsBridgeExtraArgsDesc": "For advanced troubleshooting only; leave blank to follow global setting",
   "vsAndroidJreDesc": "Choose a JRE (including custom variants) for this version; follows global by default",
   "vsArtCardTitle": "ART Backend Options",
-  "vsArtCardSub": "android-wrapper flags and instance cache.",
-  "vsArtDebugTitle": "Debug Log (-d)",
-  "vsArtDebugDesc": "Control passing -d to android-wrapper for this version",
+  "vsArtCardSub": "Debug logging and instance cache",
+  "vsArtDebugTitle": "Debug Logging",
+  "vsArtDebugDesc": "Control detailed diagnostic logging when launching this APK; follows global by default",
   "vsArtCacheTitle": "ART Runtime Cache",
   "vsArtCacheDesc": "Unpacked APK and dex cache ({size}); clearing keeps saves and mods intact.",
   "@vsArtCacheDesc": {
@@ -4407,22 +4407,22 @@
   "vsArtClearCacheBtn": "Clear Cache",
   "vsArtClearCacheToast": "Cleared ART runtime cache",
   "bridgeGlModeAuto": "Auto",
-  "launchSettingBridgeAngleTitle": "Use ANGLE (--angle)",
-  "launchSettingBridgeAngleDesc": "Use system ANGLE instead of native GLES drivers when graphics glitches occur",
-  "launchSettingBridgeAnglePathTitle": "Custom ANGLE Library Path (--angle-path)",
-  "launchSettingBridgeAnglePathDesc": "Path to a custom ANGLE directory containing libEGL and libGLESv2",
+  "launchSettingBridgeAngleTitle": "Use ANGLE Rendering",
+  "launchSettingBridgeAngleDesc": "Translate OpenGL ES calls through ANGLE to work around graphics driver issues on some devices",
+  "launchSettingBridgeAnglePathTitle": "Custom ANGLE Directory",
+  "launchSettingBridgeAnglePathDesc": "Path to a custom ANGLE library folder; leave blank for none",
   "launchSettingBridgeAnglePathHint": "Leave blank for none",
-  "launchSettingBridgeNoJvmArgsTitle": "Disable Bridge JVM Tuning (--no-jvm-args)",
-  "launchSettingBridgeNoJvmArgsDesc": "Skip default JVM tuning flags (G1GC, AlwaysPreTouch, etc.) added by android-bridge",
+  "launchSettingBridgeNoJvmArgsTitle": "Disable Default JVM Tuning",
+  "launchSettingBridgeNoJvmArgsDesc": "Skip built-in garbage collection and memory tuning defaults, keeping only custom JVM arguments",
   "launchSettingBridgeLogLevelTitle": "JVM Backend Log Level",
-  "launchSettingBridgeLogLevelDesc": "Normal logs INFO; Debug (-d) adds game debug logs; Verbose (--verbose) logs full bridge details",
+  "launchSettingBridgeLogLevelDesc": "Normal logs standard info; Debug includes game debug logs; Verbose logs full runtime details",
   "bridgeLogLevelNormal": "Normal",
-  "bridgeLogLevelDebug": "Debug (-d)",
+  "bridgeLogLevelDebug": "Debug",
   "bridgeLogLevelVerbose": "Verbose",
   "vsBridgeAngleDesc": "Choose the ANGLE library for this version; follows global by default",
-  "vsBridgeAnglePathDesc": "Custom ANGLE directory (--angle-path); leave blank to follow global",
-  "vsBridgeNoJvmArgsDesc": "Control disabling default bridge JVM tuning flags (--no-jvm-args)",
-  "vsBridgeLogLevelDesc": "Bridge log level for this version (Normal / Debug -d / Verbose --verbose)",
+  "vsBridgeAnglePathDesc": "Path to a custom ANGLE library folder; leave blank to follow global setting",
+  "vsBridgeNoJvmArgsDesc": "Control skipping built-in JVM tuning defaults for this version; follows global by default",
+  "vsBridgeLogLevelDesc": "Log verbosity for this version; follows global setting by default",
   "commonRename": "Rename",
   "mrImportJreDirBtn": "Import JRE directory",
   "mrJreNameDialogTitle": "Name JRE",
@@ -4438,8 +4438,8 @@
     }
   },
   "mrRenameJreFailed": "Rename failed: invalid or duplicate name",
-  "mrAngleTitle": "JVM Backend · ANGLE Libraries (Optional)",
-  "mrAngleSub": "Import custom ANGLE libs (libEGL & libGLESv2) for --angle-path",
+  "mrAngleTitle": "ANGLE Libraries",
+  "mrAngleSub": "Optional JVM graphics library (containing libEGL and libGLESv2); enable it in Advanced Options or Version Settings after importing",
   "mrAngleEmpty": "No custom libraries imported",
   "mrAngleSummary": "{count} imported · {size} total",
   "@mrAngleSummary": {
@@ -4480,7 +4480,7 @@
   },
   "mrImportAngleFailed": "Import failed: libEGL and libGLESv2 not found",
   "angleModeOff": "Off (native GLES)",
-  "angleModeSystem": "System ANGLE (--angle)",
+  "angleModeSystem": "System ANGLE",
   "angleModeCustomPath": "Custom directory path",
   "angleModeManaged": "Imported: {name}",
   "@angleModeManaged": {
@@ -4491,5 +4491,14 @@
     }
   },
   "launchSettingBridgeAngleSourceTitle": "ANGLE library",
-  "launchSettingBridgeAngleSourceDesc": "Use ANGLE instead of device native GLES when rendering issues occur"
+  "launchSettingBridgeAngleSourceDesc": "Use ANGLE instead of device native GLES when rendering issues occur",
+  "mrRenameAngleSuccess": "Renamed to \"{name}\"",
+  "@mrRenameAngleSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrRenameAngleFailed": "Failed to rename ANGLE library"
 }

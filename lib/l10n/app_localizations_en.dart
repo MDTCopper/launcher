@@ -5697,7 +5697,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrOneClickTitle => 'Runtime Status';
 
   @override
-  String get mrOneClickSub => 'Checks and downloads missing files without redownloading existing ones';
+  String get mrOneClickSub => 'Mobile supports ART (runs APK directly, lower battery & better reflection mod compatibility) and JVM (runs desktop JAR, higher performance & Copper mods)';
 
   @override
   String get mrOneClickCaption => 'Install missing files for the JVM backend (JRE, android-bridge, loader-wrapper) or ART backend (android-wrapper).';
@@ -5706,10 +5706,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrInstallAllBtn => 'Install JVM Backend';
 
   @override
-  String get mrJavaTitle => 'JVM Backend · Java Runtime (JRE)';
+  String get mrJavaTitle => 'Java Runtime';
 
   @override
-  String get mrJavaSub => 'Multiple versions and variants can coexist with custom names and per-version selection';
+  String get mrJavaSub => 'Required for the JVM backend to run desktop game JARs; supports multiple versions and custom-named variants';
 
   @override
   String get mrVersionTitle => 'Version';
@@ -5738,10 +5738,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrInstallSelectedJavaBtn => 'Install / Reinstall Selected';
 
   @override
-  String get mrBridgeTitle => 'JVM Backend · android-bridge';
+  String get mrBridgeTitle => 'Android Bridge';
 
   @override
-  String get mrBridgeSub => 'Starts the game JAR and handles rendering and input';
+  String get mrBridgeSub => 'Core JVM backend component handling graphics, input, and window events on Android';
 
   @override
   String get mrBridgeVersionDesc => 'Follow latest or pin a specific tag.';
@@ -5753,10 +5753,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrReinstallBridgeBtn => 'Install / Reinstall android-bridge';
 
   @override
-  String get mrWrapperTitle => 'JVM Backend · Loader Wrapper (loader-wrapper)';
+  String get mrWrapperTitle => 'Loader Wrapper';
 
   @override
-  String get mrWrapperSub => 'Used with Copper Loader; not needed for vanilla JAR';
+  String get mrWrapperSub => 'Optional JVM component, only needed when using Copper Loader mods';
 
   @override
   String mrWrapperCaption(String ver) {
@@ -5767,10 +5767,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrReinstallWrapperBtn => 'Install / Reinstall loader-wrapper';
 
   @override
-  String get mrAndroidWrapperTitle => 'ART Backend · android-wrapper';
+  String get mrAndroidWrapperTitle => 'ART Runtime Wrapper';
 
   @override
-  String get mrAndroidWrapperSub => 'Runs game APKs directly on Android ART without a JRE';
+  String get mrAndroidWrapperSub => 'ART backend component for launching game APKs directly; lower battery usage and better reflection/dynamic-class mod compatibility, without Copper mod support';
 
   @override
   String get mrAndroidWrapperVersionDesc =>
@@ -7372,28 +7372,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchSettingMemorySubtitleAndroid => 'Applies to the JVM backend (JAR) only; auto-allocates from free RAM and mod size';
 
   @override
-  String get launchSettingBridgeRendererTitle => 'JVM Backend Renderer';
+  String get launchSettingBridgeRendererTitle => 'Renderer Mode';
 
   @override
-  String get launchSettingBridgeRendererDesc => 'Auto picks the highest supported OpenGL ES version; versions requiring ES3 reject GL2';
+  String get launchSettingBridgeRendererDesc => 'Choose the OpenGL ES version (Auto / GL3 / GL2); Auto lets the system decide based on device support';
 
   @override
-  String get launchSettingBridgeLogcatTitle => 'JVM Backend logcat Output';
+  String get launchSettingBridgeLogcatTitle => 'Write to System Log';
 
   @override
-  String get launchSettingBridgeLogcatDesc => 'Also write bridge and game logs to Android logcat (--logcat), off by default';
+  String get launchSettingBridgeLogcatDesc => 'Also write runtime and game logs to Android system logcat; off by default';
 
   @override
-  String get launchSettingBridgeExtraArgsTitle => 'JVM Backend Extra Bridge Args';
+  String get launchSettingBridgeExtraArgsTitle => 'Additional Launch Arguments';
 
   @override
-  String get launchSettingBridgeExtraArgsDesc => 'Extra command-line flags passed to android-bridge; leave blank for none';
+  String get launchSettingBridgeExtraArgsDesc => 'For advanced troubleshooting only; leave blank for none';
 
   @override
-  String get launchSettingArtDebugTitle => 'ART Backend Debug Log (-d)';
+  String get launchSettingArtDebugTitle => 'APK Debug Logging';
 
   @override
-  String get launchSettingArtDebugDesc => 'Pass -d to android-wrapper when launching APKs for detailed logs';
+  String get launchSettingArtDebugDesc => 'Output more detailed diagnostic logs when launching game APKs';
 
   @override
   String launchSettingMobileRuntimeSummary(String artState, String jvmState, String size) {
@@ -7462,10 +7462,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrImportWrapperFailed => 'Failed to import loader-wrapper';
 
   @override
-  String get mrLoaderTitle => 'JVM Backend · Custom Loader (Copper Loader)';
+  String get mrLoaderTitle => 'Copper Loader';
 
   @override
-  String get mrLoaderSub => 'Loads Copper mods; not needed for vanilla JAR';
+  String get mrLoaderSub => 'Optional JVM component; not required unless you use Copper mods';
 
   @override
   String get mrLoaderCaption => 'Shared across game instances; not needed for vanilla JAR.';
@@ -7496,10 +7496,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrLoaderImportFailed => 'Failed to import local Loader JAR';
 
   @override
-  String get mrNativeLibsTitle => 'JVM Backend · Android Native Libs (Arc / GDX)';
+  String get mrNativeLibsTitle => 'Android Native Libs';
 
   @override
-  String get mrNativeLibsSub => 'Cached native .so libraries required by the game under Android JVM';
+  String get mrNativeLibsSub => 'Android native libraries required when running desktop JARs on JVM; downloaded and cached automatically on first launch';
 
   @override
   String mrNativeLibsStatus(int count, String size) {
@@ -7527,13 +7527,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrClearNativeLibsToast => 'Cleared Android native libs cache';
 
   @override
-  String get vsBridgeRendererDesc => 'OpenGL ES version (Auto / --gl3 / --gl2); follows global setting by default';
+  String get vsBridgeRendererDesc => 'Choose the OpenGL ES version (Auto / GL3 / GL2); follows global setting by default';
 
   @override
   String get vsBridgeLogcatDesc => 'Control Android logcat output for this version';
 
   @override
-  String get vsBridgeExtraArgsDesc => 'Extra arguments passed to android-bridge; leave empty to follow global setting.';
+  String get vsBridgeExtraArgsDesc => 'For advanced troubleshooting only; leave blank to follow global setting';
 
   @override
   String get vsAndroidJreDesc => 'Choose a JRE (including custom variants) for this version; follows global by default';
@@ -7542,13 +7542,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsArtCardTitle => 'ART Backend Options';
 
   @override
-  String get vsArtCardSub => 'android-wrapper flags and instance cache.';
+  String get vsArtCardSub => 'Debug logging and instance cache';
 
   @override
-  String get vsArtDebugTitle => 'Debug Log (-d)';
+  String get vsArtDebugTitle => 'Debug Logging';
 
   @override
-  String get vsArtDebugDesc => 'Control passing -d to android-wrapper for this version';
+  String get vsArtDebugDesc => 'Control detailed diagnostic logging when launching this APK; follows global by default';
 
   @override
   String get vsArtCacheTitle => 'ART Runtime Cache';
@@ -7568,37 +7568,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bridgeGlModeAuto => 'Auto';
 
   @override
-  String get launchSettingBridgeAngleTitle => 'Use ANGLE (--angle)';
+  String get launchSettingBridgeAngleTitle => 'Use ANGLE Rendering';
 
   @override
-  String get launchSettingBridgeAngleDesc => 'Use system ANGLE instead of native GLES drivers when graphics glitches occur';
+  String get launchSettingBridgeAngleDesc => 'Translate OpenGL ES calls through ANGLE to work around graphics driver issues on some devices';
 
   @override
-  String get launchSettingBridgeAnglePathTitle => 'Custom ANGLE Library Path (--angle-path)';
+  String get launchSettingBridgeAnglePathTitle => 'Custom ANGLE Directory';
 
   @override
-  String get launchSettingBridgeAnglePathDesc => 'Path to a custom ANGLE directory containing libEGL and libGLESv2';
+  String get launchSettingBridgeAnglePathDesc => 'Path to a custom ANGLE library folder; leave blank for none';
 
   @override
   String get launchSettingBridgeAnglePathHint => 'Leave blank for none';
 
   @override
-  String get launchSettingBridgeNoJvmArgsTitle => 'Disable Bridge JVM Tuning (--no-jvm-args)';
+  String get launchSettingBridgeNoJvmArgsTitle => 'Disable Default JVM Tuning';
 
   @override
-  String get launchSettingBridgeNoJvmArgsDesc => 'Skip default JVM tuning flags (G1GC, AlwaysPreTouch, etc.) added by android-bridge';
+  String get launchSettingBridgeNoJvmArgsDesc => 'Skip built-in garbage collection and memory tuning defaults, keeping only custom JVM arguments';
 
   @override
   String get launchSettingBridgeLogLevelTitle => 'JVM Backend Log Level';
 
   @override
-  String get launchSettingBridgeLogLevelDesc => 'Normal logs INFO; Debug (-d) adds game debug logs; Verbose (--verbose) logs full bridge details';
+  String get launchSettingBridgeLogLevelDesc => 'Normal logs standard info; Debug includes game debug logs; Verbose logs full runtime details';
 
   @override
   String get bridgeLogLevelNormal => 'Normal';
 
   @override
-  String get bridgeLogLevelDebug => 'Debug (-d)';
+  String get bridgeLogLevelDebug => 'Debug';
 
   @override
   String get bridgeLogLevelVerbose => 'Verbose';
@@ -7607,13 +7607,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsBridgeAngleDesc => 'Choose the ANGLE library for this version; follows global by default';
 
   @override
-  String get vsBridgeAnglePathDesc => 'Custom ANGLE directory (--angle-path); leave blank to follow global';
+  String get vsBridgeAnglePathDesc => 'Path to a custom ANGLE library folder; leave blank to follow global setting';
 
   @override
-  String get vsBridgeNoJvmArgsDesc => 'Control disabling default bridge JVM tuning flags (--no-jvm-args)';
+  String get vsBridgeNoJvmArgsDesc => 'Control skipping built-in JVM tuning defaults for this version; follows global by default';
 
   @override
-  String get vsBridgeLogLevelDesc => 'Bridge log level for this version (Normal / Debug -d / Verbose --verbose)';
+  String get vsBridgeLogLevelDesc => 'Log verbosity for this version; follows global setting by default';
 
   @override
   String get commonRename => 'Rename';
@@ -7642,10 +7642,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrRenameJreFailed => 'Rename failed: invalid or duplicate name';
 
   @override
-  String get mrAngleTitle => 'JVM Backend · ANGLE Libraries (Optional)';
+  String get mrAngleTitle => 'ANGLE Libraries';
 
   @override
-  String get mrAngleSub => 'Import custom ANGLE libs (libEGL & libGLESv2) for --angle-path';
+  String get mrAngleSub => 'Optional JVM graphics library (containing libEGL and libGLESv2); enable it in Advanced Options or Version Settings after importing';
 
   @override
   String get mrAngleEmpty => 'No custom libraries imported';
@@ -7693,7 +7693,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get angleModeOff => 'Off (native GLES)';
 
   @override
-  String get angleModeSystem => 'System ANGLE (--angle)';
+  String get angleModeSystem => 'System ANGLE';
 
   @override
   String get angleModeCustomPath => 'Custom directory path';
@@ -7708,4 +7708,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launchSettingBridgeAngleSourceDesc => 'Use ANGLE instead of device native GLES when rendering issues occur';
+
+  @override
+  String mrRenameAngleSuccess(String name) {
+    return 'Renamed to "$name"';
+  }
+
+  @override
+  String get mrRenameAngleFailed => 'Failed to rename ANGLE library';
 }
