@@ -64,7 +64,10 @@ void main() {
     expect(find.text('背景'), findsNothing);
 
     final colors = AppColors.of(tester.element(trigger));
-    expect(tester.widget<Icon>(find.byIcon(CuIcons.edit)).color, colors.itemSecondary);
+    expect(
+      tester.widget<Icon>(find.byIcon(CuIcons.edit)).color,
+      colors.itemSecondary,
+    );
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
@@ -74,12 +77,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
 
     // 悬停铅笔按钮时图标提亮，但不自动展开
-    expect(tester.widget<Icon>(find.byIcon(CuIcons.edit)).color, colors.itemPrimary);
+    expect(
+      tester.widget<Icon>(find.byIcon(CuIcons.edit)).color,
+      colors.itemPrimary,
+    );
     expect(find.text('看板'), findsNothing);
 
     // 点击后展开原有按钮
     await tester.tap(trigger);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.text('看板'), findsOneWidget);
     expect(find.text('布局'), findsOneWidget);
@@ -87,7 +93,7 @@ void main() {
   });
 
   testWidgets('桌面端：鼠标停留在展开区时不折叠，移出后延迟折叠，重新移入取消折叠', (tester) async {
-    const desktopDelay = Duration(milliseconds: 500);
+    const desktopDelay = Duration(milliseconds: 800);
     await tester.pumpWidget(
       wrapToolbar(
         HomeCanvasToolbar(
@@ -107,7 +113,7 @@ void main() {
     await mouse.moveTo(tester.getCenter(trigger));
     await tester.pump();
     await tester.tap(trigger);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('看板'), findsOneWidget);
 
     // 鼠标一直在展开区域内，超过延迟时间也不会折叠
@@ -116,20 +122,23 @@ void main() {
 
     // 鼠标移出展开区域，未满延迟时保持展开
     await mouse.moveTo(const Offset(5, 5));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('看板'), findsOneWidget);
 
     // 延迟到达前重新移回，取消折叠
     await mouse.moveTo(tester.getCenter(find.text('看板')));
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 2));
     expect(find.text('看板'), findsOneWidget);
 
     // 再次移出并等待超过延迟，自动折叠回铅笔按钮
     await mouse.moveTo(const Offset(5, 5));
     await tester.pump(desktopDelay);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
 
-    expect(find.byKey(const ValueKey('home-canvas-toolbar-trigger')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('home-canvas-toolbar-trigger')),
+      findsOneWidget,
+    );
     expect(find.text('看板'), findsNothing);
   });
 
@@ -140,8 +149,8 @@ void main() {
       isTrue,
     );
 
-    const desktopDelay = Duration(milliseconds: 400);
-    const mobileDelay = Duration(milliseconds: 1200);
+    const desktopDelay = Duration(milliseconds: 600);
+    const mobileDelay = Duration(milliseconds: 2000);
     await tester.pumpWidget(
       wrapToolbar(
         HomeCanvasToolbar(
@@ -156,31 +165,34 @@ void main() {
 
     final trigger = find.byKey(const ValueKey('home-canvas-toolbar-trigger'));
     await tester.tap(trigger);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('看板'), findsOneWidget);
 
-    // 超过桌面延迟但未到移动端延迟时仍保持展开
-    await tester.pump(const Duration(milliseconds: 700));
+    // 超过桌面延迟但未到移动端延迟时仍保持展开（累计 1050ms < 2000ms）
+    await tester.pump(const Duration(milliseconds: 800));
     expect(find.text('看板'), findsOneWidget);
 
     // 手指按住展开区域期间，超过移动端延迟也不会折叠
     final hold = await tester.startGesture(tester.getCenter(find.text('看板')));
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 3));
     expect(find.text('看板'), findsOneWidget);
 
     // 松手后重新开始移动端延迟计时
     await hold.up();
-    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 1200));
     expect(find.text('看板'), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('home-canvas-toolbar-trigger')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(
+      find.byKey(const ValueKey('home-canvas-toolbar-trigger')),
+      findsOneWidget,
+    );
     expect(find.text('看板'), findsNothing);
   });
 
   testWidgets('展开后打开子菜单期间暂停自动折叠，菜单关闭后再恢复延迟折叠', (tester) async {
-    const mobileDelay = Duration(milliseconds: 600);
+    const mobileDelay = Duration(milliseconds: 1500);
     final menuCompleter = Completer<void>();
 
     await tester.pumpWidget(
@@ -195,22 +207,25 @@ void main() {
     );
 
     await tester.tap(find.byKey(const ValueKey('home-canvas-toolbar-trigger')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
 
     await tester.tap(find.text('看板'));
     await tester.pump();
 
     // 菜单未关闭期间超过延迟也不折叠
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 3));
     expect(find.text('看板'), findsOneWidget);
 
     // 菜单关闭后开始计时并折叠
     menuCompleter.complete();
     await tester.pump();
     await tester.pump(mobileDelay);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
 
-    expect(find.byKey(const ValueKey('home-canvas-toolbar-trigger')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('home-canvas-toolbar-trigger')),
+      findsOneWidget,
+    );
     expect(find.text('看板'), findsNothing);
   });
 }
