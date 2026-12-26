@@ -4,7 +4,6 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/angle_library.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/bridge_launch_params.dart';
-import 'package:copper_launcher/domain/bridge_payload.dart';
 import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/payload_import.dart';
 import 'package:copper_launcher/domain/jre_library.dart';
@@ -76,32 +75,47 @@ class MobileRuntimePage extends StatelessWidget {
     );
     final plan = await BridgeInstaller.planOneClickUpdate();
     if (!context.mounted) return;
-    var force = false;
-    if (plan.allUpToDate) {
-      final confirmed = await showCuConfirmDialog(
-        context: context,
-        title: l10n.mrOneClickUpToDateTitle,
-        content: l10n.mrOneClickUpToDateMsg,
-        confirmLabel: l10n.mrOneClickReinstallBtn,
+    void enqueue({required bool force}) {
+      final task = BridgeRuntimeTask(
+        target: BridgeRuntimeTarget.all,
+        force: force,
       );
-      if (!confirmed || !context.mounted) return;
-      force = true;
-    }
-    final task = BridgeRuntimeTask(target: BridgeRuntimeTarget.all, force: force);
-    void onTaskChanged() {
-      if (task.status == TaskStatus.process) return;
-      task.removeListener(onTaskChanged);
-      onCompleted?.call();
+      void onTaskChanged() {
+        if (task.status == TaskStatus.process) return;
+        task.removeListener(onTaskChanged);
+        onCompleted?.call();
+      }
+
+      task.addListener(onTaskChanged);
+      addTask(task);
+      showToast(
+        context: context,
+        text: AppL10n.current.mrTaskQueued(BridgeRuntimeTarget.all.label),
+        icon: CuIcons.download,
+        tone: CuNoticeTone.info,
+      );
     }
 
-    task.addListener(onTaskChanged);
-    addTask(task);
-    showToast(
-      context: context,
-      text: AppL10n.current.mrTaskQueued(BridgeRuntimeTarget.all.label),
-      icon: CuIcons.download,
-      tone: CuNoticeTone.info,
-    );
+    if (plan.allUpToDate) {
+      await CuDialog.show(
+        context,
+        kind: CuDialogKind.info,
+        title: l10n.mrOneClickUpToDateTitle,
+        message: l10n.mrOneClickUpToDateMsg,
+        actions: [
+          CuDialogAction(label: l10n.commonCancel),
+          CuDialogAction(
+            label: l10n.mrOneClickReinstallBtn,
+            style: CuDialogActionStyle.primary,
+            onTap: () {
+              if (context.mounted) enqueue(force: true);
+            },
+          ),
+        ],
+      );
+      return;
+    }
+    enqueue(force: false);
   }
 
   @override
