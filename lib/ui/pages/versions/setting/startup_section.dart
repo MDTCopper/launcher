@@ -1167,6 +1167,11 @@ class _SettingState extends State<_Setting> {
           title: l10n.vsLaunchCardTitle,
           subtitle: l10n.vsLaunchCardSub,
           titleHelpTooltip: _isAndroidBridge ? l10n.backendTooltipJvm : null,
+          dividerAfter: {
+            0,
+            if (_isAndroidBridge) 1,
+            if (_mindustry.isViaLoader) (_isAndroidBridge ? 2 : 1),
+          },
           children: [
             _buildIsolationRow(),
             _buildJavaRow(),
