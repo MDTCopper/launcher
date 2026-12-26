@@ -267,7 +267,7 @@ class _LoaderSelectorViewState extends State<LoaderSelectorView> {
     } else {
       final results = await Future.wait<Object?>([
         LoaderLibrary.fetchReleases(),
-        LoaderSupport.load(),
+        LoaderSupport.load(refresh: !isInit),
       ]);
       releases = results[0] as List<({String tag, String url})>;
       support = results[1] as LoaderSupport?;
@@ -418,11 +418,13 @@ class _LoaderSelectorViewState extends State<LoaderSelectorView> {
 
     final hasCandidate = entries.any((e) => !e.choice.useNone);
     final anySupported = entries.any((e) => e.supported == true);
+    final anyUnsupported = entries.any((e) => e.supported == false);
     final showNoCompatWarn =
         widget.gameVersion != null &&
         !_loadingRemote &&
         hasCandidate &&
-        !anySupported;
+        !anySupported &&
+        anyUnsupported;
 
     final localEntries = entries.where((e) => e.isLocalGroup).toList();
     final remoteEntries = entries.where((e) => !e.isLocalGroup).toList();

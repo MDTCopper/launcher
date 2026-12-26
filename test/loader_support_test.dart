@@ -151,5 +151,34 @@ void main() {
       expect(LoaderSupport.parse('不是对象').entries, isEmpty);
       expect(LoaderSupport.parse(null).entries, isEmpty);
     });
+
+    test('支持 v 前缀、预发布后缀、snapshot 与带 v 前缀的游戏版本（如 160.9）', () {
+      final support1609 = LoaderSupport.parse({
+        '>=0.1': '146 - 160.9 || 24369 - 27928',
+      });
+      expect(
+        support1609.supports(loaderVersion: '0.2.0', gameVersion: '160.9'),
+        isTrue,
+      );
+      expect(
+        support1609.supports(loaderVersion: 'v0.2.0', gameVersion: 'v160.9'),
+        isTrue,
+      );
+      expect(
+        support1609.supports(
+          loaderVersion: '0.2.0-alpha.1',
+          gameVersion: '160.9',
+        ),
+        isTrue,
+      );
+      expect(
+        support1609.supports(loaderVersion: 'snapshot', gameVersion: '160.9'),
+        isTrue,
+      );
+      expect(
+        support1609.supports(loaderVersion: 'snapshot', gameVersion: '161.0'),
+        isFalse,
+      );
+    });
   });
 }
