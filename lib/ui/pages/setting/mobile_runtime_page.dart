@@ -99,7 +99,7 @@ class MobileRuntimePage extends StatelessWidget {
     if (plan.allUpToDate) {
       await CuDialog.show(
         context,
-        kind: CuDialogKind.info,
+        kind: CuDialogKind.confirm,
         title: l10n.mrOneClickUpToDateTitle,
         message: l10n.mrOneClickUpToDateMsg,
         actions: [
