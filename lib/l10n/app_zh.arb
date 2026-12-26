@@ -3520,7 +3520,7 @@
   "mrInstallAllBtn": "一键更新 / 补齐环境",
   "mrJavaTitle": "Java 运行环境",
   "mrJavaSub": "JVM 后端必需组件，用于运行桌面版游戏 JAR；支持同一版本多变体并存并自定义命名",
-  "mrVersionTitle": "版本",
+  "mrVersionTitle": "全局默认版本",
   "mrLoadingVersions": "正在读取可下载版本…",
   "mrJavaVersionDesc": "跟随最新或钉住某个大版本",
   "mrFollowLatestJava": "跟随最新（当前 Java {ver}）",
@@ -4663,7 +4663,7 @@
   },
   "mrLoaderRemoteTitle": "可下载版本",
   "mrLoaderRemoteDesc": "从 MDTCopper/loader 下载到本地加载器库",
-  "mrLoaderDownloadBtn": "下载所选加载器",
+  "mrLoaderDownloadBtn": "下载版本",
   "mrLoaderImportBtn": "导入本地 Copper 模组加载器 JAR",
   "mrLoaderImportSuccess": "已导入 Copper 模组加载器：{ver}",
   "@mrLoaderImportSuccess": {
@@ -4834,5 +4834,31 @@
   "vsArtWrapperVersionTitle": "ART 后端包装器版本",
   "vsArtWrapperVersionDesc": "指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择",
   "vsCopperLoaderVersionTitle": "Copper 模组加载器版本",
-  "vsCopperLoaderVersionDesc": "指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本"
+  "vsCopperLoaderVersionDesc": "指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本",
+  "mrDownloadVersionBtn": "下载版本",
+  "mrDownloadDialogTitle": "下载 {name}",
+  "@mrDownloadDialogTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrDownloadDialogEmpty": "未获取到可用版本，请检查网络后重试",
+  "mrDownloadDialogInstalledTag": "{ver}（已安装）",
+  "@mrDownloadDialogInstalledTag": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrFollowLatestWithVer": "跟随最新（{ver}）",
+  "@mrFollowLatestWithVer": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  }
 }

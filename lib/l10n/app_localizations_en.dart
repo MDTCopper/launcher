@@ -5712,7 +5712,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrJavaSub => 'Required for the JVM backend to run desktop game JARs; supports multiple versions and custom-named variants';
 
   @override
-  String get mrVersionTitle => 'Version';
+  String get mrVersionTitle => 'Global Default Version';
 
   @override
   String get mrLoadingVersions => 'Loading available versions...';
@@ -7482,7 +7482,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrLoaderRemoteDesc => 'Download from MDTCopper/loader into the local loader library';
 
   @override
-  String get mrLoaderDownloadBtn => 'Download Selected Loader';
+  String get mrLoaderDownloadBtn => 'Download Version';
 
   @override
   String get mrLoaderImportBtn => 'Import Local Copper Mod Loader JAR';
@@ -7779,4 +7779,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsCopperLoaderVersionDesc => 'Override the Copper Mod Loader version for this instance; Follow Global uses the global default';
+
+  @override
+  String get mrDownloadVersionBtn => 'Download Version';
+
+  @override
+  String mrDownloadDialogTitle(String name) {
+    return 'Download $name';
+  }
+
+  @override
+  String get mrDownloadDialogEmpty => 'No available versions found. Check your network and try again.';
+
+  @override
+  String mrDownloadDialogInstalledTag(String ver) {
+    return '$ver (installed)';
+  }
+
+  @override
+  String mrFollowLatestWithVer(String ver) {
+    return 'Follow latest ($ver)';
+  }
 }

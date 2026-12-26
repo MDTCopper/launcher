@@ -35,6 +35,7 @@ extension BridgeRuntimeTargetLabel on BridgeRuntimeTarget {
 /// 一键那档用 false —— 已经齐的就不再下，避免白白吃流量
 class BridgeRuntimeTask extends Task {
   final BridgeRuntimeTarget target;
+  final String? version;
   final bool force;
 
   final CancelToken cancelToken = CancelToken();
@@ -42,13 +43,18 @@ class BridgeRuntimeTask extends Task {
   /// 当前阶段文案（下载中 / 解压中 / 已就绪…）
   String? statusText;
 
-  BridgeRuntimeTask({required this.target, this.force = false});
+  BridgeRuntimeTask({required this.target, this.version, this.force = false});
 
   @override
   TaskIcon get displayIcon => TaskIcon.cloudDownload;
 
   @override
-  String get displayTitle => '${force ? '重装' : '准备'}${target.label}';
+  String get displayTitle {
+    if (version != null && version!.isNotEmpty) {
+      return '下载${target.label} ($version)';
+    }
+    return '${force ? '重装' : '准备'}${target.label}';
+  }
 
   @override
   String? get displaySubtitle => statusText ?? super.displaySubtitle;
@@ -74,6 +80,7 @@ class BridgeRuntimeTask extends Task {
     try {
       if (target == .androidWrapper) {
         final tag = await WrapperLibrary.installWrapperJar(
+          tag: version,
           force: force,
           cancelToken: cancelToken,
           onStatus: _setStatus,
@@ -104,6 +111,7 @@ class BridgeRuntimeTask extends Task {
           case .jre:
             await BridgeInstaller.installJre(
               abi: abi,
+              version: version,
               force: force,
               cancelToken: cancelToken,
               onStatus: _setStatus,
@@ -111,6 +119,7 @@ class BridgeRuntimeTask extends Task {
             );
           case .bridge:
             final tag = await BridgeInstaller.installBridgeJar(
+              tag: version,
               force: force,
               cancelToken: cancelToken,
               onStatus: _setStatus,

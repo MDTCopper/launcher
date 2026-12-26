@@ -3404,7 +3404,7 @@
   "mrInstallAllBtn": "Update / Install Runtime",
   "mrJavaTitle": "Java Runtime",
   "mrJavaSub": "Required for the JVM backend to run desktop game JARs; supports multiple versions and custom-named variants",
-  "mrVersionTitle": "Version",
+  "mrVersionTitle": "Global Default Version",
   "mrLoadingVersions": "Loading available versions...",
   "mrJavaVersionDesc": "Follow latest or pin a specific major version.",
   "mrFollowLatestJava": "Follow Latest (Java {ver})",
@@ -4350,7 +4350,7 @@
   },
   "mrLoaderRemoteTitle": "Available Versions",
   "mrLoaderRemoteDesc": "Download from MDTCopper/loader into the local loader library",
-  "mrLoaderDownloadBtn": "Download Selected Loader",
+  "mrLoaderDownloadBtn": "Download Version",
   "mrLoaderImportBtn": "Import Local Copper Mod Loader JAR",
   "mrLoaderImportSuccess": "Imported Copper Mod Loader: {ver}",
   "@mrLoaderImportSuccess": {
@@ -4521,5 +4521,31 @@
   "vsArtWrapperVersionTitle": "ART Wrapper Version",
   "vsArtWrapperVersionDesc": "Override the android-wrapper version for this instance; Follow Global uses the launch setting",
   "vsCopperLoaderVersionTitle": "Copper Mod Loader Version",
-  "vsCopperLoaderVersionDesc": "Override the Copper Mod Loader version for this instance; Follow Global uses the global default"
+  "vsCopperLoaderVersionDesc": "Override the Copper Mod Loader version for this instance; Follow Global uses the global default",
+  "mrDownloadVersionBtn": "Download Version",
+  "mrDownloadDialogTitle": "Download {name}",
+  "@mrDownloadDialogTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mrDownloadDialogEmpty": "No available versions found. Check your network and try again.",
+  "mrDownloadDialogInstalledTag": "{ver} (installed)",
+  "@mrDownloadDialogInstalledTag": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "mrFollowLatestWithVer": "Follow latest ({ver})",
+  "@mrFollowLatestWithVer": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  }
 }

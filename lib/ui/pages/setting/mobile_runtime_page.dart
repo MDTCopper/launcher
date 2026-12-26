@@ -22,6 +22,7 @@ import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
+import 'package:copper_launcher/ui/dialog/runtime_version_download_dialog.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
@@ -172,22 +173,11 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
   BridgeRuntimeOptions _options = BridgeRuntimeOptions();
   String? _abi;
 
-  /// JVM 后端：android-bridge 远端可选版本
-  List<String> _bridgeVersions = const [];
-
-  /// JVM 后端：JRE 远端可选大版本
-  List<String> _jreVersions = const [];
-
-  /// ART 后端：android-wrapper 远端可选版本
-  List<String> _androidWrapperVersions = const [];
-
   /// ART 后端：本地已安装的 android-wrapper tag
   List<String> _localAndroidWrapperTags = const [];
 
   /// JVM 后端：本地已安装的 JRE 详情（含自定义命名变体）
   List<JreEntry> _localJreEntries = const [];
-
-  bool _isLoadingVersions = false;
 
   @override
   void initState() {
@@ -209,39 +199,6 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       _localJreEntries = localJreEntries;
     });
     widget.onRuntimeChanged?.call();
-    _loadVersions();
-  }
-
-  /// 远端版本列表单独加载；离线或限流时保留本地版本与「跟随最新」
-  Future<void> _loadVersions() async {
-    setState(() => _isLoadingVersions = true);
-    try {
-      final useDebugLoader = MobileRuntimePage.debugVersionsLoader != null;
-      final versions =
-          await (MobileRuntimePage.debugVersionsLoader?.call() ??
-              BridgeInstaller.fetchAvailableVersions());
-
-      List<String> androidWrapperTags = const [];
-
-      if (!useDebugLoader) {
-        androidWrapperTags = await GitRefs.fetchTags(
-          WrapperPayload.wrapperRepo,
-        ).catchError((_) => const <String>[]);
-      }
-
-      if (!mounted) return;
-      setState(() {
-        _jreVersions = versions.jreVersions;
-        _bridgeVersions = versions.bridgeTags;
-        _androidWrapperVersions = androidWrapperTags;
-      });
-    } on Object {
-      // 离线或限流时保留已加载或空列表
-    } finally {
-      if (mounted) {
-        setState(() => _isLoadingVersions = false);
-      }
-    }
   }
 
   Future<void> _saveOptions() async {
@@ -250,8 +207,16 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     await _reload();
   }
 
-  void _startTask(BridgeRuntimeTarget target, {required bool force}) {
-    final task = BridgeRuntimeTask(target: target, force: force);
+  void _startTask(
+    BridgeRuntimeTarget target, {
+    String? version,
+    required bool force,
+  }) {
+    final task = BridgeRuntimeTask(
+      target: target,
+      version: version,
+      force: force,
+    );
     void onTaskChanged() {
       if (task.status == TaskStatus.process) return;
       task.removeListener(onTaskChanged);
@@ -262,10 +227,94 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     addTask(task);
     showToast(
       context: context,
-      text: AppL10n.current.mrTaskQueued(target.label),
+      text: AppL10n.current.mrTaskQueued(
+        version != null && version.isNotEmpty
+            ? '${target.label} ($version)'
+            : target.label,
+      ),
       icon: CuIcons.download,
       tone: CuNoticeTone.info,
     );
+  }
+
+  Future<void> _openAndroidWrapperDownloadDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final installed = _localAndroidWrapperTags.toSet();
+    final picked = await showRuntimeVersionDownloadDialog<String>(
+      context,
+      title: l10n.mrDownloadDialogTitle(l10n.mrAndroidWrapperTitle),
+      initialValue: _options.androidWrapperTag,
+      fetchOptions: () async {
+        final tags = MobileRuntimePage.debugVersionsLoader != null
+            ? const <String>[]
+            : await GitRefs.fetchTags(WrapperPayload.wrapperRepo);
+        return [
+          for (final tag in tags)
+            RuntimeDownloadOption(
+              value: tag,
+              label: tag,
+              installed: installed.contains(tag),
+            ),
+        ];
+      },
+    );
+    if (picked == null || !mounted) return;
+    _startTask(
+      BridgeRuntimeTarget.androidWrapper,
+      version: picked,
+      force: true,
+    );
+  }
+
+  Future<void> _openJreDownloadDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await showRuntimeVersionDownloadDialog<String>(
+      context,
+      title: l10n.mrDownloadDialogTitle(l10n.mrJavaTitle),
+      initialValue: _options.jreVersion,
+      hint: l10n.mrJavaCaption(_abi ?? l10n.commonUnknown),
+      fetchOptions: () async {
+        final versions =
+            await (MobileRuntimePage.debugVersionsLoader?.call() ??
+                BridgeInstaller.fetchAvailableVersions());
+        return [
+          for (final ver in versions.jreVersions)
+            RuntimeDownloadOption(
+              value: ver,
+              label: _formatJreDisplayName(ver),
+              installed: JreLibrary.hasEntryOrMajorVersion(ver),
+            ),
+        ];
+      },
+    );
+    if (picked == null || !mounted) return;
+    _startTask(BridgeRuntimeTarget.jre, version: picked, force: true);
+  }
+
+  Future<void> _openBridgeDownloadDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final installed = (_status?.bridgeTags ?? const <String>[]).toSet();
+    final picked = await showRuntimeVersionDownloadDialog<String>(
+      context,
+      title: l10n.mrDownloadDialogTitle(l10n.mrBridgeTitle),
+      initialValue: _options.bridgeTag,
+      hint: l10n.mrBridgeCaption,
+      fetchOptions: () async {
+        final versions =
+            await (MobileRuntimePage.debugVersionsLoader?.call() ??
+                BridgeInstaller.fetchAvailableVersions());
+        return [
+          for (final tag in versions.bridgeTags)
+            RuntimeDownloadOption(
+              value: tag,
+              label: tag,
+              installed: installed.contains(tag),
+            ),
+        ];
+      },
+    );
+    if (picked == null || !mounted) return;
+    _startTask(BridgeRuntimeTarget.bridge, version: picked, force: true);
   }
 
   void _clear() {
@@ -548,10 +597,9 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     }
   }
 
-  /// ART 后端 android-wrapper 下拉候选：远端 ∪ 本地 ∪ 当前钉住
+  /// ART 后端 android-wrapper 下拉候选：本地已装 ∪ 当前钉住
   List<String> _androidWrapperChoices() {
     final tags = <String>{
-      ..._androidWrapperVersions,
       ..._localAndroidWrapperTags,
       if (_options.androidWrapperTag != null &&
           _options.androidWrapperTag!.isNotEmpty)
@@ -560,41 +608,23 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     return tags;
   }
 
-  /// JVM 后端 android-bridge 下拉候选：远端 ∪ 本地 ∪ 当前钉住
+  /// JVM 后端 android-bridge 下拉候选：本地已装 ∪ 当前钉住
   List<String> _bridgeChoices(BridgeRuntimeStatus? status) {
     return <String>{
-      ..._bridgeVersions,
       ...?status?.bridgeTags,
       if (_options.bridgeTag != null && _options.bridgeTag!.isNotEmpty)
         _options.bridgeTag!,
     }.toList();
   }
 
-  /// 一行「版本 · 占用」，没装给「未安装」
-  String _installedLine(String? version, int bytes) =>
-      version == null
-          ? AppL10n.current.mrNotInstalled
-          : '$version · ${formatBytes(bytes)}';
-
   /// 格式化 JRE 显示名：纯数字大版本显示 `Java 25`，自定义变体直接显示名称
   String _formatJreDisplayName(String id) =>
       int.tryParse(id) != null ? 'Java $id' : id;
 
-  /// Java 那一行：纯数字按 `Java 25` 显示，自定义变体按条目名显示；没装给「未安装」
-  String _jreLine(BridgeRuntimeStatus? status) {
-    final version = status?.jreVersion;
-    if (version == null) return AppL10n.current.mrNotInstalled;
-    if (status?.jreInstalled != true) {
-      return AppL10n.current.mrJavaNotInstalled(version);
-    }
-    return '${_formatJreDisplayName(version)} · ${formatBytes(status!.jreBytes)}';
-  }
-
-  /// Java 下拉候选：本地已装（含自定义变体） ∪ 远端大版本 ∪ 当前钉住
+  /// Java 下拉候选：本地已装（含自定义变体） ∪ 当前钉住
   List<String> _jreChoices(BridgeRuntimeStatus? status) {
     final versions = <String>{
       ...?status?.jreVersions,
-      ..._jreVersions,
       if (_options.jreVersion != null && _options.jreVersion!.isNotEmpty)
         _options.jreVersion!,
     }.toList();
@@ -621,31 +651,26 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     return versions;
   }
 
-  /// 下拉里的一项：说清是已装、能下，还是上游没有
-  String _jreOptionLabel(String version, BridgeRuntimeStatus? status) {
-    final isNumeric = int.tryParse(version) != null;
-    if ((status?.jreVersions ?? const <String>[]).contains(version)) {
-      if (isNumeric) {
-        return AppL10n.current.mrJavaInstalled(version);
-      }
-      JreEntry? matched;
-      for (final entry in _localJreEntries) {
-        if (entry.id == version) {
-          matched = entry;
-          break;
-        }
-      }
-      final majorHint =
-          matched?.majorVersion != null ? ' (Java ${matched!.majorVersion})' : '';
-      return '$version$majorHint';
-    }
-    if (_jreVersions.contains(version)) {
-      return AppL10n.current.mrJavaDownloadable(version);
-    }
-    if (_jreVersions.isEmpty) {
+  /// 本地 JRE 下拉项文案：纯数字显示 `Java 25`，自定义命名附加主版本提示
+  String _jreLocalOptionLabel(String version, BridgeRuntimeStatus? status) {
+    final isInstalled =
+        (status?.jreVersions ?? const <String>[]).contains(version);
+    if (!isInstalled) {
       return AppL10n.current.mrJavaNotInstalledParen(version);
     }
-    return AppL10n.current.mrJavaUnavailable(version);
+    if (int.tryParse(version) != null) {
+      return 'Java $version';
+    }
+    JreEntry? matched;
+    for (final entry in _localJreEntries) {
+      if (entry.id == version) {
+        matched = entry;
+        break;
+      }
+    }
+    final majorHint =
+        matched?.majorVersion != null ? ' (Java ${matched!.majorVersion})' : '';
+    return '$version$majorHint';
   }
 
   /// 设置行：标题 + 最多两行说明 + 右侧控件；空间不够时上下排布
@@ -895,6 +920,10 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     final l10n = AppLocalizations.of(context);
     final choices = _androidWrapperChoices();
     final localTags = _localAndroidWrapperTags;
+    final activeTag = status?.androidWrapperTag;
+    final followLabel = activeTag != null
+        ? l10n.mrFollowLatestWithVer(activeTag)
+        : l10n.mrFollowLatestWithVer(l10n.mrNotInstalled);
     return VersionSettingCard(
       enterKey: 'mobile-runtime-android-wrapper',
       order: order,
@@ -902,23 +931,11 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       title: l10n.mrAndroidWrapperTitle,
       subtitle: l10n.mrAndroidWrapperSub,
       titleHelpTooltip: l10n.backendTooltipArt,
-      dividerAfter: {0, 1, if (localTags.isNotEmpty) 2},
+      dividerAfter: {0, if (localTags.isNotEmpty) 1},
       children: [
         _buildRow(
-          title: l10n.commonCurrent,
-          control: _buildReadOnlyText(
-            _installedLine(
-              status?.androidWrapperTag,
-              status?.androidWrapperBytes ?? 0,
-            ),
-          ),
-          controlMinWidth: 140,
-        ),
-        _buildRow(
           title: l10n.mrVersionTitle,
-          description: _isLoadingVersions
-              ? l10n.mrLoadingVersions
-              : l10n.mrAndroidWrapperVersionDesc,
+          description: l10n.mrAndroidWrapperVersionDesc,
           controlWidth: 320,
           control: CuSelect<String>(
             value: _options.androidWrapperTag ?? _followLatest,
@@ -930,7 +947,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
             options: [
               CuSelectOption(
                 value: _followLatest,
-                label: l10n.mrFollowLatest,
+                label: followLabel,
               ),
               for (final tag in choices)
                 CuSelectOption(value: tag, label: tag),
@@ -944,7 +961,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
                 (
                   label: tag,
                   subtitle: null,
-                  active: tag == status?.androidWrapperTag,
+                  active: tag == activeTag,
                   onRename: null,
                   onDelete: () => _confirmDeleteVersion(
                     displayName: 'android-wrapper $tag',
@@ -954,10 +971,9 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
             ],
           ),
         _buildPrimaryAction(
-          label: l10n.mrReinstallAndroidWrapperBtn,
-          icon: CuIcons.refresh,
-          onTap: () =>
-              _startTask(BridgeRuntimeTarget.androidWrapper, force: true),
+          label: l10n.mrDownloadVersionBtn,
+          icon: CuIcons.download,
+          onTap: _openAndroidWrapperDownloadDialog,
         ),
         CuButton(
           label: l10n.mrImportAndroidWrapperBtn,
@@ -977,25 +993,21 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     required int order,
   }) {
     final l10n = AppLocalizations.of(context);
-    final localVersions = status?.jreVersions ?? const <String>[];
+    final activeJre = status?.jreInstalled == true ? status?.jreVersion : null;
+    final followLabel = activeJre != null
+        ? l10n.mrFollowLatestWithVer(_formatJreDisplayName(activeJre))
+        : l10n.mrFollowLatestWithVer(l10n.mrNotInstalled);
     return VersionSettingCard(
       enterKey: 'mobile-runtime-jre',
       order: order,
       enterEpoch: _enterEpoch,
       title: l10n.mrJavaTitle,
       subtitle: l10n.mrJavaSub,
-      dividerAfter: {0, 1, if (localVersions.isNotEmpty) 2},
+      dividerAfter: {0, if (_localJreEntries.isNotEmpty) 1},
       children: [
         _buildRow(
-          title: l10n.commonCurrent,
-          control: _buildReadOnlyText(_jreLine(status)),
-          controlMinWidth: 140,
-        ),
-        _buildRow(
           title: l10n.mrVersionTitle,
-          description: _isLoadingVersions
-              ? l10n.mrLoadingVersions
-              : l10n.mrJavaVersionDesc,
+          description: l10n.mrJavaVersionDesc,
           controlWidth: 320,
           control: CuSelect<String>(
             value: _options.jreVersion ?? _followLatest,
@@ -1007,14 +1019,12 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
             options: [
               CuSelectOption(
                 value: _followLatest,
-                label: localVersions.isNotEmpty
-                    ? l10n.mrFollowLatestJava(localVersions.first.toString())
-                    : l10n.mrFollowLatest,
+                label: followLabel,
               ),
               for (final version in _jreChoices(status))
                 CuSelectOption(
                   value: version,
-                  label: _jreOptionLabel(version, status),
+                  label: _jreLocalOptionLabel(version, status),
                 ),
             ],
           ),
@@ -1032,7 +1042,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
                     if (entry.implementor != null) entry.implementor!,
                     formatBytes(entry.bytes),
                   ].join(' · '),
-                  active: entry.id == status?.jreVersion,
+                  active: entry.id == activeJre,
                   onRename: () => _renameJre(entry),
                   onDelete: () => _confirmDeleteVersion(
                     displayName: _formatJreDisplayName(entry.id),
@@ -1045,9 +1055,9 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
           l10n.mrJavaCaption(_abi ?? l10n.commonUnknown),
         ),
         _buildPrimaryAction(
-          label: l10n.mrInstallSelectedJavaBtn,
-          icon: CuIcons.toolbox,
-          onTap: () => _startTask(BridgeRuntimeTarget.jre, force: true),
+          label: l10n.mrDownloadVersionBtn,
+          icon: CuIcons.download,
+          onTap: _openJreDownloadDialog,
         ),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -1094,6 +1104,10 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     final l10n = AppLocalizations.of(context);
     final choices = _bridgeChoices(status);
     final localTags = status?.bridgeTags ?? const <String>[];
+    final activeTag = status?.bridgeTag;
+    final followLabel = activeTag != null
+        ? l10n.mrFollowLatestWithVer(activeTag)
+        : l10n.mrFollowLatestWithVer(l10n.mrNotInstalled);
     return VersionSettingCard(
       enterKey: 'mobile-runtime-bridge',
       order: order,
@@ -1101,20 +1115,11 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       title: l10n.mrBridgeTitle,
       subtitle: l10n.mrBridgeSub,
       titleHelpTooltip: l10n.backendTooltipJvm,
-      dividerAfter: {0, 1, if (localTags.isNotEmpty) 2},
+      dividerAfter: {0, if (localTags.isNotEmpty) 1},
       children: [
         _buildRow(
-          title: l10n.commonCurrent,
-          control: _buildReadOnlyText(
-            _installedLine(status?.bridgeTag, status?.bridgeBytes ?? 0),
-          ),
-          controlMinWidth: 140,
-        ),
-        _buildRow(
           title: l10n.mrVersionTitle,
-          description: _isLoadingVersions
-              ? l10n.mrLoadingVersions
-              : l10n.mrBridgeVersionDesc,
+          description: l10n.mrBridgeVersionDesc,
           controlWidth: 320,
           control: CuSelect<String>(
             value: _options.bridgeTag ?? _followLatest,
@@ -1126,7 +1131,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
             options: [
               CuSelectOption(
                 value: _followLatest,
-                label: l10n.mrFollowLatest,
+                label: followLabel,
               ),
               for (final tag in choices)
                 CuSelectOption(value: tag, label: tag),
@@ -1140,7 +1145,7 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
                 (
                   label: tag,
                   subtitle: null,
-                  active: tag == status?.bridgeTag,
+                  active: tag == activeTag,
                   onRename: null,
                   onDelete: () => _confirmDeleteVersion(
                     displayName: 'android-bridge $tag',
@@ -1151,9 +1156,9 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
           ),
         _buildCaption(l10n.mrBridgeCaption),
         _buildPrimaryAction(
-          label: l10n.mrReinstallBridgeBtn,
-          icon: CuIcons.refresh,
-          onTap: () => _startTask(BridgeRuntimeTarget.bridge, force: true),
+          label: l10n.mrDownloadVersionBtn,
+          icon: CuIcons.download,
+          onTap: _openBridgeDownloadDialog,
         ),
         CuButton(
           label: l10n.mrImportBridgeBtn,

@@ -14,8 +14,8 @@ import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
+import 'package:copper_launcher/ui/dialog/runtime_version_download_dialog.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
-import 'package:copper_launcher/ui/pages/setting/mobile_runtime_page.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
@@ -29,7 +29,7 @@ import 'package:path/path.dart' as p;
 const _followLatest = '';
 
 /// 独立的「Copper 模组加载器」全局管理卡片：
-/// 支持全局默认版本选择、远端版本下载、本地导入与已安装版本删除
+/// 全局默认版本选择即当前版本，点击下载按钮弹窗拉取并选择远端版本，支持本地导入与删除
 class CopperLoaderSettingCard extends StatefulWidget {
   const CopperLoaderSettingCard({
     super.key,
@@ -48,9 +48,6 @@ class CopperLoaderSettingCard extends StatefulWidget {
 class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
   BridgeRuntimeOptions _options = BridgeRuntimeOptions();
   List<File> _localLoaders = const [];
-  List<({String tag, String url})> _loaderReleases = const [];
-  String? _selectedLoaderTag;
-  bool _isLoadingVersions = false;
 
   @override
   void initState() {
@@ -66,26 +63,6 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
       _options = options;
       _localLoaders = local;
     });
-    _loadReleases();
-  }
-
-  Future<void> _loadReleases() async {
-    if (MobileRuntimePage.hasDebugVersionsLoader) return;
-    if (mounted) setState(() => _isLoadingVersions = true);
-    try {
-      final releases = await LoaderLibrary.fetchReleases(
-        limit: 15,
-      ).catchError((_) => const <({String tag, String url})>[]);
-      if (!mounted) return;
-      setState(() {
-        _loaderReleases = releases;
-        if (_selectedLoaderTag == null && releases.isNotEmpty) {
-          _selectedLoaderTag = releases.first.tag;
-        }
-      });
-    } finally {
-      if (mounted) setState(() => _isLoadingVersions = false);
-    }
   }
 
   Future<void> _saveOptions() async {
@@ -96,19 +73,32 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
     });
   }
 
-  void _downloadSelectedLoader() {
-    final tag = _selectedLoaderTag;
-    if (tag == null || tag.isEmpty) return;
-    ({String tag, String url})? release;
-    for (final item in _loaderReleases) {
-      if (item.tag == tag) {
-        release = item;
-        break;
-      }
-    }
-    if (release == null) return;
+  Future<void> _openDownloadDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final installedVersions = {
+      for (final jar in _localLoaders)
+        if (LoaderLibrary.versionOf(jar) != null) LoaderLibrary.versionOf(jar)!,
+    };
+    final picked =
+        await showRuntimeVersionDownloadDialog<({String tag, String url})>(
+          context,
+          title: l10n.mrDownloadDialogTitle(l10n.mrLoaderTitle),
+          hint: l10n.mrLoaderRemoteDesc,
+          fetchOptions: () async {
+            final releases = await LoaderLibrary.fetchReleases(limit: 15);
+            return [
+              for (final release in releases)
+                RuntimeDownloadOption(
+                  value: release,
+                  label: release.tag,
+                  installed: installedVersions.contains(release.tag),
+                ),
+            ];
+          },
+        );
+    if (picked == null || !mounted) return;
 
-    final task = LoaderDownloadTask(tag: release.tag, url: release.url);
+    final task = LoaderDownloadTask(tag: picked.tag, url: picked.url);
     void onTaskChanged() {
       if (task.status == TaskStatus.process) return;
       task.removeListener(onTaskChanged);
@@ -119,7 +109,7 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
     addTask(task);
     showToast(
       context: context,
-      text: AppL10n.current.mrTaskQueued(release.tag),
+      text: AppL10n.current.mrTaskQueued(picked.tag),
       icon: CuIcons.download,
       tone: CuNoticeTone.info,
     );
@@ -215,32 +205,11 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
     );
   }
 
-  Widget _buildReadOnlyText(String value) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Text(
-        value,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.right,
-        style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final installedCount = _localLoaders.length;
-    final hasRemote = _loaderReleases.isNotEmpty;
-    final selectedTag =
-        hasRemote && _loaderReleases.any((r) => r.tag == _selectedLoaderTag)
-            ? _selectedLoaderTag!
-            : (hasRemote ? _loaderReleases.first.tag : '');
     final activeVersion = LoaderLibrary.selectedVersion();
     final localLoaderVersions = <String>{
       for (final jar in _localLoaders)
@@ -249,13 +218,10 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
           _options.copperLoaderVersion!.isNotEmpty)
         _options.copperLoaderVersion!,
     }.toList()..sort((a, b) => LoaderLibrary.compareVersion(b, a));
-    final hasDefaultRow = localLoaderVersions.isNotEmpty;
 
-    var rowIdx = 0;
-    final dividers = <int>{rowIdx++};
-    if (hasDefaultRow) dividers.add(rowIdx++);
-    if (hasRemote) dividers.add(rowIdx++);
-    if (_localLoaders.isNotEmpty) dividers.add(rowIdx++);
+    final followLatestLabel = activeVersion != null
+        ? l10n.mrFollowLatestWithVer(activeVersion)
+        : l10n.mrFollowLatestWithVer(l10n.mrNotInstalled);
 
     return VersionSettingCard(
       enterKey: 'launch-setting-copper-loader',
@@ -263,60 +229,29 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
       enterEpoch: widget.enterEpoch,
       title: l10n.mrLoaderTitle,
       subtitle: l10n.mrLoaderSub,
-      dividerAfter: dividers,
+      dividerAfter: {0, if (_localLoaders.isNotEmpty) 1},
       children: [
         _buildRow(
-          title: l10n.commonCurrent,
-          control: _buildReadOnlyText(
-            installedCount == 0
-                ? l10n.mrNotInstalled
-                : (activeVersion != null
-                      ? '$activeVersion（${l10n.mrLoaderCount(installedCount)}）'
-                      : l10n.mrLoaderCount(installedCount)),
+          title: l10n.mrLoaderDefaultTitle,
+          description: l10n.mrLoaderDefaultDesc,
+          controlWidth: 320,
+          control: CuSelect<String>(
+            value: _options.copperLoaderVersion ?? _followLatest,
+            expanded: true,
+            onChanged: (value) {
+              _options.copperLoaderVersion = value.isEmpty ? null : value;
+              _saveOptions();
+            },
+            options: [
+              CuSelectOption(
+                value: _followLatest,
+                label: followLatestLabel,
+              ),
+              for (final ver in localLoaderVersions)
+                CuSelectOption(value: ver, label: ver),
+            ],
           ),
-          controlMinWidth: 140,
         ),
-        if (hasDefaultRow)
-          _buildRow(
-            title: l10n.mrLoaderDefaultTitle,
-            description: l10n.mrLoaderDefaultDesc,
-            controlWidth: 320,
-            control: CuSelect<String>(
-              value: _options.copperLoaderVersion ?? _followLatest,
-              expanded: true,
-              onChanged: (value) {
-                _options.copperLoaderVersion = value.isEmpty ? null : value;
-                _saveOptions();
-              },
-              options: [
-                CuSelectOption(
-                  value: _followLatest,
-                  label: l10n.mrFollowLatest,
-                ),
-                for (final ver in localLoaderVersions)
-                  CuSelectOption(value: ver, label: ver),
-              ],
-            ),
-          ),
-        if (hasRemote)
-          _buildRow(
-            title: l10n.mrLoaderRemoteTitle,
-            description: _isLoadingVersions
-                ? l10n.mrLoadingVersions
-                : l10n.mrLoaderRemoteDesc,
-            controlWidth: 320,
-            control: CuSelect<String>(
-              value: selectedTag,
-              expanded: true,
-              onChanged: (value) {
-                setState(() => _selectedLoaderTag = value);
-              },
-              options: [
-                for (final release in _loaderReleases)
-                  CuSelectOption(value: release.tag, label: release.tag),
-              ],
-            ),
-          ),
         if (_localLoaders.isNotEmpty)
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -379,14 +314,13 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
                 ),
             ],
           ),
-        if (hasRemote)
-          CuButton(
-            label: l10n.mrLoaderDownloadBtn,
-            icon: CuIcons.download,
-            kind: CuButtonKind.plain,
-            expanded: true,
-            onTap: _downloadSelectedLoader,
-          ),
+        CuButton(
+          label: l10n.mrDownloadVersionBtn,
+          icon: CuIcons.download,
+          kind: CuButtonKind.plain,
+          expanded: true,
+          onTap: _openDownloadDialog,
+        ),
         CuButton(
           label: l10n.mrLoaderImportBtn,
           icon: CuIcons.fileOpen,

@@ -13446,6 +13446,16 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **指定该实例使用的 Copper 加载器版本；跟随全局时使用全局默认版本**
   String get vsCopperLoaderVersionDesc;
+
+  String get mrDownloadVersionBtn;
+
+  String mrDownloadDialogTitle(String name);
+
+  String get mrDownloadDialogEmpty;
+
+  String mrDownloadDialogInstalledTag(String ver);
+
+  String mrFollowLatestWithVer(String ver);
 }
 
 class _AppLocalizationsDelegate

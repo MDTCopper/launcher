@@ -5463,7 +5463,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrJavaSub => 'JVM 后端必需组件，用于运行桌面版游戏 JAR；支持同一版本多变体并存并自定义命名';
 
   @override
-  String get mrVersionTitle => '版本';
+  String get mrVersionTitle => '全局默认版本';
 
   @override
   String get mrLoadingVersions => '正在读取可下载版本…';
@@ -7169,7 +7169,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrLoaderRemoteDesc => '从 MDTCopper/loader 下载到本地加载器库';
 
   @override
-  String get mrLoaderDownloadBtn => '下载所选加载器';
+  String get mrLoaderDownloadBtn => '下载版本';
 
   @override
   String get mrLoaderImportBtn => '导入本地 Copper 模组加载器 JAR';
@@ -7466,4 +7466,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsCopperLoaderVersionDesc => '指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本';
+
+  @override
+  String get mrDownloadVersionBtn => '下载版本';
+
+  @override
+  String mrDownloadDialogTitle(String name) {
+    return '下载 $name';
+  }
+
+  @override
+  String get mrDownloadDialogEmpty => '未获取到可用版本，请检查网络后重试';
+
+  @override
+  String mrDownloadDialogInstalledTag(String ver) {
+    return '$ver（已安装）';
+  }
+
+  @override
+  String mrFollowLatestWithVer(String ver) {
+    return '跟随最新（$ver）';
+  }
 }

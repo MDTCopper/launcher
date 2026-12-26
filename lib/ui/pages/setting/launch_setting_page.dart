@@ -574,9 +574,6 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       ),
       children: [
         _buildStartupCard(isDesktop: isDesktop, order: order++),
-        if (isAndroid) _buildMobileRuntimeSummaryCard(order: order++),
-        if (isDesktop || isAndroid)
-          CopperLoaderSettingCard(order: order++, enterEpoch: _enterEpoch),
         if (isDesktop || isAndroid)
           JvmMemorySettingCard(
             enterKey: 'launch-setting-memory',
@@ -584,6 +581,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             enterEpoch: _enterEpoch,
             onRamRead: () => LaunchSettingPage.debugRamReadCount++,
           ),
+        CopperLoaderSettingCard(order: order++, enterEpoch: _enterEpoch),
+        if (isAndroid) _buildMobileRuntimeSummaryCard(order: order++),
         if (isDesktop) _buildAdvancedCard(order: order++),
         if (isAndroid) _buildJvmBackendCard(order: order++),
         if (isAndroid) _buildArtBackendCard(order: order++),
