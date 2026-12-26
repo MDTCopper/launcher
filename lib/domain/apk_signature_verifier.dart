@@ -113,7 +113,7 @@ class ApkSignatureVerifier {
         .info,
         'APK 签名校验通过 [${p.basename(apkPath)}]'
         '${result.scheme != null ? '（${result.scheme}）' : ''}'
-        '${result.signerSha256 != null ? ' sha256=${result.signerSha256!.substring(0, 12)}…' : ''}',
+        '${result.signerSha256 != null ? ' sha256=${result.signerSha256!.length > 12 ? '${result.signerSha256!.substring(0, 12)}…' : result.signerSha256!}' : ''}',
         tag: 'ApkVerify',
       );
     }
@@ -402,8 +402,7 @@ class ApkSignatureVerifier {
 
       final footerView = ByteData.sublistView(footer);
       final blockSize = footerView.getUint64(0, Endian.little);
-      final totalSize = blockSize + 8;
-      if (blockSize < 24 || totalSize > cdOffset) {
+      if (blockSize < 24 || blockSize > cdOffset - 8) {
         return (
           hasV2: false,
           hasV3: false,
@@ -412,6 +411,7 @@ class ApkSignatureVerifier {
           detail: 'APK Signing Block size out of range',
         );
       }
+      final totalSize = blockSize + 8;
 
       final blockStart = cdOffset - totalSize;
       await raf.setPosition(blockStart);
@@ -454,7 +454,7 @@ class ApkSignatureVerifier {
           );
         }
         final entryLen = pairsView.getUint64(offset, Endian.little);
-        if (entryLen < 4 || offset + 8 + entryLen > pairsLen) {
+        if (entryLen < 4 || entryLen > pairsLen - offset - 8) {
           return (
             hasV2: false,
             hasV3: false,

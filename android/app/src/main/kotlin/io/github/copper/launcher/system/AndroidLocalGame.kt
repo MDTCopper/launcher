@@ -465,9 +465,9 @@ object AndroidLocalGame {
                     if (info == null) {
                         emptyArray()
                     } else if (info.hasMultipleSigners()) {
-                        info.apkContentsSigners
+                        info.apkContentsSigners ?: emptyArray()
                     } else {
-                        info.signingCertificateHistory
+                        info.signingCertificateHistory ?: emptyArray()
                     }
                 } else {
                     @Suppress("DEPRECATION")

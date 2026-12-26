@@ -398,32 +398,28 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     required String hint,
     required String initialValue,
   }) async {
-    final controller = TextEditingController(text: initialValue);
-    try {
-      final confirmed = await CuDialog.show(
-        context,
-        kind: CuDialogKind.confirm,
-        title: title,
-        message: message,
-        content: CuTextField(
-          controller: controller,
-          hint: hint,
-          maxLines: 1,
+    var latestValue = initialValue;
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.confirm,
+      title: title,
+      message: message,
+      content: _DialogNameField(
+        initialValue: initialValue,
+        hint: hint,
+        onChanged: (value) => latestValue = value,
+      ),
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(
+          label: AppL10n.current.commonConfirm,
+          style: CuDialogActionStyle.primary,
         ),
-        actions: [
-          CuDialogAction(label: AppL10n.current.commonCancel),
-          CuDialogAction(
-            label: AppL10n.current.commonConfirm,
-            style: CuDialogActionStyle.primary,
-          ),
-        ],
-      );
-      if (!confirmed) return null;
-      final value = controller.text.trim();
-      return value.isEmpty ? null : value;
-    } finally {
-      controller.dispose();
-    }
+      ],
+    );
+    if (!confirmed) return null;
+    final value = latestValue.trim();
+    return value.isEmpty ? null : value;
   }
 
   Future<void> _importJre({bool fromDirectory = false}) async {
@@ -1747,6 +1743,43 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
           onTap: _clear,
         ),
       ],
+    );
+  }
+}
+
+class _DialogNameField extends StatefulWidget {
+  const _DialogNameField({
+    required this.initialValue,
+    required this.hint,
+    required this.onChanged,
+  });
+
+  final String initialValue;
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_DialogNameField> createState() => _DialogNameFieldState();
+}
+
+class _DialogNameFieldState extends State<_DialogNameField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CuTextField(
+      controller: _controller,
+      hint: widget.hint,
+      maxLines: 1,
+      onChanged: widget.onChanged,
     );
   }
 }
