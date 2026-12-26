@@ -145,7 +145,7 @@ class _RuntimeDownloadBody<T> extends StatelessWidget {
             children: [
               Text(
                 l10n.mrDownloadDialogEmpty,
-                style: CuType.body.copyWith(color: skin.textSecondary),
+                style: CuType.caption.copyWith(color: skin.textSecondary),
               ),
               Align(
                 alignment: Alignment.centerLeft,
