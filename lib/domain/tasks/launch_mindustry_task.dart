@@ -964,7 +964,11 @@ class LaunchMindustryTask extends Task {
     final diagnosisResult = await _diagnoseRun(exitLog);
     final diagnosis = diagnosisResult.diagnosis;
     final evidence = diagnosisResult.evidence;
-    final effectiveExitCode = rawExitCode ?? evidence?.exitCode;
+    // Android 桥/wrapper 的 exitLog 永远是合成的 `exit 0`（除非主动停止为 -1），
+    // 优先采用从 `last_log.txt` 解析出的真实 JVM 退出码
+    final effectiveExitCode = Platform.isAndroid && rawExitCode != -1
+        ? (evidence?.exitCode ?? rawExitCode)
+        : (rawExitCode ?? evidence?.exitCode);
     final exitKind = _cancelled
         ? LaunchExitKind.stopped
         : classifyExitCode(effectiveExitCode);
@@ -1027,7 +1031,8 @@ class LaunchMindustryTask extends Task {
     } else if (!AppRuntime.headless) {
       _handleShortcutExit();
     }
-    if (exitKind == LaunchExitKind.normal) {
+    if (exitKind == LaunchExitKind.normal &&
+        (diagnosis == null || !diagnosis.fatal)) {
       TaskLogManager.addLog(LogEntry(LogType.info, '正常游戏退出'));
     } else if (exitKind == LaunchExitKind.stopped) {
       TaskLogManager.addLog(LogEntry(LogType.info, '已停止游戏'));
@@ -1050,7 +1055,12 @@ class LaunchMindustryTask extends Task {
         );
       }
       TaskLogManager.addLog(
-        LogEntry(LogType.error, '游戏异常退出，退出码 ($exitLabel)'),
+        LogEntry(
+          LogType.error,
+          diagnosis != null && diagnosis.fatal && exitKind == LaunchExitKind.normal
+              ? '游戏异常退出（${diagnosis.title}）'
+              : '游戏异常退出，退出码 ($exitLabel)',
+        ),
       );
     }
     _reportDiagnosis(diagnosis, evidence: evidence);

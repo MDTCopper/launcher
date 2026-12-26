@@ -265,6 +265,145 @@ void main() {
     expect(result!.fatal, isTrue);
     expect(result.code, 'ARC_NATIVE_MISSING');
   });
+
+  test('Copper Loader 经 Bridge 启动时 Launcher.main 捕错并 System.exit(1)（无退出码与崩溃报告）能抓到', () {
+    File(p.join(dataDirPath, 'last_log.txt')).writeAsStringSync(
+      '[I] CopperLoader 0.3.0\n'
+      '[I] Game info: DESKTOP v146\n'
+      '[E] java.lang.RuntimeException: failed to bootstrap mod: demo-mod\n'
+      '\tat copper.loader.mod.CopperModHandler.bootstrap(CopperModHandler.java:53)\n'
+      '\tat copper.loader.mod.Mods.bootstrap(Mods.java:412)\n'
+      '\tat copper.standalone.Launcher.main(Launcher.java:70)\n'
+      '\tat copper.wrapper.Main.main(Main.java:27)\n',
+    );
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        viaLoader: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    expect(evidence.exitCode, isNull);
+    final result = diagnose(evidence);
+    expect(result, isNotNull);
+    expect(result!.fatal, isTrue);
+    expect(result.code, 'LOADER_RUNTIME_FAILED');
+    expect(result.detail, contains('demo-mod'));
+  });
+
+  test('Copper Loader 经 Bridge 发生 Mixin 注入失败并直接 System.exit(1) 能命中 MIXIN_FAILED', () {
+    File(p.join(dataDirPath, 'last_log.txt')).writeAsStringSync(
+      '[I] CopperLoader 0.3.0\n'
+      '[E] org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected critical error was encountered\n'
+      '\tat copper.standalone.Launcher.main(Launcher.java:57)\n'
+      '\tat copper.wrapper.Main.main(Main.java:27)\n',
+    );
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        viaLoader: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    final result = diagnose(evidence);
+    expect(result, isNotNull);
+    expect(result!.fatal, isTrue);
+    expect(result.code, 'MIXIN_FAILED');
+  });
+
+  test('Copper Loader 经 Bridge 因游戏版本不兼容中止时命中 MOD_GAME_VERSION_MISMATCH 并提取模组名', () {
+    File(p.join(dataDirPath, 'last_log.txt')).writeAsStringSync(
+      '[I] CopperLoader 0.3.0\n'
+      '[E] java.lang.RuntimeException: game version is rejected by my-copper-mod : v146\n'
+      '\tat copper.loader.mod.Mods.checkVersions(Mods.java:279)\n'
+      '\tat copper.standalone.Launcher.main(Launcher.java:57)\n'
+      '\tat copper.wrapper.Main.main(Main.java:27)\n',
+    );
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        viaLoader: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    final result = diagnose(evidence);
+    expect(result, isNotNull);
+    expect(result!.fatal, isTrue);
+    expect(result.code, 'MOD_GAME_VERSION_MISMATCH');
+    expect(result.detail, contains('my-copper-mod'));
+  });
+
+  test('Copper Loader 经 Bridge 出现 copper.wrapper.Main + UnsatisfiedLinkError 不误报为 android-wrapper APK 架构冲突', () {
+    File(p.join(dataDirPath, 'last_log.txt')).writeAsStringSync(
+      '[I] copper.bridge.jvm.Main: starting\n'
+      '[E] java.lang.UnsatisfiedLinkError: dlopen failed: library "libcopperbridge.so" not found\n'
+      '\tat copper.bridge.jvm.Main.main(Main.java:30)\n'
+      '\tat copper.standalone.Launcher.main(Launcher.java:73)\n'
+      '\tat copper.wrapper.Main.main(Main.java:27)\n',
+    );
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        viaLoader: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    final result = diagnose(evidence);
+    expect(result, isNotNull);
+    expect(result!.fatal, isTrue);
+    expect(result.code, isNot('WRAPPER_ABI_INCOMPATIBLE'));
+    expect(result.code, 'BRIDGE_RUNTIME_FAILED');
+  });
+
+  test('Copper Loader 读模组阶段非致命跳过坏模组后正常启动并退出不会误报崩溃', () {
+    File(p.join(dataDirPath, 'last_log.txt')).writeAsStringSync(
+      '[I] CopperLoader 0.3.0\n'
+      '[E] failed to read mod: /data/mods/broken.zip\n'
+      '[E] java.lang.RuntimeException: bad zip\n'
+      '\tat copper.loader.mod.Mods.read(Mods.java:128)\n'
+      '\tat copper.loader.Loader.init(Loader.java:61)\n'
+      '\tat copper.standalone.Launcher.main(Launcher.java:52)\n'
+      '\tat copper.wrapper.Main.main(Main.java:27)\n'
+      '[I] Launching game.\n'
+      '[I] Total time to load: 2150ms\n'
+      '[I] the JVM exited with code 0\n',
+    );
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        viaLoader: true,
+        reachedMainMenu: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    expect(evidence.exitCode, 0);
+    expect(diagnose(evidence), isNull);
+  });
 }
 
 const _coordReport =

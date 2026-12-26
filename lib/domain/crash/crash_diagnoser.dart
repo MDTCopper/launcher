@@ -116,6 +116,7 @@ String? _namedModOf(CrashRule rule, CrashEvidence evidence) {
     'STACK_OVERFLOW',
     'GPU_TEXTURE_ATLAS_OVERFLOW',
     'JAVA_MODULE_ACCESS_DENIED',
+    'LOADER_RUNTIME_FAILED',
     'MOD_ATTRIBUTED_CRASH',
   };
   if (!idsWithNamedMod.contains(rule.id)) return null;
