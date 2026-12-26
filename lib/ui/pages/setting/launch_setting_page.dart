@@ -109,13 +109,9 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   BridgeRuntimeOptions _mobileOptions = BridgeRuntimeOptions();
   BridgeRuntimeStatus? _mobileStatus;
   List<AngleEntry> _angleEntries = const [];
-  bool _angleCustomPathMode = false;
 
   /// JVM 后端附加桥参数输入框（Android）
   late final TextEditingController bridgeExtraArgsController;
-
-  /// JVM 后端自定义 ANGLE 库目录输入框（Android）
-  late final TextEditingController bridgeAnglePathController;
 
   /// JVM 参数写回配置：内容没变就不写；回车与离开页面（dispose）共用这一份
   void _persistJvmParameter() {
@@ -134,29 +130,13 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     unawaited(_mobileOptions.save());
   }
 
-  /// 移动端自定义 ANGLE 库目录写回 runtime.json
-  void _persistBridgeAnglePath() {
-    if (!Platform.isAndroid || !_angleCustomPathMode) return;
-    final text = bridgeAnglePathController.text.trim();
-    if (_mobileOptions.bridgeAnglePath == text) return;
-    _mobileOptions.bridgeAnglePath = text;
-    unawaited(_mobileOptions.save());
-  }
-
   void _reloadMobileRuntimeOptions() {
     if (!mounted || !Platform.isAndroid) return;
     final fresh = BridgeRuntimeOptions.load();
     final entries = AngleLibrary.listEntries();
-    final isCustom =
-        fresh.bridgeAnglePath.isNotEmpty &&
-        AngleLibrary.nameFromKey(fresh.bridgeAnglePath) == null;
     setState(() {
       _mobileOptions = fresh;
       _angleEntries = entries;
-      _angleCustomPathMode = isCustom;
-      if (isCustom && bridgeAnglePathController.text != fresh.bridgeAnglePath) {
-        bridgeAnglePathController.text = fresh.bridgeAnglePath;
-      }
     });
     unawaited(_refreshMobileStatus());
   }
@@ -227,6 +207,9 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
         path,
         name: chosenName,
       );
+      _mobileOptions.bridgeAngle = false;
+      _mobileOptions.bridgeAnglePath = AngleLibrary.managedKey(importedName);
+      await _mobileOptions.save();
       if (!mounted) return;
       showToast(
         context: context,
@@ -482,16 +465,10 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     if (Platform.isAndroid) {
       _mobileOptions = BridgeRuntimeOptions.load();
       _angleEntries = AngleLibrary.listEntries();
-      _angleCustomPathMode =
-          _mobileOptions.bridgeAnglePath.isNotEmpty &&
-          AngleLibrary.nameFromKey(_mobileOptions.bridgeAnglePath) == null;
       unawaited(_refreshMobileStatus());
     }
     bridgeExtraArgsController = TextEditingController(
       text: _mobileOptions.bridgeExtraArgs,
-    );
-    bridgeAnglePathController = TextEditingController(
-      text: _angleCustomPathMode ? _mobileOptions.bridgeAnglePath : '',
     );
     final size = launchOptions.customWindowSize;
     widthController = TextEditingController(text: '${size.width}')
@@ -505,12 +482,10 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     // 填了没回车就离开页面：与配置不同才补存
     _persistJvmParameter();
     _persistBridgeExtraArgs();
-    _persistBridgeAnglePath();
     widthController.dispose();
     heightController.dispose();
     jvmParameterController.dispose();
     bridgeExtraArgsController.dispose();
-    bridgeAnglePathController.dispose();
     super.dispose();
   }
 
@@ -833,11 +808,13 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   }
 
   /// 高级选项：桌面端（显卡 / Steam 唤醒 / 多开 / JVM 参数）；安卓端（JVM 后端渲染 / logcat / JVM 参数 / 附加桥参数 / ART 调试日志）
-  /// Android JVM 后端 ANGLE 图形库选择：关闭 / 系统自带 / 已导入库 / 自定义路径
+  /// Android JVM 后端 ANGLE 图形库选择：关闭 / 系统自带 / 已导入库
   Widget _buildBridgeAngleSourceRow(AppLocalizations l10n) {
     final managedName = AngleLibrary.nameFromKey(_mobileOptions.bridgeAnglePath);
-    final selectedValue = _angleCustomPathMode
-        ? 'custom'
+    final hasLegacyCustom =
+        _mobileOptions.bridgeAnglePath.isNotEmpty && managedName == null;
+    final selectedValue = hasLegacyCustom
+        ? 'legacy_custom'
         : managedName != null
         ? AngleLibrary.managedKey(managedName)
         : _mobileOptions.bridgeAngle
@@ -866,28 +843,22 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
               value: AngleLibrary.managedKey(name),
               label: l10n.angleModeManaged(name),
             ),
-          CuSelectOption<String>(
-            value: 'custom',
-            label: l10n.angleModeCustomPath,
-          ),
+          if (hasLegacyCustom)
+            CuSelectOption<String>(
+              value: 'legacy_custom',
+              label: l10n.angleModeCustomPath,
+            ),
         ],
         onChanged: (value) {
+          if (value == 'legacy_custom') return;
           setState(() {
             if (value == 'off') {
-              _angleCustomPathMode = false;
               _mobileOptions.bridgeAngle = false;
               _mobileOptions.bridgeAnglePath = '';
             } else if (value == 'system') {
-              _angleCustomPathMode = false;
               _mobileOptions.bridgeAngle = true;
               _mobileOptions.bridgeAnglePath = '';
-            } else if (value == 'custom') {
-              _angleCustomPathMode = true;
-              _mobileOptions.bridgeAngle = false;
-              _mobileOptions.bridgeAnglePath =
-                  bridgeAnglePathController.text.trim();
             } else {
-              _angleCustomPathMode = false;
               _mobileOptions.bridgeAngle = false;
               _mobileOptions.bridgeAnglePath = value;
             }
@@ -1149,18 +1120,6 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
         ),
       ),
       _buildBridgeAngleSourceRow(l10n),
-      if (_angleCustomPathMode)
-        _buildRow(
-          title: l10n.launchSettingBridgeAnglePathTitle,
-          description: l10n.launchSettingBridgeAnglePathDesc,
-          stacked: true,
-          control: CuTextField(
-            controller: bridgeAnglePathController,
-            hint: l10n.launchSettingBridgeAnglePathHint,
-            maxLines: 1,
-            onSubmitted: (_) => _persistBridgeAnglePath(),
-          ),
-        ),
       _buildAngleManagementBlock(l10n),
       _buildRow(
         title: l10n.launchSettingBridgeNoJvmArgsTitle,

@@ -594,6 +594,8 @@ final _gameJarCorruptPatterns = [
   RegExp(r'ClassNotFoundException:\s*mindustry\.desktop\.DesktopLauncher'),
   RegExp(r'NoClassDefFoundError:\s*mindustry/desktop/DesktopLauncher'),
   RegExp(r'Could not find or load main class mindustry\.'),
+  RegExp(r'failed to read version\.properties from'),
+  RegExp(r'failed to parse version\.properties'),
 ];
 
 final _javaModuleAccessDeniedPatterns = [
@@ -723,9 +725,10 @@ final _audioInitPatterns = [
 
 final _arcNativeMissingPatterns = [
   RegExp(r'NoClassDefFoundError: arc/'),
-  RegExp(r'Failed to locate library: liblwjgl\.so'),
+  RegExp(r'Failed to locate library: lib(?:lwjgl|arc|openal)\.so'),
   RegExp(r'libarc\.so'),
   RegExp(r'UnsatisfiedLinkError: .*liblwjgl'),
+  RegExp(r'no native libraries under '),
 ];
 
 /// 游戏已经明说写不进去，不用再找旁证
@@ -786,6 +789,7 @@ final _wrapperAbiErrorPatterns = [
 
 final _wrapperRuntimePatterns = [
   RegExp(r'failed to build wrapper'),
+  RegExp(r'Wrapper build failed'),
   RegExp(r'Runtime cache does not exist; call Wrapper\.build first'),
   RegExp(r'wrapper jar not existed'),
   RegExp(r'android-wrapper 启动失败'),
@@ -809,7 +813,50 @@ final _bridgeRuntimePatterns = [
   RegExp(r'libcopperbridge\.so'),
   RegExp(r'桥运行环境'),
   RegExp(r'no matching abi', caseSensitive: false),
+  RegExp(r'failed to start the JVM'),
+  RegExp(r'the native library failed to load'),
+  RegExp(r'cannot locate the bridge jar'),
+  RegExp(r'the options name no bridge library'),
+  RegExp(r'the bridge jar declares no version branch'),
+  RegExp(r'unknown version branch:'),
+  RegExp(r'game boot failed:'),
+  RegExp(r'failed to start the branch entry point:'),
+  RegExp(r'BridgeActivity was created before'),
+  RegExp(r'failed to extract .*\.so'),
+  RegExp(r'failed to stage '),
 ];
+
+/// Android 后端（bridge / wrapper）在 `CrashSender` 接管前或无退出码时的明确致命日志信号
+final _fatalBackendLogSignals = [
+  RegExp(r'failed to start the JVM'),
+  RegExp(r'the native library failed to load'),
+  RegExp(r'cannot locate the bridge jar'),
+  RegExp(r'the bridge jar declares no version branch'),
+  RegExp(r'unknown version branch:'),
+  RegExp(r'game boot failed:'),
+  RegExp(r'failed to start the branch entry point:'),
+  RegExp(r'Wrapper build failed'),
+  RegExp(r'Wrapper launch failed'),
+  RegExp(r'Runtime cache does not exist; call Wrapper\.build first'),
+  RegExp(r'A fatal error has been detected by the Java Runtime Environment'),
+  RegExp(r'Fatal signal \d+ \(SIG(?:SEGV|ABRT|BUS)\)'),
+  RegExp(r'UnsatisfiedLinkError'),
+  RegExp(r'OutOfMemoryError'),
+];
+
+/// 检查本局的 `last_log.txt` 或 `wrapper_log.txt` 中是否出现明确的后端致命启动/运行报错
+bool hasFatalBackendLogSignal(CrashEvidence evidence) {
+  for (final text in [
+    evidence.lastLogOfThisLaunch,
+    evidence.wrapperLogOfThisLaunch,
+  ]) {
+    if (text == null || text.isEmpty) continue;
+    if (_fatalBackendLogSignals.any((pattern) => pattern.hasMatch(text))) {
+      return true;
+    }
+  }
+  return false;
+}
 
 final _contentInitPatterns = [
   RegExp(r"Couldn't load dependencies of asset"),

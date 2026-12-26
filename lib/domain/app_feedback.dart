@@ -1,3 +1,4 @@
+import 'package:copper_launcher/domain/crash/crash_diagnosis.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/log.dart';
 
@@ -73,6 +74,12 @@ class AppFeedback {
   static void Function(FeedbackNotice notice)? handler;
   static void Function(String route, {Object? arguments})? navigator;
   static void Function()? taskDrawerOpener;
+  static void Function({
+    required CrashDiagnosis diagnosis,
+    String? dataDirPath,
+    String? crashReportPath,
+  })?
+  crashDiagnosisOpener;
   static Future<bool?> Function({
     required String title,
     required String message,
@@ -132,6 +139,24 @@ class AppFeedback {
   }
 
   static void openTaskDrawer() {
+    taskDrawerOpener?.call();
+  }
+
+  /// 打开崩溃诊断详情弹窗；未注册桥接时回退到任务日志抽屉
+  static void openCrashDiagnosis({
+    required CrashDiagnosis diagnosis,
+    String? dataDirPath,
+    String? crashReportPath,
+  }) {
+    final opener = crashDiagnosisOpener;
+    if (opener != null) {
+      opener(
+        diagnosis: diagnosis,
+        dataDirPath: dataDirPath,
+        crashReportPath: crashReportPath,
+      );
+      return;
+    }
     taskDrawerOpener?.call();
   }
 

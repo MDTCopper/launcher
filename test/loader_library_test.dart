@@ -80,9 +80,10 @@ void main() {
         File('/tmp/standalone-0.1.0.jar'),
         File('/tmp/standalone-0.2.0-alpha1.jar'),
         File('/tmp/standalone-0.2.0.jar'),
+        File('/tmp/loader-snapshot.jar'),
         File('/tmp/standalone-snapshot.jar'),
       ]);
-      expect(p.basename(newest!.path), 'standalone-snapshot.jar');
+      expect(p.basename(newest!.path), 'loader-snapshot.jar');
 
       final releases = LoaderLibrary.releasesFromTags([
         '0.1.0',

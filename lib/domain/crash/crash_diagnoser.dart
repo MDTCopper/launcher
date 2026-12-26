@@ -43,6 +43,7 @@ bool _looksCrashed(CrashEvidence evidence) {
   if (javaUnavailableHit(evidence) != null) return true;
   if (!evidence.bridgeReady) return true;
   if (evidence.viaLoader && !evidence.loaderReady) return true;
+  if (hasFatalBackendLogSignal(evidence)) return true;
   final code = evidence.exitCode;
   // 桥那条路不给退出码；-1 是启动器主动停止
   if (code == null || code == -1) return false;

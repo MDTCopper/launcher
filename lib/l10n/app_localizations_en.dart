@@ -7115,6 +7115,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsConvertFormatBtn => 'Convert Format';
 
   @override
+  String get vsBackendRuntimeCardTitle => 'Backend Runtime';
+
+  @override
+  String get vsBackendRuntimeCardSub =>
+      'Runtime mode and game body format for this instance; switch in place while keeping saves and cloud links';
+
+  @override
+  String get vsSwitchBackendRuntimeBtn => 'Switch Runtime';
+
+  @override
   String get vsConvertToApkTitle => 'Convert to APK (ART Direct)';
 
   @override

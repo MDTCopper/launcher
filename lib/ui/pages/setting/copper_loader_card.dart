@@ -98,7 +98,11 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
         );
     if (picked == null || !mounted) return;
 
-    final task = LoaderDownloadTask(tag: picked.tag, url: picked.url);
+    final task = LoaderDownloadTask(
+      tag: picked.tag,
+      url: picked.url,
+      force: true,
+    );
     void onTaskChanged() {
       if (task.status == TaskStatus.process) return;
       task.removeListener(onTaskChanged);

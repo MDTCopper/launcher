@@ -145,17 +145,17 @@ void main() {
       (
         tag: '0.1.3',
         url:
-            'https://github.com/MDTCopper/loader/releases/download/0.1.3/desktop-0.1.3.jar',
+            'https://github.com/MDTCopper/loader/releases/download/0.1.3/loader-0.1.3.jar',
       ),
       (
         tag: '0.1.2',
         url:
-            'https://github.com/MDTCopper/loader/releases/download/0.1.2/desktop-0.1.2.jar',
+            'https://github.com/MDTCopper/loader/releases/download/0.1.2/loader-0.1.2.jar',
       ),
       (
         tag: '0.1.0',
         url:
-            'https://github.com/MDTCopper/loader/releases/download/0.1.0/desktop-0.1.0.jar',
+            'https://github.com/MDTCopper/loader/releases/download/0.1.0/loader-0.1.0.jar',
       ),
     ];
     LoaderSelectorView.debugSupport = LoaderSupport.parse({

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:copper_launcher/domain/crash/crash_diagnosis.dart';
+import 'package:copper_launcher/domain/crash/crash_evidence.dart';
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
@@ -70,6 +72,136 @@ Future<void> showLogFileDialog(
       ],
     );
   },
+  );
+}
+
+/// 崩溃诊断详情弹窗：展示原因、排查建议与关键日志摘录，并支持一键复制或打开原始日志
+Future<void> showCrashDiagnosisDialog(
+  BuildContext? context, {
+  required CrashDiagnosis diagnosis,
+  String? dataDirPath,
+  String? crashReportPath,
+}) {
+  final resolved = PageKeyProvider.shellKey.currentContext ?? context;
+  final maxHeight = resolved != null
+      ? MediaQuery.sizeOf(resolved).height * 0.72
+      : null;
+
+  String? resolveLogFilePath() {
+    if (crashReportPath != null &&
+        crashReportPath.isNotEmpty &&
+        File(crashReportPath).existsSync()) {
+      return crashReportPath;
+    }
+    if (dataDirPath != null && dataDirPath.isNotEmpty) {
+      final lastLog = gameLastLogPathIn(dataDirPath);
+      if (File(lastLog).existsSync()) return lastLog;
+      final wrapperLog = wrapperLogPathIn(dataDirPath);
+      if (File(wrapperLog).existsSync()) return wrapperLog;
+    }
+    return null;
+  }
+
+  final logFilePath = resolveLogFilePath();
+  final summaryText = [
+    diagnosis.title,
+    diagnosis.detail,
+    if (diagnosis.suggestions.isNotEmpty)
+      '排查建议：
+${[for (var i = 0; i < diagnosis.suggestions.length; i++) '${i + 1}. ${diagnosis.suggestions[i]}'].join('
+')}',
+    if (diagnosis.evidenceExcerpt != null &&
+        diagnosis.evidenceExcerpt!.trim().isNotEmpty)
+      '关键日志：
+${diagnosis.evidenceExcerpt!.trim()}',
+  ].join('
+
+');
+
+  return CuDialog.showPanel<void>(
+    context,
+    title: diagnosis.title,
+    icon: CuIcons.warning,
+    maxWidth: 620,
+    contentMaxHeight: maxHeight,
+    actions: [
+      CuDialogAction<void>(
+        label: AppL10n.current.commonCopy,
+        onTap: () {
+          Clipboard.setData(ClipboardData(text: summaryText));
+          showToast(
+            context: resolved,
+            text: AppL10n.current.gameLogCopied,
+            icon: CuIcons.check,
+          );
+        },
+      ),
+      if (logFilePath != null)
+        CuDialogAction<void>(
+          label: AppL10n.current.gameLogDialogTitle,
+          style: CuDialogActionStyle.primary,
+          onTap: () {
+            final content = readTextTail(logFilePath, maxLines: 400);
+            if (content == null || content.trim().isEmpty) return;
+            unawaited(
+              showLogFileDialog(
+                resolved,
+                path: logFilePath,
+                text: content,
+              ),
+            );
+          },
+        ),
+      CuDialogAction<void>(label: AppL10n.current.commonClose),
+    ],
+    builder: (dialogContext) {
+      final skin = cuSkinOf(dialogContext);
+      final textTheme = Theme.of(dialogContext).textTheme;
+      final excerpt = diagnosis.evidenceExcerpt?.trim();
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CuSpace.md,
+        children: [
+          Text(
+            diagnosis.detail,
+            style: textTheme.bodyMedium?.copyWith(color: skin.textPrimary),
+          ),
+          if (diagnosis.suggestions.isNotEmpty)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CuSpace.xs,
+              children: [
+                for (var i = 0; i < diagnosis.suggestions.length; i++)
+                  Text(
+                    '${i + 1}. ${diagnosis.suggestions[i]}',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: skin.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          if (excerpt != null && excerpt.isNotEmpty)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: skin.sunken,
+                borderRadius: BorderRadius.circular(CuRadius.control),
+                border: Border.all(color: skin.border),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: SelectableText(
+                  excerpt,
+                  style: textTheme.bodySmall?.copyWith(
+                    fontFamily: 'monospace',
+                    color: skin.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
   );
 }
 

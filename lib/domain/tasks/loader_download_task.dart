@@ -20,6 +20,7 @@ class LoaderDownloadTask extends Task {
   LoaderDownloadTask({
     required this.tag,
     required this.url,
+    this.force = false,
     this.afterDownload,
     @visibleForTesting this.downloader,
   }) {
@@ -43,10 +44,13 @@ class LoaderDownloadTask extends Task {
   /// 「换启动器新建」用它：弹窗先开，点「创建」时若还没下完就 await 它
   Future<String> get done => _done.future;
 
-  /// 要下的 loader 版本号（`desktop-<tag>.jar`）
+  /// 要下的 loader 版本号（`loader-<tag>.jar`）
   final String tag;
 
   final String url;
+
+  /// 是否强制重新下载并覆盖同版本文件
+  final bool force;
 
   /// 下完之后的收尾（把 loader 指给版本 / 建变体）；它抛异常算任务失败
   final Future<void> Function(String loaderPath)? afterDownload;
@@ -92,6 +96,7 @@ class LoaderDownloadTask extends Task {
           ? await LoaderLibrary.downloadDesktop(
               tag: tag,
               url: url,
+              force: force,
               cancelToken: cancelToken,
               onStatus: _onDownloadStatus,
             )

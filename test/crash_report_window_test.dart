@@ -174,6 +174,97 @@ void main() {
     expect(evidence.crashReportPath, isNull);
     expect(evidence.crashReport, isNull);
   });
+
+  test('Android last_log.txt 中的 JVM 非零退出码可被解析并触发崩溃诊断', () {
+    File(p.join(dataDirPath, 'last_log.txt')).writeAsStringSync(
+      '[I] copper.bridge.art.JvmBootstrap: starting JVM\n'
+      '[E] failed to start the JVM\n'
+      '[I] the JVM exited with code 1\n',
+    );
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    expect(evidence.exitCode, 1);
+    final result = diagnose(evidence);
+    expect(result, isNotNull);
+    expect(result!.fatal, isTrue);
+    expect(result.code, 'BRIDGE_RUNTIME_FAILED');
+  });
+
+  test('早于本局启动窗口的历史 last_log.txt 不会触发误报', () {
+    File(p.join(dataDirPath, 'last_log.txt'))
+      ..writeAsStringSync(
+        '[E] failed to start the JVM\n'
+        '[I] the JVM exited with code 1\n',
+      )
+      ..setLastModifiedSync(DateTime(2026, 1, 1));
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now(),
+      ),
+    );
+
+    expect(evidence.exitCode, isNull);
+    expect(evidence.lastLog, isNull);
+    expect(diagnose(evidence), isNull);
+  });
+
+  test('Android wrapper_log.txt 出现 Wrapper build failed 时无崩溃报告也能诊断', () {
+    File(p.join(dataDirPath, 'wrapper_log.txt')).writeAsStringSync(
+      '[E] Wrapper build failed\n'
+      'java.io.IOException: broken apk\n',
+    );
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    final result = diagnose(evidence);
+    expect(result, isNotNull);
+    expect(result!.fatal, isTrue);
+    expect(result.code, 'WRAPPER_RUNTIME_FAILED');
+  });
+
+  test('Android bridge 缺少 arc 原生库日志可命中 ARC_NATIVE_MISSING', () {
+    File(p.join(dataDirPath, 'last_log.txt')).writeAsStringSync(
+      '[E] no native libraries under /data/arc/arm64-v8a\n'
+      '[I] the JVM exited with code 1\n',
+    );
+
+    final evidence = assembleCrashEvidence(
+      LaunchEvidenceInput(
+        exitLog: 'exit 0',
+        exitCodeUnavailable: true,
+        dataDirPath: dataDirPath,
+        defaultCrashesPath: defaultCrashesPath,
+        launchStartedAt: DateTime.now().subtract(const Duration(seconds: 5)),
+      ),
+    );
+
+    final result = diagnose(evidence);
+    expect(result, isNotNull);
+    expect(result!.fatal, isTrue);
+    expect(result.code, 'ARC_NATIVE_MISSING');
+  });
 }
 
 const _coordReport =

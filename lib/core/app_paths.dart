@@ -50,7 +50,7 @@ abstract class AppPaths {
   static late String mindustrys;
 
   /// 模组加载器库：loader jar 集中放这里，多版本复用同一份
-  /// 例：`<数据根>\copper_loader\standalone-0.2.0.jar`
+  /// 例：`<数据根>\copper_loader\loader-0.2.0.jar`
   static late String copperLoader;
 
   /// 日志目录：每次启动一个文件

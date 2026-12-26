@@ -12382,6 +12382,24 @@ abstract class AppLocalizations {
   /// **'转换文件类型'**
   String get vsConvertFormatBtn;
 
+  /// No description provided for @vsBackendRuntimeCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'后端运行时'**
+  String get vsBackendRuntimeCardTitle;
+
+  /// No description provided for @vsBackendRuntimeCardSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前实例的运行方式与本体格式，可原地切换并保留存档与云绑定'**
+  String get vsBackendRuntimeCardSub;
+
+  /// No description provided for @vsSwitchBackendRuntimeBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换运行时'**
+  String get vsSwitchBackendRuntimeBtn;
+
   /// No description provided for @vsConvertToApkTitle.
   ///
   /// In zh, this message translates to:

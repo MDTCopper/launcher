@@ -579,6 +579,7 @@ class BridgeLibrary {
       if (entity is! File) continue;
       final name = p.basename(entity.path);
       final isBridgeJar = name.startsWith('bridge-');
+      // 顺手清理旧版本遗留的独立 loader-wrapper jar
       final isWrapperJar = name.startsWith('loader-wrapper-');
       final isAndroidWrapperJar = WrapperPayload.wrapperTagOf(name) != null;
       if (isBridgeJar || isWrapperJar || isAndroidWrapperJar) {

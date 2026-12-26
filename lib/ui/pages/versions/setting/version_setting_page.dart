@@ -1243,7 +1243,14 @@ class _VersionSettingState extends State<VersionSettingPage>
         live: true,
       ),
       3 => _About(animate: true, enterEpoch: _sectionEpoch),
-      _ => _Setting(animate: true, enterEpoch: _sectionEpoch, live: true),
+      _ => _Setting(
+        animate: true,
+        enterEpoch: _sectionEpoch,
+        live: true,
+        onVersionChanged: () {
+          if (mounted) setState(() {});
+        },
+      ),
     };
   }
 }

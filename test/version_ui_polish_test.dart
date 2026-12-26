@@ -718,16 +718,15 @@ void main() {
       surfaceSize: const Size(420, 800),
     );
 
-    final jarNotice = find.byKey(const ValueKey('vs_android_jar_notice'));
-    expect(jarNotice, findsOneWidget);
-    expect(
-      find.ancestor(of: jarNotice, matching: find.byType(VersionSettingCard)),
-      findsNothing,
+    expect(find.byKey(const ValueKey('vs_android_jar_notice')), findsNothing);
+    final backendCard = find.byKey(
+      const ValueKey('vs_android_backend_runtime_card'),
     );
-    final firstCard = find.byType(VersionSettingCard).first;
+    expect(backendCard, findsOneWidget);
     expect(
-      tester.getRect(jarNotice).bottom,
-      lessThanOrEqualTo(tester.getRect(firstCard).top),
+      tester.widget<VersionSettingCard>(find.byType(VersionSettingCard).first)
+          .enterKey,
+      'setting-backend-runtime',
     );
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),

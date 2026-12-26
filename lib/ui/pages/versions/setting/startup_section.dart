@@ -3,7 +3,12 @@ part of 'version_setting_page.dart';
 /// 启动设置：性能卡、启动选项与高级选项；桌面端与安卓端（ART / JVM 后端）平级展开各自选项
 
 class _Setting extends StatefulWidget {
-  const _Setting({this.animate = true, this.enterEpoch = 0, this.live = true});
+  const _Setting({
+    this.animate = true,
+    this.enterEpoch = 0,
+    this.live = true,
+    this.onVersionChanged,
+  });
 
   /// 卡片是否播入场动画（退场快照传 false）
   final bool animate;
@@ -13,6 +18,9 @@ class _Setting extends StatefulWidget {
 
   /// 是否是真正在用的那一段：退场快照传 false，不读内存、不在 dispose 补存参数
   final bool live;
+
+  /// 切换运行时类型等修改版本元信息后回调，用于刷新身份卡徽标
+  final VoidCallback? onVersionChanged;
 
   @override
   State<StatefulWidget> createState() => _SettingState();
@@ -84,7 +92,6 @@ class _SettingState extends State<_Setting> {
   List<String> _androidJreVersions = const [];
   List<JreEntry> _androidJreEntries = const [];
   List<AngleEntry> _androidAngleEntries = const [];
-  bool _bridgeAngleCustomPathMode = false;
 
   /// Android ART 后端：单版本调试日志、包装器版本覆盖与运行缓存大小
   bool? _artDebugOverride;
@@ -143,8 +150,6 @@ class _SettingState extends State<_Setting> {
   /// Android JVM 后端附加桥参数输入框 controller
   late final TextEditingController bridgeExtraArgsController;
 
-  /// Android JVM 后端自定义 ANGLE 库目录输入框 controller
-  late final TextEditingController bridgeAnglePathController;
 
   String _formatRam(double ram) {
     return (ram).toStringAsFixed(1);
@@ -170,11 +175,8 @@ class _SettingState extends State<_Setting> {
   /// 保存 Android JVM 后端单版本桥参数
   Future<void> _saveBridgeParams() async {
     final extra = bridgeExtraArgsController.text.trim();
-    final anglePath = _bridgeAngleCustomPathMode
-        ? bridgeAnglePathController.text.trim()
-        : _savedBridgeAnglePath;
+    final anglePath = _savedBridgeAnglePath;
     _savedBridgeExtraArgs = extra;
-    _savedBridgeAnglePath = anglePath;
     try {
       await BridgeLaunchParams.saveFor(
         _mindustry,
@@ -228,9 +230,7 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  @override
-  void initState() {
-    super.initState();
+  void _reloadBackendRuntimeState() {
     if (_isAndroidBridge) {
       final params = BridgeLaunchParams.loadFor(_mindustry, android: true);
       _bridgeGlModeOverride = params.glModeOverride;
@@ -245,9 +245,6 @@ class _SettingState extends State<_Setting> {
       _androidJreEntries = JreLibrary.listEntries();
       _androidJreVersions = [for (final e in _androidJreEntries) e.id];
       _androidAngleEntries = AngleLibrary.listEntries();
-      _bridgeAngleCustomPathMode =
-          _savedBridgeAnglePath.isNotEmpty &&
-          AngleLibrary.nameFromKey(_savedBridgeAnglePath) == null;
     } else if (_isAndroidWrapper) {
       final params = WrapperLaunchParams.loadFor(_mindustry, android: true);
       _artDebugOverride = params.debugOverride;
@@ -255,17 +252,21 @@ class _SettingState extends State<_Setting> {
       _localAndroidWrapperTags = WrapperLibrary.localWrapperTags();
       _artCacheBytes = WrapperLauncher.cacheBytesFor(_mindustry);
     }
-    bridgeExtraArgsController = TextEditingController(
-      text: _savedBridgeExtraArgs,
-    );
-    bridgeAnglePathController = TextEditingController(
-      text: _bridgeAngleCustomPathMode ? _savedBridgeAnglePath : '',
-    );
-    // 退场快照不读内存：只为淡出，不该再起定时器 / 异步读
     if (_mindustry.isViaLoader) {
       _localLoaders = LoaderLibrary.list();
     }
-    if (widget.live && !_isAndroidWrapper) _getRam();
+    if (widget.live && !_isAndroidWrapper && _getMemoryTimer == null) {
+      _getRam();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _reloadBackendRuntimeState();
+    bridgeExtraArgsController = TextEditingController(
+      text: _savedBridgeExtraArgs,
+    );
   }
 
   @override
@@ -279,17 +280,13 @@ class _SettingState extends State<_Setting> {
         _saveLoaderArgs();
       }
       if (_isAndroidBridge &&
-          (bridgeExtraArgsController.text.trim() != _savedBridgeExtraArgs ||
-              (_bridgeAngleCustomPathMode &&
-                  bridgeAnglePathController.text.trim() !=
-                      _savedBridgeAnglePath))) {
+          bridgeExtraArgsController.text.trim() != _savedBridgeExtraArgs) {
         unawaited(_saveBridgeParams());
       }
     }
     jvmParameterController.dispose();
     loaderArgsController.dispose();
     bridgeExtraArgsController.dispose();
-    bridgeAnglePathController.dispose();
     super.dispose();
   }
 
@@ -757,12 +754,14 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// Android JVM 后端 ANGLE 图形库：跟随全局 / 关闭 / 系统自带 / 已导入库 / 自定义路径
+  /// Android JVM 后端 ANGLE 图形库：跟随全局 / 关闭 / 系统自带 / 已导入库
   Widget _buildBridgeAngleRow() {
     final l10n = AppLocalizations.of(context);
     final managedName = AngleLibrary.nameFromKey(_savedBridgeAnglePath);
-    final selectedValue = _bridgeAngleCustomPathMode
-        ? 'custom'
+    final hasLegacyCustom =
+        _savedBridgeAnglePath.isNotEmpty && managedName == null;
+    final selectedValue = hasLegacyCustom
+        ? 'legacy_custom'
         : managedName != null
         ? AngleLibrary.managedKey(managedName)
         : _bridgeAngleOverride == null
@@ -792,53 +791,31 @@ class _SettingState extends State<_Setting> {
               value: AngleLibrary.managedKey(name),
               label: l10n.angleModeManaged(name),
             ),
-          CuSelectOption<String>(
-            value: 'custom',
-            label: l10n.angleModeCustomPath,
-          ),
+          if (hasLegacyCustom)
+            CuSelectOption<String>(
+              value: 'legacy_custom',
+              label: l10n.angleModeCustomPath,
+            ),
         ],
         onChanged: (value) {
+          if (value == 'legacy_custom') return;
           setState(() {
             if (value.isEmpty) {
-              _bridgeAngleCustomPathMode = false;
               _bridgeAngleOverride = null;
               _savedBridgeAnglePath = '';
             } else if (value == 'off') {
-              _bridgeAngleCustomPathMode = false;
               _bridgeAngleOverride = false;
               _savedBridgeAnglePath = '';
             } else if (value == 'system') {
-              _bridgeAngleCustomPathMode = false;
               _bridgeAngleOverride = true;
               _savedBridgeAnglePath = '';
-            } else if (value == 'custom') {
-              _bridgeAngleCustomPathMode = true;
-              _bridgeAngleOverride = false;
-              _savedBridgeAnglePath = bridgeAnglePathController.text.trim();
             } else {
-              _bridgeAngleCustomPathMode = false;
               _bridgeAngleOverride = false;
               _savedBridgeAnglePath = value;
             }
           });
           unawaited(_saveBridgeParams());
         },
-      ),
-    );
-  }
-
-  /// Android JVM 后端自定义 ANGLE 库目录（--angle-path）
-  Widget _buildBridgeAnglePathRow() {
-    final l10n = AppLocalizations.of(context);
-    return _buildRow(
-      title: l10n.launchSettingBridgeAnglePathTitle,
-      description: l10n.vsBridgeAnglePathDesc,
-      stacked: true,
-      control: CuTextField(
-        controller: bridgeAnglePathController,
-        hint: l10n.vsLeaveEmptyGlobal,
-        maxLines: 1,
-        onSubmitted: (_) => unawaited(_saveBridgeParams()),
       ),
     );
   }
@@ -1045,6 +1022,348 @@ class _SettingState extends State<_Setting> {
     unawaited(config.save());
   }
 
+  /// Android 后端运行时卡片：显式展示当前后端类型（ART / JVM）与本体格式，支持一键切换运行时类型
+  Widget _buildAndroidBackendRuntimeCard({required int order}) {
+    final l10n = AppLocalizations.of(context);
+    return VersionSettingCard(
+      key: const ValueKey('vs_android_backend_runtime_card'),
+      enterKey: 'setting-backend-runtime',
+      order: order,
+      animate: widget.animate,
+      enterEpoch: widget.enterEpoch,
+      title: l10n.vsBackendRuntimeCardTitle,
+      subtitle: l10n.vsBackendRuntimeCardSub,
+      titleHelpTooltip: l10n.backendTooltipBoth,
+      children: [
+        _buildRow(
+          title: l10n.vsBodyFormatTitle,
+          description: _mindustry.isApk
+              ? l10n.vsBodyFormatApkDesc
+              : l10n.vsBodyFormatJarDesc,
+          fullWidthDescription: true,
+          controlMinWidth: 220,
+          control: Wrap(
+            spacing: AppSpacing.related,
+            runSpacing: AppSpacing.tight,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.end,
+            children: [
+              buildBodyFormatBadge(_mindustry.bodyFormat),
+              Text(
+                _mindustry.isApk
+                    ? l10n.vsBodyFormatApkValue
+                    : l10n.vsBodyFormatJarValue,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.of(context).itemSecondary,
+                ),
+              ),
+              CuButton(
+                kind: CuButtonKind.plain,
+                label: l10n.vsSwitchBackendRuntimeBtn,
+                icon: CuIcons.swapHoriz,
+                onTap: _convertBodyFormat,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Android：原地转换当前版本的本体文件类型（JAR ↔ APK），保留版本身份、存档与云绑定
+  Future<void> _convertBodyFormat() async {
+    if (_mindustry.isApk) {
+      await _convertCurrentToJar();
+    } else {
+      await _convertCurrentToApk();
+    }
+  }
+
+  Future<void> _convertCurrentToApk() async {
+    final l10n = AppLocalizations.of(context);
+    final libraryApk = MindustryBody.findUsableLibraryBody(
+      isBe: _mindustry.isBe,
+      release: _mindustry.release,
+      bodyFormat: GameBodyFormat.apk,
+    );
+    final message = _mindustry.isViaLoader
+        ? '${l10n.vsConvertToApkCopperWarn}\n\n${l10n.vsConvertToApkMsg}'
+        : l10n.vsConvertToApkMsg;
+
+    final action = await CuDialog.showValue<_ConvertApkSource>(
+      context,
+      kind: _mindustry.isViaLoader
+          ? CuDialogKind.warning
+          : CuDialogKind.confirm,
+      title: l10n.vsConvertToApkTitle,
+      message: message,
+      actions: [
+        CuDialogAction<_ConvertApkSource>(label: l10n.commonCancel),
+        if (libraryApk != null)
+          CuDialogAction<_ConvertApkSource>(
+            label: l10n.vsConvertReuseLibraryApkBtn,
+            style: CuDialogActionStyle.primary,
+            value: _ConvertApkSource.library,
+          ),
+        CuDialogAction<_ConvertApkSource>(
+          label: l10n.vsConvertPickLocalApkBtn,
+          value: _ConvertApkSource.localFile,
+        ),
+        CuDialogAction<_ConvertApkSource>(
+          label: l10n.vsConvertExtractInstalledApkBtn,
+          style: libraryApk == null
+              ? CuDialogActionStyle.primary
+              : CuDialogActionStyle.secondary,
+          value: _ConvertApkSource.installedApp,
+        ),
+      ],
+    );
+    if (action == null || !mounted) return;
+
+    String? apkPath;
+    if (action == _ConvertApkSource.library) {
+      apkPath = libraryApk?.resolvedJarPath;
+    } else if (action == _ConvertApkSource.localFile) {
+      apkPath = await PathSelector.selectFile(
+        confirmButtonText: l10n.vsImportBtn,
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: 'APK',
+            extensions: ['apk'],
+            mimeTypes: [
+              'application/vnd.android.package-archive',
+              'application/octet-stream',
+            ],
+          ),
+        ],
+      );
+    } else if (action == _ConvertApkSource.installedApp) {
+      apkPath = await _extractInstalledApkForConversion(l10n);
+    }
+    if (apkPath == null || apkPath.trim().isEmpty || !mounted) return;
+
+    final ok = await VersionBodyConverter.convertToApk(
+      _mindustry,
+      apkPath: apkPath.trim(),
+    );
+    if (!mounted) return;
+    if (!ok) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.vsConvertFailedTitle,
+        content: l10n.verSelAndroidExtractFailed,
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+    _reloadBackendRuntimeState();
+    setState(() {});
+    widget.onVersionChanged?.call();
+    showToast(
+      context: context,
+      text: l10n.vsConvertSuccessApkToast,
+      icon: CuIcons.check,
+      tone: CuNoticeTone.success,
+    );
+  }
+
+  Future<String?> _extractInstalledApkForConversion(
+    AppLocalizations l10n,
+  ) async {
+    final apps = (await AndroidLocalGameImport.listInstalledApps())
+        .where((app) => app.canImportApk)
+        .toList();
+    if (!mounted) return null;
+    if (apps.isEmpty) {
+      showToast(
+        context: context,
+        text: l10n.vsConvertNoInstalledApkToast,
+        icon: CuIcons.info,
+        tone: CuNoticeTone.warning,
+      );
+      return null;
+    }
+
+    AndroidInstalledMindustry? picked;
+    if (apps.length == 1) {
+      picked = apps.first;
+    } else {
+      picked = await CuDialog.showPanel<AndroidInstalledMindustry>(
+        context,
+        title: l10n.verSelAndroidPickAppTitle,
+        icon: CuIcons.smartphone,
+        maxWidth: 440,
+        actions: [
+          CuDialogAction<AndroidInstalledMindustry>(label: l10n.commonCancel),
+        ],
+        builder: (dialogContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            for (final app in apps)
+              CuEntryTile(
+                icon: CuIcons.smartphone,
+                title: app.displayLabel,
+                subtitle: [
+                  app.packageName,
+                  if (app.versionName != null &&
+                      app.versionName!.trim().isNotEmpty)
+                    app.versionName!.trim(),
+                ].join(' · '),
+                onTap: () => Navigator.of(dialogContext).pop(app),
+              ),
+          ],
+        ),
+      );
+    }
+    if (picked == null || !mounted) return null;
+
+    showToast(
+      context: context,
+      text: l10n.verSelAndroidExtractingApk,
+      icon: CuIcons.download,
+      tone: CuNoticeTone.info,
+    );
+    final extracted = await AndroidLocalGameImport.extractInstalledApkToLibrary(
+      picked,
+    );
+    if (extracted == null && mounted) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.vsConvertFailedTitle,
+        content: l10n.verSelAndroidExtractFailed,
+        tone: CuNoticeTone.danger,
+      );
+    }
+    return extracted;
+  }
+
+  Future<void> _convertCurrentToJar() async {
+    final l10n = AppLocalizations.of(context);
+    final libraryJar = MindustryBody.findUsableLibraryBody(
+      isBe: _mindustry.isBe,
+      release: _mindustry.release,
+      bodyFormat: GameBodyFormat.jar,
+    );
+    final action = await CuDialog.showValue<_ConvertJarSource>(
+      context,
+      kind: CuDialogKind.confirm,
+      title: l10n.vsConvertToJarTitle,
+      message: l10n.vsConvertToJarMsg,
+      actions: [
+        CuDialogAction<_ConvertJarSource>(label: l10n.commonCancel),
+        if (libraryJar != null)
+          CuDialogAction<_ConvertJarSource>(
+            label: l10n.vsConvertReuseLibraryJarBtn,
+            style: CuDialogActionStyle.primary,
+            value: _ConvertJarSource.library,
+          ),
+        CuDialogAction<_ConvertJarSource>(
+          label: l10n.vsConvertPickLocalJarBtn,
+          value: _ConvertJarSource.localFile,
+        ),
+        CuDialogAction<_ConvertJarSource>(
+          label: l10n.vsConvertDownloadJarBtn,
+          style: libraryJar == null
+              ? CuDialogActionStyle.primary
+              : CuDialogActionStyle.secondary,
+          value: _ConvertJarSource.download,
+        ),
+      ],
+    );
+    if (action == null || !mounted) return;
+
+    String? jarPath;
+    Mindustry? tempCreated;
+    if (action == _ConvertJarSource.library) {
+      jarPath = libraryJar?.resolvedJarPath;
+    } else if (action == _ConvertJarSource.localFile) {
+      jarPath = await PathSelector.selectFile(
+        confirmButtonText: l10n.vsImportBtn,
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Mindustry JAR', extensions: ['jar']),
+        ],
+      );
+    } else if (action == _ConvertJarSource.download) {
+      final prep = await prepareGameVersion(
+        game: CloudGameInfo.fromVersion(_mindustry),
+        targetFormat: GameBodyFormat.jar,
+      );
+      if (!mounted) return;
+      final downloadTask = prep.task;
+      if (downloadTask == null) {
+        showFeedbackNotice(
+          context: context,
+          title: l10n.vsConvertFailedTitle,
+          content: prep.failure ?? l10n.cloudInstallGameFailed,
+          tone: CuNoticeTone.danger,
+        );
+        return;
+      }
+      final done = Completer<void>();
+      void onTaskUpdate() {
+        if (downloadTask.status == TaskStatus.completed ||
+            downloadTask.status == TaskStatus.failed ||
+            downloadTask.status == TaskStatus.cancel) {
+          if (!done.isCompleted) done.complete();
+        }
+      }
+
+      downloadTask.addListener(onTaskUpdate);
+      addTask(downloadTask);
+      onTaskUpdate();
+      try {
+        await done.future;
+      } finally {
+        downloadTask.removeListener(onTaskUpdate);
+      }
+      if (!mounted) return;
+      final created = downloadTask.createdVersion;
+      if (downloadTask.status != TaskStatus.completed || created == null) {
+        showFeedbackNotice(
+          context: context,
+          title: l10n.vsConvertFailedTitle,
+          content: downloadTask.statusLabel ?? l10n.cloudInstallGameFailed,
+          tone: CuNoticeTone.danger,
+        );
+        return;
+      }
+      tempCreated = created;
+      jarPath = created.resolvedJarPath;
+    }
+    if (jarPath == null || jarPath.trim().isEmpty || !mounted) return;
+
+    final ok = await VersionBodyConverter.convertToJar(
+      _mindustry,
+      jarPath: jarPath.trim(),
+    );
+    // 先把当前版本切到新 .jar 引用，再删下载任务顺手建的临时版本记录，避免把唯一引用删空连带清掉本体
+    if (ok && tempCreated != null) {
+      await config.versionOptions.deleteVersion(tempCreated);
+      await config.save();
+    }
+    if (!mounted) return;
+    if (!ok) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.vsConvertFailedTitle,
+        content: l10n.vsImportFailedTitle,
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+    _reloadBackendRuntimeState();
+    setState(() {});
+    widget.onVersionChanged?.call();
+    showToast(
+      context: context,
+      text: l10n.vsConvertSuccessJarToast,
+      icon: CuIcons.check,
+      tone: CuNoticeTone.success,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -1052,6 +1371,7 @@ class _SettingState extends State<_Setting> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _buildAndroidBackendRuntimeCard(order: 0),
           VersionSettingCard(
             enterKey: 'setting-startup',
             order: 1,
@@ -1093,7 +1413,6 @@ class _SettingState extends State<_Setting> {
       if (_isAndroidBridge) ...[
         _buildBridgeRendererRow(),
         _buildBridgeAngleRow(),
-        if (_bridgeAngleCustomPathMode) _buildBridgeAnglePathRow(),
       ] else
         _buildGpuRow(),
     ];
@@ -1117,37 +1436,11 @@ class _SettingState extends State<_Setting> {
       if (_isAndroidBridge) _buildBridgeExtraArgsRow(),
     ];
     final firstDividerIndex = noticeVisible ? 1 : 0;
-    final jarTopNotice = _isAndroidBridge
-        ? Padding(
-            padding: const EdgeInsets.only(
-              bottom: VersionSettingCard.cardSpacing,
-            ),
-            child: CuNotice(
-              key: const ValueKey('vs_android_jar_notice'),
-              tone: CuNoticeTone.info,
-              title: l10n.vsAndroidJarNoticeTitle,
-              text: l10n.vsAndroidJarNoticeText,
-            ),
-          )
-        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (jarTopNotice != null)
-          widget.animate
-              ? StageItem(
-                  key: ValueKey(
-                    'version-setting-card-android-jar-notice-${widget.enterEpoch}',
-                  ),
-                  slot: 0,
-                  transitionBuilder: StageTransitions.depthSlide(
-                    enterBegin: 0.98,
-                    exitEnd: 0.985,
-                  ),
-                  child: jarTopNotice,
-                )
-              : jarTopNotice,
+        if (_isAndroidBridge) _buildAndroidBackendRuntimeCard(order: 0),
         VersionSettingCard(
           enterKey: 'setting-performance',
           order: 1,
@@ -1199,3 +1492,7 @@ class _SettingState extends State<_Setting> {
     );
   }
 }
+
+enum _ConvertApkSource { library, installedApp, localFile }
+
+enum _ConvertJarSource { library, download, localFile }

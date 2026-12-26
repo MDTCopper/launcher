@@ -55,6 +55,7 @@ class LoaderUpdateService {
     return LoaderLibrary.downloadDesktop(
       tag: update.latestVersion,
       url: update.downloadUrl,
+      force: true,
       cancelToken: cancelToken,
       onStatus: onStatus,
     );

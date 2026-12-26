@@ -6810,6 +6810,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsConvertFormatBtn => '转换文件类型';
 
   @override
+  String get vsBackendRuntimeCardTitle => '后端运行时';
+
+  @override
+  String get vsBackendRuntimeCardSub => '当前实例的运行方式与本体格式，可原地切换并保留存档与云绑定';
+
+  @override
+  String get vsSwitchBackendRuntimeBtn => '切换运行时';
+
+  @override
   String get vsConvertToApkTitle => '转换为 APK（ART 直跑）';
 
   @override
