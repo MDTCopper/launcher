@@ -7100,16 +7100,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsBodyFormatTitle => 'Game Body Format';
 
   @override
-  String get vsBodyFormatApkValue => 'APK (ART Backend)';
+  String get vsBodyFormatApkValue => 'ART Backend (APK)';
 
   @override
-  String get vsBodyFormatJarValue => 'JAR (JVM Backend)';
+  String get vsBodyFormatJarValue => 'JVM Backend (JAR)';
 
   @override
-  String get vsBodyFormatApkDesc => 'Runs as APK (ART backend): lower battery use and better compatibility with reflection/dynamic-class-loading mods. Convert to JAR (JVM backend) for higher performance or Copper mods; saves and cloud links stay intact.';
+  String get vsBodyFormatApkDesc => 'Runs APK via android-wrapper; lower battery use and reflection mod friendly';
 
   @override
-  String get vsBodyFormatJarDesc => 'Runs as JAR (JVM backend): higher performance, vanilla mods, and Copper Loader. Convert to APK (ART backend) for lower battery use or reflection/dynamic-class-loading mods; saves and cloud links stay intact.';
+  String get vsBodyFormatJarDesc => 'Runs desktop JAR via android-bridge; supports Copper mods and ANGLE';
 
   @override
   String get vsConvertFormatBtn => 'Convert Format';
@@ -7119,7 +7119,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsBackendRuntimeCardSub =>
-      'Runtime mode and game body format for this instance; switch in place while keeping saves and cloud links';
+      'Backend runtime and body format for this instance; switch in place without losing saves or cloud links';
 
   @override
   String get vsSwitchBackendRuntimeBtn => 'Switch Runtime';

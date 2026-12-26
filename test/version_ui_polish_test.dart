@@ -728,6 +728,9 @@ void main() {
           .enterKey,
       'setting-backend-runtime',
     );
+    expect(find.descendant(of: backendCard, matching: find.text('JVM 后端（JAR）')), findsOneWidget);
+    expect(find.descendant(of: backendCard, matching: find.text('切换运行时')), findsOneWidget);
+    expect(find.descendant(of: backendCard, matching: find.text('本体文件类型')), findsNothing);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );

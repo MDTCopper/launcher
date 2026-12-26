@@ -1034,35 +1034,22 @@ class _SettingState extends State<_Setting> {
       title: l10n.vsBackendRuntimeCardTitle,
       subtitle: l10n.vsBackendRuntimeCardSub,
       titleHelpTooltip: l10n.backendTooltipBoth,
+      trailing: _mindustry.isApk ? 'ART · APK' : 'JVM · JAR',
       children: [
         _buildRow(
-          title: l10n.vsBodyFormatTitle,
+          title: _mindustry.isApk
+              ? l10n.vsBodyFormatApkValue
+              : l10n.vsBodyFormatJarValue,
           description: _mindustry.isApk
               ? l10n.vsBodyFormatApkDesc
               : l10n.vsBodyFormatJarDesc,
-          controlMinWidth: 220,
-          control: Wrap(
-            spacing: AppSpacing.related,
-            runSpacing: AppSpacing.tight,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.end,
-            children: [
-              buildBodyFormatBadge(_mindustry.bodyFormat),
-              Text(
-                _mindustry.isApk
-                    ? l10n.vsBodyFormatApkValue
-                    : l10n.vsBodyFormatJarValue,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.of(context).itemSecondary,
-                ),
-              ),
-              CuButton(
-                kind: CuButtonKind.plain,
-                label: l10n.vsSwitchBackendRuntimeBtn,
-                icon: CuIcons.swapHoriz,
-                onTap: _convertBodyFormat,
-              ),
-            ],
+          controlMinWidth: 112,
+          control: CuButton(
+            kind: CuButtonKind.plain,
+            size: CuButtonSize.compact,
+            icon: CuIcons.swapHoriz,
+            label: l10n.vsSwitchBackendRuntimeBtn,
+            onTap: _convertBodyFormat,
           ),
         ),
       ],

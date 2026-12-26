@@ -6795,16 +6795,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsBodyFormatTitle => '本体文件类型';
 
   @override
-  String get vsBodyFormatApkValue => 'APK（ART 后端）';
+  String get vsBodyFormatApkValue => 'ART 后端（APK）';
 
   @override
-  String get vsBodyFormatJarValue => 'JAR（JVM 后端）';
+  String get vsBodyFormatJarValue => 'JVM 后端（JAR）';
 
   @override
-  String get vsBodyFormatApkDesc => '当前以 APK（ART 后端）运行，更省电，对反射/动态类加载模组兼容性更好；需要更高性能或 Copper 模组可转为 JAR（JVM 后端），存档与云绑定不变';
+  String get vsBodyFormatApkDesc => '使用 android-wrapper 运行 APK，省电且兼容反射类模组';
 
   @override
-  String get vsBodyFormatJarDesc => '当前以 JAR（JVM 后端）运行，性能更好，支持原版模组与 Copper Loader；需要省电或运行依赖反射/动态类加载的模组可转为 APK（ART 后端），存档与云绑定不变';
+  String get vsBodyFormatJarDesc => '使用 android-bridge 运行桌面版 JAR，支持 Copper 模组与 ANGLE';
 
   @override
   String get vsConvertFormatBtn => '转换文件类型';
@@ -6813,7 +6813,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsBackendRuntimeCardTitle => '后端运行时';
 
   @override
-  String get vsBackendRuntimeCardSub => '当前实例的运行方式与本体格式，可原地切换并保留存档与云绑定';
+  String get vsBackendRuntimeCardSub => '当前实例的运行后端与本体类型，可原地切换并保留存档与云绑定';
 
   @override
   String get vsSwitchBackendRuntimeBtn => '切换运行时';
@@ -6869,7 +6869,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsLoaderRequiresBridgeMsg =>
-      '当前版本为 APK（ART 后端），不支持 Copper Loader。请先在「版本信息 → 本体文件类型」转换为 JAR（JVM 后端）后再启用 Copper Loader。';
+      '当前版本为 APK（ART 后端），不支持 Copper 模组加载器。请先在「启动 → 后端运行时」切换为 JVM 后端（JAR）后再启用。';
 
   @override
   String cloudBodyFormatTagged(String format) {
@@ -6931,7 +6931,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudApkCopperMismatchText =>
-      '当前版本为 APK（ART 直跑），无法加载 CopperLoader 与 Copper 模组。请前往「快捷与诊断 → 本体文件类型」转换为 JAR（安卓桥），存档与云绑定会原样保留。';
+      '当前版本为 APK（ART 后端），无法加载 Copper 模组加载器与 Copper 模组。请前往「启动 → 后端运行时」切换为 JVM 后端（JAR），存档与云绑定会原样保留。';
 
   @override
   String get cloudBodyFormatDesktopJar => '桌面 JAR';
