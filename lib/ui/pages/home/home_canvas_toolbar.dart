@@ -178,7 +178,7 @@ class _HomeCanvasToolbarState extends State<HomeCanvasToolbar> {
                 alignment: Alignment.centerRight,
                 children: [
                   ...previousChildren,
-                  if (currentChild != null) currentChild,
+                  ?currentChild,
                 ],
               ),
               child: _expanded
