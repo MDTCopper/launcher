@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/ui/pages/home/home_canvas_toolbar.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
