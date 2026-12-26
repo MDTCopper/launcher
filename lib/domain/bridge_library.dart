@@ -16,7 +16,6 @@ import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/git_refs.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/version_strings.dart' as version_strings;
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 
 part 'bridge_library_natives.dart';
@@ -25,7 +24,7 @@ part 'bridge_library_natives.dart';
 /// 多版本复用同一份，与 LoaderLibrary 是同一套思路
 ///
 /// 库里可以有多份桥、多份适配层，**用哪一份由 `runtime.json` 的钉版本决定**
-/// （没钉就自动挑）：[selectedBridgeJar] 与 [selectedLoaderWrapper] 是唯一的选法，
+/// （没钉就自动挑）：[selectedBridgeJar] 是唯一的选法，
 /// 调用方不要再按文件名猜版本
 ///
 /// 装：查最新一版 → 下 JRE（两个包）/ arc 原生库 / bridge.jar → 校验齐不齐。
@@ -88,8 +87,22 @@ class BridgeLibrary {
     return tags.first;
   }
 
-  /// 当前选中的那份桥 jar；一份都没装返回 null
-  static File? selectedBridgeJar({String? bridgeDirPath}) {
+  /// 当前选中的那份桥 jar；传入 [preferredTag] 时优先使用该本地版本，
+  /// 不存在则回落到全局选中的版本；一份都没装返回 null
+  static File? selectedBridgeJar({
+    String? preferredTag,
+    String? bridgeDirPath,
+  }) {
+    final trimmed = preferredTag?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      final candidate = File(
+        p.join(
+          bridgeDirPath ?? AppPaths.bridge,
+          BridgePayload.bridgeJarFileName(trimmed),
+        ),
+      );
+      if (candidate.existsSync()) return candidate;
+    }
     final tag = selectedBridgeTag(bridgeDirPath: bridgeDirPath);
     if (tag == null) return null;
     return File(
@@ -107,90 +120,6 @@ class BridgeLibrary {
   }) async {
     final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
     options.bridgeTag = tag;
-    await options.save(bridgeDirPath: bridgeDirPath);
-  }
-
-  /// 库内已有的适配层 jar，版本高的在前
-  static List<File> _localWrapperJars({String? bridgeDirPath}) {
-    final bridgeDir = Directory(bridgeDirPath ?? AppPaths.bridge);
-    if (!bridgeDir.existsSync()) return const [];
-    final jars =
-        [
-          for (final entity in bridgeDir.listSync())
-            if (entity is File &&
-                _wrapperJarPattern.hasMatch(p.basename(entity.path)))
-              entity,
-        ]..sort(
-          (a, b) => BridgePayload.compareVersionTags(
-            wrapperVersionOf(b),
-            wrapperVersionOf(a),
-          ),
-        );
-    return jars;
-  }
-
-  /// 库内已有的适配层版本（`loader-wrapper-<版本>.jar` 的版本），版本高的在前
-  static List<String> localWrapperVersions({String? bridgeDirPath}) => [
-    for (final wrapper in _localWrapperJars(bridgeDirPath: bridgeDirPath))
-      ?wrapperVersionOf(wrapper),
-  ];
-
-  /// 从文件名读适配层版本：`.../loader-wrapper-0.1.2.jar` → `0.1.2`
-  static String? wrapperVersionOf(File wrapper) =>
-      _wrapperJarPattern.firstMatch(p.basename(wrapper.path))?.group(1);
-
-  static final RegExp _wrapperJarPattern = RegExp(
-    r'^loader-wrapper-(\d+(?:\.\d+)*)\.jar$',
-  );
-
-  /// 当前选中的适配层 jar：钉住的版本在库里就用它，否则用库里最新的那份
-  ///
-  /// 不再按 loader 版本挑兼容：wrapper 是薄适配层，自适配任意 loader 版本，
-  /// 读两份 jar 的版本属性再比对只会多两次 IO 和一张误报
-  static File? selectedLoaderWrapper({String? bridgeDirPath}) {
-    final jars = _localWrapperJars(bridgeDirPath: bridgeDirPath);
-    if (jars.isEmpty) return null;
-
-    final pinned = BridgeRuntimeOptions.load(
-      bridgeDirPath: bridgeDirPath,
-    ).wrapperVersion;
-    if (pinned != null) {
-      for (final wrapper in jars) {
-        if (wrapperVersionOf(wrapper) == pinned) return wrapper;
-      }
-    }
-    return jars.first;
-  }
-
-  /// 从按版本倒序的适配层里挑第一份与桌面 loader 兼容的（纯函数）
-  ///
-  /// 只按 jar 里记的 `loaderVersion` 与桌面 loader 版本是否相同判；
-  /// 当前选法已不按 loader 版本比对，这个函数只为既有用例保留
-  @visibleForTesting
-  static File? pickWrapperForLoader({
-    required List<File> wrappers,
-    required Map<String, String?> wrapperLoaderVersions,
-    required String? desktopLoaderVersion,
-  }) {
-    for (final wrapper in wrappers) {
-      final wrapperLoaderVersion = wrapperLoaderVersions[wrapper.path];
-      if (wrapperLoaderVersion == null || desktopLoaderVersion == null) {
-        continue;
-      }
-      if (wrapperLoaderVersion.trim() == desktopLoaderVersion.trim()) {
-        return wrapper;
-      }
-    }
-    return null;
-  }
-
-  /// 钉住适配层版本（[version] 为 null = 自动用库里最新的）：只写 runtime.json
-  static Future<void> selectLoaderWrapperVersion(
-    String? version, {
-    String? bridgeDirPath,
-  }) async {
-    final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
-    options.wrapperVersion = version;
     await options.save(bridgeDirPath: bridgeDirPath);
   }
 
@@ -435,59 +364,6 @@ class BridgeLibrary {
     return target;
   }
 
-  /// 只装模组加载器适配层（走 mod 时才用得上；不装上也不影响原版启动）
-  ///
-  /// [version] 不给就用钉住的版本，都没钉才用内置的默认版本
-  static Future<String> installLoaderWrapper({
-    String? version,
-    bool force = false,
-    CancelToken? cancelToken,
-    void Function(String status)? onStatus,
-  }) async {
-    var targetVersion = version ?? BridgeRuntimeOptions.load().wrapperVersion;
-    if (targetVersion == null) {
-      final remoteVersions = await fetchLoaderWrapperVersions();
-      targetVersion = remoteVersions.isNotEmpty
-          ? remoteVersions.first
-          : BridgePayload.loaderWrapperVersion;
-    }
-    final target = File(
-      BridgePayload.loaderWrapperJarFilePath(version: targetVersion),
-    );
-    await target.parent.create(recursive: true);
-
-    if (target.existsSync()) {
-      if (!force) {
-        onStatus?.call('模组加载器适配层已就绪');
-        return target.path;
-      }
-      // 桥会把载荷改成只读，重装要先把旧文件删掉（原地覆盖写不进去）
-      try {
-        target.deleteSync();
-      } catch (error) {
-        addLogAndPrint(
-          .warning,
-          '删旧的模组加载器适配层失败：${removeNewlines('$error')}',
-          tag: 'Bridge',
-        );
-      }
-    }
-
-    onStatus?.call('正在下载模组加载器适配层…');
-    await cio.download(
-      url: BridgePayload.loaderWrapperJarUrl(version: targetVersion),
-      savePath: target.path,
-      cancelToken: cancelToken,
-    );
-    addLogAndPrint(
-      .info,
-      'Android 桥：模组加载器适配层装好了'
-      '（${wrapperVersionOf(target) ?? BridgePayload.loaderWrapperVersion}）',
-      tag: 'Bridge',
-    );
-    return target.path;
-  }
-
   /// 本地导入桥 jar：校验像个 jar，落到 `bridge-<tag>.jar`
   ///
   /// [tag] 不给就从文件名读（`bridge-0.1.3.jar` / `0.1.3.jar` / `bridge-snapshot.jar`）；
@@ -534,33 +410,6 @@ class BridgeLibrary {
     onStatus: onStatus,
   );
 
-  /// 本地导入模组加载器适配层：校验 jar 里的 `loaderVersion` 读得出来，
-  /// 落到 `loader-wrapper-<版本>.jar`（钉了适配层版本就按钉的那个名字收）
-  static Future<String> importLoaderWrapper(File source) async {
-    final loaderVersion = await readJarProperty(
-      source.path,
-      'wrapper-version.properties',
-      'loaderVersion',
-    );
-    if (loaderVersion == null) {
-      throw const PayloadImportException(
-        '这个 jar 不是模组加载器适配层：读不到 wrapper-version.properties 里的 loaderVersion',
-      );
-    }
-
-    final fileVersion = wrapperVersionOf(source);
-    final targetPath = BridgePayload.loaderWrapperJarFilePath(
-      version: fileVersion ?? BridgeRuntimeOptions.load().wrapperVersion,
-    );
-    await copyFileAtomically(source, targetPath);
-    addLogAndPrint(
-      .info,
-      'Android 桥：本地导入了模组加载器适配层（针对 loader $loaderVersion）',
-      tag: 'Bridge',
-    );
-    return targetPath;
-  }
-
   /// 从参数或文件名认出桥的版本号：`bridge-0.1.3.jar` → `0.1.3`、`snapshot` 原样
   ///
   /// 认不出来返回 null：落盘名字必须是 `bridge-<版本>.jar`，
@@ -573,26 +422,6 @@ class BridgeLibrary {
     if (name.startsWith('bridge-')) name = name.substring('bridge-'.length);
     if (name == BridgePayload.bridgeSnapshot) return name;
     return RegExp(r'^\d+(?:\.\d+)*$').hasMatch(name) ? name : null;
-  }
-
-  /// 查询 `loader-wrapper` 仓库可选版本（按版本号降序）
-  static Future<List<String>> fetchLoaderWrapperVersions() async {
-    try {
-      final tags = await GitRefs.fetchTags(BridgePayload.loaderWrapperRepo);
-      final versions = <String>{
-        for (final tag in tags)
-          if (RegExp(r'^\d+(?:\.\d+)*$').hasMatch(tag.trim())) tag.trim(),
-      }.toList()
-        ..sort((a, b) => BridgePayload.compareVersionTags(b, a));
-      return versions;
-    } catch (error) {
-      addLogAndPrint(
-        .warning,
-        '查 ${BridgePayload.loaderWrapperRepo} 的版本失败：${removeNewlines('$error')}',
-        tag: 'Bridge',
-      );
-      return const [];
-    }
   }
 
   /// 删除本地已安装的指定桥 tag；若刚好是当前钉选则清除钉选
@@ -611,27 +440,6 @@ class BridgeLibrary {
     final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
     if (options.bridgeTag == tag) {
       options.bridgeTag = null;
-      await options.save(bridgeDirPath: bridgeDirPath);
-    }
-    return !file.existsSync();
-  }
-
-  /// 删除本地已安装的指定 loader-wrapper 版本；若刚好是当前钉选则清除钉选
-  static Future<bool> deleteLoaderWrapperVersion(
-    String version, {
-    String? bridgeDirPath,
-  }) async {
-    final file = File(
-      p.join(
-        bridgeDirPath ?? AppPaths.bridge,
-        BridgePayload.loaderWrapperJarFileName(version),
-      ),
-    );
-    if (!file.existsSync()) return false;
-    _deleteQuietly(file);
-    final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
-    if (options.wrapperVersion == version) {
-      options.wrapperVersion = null;
       await options.save(bridgeDirPath: bridgeDirPath);
     }
     return !file.existsSync();
@@ -710,7 +518,6 @@ class BridgeLibrary {
       bridgeDirPath: bridgeDirPath,
     );
     final bridgeJar = selectedBridgeJar(bridgeDirPath: bridgeDirPath);
-    final wrapperJar = selectedLoaderWrapper(bridgeDirPath: bridgeDirPath);
     final androidWrapperJar = WrapperLibrary.selectedWrapperJar(
       bridgeDirPath: bridgeDirPath,
     );
@@ -733,9 +540,6 @@ class BridgeLibrary {
           : BridgePayload.bridgeTagOf(bridgeJar.path),
       bridgeTags: localBridgeTags(bridgeDirPath: bridgeDirPath),
       bridgeBytes: bridgeJar == null ? 0 : _sizeOf(bridgeJar.path),
-      wrapperVersion: wrapperJar == null ? null : wrapperVersionOf(wrapperJar),
-      wrapperVersions: localWrapperVersions(bridgeDirPath: bridgeDirPath),
-      wrapperBytes: wrapperJar == null ? 0 : _sizeOf(wrapperJar.path),
       androidWrapperReady: WrapperLibrary.isWrapperReady(
         bridgeDirPath: bridgeDirPath,
       ),
@@ -867,16 +671,6 @@ class BridgeLibrary {
     onStatus: onStatus,
   );
 
-  static Future<String?> ensureLoaderWrapper({
-    required String? desktopLoaderPath,
-    CancelToken? cancelToken,
-    void Function(String status)? onStatus,
-  }) => _BridgeLibraryNatives.ensureLoaderWrapper(
-    desktopLoaderPath: desktopLoaderPath,
-    cancelToken: cancelToken,
-    onStatus: onStatus,
-  );
-
   static Future<void> _installBridgeJar({
     required String tag,
     bool force = false,
@@ -890,6 +684,73 @@ class BridgeLibrary {
     onStatus: onStatus,
     onProgress: onProgress,
   );
+
+  /// 按当前选中的版本或「跟随最新」策略，检查一键装齐是否已有需要安装/更新的组件
+  ///
+  /// - 若全部组件均已安装且与目标版本一致（含重命名后的同大版本 JRE），`allUpToDate` 为 true，
+  ///   UI 可据此提示用户「版本相同，是否重新安装」
+  /// - [fetchLatestJre] / [fetchLatestBridgeTag] / [fetchLatestAndroidWrapperTag] 仅供测试注入
+  static Future<OneClickUpdatePlan> planOneClickUpdate({
+    String? bridgeDirPath,
+    Future<String?> Function()? fetchLatestJre,
+    Future<String?> Function()? fetchLatestBridgeTag,
+    Future<String?> Function()? fetchLatestAndroidWrapperTag,
+  }) async {
+    final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
+    final localBridge = localBridgeTags(bridgeDirPath: bridgeDirPath);
+    final localWrapper = WrapperLibrary.localWrapperTags(
+      bridgeDirPath: bridgeDirPath,
+    );
+
+    // 1. JRE：钉选版本直接校验（含重命名后的同大版本），未钉选则查远端最新大版本
+    String? jreTarget = options.jreVersion;
+    if (jreTarget == null || jreTarget.isEmpty) {
+      jreTarget =
+          await (fetchLatestJre?.call() ?? fetchLatestJreVersion()) ??
+          JreLibrary.selectedVersion(bridgeDirPath: bridgeDirPath);
+    }
+    final jreUpToDate =
+        jreTarget != null &&
+        JreLibrary.hasEntryOrMajorVersion(
+          jreTarget,
+          bridgeDirPath: bridgeDirPath,
+        );
+
+    // 2. android-bridge：钉选版本查本地，未钉选查远端最新 tag；真机还需校验启动器构建号
+    String? bridgeTarget = options.bridgeTag;
+    if (bridgeTarget == null || bridgeTarget.isEmpty) {
+      bridgeTarget =
+          await (fetchLatestBridgeTag?.call() ??
+              fetchLatestBridge().then((v) => v?.tag)) ??
+          selectedBridgeTag(bridgeDirPath: bridgeDirPath);
+    }
+    final bridgeBuildOk = bridgeDirPath != null || bridgeBuildMatches();
+    final bridgeUpToDate =
+        bridgeTarget != null &&
+        localBridge.contains(bridgeTarget) &&
+        bridgeBuildOk;
+
+    // 3. android-wrapper（ART 后端）：钉选版本查本地，未钉选查远端最新 tag
+    String? androidWrapperTarget = options.androidWrapperTag;
+    if (androidWrapperTarget == null || androidWrapperTarget.isEmpty) {
+      androidWrapperTarget =
+          await (fetchLatestAndroidWrapperTag?.call() ??
+              WrapperLibrary.fetchLatestWrapper().then((v) => v?.tag)) ??
+          WrapperLibrary.selectedWrapperTag(bridgeDirPath: bridgeDirPath);
+    }
+    final androidWrapperUpToDate =
+        androidWrapperTarget != null &&
+        localWrapper.contains(androidWrapperTarget);
+
+    return OneClickUpdatePlan(
+      jreTarget: jreTarget,
+      jreUpToDate: jreUpToDate,
+      bridgeTarget: bridgeTarget,
+      bridgeUpToDate: bridgeUpToDate,
+      androidWrapperTarget: androidWrapperTarget,
+      androidWrapperUpToDate: androidWrapperUpToDate,
+    );
+  }
 }
 
 /// 运行环境的现状：给设置页展示用（版本号 + 占用空间）
@@ -903,9 +764,6 @@ class BridgeRuntimeStatus {
     required this.bridgeTag,
     this.bridgeTags = const [],
     required this.bridgeBytes,
-    required this.wrapperVersion,
-    this.wrapperVersions = const [],
-    required this.wrapperBytes,
     this.androidWrapperReady = false,
     this.androidWrapperTag,
     this.androidWrapperTags = const [],
@@ -934,11 +792,6 @@ class BridgeRuntimeStatus {
   final List<String> bridgeTags;
   final int bridgeBytes;
 
-  /// 模组加载器适配层的版本号，没装为 null
-  final String? wrapperVersion;
-  final List<String> wrapperVersions;
-  final int wrapperBytes;
-
   /// ART 后端（android-wrapper）是否就绪
   final bool androidWrapperReady;
 
@@ -953,5 +806,27 @@ class BridgeRuntimeStatus {
 
   /// 各项运行环境基础件加起来的占用
   int get totalBytes =>
-      jreBytes + bridgeBytes + wrapperBytes + androidWrapperBytes;
+      jreBytes + bridgeBytes + androidWrapperBytes;
+}
+
+/// 一键装齐前的版本比对结果：判断当前已装组件是否与目标版本/更新策略一致
+class OneClickUpdatePlan {
+  const OneClickUpdatePlan({
+    required this.jreTarget,
+    required this.jreUpToDate,
+    required this.bridgeTarget,
+    required this.bridgeUpToDate,
+    required this.androidWrapperTarget,
+    required this.androidWrapperUpToDate,
+  });
+
+  final String? jreTarget;
+  final bool jreUpToDate;
+  final String? bridgeTarget;
+  final bool bridgeUpToDate;
+  final String? androidWrapperTarget;
+  final bool androidWrapperUpToDate;
+
+  bool get allUpToDate =>
+      jreUpToDate && bridgeUpToDate && androidWrapperUpToDate;
 }

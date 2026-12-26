@@ -387,7 +387,9 @@ class MindustryLauncher {
       );
       return false;
     }
-    final bridgeJar = BridgePayload.installedBridgeJar();
+    final bridgeJar =
+        BridgeLibrary.selectedBridgeJar(preferredTag: params.bridgeTagOverride) ??
+        BridgePayload.installedBridgeJar();
     if (bridgeJar == null) return false;
 
     final abi = await BridgeInstaller.detectDeviceAbi();
@@ -400,25 +402,19 @@ class MindustryLauncher {
       return false;
     }
 
-    // 走 Copper 加载器时注入 wrapper + loader 桌面 jar（文档 §7）：少了任何一份就按原版起，
-    // 免得「点了没反应」——mod 不会加载，但游戏能起来
+    // 走 Copper 加载器时直接注入 loader jar（loader-wrapper 已集成进 MDTCopper/loader，
+    // 主类仍为 copper.wrapper.Main）；缺失时按原版启动，避免点了没反应
     var loaderJars = const <String>[];
     String? loaderMainClass;
     if (mindustry.isViaLoader) {
       final desktopLoader = usableLoaderPath(mindustry);
-      final wrapper = await BridgeInstaller.ensureLoaderWrapper(
-        desktopLoaderPath: desktopLoader,
-        onStatus: (status) =>
-            addLogAndPrint(.info, 'Android 桥：$status', tag: 'Bridge'),
-      );
-      if (wrapper != null && desktopLoader != null) {
-        loaderJars = [wrapper, desktopLoader];
+      if (desktopLoader != null) {
+        loaderJars = [desktopLoader];
         loaderMainClass = BridgePayload.wrapperMainClass;
       } else {
         addLogAndPrint(
           .warning,
-          'Android 桥：模组加载器不全（适配层 ${wrapper == null ? '不可用' : '就绪'}、'
-          '桌面 jar ${desktopLoader ?? '缺失'}），这次按原版启动，mod 不会加载',
+          'Android 桥：模组加载器缺失，这次按原版启动，mod 不会加载',
           tag: 'Launch',
         );
       }
@@ -549,7 +545,9 @@ class MindustryLauncher {
       return false;
     }
 
+    final wrapperParams = WrapperLaunchParams.loadFor(mindustry);
     final wrapperJar = await WrapperLibrary.ensureWrapperJar(
+      preferredTag: wrapperParams.wrapperTagOverride,
       onStatus: (status) {
         onStatus?.call(status);
         addLogAndPrint(.info, 'android-wrapper：$status', tag: 'Wrapper');
@@ -570,7 +568,6 @@ class MindustryLauncher {
     await Directory(cacheDir).create(recursive: true);
     await Directory(dataDir).create(recursive: true);
 
-    final wrapperParams = WrapperLaunchParams.loadFor(mindustry);
     final wrapperDebug =
         wrapperParams.resolveDebug(
           globalDefault: BridgeRuntimeOptions.load().androidWrapperDebug,

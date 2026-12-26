@@ -5621,7 +5621,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mrCleanConfirmMsg(String size) {
-    return 'Removes JRE, android-bridge, loader-wrapper, and android-wrapper ($size). Installed loaders and native libs are kept; missing files re-download on next launch.';
+    return 'Removes JRE, android-bridge, and android-wrapper ($size). Installed loaders and native libs are kept; missing files re-download on next launch.';
   }
 
   @override
@@ -5673,7 +5673,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrWhatIsThisSub => 'Mobile supports ART and JVM backends';
 
   @override
-  String get mrWhatIsThisDesc => 'ART backend: android-wrapper → Game APK\nJVM backend: JRE + android-bridge → Optional Loader (Copper Loader + loader-wrapper) → Game JAR + Android Native Libs';
+  String get mrWhatIsThisDesc => 'ART backend: android-wrapper → Game APK\nJVM backend: JRE + android-bridge → Optional Loader (Copper Loader) → Game JAR + Android Native Libs';
 
   @override
   String get mrFaqJarQ => 'ART Backend (Game APK)';
@@ -5691,7 +5691,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrFaqBridgeQ => 'Optional Custom Loader & Android Native Libs';
 
   @override
-  String get mrFaqBridgeA => 'Copper Loader and loader-wrapper are only needed for Copper mods; vanilla JAR skips them. Android native libs (Arc / GDX) download automatically on first launch.';
+  String get mrFaqBridgeA => 'Copper Loader (with built-in Android wrapper support) is only needed for Copper mods; vanilla JAR skips it. Android native libs (Arc / GDX) download automatically on first launch.';
 
   @override
   String get mrOneClickTitle => 'Runtime Status';
@@ -5700,7 +5700,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrOneClickSub => 'Mobile supports ART (runs APK directly, lower battery & better reflection mod compatibility) and JVM (runs desktop JAR, higher performance & Copper mods)';
 
   @override
-  String get mrOneClickCaption => 'Install missing files for the JVM backend (JRE, android-bridge, loader-wrapper) or ART backend (android-wrapper).';
+  String get mrOneClickCaption => 'Install or update JVM backend (JRE, android-bridge) and ART backend (android-wrapper) according to your selected version or update strategy.';
 
   @override
   String get mrInstallAllBtn => 'Install JVM Backend';
@@ -5799,7 +5799,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrCleanSectionSub =>
-      'Remove JRE, android-bridge, loader-wrapper, and android-wrapper';
+      'Remove JRE, android-bridge, and android-wrapper';
 
   @override
   String mrCleanCaption(String size) {
@@ -7716,4 +7716,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrRenameAngleFailed => 'Failed to rename ANGLE library';
+
+  @override
+  String get backendTooltipBoth => 'ART backend (android-wrapper): runs official or third-party Android APKs directly without JRE — fast startup, no Copper mod support.\nJVM backend (android-bridge + JRE): runs desktop JARs in a bundled JVM with Copper Loader and ANGLE rendering support.';
+
+  @override
+  String get backendTooltipArt => 'The ART backend loads Android APKs directly via android-wrapper without JRE or native lib caches — ideal for vanilla or modified APKs.';
+
+  @override
+  String get backendTooltipJvm => 'The JVM backend runs desktop Mindustry JARs via bundled JRE and android-bridge, supporting Copper Loader mods, custom memory limits, and ANGLE rendering.';
+
+  @override
+  String get mrManageComponentsTitle => 'Backend Components & Versions';
+
+  @override
+  String get mrManageComponentsSub => 'Download, select, or import ART/JVM backend components, Java, and Copper Loader';
+
+  @override
+  String get mrOneClickCheckingToast => 'Checking selected versions and update strategy…';
+
+  @override
+  String get mrOneClickUpToDateTitle => 'Runtime Already Up to Date';
+
+  @override
+  String get mrOneClickUpToDateMsg => 'Installed ART and JVM runtime components already match your selected version or update strategy. Re-download and reinstall anyway?';
+
+  @override
+  String get mrOneClickReinstallBtn => 'Reinstall';
+
+  @override
+  String get launchSettingJvmBackendTitle => 'JVM Backend Options';
+
+  @override
+  String get launchSettingJvmBackendSubtitle => 'Applies to desktop JAR instances; can be overridden per instance';
+
+  @override
+  String get launchSettingArtBackendTitle => 'ART Backend Options';
+
+  @override
+  String get launchSettingArtBackendSubtitle => 'Applies to Android APK instances; can be overridden per instance';
+
+  @override
+  String get mrLoaderDefaultTitle => 'Global Default Version';
+
+  @override
+  String get mrLoaderDefaultDesc => 'Used by instances set to Follow Global; defaults to the newest local version';
+
+  @override
+  String get vsBridgeVersionTitle => 'JVM Bridge Version';
+
+  @override
+  String get vsBridgeVersionDesc => 'Override the android-bridge version for this instance; Follow Global uses the launch setting';
+
+  @override
+  String get vsArtWrapperVersionTitle => 'ART Wrapper Version';
+
+  @override
+  String get vsArtWrapperVersionDesc => 'Override the android-wrapper version for this instance; Follow Global uses the launch setting';
+
+  @override
+  String get vsCopperLoaderVersionTitle => 'Copper Loader Version';
+
+  @override
+  String get vsCopperLoaderVersionDesc => 'Override the Copper Loader version for this instance; Follow Global uses the global default';
 }

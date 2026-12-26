@@ -79,14 +79,21 @@ class _SettingState extends State<_Setting> {
   BridgeLogLevel? _bridgeLogLevelOverride;
   bool? _bridgeLogcatOverride;
   String _savedBridgeExtraArgs = '';
+  String? _bridgeTagOverride;
+  List<String> _localBridgeTags = const [];
   List<String> _androidJreVersions = const [];
   List<JreEntry> _androidJreEntries = const [];
   List<AngleEntry> _androidAngleEntries = const [];
   bool _bridgeAngleCustomPathMode = false;
 
-  /// Android ART 后端：单版本调试日志覆盖与运行缓存大小
+  /// Android ART 后端：单版本调试日志、包装器版本覆盖与运行缓存大小
   bool? _artDebugOverride;
+  String? _artWrapperTagOverride;
+  List<String> _localAndroidWrapperTags = const [];
   int _artCacheBytes = 0;
+
+  /// 本地已安装的 Copper 加载器列表
+  List<File> _localLoaders = const [];
 
   Timer? _getMemoryTimer;
   void _getRam() async {
@@ -178,6 +185,7 @@ class _SettingState extends State<_Setting> {
         logLevel: _bridgeLogLevelOverride,
         logcat: _bridgeLogcatOverride,
         extraArgs: extra,
+        bridgeTag: _bridgeTagOverride,
       );
     } catch (e) {
       addLog(.warning, '保存安卓桥参数失败：$e', tag: 'Version');
@@ -195,7 +203,11 @@ class _SettingState extends State<_Setting> {
   /// 保存 Android ART 后端单版本调试日志覆盖
   Future<void> _saveArtParams() async {
     try {
-      await WrapperLaunchParams.saveFor(_mindustry, debug: _artDebugOverride);
+      await WrapperLaunchParams.saveFor(
+        _mindustry,
+        debug: _artDebugOverride,
+        wrapperTag: _artWrapperTagOverride,
+      );
     } catch (e) {
       addLog(.warning, '保存 ART 后端参数失败：$e', tag: 'Version');
     }
@@ -228,6 +240,8 @@ class _SettingState extends State<_Setting> {
       _bridgeLogLevelOverride = params.logLevelOverride;
       _bridgeLogcatOverride = params.logcatOverride;
       _savedBridgeExtraArgs = params.extraArgs;
+      _bridgeTagOverride = params.bridgeTagOverride;
+      _localBridgeTags = BridgeLibrary.localBridgeTags();
       _androidJreEntries = JreLibrary.listEntries();
       _androidJreVersions = [for (final e in _androidJreEntries) e.id];
       _androidAngleEntries = AngleLibrary.listEntries();
@@ -237,6 +251,8 @@ class _SettingState extends State<_Setting> {
     } else if (_isAndroidWrapper) {
       final params = WrapperLaunchParams.loadFor(_mindustry, android: true);
       _artDebugOverride = params.debugOverride;
+      _artWrapperTagOverride = params.wrapperTagOverride;
+      _localAndroidWrapperTags = WrapperLibrary.localWrapperTags();
       _artCacheBytes = WrapperLauncher.cacheBytesFor(_mindustry);
     }
     bridgeExtraArgsController = TextEditingController(
@@ -246,6 +262,9 @@ class _SettingState extends State<_Setting> {
       text: _bridgeAngleCustomPathMode ? _savedBridgeAnglePath : '',
     );
     // 退场快照不读内存：只为淡出，不该再起定时器 / 异步读
+    if (_mindustry.isViaLoader) {
+      _localLoaders = LoaderLibrary.list();
+    }
     if (widget.live && !_isAndroidWrapper) _getRam();
   }
 
@@ -467,6 +486,118 @@ class _SettingState extends State<_Setting> {
                 : value == 'auto'
                 ? 'auto'
                 : JreLibrary.mindustryJavaKey(value);
+            config.save();
+          });
+        },
+      ),
+    );
+  }
+
+  /// Android JVM 后端 android-bridge 版本覆盖：跟随全局 + 本地已装版本
+  Widget _buildBridgeVersionRow() {
+    final l10n = AppLocalizations.of(context);
+    final selected = _bridgeTagOverride ?? '';
+    final tags = <String>{
+      ..._localBridgeTags,
+      if (selected.isNotEmpty) selected,
+    }.toList();
+    return _buildRow(
+      title: l10n.vsBridgeVersionTitle,
+      description: l10n.vsBridgeVersionDesc,
+      controlWidth: 300,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: selected,
+        expanded: true,
+        options: [
+          CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+          for (final tag in tags) CuSelectOption<String>(value: tag, label: tag),
+        ],
+        onChanged: (value) {
+          setState(() {
+            _bridgeTagOverride = value.isEmpty ? null : value;
+          });
+          unawaited(_saveBridgeParams());
+        },
+      ),
+    );
+  }
+
+  /// Android ART 后端 android-wrapper 版本覆盖：跟随全局 + 本地已装版本
+  Widget _buildArtWrapperVersionRow() {
+    final l10n = AppLocalizations.of(context);
+    final selected = _artWrapperTagOverride ?? '';
+    final tags = <String>{
+      ..._localAndroidWrapperTags,
+      if (selected.isNotEmpty) selected,
+    }.toList();
+    return _buildRow(
+      title: l10n.vsArtWrapperVersionTitle,
+      description: l10n.vsArtWrapperVersionDesc,
+      controlWidth: 300,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: selected,
+        expanded: true,
+        options: [
+          CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+          for (final tag in tags) CuSelectOption<String>(value: tag, label: tag),
+        ],
+        onChanged: (value) {
+          setState(() {
+            _artWrapperTagOverride = value.isEmpty ? null : value;
+          });
+          unawaited(_saveArtParams());
+        },
+      ),
+    );
+  }
+
+  /// Copper 加载器版本覆盖（桌面端与 Android JVM 后端共用）：跟随全局 + 本地已装版本
+  Widget _buildCopperLoaderVersionRow() {
+    final l10n = AppLocalizations.of(context);
+    final resolvedCurrent = _mindustry.resolvedLauncherPath;
+    final options = <CuSelectOption<String>>[
+      CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+    ];
+    final seenPaths = <String>{};
+    for (final jar in _localLoaders) {
+      final path = jar.path;
+      seenPaths.add(path);
+      final ver = LoaderLibrary.versionOf(jar) ?? p.basename(path);
+      options.add(CuSelectOption<String>(value: path, label: 'Copper $ver'));
+    }
+    var selectedValue = '';
+    if (resolvedCurrent != null && resolvedCurrent.isNotEmpty) {
+      if (seenPaths.contains(resolvedCurrent)) {
+        selectedValue = resolvedCurrent;
+      } else {
+        final ver =
+            LoaderLibrary.versionOf(File(resolvedCurrent)) ??
+            p.basename(resolvedCurrent);
+        options.add(
+          CuSelectOption<String>(value: resolvedCurrent, label: 'Copper $ver'),
+        );
+        selectedValue = resolvedCurrent;
+      }
+    }
+    return _buildRow(
+      title: l10n.vsCopperLoaderVersionTitle,
+      description: l10n.vsCopperLoaderVersionDesc,
+      controlWidth: 300,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: selectedValue,
+        expanded: true,
+        options: options,
+        onChanged: (value) {
+          setState(() {
+            _mindustry.launcherPath = value.isEmpty
+                ? null
+                : LoaderLibrary.storedPathForRecord(value);
             config.save();
           });
         },
@@ -937,8 +1068,13 @@ class _SettingState extends State<_Setting> {
             enterEpoch: widget.enterEpoch,
             title: l10n.vsArtCardTitle,
             subtitle: l10n.vsArtCardSub,
-            dividerAfter: const {0},
-            children: [_buildArtDebugRow(), _buildArtCacheRow()],
+            titleHelpTooltip: l10n.backendTooltipArt,
+            dividerAfter: const {0, 1},
+            children: [
+              _buildArtWrapperVersionRow(),
+              _buildArtDebugRow(),
+              _buildArtCacheRow(),
+            ],
           ),
         ],
       );
@@ -1030,8 +1166,13 @@ class _SettingState extends State<_Setting> {
           enterEpoch: widget.enterEpoch,
           title: l10n.vsLaunchCardTitle,
           subtitle: l10n.vsLaunchCardSub,
-          dividerAfter: const {0},
-          children: [_buildIsolationRow(), _buildJavaRow()],
+          titleHelpTooltip: _isAndroidBridge ? l10n.backendTooltipJvm : null,
+          children: [
+            _buildIsolationRow(),
+            _buildJavaRow(),
+            if (_isAndroidBridge) _buildBridgeVersionRow(),
+            if (_mindustry.isViaLoader) _buildCopperLoaderVersionRow(),
+          ],
         ),
         VersionSettingCard(
           enterKey: 'setting-advanced',

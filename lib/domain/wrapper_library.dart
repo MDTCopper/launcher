@@ -42,8 +42,24 @@ class WrapperLibrary {
     return tags.first;
   }
 
-  /// 当前选中的 `wrapper.jar` 文件；一份都没装返回 null
-  static File? selectedWrapperJar({String? bridgeDirPath}) {
+  /// 当前选中的 `wrapper.jar` 文件；传入 [preferredTag] 时优先使用该本地版本，
+  /// 不存在则回落到全局选中的版本；一份都没装返回 null
+  static File? selectedWrapperJar({
+    String? preferredTag,
+    String? bridgeDirPath,
+  }) {
+    final trimmed = preferredTag?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      final candidate = File(
+        p.join(
+          bridgeDirPath ?? AppPaths.bridge,
+          WrapperPayload.wrapperJarFileName(trimmed),
+        ),
+      );
+      if (candidate.existsSync() && candidate.lengthSync() > 0) {
+        return candidate;
+      }
+    }
     final tag = selectedWrapperTag(bridgeDirPath: bridgeDirPath);
     if (tag == null) return null;
     return File(
@@ -250,19 +266,43 @@ class WrapperLibrary {
     }
   }
 
-  /// 确保 `wrapper.jar` 可用：本地已有直接返回，缺失时自动下载到内部存储
+  /// 确保 `wrapper.jar` 可用：优先 [preferredTag]，本地已有直接返回，缺失时自动下载到内部存储
   static Future<File?> ensureWrapperJar({
+    String? preferredTag,
     CancelToken? cancelToken,
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
     String? bridgeDirPath,
   }) async {
-    final existing = selectedWrapperJar(bridgeDirPath: bridgeDirPath);
-    if (existing != null && existing.existsSync() && existing.lengthSync() > 0) {
+    final trimmed = preferredTag?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      final exact = File(
+        p.join(
+          bridgeDirPath ?? AppPaths.bridge,
+          WrapperPayload.wrapperJarFileName(trimmed),
+        ),
+      );
+      if (exact.existsSync() && exact.lengthSync() > 0) {
+        return exact;
+      }
+    }
+    final existing = selectedWrapperJar(
+      preferredTag: preferredTag,
+      bridgeDirPath: bridgeDirPath,
+    );
+    if (trimmed == null &&
+        existing != null &&
+        existing.existsSync() &&
+        existing.lengthSync() > 0) {
       return existing;
     }
     try {
       final tag = await installWrapperJar(
+        tag: (trimmed != null &&
+                trimmed.isNotEmpty &&
+                trimmed != WrapperPayload.wrapperLocalTag)
+            ? trimmed
+            : null,
         cancelToken: cancelToken,
         onStatus: onStatus,
         onProgress: onProgress,

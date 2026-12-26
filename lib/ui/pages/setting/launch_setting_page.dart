@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/domain/angle_library.dart';
+import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/bridge_runtime_options.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
@@ -98,6 +100,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   /// 移动端全局后端配置（ART / JVM 后端选项）
   BridgeRuntimeOptions _mobileOptions = BridgeRuntimeOptions();
+  BridgeRuntimeStatus? _mobileStatus;
   List<AngleEntry> _angleEntries = const [];
   bool _angleCustomPathMode = false;
 
@@ -148,6 +151,18 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
         bridgeAnglePathController.text = fresh.bridgeAnglePath;
       }
     });
+    unawaited(_refreshMobileStatus());
+  }
+
+  Future<void> _refreshMobileStatus() async {
+    final status = await BridgeInstaller.readRuntimeStatus();
+    if (!mounted) return;
+    setState(() => _mobileStatus = status);
+  }
+
+  Future<void> _routeToMobileRuntime() async {
+    await Navigator.pushNamed(context, mobileRuntimePageRouteKey);
+    if (mounted) _reloadMobileRuntimeOptions();
   }
 
   void _routeToVersionSetting() {
@@ -291,6 +306,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       _angleCustomPathMode =
           _mobileOptions.bridgeAnglePath.isNotEmpty &&
           AngleLibrary.nameFromKey(_mobileOptions.bridgeAnglePath) == null;
+      unawaited(_refreshMobileStatus());
     }
     bridgeExtraArgsController = TextEditingController(
       text: _mobileOptions.bridgeExtraArgs,
@@ -379,35 +395,19 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       ),
       children: [
         _buildStartupCard(isDesktop: isDesktop, order: order++),
-        if (isAndroid) ...[
-          MobileRuntimeSection(
-            startOrder: order,
-            enterEpoch: _enterEpoch,
-            showPlatformWarning: false,
-            onRuntimeChanged: _reloadMobileRuntimeOptions,
-          ),
-        ],
+        if (isAndroid) _buildMobileRuntimeSummaryCard(order: order++),
         if (isDesktop || isAndroid)
           JvmMemorySettingCard(
             enterKey: 'launch-setting-memory',
-            order: isAndroid ? order + MobileRuntimeSection.cardCount : order++,
+            order: order++,
             enterEpoch: _enterEpoch,
             onRamRead: () => LaunchSettingPage.debugRamReadCount++,
           ),
-        if (isDesktop || isAndroid)
-          _buildAdvancedCard(
-            isDesktop: isDesktop,
-            isAndroid: isAndroid,
-            order: isAndroid
-                ? order + MobileRuntimeSection.cardCount + 1
-                : order++,
-          ),
+        if (isDesktop) _buildAdvancedCard(order: order++),
+        if (isAndroid) _buildJvmBackendCard(order: order++),
+        if (isAndroid) _buildArtBackendCard(order: order++),
         if (config.versionOptions.selectedVersion != null)
-          _buildVersionSettingCard(
-            order: isAndroid
-                ? order + MobileRuntimeSection.cardCount + 2
-                : order++,
-          ),
+          _buildVersionSettingCard(order: order++),
         // 竖屏底部浮岛占位：滚到底时最后一张卡不会被导航岛压住
         const ShellBottomNavSpacer(),
       ],
@@ -718,29 +718,75 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     );
   }
 
-  Widget _buildAdvancedCard({
-    required bool isDesktop,
-    required bool isAndroid,
-    required int order,
-  }) {
+  /// Android 移动运行环境概览卡：ART / JVM 状态 + 一键装齐 + 同卡二级页面入口
+  Widget _buildMobileRuntimeSummaryCard({required int order}) {
     final l10n = AppLocalizations.of(context);
-    final rows = <Widget>[
-      if (isDesktop)
+    final artReady = _mobileStatus?.androidWrapperReady ?? false;
+    final jvmReady = _mobileStatus?.isReady ?? false;
+    return VersionSettingCard(
+      enterKey: 'launch-setting-mobile-runtime',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.mrOneClickTitle,
+      subtitle: l10n.mrOneClickSub,
+      titleHelpTooltip: l10n.backendTooltipBoth,
+      dividerAfter: const {0, 1, 2},
+      children: [
         _buildRow(
-          title: l10n.launchSettingGpuTitle,
-          description: l10n.launchSettingGpuDesc,
-          controlMinWidth: 52,
-          control: CuSwitch(
-            value: useGoodGPU,
-            onChanged: (value) {
-              setState(() {
-                launchOptions.javaOptions.useBetterGPU = value;
-                config.save();
-              });
-            },
+          title: l10n.mrArtBackendStatus,
+          control: CuBadge(
+            label: artReady ? l10n.mrStatusReady : l10n.mrNotInstalled,
+            tone: artReady ? CuBadgeTone.success : CuBadgeTone.warning,
+          ),
+          controlMinWidth: 96,
+        ),
+        _buildRow(
+          title: l10n.mrJvmBackendStatus,
+          control: CuBadge(
+            label: jvmReady ? l10n.mrStatusReady : l10n.mrStatusIncomplete,
+            tone: jvmReady ? CuBadgeTone.success : CuBadgeTone.warning,
+          ),
+          controlMinWidth: 96,
+        ),
+        CuButton(
+          label: l10n.mrInstallAllBtn,
+          icon: CuIcons.downloadCircle,
+          kind: CuButtonKind.solid,
+          expanded: true,
+          onTap: () => MobileRuntimePage.runOneClickInstall(
+            context,
+            onCompleted: _reloadMobileRuntimeOptions,
           ),
         ),
-      if (isDesktop && hasSteamVersion)
+        CuEntryTile(
+          icon: CuIcons.toolbox,
+          title: l10n.mrManageComponentsTitle,
+          subtitle: l10n.mrManageComponentsSub,
+          onTap: _routeToMobileRuntime,
+        ),
+      ],
+    );
+  }
+
+  /// 桌面端高级选项：显卡 / Steam 唤醒 / 多开 / JVM 参数
+  Widget _buildAdvancedCard({required int order}) {
+    final l10n = AppLocalizations.of(context);
+    final rows = <Widget>[
+      _buildRow(
+        title: l10n.launchSettingGpuTitle,
+        description: l10n.launchSettingGpuDesc,
+        controlMinWidth: 52,
+        control: CuSwitch(
+          value: useGoodGPU,
+          onChanged: (value) {
+            setState(() {
+              launchOptions.javaOptions.useBetterGPU = value;
+              config.save();
+            });
+          },
+        ),
+      ),
+      if (hasSteamVersion)
         _buildRow(
           title: l10n.launchSettingSteamTitle,
           description: l10n.launchSettingSteamDesc,
@@ -755,116 +801,20 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             },
           ),
         ),
-      if (isDesktop)
-        _buildRow(
-          title: l10n.launchSettingMultiInstanceTitle,
-          description: l10n.launchSettingMultiInstanceDesc,
-          controlMinWidth: 52,
-          control: CuSwitch(
-            value: launchOptions.multiGame,
-            onChanged: (value) {
-              setState(() {
-                launchOptions.multiGame = value;
-                config.save();
-              });
-            },
-          ),
+      _buildRow(
+        title: l10n.launchSettingMultiInstanceTitle,
+        description: l10n.launchSettingMultiInstanceDesc,
+        controlMinWidth: 52,
+        control: CuSwitch(
+          value: launchOptions.multiGame,
+          onChanged: (value) {
+            setState(() {
+              launchOptions.multiGame = value;
+              config.save();
+            });
+          },
         ),
-      if (isAndroid)
-        _buildRow(
-          title: l10n.launchSettingBridgeRendererTitle,
-          description: l10n.launchSettingBridgeRendererDesc,
-          controlWidth: VersionSettingRow.controlWidthWide,
-          control: AdaptiveSelect<BridgeGlMode>(
-            options: [
-              CuSelectOption(
-                value: BridgeGlMode.auto,
-                label: l10n.bridgeGlModeAuto,
-              ),
-              const CuSelectOption(value: BridgeGlMode.gl3, label: 'GL3'),
-              const CuSelectOption(value: BridgeGlMode.gl2, label: 'GL2'),
-            ],
-            value: _mobileOptions.bridgeGlMode,
-            onChanged: (mode) {
-              setState(() {
-                _mobileOptions.bridgeGlMode = mode;
-              });
-              unawaited(_mobileOptions.save());
-            },
-          ),
-        ),
-      if (isAndroid) _buildBridgeAngleSourceRow(l10n),
-      if (isAndroid && _angleCustomPathMode)
-        _buildRow(
-          title: l10n.launchSettingBridgeAnglePathTitle,
-          description: l10n.launchSettingBridgeAnglePathDesc,
-          stacked: true,
-          control: CuTextField(
-            controller: bridgeAnglePathController,
-            hint: l10n.launchSettingBridgeAnglePathHint,
-            maxLines: 1,
-            onSubmitted: (_) => _persistBridgeAnglePath(),
-          ),
-        ),
-      if (isAndroid)
-        _buildRow(
-          title: l10n.launchSettingBridgeNoJvmArgsTitle,
-          description: l10n.launchSettingBridgeNoJvmArgsDesc,
-          controlMinWidth: 52,
-          control: CuSwitch(
-            value: _mobileOptions.bridgeNoJvmArgs,
-            onChanged: (value) {
-              setState(() {
-                _mobileOptions.bridgeNoJvmArgs = value;
-              });
-              unawaited(_mobileOptions.save());
-            },
-          ),
-        ),
-      if (isAndroid)
-        _buildRow(
-          title: l10n.launchSettingBridgeLogLevelTitle,
-          description: l10n.launchSettingBridgeLogLevelDesc,
-          controlWidth: VersionSettingRow.controlWidthWide,
-          control: AdaptiveSelect<BridgeLogLevel>(
-            options: [
-              CuSelectOption(
-                value: BridgeLogLevel.normal,
-                label: l10n.bridgeLogLevelNormal,
-              ),
-              CuSelectOption(
-                value: BridgeLogLevel.debug,
-                label: l10n.bridgeLogLevelDebug,
-              ),
-              CuSelectOption(
-                value: BridgeLogLevel.verbose,
-                label: l10n.bridgeLogLevelVerbose,
-              ),
-            ],
-            value: _mobileOptions.bridgeLogLevel,
-            onChanged: (level) {
-              setState(() {
-                _mobileOptions.bridgeLogLevel = level;
-              });
-              unawaited(_mobileOptions.save());
-            },
-          ),
-        ),
-      if (isAndroid)
-        _buildRow(
-          title: l10n.launchSettingBridgeLogcatTitle,
-          description: l10n.launchSettingBridgeLogcatDesc,
-          controlMinWidth: 52,
-          control: CuSwitch(
-            value: _mobileOptions.bridgeLogcat,
-            onChanged: (value) {
-              setState(() {
-                _mobileOptions.bridgeLogcat = value;
-              });
-              unawaited(_mobileOptions.save());
-            },
-          ),
-        ),
+      ),
       _buildRow(
         title: l10n.launchSettingJvmArgsTitle,
         description: l10n.launchSettingJvmArgsDesc,
@@ -877,20 +827,159 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           onSubmitted: (_) => _persistJvmParameter(),
         ),
       ),
-      if (isAndroid)
+    ];
+    return VersionSettingCard(
+      enterKey: 'launch-setting-advanced',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.launchSettingAdvancedTitle,
+      subtitle: l10n.launchSettingAdvancedSubtitleDesktop,
+      children: rows,
+    );
+  }
+
+  /// Android 全局 JVM 后端选项（独立卡片）
+  Widget _buildJvmBackendCard({required int order}) {
+    final l10n = AppLocalizations.of(context);
+    final rows = <Widget>[
+      _buildRow(
+        title: l10n.launchSettingBridgeRendererTitle,
+        description: l10n.launchSettingBridgeRendererDesc,
+        controlWidth: VersionSettingRow.controlWidthWide,
+        control: AdaptiveSelect<BridgeGlMode>(
+          options: [
+            CuSelectOption(
+              value: BridgeGlMode.auto,
+              label: l10n.bridgeGlModeAuto,
+            ),
+            const CuSelectOption(value: BridgeGlMode.gl3, label: 'GL3'),
+            const CuSelectOption(value: BridgeGlMode.gl2, label: 'GL2'),
+          ],
+          value: _mobileOptions.bridgeGlMode,
+          onChanged: (mode) {
+            setState(() {
+              _mobileOptions.bridgeGlMode = mode;
+            });
+            unawaited(_mobileOptions.save());
+          },
+        ),
+      ),
+      _buildBridgeAngleSourceRow(l10n),
+      if (_angleCustomPathMode)
         _buildRow(
-          title: l10n.launchSettingBridgeExtraArgsTitle,
-          description: l10n.launchSettingBridgeExtraArgsDesc,
+          title: l10n.launchSettingBridgeAnglePathTitle,
+          description: l10n.launchSettingBridgeAnglePathDesc,
           stacked: true,
           control: CuTextField(
-            controller: bridgeExtraArgsController,
-            hint: l10n.vsBridgeExtraArgsHint,
-            maxLines: 2,
-            minLines: 2,
-            onSubmitted: (_) => _persistBridgeExtraArgs(),
+            controller: bridgeAnglePathController,
+            hint: l10n.launchSettingBridgeAnglePathHint,
+            maxLines: 1,
+            onSubmitted: (_) => _persistBridgeAnglePath(),
           ),
         ),
-      if (isAndroid)
+      _buildRow(
+        title: l10n.launchSettingBridgeNoJvmArgsTitle,
+        description: l10n.launchSettingBridgeNoJvmArgsDesc,
+        controlMinWidth: 52,
+        control: CuSwitch(
+          value: _mobileOptions.bridgeNoJvmArgs,
+          onChanged: (value) {
+            setState(() {
+              _mobileOptions.bridgeNoJvmArgs = value;
+            });
+            unawaited(_mobileOptions.save());
+          },
+        ),
+      ),
+      _buildRow(
+        title: l10n.launchSettingBridgeLogLevelTitle,
+        description: l10n.launchSettingBridgeLogLevelDesc,
+        controlWidth: VersionSettingRow.controlWidthWide,
+        control: AdaptiveSelect<BridgeLogLevel>(
+          options: [
+            CuSelectOption(
+              value: BridgeLogLevel.normal,
+              label: l10n.bridgeLogLevelNormal,
+            ),
+            CuSelectOption(
+              value: BridgeLogLevel.debug,
+              label: l10n.bridgeLogLevelDebug,
+            ),
+            CuSelectOption(
+              value: BridgeLogLevel.verbose,
+              label: l10n.bridgeLogLevelVerbose,
+            ),
+          ],
+          value: _mobileOptions.bridgeLogLevel,
+          onChanged: (level) {
+            setState(() {
+              _mobileOptions.bridgeLogLevel = level;
+            });
+            unawaited(_mobileOptions.save());
+          },
+        ),
+      ),
+      _buildRow(
+        title: l10n.launchSettingBridgeLogcatTitle,
+        description: l10n.launchSettingBridgeLogcatDesc,
+        controlMinWidth: 52,
+        control: CuSwitch(
+          value: _mobileOptions.bridgeLogcat,
+          onChanged: (value) {
+            setState(() {
+              _mobileOptions.bridgeLogcat = value;
+            });
+            unawaited(_mobileOptions.save());
+          },
+        ),
+      ),
+      _buildRow(
+        title: l10n.launchSettingJvmArgsTitle,
+        description: l10n.launchSettingJvmArgsDesc,
+        stacked: true,
+        control: CuTextField(
+          controller: jvmParameterController,
+          hint: l10n.launchSettingJvmArgsHint,
+          maxLines: 3,
+          minLines: 3,
+          onSubmitted: (_) => _persistJvmParameter(),
+        ),
+      ),
+      _buildRow(
+        title: l10n.launchSettingBridgeExtraArgsTitle,
+        description: l10n.launchSettingBridgeExtraArgsDesc,
+        stacked: true,
+        control: CuTextField(
+          controller: bridgeExtraArgsController,
+          hint: l10n.vsBridgeExtraArgsHint,
+          maxLines: 2,
+          minLines: 2,
+          onSubmitted: (_) => _persistBridgeExtraArgs(),
+        ),
+      ),
+    ];
+    return VersionSettingCard(
+      enterKey: 'launch-setting-jvm-backend',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.launchSettingJvmBackendTitle,
+      subtitle: l10n.launchSettingJvmBackendSubtitle,
+      titleHelpTooltip: l10n.backendTooltipJvm,
+      children: rows,
+    );
+  }
+
+  /// Android 全局 ART 后端选项（独立卡片）
+  Widget _buildArtBackendCard({required int order}) {
+    final l10n = AppLocalizations.of(context);
+    return VersionSettingCard(
+      enterKey: 'launch-setting-art-backend',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.launchSettingArtBackendTitle,
+      subtitle: l10n.launchSettingArtBackendSubtitle,
+      titleHelpTooltip: l10n.backendTooltipArt,
+      children: [
         _buildRow(
           title: l10n.launchSettingArtDebugTitle,
           description: l10n.launchSettingArtDebugDesc,
@@ -905,16 +994,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             },
           ),
         ),
-    ];
-    return VersionSettingCard(
-      enterKey: 'launch-setting-advanced',
-      order: order,
-      enterEpoch: _enterEpoch,
-      title: l10n.launchSettingAdvancedTitle,
-      subtitle: isDesktop
-          ? l10n.launchSettingAdvancedSubtitleDesktop
-          : l10n.launchSettingAdvancedSubtitleAndroid,
-      children: rows,
+      ],
     );
   }
 

@@ -3336,7 +3336,7 @@
     }
   },
   "mrCleanConfirmTitle": "Clean Mobile Runtime?",
-  "mrCleanConfirmMsg": "Removes JRE, android-bridge, loader-wrapper, and android-wrapper ({size}). Installed loaders and native libs are kept; missing files re-download on next launch.",
+  "mrCleanConfirmMsg": "Removes JRE, android-bridge, and android-wrapper ({size}). Installed loaders and native libs are kept; missing files re-download on next launch.",
   "@mrCleanConfirmMsg": {
     "placeholders": {
       "size": {
@@ -3391,16 +3391,16 @@
   "mrNotAndroidPrefix": "This runtime is only used on Android. Current platform: ",
   "mrWhatIsThisTitle": "Backends",
   "mrWhatIsThisSub": "Mobile supports ART and JVM backends",
-  "mrWhatIsThisDesc": "ART backend: android-wrapper → Game APK\nJVM backend: JRE + android-bridge → Optional Loader (Copper Loader + loader-wrapper) → Game JAR + Android Native Libs",
+  "mrWhatIsThisDesc": "ART backend: android-wrapper → Game APK\nJVM backend: JRE + android-bridge → Optional Loader (Copper Loader) → Game JAR + Android Native Libs",
   "mrFaqJarQ": "ART Backend (Game APK)",
   "mrFaqJarA": "Runs the game APK via android-wrapper. Uses less battery and handles mods with reflection or dynamic class loading well; does not support Copper mods.",
   "mrFaqJavaQ": "JVM Backend (Optional Loader + Game JAR + Android Native Libs)",
   "mrFaqJavaA": "Higher performance; runs Copper mods, vanilla, and normal vanilla mods. Only mods relying on reflection or dynamic class loading need a Copper adapter mod.",
   "mrFaqBridgeQ": "Optional Custom Loader & Android Native Libs",
-  "mrFaqBridgeA": "Copper Loader and loader-wrapper are only needed for Copper mods; vanilla JAR skips them. Android native libs (Arc / GDX) download automatically on first launch.",
+  "mrFaqBridgeA": "Copper Loader (with built-in Android wrapper support) is only needed for Copper mods; vanilla JAR skips it. Android native libs (Arc / GDX) download automatically on first launch.",
   "mrOneClickTitle": "Runtime Status",
   "mrOneClickSub": "Mobile supports ART (runs APK directly, lower battery & better reflection mod compatibility) and JVM (runs desktop JAR, higher performance & Copper mods)",
-  "mrOneClickCaption": "Install missing files for the JVM backend (JRE, android-bridge, loader-wrapper) or ART backend (android-wrapper).",
+  "mrOneClickCaption": "Install or update JVM backend (JRE, android-bridge) and ART backend (android-wrapper) according to your selected version or update strategy.",
   "mrInstallAllBtn": "Install JVM Backend",
   "mrJavaTitle": "Java Runtime",
   "mrJavaSub": "Required for the JVM backend to run desktop game JARs; supports multiple versions and custom-named variants",
@@ -3457,7 +3457,7 @@
   },
   "mrImportAndroidWrapperFailed": "Failed to import Android Wrapper",
   "mrCleanSectionTitle": "Clean Runtime",
-  "mrCleanSectionSub": "Remove JRE, android-bridge, loader-wrapper, and android-wrapper",
+  "mrCleanSectionSub": "Remove JRE, android-bridge, and android-wrapper",
   "mrCleanCaption": "Deletes these runtime files ({size}). Loaders and native libs are kept; missing parts re-download on next launch.",
   "@mrCleanCaption": {
     "placeholders": {
@@ -4500,5 +4500,26 @@
       }
     }
   },
-  "mrRenameAngleFailed": "Failed to rename ANGLE library"
+  "mrRenameAngleFailed": "Failed to rename ANGLE library",
+  "backendTooltipBoth": "ART backend (android-wrapper): runs official or third-party Android APKs directly without JRE — fast startup, no Copper mod support.\nJVM backend (android-bridge + JRE): runs desktop JARs in a bundled JVM with Copper Loader and ANGLE rendering support.",
+  "backendTooltipArt": "The ART backend loads Android APKs directly via android-wrapper without JRE or native lib caches — ideal for vanilla or modified APKs.",
+  "backendTooltipJvm": "The JVM backend runs desktop Mindustry JARs via bundled JRE and android-bridge, supporting Copper Loader mods, custom memory limits, and ANGLE rendering.",
+  "mrManageComponentsTitle": "Backend Components & Versions",
+  "mrManageComponentsSub": "Download, select, or import ART/JVM backend components, Java, and Copper Loader",
+  "mrOneClickCheckingToast": "Checking selected versions and update strategy…",
+  "mrOneClickUpToDateTitle": "Runtime Already Up to Date",
+  "mrOneClickUpToDateMsg": "Installed ART and JVM runtime components already match your selected version or update strategy. Re-download and reinstall anyway?",
+  "mrOneClickReinstallBtn": "Reinstall",
+  "launchSettingJvmBackendTitle": "JVM Backend Options",
+  "launchSettingJvmBackendSubtitle": "Applies to desktop JAR instances; can be overridden per instance",
+  "launchSettingArtBackendTitle": "ART Backend Options",
+  "launchSettingArtBackendSubtitle": "Applies to Android APK instances; can be overridden per instance",
+  "mrLoaderDefaultTitle": "Global Default Version",
+  "mrLoaderDefaultDesc": "Used by instances set to Follow Global; defaults to the newest local version",
+  "vsBridgeVersionTitle": "JVM Bridge Version",
+  "vsBridgeVersionDesc": "Override the android-bridge version for this instance; Follow Global uses the launch setting",
+  "vsArtWrapperVersionTitle": "ART Wrapper Version",
+  "vsArtWrapperVersionDesc": "Override the android-wrapper version for this instance; Follow Global uses the launch setting",
+  "vsCopperLoaderVersionTitle": "Copper Loader Version",
+  "vsCopperLoaderVersionDesc": "Override the Copper Loader version for this instance; Follow Global uses the global default"
 }

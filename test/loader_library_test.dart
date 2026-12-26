@@ -97,6 +97,28 @@ void main() {
       );
     });
 
+
+    test('desktopAssetUrlOf 使用 loader-<tag>.jar 且 parseDesktopAsset 优先匹配 loader-', () {
+      expect(
+        LoaderLibrary.desktopAssetUrlOf('snapshot'),
+        endsWith('/releases/download/snapshot/loader-snapshot.jar'),
+      );
+      final parsed = LoaderLibrary.parseDesktopAsset({
+        'tag_name': 'snapshot',
+        'assets': [
+          {
+            'name': 'standalone-snapshot.jar',
+            'browser_download_url': 'https://example.com/standalone-snapshot.jar',
+          },
+          {
+            'name': 'loader-snapshot.jar',
+            'browser_download_url': 'https://example.com/loader-snapshot.jar',
+          },
+        ],
+      });
+      expect(parsed?.url, 'https://example.com/loader-snapshot.jar');
+    });
+
     test('LoaderUpdateService.isNewerThanLocal 与新版本号一致', () {
       expect(LoaderUpdateService.isNewerThanLocal('snapshot', 'snapshot'), isFalse);
       expect(LoaderUpdateService.isNewerThanLocal('snapshot', '0.2.0'), isTrue);
@@ -144,7 +166,7 @@ void main() {
         'version=0.2.0\nsnapshot=true\ncommit=1c27bd6\n',
       );
       final snapImported = await LoaderLibrary.importDesktopJar(snapJar);
-      expect(p.basename(snapImported), 'standalone-0.2.0-snapshot.jar');
+      expect(p.basename(snapImported), 'loader-0.2.0-snapshot.jar');
       expect(LoaderLibrary.versionOf(File(snapImported)), '0.2.0-snapshot');
 
       final stableJar = await writeFakeJar(
@@ -152,7 +174,7 @@ void main() {
         'version=v0.2.1\nsnapshot=false\n',
       );
       final stableImported = await LoaderLibrary.importDesktopJar(stableJar);
-      expect(p.basename(stableImported), 'standalone-0.2.1.jar');
+      expect(p.basename(stableImported), 'loader-0.2.1.jar');
       expect(LoaderLibrary.versionOf(File(stableImported)), '0.2.1');
 
       final rawSnapJar = await writeFakeJar(
@@ -160,7 +182,7 @@ void main() {
         'version=snapshot\n',
       );
       final rawSnapImported = await LoaderLibrary.importDesktopJar(rawSnapJar);
-      expect(p.basename(rawSnapImported), 'standalone-snapshot.jar');
+      expect(p.basename(rawSnapImported), 'loader-snapshot.jar');
       expect(LoaderLibrary.versionOf(File(rawSnapImported)), 'snapshot');
     });
 

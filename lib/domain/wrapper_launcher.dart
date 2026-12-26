@@ -103,7 +103,10 @@ class WrapperLauncher {
 /// 落盘到 `<版本 fold>/bridge/wrapper-params.json`：
 /// - `debug`（bool?，null = 跟随全局）：是否附加 `-d` 输出调试日志
 class WrapperLaunchParams {
-  const WrapperLaunchParams({this.debugOverride});
+  const WrapperLaunchParams({
+    this.debugOverride,
+    this.wrapperTagOverride,
+  });
 
   static const String fileName = 'wrapper-params.json';
 
@@ -111,6 +114,9 @@ class WrapperLaunchParams {
 
   /// 三态覆盖值：null 表示跟随全局 `BridgeRuntimeOptions.androidWrapperDebug`
   final bool? debugOverride;
+
+  /// 单版本 `android-wrapper` 标签覆盖：null 表示跟随全局 `BridgeRuntimeOptions.androidWrapperTag`
+  final String? wrapperTagOverride;
 
   static String filePathFor(Mindustry version) =>
       p.join(BridgeLauncher.bridgeDirPathFor(version), fileName);
@@ -122,8 +128,12 @@ class WrapperLaunchParams {
     try {
       final decoded = jsonDecode(file.readAsStringSync());
       if (decoded is! Map) return defaults;
+      final rawTag = decoded['wrapperTag'] is String
+          ? (decoded['wrapperTag'] as String).trim()
+          : '';
       return WrapperLaunchParams(
         debugOverride: decoded['debug'] is bool ? decoded['debug'] as bool : null,
+        wrapperTagOverride: rawTag.isEmpty ? null : rawTag,
       );
     } catch (_) {
       return defaults;
@@ -133,16 +143,22 @@ class WrapperLaunchParams {
   static Future<void> saveFor(
     Mindustry version, {
     bool? debug,
+    String? wrapperTag,
   }) async {
     final file = File(filePathFor(version));
-    if (debug == null) {
+    final trimmedTag = wrapperTag?.trim() ?? '';
+    if (debug == null && trimmedTag.isEmpty) {
       if (file.existsSync()) {
         await file.delete();
       }
       return;
     }
     await file.parent.create(recursive: true);
-    await file.writeAsString(jsonEncode({'debug': debug}));
+    final payload = <String, dynamic>{
+      if (debug != null) 'debug': debug,
+      if (trimmedTag.isNotEmpty) 'wrapperTag': trimmedTag,
+    };
+    await file.writeAsString(jsonEncode(payload));
   }
 
   bool resolveDebug({required bool globalDefault}) =>

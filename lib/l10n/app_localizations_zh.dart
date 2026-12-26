@@ -5374,7 +5374,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String mrCleanConfirmMsg(String size) {
-    return '将删除 JRE、android-bridge、loader-wrapper 和 android-wrapper（共 $size）；已安装的加载器与原生库会保留，缺失文件在下次启动时重新下载。';
+    return '将删除 JRE、android-bridge 和 android-wrapper（共 $size）；已安装的加载器与原生库会保留，缺失文件在下次启动时重新下载。';
   }
 
   @override
@@ -5424,7 +5424,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrWhatIsThisSub => '移动端分为 ART 和 JVM 两种后端';
 
   @override
-  String get mrWhatIsThisDesc => 'ART 后端：android-wrapper → 游戏 APK\nJVM 后端：JRE + android-bridge → 可选加载器（Copper Loader + loader-wrapper）→ 游戏 JAR + 游戏安卓移动库';
+  String get mrWhatIsThisDesc => 'ART 后端：android-wrapper → 游戏 APK\nJVM 后端：JRE + android-bridge → 可选加载器（Copper Loader）→ 游戏 JAR + 游戏安卓移动库';
 
   @override
   String get mrFaqJarQ => 'ART 后端（游戏 APK）';
@@ -5442,7 +5442,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrFaqBridgeQ => '可选自定义加载器与安卓移动库';
 
   @override
-  String get mrFaqBridgeA => '仅运行 Copper 模组时才需要 Copper Loader 与 loader-wrapper，原版 JAR 不装也能跑；游戏安卓移动库（Arc / GDX）会在首次启动时自动下载。';
+  String get mrFaqBridgeA => '仅运行 Copper 模组时才需要 Copper Loader（已集成 Android 适配入口），原版 JAR 不装也能跑；游戏安卓移动库（Arc / GDX）会在首次启动时自动下载。';
 
   @override
   String get mrOneClickTitle => '环境状态';
@@ -5451,7 +5451,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrOneClickSub => '移动端提供 ART（直跑 APK，省电且反射模组兼容好）与 JVM（跑桌面版 JAR，性能更高并支持 Copper 模组）两种运行方式';
 
   @override
-  String get mrOneClickCaption => '可按需补齐 JVM 后端（JRE、android-bridge、loader-wrapper）或 ART 后端（android-wrapper）。';
+  String get mrOneClickCaption => '可按当前所选版本或更新策略补齐 / 更新 JVM 后端（JRE、android-bridge）与 ART 后端（android-wrapper）。';
 
   @override
   String get mrInstallAllBtn => '补齐 JVM 后端';
@@ -5546,7 +5546,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrCleanSectionTitle => '清理运行环境';
 
   @override
-  String get mrCleanSectionSub => '删除 JRE、android-bridge、loader-wrapper 与 android-wrapper';
+  String get mrCleanSectionSub => '删除 JRE、android-bridge 与 android-wrapper';
 
   @override
   String mrCleanCaption(String size) {
@@ -7403,4 +7403,67 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mrRenameAngleFailed => '重命名 ANGLE 图形库失败';
+
+  @override
+  String get backendTooltipBoth => 'ART 后端（android-wrapper）：直接运行官方或第三方 Android APK，无需 JRE，启动快但不支持 Copper 模组。\nJVM 后端（android-bridge + JRE）：在独立 Java 虚拟机中运行桌面版 JAR，支持 Copper 模组加载器与 ANGLE 渲染。';
+
+  @override
+  String get backendTooltipArt => 'ART 后端通过 android-wrapper 直接在 Android 运行时中加载游戏 APK，无需 JRE 与原生库缓存，适合原版或第三方修改版 APK。';
+
+  @override
+  String get backendTooltipJvm => 'JVM 后端通过内置 JRE 与 android-bridge 运行桌面版 Mindustry JAR，支持 Copper 模组加载器、自定义内存上限与 ANGLE 渲染层。';
+
+  @override
+  String get mrManageComponentsTitle => '后端组件与版本管理';
+
+  @override
+  String get mrManageComponentsSub => '下载、选择或导入 ART / JVM 后端组件、Java 与 Copper 加载器';
+
+  @override
+  String get mrOneClickCheckingToast => '正在检查当前所选版本与更新策略…';
+
+  @override
+  String get mrOneClickUpToDateTitle => '当前环境已是目标版本';
+
+  @override
+  String get mrOneClickUpToDateMsg => '本地已安装的 ART 与 JVM 运行环境与当前所选版本或更新策略一致，是否重新下载并安装？';
+
+  @override
+  String get mrOneClickReinstallBtn => '重新安装';
+
+  @override
+  String get launchSettingJvmBackendTitle => 'JVM 后端选项';
+
+  @override
+  String get launchSettingJvmBackendSubtitle => '仅对运行桌面版 JAR 的实例生效，单版本设置可单独覆盖';
+
+  @override
+  String get launchSettingArtBackendTitle => 'ART 后端选项';
+
+  @override
+  String get launchSettingArtBackendSubtitle => '仅对直跑 Android APK 的实例生效，单版本设置可单独覆盖';
+
+  @override
+  String get mrLoaderDefaultTitle => '全局默认版本';
+
+  @override
+  String get mrLoaderDefaultDesc => '游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本';
+
+  @override
+  String get vsBridgeVersionTitle => 'JVM 后端桥版本';
+
+  @override
+  String get vsBridgeVersionDesc => '指定该实例使用的 android-bridge 版本；跟随全局时使用启动设置中的选择';
+
+  @override
+  String get vsArtWrapperVersionTitle => 'ART 后端包装器版本';
+
+  @override
+  String get vsArtWrapperVersionDesc => '指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择';
+
+  @override
+  String get vsCopperLoaderVersionTitle => 'Copper 加载器版本';
+
+  @override
+  String get vsCopperLoaderVersionDesc => '指定该实例使用的 Copper 加载器版本；跟随全局时使用全局默认版本';
 }

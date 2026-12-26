@@ -30,6 +30,7 @@ class BridgeLaunchParams {
     this.noJvmArgsOverride,
     this.logLevelOverride,
     this.logcatOverride,
+    this.bridgeTagOverride,
     this.sourcePath,
     this.readError,
     this.fromFile = false,
@@ -70,6 +71,9 @@ class BridgeLaunchParams {
 
   /// 单版本 logcat 覆盖（null = 跟随全局）
   final bool? logcatOverride;
+
+  /// 单版本 android-bridge 标签覆盖（null = 跟随全局）
+  final String? bridgeTagOverride;
 
   /// 读取到的参数文件绝对路径；没落盘过或桌面平台时为 null
   final String? sourcePath;
@@ -113,10 +117,12 @@ class BridgeLaunchParams {
     BridgeLogLevel? logLevel,
     bool? logcat,
     String extraArgs = '',
+    String? bridgeTag,
   }) async {
     final file = File(filePathFor(version));
     final trimmedExtra = extraArgs.trim();
     final trimmedAnglePath = anglePath.trim();
+    final trimmedBridgeTag = bridgeTag?.trim() ?? '';
     final effectiveGlMode =
         glMode ?? (gl3 == null ? null : (gl3 ? BridgeGlMode.gl3 : BridgeGlMode.gl2));
     if (effectiveGlMode == null &&
@@ -125,7 +131,8 @@ class BridgeLaunchParams {
         noJvmArgs == null &&
         logLevel == null &&
         logcat == null &&
-        trimmedExtra.isEmpty) {
+        trimmedExtra.isEmpty &&
+        trimmedBridgeTag.isEmpty) {
       if (file.existsSync()) {
         await file.delete();
       }
@@ -140,6 +147,7 @@ class BridgeLaunchParams {
       if (logLevel != null) 'logLevel': logLevel.name,
       if (logcat != null) 'logcat': logcat,
       if (trimmedExtra.isNotEmpty) 'extraArgs': trimmedExtra,
+      if (trimmedBridgeTag.isNotEmpty) 'bridgeTag': trimmedBridgeTag,
     };
     await file.writeAsString(jsonEncode(payload));
   }
@@ -166,6 +174,10 @@ class BridgeLaunchParams {
     final logLevelOverride = BridgeLogLevel.tryParse(decoded['logLevel']);
     final logcatOverride =
         decoded['logcat'] is bool ? decoded['logcat'] as bool : null;
+    final rawBridgeTag = decoded['bridgeTag'] is String
+        ? (decoded['bridgeTag'] as String).trim()
+        : '';
+    final bridgeTagOverride = rawBridgeTag.isEmpty ? null : rawBridgeTag;
 
     return BridgeLaunchParams(
       gl3: glModeOverride != null ? glModeOverride != BridgeGlMode.gl2 : true,
@@ -180,6 +192,7 @@ class BridgeLaunchParams {
       noJvmArgsOverride: noJvmArgsOverride,
       logLevelOverride: logLevelOverride,
       logcatOverride: logcatOverride,
+      bridgeTagOverride: bridgeTagOverride,
       sourcePath: sourcePath,
       fromFile: true,
     );

@@ -96,7 +96,7 @@ class BridgeLauncher {
       if (logFlag != null) logFlag,
       for (final arg in jvmArgs) ...['-J', arg],
       if (logcat) '--logcat',
-      // `-L` 的顺序就是 classpath 顺序：loader-wrapper 在前（它是主类），
+      // `-L` 的顺序就是 classpath 顺序：集成适配入口的 Copper loader jar 在前，
       // loader 的桌面 jar 在后
       for (final jar in loaderJars) ...['-L', jar],
       if (loaderMainClass != null) ...['--main', loaderMainClass],

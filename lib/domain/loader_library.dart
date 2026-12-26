@@ -9,6 +9,7 @@ import '../util/format/string_cleaner.dart';
 import '../util/io/copper_io.dart';
 import '../util/io/git_refs.dart';
 import '../util/io/log.dart';
+import 'bridge_runtime_options.dart';
 import 'payload_import.dart';
 
 /// 加载器选择的**结果**（只表达"选了什么"，不负责落地）
@@ -76,16 +77,17 @@ class LoaderChoice {
 ///
 /// 现在只有 Copper 一家；以后接别的加载器时按同样的方式扩展（键是 loader 类型）
 class LoaderLibrary {
-  /// Copper 加载器的仓库：release 里的 `standalone-<版本>.jar`（旧版为 `desktop-<版本>.jar`）就是桌面端 loader
+  /// Copper 加载器的仓库：release 里的 `loader-<版本>.jar`（旧版为 `standalone-<版本>.jar` / `desktop-<版本>.jar`）
+  /// 现已集成 Android 适配入口 `copper.wrapper.Main`，桌面与 Android JVM 后端共用同一份 loader jar
   static const String loaderRepo = 'MDTCopper/loader';
 
-  /// 桌面端 loader jar 的下载地址（按产物命名规则拼，纯函数）
+  /// loader jar 的下载地址（按产物命名规则拼，纯函数）
   ///
-  /// loader 仓库的新 release 产物名是 `standalone-<tag>.jar`（见它的 release workflow
-  /// 与 wiki），所以拿到 tag 就能拼出地址 —— 不用查 API
+  /// loader 仓库的最新 release 产物名是 `loader-<tag>.jar`（已集成 Android loader-wrapper），
+  /// 拿到 tag 就能拼出地址 —— 不用查 API
   @visibleForTesting
   static String desktopAssetUrlOf(String tag) =>
-      '$githubCOM/$loaderRepo/releases/download/$tag/standalone-$tag.jar';
+      '$githubCOM/$loaderRepo/releases/download/$tag/loader-$tag.jar';
 
   /// 查最新一版的桌面 loader；网络 / 解析失败返回 null
   static Future<({String tag, String url})?> fetchLatestDesktop() async {
@@ -185,21 +187,25 @@ class LoaderLibrary {
     final tag = json['tag_name'];
     final assets = json['assets'];
     if (tag is! String || assets is! List) return null;
-    ({String tag, String url})? legacy;
+    ({String tag, String url})? standaloneFallback;
+    ({String tag, String url})? desktopFallback;
     for (final asset in assets) {
       if (asset is! Map) continue;
       final name = asset['name'];
       final url = asset['browser_download_url'];
       if (name is String && url is String && name.endsWith('.jar')) {
-        if (name.startsWith('standalone-')) {
+        if (name.startsWith('loader-')) {
           return (tag: tag, url: url);
         }
-        if (legacy == null && name.startsWith('desktop-')) {
-          legacy = (tag: tag, url: url);
+        if (standaloneFallback == null && name.startsWith('standalone-')) {
+          standaloneFallback = (tag: tag, url: url);
+        }
+        if (desktopFallback == null && name.startsWith('desktop-')) {
+          desktopFallback = (tag: tag, url: url);
         }
       }
     }
-    return legacy;
+    return standaloneFallback ?? desktopFallback;
   }
 
   /// 从 release 列表 JSON 里挑出所有带桌面产物的版本（纯函数）
@@ -225,7 +231,7 @@ class LoaderLibrary {
   }) async {
     final libraryDir = Directory(AppPaths.copperLoader);
     await libraryDir.create(recursive: true);
-    final target = File(p.join(libraryDir.path, 'standalone-$tag.jar'));
+    final target = File(p.join(libraryDir.path, 'loader-$tag.jar'));
     if (await target.exists()) return target.path;
 
     // 状态整份透出去（总大小 / 已下载 / 速度都在里面），调用方要显示具体进度
@@ -282,12 +288,12 @@ class LoaderLibrary {
 
     final targetPath = p.join(
       AppPaths.copperLoader,
-      'standalone-$effectiveVersion.jar',
+      'loader-$effectiveVersion.jar',
     );
     await copyFileAtomically(source, targetPath);
     addLogAndPrint(
       .info,
-      '加载器库：本地导入了 standalone-$effectiveVersion.jar',
+      '加载器库：本地导入了 loader-$effectiveVersion.jar',
       tag: 'Loader',
     );
     return targetPath;
@@ -311,11 +317,42 @@ class LoaderLibrary {
     return jars;
   }
 
-  /// 没指定 loader 时的兜底：库里**版本最高**的那个
-  ///
-  /// 取最高而不是文件名第一个：按名字排第一的往往是最老的一版，
-  /// 指定的 loader 丢了时悄悄退回最老版本很坑
-  static String? fallbackPath() => newestOf(list())?.path;
+  /// 当前全局选中的 loader jar：优先 `runtime.json` 里钉选的版本，未钉或不存在时回落到库里最高版本
+  static File? selectedJar({String? bridgeDirPath}) {
+    final jars = list();
+    if (jars.isEmpty) return null;
+    final pinned = BridgeRuntimeOptions.load(
+      bridgeDirPath: bridgeDirPath,
+    ).copperLoaderVersion;
+    if (pinned != null && pinned.isNotEmpty) {
+      final normalizedPinned = normalizeVersion(pinned) ?? pinned;
+      for (final jar in jars) {
+        final ver = versionOf(jar);
+        if (ver != null && ver == normalizedPinned) return jar;
+      }
+    }
+    return newestOf(jars);
+  }
+
+  /// 当前全局选中的 loader 版本（未安装返回 null）
+  static String? selectedVersion({String? bridgeDirPath}) {
+    final jar = selectedJar(bridgeDirPath: bridgeDirPath);
+    return jar == null ? null : versionOf(jar);
+  }
+
+  /// 钉住全局默认 Copper Loader 版本（null = 跟随最新）
+  static Future<void> selectVersion(
+    String? version, {
+    String? bridgeDirPath,
+  }) async {
+    final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
+    options.copperLoaderVersion = version;
+    await options.save(bridgeDirPath: bridgeDirPath);
+  }
+
+  /// 没指定 loader 时的兜底：优先全局钉选版本，其次库里**版本最高**的那个
+  static String? fallbackPath({String? bridgeDirPath}) =>
+      selectedJar(bridgeDirPath: bridgeDirPath)?.path;
 
   /// 从库内文件里挑版本最高的（纯函数，便于用例覆盖）
   @visibleForTesting

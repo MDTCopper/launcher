@@ -24,17 +24,27 @@ abstract final class _BridgeLibraryNatives {
       throw StateError('查不到可用的 Java 版本：上游没有 jre<版本> 的 release，本地也没装过');
     }
 
-    if (!force && JreLibrary.hasVersion(targetVersion)) {
-      onStatus?.call('Java $targetVersion 已就绪');
+    final matchedLocal = JreLibrary.findMatchingEntry(targetVersion);
+    if (!force && matchedLocal != null) {
+      onStatus?.call('Java ${matchedLocal.id} 已就绪');
       return;
     }
 
-    final assets = BridgePayload.jreAssets(targetVersion, abi);
+    // 重命名后的自定义条目名（如 jbr-25）强制重装时，按其识别出的大版本号下载对应官方包
+    final downloadVersion = int.tryParse(targetVersion) != null
+        ? targetVersion
+        : (matchedLocal?.majorVersion ??
+              await fetchLatestJreVersion(cancelToken: cancelToken));
+    if (downloadVersion == null || int.tryParse(downloadVersion) == null) {
+      throw StateError('无法为自定义 Java 条目「$targetVersion」解析可下载的官方版本号');
+    }
+
+    final assets = BridgePayload.jreAssets(downloadVersion, abi);
     if (assets.isEmpty) {
       throw StateError('不支持的设备 ABI：$abi（JRE 只有 arm64 / arm / x86_64 分包）');
     }
 
-    onStatus?.call('正在下载 Java $targetVersion 运行环境…');
+    onStatus?.call('正在下载 Java $downloadVersion 运行环境…');
     final tempDir = Directory(p.join(AppPaths.bridge, 'tmp'))
       ..createSync(recursive: true);
     final archivePaths = <String>[];
@@ -50,13 +60,13 @@ abstract final class _BridgeLibraryNatives {
     }
 
     await JreLibrary.installJreFromArchive(
-      version: targetVersion,
+      version: downloadVersion,
       archivePaths: archivePaths,
       onStatus: onStatus,
     );
     addLogAndPrint(
       .info,
-      'Android 桥：Java $targetVersion 运行环境装好了（$abi）',
+      'Android 桥：Java $downloadVersion 运行环境装好了（$abi）',
       tag: 'Bridge',
     );
   }
@@ -253,48 +263,6 @@ abstract final class _BridgeLibraryNatives {
       }
     }
     return names;
-  }
-
-  /// 装 loader-wrapper（走 mod 时才需要）：库里已有一份就直接复用，一份都没有才下
-  ///
-  /// 返回可用的 jar 路径；桌面 loader 缺失才返回 null。
-  /// **不再检查 wrapper 与 loader / 游戏版本的匹配**：wrapper 是薄适配层，
-  /// 自适配任意 loader 版本，读两份 jar 的版本属性再比对只会多两次 IO 和一张误报
-  static Future<String?> ensureLoaderWrapper({
-    required String? desktopLoaderPath,
-    CancelToken? cancelToken,
-    void Function(String status)? onStatus,
-  }) async {
-    var wrapper = BridgeLibrary.selectedLoaderWrapper();
-    if (wrapper == null) {
-      try {
-        await BridgeLibrary.installLoaderWrapper(
-          cancelToken: cancelToken,
-          onStatus: onStatus,
-        );
-      } catch (error) {
-        // 下不到就按「不注入 loader」处理（调用方会按原版起），别把启动直接掀了
-        addLogAndPrint(
-          .warning,
-          '模组加载器适配层下载失败：${removeNewlines('$error')}',
-          tag: 'Bridge',
-        );
-        return null;
-      }
-      wrapper = BridgeLibrary.selectedLoaderWrapper();
-    }
-    if (wrapper == null) return null;
-
-    // 没有桌面 loader 就没法注入（调用方按原版起）
-    if (desktopLoaderPath == null) return null;
-
-    addLogAndPrint(
-      .info,
-      'Android 桥：模组加载器适配层就绪'
-      '（wrapper ${BridgeLibrary.wrapperVersionOf(wrapper) ?? '（读不出版本）'}）',
-      tag: 'Bridge',
-    );
-    return wrapper.path;
   }
 
   /// 桥自己的 jar：同一个版本已存在就直接复用（[force] 时删掉重下）

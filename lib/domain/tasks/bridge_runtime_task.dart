@@ -16,9 +16,6 @@ enum BridgeRuntimeTarget {
   /// Copper 桥
   bridge,
 
-  /// 模组加载器适配层
-  wrapper,
-
   /// Android 包装器（ART 直跑 .apk）
   androidWrapper,
 }
@@ -28,7 +25,6 @@ extension BridgeRuntimeTargetLabel on BridgeRuntimeTarget {
     .all => '运行环境',
     .jre => 'Java 运行环境',
     .bridge => 'Copper 桥',
-    .wrapper => '模组加载器适配层',
     .androidWrapper => 'Android 包装器',
   };
 }
@@ -99,10 +95,11 @@ class BridgeRuntimeTask extends Task {
               onStatus: _setStatus,
               onProgress: _setProgress,
             );
-            await BridgeInstaller.installLoaderWrapper(
+            await WrapperLibrary.installWrapperJar(
               force: force,
               cancelToken: cancelToken,
               onStatus: _setStatus,
+              onProgress: _setProgress,
             );
           case .jre:
             await BridgeInstaller.installJre(
@@ -120,12 +117,6 @@ class BridgeRuntimeTask extends Task {
               onProgress: _setProgress,
             );
             recordTaskLog(LogEntry(LogType.info, '桥版本：$tag'));
-          case .wrapper:
-            await BridgeInstaller.installLoaderWrapper(
-              force: force,
-              cancelToken: cancelToken,
-              onStatus: _setStatus,
-            );
           case .androidWrapper:
             break;
         }

@@ -261,6 +261,31 @@ class JreLibrary {
   static bool hasVersion(String version, {String? bridgeDirPath}) =>
       _installedRoots(bridgeDirPath: bridgeDirPath).containsKey(version);
 
+  /// 按条目名或 Java 大版本号查找本地已安装的匹配 JRE（解决重命名后一键装齐重复下载同一个 Java）
+  static JreEntry? findMatchingEntry(
+    String versionOrId, {
+    String? bridgeDirPath,
+  }) {
+    final target = versionOrId.trim();
+    if (target.isEmpty) return null;
+    final entries = listEntries(bridgeDirPath: bridgeDirPath);
+    for (final entry in entries) {
+      if (entry.id == target) return entry;
+    }
+    if (int.tryParse(target) != null) {
+      for (final entry in entries) {
+        if (entry.majorVersion == target) return entry;
+      }
+    }
+    return null;
+  }
+
+  /// 是否已安装指定条目名，或已安装同 Java 大版本的重命名条目
+  static bool hasEntryOrMajorVersion(
+    String versionOrId, {
+    String? bridgeDirPath,
+  }) => findMatchingEntry(versionOrId, bridgeDirPath: bridgeDirPath) != null;
+
   /// 本地导入 Java 运行环境：压缩包（zip / tar.xz / tar.gz）或已经解压好的目录
   ///
   /// 先收进与库同层的临时目录，验过 `bin/java` 与 `lib/modules` 才换到

@@ -13320,6 +13320,132 @@ abstract class AppLocalizations {
   String get launchSettingBridgeAngleSourceTitle;
 
   String get launchSettingBridgeAngleSourceDesc;
+
+  /// No description provided for @backendTooltipBoth.
+  ///
+  /// In zh, this message translates to:
+  /// **ART 后端（android-wrapper）：直接运行官方或第三方 Android APK，无需 JRE，启动快但不支持 Copper 模组。 JVM 后端（android-bridge + JRE）：在独立 Java 虚拟机中运行桌面版 JAR，支持 Copper 模组加载器与 ANGLE 渲染。**
+  String get backendTooltipBoth;
+
+  /// No description provided for @backendTooltipArt.
+  ///
+  /// In zh, this message translates to:
+  /// **ART 后端通过 android-wrapper 直接在 Android 运行时中加载游戏 APK，无需 JRE 与原生库缓存，适合原版或第三方修改版 APK。**
+  String get backendTooltipArt;
+
+  /// No description provided for @backendTooltipJvm.
+  ///
+  /// In zh, this message translates to:
+  /// **JVM 后端通过内置 JRE 与 android-bridge 运行桌面版 Mindustry JAR，支持 Copper 模组加载器、自定义内存上限与 ANGLE 渲染层。**
+  String get backendTooltipJvm;
+
+  /// No description provided for @mrManageComponentsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **后端组件与版本管理**
+  String get mrManageComponentsTitle;
+
+  /// No description provided for @mrManageComponentsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **下载、选择或导入 ART / JVM 后端组件、Java 与 Copper 加载器**
+  String get mrManageComponentsSub;
+
+  /// No description provided for @mrOneClickCheckingToast.
+  ///
+  /// In zh, this message translates to:
+  /// **正在检查当前所选版本与更新策略…**
+  String get mrOneClickCheckingToast;
+
+  /// No description provided for @mrOneClickUpToDateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **当前环境已是目标版本**
+  String get mrOneClickUpToDateTitle;
+
+  /// No description provided for @mrOneClickUpToDateMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **本地已安装的 ART 与 JVM 运行环境与当前所选版本或更新策略一致，是否重新下载并安装？**
+  String get mrOneClickUpToDateMsg;
+
+  /// No description provided for @mrOneClickReinstallBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **重新安装**
+  String get mrOneClickReinstallBtn;
+
+  /// No description provided for @launchSettingJvmBackendTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **JVM 后端选项**
+  String get launchSettingJvmBackendTitle;
+
+  /// No description provided for @launchSettingJvmBackendSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **仅对运行桌面版 JAR 的实例生效，单版本设置可单独覆盖**
+  String get launchSettingJvmBackendSubtitle;
+
+  /// No description provided for @launchSettingArtBackendTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **ART 后端选项**
+  String get launchSettingArtBackendTitle;
+
+  /// No description provided for @launchSettingArtBackendSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **仅对直跑 Android APK 的实例生效，单版本设置可单独覆盖**
+  String get launchSettingArtBackendSubtitle;
+
+  /// No description provided for @mrLoaderDefaultTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **全局默认版本**
+  String get mrLoaderDefaultTitle;
+
+  /// No description provided for @mrLoaderDefaultDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本**
+  String get mrLoaderDefaultDesc;
+
+  /// No description provided for @vsBridgeVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **JVM 后端桥版本**
+  String get vsBridgeVersionTitle;
+
+  /// No description provided for @vsBridgeVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **指定该实例使用的 android-bridge 版本；跟随全局时使用启动设置中的选择**
+  String get vsBridgeVersionDesc;
+
+  /// No description provided for @vsArtWrapperVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **ART 后端包装器版本**
+  String get vsArtWrapperVersionTitle;
+
+  /// No description provided for @vsArtWrapperVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择**
+  String get vsArtWrapperVersionDesc;
+
+  /// No description provided for @vsCopperLoaderVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **Copper 加载器版本**
+  String get vsCopperLoaderVersionTitle;
+
+  /// No description provided for @vsCopperLoaderVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **指定该实例使用的 Copper 加载器版本；跟随全局时使用全局默认版本**
+  String get vsCopperLoaderVersionDesc;
 }
 
 class _AppLocalizationsDelegate

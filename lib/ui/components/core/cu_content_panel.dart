@@ -1,5 +1,6 @@
 import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:flutter/material.dart';
 
 /// 标准内容卡：**标题在卡片之外**（设计层 `TemplateSection` 的口径），
@@ -14,6 +15,7 @@ class CuContentPanel extends StatelessWidget {
     super.key,
     this.title,
     this.subtitle,
+    this.titleHelpTooltip,
     this.trailing,
     this.child,
     this.children = const [],
@@ -26,6 +28,7 @@ class CuContentPanel extends StatelessWidget {
 
   final String? title;
   final String? subtitle;
+  final String? titleHelpTooltip;
   final Widget? trailing;
   final Widget? child;
   final List<Widget> children;
@@ -82,19 +85,29 @@ class CuContentPanel extends StatelessWidget {
                       spacing: CuSpace.xxs,
                       children: [
                         if (title != null)
-                          Text(
-                            title!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: CuType.section.copyWith(
-                              color: skin.textPrimary,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            spacing: CuSpace.xs,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  title!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CuType.section.copyWith(
+                                    color: skin.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              if (titleHelpTooltip != null &&
+                                  titleHelpTooltip!.isNotEmpty)
+                                _TitleHelpButton(message: titleHelpTooltip!),
+                            ],
                           ),
                         if (subtitle != null)
                           Text(
                             subtitle!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: CuType.caption.copyWith(
                               color: skin.textTertiary,
                             ),
@@ -125,6 +138,47 @@ class CuContentPanel extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 标题旁无背景问号提示按钮：单击/点按即展示 Tooltip 解释
+class _TitleHelpButton extends StatefulWidget {
+  const _TitleHelpButton({required this.message});
+
+  final String message;
+
+  @override
+  State<_TitleHelpButton> createState() => _TitleHelpButtonState();
+}
+
+class _TitleHelpButtonState extends State<_TitleHelpButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = cuSkinOf(context);
+    return Tooltip(
+      message: widget.message,
+      triggerMode: TooltipTriggerMode.tap,
+      preferBelow: false,
+      verticalOffset: 12,
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      showDuration: const Duration(seconds: 6),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Icon(
+            CuIcons.helpCircle,
+            size: 15,
+            color: _hovered ? skin.textPrimary : skin.textTertiary,
+          ),
+        ),
       ),
     );
   }
