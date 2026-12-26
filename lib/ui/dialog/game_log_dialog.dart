@@ -107,16 +107,11 @@ Future<void> showCrashDiagnosisDialog(
     diagnosis.title,
     diagnosis.detail,
     if (diagnosis.suggestions.isNotEmpty)
-      '排查建议：
-${[for (var i = 0; i < diagnosis.suggestions.length; i++) '${i + 1}. ${diagnosis.suggestions[i]}'].join('
-')}',
+      '排查建议：\n${[for (var i = 0; i < diagnosis.suggestions.length; i++) '${i + 1}. ${diagnosis.suggestions[i]}'].join('\n')}',
     if (diagnosis.evidenceExcerpt != null &&
         diagnosis.evidenceExcerpt!.trim().isNotEmpty)
-      '关键日志：
-${diagnosis.evidenceExcerpt!.trim()}',
-  ].join('
-
-');
+      '关键日志：\n${diagnosis.evidenceExcerpt!.trim()}',
+  ].join('\n\n');
 
   return CuDialog.showPanel<void>(
     context,

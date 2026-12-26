@@ -1040,7 +1040,6 @@ class _SettingState extends State<_Setting> {
           description: _mindustry.isApk
               ? l10n.vsBodyFormatApkDesc
               : l10n.vsBodyFormatJarDesc,
-          fullWidthDescription: true,
           controlMinWidth: 220,
           control: Wrap(
             spacing: AppSpacing.related,
