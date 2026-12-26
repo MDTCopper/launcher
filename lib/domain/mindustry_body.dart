@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/domain/apk_signature_verifier.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
@@ -94,10 +95,16 @@ class MindustryBody {
       final target = File(
         p.join(dirPath, fileName(identity, hash, extension: ext)),
       );
-      if (await target.exists()) return target.path;
-
-      await Directory(dirPath).create(recursive: true);
-      await source.copy(target.path);
+      if (!await target.exists()) {
+        await Directory(dirPath).create(recursive: true);
+        await source.copy(target.path);
+      }
+      if (ext == '.apk') {
+        await ApkSignatureVerifier.verifyAndWarn(
+          target.path,
+          label: p.basename(source.path),
+        );
+      }
       return target.path;
     } catch (_) {
       return null;

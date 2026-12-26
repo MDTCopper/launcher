@@ -15,6 +15,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.lang.ref.WeakReference
+import java.security.MessageDigest
 
 /**
  * 手机本地独立版 Mindustry 探测与 SAF 存档目录读取。
@@ -62,6 +63,14 @@ object AndroidLocalGame {
                         result.error("INVALID_ARGS", "packageName and destPath are required", null)
                     } else {
                         extractInstalledApkAsync(appContext, pkg, destPath, result)
+                    }
+                }
+                "verifyApkSignature" -> {
+                    val apkPath = call.argument<String>("apkPath")?.trim().orEmpty()
+                    if (apkPath.isEmpty()) {
+                        result.error("INVALID_ARGS", "apkPath is required", null)
+                    } else {
+                        verifyApkSignatureAsync(appContext, apkPath, result)
                     }
                 }
                 "pickDataDirViaSaf" -> {
@@ -400,4 +409,141 @@ object AndroidLocalGame {
             null
         }
     }
+    /**
+     * 使用 Android 系统 PackageManager 校验 APK 签名完整性（覆盖 v1 / v2 / v3 / v3.1）。
+     *
+     * 签名损坏、文件被篡改或未签名时，getPackageArchiveInfo(GET_SIGNING_CERTIFICATES)
+     * 会返回 null 或空证书列表。
+     */
+    private fun verifyApkSignatureAsync(
+        context: Context,
+        apkPath: String,
+        result: MethodChannel.Result,
+    ) {
+        Thread {
+            try {
+                val apkFile = File(apkPath)
+                if (!apkFile.exists() || !apkFile.isFile || !apkFile.canRead()) {
+                    mainHandler.post {
+                        result.success(
+                            mapOf(
+                                "valid" to false,
+                                "reason" to "missing",
+                                "detail" to "APK file not found or unreadable",
+                            ),
+                        )
+                    }
+                    return@Thread
+                }
+
+                val pm = context.packageManager
+                val signedInfo = getArchiveInfoCompat(pm, apkPath, withSignatures = true)
+                if (signedInfo == null) {
+                    // 无签名标志能解析出包信息说明 ZIP/清单可读，但签名校验未通过或未签名
+                    val basicInfo = getArchiveInfoCompat(pm, apkPath, withSignatures = false)
+                    val reason = if (basicInfo != null) "tampered" else "unreadable"
+                    val detail = if (basicInfo != null) {
+                        "PackageManager rejected APK signature"
+                    } else {
+                        "PackageManager could not parse APK archive"
+                    }
+                    mainHandler.post {
+                        result.success(
+                            mapOf(
+                                "valid" to false,
+                                "reason" to reason,
+                                "detail" to detail,
+                                "packageName" to basicInfo?.packageName,
+                            ),
+                        )
+                    }
+                    return@Thread
+                }
+
+                val signers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val info = signedInfo.signingInfo
+                    if (info == null) {
+                        emptyArray()
+                    } else if (info.hasMultipleSigners()) {
+                        info.apkContentsSigners
+                    } else {
+                        info.signingCertificateHistory
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    signedInfo.signatures ?: emptyArray()
+                }
+
+                if (signers.isEmpty()) {
+                    mainHandler.post {
+                        result.success(
+                            mapOf(
+                                "valid" to false,
+                                "reason" to "unsigned",
+                                "detail" to "APK has no signing certificates",
+                                "packageName" to signedInfo.packageName,
+                            ),
+                        )
+                    }
+                    return@Thread
+                }
+
+                val digest = MessageDigest.getInstance("SHA-256")
+                    .digest(signers[0].toByteArray())
+                val sha256Hex = digest.joinToString("") { "%02x".format(it) }
+
+                mainHandler.post {
+                    result.success(
+                        mapOf(
+                            "valid" to true,
+                            "reason" to "ok",
+                            "detail" to "verified by Android PackageManager",
+                            "packageName" to signedInfo.packageName,
+                            "sha256" to sha256Hex,
+                            "scheme" to "android-pm",
+                        ),
+                    )
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    result.success(
+                        mapOf(
+                            "valid" to false,
+                            "reason" to "tampered",
+                            "detail" to (e.message ?: "APK signature verification error"),
+                        ),
+                    )
+                }
+            }
+        }.start()
+    }
+
+    private fun getArchiveInfoCompat(
+        pm: PackageManager,
+        apkPath: String,
+        withSignatures: Boolean,
+    ): PackageInfo? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val flags = if (withSignatures) {
+                    PackageManager.GET_SIGNING_CERTIFICATES.toLong()
+                } else {
+                    0L
+                }
+                pm.getPackageArchiveInfo(apkPath, PackageManager.PackageInfoFlags.of(flags))
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val flags = if (withSignatures) PackageManager.GET_SIGNING_CERTIFICATES else 0
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(apkPath, flags)
+            } else {
+                @Suppress("DEPRECATION")
+                val flags = if (withSignatures) PackageManager.GET_SIGNATURES else 0
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(apkPath, flags)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
 }
