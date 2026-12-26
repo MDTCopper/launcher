@@ -734,4 +734,75 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
+
+  testWidgets('启动设置：Copper 模组加载器原版模式开关仅对加载器实例展示并可三态覆写', (tester) async {
+    final tempDir = Directory.systemTemp.createTempSync('copper_vanilla_ui_');
+    addTearDown(() {
+      if (tempDir.existsSync()) {
+        try {
+          tempDir.deleteSync(recursive: true);
+        } catch (_) {}
+      }
+    });
+
+    // 1. 非加载器版本不展示「原版模式」行
+    final plainVersion = _setupTestVersion(tempDir, tag: 'v150-plain');
+    await _pumpVersionSettingPage(
+      tester,
+      version: plainVersion,
+      surfaceSize: const Size(1280, 800),
+    );
+    expect(find.byKey(const ValueKey('vs_loader_vanilla_mode_row')), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    // 2. Copper 模组加载器版本展示「原版模式」三态开关并正确写回配置
+    final copperVersion = Mindustry(
+      id: 'v150-copper',
+      tag: 'v150 Copper',
+      release: 'v150',
+      path: tempDir.path,
+      jarPath: p.join(tempDir.path, 'mindustry-v150.jar'),
+      launcher: LauncherType.copper,
+      isBe: false,
+      isolation: true,
+      addTime: DateTime(2026, 12, 1),
+      versionNumber: 8,
+    );
+    config.versionOptions.versionFolds
+      ..clear()
+      ..add(
+        VersionFold(tag: '默认', path: tempDir.path, versions: [copperVersion]),
+      );
+    config.versionOptions.selectedVersion = copperVersion;
+
+    await _pumpVersionSettingPage(
+      tester,
+      version: copperVersion,
+      surfaceSize: const Size(1280, 800),
+    );
+    final rowFinder = find.byKey(const ValueKey('vs_loader_vanilla_mode_row'));
+    expect(rowFinder, findsOneWidget);
+
+    final segmentFinder = find.descendant(
+      of: rowFinder,
+      matching: find.byType(CuSegment),
+    );
+    expect(tester.widget<CuSegment>(segmentFinder).value, 0);
+
+    // 切到「开启」→ true
+    tester.widget<CuSegment>(segmentFinder).onChanged(2);
+    await tester.pump();
+    expect(copperVersion.loaderVanillaMode, isTrue);
+
+    // 切到「关闭」→ false
+    tester.widget<CuSegment>(segmentFinder).onChanged(1);
+    await tester.pump();
+    expect(copperVersion.loaderVanillaMode, isFalse);
+
+    // 切回「跟随全局」→ null
+    tester.widget<CuSegment>(segmentFinder).onChanged(0);
+    await tester.pump();
+    expect(copperVersion.loaderVanillaMode, isNull);
+    expect(tester.takeException(), isNull);
+  });
 }

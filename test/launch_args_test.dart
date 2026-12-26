@@ -19,7 +19,11 @@ void main() {
 
   tearDown(() {
     AppPaths.overrideForTesting(null);
-    if (root.existsSync()) root.deleteSync(recursive: true);
+    if (root.existsSync()) {
+      try {
+        root.deleteSync(recursive: true);
+      } catch (_) {}
+    }
   });
 
   ///本体不建出来：这些用例只看参数怎么拼
