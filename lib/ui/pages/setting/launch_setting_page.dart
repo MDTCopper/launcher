@@ -318,8 +318,8 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: l10n.mrDeleteVersionTitle,
-      message: l10n.mrDeleteVersionMsg(entry.name),
+      title: l10n.mrDeleteVersionConfirmTitle(entry.name),
+      message: l10n.mrDeleteVersionConfirmMsg,
       actions: [
         CuDialogAction(label: l10n.commonCancel),
         CuDialogAction(
@@ -328,14 +328,14 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           onTap: () async {
             final ok = await AngleLibrary.deleteEntry(entry.name);
             if (!mounted) return;
-            showToast(
-              context: context,
-              text: ok
-                  ? AppL10n.current.mrDeleteVersionSuccess(entry.name)
-                  : AppL10n.current.mrDeleteVersionFailed(entry.name),
-              icon: ok ? CuIcons.check : CuIcons.warning,
-              tone: ok ? CuNoticeTone.success : CuNoticeTone.danger,
-            );
+            if (ok) {
+              showToast(
+                context: context,
+                text: AppL10n.current.mrDeletedVersionToast(entry.name),
+                icon: CuIcons.check,
+                tone: CuNoticeTone.success,
+              );
+            }
             _reloadMobileRuntimeOptions();
           },
         ),

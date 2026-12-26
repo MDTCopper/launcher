@@ -70,7 +70,7 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
   }
 
   Future<void> _loadReleases() async {
-    if (MobileRuntimePage.debugVersionsLoader != null) return;
+    if (MobileRuntimePage.hasDebugVersionsLoader) return;
     if (mounted) setState(() => _isLoadingVersions = true);
     try {
       final releases = await LoaderLibrary.fetchReleases(
@@ -161,8 +161,8 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
     CuDialog.show(
       context,
       kind: CuDialogKind.warning,
-      title: l10n.mrDeleteVersionTitle,
-      message: l10n.mrDeleteVersionMsg(label),
+      title: l10n.mrDeleteVersionConfirmTitle(label),
+      message: l10n.mrDeleteVersionConfirmMsg,
       actions: [
         CuDialogAction(label: l10n.commonCancel),
         CuDialogAction(
@@ -175,14 +175,14 @@ class _CopperLoaderSettingCardState extends State<CopperLoaderSettingCard> {
               await _options.save();
             }
             if (!mounted) return;
-            showToast(
-              context: context,
-              text: ok
-                  ? AppL10n.current.mrDeleteVersionSuccess(label)
-                  : AppL10n.current.mrDeleteVersionFailed(label),
-              icon: ok ? CuIcons.check : CuIcons.warning,
-              tone: ok ? CuNoticeTone.success : CuNoticeTone.danger,
-            );
+            if (ok) {
+              showToast(
+                context: context,
+                text: AppL10n.current.mrDeletedVersionToast(label),
+                icon: CuIcons.check,
+                tone: CuNoticeTone.success,
+              );
+            }
             _reload();
           },
         ),

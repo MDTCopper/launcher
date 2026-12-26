@@ -55,6 +55,9 @@ class MobileRuntimePage extends StatelessWidget {
   Function()?
   debugVersionsLoader;
 
+  /// 内部判断当前是否处于测试注入模式（避免跨文件触发 visibleForTesting 告警）
+  static bool get hasDebugVersionsLoader => debugVersionsLoader != null;
+
   /// 一键装齐 / 按当前选择与更新策略更新：
   /// - 有缺失或更新版本时直接入队安装/更新任务（`force: false`）
   /// - 所有组件已与目标版本一致时弹窗提示用户是否重新安装（`force: true`）
