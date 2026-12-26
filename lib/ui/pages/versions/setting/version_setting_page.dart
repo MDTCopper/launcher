@@ -2,7 +2,6 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'dart:io';
 import 'dart:isolate';
@@ -15,7 +14,6 @@ import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
 import 'package:copper_launcher/domain/android_local_game_import.dart';
 import 'package:copper_launcher/domain/angle_library.dart';
 import 'package:copper_launcher/domain/bridge_launch_params.dart';
-import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/jre_library.dart';
 import 'package:copper_launcher/domain/wrapper_launcher.dart';

@@ -261,7 +261,7 @@ class ApkSignatureVerifier {
     Map<String, ArchiveFile> entriesByName,
   ) {
     final rawBytes = manifestFile.content;
-    if (rawBytes is! List<int> || rawBytes.isEmpty) {
+    if (rawBytes.isEmpty) {
       return 'META-INF/MANIFEST.MF is empty';
     }
     final text = utf8.decode(rawBytes, allowMalformed: true);
@@ -301,9 +301,6 @@ class ApkSignatureVerifier {
         return 'signed entry missing: $entryName';
       }
       final content = entry.content;
-      if (content is! List<int>) {
-        return 'cannot read signed entry: $entryName';
-      }
       if (sha256B64 != null) {
         final actual = base64Encode(sha256.convert(content).bytes);
         if (actual != sha256B64) {

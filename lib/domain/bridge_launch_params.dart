@@ -245,6 +245,8 @@ class BridgeLaunchParams {
 
   List<String> get extraArgTokens => splitExtraArgs(extraArgs);
 
+  List<String> get extraArguments => splitExtraArgs(extraArgs);
+
   String describeForLaunch({
     bool? renderGl3,
     BridgeGlMode? glMode,

@@ -4,7 +4,6 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/angle_library.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/bridge_launch_params.dart';
-import 'package:copper_launcher/domain/bridge_library.dart';
 import 'package:copper_launcher/domain/bridge_payload.dart';
 import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/payload_import.dart';
@@ -491,10 +490,12 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
       final oldKey = JreLibrary.mindustryJavaKey(entry.id);
       final newKey = JreLibrary.mindustryJavaKey(newId);
       var configChanged = false;
-      for (final version in config.mindustry) {
-        if (version.java == oldKey) {
-          version.java = newKey;
-          configChanged = true;
+      for (final fold in config.versionOptions.versionFolds) {
+        for (final version in fold.versions) {
+          if (version.java == oldKey) {
+            version.java = newKey;
+            configChanged = true;
+          }
         }
       }
       if (configChanged) {
@@ -548,11 +549,14 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
         initialValue: suggested,
       );
       if (chosenName == null || !mounted) return;
-      final entry = await AngleLibrary.importAngle(path, name: chosenName);
+      final importedName = await AngleLibrary.importAngle(
+        path,
+        name: chosenName,
+      );
       if (!mounted) return;
       showToast(
         context: context,
-        text: AppL10n.current.mrImportAngleSuccess(entry.name),
+        text: AppL10n.current.mrImportAngleSuccess(importedName),
         icon: CuIcons.check,
         tone: CuNoticeTone.success,
       );
@@ -585,22 +589,26 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
     );
     if (chosenName == null || chosenName == entry.name || !mounted) return;
     try {
-      final newName = await AngleLibrary.renameEntry(entry.name, chosenName);
+      final renamed = await AngleLibrary.renameEntry(entry.name, chosenName);
+      if (!renamed) return;
+      final newName = AngleLibrary.sanitizeName(chosenName);
       final oldKey = AngleLibrary.managedKey(entry.name);
       final newKey = AngleLibrary.managedKey(newName);
-      for (final version in config.mindustry) {
-        final params = BridgeLaunchParams.loadFor(version);
-        if (params.anglePath == oldKey) {
-          await BridgeLaunchParams.saveFor(
-            version,
-            glMode: params.glModeOverride,
-            angle: params.angleOverride,
-            anglePath: newKey,
-            noJvmArgs: params.noJvmArgsOverride,
-            logLevel: params.logLevelOverride,
-            logcat: params.logcatOverride,
-            extraArgs: params.extraArgs,
-          );
+      for (final fold in config.versionOptions.versionFolds) {
+        for (final version in fold.versions) {
+          final params = BridgeLaunchParams.loadFor(version);
+          if (params.anglePath == oldKey) {
+            await BridgeLaunchParams.saveFor(
+              version,
+              glMode: params.glModeOverride,
+              angle: params.angleOverride,
+              anglePath: newKey,
+              noJvmArgs: params.noJvmArgsOverride,
+              logLevel: params.logLevelOverride,
+              logcat: params.logcatOverride,
+              extraArgs: params.extraArgs,
+            );
+          }
         }
       }
       if (!mounted) return;
