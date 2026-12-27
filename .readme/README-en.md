@@ -6,7 +6,7 @@
 
 <p align="center">
   A multi-platform third-party launcher for <a href="https://github.com/Anuken/Mindustry">Mindustry</a>, built with <strong>Flutter</strong><br>
-  <sub>Multi-version isolation · Android ART Wrapper · Mods &amp; Maps · Delta Cloud Saves &amp; Relay · Custom Copper UI</sub>
+  <sub>Multi-Version Isolation &amp; In-Place Conversion · Android ART / Bridge Dual Backend · Mods &amp; Maps · Cross-Device Delta Cloud Saves · Custom Copper UI</sub>
 </p>
 
 <p align="center">
@@ -28,60 +28,69 @@
 > **Under active development**: features and UI are still evolving rapidly. No stable release yet.
 
 <p align="center">
-  <img src="UI-demo.png" alt="Copper Launcher interface preview" width="900">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="../website/public/screenshots/home-light.png">
+    <img src="../website/public/screenshots/home-dark.png" alt="Copper Launcher Home Dashboard: modular board cards, drifting grid background, and floating launch dock" width="920">
+  </picture>
 </p>
+
+## UI Showcase
+
+| Version Manager (Isolated Directories &amp; Eras) | Release Catalog (193 Offline Snapshot Builds) |
+| :---: | :---: |
+| <img src="../website/public/screenshots/versions.png" alt="Version Manager" width="460"> | <img src="../website/public/screenshots/download.png" alt="Release Catalog" width="460"> |
+
+| Mod Manager (Dual-Track Toggle &amp; Batch Actions) | Visual Game Settings (`settings.bin` Editor) |
+| :---: | :---: |
+| <img src="../website/public/screenshots/mods.png" alt="Mod Manager" width="460"> | <img src="../website/public/screenshots/game-settings.png" alt="Visual Game Settings" width="460"> |
+
+| Mineral Themes &amp; Dynamic Backgrounds (Titanium + Hex) | Adaptive Portrait Shell (Floating Bottom Nav) |
+| :---: | :---: |
+| <img src="../website/public/screenshots/settings.png" alt="Titanium Theme & Hex Lattice" width="540"> | <img src="../website/public/screenshots/mobile.png" alt="Android Portrait UI" width="195"> |
 
 ## Supported Platforms
 
 | Platform | Status |
-|:--|:--|
-| **Windows** | Fully supported (Setup installer &amp; portable Zip, in-app auto-updater, system tray, launch script export) |
-| **Linux** | Fully supported (AppImage &amp; tar.gz, in-app auto-updater) |
-| **macOS** | Fully supported (source builds / dmg packaging) |
-| **Android** | Fully supported. Integrates **Copper ART Wrapper** to run desktop JARs and imported local APKs with automatic first-launch setup and foreground background downloads |
+| :--- | :--- |
+| **Windows** | Fully supported. Ships Setup installer &amp; portable Zip with in-app auto-updater, system tray, desktop shortcuts, and background cloud sync proxy |
+| **Linux** | Fully supported. Ships `AppImage` &amp; `tar.gz` with in-app auto-updater |
+| **Android** | Fully supported. Dual-backend runtime: **Copper ART Wrapper** (native ART execution of imported/installed APKs with isolated saves) and **Android Bridge** (multi-JRE + ANGLE for desktop JARs &amp; CopperModLoader), plus in-app APK updater and foreground download service |
+| **macOS** | Source builds &amp; `dmg` packaging scripts available, but unverified on real hardware and excluded from preview releases |
 | **iOS** | Not supported due to platform restrictions and inability to run Java mods |
 
 ## Core Features
 
-### Version Management & Diagnostics
+### Version Management, In-Place Conversion & Isolation Guards
+- **Multi-Version Isolation**: Organize multiple Mindustry installations across folders — Official, Bleeding Edge, Classic/Legacy eras, Steam auto-detection &amp; wake, plus local `.jar` / `.apk` import
+- **In-Place Version Update &amp; Conversion**: Dedicated conversion wizard with read-only pre-flight checks (downgrade &amp; Official ↔ BE save risks, v126 directory migration, CopperLoader &amp; mod compatibility), optional pre-conversion backup, and automatic mod replacement or disabling
+- **Isolation Guards &amp; Offline Snapshot**: Mandatory isolation for BE and CopperLoader instances, pre-launch warnings for shared-dir upgrades/downgrades, and a bundled offline catalog of historical releases
+- **Playtime &amp; 34 Crash Diagnosis Rules**: Tracks playtime and last launch; collects crashes across desktop, Android Bridge, CopperLoader, and ART with mod attribution and a built-in crash log viewer
 
-- **Multi-Version Isolation**: Manage multiple Mindustry installations side by side with isolated saves and settings
-- **Era Grouping & Offline Snapshot**: Organized into Modern / Classic / Legacy eras with capability notes; ships with a bundled version snapshot for offline browsing
-- **Flexible Sources**: Download specific builds or BE previews, detect Steam installations, and import local JAR / APK files
-- **Playtime & Crash Diagnosis**: Tracks playtime and last launch, diagnoses crash logs with mod attribution rules, and exports standalone `.bat` / `.sh` scripts on desktop
+### Desktop & Android Runtime Backends
+- **Automatic Java Management (Desktop)**: Manage multiple runtimes, auto-download from Adoptium when missing, match compatible Java versions by era, auto-estimate heap memory, and launch quietly via desktop shortcuts
+- **Android Dual Backend (ART Wrapper + Bridge)**:
+  - **ART Wrapper**: Extract already-installed Mindustry APKs or import local APKs to run natively on ART with full save isolation and APK signature verification
+  - **Android Bridge (JVM)**: Manage multiple JRE variants and ANGLE graphics libraries with per-instance overrides to run desktop `.jar` builds and CopperModLoader
+  - **Body Format Tags &amp; In-Place Conversion**: Tags `.jar` instances on Android and supports in-place `JAR ↔ APK` conversion while preserving saves and cloud bindings
+- **Mobile Polish**: High refresh-rate picker, decoupled launcher/game orientation with landscape lock, foreground service for background downloads, and trimmed storage permissions via SAF
 
-### Launch & Runtime
+### Mod Center, Maps & Visual Game Settings
+- **Data-Index Mod Center**: Powered by [`mindustry-data-index`](https://github.com/MDTCopper/mindustry-data-index) with version-range compatibility badges, heat/download sorting, silent update checks, and batch updates
+- **Local Mod Tools &amp; CopperLoader**: Card/list views, multi-select floating dock (toggle/update/export/share/delete), drag-in import, Windows native drag-out, live directory watching, per-instance CopperLoader version picking, and a `--vanilla` mode toggle
+- **Maps &amp; Visual Game Settings**: Built-in `mindustry.top` map browser; data-driven `settings.bin` editor with cross-category search, per-item override switches, one-click import, and full keybind capture (with Windows IME detachment)
 
-- **Automatic Java Management (Desktop)**: Manage multiple Java runtimes, auto-download from Adoptium when missing, and match compatible versions (Java 8 for legacy builds)
-- **Smart Heap Sizing**: Customize JVM arguments or auto-estimate heap memory from available RAM and enabled mod sizes
-- **Android ART Wrapper**: Runs desktop JARs and local APKs on Android without manual Java setup
-- **Desktop Polish**: System tray minimization with auto-restore on game exit, plus single-instance window focus
+### Cross-Device Delta Cloud Saves & Multiplayer
+- **File-Level Delta Cloud Sync**: MDTBBS account integration (PKCE OAuth), per-data-directory bindings, incremental upload/restore, snapshot rollback, automatic pre-restore backups, conflict handling, and missing-mod auto-fill
+- **Cross-Device Format Semantics**: Cloud slots distinguish desktop vanilla (`[pc·jar]`), mobile APK (`[apk]`), mobile Bridge JAR (`[jar]`), and CopperLoader (`[jar+copper]`) so PC and Android sync cleanly without overwriting each other's format preference
+- **Friends &amp; Relay Multiplayer**: Account drawer (Account / Friends / Cloud / Notices), room hosting, join codes, friend invites, relay multiplayer, and lightweight sync-proxy handover on shortcut launch
 
-### Mods, Maps & In-Game Settings
-
-- **Mod Center**: Browse and download from the official MindustryMods repository (jar / zip / source fetch for non-Java mods), with dedicated **CopperModLoader** support
-- **Reliable Toggling & Batch Tools**: Syncs both game settings and file extensions when enabling/disabling mods; supports multi-select, drag-select, search/filter, and desktop drag-and-drop import
-- **Map Browser**: Built-in `mindustry.top` map discovery, search, and one-click download
-- **Visual Game Settings**: Reads `settings.bin` baselines directly, with cross-category search, per-item override, one-click reset, and import from another version
-
-### Cloud Saves & Multiplayer
-
-- **Delta Cloud Sync**: Integrated with MDTBBS accounts for incremental cloud save uploads and pulls
-- **Cross-Device Format Sync**: Automatically resolves and converts/fills JAR and APK binaries plus mod dependencies across desktop and Android
-- **Friends & Relay Multiplayer**: Built-in friend list, presence, invites, relay multiplayer, and pre-launch multiplayer username override
-
-### Networking & Auto-Update
-
-- **Unified Download Engine**: Multi-threaded chunked downloads, resume support, speed limits, GitHub token injection, and 3 proxy modes (system / custom / off)
-- **GitHub Mirror Ranking**: Measures latency and auto-fails over separately for `github.com`, `raw`, and `api` endpoints, with custom mirror support
-- **Fast CDN & Verification**: Supports MDTBBS high-speed CDN downloads with SHA-256 verification
-- **In-App Auto-Updater**: Built-in update support for Windows (Setup / Zip) and Linux (AppImage / tar.gz)
+### Networking & Multi-Platform Auto-Update
+- **Unified Download Engine (`CopperIO`)**: Multi-threaded chunked downloads, resume, throttling, 3-mode proxy, independent GitHub mirror ranking for `github` / `raw` / `api`, and MDTBBS CDN acceleration with SHA-256 verification
+- **Update Channels &amp; Self-Updater**: Switchable Release / Beta / Alpha channels, severity-aware auto-check policies with snooze menu, and in-app self-update on Windows (Setup / Zip), Linux (`AppImage` / `tar.gz`), and Android (APK)
 
 ### Custom Copper UI System
-
-- **Mineral Themes & Dynamic Seed**: Copper, Titanium, Thorium, and Plastanium themes + HCT seeded palette, with dark / light / follow-system modes
-- **Dynamic Geometric Backgrounds**: Drifting Grid, Hex Lattice, Contour Field, and Starfield Drift with route-transition pulse boost
-- **Custom Components & Motion**: Press-rebound buttons, frosted panels, staggered stage transitions, 3×3 dot-matrix loader, floating launch dock / corner pod, and centralized task drawer
+- **Mineral Themes &amp; Dynamic Backgrounds**: Copper, Titanium, Thorium, and Plastanium HCT seeded themes, Dark/Light/System modes (plus Android 12+ dynamic colors), 4 stage-synced geometric backgrounds, and custom `CopperIcons`
+- **Adaptive Layout &amp; Localization**: Modular draggable Home Board, 3-style floating Launch Dock, portrait floating bottom navigation island, centralized task drawer, default Skia desktop rendering, and hot in-app Chinese / English switching
 
 ## Building from Source
 
@@ -89,28 +98,31 @@ Requires **Flutter** (Dart SDK `^3.11.5`). Desktop targets must be built on thei
 
 ```bash
 flutter pub get
-flutter run -d windows     # dev run (use -d linux / -d macos on other hosts)
-flutter test               # unit tests
+flutter run -d windows     # dev run (use -d linux / -d macos / -d android as needed)
+flutter test --no-pub      # unit & widget tests
 flutter analyze --no-pub --no-fatal-infos lib/ test/
 ```
 
-For release builds and packaging, use `tool/build_release.dart`:
+For release builds and packaging, use `tool/build_release.dart` (enforces the full `flutter test` gate by default):
 
 ```bash
-dart tool/build_release.dart --version 0.2.0 --channel alpha --bump --platform windows,android --package both
+dart tool/build_release.dart --version 0.5.0 --channel alpha --seq 1 --bump --platform windows,android --package both
 ```
 
-- Targets: `windows` / `android` / `linux` / `macos` (incompatible host targets are skipped automatically)
-- Artifacts land in `build/dist/` (Windows Zip / Setup, Linux AppImage / tar.gz, macOS dmg)
-- Dynamic remote data (version snapshot, GitHub mirrors, per-version settings adapter tables) lives in `remote/` and refreshes over bundled copies at startup
+- Targets: `windows` / `linux` / `android` / `macos` (incompatible host targets are skipped automatically)
+- Artifacts land in `build/dist/` (Windows Zip / Setup, Linux AppImage / tar.gz, Android split-ABI APKs)
+- Remote metadata (version snapshot, GitHub mirrors, settings adapter tables) lives in `remote/` and refreshes over bundled copies at startup
 
 ## Acknowledgements
 
-- **PCL2**, **LauncherX**, and **HMCL** for UI design, task system, and backend architecture inspiration
+- **PCL2**, **LauncherX**, and **HMCL** for UI interaction, task system, and backend architecture inspiration
 - **wayzer** for map resources (`mindustry.top`)
-- **MDTBBS** for high-speed download nodes, account, cloud save, and multiplayer services
+- **MDTBBS** for high-speed CDN nodes, account, cloud save, and multiplayer services
 - **GitHub mirror maintainers**
 
 ## Help Wanted
 
-The **Blueprint Center** UI is ready, but still needs a reliable public data source for blueprint listing, search, and downloads (similar to MindustryMods and `mindustry.top`). If you operate or know of such a service, please open an issue.
+- **Blueprint Data Source**: The Blueprint Center needs a stable public API/index for blueprint listing, search, and downloads (similar to MindustryMods and `mindustry.top`).
+- **Android APK Download Source**: The ART Wrapper backend currently relies on local or extracted installed APKs and needs a reliable online APK download source.
+
+If you maintain or know of suitable sources, please open an issue.
