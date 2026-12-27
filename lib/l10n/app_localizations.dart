@@ -13694,6 +13694,384 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'在完成所有更换前，该实例仅允许只读查看，暂不可游玩、修改或删除；任务完成后将自动解锁。'**
   String get vsLockedBannerBody;
+
+  /// No description provided for @vcNoVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'未指定游戏实例'**
+  String get vcNoVersionTitle;
+
+  /// No description provided for @vcNoVersionMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'请从版本列表或版本设置中进入「更新或转换游戏版本」。'**
+  String get vcNoVersionMsg;
+
+  /// No description provided for @vcUpgradeRecommendedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'一般仅推荐向上更新游戏版本'**
+  String get vcUpgradeRecommendedTitle;
+
+  /// No description provided for @vcUpgradeRecommendedBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'向更高版本更新通常兼容性最好；往低版本降级或跨分支（正式版 ↔ BE）转换存在存档损坏与模组失效风险。如需同时保留旧版本，请改用快捷与诊断中的「新建变体」。'**
+  String get vcUpgradeRecommendedBody;
+
+  /// No description provided for @vcLockedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'该实例正在更新或转换中'**
+  String get vcLockedTitle;
+
+  /// No description provided for @vcLockedBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前已有转换任务在后台执行，实例处于只读锁定状态，完成后自动解锁。'**
+  String get vcLockedBody;
+
+  /// No description provided for @vcCurrentReleaseLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本：{release}'**
+  String vcCurrentReleaseLabel(String release);
+
+  /// No description provided for @vcTargetReleaseBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标：{tag}'**
+  String vcTargetReleaseBadge(String tag);
+
+  /// No description provided for @vcBranchRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'正式版'**
+  String get vcBranchRelease;
+
+  /// No description provided for @vcBranchBe.
+  ///
+  /// In zh, this message translates to:
+  /// **'BE 预览版'**
+  String get vcBranchBe;
+
+  /// No description provided for @vcSelectTargetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择目标游戏版本'**
+  String get vcSelectTargetTitle;
+
+  /// No description provided for @vcSelectTargetSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'原地切换至任意正式版或 BE 预览版；优先推荐向上更新'**
+  String get vcSelectTargetSubtitle;
+
+  /// No description provided for @vcRefreshList.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新列表'**
+  String get vcRefreshList;
+
+  /// No description provided for @vcSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索目标版本号（如 v159、146）'**
+  String get vcSearchHint;
+
+  /// No description provided for @vcLoadingReleases.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在拉取可用游戏版本列表…'**
+  String get vcLoadingReleases;
+
+  /// No description provided for @vcLoadReleasesFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法加载版本列表'**
+  String get vcLoadReleasesFailedTitle;
+
+  /// No description provided for @vcLoadReleasesFailedMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能拉取远端游戏版本列表，请检查网络后重试。'**
+  String get vcLoadReleasesFailedMsg;
+
+  /// No description provided for @vcEmptyReleasesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的目标版本'**
+  String get vcEmptyReleasesTitle;
+
+  /// No description provided for @vcEmptyReleasesMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'尝试清空搜索关键词或切换正式版 / BE 预览版分支。'**
+  String get vcEmptyReleasesMsg;
+
+  /// No description provided for @vcBadgeCached.
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存'**
+  String get vcBadgeCached;
+
+  /// No description provided for @vcBadgeUpgrade.
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐更新'**
+  String get vcBadgeUpgrade;
+
+  /// No description provided for @vcBadgeDowngrade.
+  ///
+  /// In zh, this message translates to:
+  /// **'降级'**
+  String get vcBadgeDowngrade;
+
+  /// No description provided for @vcBadgeCrossFamily.
+  ///
+  /// In zh, this message translates to:
+  /// **'跨分支'**
+  String get vcBadgeCrossFamily;
+
+  /// No description provided for @vcBadgeCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前'**
+  String get vcBadgeCurrent;
+
+  /// No description provided for @vcChecksTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'转换条件与限制体检'**
+  String get vcChecksTitle;
+
+  /// No description provided for @vcChecksSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'逐项检查加载器、已装模组、存档兼容性与实例状态'**
+  String get vcChecksSubtitle;
+
+  /// No description provided for @vcSummaryBlockers.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项阻断'**
+  String vcSummaryBlockers(int count);
+
+  /// No description provided for @vcSummaryDangers.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项高危'**
+  String vcSummaryDangers(int count);
+
+  /// No description provided for @vcSummaryWarnings.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项警告'**
+  String vcSummaryWarnings(int count);
+
+  /// No description provided for @vcSummaryAutoActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项自动处理'**
+  String vcSummaryAutoActions(int count);
+
+  /// No description provided for @vcSelectTargetFirstTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未选择目标版本'**
+  String get vcSelectTargetFirstTitle;
+
+  /// No description provided for @vcSelectTargetFirstMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先在上方选择一个目标游戏版本，以完整检查 Loader、模组与存档兼容限制。'**
+  String get vcSelectTargetFirstMsg;
+
+  /// No description provided for @vcAnalyzing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查加载器适配表、模组索引与存档兼容性…'**
+  String get vcAnalyzing;
+
+  /// No description provided for @vcSeverityBlocker.
+  ///
+  /// In zh, this message translates to:
+  /// **'阻断'**
+  String get vcSeverityBlocker;
+
+  /// No description provided for @vcSeverityDanger.
+  ///
+  /// In zh, this message translates to:
+  /// **'高危'**
+  String get vcSeverityDanger;
+
+  /// No description provided for @vcSeverityWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'警告'**
+  String get vcSeverityWarning;
+
+  /// No description provided for @vcSeverityAutoAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动处理'**
+  String get vcSeverityAutoAction;
+
+  /// No description provided for @vcSeverityOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'通过'**
+  String get vcSeverityOk;
+
+  /// No description provided for @vcSeverityInfo.
+  ///
+  /// In zh, this message translates to:
+  /// **'说明'**
+  String get vcSeverityInfo;
+
+  /// No description provided for @vcDropLoaderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'切回原版启动（移除 Copper Loader）'**
+  String get vcDropLoaderTitle;
+
+  /// No description provided for @vcDropLoaderDescRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标版本不支持 Copper Loader，必须开启此项才能继续转换。'**
+  String get vcDropLoaderDescRequired;
+
+  /// No description provided for @vcDropLoaderDescSuggested.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到适配 Loader，建议开启以原版启动；关闭则保留原 Loader 强行转换。'**
+  String get vcDropLoaderDescSuggested;
+
+  /// No description provided for @vcModDetailsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已装模组兼容明细（{count}）'**
+  String vcModDetailsTitle(int count);
+
+  /// No description provided for @vcModDetailsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看每个已装模组在目标版本下的替换或禁用策略'**
+  String get vcModDetailsSubtitle;
+
+  /// No description provided for @vcModStatusCompatible.
+  ///
+  /// In zh, this message translates to:
+  /// **'兼容'**
+  String get vcModStatusCompatible;
+
+  /// No description provided for @vcModStatusAutoReplace.
+  ///
+  /// In zh, this message translates to:
+  /// **'可自动替换'**
+  String get vcModStatusAutoReplace;
+
+  /// No description provided for @vcModStatusNoRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'无适配版本'**
+  String get vcModStatusNoRelease;
+
+  /// No description provided for @vcModStatusLocalIncompatible.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地版不兼容'**
+  String get vcModStatusLocalIncompatible;
+
+  /// No description provided for @vcModStatusLocalUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法核对'**
+  String get vcModStatusLocalUnknown;
+
+  /// No description provided for @vcModStatusCopperDropped.
+  ///
+  /// In zh, this message translates to:
+  /// **'原版不加载'**
+  String get vcModStatusCopperDropped;
+
+  /// No description provided for @vcOptionsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'转换与保护选项'**
+  String get vcOptionsTitle;
+
+  /// No description provided for @vcOptionsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行期间实例进入只读锁定（不可游玩），全部资源下载校验就绪后才会落盘替换'**
+  String get vcOptionsSubtitle;
+
+  /// No description provided for @vcOptAutoReplaceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动替换为适配目标版本的模组（{count} 个）'**
+  String vcOptAutoReplaceTitle(int count);
+
+  /// No description provided for @vcOptAutoReplaceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在临时目录下载并校验全部适配模组，全部就绪后再统一落盘替换。'**
+  String get vcOptAutoReplaceDesc;
+
+  /// No description provided for @vcOptDisableIncompatTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动禁用无适配版本的模组（{count} 个）'**
+  String vcOptDisableIncompatTitle(int count);
+
+  /// No description provided for @vcOptDisableIncompatDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'为不兼容模组添加 .disable 后缀，防止转换后启动游戏崩溃。'**
+  String get vcOptDisableIncompatDesc;
+
+  /// No description provided for @vcOptBackupTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'落盘更换前自动备份存档与设置'**
+  String get vcOptBackupTitle;
+
+  /// No description provided for @vcOptBackupDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'将当前 saves/ 与 settings.bin 备份到实例目录下；降级或跨分支时强烈建议开启。'**
+  String get vcOptBackupDesc;
+
+  /// No description provided for @vcConfirmRiskCheckbox.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已知晓上述限制与存档损坏风险，确认原地转换该实例'**
+  String get vcConfirmRiskCheckbox;
+
+  /// No description provided for @vcStartUpgradeBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始更新至 {tag}'**
+  String vcStartUpgradeBtn(String tag);
+
+  /// No description provided for @vcStartConvertBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始转换至 {tag}'**
+  String vcStartConvertBtn(String tag);
+
+  /// No description provided for @vcToastUpgradeStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开始更新 {source} → {target}，完成前实例已锁定'**
+  String vcToastUpgradeStarted(String source, String target);
+
+  /// No description provided for @vcToastConvertStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开始转换 {source} → {target}，完成前实例已锁定'**
+  String vcToastConvertStarted(String source, String target);
 }
 
 class _AppLocalizationsDelegate

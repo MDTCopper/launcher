@@ -7927,4 +7927,237 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get vsLockedBannerBody =>
       'Until all replacements finish, this instance is read-only and cannot be launched, edited, or deleted. It will unlock automatically once the task completes.';
+
+  @override
+  String get vcNoVersionTitle => 'No game instance selected';
+
+  @override
+  String get vcNoVersionMsg =>
+      'Open Update or Convert Game Version from the version list or version settings.';
+
+  @override
+  String get vcUpgradeRecommendedTitle =>
+      'Upgrading to a newer version is generally recommended';
+
+  @override
+  String get vcUpgradeRecommendedBody =>
+      'Upgrading to a newer release usually offers the best compatibility. Downgrading or switching branches (Release ↔ BE) risks save corruption and broken mods. To keep the old version alongside, use Create Variant in Quick Actions & Diagnostics.';
+
+  @override
+  String get vcLockedTitle => 'This instance is updating or converting';
+
+  @override
+  String get vcLockedBody =>
+      'A conversion task is already running in the background. This instance stays read-only and locked until the task finishes.';
+
+  @override
+  String vcCurrentReleaseLabel(String release) {
+    return 'Current version: $release';
+  }
+
+  @override
+  String vcTargetReleaseBadge(String tag) {
+    return 'Target: $tag';
+  }
+
+  @override
+  String get vcBranchRelease => 'Release';
+
+  @override
+  String get vcBranchBe => 'BE Preview';
+
+  @override
+  String get vcSelectTargetTitle => 'Select Target Game Version';
+
+  @override
+  String get vcSelectTargetSubtitle =>
+      'Switch in place to any Release or BE Preview build; upgrading is recommended';
+
+  @override
+  String get vcRefreshList => 'Refresh';
+
+  @override
+  String get vcSearchHint => 'Search target version (e.g. v159, 146)';
+
+  @override
+  String get vcLoadingReleases => 'Loading available game versions…';
+
+  @override
+  String get vcLoadReleasesFailedTitle => 'Failed to load versions';
+
+  @override
+  String get vcLoadReleasesFailedMsg =>
+      'Unable to fetch the remote game version list. Check your network and try again.';
+
+  @override
+  String get vcEmptyReleasesTitle => 'No matching versions';
+
+  @override
+  String get vcEmptyReleasesMsg =>
+      'Try clearing the search query or switching between Release and BE Preview.';
+
+  @override
+  String get vcBadgeCached => 'Cached';
+
+  @override
+  String get vcBadgeUpgrade => 'Recommended';
+
+  @override
+  String get vcBadgeDowngrade => 'Downgrade';
+
+  @override
+  String get vcBadgeCrossFamily => 'Cross-branch';
+
+  @override
+  String get vcBadgeCurrent => 'Current';
+
+  @override
+  String get vcChecksTitle => 'Compatibility & Pre-flight Checks';
+
+  @override
+  String get vcChecksSubtitle =>
+      'Verifies loader support, installed mods, save compatibility, and instance status';
+
+  @override
+  String vcSummaryBlockers(int count) {
+    return '$count blocker';
+  }
+
+  @override
+  String vcSummaryDangers(int count) {
+    return '$count high-risk';
+  }
+
+  @override
+  String vcSummaryWarnings(int count) {
+    return '$count warning';
+  }
+
+  @override
+  String vcSummaryAutoActions(int count) {
+    return '$count auto';
+  }
+
+  @override
+  String get vcSelectTargetFirstTitle => 'No target version selected';
+
+  @override
+  String get vcSelectTargetFirstMsg =>
+      'Select a target game version above to inspect loader, mod, and save compatibility limits.';
+
+  @override
+  String get vcAnalyzing =>
+      'Checking loader compatibility, mod index, and save safety…';
+
+  @override
+  String get vcSeverityBlocker => 'Blocker';
+
+  @override
+  String get vcSeverityDanger => 'High Risk';
+
+  @override
+  String get vcSeverityWarning => 'Warning';
+
+  @override
+  String get vcSeverityAutoAction => 'Auto';
+
+  @override
+  String get vcSeverityOk => 'Pass';
+
+  @override
+  String get vcSeverityInfo => 'Info';
+
+  @override
+  String get vcDropLoaderTitle => 'Switch to Vanilla (remove Copper Loader)';
+
+  @override
+  String get vcDropLoaderDescRequired =>
+      'The target version does not support Copper Loader; enable this to proceed.';
+
+  @override
+  String get vcDropLoaderDescSuggested =>
+      'No matching loader found. Recommended to switch to vanilla, or keep current loader at your own risk.';
+
+  @override
+  String vcModDetailsTitle(int count) {
+    return 'Installed Mod Compatibility ($count)';
+  }
+
+  @override
+  String get vcModDetailsSubtitle =>
+      'Inspect replacement or disable actions for each installed mod';
+
+  @override
+  String get vcModStatusCompatible => 'Compatible';
+
+  @override
+  String get vcModStatusAutoReplace => 'Auto-replace';
+
+  @override
+  String get vcModStatusNoRelease => 'No match';
+
+  @override
+  String get vcModStatusLocalIncompatible => 'Incompatible';
+
+  @override
+  String get vcModStatusLocalUnknown => 'Unverified';
+
+  @override
+  String get vcModStatusCopperDropped => 'Not loaded';
+
+  @override
+  String get vcOptionsTitle => 'Conversion & Safety Options';
+
+  @override
+  String get vcOptionsSubtitle =>
+      'The instance stays read-only and locked until all resources finish downloading and verifying';
+
+  @override
+  String vcOptAutoReplaceTitle(int count) {
+    return 'Auto-replace compatible mods ($count)';
+  }
+
+  @override
+  String get vcOptAutoReplaceDesc =>
+      'Downloads and verifies matching mod builds in staging before replacing files.';
+
+  @override
+  String vcOptDisableIncompatTitle(int count) {
+    return 'Auto-disable incompatible mods ($count)';
+  }
+
+  @override
+  String get vcOptDisableIncompatDesc =>
+      'Appends .disable to incompatible mods to prevent startup crashes.';
+
+  @override
+  String get vcOptBackupTitle => 'Back up saves & settings before applying';
+
+  @override
+  String get vcOptBackupDesc =>
+      'Backs up saves/ and settings.bin inside the instance folder; strongly recommended for downgrades or branch switches.';
+
+  @override
+  String get vcConfirmRiskCheckbox =>
+      'I understand the compatibility limits and save corruption risks, and confirm converting this instance in place';
+
+  @override
+  String vcStartUpgradeBtn(String tag) {
+    return 'Update to $tag';
+  }
+
+  @override
+  String vcStartConvertBtn(String tag) {
+    return 'Convert to $tag';
+  }
+
+  @override
+  String vcToastUpgradeStarted(String source, String target) {
+    return 'Started updating $source → $target; instance is locked until completion';
+  }
+
+  @override
+  String vcToastConvertStarted(String source, String target) {
+    return 'Started converting $source → $target; instance is locked until completion';
+  }
 }

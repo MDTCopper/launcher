@@ -7577,4 +7577,223 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get vsLockedBannerBody =>
       '在完成所有更换前，该实例仅允许只读查看，暂不可游玩、修改或删除；任务完成后将自动解锁。';
+
+  @override
+  String get vcNoVersionTitle => '未指定游戏实例';
+
+  @override
+  String get vcNoVersionMsg => '请从版本列表或版本设置中进入「更新或转换游戏版本」。';
+
+  @override
+  String get vcUpgradeRecommendedTitle => '一般仅推荐向上更新游戏版本';
+
+  @override
+  String get vcUpgradeRecommendedBody =>
+      '向更高版本更新通常兼容性最好；往低版本降级或跨分支（正式版 ↔ BE）转换存在存档损坏与模组失效风险。如需同时保留旧版本，请改用快捷与诊断中的「新建变体」。';
+
+  @override
+  String get vcLockedTitle => '该实例正在更新或转换中';
+
+  @override
+  String get vcLockedBody => '当前已有转换任务在后台执行，实例处于只读锁定状态，完成后自动解锁。';
+
+  @override
+  String vcCurrentReleaseLabel(String release) {
+    return '当前版本：$release';
+  }
+
+  @override
+  String vcTargetReleaseBadge(String tag) {
+    return '目标：$tag';
+  }
+
+  @override
+  String get vcBranchRelease => '正式版';
+
+  @override
+  String get vcBranchBe => 'BE 预览版';
+
+  @override
+  String get vcSelectTargetTitle => '选择目标游戏版本';
+
+  @override
+  String get vcSelectTargetSubtitle => '原地切换至任意正式版或 BE 预览版；优先推荐向上更新';
+
+  @override
+  String get vcRefreshList => '刷新列表';
+
+  @override
+  String get vcSearchHint => '搜索目标版本号（如 v159、146）';
+
+  @override
+  String get vcLoadingReleases => '正在拉取可用游戏版本列表…';
+
+  @override
+  String get vcLoadReleasesFailedTitle => '无法加载版本列表';
+
+  @override
+  String get vcLoadReleasesFailedMsg => '未能拉取远端游戏版本列表，请检查网络后重试。';
+
+  @override
+  String get vcEmptyReleasesTitle => '没有匹配的目标版本';
+
+  @override
+  String get vcEmptyReleasesMsg => '尝试清空搜索关键词或切换正式版 / BE 预览版分支。';
+
+  @override
+  String get vcBadgeCached => '已缓存';
+
+  @override
+  String get vcBadgeUpgrade => '推荐更新';
+
+  @override
+  String get vcBadgeDowngrade => '降级';
+
+  @override
+  String get vcBadgeCrossFamily => '跨分支';
+
+  @override
+  String get vcBadgeCurrent => '当前';
+
+  @override
+  String get vcChecksTitle => '转换条件与限制体检';
+
+  @override
+  String get vcChecksSubtitle => '逐项检查加载器、已装模组、存档兼容性与实例状态';
+
+  @override
+  String vcSummaryBlockers(int count) {
+    return '$count 项阻断';
+  }
+
+  @override
+  String vcSummaryDangers(int count) {
+    return '$count 项高危';
+  }
+
+  @override
+  String vcSummaryWarnings(int count) {
+    return '$count 项警告';
+  }
+
+  @override
+  String vcSummaryAutoActions(int count) {
+    return '$count 项自动处理';
+  }
+
+  @override
+  String get vcSelectTargetFirstTitle => '尚未选择目标版本';
+
+  @override
+  String get vcSelectTargetFirstMsg =>
+      '请先在上方选择一个目标游戏版本，以完整检查 Loader、模组与存档兼容限制。';
+
+  @override
+  String get vcAnalyzing => '正在检查加载器适配表、模组索引与存档兼容性…';
+
+  @override
+  String get vcSeverityBlocker => '阻断';
+
+  @override
+  String get vcSeverityDanger => '高危';
+
+  @override
+  String get vcSeverityWarning => '警告';
+
+  @override
+  String get vcSeverityAutoAction => '自动处理';
+
+  @override
+  String get vcSeverityOk => '通过';
+
+  @override
+  String get vcSeverityInfo => '说明';
+
+  @override
+  String get vcDropLoaderTitle => '切回原版启动（移除 Copper Loader）';
+
+  @override
+  String get vcDropLoaderDescRequired => '目标版本不支持 Copper Loader，必须开启此项才能继续转换。';
+
+  @override
+  String get vcDropLoaderDescSuggested =>
+      '未找到适配 Loader，建议开启以原版启动；关闭则保留原 Loader 强行转换。';
+
+  @override
+  String vcModDetailsTitle(int count) {
+    return '已装模组兼容明细（$count）';
+  }
+
+  @override
+  String get vcModDetailsSubtitle => '查看每个已装模组在目标版本下的替换或禁用策略';
+
+  @override
+  String get vcModStatusCompatible => '兼容';
+
+  @override
+  String get vcModStatusAutoReplace => '可自动替换';
+
+  @override
+  String get vcModStatusNoRelease => '无适配版本';
+
+  @override
+  String get vcModStatusLocalIncompatible => '本地版不兼容';
+
+  @override
+  String get vcModStatusLocalUnknown => '无法核对';
+
+  @override
+  String get vcModStatusCopperDropped => '原版不加载';
+
+  @override
+  String get vcOptionsTitle => '转换与保护选项';
+
+  @override
+  String get vcOptionsSubtitle => '执行期间实例进入只读锁定（不可游玩），全部资源下载校验就绪后才会落盘替换';
+
+  @override
+  String vcOptAutoReplaceTitle(int count) {
+    return '自动替换为适配目标版本的模组（$count 个）';
+  }
+
+  @override
+  String get vcOptAutoReplaceDesc => '先在临时目录下载并校验全部适配模组，全部就绪后再统一落盘替换。';
+
+  @override
+  String vcOptDisableIncompatTitle(int count) {
+    return '自动禁用无适配版本的模组（$count 个）';
+  }
+
+  @override
+  String get vcOptDisableIncompatDesc => '为不兼容模组添加 .disable 后缀，防止转换后启动游戏崩溃。';
+
+  @override
+  String get vcOptBackupTitle => '落盘更换前自动备份存档与设置';
+
+  @override
+  String get vcOptBackupDesc =>
+      '将当前 saves/ 与 settings.bin 备份到实例目录下；降级或跨分支时强烈建议开启。';
+
+  @override
+  String get vcConfirmRiskCheckbox => '我已知晓上述限制与存档损坏风险，确认原地转换该实例';
+
+  @override
+  String vcStartUpgradeBtn(String tag) {
+    return '开始更新至 $tag';
+  }
+
+  @override
+  String vcStartConvertBtn(String tag) {
+    return '开始转换至 $tag';
+  }
+
+  @override
+  String vcToastUpgradeStarted(String source, String target) {
+    return '已开始更新 $source → $target，完成前实例已锁定';
+  }
+
+  @override
+  String vcToastConvertStarted(String source, String target) {
+    return '已开始转换 $source → $target，完成前实例已锁定';
+  }
 }

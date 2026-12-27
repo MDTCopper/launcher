@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
@@ -11,6 +12,14 @@ import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
 import 'package:copper_launcher/domain/update/version_convert_plan.dart';
 import 'package:copper_launcher/ui/feature/version_icon.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
+import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
+import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
+import 'package:copper_launcher/ui/components/panel/expandable_section.dart';
+import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
+import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
+import 'package:copper_launcher/ui/pages/versions/convert/version_convert_page.dart';
+import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -65,6 +74,7 @@ void main() {
   late Directory tempRoot;
 
   setUp(() async {
+    config = AppConfig(version: 'test');
     VersionConversionLock.instance.debugReset();
     GameInstance.debugManagedOverride = () => const [];
     tempRoot = await Directory.systemTemp.createTemp('copper_convert_test_');
@@ -422,5 +432,134 @@ void main() {
       await tester.pump();
       expect(find.byIcon(CuIcons.refresh), findsNothing);
     });
+  });
+
+  group('VersionConvertPage UI system & responsive layout', () {
+    Widget buildTestHost({
+      required Mindustry source,
+      required List<MindustryRelease> releases,
+      required VersionConvertPlan plan,
+      Locale locale = const Locale('zh'),
+    }) {
+      return MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: ThemeData.dark().copyWith(
+          extensions: [AppColors.dark],
+        ),
+        home: Scaffold(
+          body: VersionConvertPage(
+            version: source,
+            initialReleases: releases,
+            initialPlan: plan,
+          ),
+        ),
+      );
+    }
+
+    VersionConvertPlan buildSamplePlan(
+      Mindustry source,
+      MindustryRelease target,
+    ) {
+      const modA = InstalledModFile(
+        path: '/tmp/mods/foo.jar',
+        internalName: 'foo-mod',
+        disabled: false,
+        version: '1.2.0',
+        copper: false,
+      );
+      const modB = InstalledModFile(
+        path: '/tmp/mods/bar.jar',
+        internalName: 'bar-mod',
+        disabled: false,
+        version: '0.9.0',
+        copper: true,
+      );
+      return VersionConvertPlan(
+        source: source,
+        target: target,
+        direction: VersionConvertDirection.downgrade,
+        crossesMajorVersion: true,
+        crossesV126Boundary: false,
+        cachedBodyPath: null,
+        modIndexAvailable: true,
+        hasCloudBinding: false,
+        checks: const [
+          ConvertCheckItem(
+            id: 'downgrade',
+            severity: ConvertCheckSeverity.danger,
+            title: '降级存在存档损坏风险',
+            detail: '目标版本低于当前版本，旧版可能无法读取新版存档格式。',
+          ),
+          ConvertCheckItem(
+            id: 'loader',
+            severity: ConvertCheckSeverity.warning,
+            title: '未找到适配目标版本的 Copper Loader',
+            detail: '建议开启切回原版启动，避免启动崩溃。',
+          ),
+        ],
+        loaderPlan: const LoaderConvertPlan(
+          status: LoaderConvertStatus.noCompatibleLoader,
+        ),
+        modItems: [
+          ModConvertItem(
+            installed: modA,
+            displayName: 'Foo Expansion',
+            status: ModConvertStatus.autoReplace,
+            reason: '可替换为 v1.1.0',
+          ),
+          ModConvertItem(
+            installed: modB,
+            displayName: 'Bar Copper Mod',
+            status: ModConvertStatus.noCompatibleRelease,
+            reason: '目标版本无适配包',
+          ),
+        ],
+      );
+    }
+
+    for (final entry in <(String, Size)>[
+      ('narrow 360x800', const Size(360, 800)),
+      ('medium 880x720', const Size(880, 720)),
+      ('wide 1280x900', const Size(1280, 900)),
+    ]) {
+      testWidgets('renders cleanly with zero overflow at ${entry.$1}', (
+        tester,
+      ) async {
+        tester.view.physicalSize = entry.$2;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final source = _makeVersion(
+          id: 'ui-src',
+          tag: 'v154 主力存档',
+          release: 'v154',
+          launcher: LauncherType.copper,
+        );
+        final target = _makeRelease('v146');
+        final releases = [
+          _makeRelease('v159'),
+          _makeRelease('v154'),
+          target,
+        ];
+        final plan = buildSamplePlan(source, target);
+
+        await tester.pumpWidget(
+          buildTestHost(source: source, releases: releases, plan: plan),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(CuContentPanel), findsWidgets);
+        expect(find.byType(VersionSettingCard), findsOneWidget);
+        expect(find.byType(VersionSettingRow), findsWidgets);
+        expect(find.byType(ExpandableSection), findsOneWidget);
+        expect(find.byType(CuListTile), findsWidgets);
+      });
+    }
   });
 }

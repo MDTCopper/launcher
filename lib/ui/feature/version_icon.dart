@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
+import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:flutter/material.dart';
@@ -134,16 +135,18 @@ class _UpdatingIconOverlayState extends State<_UpdatingIconOverlay>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final skin = theme.extension<CuSkinTheme>()?.skin;
     final disableAnim = MediaQuery.disableAnimationsOf(context);
     final glyph = Icon(
       CuIcons.refresh,
       size: widget.iconSize,
-      color: Colors.white,
+      color: skin?.onAccent ?? Colors.white,
     );
     return ClipRRect(
       borderRadius: widget.borderRadius,
       child: ColoredBox(
-        color: Colors.black.withValues(alpha: 0.56),
+        color: skin?.barrier ?? Colors.black.withValues(alpha: 0.56),
         child: Center(
           child: disableAnim
               ? glyph

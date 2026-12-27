@@ -4571,5 +4571,165 @@
   "vsConvertVersionDesc": "Change this instance's game version in place with full loader, mod, and save compatibility checks (upgrading is generally recommended)",
   "vsConvertVersionBtn": "Update / Convert",
   "vsLockedBannerTitle": "This instance is updating or converting",
-  "vsLockedBannerBody": "Until all replacements finish, this instance is read-only and cannot be launched, edited, or deleted. It will unlock automatically once the task completes."
+  "vsLockedBannerBody": "Until all replacements finish, this instance is read-only and cannot be launched, edited, or deleted. It will unlock automatically once the task completes.",
+  "vcNoVersionTitle": "No game instance selected",
+  "vcNoVersionMsg": "Open Update or Convert Game Version from the version list or version settings.",
+  "vcUpgradeRecommendedTitle": "Upgrading to a newer version is generally recommended",
+  "vcUpgradeRecommendedBody": "Upgrading to a newer release usually offers the best compatibility. Downgrading or switching branches (Release ↔ BE) risks save corruption and broken mods. To keep the old version alongside, use Create Variant in Quick Actions & Diagnostics.",
+  "vcLockedTitle": "This instance is updating or converting",
+  "vcLockedBody": "A conversion task is already running in the background. This instance stays read-only and locked until the task finishes.",
+  "vcCurrentReleaseLabel": "Current version: {release}",
+  "@vcCurrentReleaseLabel": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "vcTargetReleaseBadge": "Target: {tag}",
+  "@vcTargetReleaseBadge": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vcBranchRelease": "Release",
+  "vcBranchBe": "BE Preview",
+  "vcSelectTargetTitle": "Select Target Game Version",
+  "vcSelectTargetSubtitle": "Switch in place to any Release or BE Preview build; upgrading is recommended",
+  "vcRefreshList": "Refresh",
+  "vcSearchHint": "Search target version (e.g. v159, 146)",
+  "vcLoadingReleases": "Loading available game versions…",
+  "vcLoadReleasesFailedTitle": "Failed to load versions",
+  "vcLoadReleasesFailedMsg": "Unable to fetch the remote game version list. Check your network and try again.",
+  "vcEmptyReleasesTitle": "No matching versions",
+  "vcEmptyReleasesMsg": "Try clearing the search query or switching between Release and BE Preview.",
+  "vcBadgeCached": "Cached",
+  "vcBadgeUpgrade": "Recommended",
+  "vcBadgeDowngrade": "Downgrade",
+  "vcBadgeCrossFamily": "Cross-branch",
+  "vcBadgeCurrent": "Current",
+  "vcChecksTitle": "Compatibility & Pre-flight Checks",
+  "vcChecksSubtitle": "Verifies loader support, installed mods, save compatibility, and instance status",
+  "vcSummaryBlockers": "{count} blocker",
+  "@vcSummaryBlockers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vcSummaryDangers": "{count} high-risk",
+  "@vcSummaryDangers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vcSummaryWarnings": "{count} warning",
+  "@vcSummaryWarnings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vcSummaryAutoActions": "{count} auto",
+  "@vcSummaryAutoActions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vcSelectTargetFirstTitle": "No target version selected",
+  "vcSelectTargetFirstMsg": "Select a target game version above to inspect loader, mod, and save compatibility limits.",
+  "vcAnalyzing": "Checking loader compatibility, mod index, and save safety…",
+  "vcSeverityBlocker": "Blocker",
+  "vcSeverityDanger": "High Risk",
+  "vcSeverityWarning": "Warning",
+  "vcSeverityAutoAction": "Auto",
+  "vcSeverityOk": "Pass",
+  "vcSeverityInfo": "Info",
+  "vcDropLoaderTitle": "Switch to Vanilla (remove Copper Loader)",
+  "vcDropLoaderDescRequired": "The target version does not support Copper Loader; enable this to proceed.",
+  "vcDropLoaderDescSuggested": "No matching loader found. Recommended to switch to vanilla, or keep current loader at your own risk.",
+  "vcModDetailsTitle": "Installed Mod Compatibility ({count})",
+  "@vcModDetailsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vcModDetailsSubtitle": "Inspect replacement or disable actions for each installed mod",
+  "vcModStatusCompatible": "Compatible",
+  "vcModStatusAutoReplace": "Auto-replace",
+  "vcModStatusNoRelease": "No match",
+  "vcModStatusLocalIncompatible": "Incompatible",
+  "vcModStatusLocalUnknown": "Unverified",
+  "vcModStatusCopperDropped": "Not loaded",
+  "vcOptionsTitle": "Conversion & Safety Options",
+  "vcOptionsSubtitle": "The instance stays read-only and locked until all resources finish downloading and verifying",
+  "vcOptAutoReplaceTitle": "Auto-replace compatible mods ({count})",
+  "@vcOptAutoReplaceTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vcOptAutoReplaceDesc": "Downloads and verifies matching mod builds in staging before replacing files.",
+  "vcOptDisableIncompatTitle": "Auto-disable incompatible mods ({count})",
+  "@vcOptDisableIncompatTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vcOptDisableIncompatDesc": "Appends .disable to incompatible mods to prevent startup crashes.",
+  "vcOptBackupTitle": "Back up saves & settings before applying",
+  "vcOptBackupDesc": "Backs up saves/ and settings.bin inside the instance folder; strongly recommended for downgrades or branch switches.",
+  "vcConfirmRiskCheckbox": "I understand the compatibility limits and save corruption risks, and confirm converting this instance in place",
+  "vcStartUpgradeBtn": "Update to {tag}",
+  "@vcStartUpgradeBtn": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vcStartConvertBtn": "Convert to {tag}",
+  "@vcStartConvertBtn": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "vcToastUpgradeStarted": "Started updating {source} → {target}; instance is locked until completion",
+  "@vcToastUpgradeStarted": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "vcToastConvertStarted": "Started converting {source} → {target}; instance is locked until completion",
+  "@vcToastConvertStarted": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  }
 }

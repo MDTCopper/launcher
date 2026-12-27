@@ -42,7 +42,6 @@ import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 import 'jvm_setting_widgets.dart';
-import 'copper_loader_card.dart';
 import 'mobile_runtime_page.dart';
 
 /// 启动项设置页
@@ -556,7 +555,6 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             enterEpoch: _enterEpoch,
             onRamRead: () => LaunchSettingPage.debugRamReadCount++,
           ),
-        CopperLoaderSettingCard(order: order++, enterEpoch: _enterEpoch),
         if (isAndroid) _buildMobileRuntimeSummaryCard(order: order++),
         if (isDesktop) _buildAdvancedCard(order: order++),
         if (isAndroid) _buildJvmBackendCard(order: order++),
