@@ -251,7 +251,7 @@ abstract class AppLocalizations {
   /// No description provided for @routeMobileRuntime.
   ///
   /// In zh, this message translates to:
-  /// **'移动端JVM运行环境'**
+  /// **'后端组件与版本管理'**
   String get routeMobileRuntime;
 
   /// No description provided for @drawerTabTasks.
@@ -1750,7 +1750,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingMobileRuntimeTitle.
   ///
   /// In zh, this message translates to:
-  /// **'移动端JVM运行环境'**
+  /// **'移动端运行环境'**
   String get launchSettingMobileRuntimeTitle;
 
   /// No description provided for @launchSettingMobileRuntimeChecking.
@@ -1774,7 +1774,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingMobileRuntimeCardSub.
   ///
   /// In zh, this message translates to:
-  /// **'仅运行桌面版 .jar 桥接模式生效，APK 原生版无需配置'**
+  /// **'管理 ART / JVM 后端、加载器与原生库'**
   String get launchSettingMobileRuntimeCardSub;
 
   /// No description provided for @mrJvmArgsCardSubtitle.
@@ -5152,13 +5152,13 @@ abstract class AppLocalizations {
   /// No description provided for @loaderJarLabel.
   ///
   /// In zh, this message translates to:
-  /// **'Copper 加载器'**
+  /// **'Copper 模组加载器'**
   String get loaderJarLabel;
 
   /// No description provided for @loaderPickerTitle.
   ///
   /// In zh, this message translates to:
-  /// **'选择 Copper 加载器'**
+  /// **'选择 Copper 模组加载器'**
   String get loaderPickerTitle;
 
   /// No description provided for @loaderPickLocal.
@@ -9850,7 +9850,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrCleanConfirmMsg.
   ///
   /// In zh, this message translates to:
-  /// **'会删掉 Java 运行环境、Copper 桥与模组加载器适配层（当前共 {size}）；arc 原生库保留，下次启动会自动重新下载'**
+  /// **'将删除 JRE、android-bridge 和 android-wrapper（共 {size}）；已安装的加载器与原生库会保留，缺失文件在下次启动时重新下载。'**
   String mrCleanConfirmMsg(String size);
 
   /// No description provided for @mrCleanBtn.
@@ -9916,79 +9916,79 @@ abstract class AppLocalizations {
   /// No description provided for @mrWhatIsThisTitle.
   ///
   /// In zh, this message translates to:
-  /// **'这是什么'**
+  /// **'后端说明'**
   String get mrWhatIsThisTitle;
 
   /// No description provided for @mrWhatIsThisSub.
   ///
   /// In zh, this message translates to:
-  /// **'Android 上跑桌面版游戏要的那套载荷'**
+  /// **'移动端分为 ART 和 JVM 两种后端'**
   String get mrWhatIsThisSub;
 
   /// No description provided for @mrWhatIsThisDesc.
   ///
   /// In zh, this message translates to:
-  /// **'Android 上跑桌面版游戏要用的一整套运行环境：一份 Java、一层 Copper 桥、一个跑模组时的适配层。与游戏版本无关，装一次所有版本共用。'**
+  /// **'ART 后端：android-wrapper → 游戏 APK\nJVM 后端：JRE + android-bridge → 可选加载器（Copper Loader）→ 游戏 JAR + 游戏安卓移动库'**
   String get mrWhatIsThisDesc;
 
   /// No description provided for @mrFaqJarQ.
   ///
   /// In zh, this message translates to:
-  /// **'为什么是 .jar 而不是 apk'**
+  /// **'ART 后端（游戏 APK）'**
   String get mrFaqJarQ;
 
   /// No description provided for @mrFaqJarA.
   ///
   /// In zh, this message translates to:
-  /// **'官方 Android 版是另一套工程，桌面版的模组在它上面跑不了；这里跑的是桌面版本体，所以需要下面这些。'**
+  /// **'通过 android-wrapper 直接运行游戏 APK，更省电，对依赖反射和动态类加载的模组兼容性更好；不支持 Copper 模组。'**
   String get mrFaqJarA;
 
   /// No description provided for @mrFaqJavaQ.
   ///
   /// In zh, this message translates to:
-  /// **'为什么 Java 是特别定制的'**
+  /// **'JVM 后端（可选自定义加载器 + 游戏 JAR + 安卓移动库）'**
   String get mrFaqJavaQ;
 
   /// No description provided for @mrFaqJavaA.
   ///
   /// In zh, this message translates to:
-  /// **'官方 JDK 没有对应 Android 的完整分发，这份是按设备 ABI 重新构建的。'**
+  /// **'性能更好，可运行 Copper 模组、原版以及普通原版模组；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。'**
   String get mrFaqJavaA;
 
   /// No description provided for @mrFaqBridgeQ.
   ///
   /// In zh, this message translates to:
-  /// **'Copper 桥是干什么的'**
+  /// **'可选自定义加载器与安卓移动库'**
   String get mrFaqBridgeQ;
 
   /// No description provided for @mrFaqBridgeA.
   ///
   /// In zh, this message translates to:
-  /// **'负责把这份 Java 拉起来、摆好参数与模组环境，再把游戏画面接到 Android 上。'**
+  /// **'仅运行 Copper 模组时才需要 Copper Loader（已集成 Android 适配入口），原版 JAR 不装也能跑；游戏安卓移动库（Arc / GDX）会在首次启动时自动下载。'**
   String get mrFaqBridgeA;
 
   /// No description provided for @mrOneClickTitle.
   ///
   /// In zh, this message translates to:
-  /// **'一键准备好'**
+  /// **'环境状态'**
   String get mrOneClickTitle;
 
   /// No description provided for @mrOneClickSub.
   ///
   /// In zh, this message translates to:
-  /// **'缺什么装什么，已经齐的不重下'**
+  /// **'移动端提供 ART（直跑 APK，省电且反射模组兼容好）与 JVM（跑桌面版 JAR，性能更高并支持 Copper 模组）两种运行方式'**
   String get mrOneClickSub;
 
   /// No description provided for @mrOneClickCaption.
   ///
   /// In zh, this message translates to:
-  /// **'不想逐项挑版本就用这个：缺什么装什么，已经齐的不重下。'**
+  /// **'可按当前所选版本或更新策略补齐 / 更新 JVM 后端（JRE、android-bridge）与 ART 后端（android-wrapper）。'**
   String get mrOneClickCaption;
 
   /// No description provided for @mrInstallAllBtn.
   ///
   /// In zh, this message translates to:
-  /// **'把运行环境装齐'**
+  /// **'一键更新 / 补齐环境'**
   String get mrInstallAllBtn;
 
   /// No description provided for @mrJavaTitle.
@@ -10000,13 +10000,13 @@ abstract class AppLocalizations {
   /// No description provided for @mrJavaSub.
   ///
   /// In zh, this message translates to:
-  /// **'按 Java 大版本管理'**
+  /// **'JVM 后端必需组件，用于运行桌面版游戏 JAR；支持同一版本多变体并存并自定义命名'**
   String get mrJavaSub;
 
   /// No description provided for @mrVersionTitle.
   ///
   /// In zh, this message translates to:
-  /// **'版本'**
+  /// **'全局默认版本'**
   String get mrVersionTitle;
 
   /// No description provided for @mrLoadingVersions.
@@ -10036,7 +10036,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrJavaCaption.
   ///
   /// In zh, this message translates to:
-  /// **'按 Java 大版本管理（17 / 25 …）：跟随最新就用上游最新的那份，钉住别的版本会缺哪份装哪份；上游换构建不会自动重下。设备 ABI：{abi}'**
+  /// **'跟随最新会自动选用上游最新大版本；也可导入本地 JRE（如 JBR、OpenJDK）并重命名区分。设备 ABI：{abi}'**
   String mrJavaCaption(String abi);
 
   /// No description provided for @mrInstallSelectedJavaBtn.
@@ -10048,13 +10048,13 @@ abstract class AppLocalizations {
   /// No description provided for @mrBridgeTitle.
   ///
   /// In zh, this message translates to:
-  /// **'Copper 桥'**
+  /// **'安卓桥接'**
   String get mrBridgeTitle;
 
   /// No description provided for @mrBridgeSub.
   ///
   /// In zh, this message translates to:
-  /// **'启动游戏时真正干活的那层'**
+  /// **'JVM 后端核心组件，负责在安卓上承接图形、输入与窗口事件'**
   String get mrBridgeSub;
 
   /// No description provided for @mrBridgeVersionDesc.
@@ -10066,49 +10066,49 @@ abstract class AppLocalizations {
   /// No description provided for @mrBridgeCaption.
   ///
   /// In zh, this message translates to:
-  /// **'启动游戏时真正干活的那层（现在上游只有 snapshot：跟着 main 走）'**
+  /// **'JVM 后端桥接程序，通常保持跟随最新即可。'**
   String get mrBridgeCaption;
 
   /// No description provided for @mrReinstallBridgeBtn.
   ///
   /// In zh, this message translates to:
-  /// **'重装 Copper 桥'**
+  /// **'安装 / 重装 android-bridge'**
   String get mrReinstallBridgeBtn;
 
   /// No description provided for @mrWrapperTitle.
   ///
   /// In zh, this message translates to:
-  /// **'模组加载器适配层'**
+  /// **'加载器适配层'**
   String get mrWrapperTitle;
 
   /// No description provided for @mrWrapperSub.
   ///
   /// In zh, this message translates to:
-  /// **'跑 Copper 模组的版本才用得上'**
+  /// **'JVM 后端可选组件，仅在使用 Copper 模组加载器时需要'**
   String get mrWrapperSub;
 
   /// No description provided for @mrWrapperCaption.
   ///
   /// In zh, this message translates to:
-  /// **'只有跑 Copper 模组的版本才用得上，原版启动不需要它（版本固定 {ver}，与加载器一起编译）'**
+  /// **'仅启用 Copper Loader 时加载（默认版本 {ver}）。'**
   String mrWrapperCaption(String ver);
 
   /// No description provided for @mrReinstallWrapperBtn.
   ///
   /// In zh, this message translates to:
-  /// **'重装模组加载器适配层'**
+  /// **'安装 / 重装 loader-wrapper'**
   String get mrReinstallWrapperBtn;
 
   /// No description provided for @mrAndroidWrapperTitle.
   ///
   /// In zh, this message translates to:
-  /// **'Android 包装器'**
+  /// **'ART 运行包装器'**
   String get mrAndroidWrapperTitle;
 
   /// No description provided for @mrAndroidWrapperSub.
   ///
   /// In zh, this message translates to:
-  /// **'在 ART 上直接运行 .apk 实例（无需 JRE）'**
+  /// **'ART 后端组件，直接运行游戏 APK；更省电且对反射与动态类加载模组兼容性更好，不支持 Copper 模组'**
   String get mrAndroidWrapperSub;
 
   /// No description provided for @mrAndroidWrapperVersionDesc.
@@ -10120,13 +10120,13 @@ abstract class AppLocalizations {
   /// No description provided for @mrAndroidWrapperCaption.
   ///
   /// In zh, this message translates to:
-  /// **'仅用于直接启动 .apk 安装包，不支持 Copper 模组加载器（当前上游提供 snapshot 构建）'**
+  /// **'更省电，对反射和动态类加载模组兼容性更好；不支持 Copper 模组。'**
   String get mrAndroidWrapperCaption;
 
   /// No description provided for @mrReinstallAndroidWrapperBtn.
   ///
   /// In zh, this message translates to:
-  /// **'安装 / 重装 Android 包装器'**
+  /// **'安装 / 重装 android-wrapper'**
   String get mrReinstallAndroidWrapperBtn;
 
   /// No description provided for @mrImportAndroidWrapperBtn.
@@ -10150,19 +10150,19 @@ abstract class AppLocalizations {
   /// No description provided for @mrCleanSectionTitle.
   ///
   /// In zh, this message translates to:
-  /// **'清理'**
+  /// **'清理运行环境'**
   String get mrCleanSectionTitle;
 
   /// No description provided for @mrCleanSectionSub.
   ///
   /// In zh, this message translates to:
-  /// **'删掉 Java、桥与适配层，arc 原生库保留'**
+  /// **'删除 JRE、android-bridge 与 android-wrapper'**
   String get mrCleanSectionSub;
 
   /// No description provided for @mrCleanCaption.
   ///
   /// In zh, this message translates to:
-  /// **'删掉上面三项（共 {size}），arc 原生库保留；下次启动会自动重新下载'**
+  /// **'删除上述运行环境文件（共 {size}），已安装的加载器与原生库会保留；下次启动时自动重下。'**
   String mrCleanCaption(String size);
 
   /// No description provided for @mrStatusTitle.
@@ -12046,7 +12046,7 @@ abstract class AppLocalizations {
   /// No description provided for @loaderModeCopper.
   ///
   /// In zh, this message translates to:
-  /// **'Copper 加载器'**
+  /// **'Copper 模组加载器'**
   String get loaderModeCopper;
 
   /// No description provided for @loaderLocalJar.
@@ -12172,7 +12172,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingAdvancedSubtitleAndroid.
   ///
   /// In zh, this message translates to:
-  /// **'启动参数与移动端运行环境'**
+  /// **'JVM 后端与 ART 后端的全局运行参数'**
   String get launchSettingAdvancedSubtitleAndroid;
 
   /// No description provided for @settingSectionLaunchSubDesktop.
@@ -12184,7 +12184,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingSectionLaunchSubAndroid.
   ///
   /// In zh, this message translates to:
-  /// **'版本隔离与移动端JVM运行环境'**
+  /// **'版本隔离、游戏内存与后端选项'**
   String get settingSectionLaunchSubAndroid;
 
   /// No description provided for @settingSectionLauncherSubDesktop.
@@ -12286,25 +12286,25 @@ abstract class AppLocalizations {
   /// No description provided for @vsWrapperModeNoticeTitle.
   ///
   /// In zh, this message translates to:
-  /// **'Android ART 直跑模式（APK）'**
+  /// **'ART 后端（游戏 APK）'**
   String get vsWrapperModeNoticeTitle;
 
   /// No description provided for @vsWrapperModeNoticeText.
   ///
   /// In zh, this message translates to:
-  /// **'此版本通过 android-wrapper 直接运行原生 APK，拥有独立存档与缓存隔离，无需配置 Java、内存上限或桥参数；如需使用 CopperLoader 模组，请改用桌面版 .jar。'**
+  /// **'当前通过 ART 后端（android-wrapper）直接运行游戏 APK，更省电且对反射/动态类加载模组兼容性更好；不支持 Copper Loader。'**
   String get vsWrapperModeNoticeText;
 
   /// No description provided for @vsAndroidJarNoticeTitle.
   ///
   /// In zh, this message translates to:
-  /// **'Android 桌面版运行模式（JAR）'**
+  /// **'JVM 后端（游戏 JAR）'**
   String get vsAndroidJarNoticeTitle;
 
   /// No description provided for @vsAndroidJarNoticeText.
   ///
   /// In zh, this message translates to:
-  /// **'此版本通过安卓桥运行桌面版 .jar，支持 CopperLoader 模组与完整启动参数；如需更轻量的原生直跑体验，可改用 APK 版本。'**
+  /// **'当前通过 JVM 后端（JRE + android-bridge）运行游戏 JAR，性能更好，兼容普通原版模组并支持 Copper Loader；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。'**
   String get vsAndroidJarNoticeText;
 
   /// No description provided for @verSelAndroidPickAppTitle.
@@ -12400,25 +12400,25 @@ abstract class AppLocalizations {
   /// No description provided for @vsBodyFormatApkValue.
   ///
   /// In zh, this message translates to:
-  /// **'APK（ART 直跑 · 推荐）'**
+  /// **'ART 后端（APK）'**
   String get vsBodyFormatApkValue;
 
   /// No description provided for @vsBodyFormatJarValue.
   ///
   /// In zh, this message translates to:
-  /// **'JAR（安卓桥）'**
+  /// **'JVM 后端（JAR）'**
   String get vsBodyFormatJarValue;
 
   /// No description provided for @vsBodyFormatApkDesc.
   ///
   /// In zh, this message translates to:
-  /// **'当前通过 android-wrapper 直接运行原生 APK；如需使用 CopperLoader 模组，可转换为 JAR（安卓桥），存档与云绑定保持不变'**
+  /// **'使用 android-wrapper 运行 APK，省电且兼容反射类模组'**
   String get vsBodyFormatApkDesc;
 
   /// No description provided for @vsBodyFormatJarDesc.
   ///
   /// In zh, this message translates to:
-  /// **'当前使用桌面版 .jar 经安卓桥运行（支持 CopperLoader）；原版游玩推荐转换为 APK（ART 直跑），存档与云绑定保持不变'**
+  /// **'使用 android-bridge 运行桌面版 JAR，支持 Copper 模组与 ANGLE'**
   String get vsBodyFormatJarDesc;
 
   /// No description provided for @vsConvertFormatBtn.
@@ -12436,7 +12436,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsBackendRuntimeCardSub.
   ///
   /// In zh, this message translates to:
-  /// **'当前实例的运行方式与本体格式，可原地切换并保留存档与云绑定'**
+  /// **'当前实例的运行后端与本体类型，可原地切换并保留存档与云绑定'**
   String get vsBackendRuntimeCardSub;
 
   /// No description provided for @vsSwitchBackendRuntimeBtn.
@@ -12538,7 +12538,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsLoaderRequiresBridgeMsg.
   ///
   /// In zh, this message translates to:
-  /// **'当前版本为 APK（ART 直跑模式），不支持 CopperLoader。请先在「版本信息 → 本体文件类型」转换为 JAR（安卓桥）后再使用 CopperLoader。'**
+  /// **'当前版本为 APK（ART 后端），不支持 Copper 模组加载器。请先在「启动 → 后端运行时」切换为 JVM 后端（JAR）后再启用。'**
   String get vsLoaderRequiresBridgeMsg;
 
   /// No description provided for @cloudBodyFormatTagged.
@@ -12640,7 +12640,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudApkCopperMismatchText.
   ///
   /// In zh, this message translates to:
-  /// **'当前版本为 APK（ART 直跑），无法加载 CopperLoader 与 Copper 模组。请前往「快捷与诊断 → 本体文件类型」转换为 JAR（安卓桥），存档与云绑定会原样保留。'**
+  /// **'当前版本为 APK（ART 后端），无法加载 Copper 模组加载器与 Copper 模组。请前往「启动 → 后端运行时」切换为 JVM 后端（JAR），存档与云绑定会原样保留。'**
   String get cloudApkCopperMismatchText;
 
   /// No description provided for @cloudBodyFormatDesktopJar.
@@ -12869,62 +12869,66 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingMemorySubtitleAndroid.
   ///
   /// In zh, this message translates to:
-  /// **'仅对 JVM 后端（游戏 JAR）生效；自动分配会按可用内存与模组体积估算'**
+  /// **'仅对 JVM 后端（JAR）生效；自动分配会按可用内存和模组大小估算'**
   String get launchSettingMemorySubtitleAndroid;
 
   /// No description provided for @launchSettingBridgeRendererTitle.
   ///
   /// In zh, this message translates to:
-  /// **'JVM 后端渲染'**
+  /// **'渲染模式'**
   String get launchSettingBridgeRendererTitle;
 
   /// No description provided for @launchSettingBridgeRendererDesc.
   ///
   /// In zh, this message translates to:
-  /// **'android-bridge 的默认 OpenGL ES 版本；GL3 性能更好，旧设备出现黑屏或花屏可切回 GL2'**
+  /// **'选择 OpenGL ES 版本（自动 / GL3 / GL2）；自动将交由系统按设备能力选择'**
   String get launchSettingBridgeRendererDesc;
 
   /// No description provided for @launchSettingBridgeLogcatTitle.
   ///
   /// In zh, this message translates to:
-  /// **'JVM 后端输出 logcat 日志'**
+  /// **'输出到系统日志'**
   String get launchSettingBridgeLogcatTitle;
 
   /// No description provided for @launchSettingBridgeLogcatDesc.
   ///
   /// In zh, this message translates to:
-  /// **'将游戏输出同步写入 Android logcat，便于排查崩溃'**
+  /// **'同时将启动与游戏日志输出到 Android 系统日志（logcat），默认关闭'**
   String get launchSettingBridgeLogcatDesc;
 
   /// No description provided for @launchSettingBridgeExtraArgsTitle.
   ///
   /// In zh, this message translates to:
-  /// **'JVM 后端附加桥参数'**
+  /// **'附加启动参数'**
   String get launchSettingBridgeExtraArgsTitle;
 
   /// No description provided for @launchSettingBridgeExtraArgsDesc.
   ///
   /// In zh, this message translates to:
-  /// **'额外传给 android-bridge 的命令行参数；留空不附加'**
+  /// **'仅高级排查使用，附加给安卓桥接的额外参数；留空不附加'**
   String get launchSettingBridgeExtraArgsDesc;
 
   /// No description provided for @launchSettingArtDebugTitle.
   ///
   /// In zh, this message translates to:
-  /// **'ART 后端调试日志（-d）'**
+  /// **'APK 启动调试日志'**
   String get launchSettingArtDebugTitle;
 
   /// No description provided for @launchSettingArtDebugDesc.
   ///
   /// In zh, this message translates to:
-  /// **'启动游戏 APK 时向 android-wrapper 传入 -d，记录更详细的运行日志'**
+  /// **'启动游戏 APK 时输出更详细的诊断日志'**
   String get launchSettingArtDebugDesc;
 
   /// No description provided for @launchSettingMobileRuntimeSummary.
   ///
   /// In zh, this message translates to:
   /// **'ART 后端：{artState} · JVM 后端：{jvmState}（{size}）'**
-  String launchSettingMobileRuntimeSummary(String artState, String jvmState, String size);
+  String launchSettingMobileRuntimeSummary(
+    String artState,
+    String jvmState,
+    String size,
+  );
 
   /// No description provided for @mrArtBackendStatus.
   ///
@@ -12941,13 +12945,13 @@ abstract class AppLocalizations {
   /// No description provided for @mrInstallArtBtn.
   ///
   /// In zh, this message translates to:
-  /// **'补齐 ART 后端（android-wrapper）'**
+  /// **'补齐 ART 后端'**
   String get mrInstallArtBtn;
 
   /// No description provided for @mrInstalledVersionsTitle.
   ///
   /// In zh, this message translates to:
-  /// **'本地已安装版本'**
+  /// **'已安装'**
   String get mrInstalledVersionsTitle;
 
   /// No description provided for @mrDeleteVersionConfirmTitle.
@@ -12959,7 +12963,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrDeleteVersionConfirmMsg.
   ///
   /// In zh, this message translates to:
-  /// **'删除后如需再次使用可重新下载或从本地导入。'**
+  /// **'删除后随时可以重新下载或从本地导入。'**
   String get mrDeleteVersionConfirmMsg;
 
   /// No description provided for @mrDeletedVersionToast.
@@ -12971,19 +12975,19 @@ abstract class AppLocalizations {
   /// No description provided for @mrImportJreBtn.
   ///
   /// In zh, this message translates to:
-  /// **'导入本地 JRE 压缩包'**
+  /// **'导入 JRE 压缩包'**
   String get mrImportJreBtn;
 
   /// No description provided for @mrImportJreSuccess.
   ///
   /// In zh, this message translates to:
-  /// **'已导入 Java {ver}'**
+  /// **'已导入 JRE：{ver}'**
   String mrImportJreSuccess(String ver);
 
   /// No description provided for @mrImportJreFailed.
   ///
   /// In zh, this message translates to:
-  /// **'导入本地 JRE 失败'**
+  /// **'导入 JRE 失败'**
   String get mrImportJreFailed;
 
   /// No description provided for @mrImportBridgeBtn.
@@ -13031,19 +13035,19 @@ abstract class AppLocalizations {
   /// No description provided for @mrLoaderTitle.
   ///
   /// In zh, this message translates to:
-  /// **'JVM 后端 · 自定义加载器 (Copper Loader)'**
+  /// **'Copper 模组加载器'**
   String get mrLoaderTitle;
 
   /// No description provided for @mrLoaderSub.
   ///
   /// In zh, this message translates to:
-  /// **'可选层，在游戏 JAR 之上加载 Copper 模组'**
+  /// **'运行 Copper 模组时使用的加载器，不装 Copper 模组时无需安装'**
   String get mrLoaderSub;
 
   /// No description provided for @mrLoaderCaption.
   ///
   /// In zh, this message translates to:
-  /// **'多个游戏版本可共用库里的 Copper Loader；原版 JAR 无需安装。'**
+  /// **'多个游戏版本共用这里的 Copper Loader；原版 JAR 不需要装。'**
   String get mrLoaderCaption;
 
   /// No description provided for @mrLoaderCount.
@@ -13067,37 +13071,37 @@ abstract class AppLocalizations {
   /// No description provided for @mrLoaderDownloadBtn.
   ///
   /// In zh, this message translates to:
-  /// **'下载所选加载器'**
+  /// **'下载版本'**
   String get mrLoaderDownloadBtn;
 
   /// No description provided for @mrLoaderImportBtn.
   ///
   /// In zh, this message translates to:
-  /// **'导入本地 Loader JAR'**
+  /// **'导入本地 Copper 模组加载器 JAR'**
   String get mrLoaderImportBtn;
 
   /// No description provided for @mrLoaderImportSuccess.
   ///
   /// In zh, this message translates to:
-  /// **'已导入 Copper Loader：{ver}'**
+  /// **'已导入 Copper 模组加载器：{ver}'**
   String mrLoaderImportSuccess(String ver);
 
   /// No description provided for @mrLoaderImportFailed.
   ///
   /// In zh, this message translates to:
-  /// **'导入本地 Loader JAR 失败'**
+  /// **'导入本地 Copper 模组加载器失败'**
   String get mrLoaderImportFailed;
 
   /// No description provided for @mrNativeLibsTitle.
   ///
   /// In zh, this message translates to:
-  /// **'JVM 后端 · 游戏安卓移动库 (Arc / GDX)'**
+  /// **'游戏原生库缓存'**
   String get mrNativeLibsTitle;
 
   /// No description provided for @mrNativeLibsSub.
   ///
   /// In zh, this message translates to:
-  /// **'游戏本体在 Android JVM 下运行所需的原生 .so 库缓存'**
+  /// **'JVM 后端运行桌面版 JAR 时所需的安卓原生动态库，首次启动对应版本时会自动获取并缓存'**
   String get mrNativeLibsSub;
 
   /// No description provided for @mrNativeLibsStatus.
@@ -13109,13 +13113,13 @@ abstract class AppLocalizations {
   /// No description provided for @mrNativeLibsEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'暂无缓存（首次启动游戏 JAR 时自动拉取）'**
+  /// **'暂无缓存，首次启动 JAR 时自动下载'**
   String get mrNativeLibsEmpty;
 
   /// No description provided for @mrNativeLibsCaption.
   ///
   /// In zh, this message translates to:
-  /// **'不同 Mindustry 版本对应各自的 Arc / GDX 原生库。出现图形或音频原生库异常时可清理后重新下载。'**
+  /// **'不同 Mindustry 版本对应各自的 Arc / GDX 原生库；原生库异常时可清理重下。'**
   String get mrNativeLibsCaption;
 
   /// No description provided for @mrClearNativeLibsBtn.
@@ -13145,25 +13149,25 @@ abstract class AppLocalizations {
   /// No description provided for @vsBridgeRendererDesc.
   ///
   /// In zh, this message translates to:
-  /// **'单独覆盖此版本的 OpenGL ES 渲染版本'**
+  /// **'选择 OpenGL ES 版本（自动 / GL3 / GL2），默认跟随全局设置'**
   String get vsBridgeRendererDesc;
 
   /// No description provided for @vsBridgeLogcatDesc.
   ///
   /// In zh, this message translates to:
-  /// **'单独控制此版本是否将输出写入 Android logcat'**
+  /// **'控制此版本是否把日志输出到 Android logcat'**
   String get vsBridgeLogcatDesc;
 
   /// No description provided for @vsBridgeExtraArgsDesc.
   ///
   /// In zh, this message translates to:
-  /// **'额外传给 android-bridge 的参数，留空则跟随全局设置'**
+  /// **'仅高级排查使用，留空则跟随全局设置'**
   String get vsBridgeExtraArgsDesc;
 
   /// No description provided for @vsAndroidJreDesc.
   ///
   /// In zh, this message translates to:
-  /// **'选择移动端内置 JRE 版本；默认跟随全局移动端运行环境设置'**
+  /// **'指定此版本使用的 JRE（含自定义变体）；默认跟随全局设置'**
   String get vsAndroidJreDesc;
 
   /// No description provided for @vsArtCardTitle.
@@ -13175,19 +13179,19 @@ abstract class AppLocalizations {
   /// No description provided for @vsArtCardSub.
   ///
   /// In zh, this message translates to:
-  /// **'android-wrapper 运行参数与实例缓存'**
+  /// **'调试日志与运行缓存'**
   String get vsArtCardSub;
 
   /// No description provided for @vsArtDebugTitle.
   ///
   /// In zh, this message translates to:
-  /// **'调试日志（-d）'**
+  /// **'调试日志'**
   String get vsArtDebugTitle;
 
   /// No description provided for @vsArtDebugDesc.
   ///
   /// In zh, this message translates to:
-  /// **'单独控制是否向 android-wrapper 传入 -d 输出详细日志'**
+  /// **'控制此版本启动 APK 时是否输出详细诊断日志，默认跟随全局设置'**
   String get vsArtDebugDesc;
 
   /// No description provided for @vsArtCacheTitle.
@@ -13223,25 +13227,25 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingBridgeAngleTitle.
   ///
   /// In zh, this message translates to:
-  /// **'使用 ANGLE 渲染（--angle）'**
+  /// **'使用 ANGLE 渲染'**
   String get launchSettingBridgeAngleTitle;
 
   /// No description provided for @launchSettingBridgeAngleDesc.
   ///
   /// In zh, this message translates to:
-  /// **'使用设备自带的 ANGLE 库提供 EGL/GLES，用于规避部分设备的图形驱动兼容问题'**
+  /// **'将 OpenGL ES 调用转译至 Vulkan 或系统驱动，可改善部分设备的渲染异常'**
   String get launchSettingBridgeAngleDesc;
 
   /// No description provided for @launchSettingBridgeAnglePathTitle.
   ///
   /// In zh, this message translates to:
-  /// **'自定义 ANGLE 库目录（--angle-path）'**
+  /// **'自定义 ANGLE 库目录'**
   String get launchSettingBridgeAnglePathTitle;
 
   /// No description provided for @launchSettingBridgeAnglePathDesc.
   ///
   /// In zh, this message translates to:
-  /// **'指定自定义 ANGLE 库目录；留空则使用系统自带 ANGLE（填写后自动启用 ANGLE）'**
+  /// **'指定自定义 ANGLE 图形库所在目录；留空则不指定外部目录'**
   String get launchSettingBridgeAnglePathDesc;
 
   /// No description provided for @launchSettingBridgeAnglePathHint.
@@ -13253,13 +13257,13 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingBridgeNoJvmArgsTitle.
   ///
   /// In zh, this message translates to:
-  /// **'禁用桥内置 JVM 调优参数（--no-jvm-args）'**
+  /// **'禁用默认 JVM 调优参数'**
   String get launchSettingBridgeNoJvmArgsTitle;
 
   /// No description provided for @launchSettingBridgeNoJvmArgsDesc.
   ///
   /// In zh, this message translates to:
-  /// **'关闭 android-bridge 默认注入的 G1GC、AlwaysPreTouch 等 JVM 参数，仅使用自定义参数'**
+  /// **'关闭内置的默认垃圾回收与内存预分配等调优参数，仅保留自定义参数'**
   String get launchSettingBridgeNoJvmArgsDesc;
 
   /// No description provided for @launchSettingBridgeLogLevelTitle.
@@ -13271,7 +13275,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingBridgeLogLevelDesc.
   ///
   /// In zh, this message translates to:
-  /// **'标准为默认 INFO；调试（-d）同时开启桥与游戏调试日志；详细（--verbose）输出桥最细日志'**
+  /// **'标准仅记录常规信息；调试包含游戏调试输出；详细记录完整运行日志'**
   String get launchSettingBridgeLogLevelDesc;
 
   /// No description provided for @bridgeLogLevelNormal.
@@ -13283,7 +13287,7 @@ abstract class AppLocalizations {
   /// No description provided for @bridgeLogLevelDebug.
   ///
   /// In zh, this message translates to:
-  /// **'调试 (-d)'**
+  /// **'调试'**
   String get bridgeLogLevelDebug;
 
   /// No description provided for @bridgeLogLevelVerbose.
@@ -13295,42 +13299,194 @@ abstract class AppLocalizations {
   /// No description provided for @vsBridgeAngleDesc.
   ///
   /// In zh, this message translates to:
-  /// **'单独覆盖此版本是否启用系统 ANGLE（--angle）'**
+  /// **'选择此版本使用的 ANGLE 图形库，默认跟随全局设置'**
   String get vsBridgeAngleDesc;
 
   /// No description provided for @vsBridgeAnglePathDesc.
   ///
   /// In zh, this message translates to:
-  /// **'单独指定此版本的自定义 ANGLE 库目录（--angle-path）；留空跟随全局'**
+  /// **'填写自定义 ANGLE 图形库所在目录，留空则跟随全局设置'**
   String get vsBridgeAnglePathDesc;
 
   /// No description provided for @vsBridgeNoJvmArgsDesc.
   ///
   /// In zh, this message translates to:
-  /// **'单独覆盖是否禁用桥默认注入的 JVM 调优参数（--no-jvm-args）'**
+  /// **'控制此版本是否关闭内置默认 JVM 调优参数，默认跟随全局设置'**
   String get vsBridgeNoJvmArgsDesc;
 
   /// No description provided for @vsBridgeLogLevelDesc.
   ///
   /// In zh, this message translates to:
-  /// **'单独覆盖此版本的桥日志级别（标准 / 调试 -d / 详细 --verbose）'**
+  /// **'设置此版本的运行日志详细程度，默认跟随全局设置'**
   String get vsBridgeLogLevelDesc;
 
+  /// No description provided for @commonRename.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名'**
   String get commonRename;
 
+  /// No description provided for @mrImportJreDirBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 JRE 目录'**
   String get mrImportJreDirBtn;
 
+  /// No description provided for @mrJreNameDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'命名 JRE'**
   String get mrJreNameDialogTitle;
 
+  /// No description provided for @mrJreNameDialogMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'起个名字方便区分同版本的不同变体，如 jbr-21、openjdk-21。'**
   String get mrJreNameDialogMsg;
 
+  /// No description provided for @mrJreNameDialogHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如 jbr-21、openjdk-21'**
   String get mrJreNameDialogHint;
 
+  /// No description provided for @mrRenameJreTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名 JRE'**
   String get mrRenameJreTitle;
 
+  /// No description provided for @mrRenameJreSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已重命名为 {name}'**
   String mrRenameJreSuccess(String name);
 
+  /// No description provided for @mrRenameJreFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名失败，名称不可用或已存在'**
   String get mrRenameJreFailed;
+
+  /// No description provided for @mrAngleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'ANGLE 图形库'**
+  String get mrAngleTitle;
+
+  /// No description provided for @mrAngleSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'JVM 后端可选图形库（需包含 libEGL 与 libGLESv2），导入后可在高级选项或版本设置中启用'**
+  String get mrAngleSub;
+
+  /// No description provided for @mrAngleEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'未导入自定义库'**
+  String get mrAngleEmpty;
+
+  /// No description provided for @mrAngleSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 份 · 共 {size}'**
+  String mrAngleSummary(String count, String size);
+
+  /// No description provided for @mrAngleEntrySub.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个 .so · {size}'**
+  String mrAngleEntrySub(String count, String size);
+
+  /// No description provided for @mrAngleCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持 zip / apk / tar.xz / tar.gz 或已解压目录，需包含 libEGL 与 libGLESv2 动态库；导入后可在下方高级选项或版本设置中选用。'**
+  String get mrAngleCaption;
+
+  /// No description provided for @mrImportAngleArchiveBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 ANGLE 压缩包'**
+  String get mrImportAngleArchiveBtn;
+
+  /// No description provided for @mrImportAngleDirBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 ANGLE 目录'**
+  String get mrImportAngleDirBtn;
+
+  /// No description provided for @mrAngleNameDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'命名 ANGLE 库'**
+  String get mrAngleNameDialogTitle;
+
+  /// No description provided for @mrAngleNameDialogMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'起个名字方便区分不同版本，如 angle-arm64、angle-vk。'**
+  String get mrAngleNameDialogMsg;
+
+  /// No description provided for @mrAngleNameDialogHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如 angle-arm64、angle-vk'**
+  String get mrAngleNameDialogHint;
+
+  /// No description provided for @mrRenameAngleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名 ANGLE 库'**
+  String get mrRenameAngleTitle;
+
+  /// No description provided for @mrImportAngleSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 ANGLE 库：{name}'**
+  String mrImportAngleSuccess(String name);
+
+  /// No description provided for @mrImportAngleFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入失败，未找到 libEGL 与 libGLESv2'**
+  String get mrImportAngleFailed;
+
+  /// No description provided for @angleModeOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭（设备原生 GLES）'**
+  String get angleModeOff;
+
+  /// No description provided for @angleModeSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统自带 ANGLE'**
+  String get angleModeSystem;
+
+  /// No description provided for @angleModeCustomPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义目录路径'**
+  String get angleModeCustomPath;
+
+  /// No description provided for @angleModeManaged.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入：{name}'**
+  String angleModeManaged(String name);
+
+  /// No description provided for @launchSettingBridgeAngleSourceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'ANGLE 图形库'**
+  String get launchSettingBridgeAngleSourceTitle;
+
+  /// No description provided for @launchSettingBridgeAngleSourceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用 ANGLE 替代设备原生 GLES 驱动，原生驱动渲染异常时使用'**
+  String get launchSettingBridgeAngleSourceDesc;
 
   /// No description provided for @mrRenameAngleSuccess.
   ///
@@ -13344,134 +13500,94 @@ abstract class AppLocalizations {
   /// **'重命名 ANGLE 图形库失败'**
   String get mrRenameAngleFailed;
 
-  String get mrAngleTitle;
-
-  String get mrAngleSub;
-
-  String get mrAngleEmpty;
-
-  String mrAngleSummary(String count, String size);
-
-  String mrAngleEntrySub(String count, String size);
-
-  String get mrAngleCaption;
-
-  String get mrImportAngleArchiveBtn;
-
-  String get mrImportAngleDirBtn;
-
-  String get mrAngleNameDialogTitle;
-
-  String get mrAngleNameDialogMsg;
-
-  String get mrAngleNameDialogHint;
-
-  String get mrRenameAngleTitle;
-
-  String mrImportAngleSuccess(String name);
-
-  String get mrImportAngleFailed;
-
-  String get angleModeOff;
-
-  String get angleModeSystem;
-
-  String get angleModeCustomPath;
-
-  String angleModeManaged(String name);
-
-  String get launchSettingBridgeAngleSourceTitle;
-
-  String get launchSettingBridgeAngleSourceDesc;
-
   /// No description provided for @backendTooltipBoth.
   ///
   /// In zh, this message translates to:
-  /// **ART 后端（android-wrapper）：直接运行官方或第三方 Android APK，无需 JRE，启动快但不支持 Copper 模组。 JVM 后端（android-bridge + JRE）：在独立 Java 虚拟机中运行桌面版 JAR，支持 Copper 模组加载器与 ANGLE 渲染。**
+  /// **'ART 后端（android-wrapper）：直接运行官方或第三方 Android APK，无需 JRE，启动快但不支持 Copper 模组。\nJVM 后端（android-bridge + JRE）：在独立 Java 虚拟机中运行桌面版 JAR，支持 Copper 模组加载器与 ANGLE 渲染。'**
   String get backendTooltipBoth;
 
   /// No description provided for @backendTooltipArt.
   ///
   /// In zh, this message translates to:
-  /// **ART 后端通过 android-wrapper 直接在 Android 运行时中加载游戏 APK，无需 JRE 与原生库缓存，适合原版或第三方修改版 APK。**
+  /// **'ART 后端通过 android-wrapper 直接在 Android 运行时中加载游戏 APK，无需 JRE 与原生库缓存，适合原版或第三方修改版 APK。'**
   String get backendTooltipArt;
 
   /// No description provided for @backendTooltipJvm.
   ///
   /// In zh, this message translates to:
-  /// **JVM 后端通过内置 JRE 与 android-bridge 运行桌面版 Mindustry JAR，支持 Copper 模组加载器、自定义内存上限与 ANGLE 渲染层。**
+  /// **'JVM 后端通过内置 JRE 与 android-bridge 运行桌面版 Mindustry JAR，支持 Copper 模组加载器、自定义内存上限与 ANGLE 渲染层。'**
   String get backendTooltipJvm;
 
   /// No description provided for @mrManageComponentsTitle.
   ///
   /// In zh, this message translates to:
-  /// **后端组件与版本管理**
+  /// **'后端组件与版本管理'**
   String get mrManageComponentsTitle;
 
   /// No description provided for @mrManageComponentsSub.
   ///
   /// In zh, this message translates to:
-  /// **下载、选择或导入 ART / JVM 后端组件、Java 与 Copper 加载器**
+  /// **'下载、选择或导入 ART / JVM 后端组件与 Java 运行环境'**
   String get mrManageComponentsSub;
 
   /// No description provided for @mrOneClickCheckingToast.
   ///
   /// In zh, this message translates to:
-  /// **正在检查当前所选版本与更新策略…**
+  /// **'正在检查当前所选版本与更新策略…'**
   String get mrOneClickCheckingToast;
 
   /// No description provided for @mrOneClickUpToDateTitle.
   ///
   /// In zh, this message translates to:
-  /// **当前环境已是目标版本**
+  /// **'当前环境已是目标版本'**
   String get mrOneClickUpToDateTitle;
 
   /// No description provided for @mrOneClickUpToDateMsg.
   ///
   /// In zh, this message translates to:
-  /// **本地已安装的 ART 与 JVM 运行环境与当前所选版本或更新策略一致，是否重新下载并安装？**
+  /// **'本地已安装的 ART 与 JVM 运行环境与当前所选版本或更新策略一致，是否重新下载并安装？'**
   String get mrOneClickUpToDateMsg;
 
   /// No description provided for @mrOneClickReinstallBtn.
   ///
   /// In zh, this message translates to:
-  /// **重新安装**
+  /// **'重新安装'**
   String get mrOneClickReinstallBtn;
 
   /// No description provided for @launchSettingJvmBackendTitle.
   ///
   /// In zh, this message translates to:
-  /// **JVM 后端选项**
+  /// **'JVM 后端选项'**
   String get launchSettingJvmBackendTitle;
 
   /// No description provided for @launchSettingJvmBackendSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **仅对运行桌面版 JAR 的实例生效，单版本设置可单独覆盖**
+  /// **'仅对运行桌面版 JAR 的实例生效，单版本设置可单独覆盖'**
   String get launchSettingJvmBackendSubtitle;
 
   /// No description provided for @launchSettingArtBackendTitle.
   ///
   /// In zh, this message translates to:
-  /// **ART 后端选项**
+  /// **'ART 后端选项'**
   String get launchSettingArtBackendTitle;
 
   /// No description provided for @launchSettingArtBackendSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **仅对直跑 Android APK 的实例生效，单版本设置可单独覆盖**
+  /// **'仅对直跑 Android APK 的实例生效，单版本设置可单独覆盖'**
   String get launchSettingArtBackendSubtitle;
 
   /// No description provided for @mrLoaderDefaultTitle.
   ///
   /// In zh, this message translates to:
-  /// **全局默认版本**
+  /// **'全局默认版本'**
   String get mrLoaderDefaultTitle;
 
   /// No description provided for @mrLoaderDefaultDesc.
   ///
   /// In zh, this message translates to:
-  /// **游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本**
+  /// **'游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本'**
   String get mrLoaderDefaultDesc;
 
   /// No description provided for @mrLoaderVanillaModeTitle.
@@ -13489,47 +13605,67 @@ abstract class AppLocalizations {
   /// No description provided for @vsBridgeVersionTitle.
   ///
   /// In zh, this message translates to:
-  /// **JVM 后端桥版本**
+  /// **'JVM 后端桥版本'**
   String get vsBridgeVersionTitle;
 
   /// No description provided for @vsBridgeVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **指定该实例使用的 android-bridge 版本；跟随全局时使用启动设置中的选择**
+  /// **'指定该实例使用的 android-bridge 版本；跟随全局时使用启动设置中的选择'**
   String get vsBridgeVersionDesc;
 
   /// No description provided for @vsArtWrapperVersionTitle.
   ///
   /// In zh, this message translates to:
-  /// **ART 后端包装器版本**
+  /// **'ART 后端包装器版本'**
   String get vsArtWrapperVersionTitle;
 
   /// No description provided for @vsArtWrapperVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择**
+  /// **'指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择'**
   String get vsArtWrapperVersionDesc;
 
   /// No description provided for @vsCopperLoaderVersionTitle.
   ///
   /// In zh, this message translates to:
-  /// **Copper 加载器版本**
+  /// **'Copper 模组加载器版本'**
   String get vsCopperLoaderVersionTitle;
 
   /// No description provided for @vsCopperLoaderVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **指定该实例使用的 Copper 加载器版本；跟随全局时使用全局默认版本**
+  /// **'指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本'**
   String get vsCopperLoaderVersionDesc;
 
+  /// No description provided for @mrDownloadVersionBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载版本'**
   String get mrDownloadVersionBtn;
 
+  /// No description provided for @mrDownloadDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载 {name}'**
   String mrDownloadDialogTitle(String name);
 
+  /// No description provided for @mrDownloadDialogEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'未获取到可用版本，请检查网络后重试'**
   String get mrDownloadDialogEmpty;
 
+  /// No description provided for @mrDownloadDialogInstalledTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'{ver}（已安装）'**
   String mrDownloadDialogInstalledTag(String ver);
 
+  /// No description provided for @mrFollowLatestWithVer.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随最新（{ver}）'**
   String mrFollowLatestWithVer(String ver);
 }
 
