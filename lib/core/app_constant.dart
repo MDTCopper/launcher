@@ -1,12 +1,12 @@
 // ===== 版本信息（由 tool/build_release.dart 生成，勿手改）=====
 ///UI 显示的版本号，形如 v0.0.2 / v0.0.2 alpha 12 / v0.0.2 beta 7
-const appVersion = 'v0.2.0 alpha 3';
+const appVersion = 'v0.5.0 alpha 1';
 
 ///本次构建的 build number，同一版本重复构建时可选择不计入
-const appBuildNumber = 9;
+const appBuildNumber = 10;
 
 ///本次构建时间
-const appBuildTime = '2026-10-17 20:43';
+const appBuildTime = '2026-12-27 20:25';
 // ===== 版本信息结束 =====
 
 ///https://api.github.com
