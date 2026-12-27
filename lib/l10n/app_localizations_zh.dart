@@ -4909,6 +4909,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsModsMultiSelect => '多选';
 
   @override
+  String get vsModsVanillaBanner =>
+      '当前处于原版模式（--vanilla），启动时仅加载原版模组与隐藏 Copper 插件';
+
+  @override
+  String vsModsVanillaBannerSkipped(int count) {
+    return '当前处于原版模式（--vanilla），有 $count 个已启用的 Copper 模组将在启动时被跳过';
+  }
+
+  @override
+  String get vsModsDisableVanillaBtn => '关闭原版模式';
+
+  @override
+  String get vsModsVanillaDisabledToast => '已关闭此版本的原版模式';
+
+  @override
   String vsModsIssueBanner(int count) {
     return '发现 $count 个模组存在版本不兼容或冲突';
   }
@@ -4966,6 +4981,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsModsBadgePlugin => '插件';
+
+  @override
+  String get vsModsBadgeVanillaSkipped => '原版模式跳过';
 
   @override
   String get vsModsBadgeIncompatible => '不兼容';

@@ -3149,6 +3149,17 @@
   "vsModsRefreshBtn": "刷新列表",
   "vsModsExitMultiSelect": "退出多选",
   "vsModsMultiSelect": "多选",
+  "vsModsVanillaBanner": "当前处于原版模式（--vanilla），启动时仅加载原版模组与隐藏 Copper 插件",
+  "vsModsVanillaBannerSkipped": "当前处于原版模式（--vanilla），有 {count} 个已启用的 Copper 模组将在启动时被跳过",
+  "@vsModsVanillaBannerSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsDisableVanillaBtn": "关闭原版模式",
+  "vsModsVanillaDisabledToast": "已关闭此版本的原版模式",
   "vsModsIssueBanner": "发现 {count} 个模组存在版本不兼容或冲突",
   "@vsModsIssueBanner": {
     "placeholders": {
@@ -3197,6 +3208,7 @@
   },
   "vsModsBadgeCore": "核心",
   "vsModsBadgePlugin": "插件",
+  "vsModsBadgeVanillaSkipped": "原版模式跳过",
   "vsModsBadgeIncompatible": "不兼容",
   "vsModsBadgeConflict": "冲突：{mods}",
   "@vsModsBadgeConflict": {

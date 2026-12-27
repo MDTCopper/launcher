@@ -25,6 +25,7 @@ import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/wrapper_library.dart';
 import 'package:copper_launcher/domain/local_save_import.dart';
 import 'package:copper_launcher/domain/mindustry_body.dart';
+import 'package:copper_launcher/domain/mindustry_launcher.dart';
 import 'package:copper_launcher/domain/mod_directory_cache.dart';
 import 'package:copper_launcher/domain/mod_install.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';

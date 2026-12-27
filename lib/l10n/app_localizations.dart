@@ -8956,6 +8956,30 @@ abstract class AppLocalizations {
   /// **'多选'**
   String get vsModsMultiSelect;
 
+  /// No description provided for @vsModsVanillaBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前处于原版模式（--vanilla），启动时仅加载原版模组与隐藏 Copper 插件'**
+  String get vsModsVanillaBanner;
+
+  /// No description provided for @vsModsVanillaBannerSkipped.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前处于原版模式（--vanilla），有 {count} 个已启用的 Copper 模组将在启动时被跳过'**
+  String vsModsVanillaBannerSkipped(int count);
+
+  /// No description provided for @vsModsDisableVanillaBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭原版模式'**
+  String get vsModsDisableVanillaBtn;
+
+  /// No description provided for @vsModsVanillaDisabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭此版本的原版模式'**
+  String get vsModsVanillaDisabledToast;
+
   /// No description provided for @vsModsIssueBanner.
   ///
   /// In zh, this message translates to:
@@ -9057,6 +9081,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'插件'**
   String get vsModsBadgePlugin;
+
+  /// No description provided for @vsModsBadgeVanillaSkipped.
+  ///
+  /// In zh, this message translates to:
+  /// **'原版模式跳过'**
+  String get vsModsBadgeVanillaSkipped;
 
   /// No description provided for @vsModsBadgeIncompatible.
   ///

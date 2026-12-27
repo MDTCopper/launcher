@@ -277,5 +277,36 @@ void main() {
     // Mindustry JSON 序列化往返保留 loaderVanillaMode
     final roundTripped = Mindustry.fromJson(version.toJson());
     expect(roundTripped.loaderVanillaMode, isTrue);
+
+    // isVanillaModeActive 综合开关与手写 --vanilla，非加载器版本恒为 false
+    expect(
+      MindustryLauncher.isVanillaModeActive(
+        makeVersion(viaLoader: false)..loaderVanillaMode = true,
+        globalVanillaMode: true,
+      ),
+      isFalse,
+    );
+    expect(
+      MindustryLauncher.isVanillaModeActive(
+        makeVersion(viaLoader: true)
+          ..loaderVanillaMode = false
+          ..loaderArgs = '--verbose --vanilla',
+        globalVanillaMode: false,
+      ),
+      isTrue,
+    );
+
+    // stripVanillaFlagFromLoaderArgs 精准清理独立 --vanilla 且保留其余参数
+    expect(MindustryLauncher.stripVanillaFlagFromLoaderArgs('--vanilla'), isNull);
+    expect(
+      MindustryLauncher.stripVanillaFlagFromLoaderArgs(
+        '--verbose --vanilla --mixin-flag "a b"',
+      ),
+      '--verbose --mixin-flag "a b"',
+    );
+    expect(
+      MindustryLauncher.stripVanillaFlagFromLoaderArgs('--vanilla-extra'),
+      '--vanilla-extra',
+    );
   });
 }

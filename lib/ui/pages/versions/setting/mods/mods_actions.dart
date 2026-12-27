@@ -157,6 +157,7 @@ extension _ModsActions on _ModsState {
   /// 手动刷新模组列表
   Future<void> _refreshMods() async {
     ModDirectoryCache.invalidate(_cacheKey);
+    _globalVanillaMode = BridgeRuntimeOptions.load().copperLoaderVanillaMode;
     _setState(() => _loading = true);
     await _loadMods();
   }
@@ -785,6 +786,48 @@ extension _ModsActions on _ModsState {
       _dataDirection = StageDirection.vertical;
       _dataEpoch++;
     });
+  }
+
+  /// 当前实例是否实际处于 Copper 模组加载器的原版模式（`--vanilla`）
+  bool get _vanillaModeActive => MindustryLauncher.isVanillaModeActive(
+    _mindustry,
+    globalVanillaMode: _globalVanillaMode,
+  );
+
+  /// 原版模式下该模组是否会在启动时被跳过（非隐藏的非核心 Copper 模组）
+  bool _isSkippedByVanillaMode(_ModEntry entry) =>
+      _vanillaModeActive &&
+      entry.mod.copper &&
+      !(entry.mod.hidden ?? false) &&
+      !entry.isCoreMod;
+
+  /// 统计当前已启用但在原版模式下将被跳过的 Copper 模组数
+  int _countVanillaSkippedEnabled() {
+    if (!_vanillaModeActive) return 0;
+    var count = 0;
+    for (final entry in _entries) {
+      if (entry.enabled && _isSkippedByVanillaMode(entry)) count++;
+    }
+    return count;
+  }
+
+  /// 在模组配置界面一键关闭当前版本的原版模式（同步写回启动设置并清理手写 `--vanilla`）
+  void _disableVanillaModeFromMods() {
+    _setState(() {
+      _mindustry.loaderVanillaMode = false;
+      if (_mindustry.loaderArgs != null) {
+        _mindustry.loaderArgs = MindustryLauncher.stripVanillaFlagFromLoaderArgs(
+          _mindustry.loaderArgs,
+        );
+      }
+    });
+    unawaited(config.save());
+    showToast(
+      context: context,
+      text: AppL10n.current.vsModsVanillaDisabledToast,
+      icon: CuIcons.check,
+      tone: CuNoticeTone.success,
+    );
   }
 
   /// 模组是否存在版本不兼容或冲突

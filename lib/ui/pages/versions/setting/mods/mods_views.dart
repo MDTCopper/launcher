@@ -194,6 +194,92 @@ extension _ModsViews on _ModsState {
     );
   }
 
+  /// 原版模式联动提示条：启用 `--vanilla` 时提示 Copper 模组加载规则，支持一键关闭原版模式
+  Widget _buildVanillaModeBanner({
+    required bool compact,
+    required int skippedEnabledCount,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final accent = skippedEnabledCount > 0 ? colors.warning : colors.interactive;
+    final icon = skippedEnabledCount > 0 ? CuIcons.warning : CuIcons.info;
+    final message = skippedEnabledCount > 0
+        ? l10n.vsModsVanillaBannerSkipped(skippedEnabledCount)
+        : l10n.vsModsVanillaBanner;
+    final actionBtn = CuButton(
+      key: const ValueKey('vs_mods_disable_vanilla_btn'),
+      kind: CuButtonKind.quiet,
+      size: CuButtonSize.compact,
+      label: l10n.vsModsDisableVanillaBtn,
+      onTap: _disableVanillaModeFromMods,
+    );
+
+    return StageItem(
+      slot: 1,
+      animate: widget.animate,
+      transitionBuilder: StageTransitions.fadeSlide(),
+      child: Container(
+        key: const ValueKey('vs_mods_vanilla_mode_banner'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.group,
+          vertical: AppSpacing.related,
+        ),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.10),
+          borderRadius: AppRadius.itemShape,
+          border: Border.all(
+            color: accent.withValues(alpha: 0.35),
+            width: AppBorderWidth.hairline,
+          ),
+        ),
+        child: compact
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.tight,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.related,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1),
+                        child: Icon(icon, size: 18, color: accent),
+                      ),
+                      Expanded(
+                        child: Text(
+                          message,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.itemPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Align(alignment: Alignment.centerRight, child: actionBtn),
+                ],
+              )
+            : Row(
+                spacing: AppSpacing.related,
+                children: [
+                  Icon(icon, size: 18, color: accent),
+                  Expanded(
+                    child: Text(
+                      message,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.itemPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  actionBtn,
+                ],
+              ),
+      ),
+    );
+  }
+
   /// 异常提示条：仅在存在版本不兼容或冲突模组时自动浮现，可一键切换「只看异常」
   Widget _buildIssueStrip(int issueCount) {
     final colors = AppColors.of(context);
@@ -245,6 +331,7 @@ extension _ModsViews on _ModsState {
     required bool compact,
     required List<_ModEntry> visible,
     required int enabledCount,
+    required bool hasVanillaBanner,
     required bool hasIssueStrip,
   }) {
     final stage = CuCollectionView<_ModEntry>(
@@ -291,7 +378,7 @@ extension _ModsViews on _ModsState {
     return SectionStage.section(
       stageId: 'mods-data-$_dataEpoch-${visible.isEmpty}',
       direction: _dataDirection,
-      parentSlotOffset: hasIssueStrip ? 2 : 1,
+      parentSlotOffset: 1 + (hasVanillaBanner ? 1 : 0) + (hasIssueStrip ? 1 : 0),
       child: stage,
     );
   }
@@ -500,6 +587,7 @@ extension _ModsViews on _ModsState {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final selected = _selectedIds.contains(entry.mod.internalName);
+    final effectiveActive = entry.enabled && !_isSkippedByVanillaMode(entry);
     final badges = _buildModBadges(entry, compact: compact);
     final metaLine = _formatMetaLine(entry);
 
@@ -508,7 +596,7 @@ extension _ModsViews on _ModsState {
         _buildSelectionCheckboxSlot(entry, selected: selected),
         _ModIconAvatar(
           iconBytes: entry.mod.icon,
-          enabled: entry.enabled,
+          enabled: effectiveActive,
           selectable: !entry.isCoreMod,
           selectionMode: _selectionMode,
           onTap: entry.isCoreMod
@@ -538,7 +626,7 @@ extension _ModsViews on _ModsState {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodyMedium?.copyWith(
-                      color: entry.enabled
+                      color: effectiveActive
                           ? colors.itemPrimary
                           : colors.itemHint,
                       fontWeight: FontWeight.w500,
@@ -584,6 +672,7 @@ extension _ModsViews on _ModsState {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final selected = _selectedIds.contains(entry.mod.internalName);
+    final effectiveActive = entry.enabled && !_isSkippedByVanillaMode(entry);
     final badges = _buildModBadges(entry, compact: compact);
     final description = removeColorTags(entry.mod.description).trim();
     final authorVersion = [
@@ -615,7 +704,7 @@ extension _ModsViews on _ModsState {
               ),
               _ModIconAvatar(
                 iconBytes: entry.mod.icon,
-                enabled: entry.enabled,
+                enabled: effectiveActive,
                 selectable: !entry.isCoreMod,
                 selectionMode: _selectionMode,
                 onTap: entry.isCoreMod
@@ -639,7 +728,7 @@ extension _ModsViews on _ModsState {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.titleSmall?.copyWith(
-                        color: entry.enabled
+                        color: effectiveActive
                             ? colors.itemPrimary
                             : colors.itemHint,
                         fontWeight: FontWeight.w600,
@@ -676,7 +765,7 @@ extension _ModsViews on _ModsState {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall?.copyWith(
-                color: entry.enabled ? colors.itemSecondary : colors.itemHint,
+                color: effectiveActive ? colors.itemSecondary : colors.itemHint,
               ),
             ),
           if (footerParts.isNotEmpty)
@@ -744,6 +833,14 @@ extension _ModsViews on _ModsState {
     }
     if (entry.mod.hidden ?? false) {
       badges.add(CuBadge(label: AppLocalizations.of(context).vsModsBadgePlugin, tone: CuBadgeTone.note));
+    }
+    if (_isSkippedByVanillaMode(entry)) {
+      badges.add(
+        CuBadge(
+          label: AppLocalizations.of(context).vsModsBadgeVanillaSkipped,
+          tone: CuBadgeTone.warning,
+        ),
+      );
     }
     if (!_satisfiesGameVersion(entry.mod)) {
       badges.add(CuBadge(label: AppLocalizations.of(context).vsModsBadgeIncompatible, tone: CuBadgeTone.danger));

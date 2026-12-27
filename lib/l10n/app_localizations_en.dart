@@ -5128,6 +5128,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsModsMultiSelect => 'Select';
 
   @override
+  String get vsModsVanillaBanner =>
+      'Vanilla Mode (--vanilla) is active; only vanilla mods and hidden Copper plugins will load.';
+
+  @override
+  String vsModsVanillaBannerSkipped(int count) {
+    return 'Vanilla Mode (--vanilla) is active; $count enabled Copper mod(s) will be skipped on launch.';
+  }
+
+  @override
+  String get vsModsDisableVanillaBtn => 'Disable Vanilla Mode';
+
+  @override
+  String get vsModsVanillaDisabledToast =>
+      'Disabled Vanilla Mode for this instance';
+
+  @override
   String vsModsIssueBanner(int count) {
     return '$count mod(s) have compatibility issues or conflicts';
   }
@@ -5190,6 +5206,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsModsBadgePlugin => 'Plugin';
+
+  @override
+  String get vsModsBadgeVanillaSkipped => 'Skipped (Vanilla)';
 
   @override
   String get vsModsBadgeIncompatible => 'Incompatible';

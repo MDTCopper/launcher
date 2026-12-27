@@ -3033,6 +3033,17 @@
   "vsModsRefreshBtn": "Refresh List",
   "vsModsExitMultiSelect": "Done",
   "vsModsMultiSelect": "Select",
+  "vsModsVanillaBanner": "Vanilla Mode (--vanilla) is active; only vanilla mods and hidden Copper plugins will load.",
+  "vsModsVanillaBannerSkipped": "Vanilla Mode (--vanilla) is active; {count} enabled Copper mod(s) will be skipped on launch.",
+  "@vsModsVanillaBannerSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vsModsDisableVanillaBtn": "Disable Vanilla Mode",
+  "vsModsVanillaDisabledToast": "Disabled Vanilla Mode for this instance",
   "vsModsIssueBanner": "{count} mod(s) have compatibility issues or conflicts",
   "@vsModsIssueBanner": {
     "placeholders": {
@@ -3081,6 +3092,7 @@
   },
   "vsModsBadgeCore": "Core",
   "vsModsBadgePlugin": "Plugin",
+  "vsModsBadgeVanillaSkipped": "Skipped (Vanilla)",
   "vsModsBadgeIncompatible": "Incompatible",
   "vsModsBadgeConflict": "Conflicts: {mods}",
   "@vsModsBadgeConflict": {
