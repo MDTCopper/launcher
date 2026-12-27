@@ -141,12 +141,15 @@ TargetPlatform _currentHostPlatform() {
 ///依靠`GlobalKey<CopperLauncherState>`直接调用`CopperLauncherState`的`updateState`更新整个应用主题配置
 void themeSwitchTo(ThemeMode mode, ThemeColor color) {
   final setting = config.setting.personalizationOptions;
+  final prevColor = setting.themeColor;
   final key = PageKeyProvider.themeKey;
   setting.themeMode = mode;
   setting.themeColor = color;
   key.currentState?.updateTheme();
   config.save();
-  unawaited(applyLauncherIcon(color));
+  if (color != prevColor) {
+    unawaited(applyLauncherIcon(color));
+  }
   addLog(.info, '切换主题：${mode.name} / ${color.name}', tag: 'Setting');
 }
 

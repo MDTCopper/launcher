@@ -107,17 +107,15 @@ class MdtbbsConfig {
   /// 申请的 OIDC 身份 scope
   ///
   /// 2026-12-21 MindDev（`https://dev.mdtbbs.cn/`）与 MindAuth 完成架构拆分后，
-  /// MindAuth 只负责账号核心与标准 OAuth2/OIDC 身份授权，仅接受 `openid`、
-  /// `profile`、`email`（见 `/.well-known/openid-configuration`）。
+  /// MindAuth 只负责账号核心与标准 OAuth2/OIDC 身份授权（见 `/.well-known/openid-configuration`）。
   ///
-  /// 旧的 `game_content.saves.*`、`resource.*`、`friends.*`、`presence.*`、
-  /// `multiplayer.*` 等论坛业务 scope 已全部废弃，再传会在授权页直接报
-  /// `invalid_scope`；L1 普通身份接口与 L2 特殊权限改为由 MindDev 按 `client_id`
-  /// 统一管理并由论坛校验。
+  /// 本应用（`defaultClientId`）在 MindAuth 上仅配置了 `openid` 与 `profile`；
+  /// 多传未配置的 `email` 或已废弃的业务 scope（`game_content.saves.*`、`resource.*`、
+  /// `friends.*`、`presence.*`、`multiplayer.*`）都会在授权页直接报 `invalid_scope`。
+  /// L1 普通身份接口与 L2 特殊权限由 MindDev 按 `client_id` 统一管理并由论坛校验。
   static const scopes = <String>[
     'openid',
     'profile',
-    'email',
   ];
 
   static String get scopeParam => scopes.join(' ');

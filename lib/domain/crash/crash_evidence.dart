@@ -18,7 +18,9 @@ class CrashEvidence {
     this.reachedMainMenu = false,
     this.logTail = '',
     this.lastLog,
+    this.lastLogModifiedAt,
     this.wrapperLog,
+    this.wrapperLogModifiedAt,
     this.crashReport,
     this.crashReportPath,
     this.crashReportModifiedAt,
@@ -54,8 +56,14 @@ class CrashEvidence {
   /// `<数据目录>/last_log.txt` 全文，只留尾部
   final String? lastLog;
 
+  /// `last_log.txt` 的修改时刻（用于时间窗校验，防历史日志误报）
+  final DateTime? lastLogModifiedAt;
+
   /// `<数据目录>/wrapper_log.txt`（android-wrapper 运行日志尾部）
   final String? wrapperLog;
+
+  /// `wrapper_log.txt` 的修改时刻（用于时间窗校验，防历史日志误报）
+  final DateTime? wrapperLogModifiedAt;
 
   /// 最新一份 `crash-report-*.txt` 的头部与首个异常块
   final String? crashReport;
@@ -114,14 +122,23 @@ class CrashEvidence {
   /// 本局时间窗内的崩溃报告
   ///
   /// 早于启动时刻写下的属于历史报告，不能算到这一局头上；缺时刻时按缺省处理
-  String? get crashReportOfThisLaunch {
-    final report = crashReport;
-    if (report == null) return null;
+  String? get crashReportOfThisLaunch =>
+      _withinLaunchWindow(crashReport, crashReportModifiedAt);
+
+  /// 本局时间窗内的 `last_log.txt`（缺时刻时按缺省保留，兼容单测手工构造）
+  String? get lastLogOfThisLaunch =>
+      _withinLaunchWindow(lastLog, lastLogModifiedAt);
+
+  /// 本局时间窗内的 `wrapper_log.txt`（缺时刻时按缺省保留，兼容单测手工构造）
+  String? get wrapperLogOfThisLaunch =>
+      _withinLaunchWindow(wrapperLog, wrapperLogModifiedAt);
+
+  String? _withinLaunchWindow(String? text, DateTime? modifiedAt) {
+    if (text == null) return null;
     final startedAt = launchStartedAt;
-    final modifiedAt = crashReportModifiedAt;
-    if (startedAt == null || modifiedAt == null) return report;
+    if (startedAt == null || modifiedAt == null) return text;
     final earliest = startedAt.subtract(kCrashReportWindowMargin);
-    return modifiedAt.isBefore(earliest) ? null : report;
+    return modifiedAt.isBefore(earliest) ? null : text;
   }
 
   /// 四份证据文本，按可信度排序：崩溃报告 → last_log → wrapper_log → stdout 尾部
@@ -129,8 +146,8 @@ class CrashEvidence {
     final texts = <String>[];
     for (final text in [
       crashReportOfThisLaunch,
-      lastLog,
-      wrapperLog,
+      lastLogOfThisLaunch,
+      wrapperLogOfThisLaunch,
       logTail,
     ]) {
       if (text == null) continue;
@@ -146,19 +163,24 @@ class CrashEvidence {
 
   /// 换掉从磁盘读出来的文本，其余字段照抄
   CrashEvidence copyWithCrashFiles({
+    int? exitCode,
     String? lastLog,
+    DateTime? lastLogModifiedAt,
     String? wrapperLog,
+    DateTime? wrapperLogModifiedAt,
     String? crashReport,
     String? crashReportPath,
     DateTime? crashReportModifiedAt,
   }) {
     return CrashEvidence(
-      exitCode: exitCode,
+      exitCode: exitCode ?? this.exitCode,
       canceledByUser: canceledByUser,
       reachedMainMenu: reachedMainMenu,
       logTail: logTail,
       lastLog: lastLog ?? this.lastLog,
+      lastLogModifiedAt: lastLogModifiedAt ?? this.lastLogModifiedAt,
       wrapperLog: wrapperLog ?? this.wrapperLog,
+      wrapperLogModifiedAt: wrapperLogModifiedAt ?? this.wrapperLogModifiedAt,
       crashReport: crashReport ?? this.crashReport,
       crashReportPath: crashReportPath ?? this.crashReportPath,
       crashReportModifiedAt:
@@ -312,13 +334,53 @@ CrashEvidence readEvidenceFiles({
           ),
           notBefore: earliestReport,
         );
+  final lastLogPath = gameLastLogPathIn(dataDirPath);
+  final lastLogModified = lastModifiedOf(lastLogPath);
+  final lastLogFresh =
+      lastLogModified != null &&
+      (earliestReport == null || !lastLogModified.isBefore(earliestReport));
+  final lastLogText = lastLogFresh ? readGameLastLog(dataDirPath) : null;
+
+  final wrapperLogPath = wrapperLogPathIn(dataDirPath);
+  final wrapperLogModified = lastModifiedOf(wrapperLogPath);
+  final wrapperLogFresh =
+      wrapperLogModified != null &&
+      (earliestReport == null || !wrapperLogModified.isBefore(earliestReport));
+  final wrapperLogText = wrapperLogFresh ? readWrapperLog(dataDirPath) : null;
+
+  final inferredExitCode = evidence.exitCode == null
+      ? parseBridgeJvmExitCode(lastLogText)
+      : null;
+
   return evidence.copyWithCrashFiles(
+    exitCode: inferredExitCode,
     crashReportPath: reportPath,
     crashReport: reportPath == null ? null : readTextHead(reportPath),
     crashReportModifiedAt: lastModifiedOf(reportPath),
-    lastLog: readGameLastLog(dataDirPath),
-    wrapperLog: readWrapperLog(dataDirPath),
+    lastLog: lastLogText,
+    lastLogModifiedAt: lastLogFresh ? lastLogModified : null,
+    wrapperLog: wrapperLogText,
+    wrapperLogModifiedAt: wrapperLogFresh ? wrapperLogModified : null,
   );
+}
+
+final _bridgeJvmExitPattern = RegExp(
+  r'the JVM exited with code (-?\d+)',
+  caseSensitive: false,
+);
+
+/// 从 `android-bridge` 的 `last_log.txt` 中提取子 JVM 的真实退出码
+///
+/// 对应上游 `JvmBootstrap.java`: `Log.info("the JVM exited with code " + code)`；
+/// 取最后一次匹配，没匹配到返回 null
+int? parseBridgeJvmExitCode(String? lastLog) {
+  if (lastLog == null || lastLog.isEmpty) return null;
+  RegExpMatch? lastMatch;
+  for (final match in _bridgeJvmExitPattern.allMatches(lastLog)) {
+    lastMatch = match;
+  }
+  final raw = lastMatch?.group(1);
+  return raw == null ? null : int.tryParse(raw);
 }
 
 /// 按需要读文件头或文件尾；整份文件超过 [maxBytes] 时只读那一段

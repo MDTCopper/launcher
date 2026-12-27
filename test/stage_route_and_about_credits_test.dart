@@ -247,7 +247,11 @@ void main() {
 
     tearDownAll(() {
       ModDownloadPage.debugSelectedVersionOverride = null;
-      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      if (tempDir.existsSync()) {
+        try {
+          tempDir.deleteSync(recursive: true);
+        } catch (_) {}
+      }
     });
 
     testWidgets('ModDownloadPage 提示横幅受 StageItem 托管', (tester) async {

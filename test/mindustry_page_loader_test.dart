@@ -131,7 +131,9 @@ void main() {
     LoaderSelectorView.debugSupport = null;
     AppPaths.overrideForTesting(null);
     if (tempRoot.existsSync()) {
-      await tempRoot.delete(recursive: true);
+      try {
+        await tempRoot.delete(recursive: true);
+      } catch (_) {}
     }
   });
 
@@ -145,17 +147,17 @@ void main() {
       (
         tag: '0.1.3',
         url:
-            'https://github.com/MDTCopper/loader/releases/download/0.1.3/desktop-0.1.3.jar',
+            'https://github.com/MDTCopper/loader/releases/download/0.1.3/loader-0.1.3.jar',
       ),
       (
         tag: '0.1.2',
         url:
-            'https://github.com/MDTCopper/loader/releases/download/0.1.2/desktop-0.1.2.jar',
+            'https://github.com/MDTCopper/loader/releases/download/0.1.2/loader-0.1.2.jar',
       ),
       (
         tag: '0.1.0',
         url:
-            'https://github.com/MDTCopper/loader/releases/download/0.1.0/desktop-0.1.0.jar',
+            'https://github.com/MDTCopper/loader/releases/download/0.1.0/loader-0.1.0.jar',
       ),
     ];
     LoaderSelectorView.debugSupport = LoaderSupport.parse({
@@ -211,7 +213,7 @@ void main() {
     expect(find.byType(CuSegment), findsOneWidget);
     expect(find.byType(LoaderSelectorView), findsNothing);
 
-    await tester.tap(find.text('Copper 加载器').last);
+    await tester.tap(find.text('Copper 模组加载器').last);
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
 
     expect(find.byType(LoaderSelectorView), findsOneWidget);

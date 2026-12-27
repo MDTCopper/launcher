@@ -114,6 +114,7 @@ Future<Mindustry?> createVersionVariant({
     launcher: targetLauncher,
     launcherPath: targetLauncherPath,
     loaderArgs: source.loaderArgs,
+    loaderVanillaMode: source.loaderVanillaMode,
     tag: options.tag,
     jarPath: source.jarPath,
     isBe: source.isBe,

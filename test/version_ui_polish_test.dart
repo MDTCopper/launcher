@@ -25,7 +25,6 @@ import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/util/page_view_mode.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -655,12 +654,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Android 启动项页：APK 不显示模式提醒，JAR 在最顶部卡片外展示提示语', (
-    tester,
-  ) async {
-    final prevPlatform = debugDefaultTargetPlatformOverride;
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    addTearDown(() => debugDefaultTargetPlatformOverride = prevPlatform);
+  testWidgets(
+    'Android 启动项页：APK 不显示模式提醒，JAR 在最顶部卡片外展示提示语',
+    (tester) async {
 
     final tempDir = Directory.systemTemp.createTempSync('android_startup_tip_');
     addTearDown(() {
@@ -722,16 +718,94 @@ void main() {
       surfaceSize: const Size(420, 800),
     );
 
-    final jarNotice = find.byKey(const ValueKey('vs_android_jar_notice'));
-    expect(jarNotice, findsOneWidget);
-    expect(
-      find.ancestor(of: jarNotice, matching: find.byType(VersionSettingCard)),
-      findsNothing,
+    expect(find.byKey(const ValueKey('vs_android_jar_notice')), findsNothing);
+    final backendCard = find.byKey(
+      const ValueKey('vs_android_backend_runtime_card'),
     );
-    final firstCard = find.byType(VersionSettingCard).first;
+    expect(backendCard, findsOneWidget);
     expect(
-      tester.getRect(jarNotice).bottom,
-      lessThanOrEqualTo(tester.getRect(firstCard).top),
+      tester.widget<VersionSettingCard>(find.byType(VersionSettingCard).first)
+          .enterKey,
+      'setting-backend-runtime',
     );
+    expect(find.descendant(of: backendCard, matching: find.text('JVM 后端（JAR）')), findsOneWidget);
+    expect(find.descendant(of: backendCard, matching: find.text('切换运行时')), findsOneWidget);
+    expect(find.descendant(of: backendCard, matching: find.text('本体文件类型')), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets('启动设置：Copper 模组加载器原版模式开关仅对加载器实例展示并可三态覆写', (tester) async {
+    final tempDir = Directory.systemTemp.createTempSync('copper_vanilla_ui_');
+    addTearDown(() {
+      if (tempDir.existsSync()) {
+        try {
+          tempDir.deleteSync(recursive: true);
+        } catch (_) {}
+      }
+    });
+
+    // 1. 非加载器版本不展示「原版模式」行
+    final plainVersion = _setupTestVersion(tempDir, tag: 'v150-plain');
+    await _pumpVersionSettingPage(
+      tester,
+      version: plainVersion,
+      surfaceSize: const Size(1280, 800),
+    );
+    expect(find.byKey(const ValueKey('vs_loader_vanilla_mode_row')), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    // 2. Copper 模组加载器版本展示「原版模式」三态开关并正确写回配置
+    final copperVersion = Mindustry(
+      id: 'v150-copper',
+      tag: 'v150 Copper',
+      release: 'v150',
+      path: tempDir.path,
+      jarPath: p.join(tempDir.path, 'mindustry-v150.jar'),
+      launcher: LauncherType.copper,
+      isBe: false,
+      isolation: true,
+      addTime: DateTime(2026, 12, 1),
+      versionNumber: 8,
+    );
+    config.versionOptions.versionFolds
+      ..clear()
+      ..add(
+        VersionFold(tag: '默认', path: tempDir.path, versions: [copperVersion]),
+      );
+    config.versionOptions.selectedVersion = copperVersion;
+
+    await _pumpVersionSettingPage(
+      tester,
+      version: copperVersion,
+      surfaceSize: const Size(1280, 1200),
+    );
+    final rowFinder = find.byKey(const ValueKey('vs_loader_vanilla_mode_row'));
+    expect(rowFinder, findsOneWidget);
+
+    final segmentFinder = find.descendant(
+      of: rowFinder,
+      matching: find.byType(CuSegment),
+    );
+    expect(tester.widget<CuSegment>(segmentFinder).value, 0);
+
+    // 切到「开启」→ true
+    tester.widget<CuSegment>(segmentFinder).onChanged(2);
+    await tester.pump();
+    expect(copperVersion.loaderVanillaMode, isTrue);
+
+    // 切到「关闭」→ false
+    tester.widget<CuSegment>(segmentFinder).onChanged(1);
+    await tester.pump();
+    expect(copperVersion.loaderVanillaMode, isFalse);
+
+    // 切回「跟随全局」→ null
+    tester.widget<CuSegment>(segmentFinder).onChanged(0);
+    await tester.pump();
+    expect(copperVersion.loaderVanillaMode, isNull);
+    expect(tester.takeException(), isNull);
   });
 }

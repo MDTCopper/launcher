@@ -6,68 +6,98 @@ import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:path/path.dart' as p;
 
 import 'bridge_launcher.dart';
+import 'bridge_runtime_options.dart';
 
-/// 单个版本的安卓桥启动参数
+/// 单个版本的安卓桥启动参数（`<版本 fold>/bridge/launch-params.json`）
 ///
-/// 版本设置页「安卓桥参数」按版本落盘到 `<版本 fold>/bridge/launch-params.json`，
-/// 键名以页面代码为准：
-/// - `gl3`（bool，默认 true）：渲染后端，映射成桥的 `--gl3` / `--gl2`
-/// - `logcat`（bool，默认 true）：映射成桥的 `--logcat`（false 就不带）
-/// - `extraArgs`（字符串，默认空）：额外**桥**参数，按 shell 习惯拆成多段后
-///   追加在第一个 `--` 之前的桥选项末尾
-///
-/// 这里只读不写；文件不存在 / 读盘异常 / 非法 JSON / 字段类型不对一律退回默认，
-/// 绝不抛异常、不拦启动。非 Android 平台不看文件（桥只在 Android 上跑）
+/// 对齐 `android-bridge` (`copper.bridge.art.Main`) 的真实命令行选项：
+/// - `glMode`：`auto` / `gl3` (`--gl3`) / `gl2` (`--gl2`)，null = 跟随全局
+/// - `angle`：`--angle`，null = 跟随全局
+/// - `anglePath`：`--angle-path <path>`，空串 = 跟随全局
+/// - `noJvmArgs`：`--no-jvm-args`，null = 跟随全局
+/// - `logLevel`：`normal` / `debug` (`-d`) / `verbose` (`--verbose`)，null = 跟随全局
+/// - `logcat`：`--logcat`，null = 跟随全局
+/// - `extraArgs`：追加在桥选项末尾的额外参数，空串 = 跟随全局
 class BridgeLaunchParams {
   const BridgeLaunchParams({
     this.gl3 = true,
     this.logcat = true,
     this.extraArgs = '',
+    this.gl3Override,
+    this.glModeOverride,
+    this.angleOverride,
+    this.anglePath = '',
+    this.noJvmArgsOverride,
+    this.logLevelOverride,
+    this.logcatOverride,
+    this.bridgeTagOverride,
     this.sourcePath,
     this.readError,
     this.fromFile = false,
   });
 
-  /// 页面保存的文件名（与 `version_setting.dart` 的 `_BridgeParams.filePathFor` 一致）
+  /// 参数文件在版本桥目录下的固定文件名
   static const String fileName = 'launch-params.json';
 
-  /// 页面默认值：GL3 + logcat 开 + 无附加参数
+  /// 文件不存在 / 桌面平台 / 读失败时的默认参数
   static const BridgeLaunchParams defaults = BridgeLaunchParams();
 
+  /// 向后兼容字段：历史布尔渲染模式
   final bool gl3;
+
+  /// 向后兼容字段：历史布尔 logcat
   final bool logcat;
+
+  /// 玩家填的额外桥参数（原始串，消费时经 [splitExtraArgs] 拆词）
   final String extraArgs;
 
-  /// 参数文件路径（日志 / 排查用；非 Android 没找过文件时为 null）
+  /// 历史两态覆盖值（仅用于兼容旧 JSON 中的 `gl3: bool`）
+  final bool? gl3Override;
+
+  /// 单版本 OpenGL ES 模式覆盖（null = 跟随全局）
+  final BridgeGlMode? glModeOverride;
+
+  /// 单版本 ANGLE 覆盖（null = 跟随全局）
+  final bool? angleOverride;
+
+  /// 单版本自定义 ANGLE 库目录（空串 = 跟随全局）
+  final String anglePath;
+
+  /// 单版本 `--no-jvm-args` 覆盖（null = 跟随全局）
+  final bool? noJvmArgsOverride;
+
+  /// 单版本日志级别覆盖（null = 跟随全局）
+  final BridgeLogLevel? logLevelOverride;
+
+  /// 单版本 logcat 覆盖（null = 跟随全局）
+  final bool? logcatOverride;
+
+  /// 单版本 android-bridge 标签覆盖（null = 跟随全局）
+  final String? bridgeTagOverride;
+
+  /// 读取到的参数文件绝对路径；没落盘过或桌面平台时为 null
   final String? sourcePath;
 
-  /// 读盘 / 解析失败的原因（原文只进运行日志；此时已回退默认值）
+  /// 读取/解析出错时的原因；成功或文件不存在时为 null
   final String? readError;
 
   /// 是否真的从文件读到了参数（false = 非 Android / 没配置 / 读失败）
   final bool fromFile;
 
-  /// 参数文件落点：`<版本 fold>/bridge/launch-params.json`
   static String filePathFor(Mindustry version) =>
       p.join(BridgeLauncher.bridgeDirPathFor(version), fileName);
 
-  /// 读某个版本的桥参数
-  ///
-  /// [android] 只给用例注入平台；生产不传。非 Android 直接返回默认值，**不碰文件**
+  /// 读单个版本的桥参数：桌面平台一律返回 [defaults]
   static BridgeLaunchParams loadFor(Mindustry version, {bool? android}) {
     if (!(android ?? Platform.isAndroid)) return defaults;
-
     final path = filePathFor(version);
     try {
       final file = File(path);
       if (!file.existsSync()) {
-        // 没配置过：默认值（但不带 readError，日志里区分「未配置」与「读失败」）
         return BridgeLaunchParams(sourcePath: path);
       }
-      return BridgeLaunchParams.fromJson(
-        jsonDecode(file.readAsStringSync()),
-        sourcePath: path,
-      );
+      final decoded = jsonDecode(file.readAsStringSync());
+      return BridgeLaunchParams.fromJson(decoded, sourcePath: path);
     } catch (error) {
       return BridgeLaunchParams(
         sourcePath: path,
@@ -76,36 +106,130 @@ class BridgeLaunchParams {
     }
   }
 
+  /// 保存单个版本的桥参数；全为「跟随全局 / 空」时删掉参数文件以保持整洁
+  static Future<void> saveFor(
+    Mindustry version, {
+    bool? gl3,
+    BridgeGlMode? glMode,
+    bool? angle,
+    String anglePath = '',
+    bool? noJvmArgs,
+    BridgeLogLevel? logLevel,
+    bool? logcat,
+    String extraArgs = '',
+    String? bridgeTag,
+  }) async {
+    final file = File(filePathFor(version));
+    final trimmedExtra = extraArgs.trim();
+    final trimmedAnglePath = anglePath.trim();
+    final trimmedBridgeTag = bridgeTag?.trim() ?? '';
+    final effectiveGlMode =
+        glMode ?? (gl3 == null ? null : (gl3 ? BridgeGlMode.gl3 : BridgeGlMode.gl2));
+    if (effectiveGlMode == null &&
+        angle == null &&
+        trimmedAnglePath.isEmpty &&
+        noJvmArgs == null &&
+        logLevel == null &&
+        logcat == null &&
+        trimmedExtra.isEmpty &&
+        trimmedBridgeTag.isEmpty) {
+      if (file.existsSync()) {
+        await file.delete();
+      }
+      return;
+    }
+    await file.parent.create(recursive: true);
+    final payload = <String, dynamic>{
+      if (effectiveGlMode != null) 'glMode': effectiveGlMode.name,
+      if (angle != null) 'angle': angle,
+      if (trimmedAnglePath.isNotEmpty) 'anglePath': trimmedAnglePath,
+      if (noJvmArgs != null) 'noJvmArgs': noJvmArgs,
+      if (logLevel != null) 'logLevel': logLevel.name,
+      if (logcat != null) 'logcat': logcat,
+      if (trimmedExtra.isNotEmpty) 'extraArgs': trimmedExtra,
+      if (trimmedBridgeTag.isNotEmpty) 'bridgeTag': trimmedBridgeTag,
+    };
+    await file.writeAsString(jsonEncode(payload));
+  }
+
   /// 已解析 JSON 的映射（纯函数，非法结构 / 字段类型不对按默认）
   factory BridgeLaunchParams.fromJson(Object? decoded, {String? sourcePath}) {
     if (decoded is! Map) {
       return BridgeLaunchParams(sourcePath: sourcePath, readError: 'JSON 不是对象');
     }
+    final gl3Override = decoded['gl3'] is bool ? decoded['gl3'] as bool : null;
+    final parsedGlMode = BridgeGlMode.tryParse(decoded['glMode']);
+    final glModeOverride =
+        parsedGlMode ??
+        (gl3Override == null
+            ? null
+            : (gl3Override ? BridgeGlMode.gl3 : BridgeGlMode.gl2));
+    final angleOverride =
+        decoded['angle'] is bool ? decoded['angle'] as bool : null;
+    final anglePath = decoded['anglePath'] is String
+        ? (decoded['anglePath'] as String).trim()
+        : '';
+    final noJvmArgsOverride =
+        decoded['noJvmArgs'] is bool ? decoded['noJvmArgs'] as bool : null;
+    final logLevelOverride = BridgeLogLevel.tryParse(decoded['logLevel']);
+    final logcatOverride =
+        decoded['logcat'] is bool ? decoded['logcat'] as bool : null;
+    final rawBridgeTag = decoded['bridgeTag'] is String
+        ? (decoded['bridgeTag'] as String).trim()
+        : '';
+    final bridgeTagOverride = rawBridgeTag.isEmpty ? null : rawBridgeTag;
+
     return BridgeLaunchParams(
-      gl3: decoded['gl3'] is bool ? decoded['gl3'] as bool : true,
-      logcat: decoded['logcat'] is bool ? decoded['logcat'] as bool : true,
+      gl3: glModeOverride != null ? glModeOverride != BridgeGlMode.gl2 : true,
+      logcat: logcatOverride ?? true,
       extraArgs: decoded['extraArgs'] is String
           ? (decoded['extraArgs'] as String).trim()
           : '',
+      gl3Override: gl3Override,
+      glModeOverride: glModeOverride,
+      angleOverride: angleOverride,
+      anglePath: anglePath,
+      noJvmArgsOverride: noJvmArgsOverride,
+      logLevelOverride: logLevelOverride,
+      logcatOverride: logcatOverride,
+      bridgeTagOverride: bridgeTagOverride,
       sourcePath: sourcePath,
       fromFile: true,
     );
   }
 
-  /// 生效的渲染后端
-  ///
-  /// 页面配置了就用页面的值；没配置 / 读失败 / 非 Android 时沿用「使用高性能显卡」
-  /// 开关（桌面与 Android 共用同一个三态设置）
-  bool resolveGl3({required bool highPerformanceFallback}) =>
-      fromFile ? gl3 : highPerformanceFallback;
+  /// 解析最终生效的 OpenGL ES 模式：单版本覆盖优先，否则跟随全局
+  BridgeGlMode resolveGlMode({required BridgeGlMode globalDefault}) =>
+      glModeOverride ?? globalDefault;
 
-  /// 附加参数拆成一段段命令行 token（空格分隔，支持单 / 双引号与反斜杠转义）
-  ///
-  /// 只把 `\` 当转义符处理引号 / 空白 / 反斜杠，其余位置原样保留（Android 路径是
-  /// `/` 开头，不会受影响；`C:\xxx` 这种也能原样透传）
-  List<String> get extraArguments => splitExtraArgs(extraArgs);
+  /// 向后兼容旧测试接口
+  bool resolveGl3({required bool highPerformanceFallback}) {
+    if (glModeOverride != null) return glModeOverride != BridgeGlMode.gl2;
+    if (gl3Override != null) return gl3Override!;
+    return fromFile ? gl3 : highPerformanceFallback;
+  }
 
-  /// 拆附加参数文本；空文本返回空列表
+  bool resolveAngle({required bool globalDefault}) =>
+      angleOverride ?? globalDefault;
+
+  String? resolveAnglePath({required String globalDefault}) {
+    if (anglePath.isNotEmpty) return anglePath;
+    final trimmed = globalDefault.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  bool resolveNoJvmArgs({required bool globalDefault}) =>
+      noJvmArgsOverride ?? globalDefault;
+
+  BridgeLogLevel resolveLogLevel({required BridgeLogLevel globalDefault}) =>
+      logLevelOverride ?? globalDefault;
+
+  bool resolveLogcat({required bool globalDefault}) =>
+      logcatOverride ?? globalDefault;
+
+  String resolveExtraArgs({required String globalDefault}) =>
+      extraArgs.isNotEmpty ? extraArgs : globalDefault.trim();
+
   static List<String> splitExtraArgs(String text) {
     final tokens = <String>[];
     final current = StringBuffer();
@@ -151,19 +275,49 @@ class BridgeLaunchParams {
     return tokens;
   }
 
-  /// 启动日志的一行：读自哪里、渲染后端、logcat、附加参数
-  ///
-  /// [renderGl3] 传生效值（没配置时是「高性能显卡」兜底出来的），不传用文件里的值；
-  /// 读失败的原始异常只留给运行日志，这里只写「读取失败」
-  String describeForLaunch({bool? renderGl3}) {
+  List<String> get extraArgTokens => splitExtraArgs(extraArgs);
+
+  List<String> get extraArguments => splitExtraArgs(extraArgs);
+
+  String describeForLaunch({
+    bool? renderGl3,
+    BridgeGlMode? glMode,
+    bool? angle,
+    String? anglePath,
+    bool? noJvmArgs,
+    BridgeLogLevel? logLevel,
+    bool? logcatEnabled,
+    String? extraText,
+  }) {
     final source = fromFile
         ? (sourcePath ?? '参数文件')
         : readError != null
         ? '默认（读取失败，详情见运行日志）'
         : '默认（未配置）';
-    final arguments = extraArguments;
-    return '桥参数：读自 $source；渲染后端=${(renderGl3 ?? gl3) ? 'GL3' : 'GL2'}；'
-        'logcat=${logcat ? '开' : '关'}；'
-        '附加参数=${arguments.isEmpty ? '无' : arguments.join(' ')}';
+    final glLabel = glMode != null
+        ? switch (glMode) {
+            BridgeGlMode.auto => 'GL自动',
+            BridgeGlMode.gl3 => 'GL3',
+            BridgeGlMode.gl2 => 'GL2',
+          }
+        : ((renderGl3 ?? gl3) ? 'GL3' : 'GL2');
+    final logcatFlag = logcatEnabled ?? logcat;
+    final arguments =
+        extraText != null ? splitExtraArgs(extraText) : extraArguments;
+    final extras = <String>[
+      if (anglePath != null && anglePath.isNotEmpty)
+        'ANGLE=$anglePath'
+      else if (angle == true)
+        'ANGLE=开',
+      if (noJvmArgs == true) 'no-jvm-args=开',
+      if (logLevel == BridgeLogLevel.debug)
+        '日志=debug'
+      else if (logLevel == BridgeLogLevel.verbose)
+        '日志=verbose',
+    ];
+    final extraSuffix = extras.isEmpty ? '' : '；${extras.join('；')}';
+    return '桥参数：读自 $source；渲染后端=$glLabel；'
+        'logcat=${logcatFlag ? '开' : '关'}；'
+        '附加参数=${arguments.isEmpty ? '无' : arguments.join(' ')}$extraSuffix';
   }
 }

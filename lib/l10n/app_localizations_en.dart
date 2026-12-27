@@ -84,7 +84,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeLicense => 'Licenses';
 
   @override
-  String get routeMobileRuntime => 'Mobile JVM Runtime';
+  String get routeMobileRuntime => 'Backend Components & Versions';
 
   @override
   String get drawerTabTasks => 'Tasks';
@@ -745,7 +745,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launcherSettingLandscapeDesc =>
-      'Locks launcher to landscape; off follows system rotation (in-game orientation is controlled separately)';
+      'Locks launcher to landscape only; off follows system rotation';
 
   @override
   String get launcherSettingBackgroundTitle => 'Background';
@@ -926,7 +926,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'GPU, Steam wake-up, and JVM flags';
 
   @override
-  String get launchSettingMobileRuntimeTitle => 'Mobile JVM Runtime';
+  String get launchSettingMobileRuntimeTitle => 'Mobile Runtime';
 
   @override
   String get launchSettingMobileRuntimeChecking => 'Checking...';
@@ -941,8 +941,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Incomplete — tap to install';
 
   @override
-  String get launchSettingMobileRuntimeCardSub =>
-      'Only applies to desktop .jar bridge mode; native APK does not need this';
+  String get launchSettingMobileRuntimeCardSub => 'Manage ART / JVM backends, loaders, and native libs';
 
   @override
   String get mrJvmArgsCardSubtitle => 'Extra flags passed to the built-in JVM';
@@ -2878,10 +2877,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyActionFailedTitle => 'Action Failed';
 
   @override
-  String get loaderJarLabel => 'Copper Loader';
+  String get loaderJarLabel => 'Copper Mod Loader';
 
   @override
-  String get loaderPickerTitle => 'Select Copper Loader';
+  String get loaderPickerTitle => 'Select Copper Mod Loader';
 
   @override
   String get loaderPickLocal => 'Pick local .jar...';
@@ -5021,6 +5020,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsLoaderArgsDesc => 'Extra arguments passed to Copper Loader.';
 
   @override
+  String get vsLoaderVanillaModeTitle => 'Vanilla Mode';
+
+  @override
+  String get vsLoaderVanillaModeDesc =>
+      'Pass --vanilla to load only vanilla mods without Copper mods or extended network packets.';
+
+  @override
   String get vsBridgeArgsTitle => 'Android Bridge Arguments';
 
   @override
@@ -5122,6 +5128,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsModsMultiSelect => 'Select';
 
   @override
+  String get vsModsVanillaBanner =>
+      'Vanilla Mode (--vanilla) is active; only vanilla mods and hidden Copper plugins will load.';
+
+  @override
+  String vsModsVanillaBannerSkipped(int count) {
+    return 'Vanilla Mode (--vanilla) is active; $count enabled Copper mod(s) will be skipped on launch.';
+  }
+
+  @override
+  String get vsModsDisableVanillaBtn => 'Disable Vanilla Mode';
+
+  @override
+  String get vsModsVanillaDisabledToast =>
+      'Disabled Vanilla Mode for this instance';
+
+  @override
   String vsModsIssueBanner(int count) {
     return '$count mod(s) have compatibility issues or conflicts';
   }
@@ -5184,6 +5206,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsModsBadgePlugin => 'Plugin';
+
+  @override
+  String get vsModsBadgeVanillaSkipped => 'Skipped (Vanilla)';
 
   @override
   String get vsModsBadgeIncompatible => 'Incompatible';
@@ -5622,7 +5647,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mrCleanConfirmMsg(String size) {
-    return 'Removes Java runtime, Copper Bridge, and loader wrapper ($size total). Arc native libraries stay; missing parts will re-download on next launch.';
+    return 'Removes JRE, android-bridge, and android-wrapper ($size). Installed loaders and native libs are kept; missing files re-download on next launch.';
   }
 
   @override
@@ -5668,59 +5693,52 @@ class AppLocalizationsEn extends AppLocalizations {
       'This runtime is only used on Android. Current platform: ';
 
   @override
-  String get mrWhatIsThisTitle => 'What Is This?';
+  String get mrWhatIsThisTitle => 'Backends';
 
   @override
-  String get mrWhatIsThisSub =>
-      'The runtime payload required to run desktop Mindustry on Android.';
+  String get mrWhatIsThisSub => 'Mobile supports ART and JVM backends';
 
   @override
-  String get mrWhatIsThisDesc =>
-      'The full runtime stack for running desktop Mindustry on Android: Java, Copper Bridge, and a mod loader wrapper. Installed once and shared across all versions.';
+  String get mrWhatIsThisDesc => 'ART backend: android-wrapper → Game APK\nJVM backend: JRE + android-bridge → Optional Loader (Copper Loader) → Game JAR + Android Native Libs';
 
   @override
-  String get mrFaqJarQ => 'Why .jar instead of APK?';
+  String get mrFaqJarQ => 'ART Backend (Game APK)';
 
   @override
-  String get mrFaqJarA =>
-      'The official Android build is a separate project that cannot run desktop mods; this runs the desktop JAR directly.';
+  String get mrFaqJarA => 'Runs the game APK via android-wrapper. Uses less battery and handles mods with reflection or dynamic class loading well; does not support Copper mods.';
 
   @override
-  String get mrFaqJavaQ => 'Why a custom Java build?';
+  String get mrFaqJavaQ => 'JVM Backend (Optional Loader + Game JAR + Android Native Libs)';
 
   @override
-  String get mrFaqJavaA =>
-      'Official JDKs do not ship full Android builds; this runtime is rebuilt for your device ABI.';
+  String get mrFaqJavaA => 'Higher performance; runs Copper mods, vanilla, and normal vanilla mods. Only mods relying on reflection or dynamic class loading need a Copper adapter mod.';
 
   @override
-  String get mrFaqBridgeQ => 'What does Copper Bridge do?';
+  String get mrFaqBridgeQ => 'Optional Custom Loader & Android Native Libs';
 
   @override
-  String get mrFaqBridgeA =>
-      'Launches Java with the right arguments and mod environment, and connects game rendering to Android.';
+  String get mrFaqBridgeA => 'Copper Loader (with built-in Android wrapper support) is only needed for Copper mods; vanilla JAR skips it. Android native libs (Arc / GDX) download automatically on first launch.';
 
   @override
-  String get mrOneClickTitle => 'One-Click Setup';
+  String get mrOneClickTitle => 'Runtime Status';
 
   @override
-  String get mrOneClickSub =>
-      'Installs only missing components; skips anything already ready.';
+  String get mrOneClickSub => 'Mobile supports ART (runs APK directly, lower battery & better reflection mod compatibility) and JVM (runs desktop JAR, higher performance & Copper mods)';
 
   @override
-  String get mrOneClickCaption =>
-      'Use this to install whatever is missing without picking versions manually.';
+  String get mrOneClickCaption => 'Install or update JVM backend (JRE, android-bridge) and ART backend (android-wrapper) according to your selected version or update strategy.';
 
   @override
-  String get mrInstallAllBtn => 'Install Missing Components';
+  String get mrInstallAllBtn => 'Update / Install Runtime';
 
   @override
   String get mrJavaTitle => 'Java Runtime';
 
   @override
-  String get mrJavaSub => 'Managed by major Java version.';
+  String get mrJavaSub => 'Required for the JVM backend to run desktop game JARs; supports multiple versions and custom-named variants';
 
   @override
-  String get mrVersionTitle => 'Version';
+  String get mrVersionTitle => 'Global Default Version';
 
   @override
   String get mrLoadingVersions => 'Loading available versions...';
@@ -5739,61 +5757,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mrJavaCaption(String abi) {
-    return 'Managed by major version (17 / 25...): Follow Latest tracks upstream; pinned versions install on demand. Device ABI: $abi';
+    return 'Follow Latest uses the newest upstream version; you can also import local JREs (e.g. JBR, OpenJDK) with custom names. Device ABI: $abi';
   }
 
   @override
   String get mrInstallSelectedJavaBtn => 'Install / Reinstall Selected';
 
   @override
-  String get mrBridgeTitle => 'Copper Bridge';
+  String get mrBridgeTitle => 'Android Bridge';
 
   @override
-  String get mrBridgeSub =>
-      'The core layer that launches and renders the game.';
+  String get mrBridgeSub => 'Core JVM backend component handling graphics, input, and window events on Android';
 
   @override
   String get mrBridgeVersionDesc => 'Follow latest or pin a specific tag.';
 
   @override
-  String get mrBridgeCaption =>
-      'Core launch bridge (upstream currently provides snapshot builds tracking main).';
+  String get mrBridgeCaption => 'Bridge jar for the JVM backend. Keeping Follow Latest is usually fine.';
 
   @override
-  String get mrReinstallBridgeBtn => 'Reinstall Copper Bridge';
+  String get mrReinstallBridgeBtn => 'Install / Reinstall android-bridge';
 
   @override
-  String get mrWrapperTitle => 'Mod Loader Wrapper';
+  String get mrWrapperTitle => 'Loader Wrapper';
 
   @override
-  String get mrWrapperSub => 'Only needed for versions running Copper mods.';
+  String get mrWrapperSub => 'Optional JVM component, only needed when using Copper Loader mods';
 
   @override
   String mrWrapperCaption(String ver) {
-    return 'Only required for Copper Loader versions; Vanilla does not need it (pinned to $ver).';
+    return 'Loaded only when Copper Loader is enabled (default $ver).';
   }
 
   @override
-  String get mrReinstallWrapperBtn => 'Reinstall Loader Wrapper';
+  String get mrReinstallWrapperBtn => 'Install / Reinstall loader-wrapper';
 
   @override
-  String get mrAndroidWrapperTitle => 'Android Wrapper';
+  String get mrAndroidWrapperTitle => 'ART Runtime Wrapper';
 
   @override
-  String get mrAndroidWrapperSub =>
-      'Runs .apk instances directly on ART (no JRE needed).';
+  String get mrAndroidWrapperSub => 'ART backend component for launching game APKs directly; lower battery usage and better reflection/dynamic-class mod compatibility, without Copper mod support';
 
   @override
   String get mrAndroidWrapperVersionDesc =>
       'Follow latest or pin a specific tag.';
 
   @override
-  String get mrAndroidWrapperCaption =>
-      'Only used when launching .apk packages directly; Copper Loader is not supported (upstream currently provides snapshot builds).';
+  String get mrAndroidWrapperCaption => 'Uses less battery and works well with reflection/dynamic-class-loading mods; does not support Copper mods.';
 
   @override
   String get mrReinstallAndroidWrapperBtn =>
-      'Install / Reinstall Android Wrapper';
+      'Install / Reinstall android-wrapper';
 
   @override
   String get mrImportAndroidWrapperBtn => 'Import Local wrapper.jar';
@@ -5807,15 +5821,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrImportAndroidWrapperFailed => 'Failed to import Android Wrapper';
 
   @override
-  String get mrCleanSectionTitle => 'Cleanup';
+  String get mrCleanSectionTitle => 'Clean Runtime';
 
   @override
   String get mrCleanSectionSub =>
-      'Removes Java, Bridge, and Wrapper; keeps Arc native libraries.';
+      'Remove JRE, android-bridge, and android-wrapper';
 
   @override
   String mrCleanCaption(String size) {
-    return 'Deletes the three components above ($size total). Arc native libraries stay and missing parts re-download on next launch.';
+    return 'Deletes these runtime files ($size). Loaders and native libs are kept; missing parts re-download on next launch.';
   }
 
   @override
@@ -6896,7 +6910,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loaderModeVanilla => 'Vanilla';
 
   @override
-  String get loaderModeCopper => 'Copper Loader';
+  String get loaderModeCopper => 'Copper Mod Loader';
 
   @override
   String get loaderLocalJar => 'Local .jar';
@@ -6974,7 +6988,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launchSettingAdvancedSubtitleAndroid =>
-      'Launch arguments and mobile runtime';
+      'Global runtime options for JVM and ART backends';
 
   @override
   String get settingSectionLaunchSubDesktop =>
@@ -6982,7 +6996,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingSectionLaunchSubAndroid =>
-      'Version isolation and mobile JVM runtime';
+      'Isolation, game memory, and backend options';
 
   @override
   String get settingSectionLauncherSubDesktop =>
@@ -7047,18 +7061,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vsWrapperModeNoticeTitle => 'Android ART Direct Mode (APK)';
+  String get vsWrapperModeNoticeTitle => 'ART Backend (Game APK)';
 
   @override
-  String get vsWrapperModeNoticeText =>
-      'This instance runs a native APK via android-wrapper with isolated saves and cache. Java, heap limits, and bridge options do not apply. Use a desktop .jar if you need CopperLoader mods.';
+  String get vsWrapperModeNoticeText => 'Runs the game APK on the ART backend (android-wrapper). Lower battery use and better compatibility with reflection/dynamic-class-loading mods; does not support Copper Loader.';
 
   @override
-  String get vsAndroidJarNoticeTitle => 'Android Desktop Runtime Mode (JAR)';
+  String get vsAndroidJarNoticeTitle => 'JVM Backend (Game JAR)';
 
   @override
-  String get vsAndroidJarNoticeText =>
-      'This instance runs a desktop .jar via the Android bridge, supporting CopperLoader mods and full launch options. Use an APK instance for lighter native ART execution.';
+  String get vsAndroidJarNoticeText => 'Runs the game JAR on the JVM backend (JRE + android-bridge) with higher performance, vanilla mod compatibility, and Copper Loader support. Only mods using reflection or dynamic class loading need a Copper adapter mod.';
 
   @override
   String get verSelAndroidPickAppTitle => 'Select Installed Game';
@@ -7114,21 +7126,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsBodyFormatTitle => 'Game Body Format';
 
   @override
-  String get vsBodyFormatApkValue => 'APK (ART Direct · Recommended)';
+  String get vsBodyFormatApkValue => 'ART Backend (APK)';
 
   @override
-  String get vsBodyFormatJarValue => 'JAR (Android Bridge)';
+  String get vsBodyFormatJarValue => 'JVM Backend (JAR)';
 
   @override
-  String get vsBodyFormatApkDesc =>
-      'Runs native APK via android-wrapper. Convert to JAR (Android Bridge) if you need CopperLoader mods; saves and cloud links stay intact.';
+  String get vsBodyFormatApkDesc => 'Runs APK via android-wrapper; lower battery use and reflection mod friendly';
 
   @override
-  String get vsBodyFormatJarDesc =>
-      'Runs desktop .jar via Android Bridge (supports CopperLoader). APK (ART Direct) is recommended for vanilla play; saves and cloud links stay intact.';
+  String get vsBodyFormatJarDesc => 'Runs desktop JAR via android-bridge; supports Copper mods and ANGLE';
 
   @override
   String get vsConvertFormatBtn => 'Convert Format';
+
+  @override
+  String get vsBackendRuntimeCardTitle => 'Backend Runtime';
+
+  @override
+  String get vsBackendRuntimeCardSub =>
+      'Backend runtime and body format for this instance; switch in place without losing saves or cloud links';
+
+  @override
+  String get vsSwitchBackendRuntimeBtn => 'Switch Runtime';
 
   @override
   String get vsConvertToApkTitle => 'Convert to APK (ART Direct)';
@@ -7181,7 +7201,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsLoaderRequiresBridgeMsg =>
-      'This version uses APK (ART Direct mode), which does not support CopperLoader. Convert it to JAR (Android Bridge) under Version Info → Game Body Format first.';
+      'This version uses APK (ART backend), which does not support Copper Loader. Convert it to JAR (JVM backend) under Version Info → Game Body Format first.';
 
   @override
   String cloudBodyFormatTagged(String format) {
@@ -7383,4 +7403,444 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateAutoDisabledToast =>
       'Auto-check for updates turned off. You can re-enable it in About.';
+
+  @override
+  String get launchSettingMemorySubtitleAndroid => 'Applies to the JVM backend (JAR) only; auto-allocates from free RAM and mod size';
+
+  @override
+  String get launchSettingBridgeRendererTitle => 'Renderer Mode';
+
+  @override
+  String get launchSettingBridgeRendererDesc => 'Choose the OpenGL ES version (Auto / GL3 / GL2); Auto lets the system decide based on device support';
+
+  @override
+  String get launchSettingBridgeLogcatTitle => 'Write to System Log';
+
+  @override
+  String get launchSettingBridgeLogcatDesc => 'Also write runtime and game logs to Android system logcat; off by default';
+
+  @override
+  String get launchSettingBridgeExtraArgsTitle => 'Additional Launch Arguments';
+
+  @override
+  String get launchSettingBridgeExtraArgsDesc => 'For advanced troubleshooting only; leave blank for none';
+
+  @override
+  String get launchSettingArtDebugTitle => 'APK Debug Logging';
+
+  @override
+  String get launchSettingArtDebugDesc => 'Output more detailed diagnostic logs when launching game APKs';
+
+  @override
+  String launchSettingMobileRuntimeSummary(String artState, String jvmState, String size) {
+    return 'ART: ${artState} · JVM: ${jvmState} (${size})';
+  }
+
+  @override
+  String get mrArtBackendStatus => 'ART Backend Status';
+
+  @override
+  String get mrJvmBackendStatus => 'JVM Backend Status';
+
+  @override
+  String get mrInstallArtBtn => 'Install ART Backend';
+
+  @override
+  String get mrInstalledVersionsTitle => 'Installed';
+
+  @override
+  String mrDeleteVersionConfirmTitle(String name) {
+    return 'Delete ${name}?';
+  }
+
+  @override
+  String get mrDeleteVersionConfirmMsg => 'You can re-download or import it again anytime.';
+
+  @override
+  String mrDeletedVersionToast(String name) {
+    return 'Deleted ${name}';
+  }
+
+  @override
+  String get mrImportJreBtn => 'Import JRE archive';
+
+  @override
+  String mrImportJreSuccess(String ver) {
+    return 'Imported JRE: $ver';
+  }
+
+  @override
+  String get mrImportJreFailed => 'Failed to import JRE';
+
+  @override
+  String get mrImportBridgeBtn => 'Import Local bridge.jar';
+
+  @override
+  String mrImportBridgeSuccess(String tag) {
+    return 'Imported android-bridge: ${tag}';
+  }
+
+  @override
+  String get mrImportBridgeFailed => 'Failed to import android-bridge';
+
+  @override
+  String get mrWrapperVersionDesc => 'Follow latest or pin a specific version';
+
+  @override
+  String get mrImportWrapperBtn => 'Import Local loader-wrapper.jar';
+
+  @override
+  String mrImportWrapperSuccess(String ver) {
+    return 'Imported loader-wrapper: ${ver}';
+  }
+
+  @override
+  String get mrImportWrapperFailed => 'Failed to import loader-wrapper';
+
+  @override
+  String get mrLoaderTitle => 'Copper Mod Loader';
+
+  @override
+  String get mrLoaderSub => 'Mod loader for Copper mods; not required unless you use Copper mods';
+
+  @override
+  String get mrLoaderCaption => 'Shared across game instances; not needed for vanilla JAR.';
+
+  @override
+  String mrLoaderCount(int count) {
+    return '${count} installed';
+  }
+
+  @override
+  String get mrLoaderRemoteTitle => 'Available Versions';
+
+  @override
+  String get mrLoaderRemoteDesc => 'Download from MDTCopper/loader into the local loader library';
+
+  @override
+  String get mrLoaderDownloadBtn => 'Download Version';
+
+  @override
+  String get mrLoaderImportBtn => 'Import Local Copper Mod Loader JAR';
+
+  @override
+  String mrLoaderImportSuccess(String ver) {
+    return 'Imported Copper Mod Loader: ${ver}';
+  }
+
+  @override
+  String get mrLoaderImportFailed => 'Failed to import local Copper Mod Loader JAR';
+
+  @override
+  String get mrNativeLibsTitle => 'Android Native Libs';
+
+  @override
+  String get mrNativeLibsSub => 'Android native libraries required when running desktop JARs on JVM; downloaded and cached automatically on first launch';
+
+  @override
+  String mrNativeLibsStatus(int count, String size) {
+    return '${count} cached · ${size}';
+  }
+
+  @override
+  String get mrNativeLibsEmpty => 'None cached yet; downloaded automatically on first JAR launch';
+
+  @override
+  String get mrNativeLibsCaption => 'Each Mindustry version uses its own Arc / GDX native libs. Clear to re-download if native graphics or audio fail.';
+
+  @override
+  String get mrClearNativeLibsBtn => 'Clear Native Libs Cache';
+
+  @override
+  String get mrClearNativeLibsConfirmTitle => 'Clear Android Native Libs Cache?';
+
+  @override
+  String mrClearNativeLibsConfirmMsg(String size) {
+    return 'Deletes cached Arc / GDX native libraries (${size} total). They will be fetched again automatically on next JAR launch.';
+  }
+
+  @override
+  String get mrClearNativeLibsToast => 'Cleared Android native libs cache';
+
+  @override
+  String get vsBridgeRendererDesc => 'Choose the OpenGL ES version (Auto / GL3 / GL2); follows global setting by default';
+
+  @override
+  String get vsBridgeLogcatDesc => 'Control Android logcat output for this version';
+
+  @override
+  String get vsBridgeExtraArgsDesc => 'For advanced troubleshooting only; leave blank to follow global setting';
+
+  @override
+  String get vsAndroidJreDesc => 'Choose a JRE (including custom variants) for this version; follows global by default';
+
+  @override
+  String get vsArtCardTitle => 'ART Backend Options';
+
+  @override
+  String get vsArtCardSub => 'Debug logging and instance cache';
+
+  @override
+  String get vsArtDebugTitle => 'Debug Logging';
+
+  @override
+  String get vsArtDebugDesc => 'Control detailed diagnostic logging when launching this APK; follows global by default';
+
+  @override
+  String get vsArtCacheTitle => 'ART Runtime Cache';
+
+  @override
+  String vsArtCacheDesc(String size) {
+    return 'Unpacked APK and dex cache (${size}); clearing keeps saves and mods intact.';
+  }
+
+  @override
+  String get vsArtClearCacheBtn => 'Clear Cache';
+
+  @override
+  String get vsArtClearCacheToast => 'Cleared ART runtime cache';
+
+  @override
+  String get bridgeGlModeAuto => 'Auto';
+
+  @override
+  String get launchSettingBridgeAngleTitle => 'Use ANGLE Rendering';
+
+  @override
+  String get launchSettingBridgeAngleDesc => 'Translate OpenGL ES calls through ANGLE to work around graphics driver issues on some devices';
+
+  @override
+  String get launchSettingBridgeAnglePathTitle => 'Custom ANGLE Directory';
+
+  @override
+  String get launchSettingBridgeAnglePathDesc => 'Path to a custom ANGLE library folder; leave blank for none';
+
+  @override
+  String get launchSettingBridgeAnglePathHint => 'Leave blank for none';
+
+  @override
+  String get launchSettingBridgeNoJvmArgsTitle => 'Disable Default JVM Tuning';
+
+  @override
+  String get launchSettingBridgeNoJvmArgsDesc => 'Skip built-in garbage collection and memory tuning defaults, keeping only custom JVM arguments';
+
+  @override
+  String get launchSettingBridgeLogLevelTitle => 'JVM Backend Log Level';
+
+  @override
+  String get launchSettingBridgeLogLevelDesc => 'Normal logs standard info; Debug includes game debug logs; Verbose logs full runtime details';
+
+  @override
+  String get bridgeLogLevelNormal => 'Normal';
+
+  @override
+  String get bridgeLogLevelDebug => 'Debug';
+
+  @override
+  String get bridgeLogLevelVerbose => 'Verbose';
+
+  @override
+  String get vsBridgeAngleDesc => 'Choose the ANGLE library for this version; follows global by default';
+
+  @override
+  String get vsBridgeAnglePathDesc => 'Path to a custom ANGLE library folder; leave blank to follow global setting';
+
+  @override
+  String get vsBridgeNoJvmArgsDesc => 'Control skipping built-in JVM tuning defaults for this version; follows global by default';
+
+  @override
+  String get vsBridgeLogLevelDesc => 'Log verbosity for this version; follows global setting by default';
+
+  @override
+  String get commonRename => 'Rename';
+
+  @override
+  String get mrImportJreDirBtn => 'Import JRE directory';
+
+  @override
+  String get mrJreNameDialogTitle => 'Name JRE';
+
+  @override
+  String get mrJreNameDialogMsg => 'Give it a name to tell variants apart, e.g. jbr-21 or openjdk-21.';
+
+  @override
+  String get mrJreNameDialogHint => 'e.g. jbr-21, openjdk-21';
+
+  @override
+  String get mrRenameJreTitle => 'Rename JRE';
+
+  @override
+  String mrRenameJreSuccess(String name) {
+    return 'Renamed to $name';
+  }
+
+  @override
+  String get mrRenameJreFailed => 'Rename failed: invalid or duplicate name';
+
+  @override
+  String get mrAngleTitle => 'ANGLE Libraries';
+
+  @override
+  String get mrAngleSub => 'Optional JVM graphics library (containing libEGL and libGLESv2); enable it in Advanced Options or Version Settings after importing';
+
+  @override
+  String get mrAngleEmpty => 'No custom libraries imported';
+
+  @override
+  String mrAngleSummary(String count, String size) {
+    return '$count imported · $size total';
+  }
+
+  @override
+  String mrAngleEntrySub(String count, String size) {
+    return '$count .so files · $size';
+  }
+
+  @override
+  String get mrAngleCaption => 'Supports zip / apk / tar.xz / tar.gz or extracted folders with libEGL and libGLESv2. Select imported libraries in Advanced or version settings.';
+
+  @override
+  String get mrImportAngleArchiveBtn => 'Import ANGLE archive';
+
+  @override
+  String get mrImportAngleDirBtn => 'Import ANGLE directory';
+
+  @override
+  String get mrAngleNameDialogTitle => 'Name ANGLE library';
+
+  @override
+  String get mrAngleNameDialogMsg => 'Give it a name to tell builds apart, e.g. angle-arm64 or angle-vk.';
+
+  @override
+  String get mrAngleNameDialogHint => 'e.g. angle-arm64, angle-vk';
+
+  @override
+  String get mrRenameAngleTitle => 'Rename ANGLE library';
+
+  @override
+  String mrImportAngleSuccess(String name) {
+    return 'Imported ANGLE library: $name';
+  }
+
+  @override
+  String get mrImportAngleFailed => 'Import failed: libEGL and libGLESv2 not found';
+
+  @override
+  String get angleModeOff => 'Off (native GLES)';
+
+  @override
+  String get angleModeSystem => 'System ANGLE';
+
+  @override
+  String get angleModeCustomPath => 'Custom directory path';
+
+  @override
+  String angleModeManaged(String name) {
+    return 'Imported: $name';
+  }
+
+  @override
+  String get launchSettingBridgeAngleSourceTitle => 'ANGLE library';
+
+  @override
+  String get launchSettingBridgeAngleSourceDesc => 'Use ANGLE instead of device native GLES when rendering issues occur';
+
+  @override
+  String mrRenameAngleSuccess(String name) {
+    return 'Renamed to "$name"';
+  }
+
+  @override
+  String get mrRenameAngleFailed => 'Failed to rename ANGLE library';
+
+  @override
+  String get backendTooltipBoth => 'ART backend (android-wrapper): runs official or third-party Android APKs directly without JRE — fast startup, no Copper mod support.\nJVM backend (android-bridge + JRE): runs desktop JARs in a bundled JVM with Copper Loader and ANGLE rendering support.';
+
+  @override
+  String get backendTooltipArt => 'The ART backend loads Android APKs directly via android-wrapper without JRE or native lib caches — ideal for vanilla or modified APKs.';
+
+  @override
+  String get backendTooltipJvm => 'The JVM backend runs desktop Mindustry JARs via bundled JRE and android-bridge, supporting Copper Loader mods, custom memory limits, and ANGLE rendering.';
+
+  @override
+  String get mrManageComponentsTitle => 'Backend Components & Versions';
+
+  @override
+  String get mrManageComponentsSub => 'Download, select, or import ART/JVM backend components and Java Runtime';
+
+  @override
+  String get mrOneClickCheckingToast => 'Checking selected versions and update strategy…';
+
+  @override
+  String get mrOneClickUpToDateTitle => 'Runtime Already Up to Date';
+
+  @override
+  String get mrOneClickUpToDateMsg => 'Installed ART and JVM runtime components already match your selected version or update strategy. Re-download and reinstall anyway?';
+
+  @override
+  String get mrOneClickReinstallBtn => 'Reinstall';
+
+  @override
+  String get launchSettingJvmBackendTitle => 'JVM Backend Options';
+
+  @override
+  String get launchSettingJvmBackendSubtitle => 'Applies to desktop JAR instances; can be overridden per instance';
+
+  @override
+  String get launchSettingArtBackendTitle => 'ART Backend Options';
+
+  @override
+  String get launchSettingArtBackendSubtitle => 'Applies to Android APK instances; can be overridden per instance';
+
+  @override
+  String get mrLoaderDefaultTitle => 'Global Default Version';
+
+  @override
+  String get mrLoaderDefaultDesc => 'Used by instances set to Follow Global; defaults to the newest local version';
+
+  @override
+  String get mrLoaderVanillaModeTitle => 'Vanilla Mode';
+
+  @override
+  String get mrLoaderVanillaModeDesc =>
+      'Pass --vanilla by default to load only vanilla mods without Copper mods or extended network packets.';
+
+  @override
+  String get vsBridgeVersionTitle => 'JVM Bridge Version';
+
+  @override
+  String get vsBridgeVersionDesc => 'Override the android-bridge version for this instance; Follow Global uses the launch setting';
+
+  @override
+  String get vsArtWrapperVersionTitle => 'ART Wrapper Version';
+
+  @override
+  String get vsArtWrapperVersionDesc => 'Override the android-wrapper version for this instance; Follow Global uses the launch setting';
+
+  @override
+  String get vsCopperLoaderVersionTitle => 'Copper Mod Loader Version';
+
+  @override
+  String get vsCopperLoaderVersionDesc => 'Override the Copper Mod Loader version for this instance; Follow Global uses the global default';
+
+  @override
+  String get mrDownloadVersionBtn => 'Download Version';
+
+  @override
+  String mrDownloadDialogTitle(String name) {
+    return 'Download $name';
+  }
+
+  @override
+  String get mrDownloadDialogEmpty => 'No available versions found. Check your network and try again.';
+
+  @override
+  String mrDownloadDialogInstalledTag(String ver) {
+    return '$ver (installed)';
+  }
+
+  @override
+  String mrFollowLatestWithVer(String ver) {
+    return 'Follow latest ($ver)';
+  }
 }

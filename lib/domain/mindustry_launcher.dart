@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/angle_library.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/bridge_launch_params.dart';
 import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/bridge_payload.dart';
+import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/jre_library.dart';
 import 'package:copper_launcher/domain/launch_arg_guard.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
@@ -345,19 +347,34 @@ class MindustryLauncher {
       _logController = StreamController<String>.broadcast();
     }
 
-    // 版本自己的安卓桥参数（渲染后端 / logcat / 额外桥参数）；页面没配过就用默认，
-    // 渲染后端沿用「使用高性能显卡」开关。调用方通常已经读过并传进来（用于任务日志），
-    // 这里再兜底读一次，保证直接调 launcher 的路径也生效
+    // 版本自己的安卓桥参数（GL 模式 / ANGLE / 禁用内置 JVM 参数 / 日志级别 / logcat / 额外桥参数）；未设置时跟随全局配置
+    final runtimeOptions = BridgeRuntimeOptions.load();
     final params = bridgeParams ?? BridgeLaunchParams.loadFor(mindustry);
-    final highPerformanceFallback =
-        mindustry.useBetterGPU ??
-        config.setting.launchOptions.javaOptions.useBetterGPU;
-    final renderGl3 = params.resolveGl3(
-      highPerformanceFallback: highPerformanceFallback,
+    final effectiveGlMode = params.resolveGlMode(
+      globalDefault: runtimeOptions.bridgeGlMode,
+    );
+    final effectiveAngle = params.resolveAngle(
+      globalDefault: runtimeOptions.bridgeAngle,
+    );
+    final rawAnglePath = params.resolveAnglePath(
+      globalDefault: runtimeOptions.bridgeAnglePath,
+    );
+    final effectiveAnglePath = AngleLibrary.resolvePath(rawAnglePath);
+    final effectiveNoJvmArgs = params.resolveNoJvmArgs(
+      globalDefault: runtimeOptions.bridgeNoJvmArgs,
+    );
+    final effectiveLogLevel = params.resolveLogLevel(
+      globalDefault: runtimeOptions.bridgeLogLevel,
+    );
+    final effectiveLogcat = params.resolveLogcat(
+      globalDefault: runtimeOptions.bridgeLogcat,
+    );
+    final effectiveExtraArgs = params.resolveExtraArgs(
+      globalDefault: runtimeOptions.bridgeExtraArgs,
     );
     addLogAndPrint(
       .info,
-      'Android 桥：${params.describeForLaunch(renderGl3: renderGl3)}'
+      'Android 桥：${params.describeForLaunch(glMode: effectiveGlMode, angle: effectiveAngle, anglePath: effectiveAnglePath, noJvmArgs: effectiveNoJvmArgs, logLevel: effectiveLogLevel, logcatEnabled: effectiveLogcat, extraText: effectiveExtraArgs)}'
       '${params.readError == null ? '' : '；读取失败原因：${params.readError}'}',
       tag: 'Launch',
     );
@@ -370,7 +387,9 @@ class MindustryLauncher {
       );
       return false;
     }
-    final bridgeJar = BridgePayload.installedBridgeJar();
+    final bridgeJar =
+        BridgeLibrary.selectedBridgeJar(preferredTag: params.bridgeTagOverride) ??
+        BridgePayload.installedBridgeJar();
     if (bridgeJar == null) return false;
 
     final abi = await BridgeInstaller.detectDeviceAbi();
@@ -383,25 +402,19 @@ class MindustryLauncher {
       return false;
     }
 
-    // 走 Copper 加载器时注入 wrapper + loader 桌面 jar（文档 §7）：少了任何一份就按原版起，
-    // 免得「点了没反应」——mod 不会加载，但游戏能起来
+    // 走 Copper 加载器时直接注入 loader jar（loader-wrapper 已集成进 MDTCopper/loader，
+    // 主类仍为 copper.wrapper.Main）；缺失时按原版启动，避免点了没反应
     var loaderJars = const <String>[];
     String? loaderMainClass;
     if (mindustry.isViaLoader) {
       final desktopLoader = usableLoaderPath(mindustry);
-      final wrapper = await BridgeInstaller.ensureLoaderWrapper(
-        desktopLoaderPath: desktopLoader,
-        onStatus: (status) =>
-            addLogAndPrint(.info, 'Android 桥：$status', tag: 'Bridge'),
-      );
-      if (wrapper != null && desktopLoader != null) {
-        loaderJars = [wrapper, desktopLoader];
+      if (desktopLoader != null) {
+        loaderJars = [desktopLoader];
         loaderMainClass = BridgePayload.wrapperMainClass;
       } else {
         addLogAndPrint(
           .warning,
-          'Android 桥：模组加载器不全（适配层 ${wrapper == null ? '不可用' : '就绪'}、'
-          '桌面 jar ${desktopLoader ?? '缺失'}），这次按原版启动，mod 不会加载',
+          'Android 桥：模组加载器缺失，这次按原版启动，mod 不会加载',
           tag: 'Launch',
         );
       }
@@ -455,21 +468,29 @@ class MindustryLauncher {
       ...BridgeLauncher.gcSafetyArgsFor(abi),
     ];
 
+    final perVersionJre = JreLibrary.versionFromMindustryJava(mindustry.java);
+    final jreDirPath =
+        perVersionJre != null && JreLibrary.hasVersion(perVersionJre)
+        ? JreLibrary.jreRootPathOf(perVersionJre)
+        : JreLibrary.selectedJreRoot();
+
     final args = BridgeLauncher.buildArguments(
       gameJar: mindustry.resolvedJarPath,
       dataPath: mindustry.dataPath,
       cacheDirPath: BridgeLauncher.cacheDirPathFor(mindustry),
-      jreDirPath: JreLibrary.selectedJreRoot(),
+      jreDirPath: jreDirPath,
       arcDirPath: arcDirPath,
       jvmArgs: jvmArgs,
       loaderJars: loaderJars,
       loaderMainClass: loaderMainClass,
       loaderArgs: _loaderArgsOf(mindustry),
-      // 页面「安卓桥参数」优先；没配置过时沿用「使用高性能显卡」
-      // （Android 上就是向桥要 OpenGL ES 3，关掉退 ES 2）
-      gl3: renderGl3,
-      logcat: params.logcat,
-      extraBridgeArgs: LaunchArgGuard.guardBridgeArgs(params.extraArgs).args,
+      glMode: effectiveGlMode,
+      angle: effectiveAngle,
+      angleDirPath: effectiveAnglePath,
+      noJvmArgs: effectiveNoJvmArgs,
+      logLevel: effectiveLogLevel,
+      logcat: effectiveLogcat,
+      extraBridgeArgs: LaunchArgGuard.guardBridgeArgs(effectiveExtraArgs).args,
     );
 
     try {
@@ -524,7 +545,9 @@ class MindustryLauncher {
       return false;
     }
 
+    final wrapperParams = WrapperLaunchParams.loadFor(mindustry);
     final wrapperJar = await WrapperLibrary.ensureWrapperJar(
+      preferredTag: wrapperParams.wrapperTagOverride,
       onStatus: (status) {
         onStatus?.call(status);
         addLogAndPrint(.info, 'android-wrapper：$status', tag: 'Wrapper');
@@ -545,16 +568,21 @@ class MindustryLauncher {
     await Directory(cacheDir).create(recursive: true);
     await Directory(dataDir).create(recursive: true);
 
+    final wrapperDebug =
+        wrapperParams.resolveDebug(
+          globalDefault: BridgeRuntimeOptions.load().androidWrapperDebug,
+        ) ||
+        kDebugMode;
     final buildArgs = WrapperLauncher.buildArguments(
       apkPath: apkPath,
       cacheDirPath: cacheDir,
-      debug: kDebugMode,
+      debug: wrapperDebug,
     );
     final launchArgs = WrapperLauncher.launchArguments(
       apkPath: apkPath,
       dataPath: dataDir,
       cacheDirPath: cacheDir,
-      debug: kDebugMode,
+      debug: wrapperDebug,
     );
 
     try {
@@ -746,9 +774,49 @@ class MindustryLauncher {
   static String? usableLoaderPath(Mindustry mindustry) =>
       LoaderLibrary.usablePath(mindustry.resolvedLauncherPath);
 
-  /// 版本里填的加载器参数：使用 [LaunchArgGuard] 做引号解析与错误格式容错
+  /// 该版本当前是否实际处于 Copper 模组加载器的原版模式（`--vanilla`）：
+  /// 仅对走 Copper 模组加载器的版本生效，综合「手写 `loaderArgs` 包含 `--vanilla`」
+  /// 与「单版本覆写 > 全局默认」开关。
+  static bool isVanillaModeActive(
+    Mindustry version, {
+    bool? globalVanillaMode,
+  }) {
+    if (!version.isViaLoader) return false;
+    final guarded = LaunchArgGuard.guardLoaderArgs(version.loaderArgs).args;
+    if (guarded.contains('--vanilla')) return true;
+    return version.loaderVanillaMode ??
+        globalVanillaMode ??
+        BridgeRuntimeOptions.load().copperLoaderVanillaMode;
+  }
+
+  /// 从 `loaderArgs` 文本中移除独立的 `--vanilla` 标志（供模组页一键关闭原版模式时联动清理）
+  static String? stripVanillaFlagFromLoaderArgs(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final cleaned = raw
+        .replaceAll(RegExp(r'(?:^|\s+)--vanilla(?=\s|$)'), '')
+        .trim();
+    return cleaned.isEmpty ? null : cleaned;
+  }
+
+  /// 解析版本最终传给 Copper Loader 的参数：
+  /// 先合并「单版本覆写 > 全局默认」的原版模式（开启时注入 `--vanilla`，已手写则不重复），
+  /// 再追加版本里手填的 `loaderArgs`（使用 [LaunchArgGuard] 做引号解析与错误格式容错）。
+  @visibleForTesting
+  static List<String> resolveLoaderArgs(
+    Mindustry version, {
+    bool? globalVanillaMode,
+  }) {
+    final guarded = LaunchArgGuard.guardLoaderArgs(version.loaderArgs).args;
+    final vanillaEnabled =
+        version.loaderVanillaMode ??
+        globalVanillaMode ??
+        BridgeRuntimeOptions.load().copperLoaderVanillaMode;
+    if (!vanillaEnabled || guarded.contains('--vanilla')) return guarded;
+    return ['--vanilla', ...guarded];
+  }
+
   static List<String> _loaderArgsOf(Mindustry version) =>
-      LaunchArgGuard.guardLoaderArgs(version.loaderArgs).args;
+      resolveLoaderArgs(version);
 
   static List<String> _buildMindustryArgs({
     WindowSize? windowSize,

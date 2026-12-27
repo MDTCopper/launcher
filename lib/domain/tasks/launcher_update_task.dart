@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:copper_launcher/domain/apk_signature_verifier.dart';
 import 'package:copper_launcher/domain/launcher_update.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_log.dart';
@@ -180,9 +181,38 @@ class LauncherUpdateTask extends Task {
     }
 
     if (LauncherUpdate.shouldInstallAndroidApk(asset)) {
+      statusText = '正在校验安装包签名';
+      updateDisplay();
+      final sigResult = await ApkSignatureVerifier.verify(path);
+      if (!sigResult.isValid) {
+        statusText = '签名校验未通过';
+        status = TaskStatus.completed;
+        recordTaskLog(
+          LogEntry(
+            LogType.warning,
+            '更新包 APK 签名校验未通过（${sigResult.status.name}）：${sigResult.detail}',
+          ),
+        );
+        feedbackNotice(
+          tone: FeedbackTone.warning,
+          icon: FeedbackIcon.warning,
+          title: 'APK 签名校验未通过',
+          content:
+              '「${p.basename(path)}」${sigResult.userSummary}，建议重新从官方发布页下载。如确认来源可信，可手动继续安装。',
+          sticky: true,
+          groupKey: 'launcher_update',
+          action: FeedbackAction(
+            label: '仍然安装',
+            onTap: () => unawaited(_retryAndroidApkInstall(path)),
+          ),
+        );
+        updateDisplay();
+        return;
+      }
+
       statusText = '正在拉起安装器';
       status = TaskStatus.completed;
-      recordTaskLog(LogEntry(LogType.success, '更新包已下载，准备拉起系统安装器：$path'));
+      recordTaskLog(LogEntry(LogType.success, '更新包已下载并通过签名校验，准备拉起系统安装器：$path'));
       final canInstall = await LauncherUpdate.canRequestAndroidPackageInstalls();
       if (!canInstall) {
         recordTaskLog(

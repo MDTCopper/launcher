@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../util/io/copper_io.dart';
 import '../../util/io/log.dart';
-import '../../util/version_strings.dart' as version_strings;
 import '../loader_library.dart';
 import 'update_models.dart';
 
@@ -56,6 +55,7 @@ class LoaderUpdateService {
     return LoaderLibrary.downloadDesktop(
       tag: update.latestVersion,
       url: update.downloadUrl,
+      force: true,
       cancelToken: cancelToken,
       onStatus: onStatus,
     );
@@ -65,7 +65,7 @@ class LoaderUpdateService {
     String? newest;
     for (final version in LoaderLibrary.localVersions()) {
       if (newest == null ||
-          version_strings.compareVersion(version, newest) > 0) {
+          LoaderLibrary.compareVersion(version, newest) > 0) {
         newest = version;
       }
     }
@@ -82,6 +82,6 @@ class LoaderUpdateService {
     if (latest == installed) return false;
     if (latest == 'snapshot') return true;
     if (installed == 'snapshot') return false;
-    return version_strings.compareVersion(latest, installed) > 0;
+    return LoaderLibrary.compareVersion(latest, installed) > 0;
   }
 }

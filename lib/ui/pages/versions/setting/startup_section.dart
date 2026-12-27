@@ -1,9 +1,14 @@
 part of 'version_setting_page.dart';
 
-/// 启动设置：性能卡、启动选项与高级选项；含安卓桥参数
+/// 启动设置：性能卡、启动选项与高级选项；桌面端与安卓端（ART / JVM 后端）平级展开各自选项
 
 class _Setting extends StatefulWidget {
-  const _Setting({this.animate = true, this.enterEpoch = 0, this.live = true});
+  const _Setting({
+    this.animate = true,
+    this.enterEpoch = 0,
+    this.live = true,
+    this.onVersionChanged,
+  });
 
   /// 卡片是否播入场动画（退场快照传 false）
   final bool animate;
@@ -13,6 +18,9 @@ class _Setting extends StatefulWidget {
 
   /// 是否是真正在用的那一段：退场快照传 false，不读内存、不在 dispose 补存参数
   final bool live;
+
+  /// 切换运行时类型等修改版本元信息后回调，用于刷新身份卡徽标
+  final VoidCallback? onVersionChanged;
 
   @override
   State<StatefulWidget> createState() => _SettingState();
@@ -50,13 +58,13 @@ class _SettingState extends State<_Setting> {
 
   String? get jvmParameter => _mindustry.jvmParameter;
 
-  /// Android ART 直跑模式（.apk 走 android-wrapper）
+  /// Android ART 后端模式（.apk 走 android-wrapper）
   bool get _isAndroidWrapper =>
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.android &&
       _mindustry.usesAndroidWrapper;
 
-  /// 安卓桥入口只在 Android + 非 APK 语义下出现；测试可用 debugDefaultTargetPlatformOverride 覆盖
+  /// Android JVM 后端模式（.jar 走 android-bridge）；测试可用 debugDefaultTargetPlatformOverride 覆盖
   bool get _isAndroidBridge =>
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.android &&
@@ -70,6 +78,29 @@ class _SettingState extends State<_Setting> {
 
   /// 自动分配内存：当前估算出的分配值（随可用内存刷新）
   Memory _autoMemoryEstimate = const Memory(gb: 1);
+
+  /// Android JVM 后端：单版本覆盖参数（对齐 android-bridge 真实选项）
+  BridgeGlMode? _bridgeGlModeOverride;
+  bool? _bridgeAngleOverride;
+  String _savedBridgeAnglePath = '';
+  bool? _bridgeNoJvmArgsOverride;
+  BridgeLogLevel? _bridgeLogLevelOverride;
+  bool? _bridgeLogcatOverride;
+  String _savedBridgeExtraArgs = '';
+  String? _bridgeTagOverride;
+  List<String> _localBridgeTags = const [];
+  List<String> _androidJreVersions = const [];
+  List<JreEntry> _androidJreEntries = const [];
+  List<AngleEntry> _androidAngleEntries = const [];
+
+  /// Android ART 后端：单版本调试日志、包装器版本覆盖与运行缓存大小
+  bool? _artDebugOverride;
+  String? _artWrapperTagOverride;
+  List<String> _localAndroidWrapperTags = const [];
+  int _artCacheBytes = 0;
+
+  /// 本地已安装的 Copper 加载器列表
+  List<File> _localLoaders = const [];
 
   Timer? _getMemoryTimer;
   void _getRam() async {
@@ -116,6 +147,10 @@ class _SettingState extends State<_Setting> {
     text: _mindustry.loaderArgs ?? '',
   );
 
+  /// Android JVM 后端附加桥参数输入框 controller
+  late final TextEditingController bridgeExtraArgsController;
+
+
   String _formatRam(double ram) {
     return (ram).toStringAsFixed(1);
   }
@@ -137,26 +172,121 @@ class _SettingState extends State<_Setting> {
     config.save();
   }
 
+  /// 保存 Android JVM 后端单版本桥参数
+  Future<void> _saveBridgeParams() async {
+    final extra = bridgeExtraArgsController.text.trim();
+    final anglePath = _savedBridgeAnglePath;
+    _savedBridgeExtraArgs = extra;
+    try {
+      await BridgeLaunchParams.saveFor(
+        _mindustry,
+        glMode: _bridgeGlModeOverride,
+        angle: _bridgeAngleOverride,
+        anglePath: anglePath,
+        noJvmArgs: _bridgeNoJvmArgsOverride,
+        logLevel: _bridgeLogLevelOverride,
+        logcat: _bridgeLogcatOverride,
+        extraArgs: extra,
+        bridgeTag: _bridgeTagOverride,
+      );
+    } catch (e) {
+      addLog(.warning, '保存安卓桥参数失败：$e', tag: 'Version');
+      if (mounted) {
+        showFeedbackNotice(
+          context: context,
+          title: AppL10n.current.vsBridgeArgsTitle,
+          content: removeNewlines('$e'),
+          tone: CuNoticeTone.danger,
+        );
+      }
+    }
+  }
+
+  /// 保存 Android ART 后端单版本调试日志覆盖
+  Future<void> _saveArtParams() async {
+    try {
+      await WrapperLaunchParams.saveFor(
+        _mindustry,
+        debug: _artDebugOverride,
+        wrapperTag: _artWrapperTagOverride,
+      );
+    } catch (e) {
+      addLog(.warning, '保存 ART 后端参数失败：$e', tag: 'Version');
+    }
+  }
+
+  /// 清理当前版本 ART 运行缓存
+  Future<void> _clearArtCache() async {
+    await WrapperLauncher.deleteCacheFor(_mindustry);
+    if (!mounted) return;
+    setState(() {
+      _artCacheBytes = WrapperLauncher.cacheBytesFor(_mindustry);
+    });
+    showToast(
+      context: context,
+      text: AppL10n.current.vsArtClearCacheToast,
+      icon: CuIcons.check,
+      tone: CuNoticeTone.success,
+    );
+  }
+
+  void _reloadBackendRuntimeState() {
+    if (_isAndroidBridge) {
+      final params = BridgeLaunchParams.loadFor(_mindustry, android: true);
+      _bridgeGlModeOverride = params.glModeOverride;
+      _bridgeAngleOverride = params.angleOverride;
+      _savedBridgeAnglePath = params.anglePath;
+      _bridgeNoJvmArgsOverride = params.noJvmArgsOverride;
+      _bridgeLogLevelOverride = params.logLevelOverride;
+      _bridgeLogcatOverride = params.logcatOverride;
+      _savedBridgeExtraArgs = params.extraArgs;
+      _bridgeTagOverride = params.bridgeTagOverride;
+      _localBridgeTags = BridgeLibrary.localBridgeTags();
+      _androidJreEntries = JreLibrary.listEntries();
+      _androidJreVersions = [for (final e in _androidJreEntries) e.id];
+      _androidAngleEntries = AngleLibrary.listEntries();
+    } else if (_isAndroidWrapper) {
+      final params = WrapperLaunchParams.loadFor(_mindustry, android: true);
+      _artDebugOverride = params.debugOverride;
+      _artWrapperTagOverride = params.wrapperTagOverride;
+      _localAndroidWrapperTags = WrapperLibrary.localWrapperTags();
+      _artCacheBytes = WrapperLauncher.cacheBytesFor(_mindustry);
+    }
+    if (_mindustry.isViaLoader) {
+      _localLoaders = LoaderLibrary.list();
+    }
+    if (widget.live && !_isAndroidWrapper && _getMemoryTimer == null) {
+      _getRam();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    // 退场快照不读内存：只为淡出，不该再起定时器 / 异步读
-    if (widget.live) _getRam();
+    _reloadBackendRuntimeState();
+    bridgeExtraArgsController = TextEditingController(
+      text: _savedBridgeExtraArgs,
+    );
   }
 
   @override
   void dispose() {
     _getMemoryTimer?.cancel();
-    // 填了没回车就离开页面：JVM / 加载器参数都按「与配置不同才补存」处理；
+    // 填了没回车就离开页面：JVM / 加载器 / 桥参数都按「与配置不同才补存」处理；
     // 退场快照不留存（它的输入框是旧快照，回写会覆盖用户刚输入的值）
     if (widget.live) {
       _persistJvmParameter();
       if (loaderArgsController.text.trim() != (_mindustry.loaderArgs ?? '')) {
         _saveLoaderArgs();
       }
+      if (_isAndroidBridge &&
+          bridgeExtraArgsController.text.trim() != _savedBridgeExtraArgs) {
+        unawaited(_saveBridgeParams());
+      }
     }
     jvmParameterController.dispose();
     loaderArgsController.dispose();
+    bridgeExtraArgsController.dispose();
     super.dispose();
   }
 
@@ -242,8 +372,11 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// 游戏 Java：动态运行时列表用下拉，固定枚举才用分段
+  /// 游戏 Java：桌面端选本地 JDK，Android JVM 后端选内置 JRE 版本
   Widget _buildJavaRow() {
+    if (_isAndroidBridge) {
+      return _buildAndroidJreRow();
+    }
     if (_mindustry.steam && !_mindustry.isViaLoader) {
       return _buildRow(
         title: AppLocalizations.of(context).vsJavaTitle,
@@ -271,10 +404,7 @@ class _SettingState extends State<_Setting> {
           ? SteamVersion.loaderNeedsFullJdk
           : AppLocalizations.of(context).vsJavaDesc,
       controlWidth: 300,
-      // Java 路径第二行需要更多实际空间：宽屏（>=1200）加宽到 520，
-      // 标准 / 窄屏仍是 300；只有这一行传，其它行不受影响
       wideControlWidth: 520,
-      // 自定义组合控件：显式声明类别与「可拉伸」，窄屏仍按可拉伸控件上下布局
       controlKind: 'select',
       stretchControl: true,
       control: _JavaSelectField(
@@ -283,6 +413,188 @@ class _SettingState extends State<_Setting> {
         onChanged: (value) {
           setState(() {
             _mindustry.java = value;
+            config.save();
+          });
+        },
+      ),
+    );
+  }
+
+  String _formatAndroidJreOption(String version, AppLocalizations l10n) {
+    if (!_androidJreVersions.contains(version)) {
+      return l10n.mrJavaNotInstalledParen(version);
+    }
+    if (int.tryParse(version) != null) {
+      return l10n.mrJavaInstalled(version);
+    }
+    for (final entry in _androidJreEntries) {
+      if (entry.id == version && entry.majorVersion != null) {
+        return '$version (Java ${entry.majorVersion})';
+      }
+    }
+    return version;
+  }
+
+  /// Android JVM 后端内置 JRE 选择：跟随全局 + 本地已装 JRE（含自定义命名变体）
+  Widget _buildAndroidJreRow() {
+    final l10n = AppLocalizations.of(context);
+    final isAuto = _mindustry.java == 'auto';
+    final selectedVersion = JreLibrary.versionFromMindustryJava(_mindustry.java);
+    final selectedValue = isAuto ? 'auto' : (selectedVersion ?? '');
+    final versions = <String>{
+      ..._androidJreVersions,
+      if (selectedVersion != null) selectedVersion,
+    }.toList()
+      ..sort((a, b) {
+        final ai = int.tryParse(a);
+        final bi = int.tryParse(b);
+        if (ai != null && bi != null) return bi.compareTo(ai);
+        return b.compareTo(a);
+      });
+
+    return _buildRow(
+      title: l10n.vsJavaTitle,
+      description: l10n.vsAndroidJreDesc,
+      controlWidth: 300,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: selectedValue,
+        expanded: true,
+        options: [
+          CuSelectOption<String>(
+            value: '',
+            label: l10n.vsFollowGlobal,
+          ),
+          CuSelectOption<String>(
+            value: 'auto',
+            label: l10n.javaAutoSelect,
+          ),
+          for (final version in versions)
+            CuSelectOption<String>(
+              value: version,
+              label: _formatAndroidJreOption(version, l10n),
+            ),
+        ],
+        onChanged: (value) {
+          setState(() {
+            _mindustry.java = value.isEmpty
+                ? null
+                : value == 'auto'
+                ? 'auto'
+                : JreLibrary.mindustryJavaKey(value);
+            config.save();
+          });
+        },
+      ),
+    );
+  }
+
+  /// Android JVM 后端 android-bridge 版本覆盖：跟随全局 + 本地已装版本
+  Widget _buildBridgeVersionRow() {
+    final l10n = AppLocalizations.of(context);
+    final selected = _bridgeTagOverride ?? '';
+    final tags = <String>{
+      ..._localBridgeTags,
+      if (selected.isNotEmpty) selected,
+    }.toList();
+    return _buildRow(
+      title: l10n.vsBridgeVersionTitle,
+      description: l10n.vsBridgeVersionDesc,
+      controlWidth: 300,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: selected,
+        expanded: true,
+        options: [
+          CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+          for (final tag in tags) CuSelectOption<String>(value: tag, label: tag),
+        ],
+        onChanged: (value) {
+          setState(() {
+            _bridgeTagOverride = value.isEmpty ? null : value;
+          });
+          unawaited(_saveBridgeParams());
+        },
+      ),
+    );
+  }
+
+  /// Android ART 后端 android-wrapper 版本覆盖：跟随全局 + 本地已装版本
+  Widget _buildArtWrapperVersionRow() {
+    final l10n = AppLocalizations.of(context);
+    final selected = _artWrapperTagOverride ?? '';
+    final tags = <String>{
+      ..._localAndroidWrapperTags,
+      if (selected.isNotEmpty) selected,
+    }.toList();
+    return _buildRow(
+      title: l10n.vsArtWrapperVersionTitle,
+      description: l10n.vsArtWrapperVersionDesc,
+      controlWidth: 300,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: selected,
+        expanded: true,
+        options: [
+          CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+          for (final tag in tags) CuSelectOption<String>(value: tag, label: tag),
+        ],
+        onChanged: (value) {
+          setState(() {
+            _artWrapperTagOverride = value.isEmpty ? null : value;
+          });
+          unawaited(_saveArtParams());
+        },
+      ),
+    );
+  }
+
+  /// Copper 加载器版本覆盖（桌面端与 Android JVM 后端共用）：跟随全局 + 本地已装版本
+  Widget _buildCopperLoaderVersionRow() {
+    final l10n = AppLocalizations.of(context);
+    final resolvedCurrent = _mindustry.resolvedLauncherPath;
+    final options = <CuSelectOption<String>>[
+      CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+    ];
+    final seenPaths = <String>{};
+    for (final jar in _localLoaders) {
+      final path = jar.path;
+      seenPaths.add(path);
+      final ver = LoaderLibrary.versionOf(jar) ?? p.basename(path);
+      options.add(CuSelectOption<String>(value: path, label: ver));
+    }
+    var selectedValue = '';
+    if (resolvedCurrent != null && resolvedCurrent.isNotEmpty) {
+      if (seenPaths.contains(resolvedCurrent)) {
+        selectedValue = resolvedCurrent;
+      } else {
+        final ver =
+            LoaderLibrary.versionOf(File(resolvedCurrent)) ??
+            p.basename(resolvedCurrent);
+        options.add(
+          CuSelectOption<String>(value: resolvedCurrent, label: ver),
+        );
+        selectedValue = resolvedCurrent;
+      }
+    }
+    return _buildRow(
+      title: l10n.vsCopperLoaderVersionTitle,
+      description: l10n.vsCopperLoaderVersionDesc,
+      controlWidth: 300,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: selectedValue,
+        expanded: true,
+        options: options,
+        onChanged: (value) {
+          setState(() {
+            _mindustry.launcherPath = value.isEmpty
+                ? null
+                : LoaderLibrary.storedPathForRecord(value);
             config.save();
           });
         },
@@ -359,13 +671,11 @@ class _SettingState extends State<_Setting> {
     return divisions;
   }
 
-  /// 内存占用与分配：一条轨道（复用组件 [MemoryUsageBar]，段色按主题色明度递减），不再画第二条「系统已用」轨
+  /// 内存占用与分配：一条轨道（复用组件 [MemoryUsageBar]）
   Widget _buildMemoryUsage() {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    // 单版本 autoMemory 为 null 时跟全局启动设置
     final effectiveAuto = autoMemory ?? launchOptions.autoMemory;
-    // 分配值：自动时用实时估算，手动时用配置值
     final displayedMemory = effectiveAuto ? _autoMemoryEstimate : memory;
     final overLimit = displayedMemory > freeMemory;
 
@@ -390,7 +700,7 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// 高性能显卡：跟随全局 / 关闭 / 开启，三态互斥用分项
+  /// 桌面端高性能显卡：跟随全局 / 关闭 / 开启
   Widget _buildGpuRow() {
     final selected = useBetterGPU == null ? 0 : (useBetterGPU! ? 2 : 1);
     return _buildRow(
@@ -414,6 +724,257 @@ class _SettingState extends State<_Setting> {
     );
   }
 
+  /// Android JVM 后端渲染请求：跟随全局 / 自动 / GL3 / GL2
+  Widget _buildBridgeRendererRow() {
+    final l10n = AppLocalizations.of(context);
+    final value = _bridgeGlModeOverride?.name ?? '';
+    return _buildRow(
+      title: l10n.vsBridgeRenderer,
+      description: l10n.vsBridgeRendererDesc,
+      controlWidth: 220,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: value,
+        expanded: true,
+        options: [
+          CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+          CuSelectOption<String>(value: BridgeGlMode.auto.name, label: l10n.bridgeGlModeAuto),
+          CuSelectOption<String>(value: BridgeGlMode.gl3.name, label: 'GL3'),
+          CuSelectOption<String>(value: BridgeGlMode.gl2.name, label: 'GL2'),
+        ],
+        onChanged: (selected) {
+          setState(() {
+            _bridgeGlModeOverride =
+                selected.isEmpty ? null : BridgeGlMode.tryParse(selected);
+          });
+          unawaited(_saveBridgeParams());
+        },
+      ),
+    );
+  }
+
+  /// Android JVM 后端 ANGLE 图形库：跟随全局 / 关闭 / 系统自带 / 已导入库
+  Widget _buildBridgeAngleRow() {
+    final l10n = AppLocalizations.of(context);
+    final managedName = AngleLibrary.nameFromKey(_savedBridgeAnglePath);
+    final hasLegacyCustom =
+        _savedBridgeAnglePath.isNotEmpty && managedName == null;
+    final selectedValue = hasLegacyCustom
+        ? 'legacy_custom'
+        : managedName != null
+        ? AngleLibrary.managedKey(managedName)
+        : _bridgeAngleOverride == null
+        ? ''
+        : (_bridgeAngleOverride! ? 'system' : 'off');
+    final managedNames = <String>[
+      for (final entry in _androidAngleEntries) entry.name,
+      if (managedName != null &&
+          !_androidAngleEntries.any((entry) => entry.name == managedName))
+        managedName,
+    ];
+    return _buildRow(
+      title: l10n.launchSettingBridgeAngleSourceTitle,
+      description: l10n.vsBridgeAngleDesc,
+      controlWidth: 300,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: selectedValue,
+        expanded: true,
+        options: [
+          CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+          CuSelectOption<String>(value: 'off', label: l10n.angleModeOff),
+          CuSelectOption<String>(value: 'system', label: l10n.angleModeSystem),
+          for (final name in managedNames)
+            CuSelectOption<String>(
+              value: AngleLibrary.managedKey(name),
+              label: l10n.angleModeManaged(name),
+            ),
+          if (hasLegacyCustom)
+            CuSelectOption<String>(
+              value: 'legacy_custom',
+              label: l10n.angleModeCustomPath,
+            ),
+        ],
+        onChanged: (value) {
+          if (value == 'legacy_custom') return;
+          setState(() {
+            if (value.isEmpty) {
+              _bridgeAngleOverride = null;
+              _savedBridgeAnglePath = '';
+            } else if (value == 'off') {
+              _bridgeAngleOverride = false;
+              _savedBridgeAnglePath = '';
+            } else if (value == 'system') {
+              _bridgeAngleOverride = true;
+              _savedBridgeAnglePath = '';
+            } else {
+              _bridgeAngleOverride = false;
+              _savedBridgeAnglePath = value;
+            }
+          });
+          unawaited(_saveBridgeParams());
+        },
+      ),
+    );
+  }
+
+  /// Android JVM 后端禁用内置 JVM 调优参数（--no-jvm-args）：跟随全局 / 关闭 / 开启
+  Widget _buildBridgeNoJvmArgsRow() {
+    final l10n = AppLocalizations.of(context);
+    final selected = _bridgeNoJvmArgsOverride == null
+        ? 0
+        : (_bridgeNoJvmArgsOverride! ? 2 : 1);
+    return _buildRow(
+      title: l10n.launchSettingBridgeNoJvmArgsTitle,
+      description: l10n.vsBridgeNoJvmArgsDesc,
+      controlWidth: VersionSettingRow.controlWidthWide,
+      control: CuSegment(
+        options: [l10n.vsFollowGlobal, l10n.commonOff, l10n.commonOn],
+        value: selected,
+        onChanged: (index) {
+          setState(() {
+            _bridgeNoJvmArgsOverride = switch (index) {
+              0 => null,
+              1 => false,
+              _ => true,
+            };
+          });
+          unawaited(_saveBridgeParams());
+        },
+      ),
+    );
+  }
+
+  /// Android JVM 后端日志级别：跟随全局 / 标准 / 调试 (-d) / 详细 (--verbose)
+  Widget _buildBridgeLogLevelRow() {
+    final l10n = AppLocalizations.of(context);
+    final value = _bridgeLogLevelOverride?.name ?? '';
+    return _buildRow(
+      title: l10n.launchSettingBridgeLogLevelTitle,
+      description: l10n.vsBridgeLogLevelDesc,
+      controlWidth: 220,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: value,
+        expanded: true,
+        options: [
+          CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+          CuSelectOption<String>(
+            value: BridgeLogLevel.normal.name,
+            label: l10n.bridgeLogLevelNormal,
+          ),
+          CuSelectOption<String>(
+            value: BridgeLogLevel.debug.name,
+            label: l10n.bridgeLogLevelDebug,
+          ),
+          CuSelectOption<String>(
+            value: BridgeLogLevel.verbose.name,
+            label: l10n.bridgeLogLevelVerbose,
+          ),
+        ],
+        onChanged: (selected) {
+          setState(() {
+            _bridgeLogLevelOverride =
+                selected.isEmpty ? null : BridgeLogLevel.tryParse(selected);
+          });
+          unawaited(_saveBridgeParams());
+        },
+      ),
+    );
+  }
+
+  /// Android JVM 后端 logcat 日志：跟随全局 / 关闭 / 开启
+  Widget _buildBridgeLogcatRow() {
+    final l10n = AppLocalizations.of(context);
+    final selected = _bridgeLogcatOverride == null
+        ? 0
+        : (_bridgeLogcatOverride! ? 2 : 1);
+    return _buildRow(
+      title: l10n.vsBridgeLogcat,
+      description: l10n.vsBridgeLogcatDesc,
+      controlWidth: VersionSettingRow.controlWidthWide,
+      control: CuSegment(
+        options: [l10n.vsFollowGlobal, l10n.commonOff, l10n.commonOn],
+        value: selected,
+        onChanged: (index) {
+          setState(() {
+            _bridgeLogcatOverride = switch (index) {
+              0 => null,
+              1 => false,
+              _ => true,
+            };
+          });
+          unawaited(_saveBridgeParams());
+        },
+      ),
+    );
+  }
+
+  /// Android JVM 后端附加桥参数（展开在高级选项卡片内，不再折叠进弹窗）
+  Widget _buildBridgeExtraArgsRow() {
+    final l10n = AppLocalizations.of(context);
+    return _buildRow(
+      title: l10n.vsBridgeExtraArgs,
+      description: l10n.vsBridgeExtraArgsDesc,
+      stacked: true,
+      control: CuTextField(
+        controller: bridgeExtraArgsController,
+        hint: l10n.vsBridgeExtraArgsHint,
+        maxLines: 2,
+        minLines: 2,
+        onSubmitted: (_) => unawaited(_saveBridgeParams()),
+      ),
+    );
+  }
+
+  /// Android ART 后端调试日志（-d）：跟随全局 / 关闭 / 开启
+  Widget _buildArtDebugRow() {
+    final l10n = AppLocalizations.of(context);
+    final selected = _artDebugOverride == null
+        ? 0
+        : (_artDebugOverride! ? 2 : 1);
+    return _buildRow(
+      title: l10n.vsArtDebugTitle,
+      description: l10n.vsArtDebugDesc,
+      controlWidth: VersionSettingRow.controlWidthWide,
+      control: CuSegment(
+        options: [l10n.vsFollowGlobal, l10n.commonOff, l10n.commonOn],
+        value: selected,
+        onChanged: (index) {
+          setState(() {
+            _artDebugOverride = switch (index) {
+              0 => null,
+              1 => false,
+              _ => true,
+            };
+          });
+          unawaited(_saveArtParams());
+        },
+      ),
+    );
+  }
+
+  /// Android ART 后端运行缓存清理
+  Widget _buildArtCacheRow() {
+    final l10n = AppLocalizations.of(context);
+    return _buildRow(
+      title: l10n.vsArtCacheTitle,
+      description: l10n.vsArtCacheDesc(formatBytes(_artCacheBytes)),
+      controlMinWidth: 112,
+      control: CuButton(
+        kind: CuButtonKind.plain,
+        size: CuButtonSize.compact,
+        icon: CuIcons.trash,
+        label: l10n.vsArtClearCacheBtn,
+        enabled: _artCacheBytes > 0,
+        onTap: _clearArtCache,
+      ),
+    );
+  }
+
   /// JVM 参数：固定上下布局 + 多行；回车写回，不回车离开页面也会在 dispose 补存
   Widget _buildJvmRow() {
     return _buildRow(
@@ -426,6 +987,35 @@ class _SettingState extends State<_Setting> {
         maxLines: 3,
         minLines: 3,
         onSubmitted: (_) => _persistJvmParameter(),
+      ),
+    );
+  }
+
+  /// Copper 模组加载器原版模式（`--vanilla`）：跟随全局 / 关闭 / 开启
+  Widget _buildLoaderVanillaModeRow() {
+    final l10n = AppLocalizations.of(context);
+    final value = _mindustry.loaderVanillaMode;
+    final selected = value == null ? 0 : (value ? 2 : 1);
+    return KeyedSubtree(
+      key: const ValueKey('vs_loader_vanilla_mode_row'),
+      child: _buildRow(
+        title: l10n.vsLoaderVanillaModeTitle,
+        description: l10n.vsLoaderVanillaModeDesc,
+        controlWidth: VersionSettingRow.controlWidthWide,
+        control: CuSegment(
+          options: [l10n.vsFollowGlobal, l10n.commonOff, l10n.commonOn],
+          value: selected,
+          onChanged: (index) {
+            setState(() {
+              _mindustry.loaderVanillaMode = switch (index) {
+                0 => null,
+                1 => false,
+                _ => true,
+              };
+              config.save();
+            });
+          },
+        ),
       ),
     );
   }
@@ -448,54 +1038,6 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// 打开安卓桥参数二级页
-  Future<void> _openBridgeParams() async {
-    final params = _BridgeParams.loadFor(_mindustry);
-    final saved = await CuDialog.showPanel<bool>(
-      context,
-      title: AppLocalizations.of(context).vsBridgeArgsTitle,
-      icon: CuIcons.tune,
-      message: AppLocalizations.of(context).vsBridgeArgsDialogMsg,
-      maxWidth: 480,
-      builder: (_) => _BridgeParamsBody(params: params),
-      actions: [
-        CuDialogAction<bool>(label: AppLocalizations.of(context).commonCancel, value: false),
-        CuDialogAction<bool>(
-          label: AppLocalizations.of(context).commonSave,
-          icon: CuIcons.check,
-          style: CuDialogActionStyle.primary,
-          value: true,
-        ),
-      ],
-    );
-    if (saved == true) {
-      params.extraArgs = params.extraArgs.trim();
-      try {
-        await params.saveFor(_mindustry);
-      } catch (e) {
-        addLog(.warning, '保存安卓桥参数失败：$e', tag: 'Version');
-        if (mounted) {
-          showFeedbackNotice(
-            context: context,
-            title: AppL10n.current.vsBridgeArgsTitle,
-            content: removeNewlines('$e'),
-            tone: CuNoticeTone.danger,
-          );
-        }
-      }
-    }
-  }
-
-  /// 安卓桥参数入口：只在 Android 语义下出现，整行点击进二级参数面板
-  Widget _buildAndroidBridgeRow() {
-    return CuEntryTile(
-      icon: CuIcons.tune,
-      title: AppLocalizations.of(context).vsBridgeArgsTitle,
-      subtitle: AppLocalizations.of(context).vsBridgeArgsDesc,
-      onTap: _openBridgeParams,
-    );
-  }
-
   static const String _advancedNoticeDismissedKey =
       'version_setting.advanced_notice_dismissed';
 
@@ -509,6 +1051,334 @@ class _SettingState extends State<_Setting> {
     unawaited(config.save());
   }
 
+  /// Android 后端运行时卡片：显式展示当前后端类型（ART / JVM）与本体格式，支持一键切换运行时类型
+  Widget _buildAndroidBackendRuntimeCard({required int order}) {
+    final l10n = AppLocalizations.of(context);
+    return VersionSettingCard(
+      key: const ValueKey('vs_android_backend_runtime_card'),
+      enterKey: 'setting-backend-runtime',
+      order: order,
+      animate: widget.animate,
+      enterEpoch: widget.enterEpoch,
+      title: l10n.vsBackendRuntimeCardTitle,
+      subtitle: l10n.vsBackendRuntimeCardSub,
+      titleHelpTooltip: l10n.backendTooltipBoth,
+      trailing: _mindustry.isApk ? 'ART · APK' : 'JVM · JAR',
+      children: [
+        _buildRow(
+          title: _mindustry.isApk
+              ? l10n.vsBodyFormatApkValue
+              : l10n.vsBodyFormatJarValue,
+          description: _mindustry.isApk
+              ? l10n.vsBodyFormatApkDesc
+              : l10n.vsBodyFormatJarDesc,
+          controlMinWidth: 112,
+          control: CuButton(
+            kind: CuButtonKind.plain,
+            size: CuButtonSize.compact,
+            icon: CuIcons.swapHoriz,
+            label: l10n.vsSwitchBackendRuntimeBtn,
+            onTap: _convertBodyFormat,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Android：原地转换当前版本的本体文件类型（JAR ↔ APK），保留版本身份、存档与云绑定
+  Future<void> _convertBodyFormat() async {
+    if (_mindustry.isApk) {
+      await _convertCurrentToJar();
+    } else {
+      await _convertCurrentToApk();
+    }
+  }
+
+  Future<void> _convertCurrentToApk() async {
+    final l10n = AppLocalizations.of(context);
+    final libraryApk = MindustryBody.findUsableLibraryBody(
+      isBe: _mindustry.isBe,
+      release: _mindustry.release,
+      bodyFormat: GameBodyFormat.apk,
+    );
+    final message = _mindustry.isViaLoader
+        ? '${l10n.vsConvertToApkCopperWarn}\n\n${l10n.vsConvertToApkMsg}'
+        : l10n.vsConvertToApkMsg;
+
+    final action = await CuDialog.showValue<_ConvertApkSource>(
+      context,
+      kind: _mindustry.isViaLoader
+          ? CuDialogKind.warning
+          : CuDialogKind.confirm,
+      title: l10n.vsConvertToApkTitle,
+      message: message,
+      actions: [
+        CuDialogAction<_ConvertApkSource>(label: l10n.commonCancel),
+        if (libraryApk != null)
+          CuDialogAction<_ConvertApkSource>(
+            label: l10n.vsConvertReuseLibraryApkBtn,
+            style: CuDialogActionStyle.primary,
+            value: _ConvertApkSource.library,
+          ),
+        CuDialogAction<_ConvertApkSource>(
+          label: l10n.vsConvertPickLocalApkBtn,
+          value: _ConvertApkSource.localFile,
+        ),
+        CuDialogAction<_ConvertApkSource>(
+          label: l10n.vsConvertExtractInstalledApkBtn,
+          style: libraryApk == null
+              ? CuDialogActionStyle.primary
+              : CuDialogActionStyle.secondary,
+          value: _ConvertApkSource.installedApp,
+        ),
+      ],
+    );
+    if (action == null || !mounted) return;
+
+    String? apkPath;
+    if (action == _ConvertApkSource.library) {
+      apkPath = libraryApk?.resolvedJarPath;
+    } else if (action == _ConvertApkSource.localFile) {
+      apkPath = await PathSelector.selectFile(
+        confirmButtonText: l10n.vsImportBtn,
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: 'APK',
+            extensions: ['apk'],
+            mimeTypes: [
+              'application/vnd.android.package-archive',
+              'application/octet-stream',
+            ],
+          ),
+        ],
+      );
+    } else if (action == _ConvertApkSource.installedApp) {
+      apkPath = await _extractInstalledApkForConversion(l10n);
+    }
+    if (apkPath == null || apkPath.trim().isEmpty || !mounted) return;
+
+    final ok = await VersionBodyConverter.convertToApk(
+      _mindustry,
+      apkPath: apkPath.trim(),
+    );
+    if (!mounted) return;
+    if (!ok) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.vsConvertFailedTitle,
+        content: l10n.verSelAndroidExtractFailed,
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+    _reloadBackendRuntimeState();
+    setState(() {});
+    widget.onVersionChanged?.call();
+    showToast(
+      context: context,
+      text: l10n.vsConvertSuccessApkToast,
+      icon: CuIcons.check,
+      tone: CuNoticeTone.success,
+    );
+  }
+
+  Future<String?> _extractInstalledApkForConversion(
+    AppLocalizations l10n,
+  ) async {
+    final apps = (await AndroidLocalGameImport.listInstalledApps())
+        .where((app) => app.canImportApk)
+        .toList();
+    if (!mounted) return null;
+    if (apps.isEmpty) {
+      showToast(
+        context: context,
+        text: l10n.vsConvertNoInstalledApkToast,
+        icon: CuIcons.info,
+        tone: CuNoticeTone.warning,
+      );
+      return null;
+    }
+
+    AndroidInstalledMindustry? picked;
+    if (apps.length == 1) {
+      picked = apps.first;
+    } else {
+      picked = await CuDialog.showPanel<AndroidInstalledMindustry>(
+        context,
+        title: l10n.verSelAndroidPickAppTitle,
+        icon: CuIcons.smartphone,
+        maxWidth: 440,
+        actions: [
+          CuDialogAction<AndroidInstalledMindustry>(label: l10n.commonCancel),
+        ],
+        builder: (dialogContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.related,
+          children: [
+            for (final app in apps)
+              CuEntryTile(
+                icon: CuIcons.smartphone,
+                title: app.displayLabel,
+                subtitle: [
+                  app.packageName,
+                  if (app.versionName != null &&
+                      app.versionName!.trim().isNotEmpty)
+                    app.versionName!.trim(),
+                ].join(' · '),
+                onTap: () => Navigator.of(dialogContext).pop(app),
+              ),
+          ],
+        ),
+      );
+    }
+    if (picked == null || !mounted) return null;
+
+    showToast(
+      context: context,
+      text: l10n.verSelAndroidExtractingApk,
+      icon: CuIcons.download,
+      tone: CuNoticeTone.info,
+    );
+    final extracted = await AndroidLocalGameImport.extractInstalledApkToLibrary(
+      picked,
+    );
+    if (extracted == null && mounted) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.vsConvertFailedTitle,
+        content: l10n.verSelAndroidExtractFailed,
+        tone: CuNoticeTone.danger,
+      );
+    }
+    return extracted;
+  }
+
+  Future<void> _convertCurrentToJar() async {
+    final l10n = AppLocalizations.of(context);
+    final libraryJar = MindustryBody.findUsableLibraryBody(
+      isBe: _mindustry.isBe,
+      release: _mindustry.release,
+      bodyFormat: GameBodyFormat.jar,
+    );
+    final action = await CuDialog.showValue<_ConvertJarSource>(
+      context,
+      kind: CuDialogKind.confirm,
+      title: l10n.vsConvertToJarTitle,
+      message: l10n.vsConvertToJarMsg,
+      actions: [
+        CuDialogAction<_ConvertJarSource>(label: l10n.commonCancel),
+        if (libraryJar != null)
+          CuDialogAction<_ConvertJarSource>(
+            label: l10n.vsConvertReuseLibraryJarBtn,
+            style: CuDialogActionStyle.primary,
+            value: _ConvertJarSource.library,
+          ),
+        CuDialogAction<_ConvertJarSource>(
+          label: l10n.vsConvertPickLocalJarBtn,
+          value: _ConvertJarSource.localFile,
+        ),
+        CuDialogAction<_ConvertJarSource>(
+          label: l10n.vsConvertDownloadJarBtn,
+          style: libraryJar == null
+              ? CuDialogActionStyle.primary
+              : CuDialogActionStyle.secondary,
+          value: _ConvertJarSource.download,
+        ),
+      ],
+    );
+    if (action == null || !mounted) return;
+
+    String? jarPath;
+    Mindustry? tempCreated;
+    if (action == _ConvertJarSource.library) {
+      jarPath = libraryJar?.resolvedJarPath;
+    } else if (action == _ConvertJarSource.localFile) {
+      jarPath = await PathSelector.selectFile(
+        confirmButtonText: l10n.vsImportBtn,
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Mindustry JAR', extensions: ['jar']),
+        ],
+      );
+    } else if (action == _ConvertJarSource.download) {
+      final prep = await prepareGameVersion(
+        game: CloudGameInfo.fromVersion(_mindustry),
+        targetFormat: GameBodyFormat.jar,
+      );
+      if (!mounted) return;
+      final downloadTask = prep.task;
+      if (downloadTask == null) {
+        showFeedbackNotice(
+          context: context,
+          title: l10n.vsConvertFailedTitle,
+          content: prep.failure ?? l10n.cloudInstallGameFailed,
+          tone: CuNoticeTone.danger,
+        );
+        return;
+      }
+      final done = Completer<void>();
+      void onTaskUpdate() {
+        if (downloadTask.status == TaskStatus.completed ||
+            downloadTask.status == TaskStatus.failed ||
+            downloadTask.status == TaskStatus.cancel) {
+          if (!done.isCompleted) done.complete();
+        }
+      }
+
+      downloadTask.addListener(onTaskUpdate);
+      addTask(downloadTask);
+      onTaskUpdate();
+      try {
+        await done.future;
+      } finally {
+        downloadTask.removeListener(onTaskUpdate);
+      }
+      if (!mounted) return;
+      final created = downloadTask.createdVersion;
+      if (downloadTask.status != TaskStatus.completed || created == null) {
+        showFeedbackNotice(
+          context: context,
+          title: l10n.vsConvertFailedTitle,
+          content: downloadTask.statusLabel ?? l10n.cloudInstallGameFailed,
+          tone: CuNoticeTone.danger,
+        );
+        return;
+      }
+      tempCreated = created;
+      jarPath = created.resolvedJarPath;
+    }
+    if (jarPath == null || jarPath.trim().isEmpty || !mounted) return;
+
+    final ok = await VersionBodyConverter.convertToJar(
+      _mindustry,
+      jarPath: jarPath.trim(),
+    );
+    // 先把当前版本切到新 .jar 引用，再删下载任务顺手建的临时版本记录，避免把唯一引用删空连带清掉本体
+    if (ok && tempCreated != null) {
+      await config.versionOptions.deleteVersion(tempCreated);
+      await config.save();
+    }
+    if (!mounted) return;
+    if (!ok) {
+      showFeedbackNotice(
+        context: context,
+        title: l10n.vsConvertFailedTitle,
+        content: l10n.vsImportFailedTitle,
+        tone: CuNoticeTone.danger,
+      );
+      return;
+    }
+    _reloadBackendRuntimeState();
+    setState(() {});
+    widget.onVersionChanged?.call();
+    showToast(
+      context: context,
+      text: l10n.vsConvertSuccessJarToast,
+      icon: CuIcons.check,
+      tone: CuNoticeTone.success,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -516,6 +1386,7 @@ class _SettingState extends State<_Setting> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _buildAndroidBackendRuntimeCard(order: 0),
           VersionSettingCard(
             enterKey: 'setting-startup',
             order: 1,
@@ -525,6 +1396,21 @@ class _SettingState extends State<_Setting> {
             subtitle: l10n.vsLaunchCardSub,
             children: [_buildIsolationRow()],
           ),
+          VersionSettingCard(
+            enterKey: 'setting-art-backend',
+            order: 2,
+            animate: widget.animate,
+            enterEpoch: widget.enterEpoch,
+            title: l10n.vsArtCardTitle,
+            subtitle: l10n.vsArtCardSub,
+            titleHelpTooltip: l10n.backendTooltipArt,
+            dividerAfter: const {0, 1},
+            children: [
+              _buildArtWrapperVersionRow(),
+              _buildArtDebugRow(),
+              _buildArtCacheRow(),
+            ],
+          ),
         ],
       );
     }
@@ -533,14 +1419,17 @@ class _SettingState extends State<_Setting> {
       _buildMemoryModeRow(),
       // 只在「自定义」时展开滑条区域；收起后完全不占位
       SizedBox(
-        // 单独一层量高度：展开中是过渡高度，收起后是 0
         child: CuExpand(
           expanded: autoMemory == false,
           child: _buildMemorySliderBlock(),
         ),
       ),
       _buildMemoryUsage(),
-      _buildGpuRow(),
+      if (_isAndroidBridge) ...[
+        _buildBridgeRendererRow(),
+        _buildBridgeAngleRow(),
+      ] else
+        _buildGpuRow(),
     ];
     final noticeVisible = !_advancedNoticeDismissed;
     final advancedChildren = <Widget>[
@@ -554,42 +1443,19 @@ class _SettingState extends State<_Setting> {
             onClose: _dismissAdvancedNotice,
           ),
         ),
+      if (_isAndroidBridge) _buildBridgeNoJvmArgsRow(),
       _buildJvmRow(),
       if (_mindustry.isViaLoader) _buildLoaderArgsRow(),
-      if (_isAndroidBridge) _buildAndroidBridgeRow(),
+      if (_isAndroidBridge) _buildBridgeLogLevelRow(),
+      if (_isAndroidBridge) _buildBridgeLogcatRow(),
+      if (_isAndroidBridge) _buildBridgeExtraArgsRow(),
     ];
     final firstDividerIndex = noticeVisible ? 1 : 0;
-    final jarTopNotice = _isAndroidBridge
-        ? Padding(
-            padding: const EdgeInsets.only(
-              bottom: VersionSettingCard.cardSpacing,
-            ),
-            child: CuNotice(
-              key: const ValueKey('vs_android_jar_notice'),
-              tone: CuNoticeTone.info,
-              title: l10n.vsAndroidJarNoticeTitle,
-              text: l10n.vsAndroidJarNoticeText,
-            ),
-          )
-        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (jarTopNotice != null)
-          widget.animate
-              ? StageItem(
-                  key: ValueKey(
-                    'version-setting-card-android-jar-notice-${widget.enterEpoch}',
-                  ),
-                  slot: 0,
-                  transitionBuilder: StageTransitions.depthSlide(
-                    enterBegin: 0.98,
-                    exitEnd: 0.985,
-                  ),
-                  child: jarTopNotice,
-                )
-              : jarTopNotice,
+        if (_isAndroidBridge) _buildAndroidBackendRuntimeCard(order: 0),
         VersionSettingCard(
           enterKey: 'setting-performance',
           order: 1,
@@ -597,19 +1463,34 @@ class _SettingState extends State<_Setting> {
           enterEpoch: widget.enterEpoch,
           title: l10n.vsPerfCardTitle,
           subtitle: l10n.vsPerfCardSub,
-          // 内存一组、显卡单独一组
-          dividerAfter: {performanceRows.length - 2},
+          // 内存一组（0..2），与下方渲染/显卡区以单条分割线隔开
+          dividerAfter: const {2},
           children: performanceRows,
         ),
-        VersionSettingCard(
-          enterKey: 'setting-startup',
-          order: 2,
-          animate: widget.animate,
-          enterEpoch: widget.enterEpoch,
-          title: l10n.vsLaunchCardTitle,
-          subtitle: l10n.vsLaunchCardSub,
-          dividerAfter: const {0},
-          children: [_buildIsolationRow(), _buildJavaRow()],
+        Builder(
+          builder: (context) {
+            final startupChildren = <Widget>[
+              _buildIsolationRow(),
+              _buildJavaRow(),
+              if (_isAndroidBridge) _buildBridgeVersionRow(),
+              if (_mindustry.isViaLoader) ...[
+                _buildCopperLoaderVersionRow(),
+                _buildLoaderVanillaModeRow(),
+              ],
+            ];
+            return VersionSettingCard(
+              enterKey: 'setting-startup',
+              order: 2,
+              animate: widget.animate,
+              enterEpoch: widget.enterEpoch,
+              title: l10n.vsLaunchCardTitle,
+              subtitle: l10n.vsLaunchCardSub,
+              dividerAfter: {
+                for (var i = 0; i < startupChildren.length - 1; i++) i,
+              },
+              children: startupChildren,
+            );
+          },
         ),
         VersionSettingCard(
           enterKey: 'setting-advanced',
@@ -633,136 +1514,6 @@ class _SettingState extends State<_Setting> {
   }
 }
 
-/// 安卓桥的启动参数（二级页编辑、按版本存文件）
-///
-/// 落点：`<版本 fold>/bridge/launch-params.json`。桥参数目前只给用户编辑与留档，
-/// 启动器侧真正消费它需要桥线接一下
-class _BridgeParams {
-  _BridgeParams({this.gl3 = true, this.logcat = true, this.extraArgs = ''});
+enum _ConvertApkSource { library, installedApp, localFile }
 
-  bool gl3;
-  bool logcat;
-  String extraArgs;
-
-  static String filePathFor(Mindustry version) =>
-      p.join(BridgeLauncher.bridgeDirPathFor(version), 'launch-params.json');
-
-  static _BridgeParams loadFor(Mindustry version) {
-    try {
-      final file = File(filePathFor(version));
-      if (!file.existsSync()) return _BridgeParams();
-      final decoded = jsonDecode(file.readAsStringSync());
-      if (decoded is! Map) return _BridgeParams();
-      return _BridgeParams(
-        gl3: decoded['gl3'] is bool ? decoded['gl3'] as bool : true,
-        logcat: decoded['logcat'] is bool ? decoded['logcat'] as bool : true,
-        extraArgs: decoded['extraArgs'] is String
-            ? decoded['extraArgs'] as String
-            : '',
-      );
-    } catch (_) {
-      return _BridgeParams();
-    }
-  }
-
-  Future<void> saveFor(Mindustry version) async {
-    final file = File(filePathFor(version));
-    await file.parent.create(recursive: true);
-    await file.writeAsString(
-      jsonEncode({'gl3': gl3, 'logcat': logcat, 'extraArgs': extraArgs}),
-    );
-  }
-}
-
-/// 安卓桥参数二级页内容：渲染后端 / logcat / 附加参数
-class _BridgeParamsBody extends StatefulWidget {
-  const _BridgeParamsBody({required this.params});
-
-  final _BridgeParams params;
-
-  @override
-  State<_BridgeParamsBody> createState() => _BridgeParamsBodyState();
-}
-
-class _BridgeParamsBodyState extends State<_BridgeParamsBody> {
-  late final TextEditingController _extraController = TextEditingController(
-    text: widget.params.extraArgs,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _extraController.addListener(
-      () => widget.params.extraArgs = _extraController.text,
-    );
-  }
-
-  @override
-  void dispose() {
-    _extraController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Material(
-      type: MaterialType.transparency,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.section,
-        children: [
-          Row(
-            spacing: AppSpacing.related,
-            children: [
-              Expanded(
-                child: Text(
-                  AppLocalizations.of(context).vsBridgeRenderer,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.itemPrimary,
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: 160,
-                child: CuSegment(
-                  options: const ['GL3', 'GL2'],
-                  value: widget.params.gl3 ? 0 : 1,
-                  onChanged: (index) =>
-                      setState(() => widget.params.gl3 = index == 0),
-                ),
-              ),
-            ],
-          ),
-          Row(
-            spacing: AppSpacing.related,
-            children: [
-              Expanded(
-                child: Text(
-                  AppLocalizations.of(context).vsBridgeLogcat,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.itemPrimary,
-                  ),
-                ),
-              ),
-              CuSwitch(
-                value: widget.params.logcat,
-                onChanged: (value) =>
-                    setState(() => widget.params.logcat = value),
-              ),
-            ],
-          ),
-          CuTextField(
-            controller: _extraController,
-            label: AppLocalizations.of(context).vsBridgeExtraArgs,
-            hint: AppLocalizations.of(context).vsBridgeExtraArgsHint,
-            maxLines: 3,
-            minLines: 3,
-          ),
-        ],
-      ),
-    );
-  }
-}
+enum _ConvertJarSource { library, download, localFile }

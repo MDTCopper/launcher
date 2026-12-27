@@ -51,15 +51,8 @@ class BridgePayload {
   /// 桥的仓库
   static const bridgeRepo = 'MDTCopper/android-bridge';
 
-  /// loader-wrapper 的仓库与**钉住的版本**（Android 走 mod 时注入 loader 用）
-  ///
-  /// wrapper 是薄适配器：把桥给的 classpath 转成 CopperLoader 的命令行。
-  /// **运行期不检查它和 loader / 游戏版本是否匹配**：wrapper 自适配任意 loader 版本，
-  /// 只要桌面 loader jar 在就注入
-  static const loaderWrapperRepo = 'MDTCopper/loader-wrapper';
-  static const loaderWrapperVersion = '0.2.0';
-
-  /// wrapper 的主类：桥用 `--main` 指定它接管启动（桥自己的选项，不是位置参数）
+  /// Android 模组加载器入口主类：现已直接集成在 `MDTCopper/loader` 的 `loader-<tag>.jar` 内，
+  /// 桥用 `--main` 指定它接管启动（不再需要独立的 loader-wrapper jar）
   static const wrapperMainClass = 'copper.wrapper.Main';
 
   /// 快照 release：资产固定叫 `bridge-snapshot.jar`，每次 push 都重建
@@ -103,23 +96,6 @@ class BridgePayload {
   /// 桥 jar 的库内路径（共享库目录，跨版本复用）
   static String bridgeJarFilePath(String tag) =>
       AppPaths.bridgeJarFile(bridgeJarFileName(tag));
-
-  /// wrapper jar 的下载地址：与桥同套路 —— `releases/download/<版本>/loader-wrapper-<版本>.jar`
-  static String loaderWrapperJarUrl({String? version}) {
-    final tag = version ?? loaderWrapperVersion;
-    return 'https://github.com/$loaderWrapperRepo/releases/download/$tag/'
-        'loader-wrapper-$tag.jar';
-  }
-
-  /// wrapper jar 的库内文件名
-  static String loaderWrapperJarFileName(String version) =>
-      'loader-wrapper-$version.jar';
-
-  /// wrapper jar 的库内路径（与桥、JRE 同一层共享库目录）
-  static String loaderWrapperJarFilePath({String? version}) =>
-      AppPaths.bridgeJarFile(
-        loaderWrapperJarFileName(version ?? loaderWrapperVersion),
-      );
 
   /// 已装好的桥 jar（用哪一份由 [BridgeLibrary.selectedBridgeJar] 决定：
   /// 钉住的版本优先，没钉才挑最新）；一份都没装返回 null

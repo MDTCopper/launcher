@@ -689,10 +689,14 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
   }) {
     return Row(
       children: [
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.itemSecondary,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.itemSecondary,
+            ),
           ),
         ),
         const SizedBox(width: AppSpacing.group),

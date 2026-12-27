@@ -119,7 +119,11 @@ void main() {
   tearDownAll(() async {
     taskManager.debugReset();
     TaskLogManager.removeAll();
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    if (tempDir.existsSync()) {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    }
   });
 
   testWidgets('Audit left & right drawers on 360px and 1280px', (tester) async {

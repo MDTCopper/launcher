@@ -312,29 +312,84 @@ class FileReader {
     }
   }
 
+  static List<String> _normalizedArchiveParts(String rawName) => rawName
+      .replaceAll('\\', '/')
+      .split('/')
+      .where((segment) => segment.isNotEmpty)
+      .toList(growable: false);
+
+  /// 对齐 Mindustry `Mods.java` 的 `ZipFi` 根目录规则：
+  /// 仅当压缩包顶层**恰好只有 1 个目录且没有任何顶层文件**时，才进入该目录作为模组根；
+  /// 否则以压缩包根目录本身作为模组根（例如顶层同时存在 `xxx.jar` 和 `source/` 时不解包）。
+  static String? _resolveModArchiveRootDir(Archive archive) {
+    final topLevelFiles = <String>{};
+    final topLevelDirs = <String>{};
+    for (final file in archive.files) {
+      final parts = _normalizedArchiveParts(file.name);
+      if (parts.isEmpty) continue;
+      if (parts.length == 1 && file.isFile) {
+        topLevelFiles.add(parts.first);
+      } else {
+        topLevelDirs.add(parts.first);
+      }
+    }
+    if (topLevelFiles.isEmpty && topLevelDirs.length == 1) {
+      return topLevelDirs.first;
+    }
+    return null;
+  }
+
+  /// 仅在已解析的模组根目录下直接查找指定文件（不跨子目录兜底）
+  static ArchiveFile? _findDirectRootFile(
+    Archive archive,
+    String? rootDir,
+    List<String> candidateNames,
+  ) {
+    final expectedLen = rootDir == null ? 1 : 2;
+    for (final name in candidateNames) {
+      for (final file in archive.files) {
+        if (!file.isFile) continue;
+        final parts = _normalizedArchiveParts(file.name);
+        if (parts.length != expectedLen) continue;
+        if (rootDir != null && parts.first != rootDir) continue;
+        if (parts.last == name) return file;
+      }
+    }
+    return null;
+  }
+
   /// 返回 `(meta, icon)` —— meta 为 mod 元数据，icon 为 icon.png 原始字节
   ///
-  /// 原版模组的元数据是 `mod.json` / `mod.hjson`（字段平铺）；
-  /// Copper 原生模组是 `copper.mod.json` / `copper.mod.hjson`，结构为
-  /// `{ "version": 1, "meta": { … } }` —— 这里把 `meta` 摊平，让上层的 [Mod]
-  /// 用同一套字段读，并打上 `copper` 标记
+  /// 严格对齐 Mindustry 模组加载规则（游戏读不了的包，启动器也不识别为模组）：
+  /// - 仅在模组根目录（或单顶层目录解包后的根目录）查找元数据文件与 `icon.png`；
+  /// - 原版模组的元数据是 `mod.json` / `mod.hjson` / `plugin.json` / `plugin.hjson`（字段平铺）；
+  /// - Copper 原生模组是归档根目录的 `copper.mod.json` / `copper.mod.hjson`，结构为
+  ///   `{ "version": 1, "meta": { … } }` —— 这里把 `meta` 摊平，让上层的 [Mod]
+  ///   用同一套字段读，并打上 `copper` 标记；
+  /// - 声明为 Java 模组（`java: true` 或含非空 `main`）的原版包必须在归档根目录且包含已编译字节码
+  ///   （`.class` 或 `classes.dex`），避免将未编译源码包或嵌套包误识别为可加载模组。
   static ({Map<String, dynamic> meta, Uint8List? icon})? _tryModMeta(
     Uint8List bytes,
   ) {
     try {
-      const mindustryMetaNames = ['mod.json', 'mod.hjson'];
+      const mindustryMetaNames = [
+        'mod.json',
+        'mod.hjson',
+        'plugin.json',
+        'plugin.hjson',
+      ];
       const copperMetaNames = ['copper.mod.json', 'copper.mod.hjson'];
 
       final archive = ZipDecoder().decodeBytes(bytes);
-      final archiveFiles = archive.files.cast<ArchiveFile?>();
-      final modFile = archiveFiles.firstWhere((f) {
-        if (f == null) return false;
-        final parts = f.name.split('/');
-        if (parts.length > 2) return false;
-        final name = parts.last;
-        return mindustryMetaNames.contains(name) ||
-            copperMetaNames.contains(name);
-      }, orElse: () => null);
+      final rootDir = _resolveModArchiveRootDir(archive);
+
+      ArchiveFile? modFile;
+      var isCopper = false;
+      if (rootDir == null) {
+        modFile = _findDirectRootFile(archive, null, copperMetaNames);
+        isCopper = modFile != null;
+      }
+      modFile ??= _findDirectRootFile(archive, rootDir, mindustryMetaNames);
 
       if (modFile == null) return null;
 
@@ -344,7 +399,6 @@ class FileReader {
       );
       final decoded =
           hjsonDecode(content, strict: false) as Map<String, dynamic>;
-      final isCopper = copperMetaNames.contains(modFile.name.split('/').last);
       final Map<String, dynamic> map;
       if (isCopper) {
         final copperMeta =
@@ -359,6 +413,40 @@ class FileReader {
       } else {
         map = decoded;
       }
+
+      // 检测并校验 Java mod（原版）：声明 java / main 的包必须位于归档根目录且包含 .class 或 classes.dex
+      if (!isCopper) {
+        final rawJava = map['java'];
+        final rawMain = map['main'];
+        final declaresJava =
+            rawJava == true ||
+            (rawJava is String && rawJava.trim().toLowerCase() == 'true') ||
+            (rawMain is String && rawMain.trim().isNotEmpty);
+        final hasCompiledClass = archive.files.any((f) {
+          if (!f.isFile) return false;
+          final parts = _normalizedArchiveParts(f.name);
+          return parts.isNotEmpty && parts.last.endsWith('.class');
+        });
+        final hasDex =
+            _findDirectRootFile(archive, null, const ['classes.dex']) != null;
+
+        if (declaresJava) {
+          if (rootDir != null || (!hasCompiledClass && !hasDex)) {
+            return null;
+          }
+          map['java'] = true;
+        } else {
+          final isJava =
+              hasCompiledClass ||
+              hasDex ||
+              archive.files.any((f) {
+                final parts = _normalizedArchiveParts(f.name);
+                return parts.isNotEmpty && parts.first == 'META-INF';
+              });
+          if (isJava) map['java'] = true;
+        }
+      }
+
       map['type'] = 'mod';
 
       // 依赖：Copper 那边是「id → 版本过滤」的对象，原版是数组；统一成 id 列表；
@@ -392,29 +480,11 @@ class FileReader {
         map['conflicts'] = const <String>[];
       }
 
-      // 提取 icon.png 图片字节
+      // 仅提取模组根目录下的 icon.png 图片字节
       Uint8List? iconBytes;
-      final iconFile = archiveFiles.firstWhere(
-        (f) =>
-            f != null &&
-            f.name.split('/').last == 'icon.png' &&
-            f.name.split('/').length <= 2,
-        orElse: () => null,
-      );
+      final iconFile = _findDirectRootFile(archive, rootDir, const ['icon.png']);
       if (iconFile != null) {
         iconBytes = Uint8List.fromList(iconFile.content as List<int>);
-      }
-
-      // 检测 Java mod（原版）：有 META-INF/ 目录、有 .class 文件、或 mod.json 里有 main
-      if (!isCopper) {
-        final isJava =
-            archiveFiles.any((f) {
-              if (f == null) return false;
-              final name = f.name;
-              return name.startsWith('META-INF/') || name.endsWith('.class');
-            }) ||
-            map.containsKey('main');
-        if (isJava) map['java'] = true;
       }
 
       return (meta: map, icon: iconBytes);

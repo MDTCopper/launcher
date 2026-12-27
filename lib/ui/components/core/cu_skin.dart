@@ -76,6 +76,11 @@ class CuSkin {
     required this.splash,
     required this.selected,
     required this.shadow,
+    required this.segmentHighlightTop,
+    required this.segmentHighlightBottom,
+    required this.segmentHighlightFace,
+    required this.standardDisabledSurface,
+    required this.barrier,
   }) : _neutral = neutral;
 
 
@@ -124,11 +129,14 @@ class CuSkin {
     );
     // 阴影与选中态要一点色度：用一个低色度的色阶，别用主题色的满色度
     final shadowRamp = ToneRamp(hue, 12);
+    final neutral = ToneRamp(hue, neutralChroma);
     final accent = Color(tones.accent);
+    final highlightTopTone = dark ? 44.0 : 98.0;
+    final highlightBottomTone = dark ? 38.0 : 96.0;
 
     return CuSkin(
       dark: dark,
-      neutral: ToneRamp(hue, neutralChroma),
+      neutral: neutral,
       page: Color(tones.page),
       surface: Color(tones.surface),
       raised: Color(tones.raised),
@@ -160,6 +168,13 @@ class CuSkin {
       shadow: dark
           ? const Color(0x66000000)
           : Color(shadowRamp.at(25)).withAlpha((0.10 * 255).round()),
+      segmentHighlightTop: Color(neutral.at(highlightTopTone)),
+      segmentHighlightBottom: Color(neutral.at(highlightBottomTone)),
+      segmentHighlightFace: Color(
+        neutral.at((highlightTopTone + highlightBottomTone) / 2),
+      ),
+      standardDisabledSurface: Color(neutral.at(dark ? 16 : 84)),
+      barrier: dark ? const Color(0x99000000) : const Color(0x66000000),
     );
   }
 
@@ -206,6 +221,17 @@ class CuSkin {
   final Color selected;
   final Color shadow;
 
+  /// 分段选中高亮块上/下渐变与中点底色：随主题平滑插值，避免暗亮切换时在 t=0.5 瞬切
+  final Color segmentHighlightTop;
+  final Color segmentHighlightBottom;
+  final Color segmentHighlightFace;
+
+  /// 禁用的标准按钮底面：随主题平滑插值
+  final Color standardDisabledSurface;
+
+  /// 对话框 / 抽屉后面的遮罩（亮色 40%、暗色 60% 黑）：随主题平滑插值
+  final Color barrier;
+
   /// 亮 / 暗：状态叠层的方向与幅度要按它算（见 [hoverOn]）
   final bool dark;
 
@@ -250,6 +276,27 @@ class CuSkin {
       splash: Color.lerp(a.splash, b.splash, t)!,
       selected: Color.lerp(a.selected, b.selected, t)!,
       shadow: Color.lerp(a.shadow, b.shadow, t)!,
+      segmentHighlightTop: Color.lerp(
+        a.segmentHighlightTop,
+        b.segmentHighlightTop,
+        t,
+      )!,
+      segmentHighlightBottom: Color.lerp(
+        a.segmentHighlightBottom,
+        b.segmentHighlightBottom,
+        t,
+      )!,
+      segmentHighlightFace: Color.lerp(
+        a.segmentHighlightFace,
+        b.segmentHighlightFace,
+        t,
+      )!,
+      standardDisabledSurface: Color.lerp(
+        a.standardDisabledSurface,
+        b.standardDisabledSurface,
+        t,
+      )!,
+      barrier: Color.lerp(a.barrier, b.barrier, t)!,
     );
   }
 
@@ -270,17 +317,11 @@ class CuSkin {
   Color get scrollbarThumb => borderStrong;
   Color get scrollbarThumbHover => textTertiary;
 
-  /// 对话框 / 抽屉后面的遮罩（亮色 40%、暗色 60% 黑）
-  Color get barrier => dark ? const Color(0x99000000) : const Color(0x66000000);
-
   /// 禁用的实心：主题色只留 12%（用户 2026-10-24「实心变的颜色更透明一点」）
   ///
   /// 换成中性灰会让「主行动不可用」和「标准不可用」长得一模一样；留一层淡主题色，
   /// 既看得出它原本是主行动，又不会跟可用态抢
   Color get solidDisabledSurface => accent.withAlpha((0.12 * 255).round());
-
-  /// 禁用的标准：比控件面再暗一档（同一次口径「标准更暗一点」）
-  Color get standardDisabledSurface => neutralTone(dark ? 16 : 84);
 
   /// 悬停 / 按下：压在**控件自己的底色**上算出来的一层
   ///

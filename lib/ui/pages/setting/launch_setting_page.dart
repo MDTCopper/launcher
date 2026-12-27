@@ -1,16 +1,24 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/domain/angle_library.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
+import 'package:copper_launcher/domain/bridge_launch_params.dart';
+import 'package:copper_launcher/domain/payload_import.dart';
+import 'package:copper_launcher/domain/bridge_runtime_options.dart';
+import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_expand.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/selection/adaptive_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
+import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/dropdown_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
@@ -21,10 +29,11 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/notification.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
-import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/java/java_compat.dart';
 import 'package:copper_launcher/util/io/java/java_finder.dart';
+import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/foundation.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
@@ -33,12 +42,13 @@ import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 import 'jvm_setting_widgets.dart';
+import 'copper_loader_card.dart';
 import 'mobile_runtime_page.dart';
 
 /// 启动项设置页
 ///
 /// 版面按「多分组设置页」：启动选项（隔离 / 窗口 / Java）、游戏内存、高级选项、
-/// 版本专属设置各一张卡；内存的自动开关与滑条、占用条属于同一联动组，组内不放分割线
+/// 移动端运行环境（Android）与版本专属设置各一张卡；桌面端与安卓端平级展开各自运行时配置
 class LaunchSettingPage extends StatefulWidget {
   const LaunchSettingPage({super.key});
 
@@ -79,8 +89,6 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   List<JavaInfo> get javas => javaOptions.javas;
 
-
-
   bool get useGoodGPU => launchOptions.javaOptions.useBetterGPU;
 
   bool get autoWakeSteam => launchOptions.autoWakeSteam;
@@ -97,7 +105,13 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   late final TextEditingController jvmParameterController =
       TextEditingController(text: javaOptions.jvmParameter);
 
-  Future<BridgeRuntimeStatus>? _mobileRuntimeFuture;
+  /// 移动端全局后端配置（ART / JVM 后端选项）
+  BridgeRuntimeOptions _mobileOptions = BridgeRuntimeOptions();
+  BridgeRuntimeStatus? _mobileStatus;
+  List<AngleEntry> _angleEntries = const [];
+
+  /// JVM 后端附加桥参数输入框（Android）
+  late final TextEditingController bridgeExtraArgsController;
 
   /// JVM 参数写回配置：内容没变就不写；回车与离开页面（dispose）共用这一份
   void _persistJvmParameter() {
@@ -106,6 +120,212 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     javaOptions.jvmParameter = text;
     config.save();
   }
+
+  /// 移动端附加桥参数写回 runtime.json
+  void _persistBridgeExtraArgs() {
+    if (!Platform.isAndroid) return;
+    final text = bridgeExtraArgsController.text.trim();
+    if (_mobileOptions.bridgeExtraArgs == text) return;
+    _mobileOptions.bridgeExtraArgs = text;
+    unawaited(_mobileOptions.save());
+  }
+
+  void _reloadMobileRuntimeOptions() {
+    if (!mounted || !Platform.isAndroid) return;
+    final fresh = BridgeRuntimeOptions.load();
+    final entries = AngleLibrary.listEntries();
+    setState(() {
+      _mobileOptions = fresh;
+      _angleEntries = entries;
+    });
+    unawaited(_refreshMobileStatus());
+  }
+
+  Future<void> _refreshMobileStatus() async {
+    final status = await BridgeInstaller.readRuntimeStatus();
+    if (!mounted) return;
+    setState(() => _mobileStatus = status);
+  }
+
+  Future<void> _routeToMobileRuntime() async {
+    await Navigator.pushNamed(context, mobileRuntimePageRouteKey);
+    if (mounted) _reloadMobileRuntimeOptions();
+  }
+  Future<String?> _promptAngleName({
+    required String title,
+    required String message,
+    required String hint,
+    required String initialValue,
+  }) async {
+    var draft = initialValue;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.content,
+      title: title,
+      message: message,
+      content: _AngleDialogNameField(
+        initialValue: initialValue,
+        hint: hint,
+        onChanged: (value) => draft = value,
+      ),
+      actions: [
+        CuDialogAction(label: l10n.commonCancel),
+        CuDialogAction(
+          label: l10n.commonConfirm,
+          style: CuDialogActionStyle.primary,
+        ),
+      ],
+    );
+    if (!confirmed) return null;
+    final trimmed = draft.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  Future<void> _importAngle({bool fromDirectory = false}) async {
+    try {
+      final path = fromDirectory
+          ? await PathSelector.selectDirectory()
+          : await PathSelector.selectFile(
+              acceptedTypeGroups: const [
+                XTypeGroup(
+                  label: 'ANGLE Archive',
+                  extensions: ['zip', 'apk', 'tar', 'gz', 'xz', 'tgz'],
+                ),
+              ],
+            );
+      if (path == null || path.isEmpty || !mounted) return;
+      final suggested = AngleLibrary.suggestImportName(path);
+      final chosenName = await _promptAngleName(
+        title: AppL10n.current.mrAngleNameDialogTitle,
+        message: AppL10n.current.mrAngleNameDialogMsg,
+        hint: AppL10n.current.mrAngleNameDialogHint,
+        initialValue: suggested,
+      );
+      if (chosenName == null || !mounted) return;
+      final importedName = await AngleLibrary.importAngle(
+        path,
+        name: chosenName,
+      );
+      _mobileOptions.bridgeAngle = false;
+      _mobileOptions.bridgeAnglePath = AngleLibrary.managedKey(importedName);
+      await _mobileOptions.save();
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportAngleSuccess(importedName),
+        icon: CuIcons.check,
+        tone: CuNoticeTone.success,
+      );
+      _reloadMobileRuntimeOptions();
+    } on PayloadImportException catch (error) {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: error.message,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    } on Object {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportAngleFailed,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    }
+  }
+
+  Future<void> _renameAngle(AngleEntry entry) async {
+    final chosenName = await _promptAngleName(
+      title: AppL10n.current.mrRenameAngleTitle,
+      message: AppL10n.current.mrAngleNameDialogMsg,
+      hint: AppL10n.current.mrAngleNameDialogHint,
+      initialValue: entry.name,
+    );
+    if (chosenName == null || chosenName == entry.name || !mounted) return;
+    try {
+      final renamed = await AngleLibrary.renameEntry(entry.name, chosenName);
+      if (!renamed) return;
+      final newName = AngleLibrary.sanitizeName(chosenName);
+      final oldKey = AngleLibrary.managedKey(entry.name);
+      final newKey = AngleLibrary.managedKey(newName);
+      for (final fold in config.versionOptions.versionFolds) {
+        for (final version in fold.versions) {
+          final params = BridgeLaunchParams.loadFor(version);
+          if (params.anglePath == oldKey) {
+            await BridgeLaunchParams.saveFor(
+              version,
+              glMode: params.glModeOverride,
+              angle: params.angleOverride,
+              anglePath: newKey,
+              noJvmArgs: params.noJvmArgsOverride,
+              logLevel: params.logLevelOverride,
+              logcat: params.logcatOverride,
+              extraArgs: params.extraArgs,
+              bridgeTag: params.bridgeTagOverride,
+            );
+          }
+        }
+      }
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrRenameAngleSuccess(newName),
+        icon: CuIcons.check,
+        tone: CuNoticeTone.success,
+      );
+      _reloadMobileRuntimeOptions();
+    } on PayloadImportException catch (error) {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: error.message,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    } on Object {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrRenameAngleFailed,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    }
+  }
+
+  void _confirmDeleteAngle(AngleEntry entry) {
+    final l10n = AppLocalizations.of(context);
+    CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
+      title: l10n.mrDeleteVersionConfirmTitle(entry.name),
+      message: l10n.mrDeleteVersionConfirmMsg,
+      actions: [
+        CuDialogAction(label: l10n.commonCancel),
+        CuDialogAction(
+          label: l10n.commonDelete,
+          style: CuDialogActionStyle.danger,
+          onTap: () async {
+            final ok = await AngleLibrary.deleteEntry(entry.name);
+            if (!mounted) return;
+            if (ok) {
+              showToast(
+                context: context,
+                text: AppL10n.current.mrDeletedVersionToast(entry.name),
+                icon: CuIcons.check,
+                tone: CuNoticeTone.success,
+              );
+            }
+            _reloadMobileRuntimeOptions();
+          },
+        ),
+      ],
+    );
+  }
+
 
   void _routeToVersionSetting() {
     Navigator.pushNamed(
@@ -152,7 +372,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   bool searching = false;
 
-  ///打开下载 Java 对话框，默认选中当前版本推荐的 Java 主版本
+  /// 打开下载 Java 对话框，默认选中当前版本推荐的 Java 主版本
   void _downloadJava() {
     final version = config.versionOptions.selectedVersion;
     final recommended = version == null
@@ -177,7 +397,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     try {
       final Set<JavaInfo> list = {};
       final javas = await JavaFinder.getJavaInstallationsInfo(deepScan: true);
-      //测试原有的java是否可用,重复版本会被覆盖
+      // 测试原有的java是否可用,重复版本会被覆盖
       list.addAll(javaOptions.javas);
       list.addAll(javas);
 
@@ -221,7 +441,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       final storedPath = AppPaths.toStoredPath(javaPath);
       javaOptions.javas.removeWhere((j) => j.path == storedPath);
       javaOptions.javas.add(
-        //手选的 JDK 通常在数据根外（原样绝对）；若恰好点在数据根里就记相对
+        // 手选的 JDK 通常在数据根外（原样绝对）；若恰好点在数据根里就记相对
         JavaInfo(path: storedPath, version: version),
       );
       await config.save();
@@ -243,8 +463,13 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     LaunchSettingPage.debugInitCount++;
 
     if (Platform.isAndroid) {
-      _mobileRuntimeFuture = BridgeInstaller.readRuntimeStatus();
+      _mobileOptions = BridgeRuntimeOptions.load();
+      _angleEntries = AngleLibrary.listEntries();
+      unawaited(_refreshMobileStatus());
     }
+    bridgeExtraArgsController = TextEditingController(
+      text: _mobileOptions.bridgeExtraArgs,
+    );
     final size = launchOptions.customWindowSize;
     widthController = TextEditingController(text: '${size.width}')
       ..addListener(() => setState(() {}));
@@ -254,18 +479,17 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
 
   @override
   void dispose() {
-
     // 填了没回车就离开页面：与配置不同才补存
     _persistJvmParameter();
+    _persistBridgeExtraArgs();
     widthController.dispose();
     heightController.dispose();
     jvmParameterController.dispose();
+    bridgeExtraArgsController.dispose();
     super.dispose();
   }
 
   // ── 数据处理 ──
-
-
 
   /// Java 下拉里当前选中项对应的 Java；auto 时返回 null
   JavaInfo? get _selectedJavaInfo {
@@ -309,6 +533,7 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   Widget build(BuildContext context) {
     final isDesktop =
         Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+    final isAndroid = Platform.isAndroid;
     final isNarrow = VersionSettingRow.isNarrowLayout(context);
     final pagePadding = isNarrow ? AppSpacing.group : AppSpacing.section;
 
@@ -324,15 +549,18 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       ),
       children: [
         _buildStartupCard(isDesktop: isDesktop, order: order++),
-        if (isDesktop)
+        if (isDesktop || isAndroid)
           JvmMemorySettingCard(
             enterKey: 'launch-setting-memory',
             order: order++,
             enterEpoch: _enterEpoch,
             onRamRead: () => LaunchSettingPage.debugRamReadCount++,
           ),
-        if (isDesktop) _buildAdvancedCard(isDesktop: isDesktop, order: order++),
-        if (Platform.isAndroid) _buildMobileRuntimeCard(order: order++),
+        CopperLoaderSettingCard(order: order++, enterEpoch: _enterEpoch),
+        if (isAndroid) _buildMobileRuntimeSummaryCard(order: order++),
+        if (isDesktop) _buildAdvancedCard(order: order++),
+        if (isAndroid) _buildJvmBackendCard(order: order++),
+        if (isAndroid) _buildArtBackendCard(order: order++),
         if (config.versionOptions.selectedVersion != null)
           _buildVersionSettingCard(order: order++),
         // 竖屏底部浮岛占位：滚到底时最后一张卡不会被导航岛压住
@@ -351,7 +579,6 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
           expanded: gameWindowSizeSet == GameWindowSizeSet.custom,
           child: _buildCustomWindowSizeRow(),
         ),
-      // 安卓端普通玩家不需要碰手动 Java 选择/导入，收口在高级选项的「移动端运行环境」里
       if (isDesktop) _buildJavaRow(),
       if (isDesktop) _buildJavaActionGrid(),
     ];
@@ -580,30 +807,139 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
     );
   }
 
-  /// 高级选项：显卡 / Steam 唤醒 / 多开 / JVM 参数 / 移动端运行环境
-  Widget _buildAdvancedCard({required bool isDesktop, required int order}) {
-    final rows = <Widget>[
-      // 仅桌面端双显卡切换有意义，移动端隐藏
-      if (isDesktop)
+  /// 高级选项：桌面端（显卡 / Steam 唤醒 / 多开 / JVM 参数）；安卓端（JVM 后端渲染 / logcat / JVM 参数 / 附加桥参数 / ART 调试日志）
+  /// Android JVM 后端 ANGLE 图形库选择：关闭 / 系统自带 / 已导入库
+  Widget _buildBridgeAngleSourceRow(AppLocalizations l10n) {
+    final managedName = AngleLibrary.nameFromKey(_mobileOptions.bridgeAnglePath);
+    final hasLegacyCustom =
+        _mobileOptions.bridgeAnglePath.isNotEmpty && managedName == null;
+    final selectedValue = hasLegacyCustom
+        ? 'legacy_custom'
+        : managedName != null
+        ? AngleLibrary.managedKey(managedName)
+        : _mobileOptions.bridgeAngle
+        ? 'system'
+        : 'off';
+    final managedNames = <String>[
+      for (final entry in _angleEntries) entry.name,
+      if (managedName != null &&
+          !_angleEntries.any((entry) => entry.name == managedName))
+        managedName,
+    ];
+    return _buildRow(
+      title: l10n.launchSettingBridgeAngleSourceTitle,
+      description: l10n.launchSettingBridgeAngleSourceDesc,
+      controlWidth: 300,
+      controlKind: 'select',
+      stretchControl: true,
+      control: CuSelect<String>(
+        value: selectedValue,
+        expanded: true,
+        options: [
+          CuSelectOption<String>(value: 'off', label: l10n.angleModeOff),
+          CuSelectOption<String>(value: 'system', label: l10n.angleModeSystem),
+          for (final name in managedNames)
+            CuSelectOption<String>(
+              value: AngleLibrary.managedKey(name),
+              label: l10n.angleModeManaged(name),
+            ),
+          if (hasLegacyCustom)
+            CuSelectOption<String>(
+              value: 'legacy_custom',
+              label: l10n.angleModeCustomPath,
+            ),
+        ],
+        onChanged: (value) {
+          if (value == 'legacy_custom') return;
+          setState(() {
+            if (value == 'off') {
+              _mobileOptions.bridgeAngle = false;
+              _mobileOptions.bridgeAnglePath = '';
+            } else if (value == 'system') {
+              _mobileOptions.bridgeAngle = true;
+              _mobileOptions.bridgeAnglePath = '';
+            } else {
+              _mobileOptions.bridgeAngle = false;
+              _mobileOptions.bridgeAnglePath = value;
+            }
+          });
+          unawaited(_mobileOptions.save());
+        },
+      ),
+    );
+  }
+
+  /// Android 移动运行环境概览卡：ART / JVM 状态 + 一键装齐 + 同卡二级页面入口
+  Widget _buildMobileRuntimeSummaryCard({required int order}) {
+    final l10n = AppLocalizations.of(context);
+    final artReady = _mobileStatus?.androidWrapperReady ?? false;
+    final jvmReady = _mobileStatus?.isReady ?? false;
+    return VersionSettingCard(
+      enterKey: 'launch-setting-mobile-runtime',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.mrOneClickTitle,
+      subtitle: l10n.mrOneClickSub,
+      dividerAfter: const {0, 1, 2},
+      children: [
         _buildRow(
-          title: AppLocalizations.of(context).launchSettingGpuTitle,
-          description: AppLocalizations.of(context).launchSettingGpuDesc,
-          controlMinWidth: 52,
-          control: CuSwitch(
-            value: useGoodGPU,
-            onChanged: (value) {
-              setState(() {
-                launchOptions.javaOptions.useBetterGPU = value;
-                config.save();
-              });
-            },
+          title: l10n.mrArtBackendStatus,
+          control: CuBadge(
+            label: artReady ? l10n.mrStatusReady : l10n.mrNotInstalled,
+            tone: artReady ? CuBadgeTone.success : CuBadgeTone.warning,
+          ),
+          controlMinWidth: 96,
+        ),
+        _buildRow(
+          title: l10n.mrJvmBackendStatus,
+          control: CuBadge(
+            label: jvmReady ? l10n.mrStatusReady : l10n.mrStatusIncomplete,
+            tone: jvmReady ? CuBadgeTone.success : CuBadgeTone.warning,
+          ),
+          controlMinWidth: 96,
+        ),
+        CuButton(
+          label: l10n.mrInstallAllBtn,
+          icon: CuIcons.downloadCircle,
+          kind: CuButtonKind.solid,
+          expanded: true,
+          onTap: () => MobileRuntimePage.runOneClickInstall(
+            context,
+            onCompleted: _reloadMobileRuntimeOptions,
           ),
         ),
-      // 只有装过 Steam 版才有意义：Steam 没在跑时游戏拿不到 Steam API
+        CuEntryTile(
+          icon: CuIcons.toolbox,
+          title: l10n.mrManageComponentsTitle,
+          subtitle: l10n.mrManageComponentsSub,
+          onTap: _routeToMobileRuntime,
+        ),
+      ],
+    );
+  }
+
+  /// 桌面端高级选项：显卡 / Steam 唤醒 / 多开 / JVM 参数
+  Widget _buildAdvancedCard({required int order}) {
+    final l10n = AppLocalizations.of(context);
+    final rows = <Widget>[
+      _buildRow(
+        title: l10n.launchSettingGpuTitle,
+        description: l10n.launchSettingGpuDesc,
+        controlMinWidth: 52,
+        control: CuSwitch(
+          value: useGoodGPU,
+          onChanged: (value) {
+            setState(() {
+              launchOptions.javaOptions.useBetterGPU = value;
+              config.save();
+            });
+          },
+        ),
+      ),
       if (hasSteamVersion)
         _buildRow(
-          title: AppLocalizations.of(context).launchSettingSteamTitle,
-          description: AppLocalizations.of(context).launchSettingSteamDesc,
+          title: l10n.launchSettingSteamTitle,
+          description: l10n.launchSettingSteamDesc,
           controlMinWidth: 52,
           control: CuSwitch(
             value: autoWakeSteam,
@@ -615,29 +951,27 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
             },
           ),
         ),
-      // 桌面才有意义：安卓同一时间只有一个游戏界面
-      if (isDesktop)
-        _buildRow(
-          title: AppLocalizations.of(context).launchSettingMultiInstanceTitle,
-          description: AppLocalizations.of(context).launchSettingMultiInstanceDesc,
-          controlMinWidth: 52,
-          control: CuSwitch(
-            value: launchOptions.multiGame,
-            onChanged: (value) {
-              setState(() {
-                launchOptions.multiGame = value;
-                config.save();
-              });
-            },
-          ),
-        ),
       _buildRow(
-        title: AppLocalizations.of(context).launchSettingJvmArgsTitle,
-        description: AppLocalizations.of(context).launchSettingJvmArgsDesc,
+        title: l10n.launchSettingMultiInstanceTitle,
+        description: l10n.launchSettingMultiInstanceDesc,
+        controlMinWidth: 52,
+        control: CuSwitch(
+          value: launchOptions.multiGame,
+          onChanged: (value) {
+            setState(() {
+              launchOptions.multiGame = value;
+              config.save();
+            });
+          },
+        ),
+      ),
+      _buildRow(
+        title: l10n.launchSettingJvmArgsTitle,
+        description: l10n.launchSettingJvmArgsDesc,
         stacked: true,
         control: CuTextField(
           controller: jvmParameterController,
-          hint: AppLocalizations.of(context).launchSettingJvmArgsHint,
+          hint: l10n.launchSettingJvmArgsHint,
           maxLines: 3,
           minLines: 3,
           onSubmitted: (_) => _persistJvmParameter(),
@@ -648,52 +982,263 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
       enterKey: 'launch-setting-advanced',
       order: order,
       enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).launchSettingAdvancedTitle,
-      subtitle: isDesktop
-          ? AppLocalizations.of(context).launchSettingAdvancedSubtitleDesktop
-          : AppLocalizations.of(context).launchSettingAdvancedSubtitleAndroid,
+      title: l10n.launchSettingAdvancedTitle,
+      subtitle: l10n.launchSettingAdvancedSubtitleDesktop,
       children: rows,
     );
   }
 
-  /// 移动端JVM运行环境入口卡：收口所有移动端内置 JVM 设置（运行环境 / 内存 / 参数）
-  Widget _buildMobileRuntimeCard({required int order}) {
-    return VersionSettingCard(
-      enterKey: 'launch-setting-mobile-runtime',
-      order: order,
-      enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).launchSettingMobileRuntimeTitle,
-      subtitle: AppLocalizations.of(context).launchSettingMobileRuntimeCardSub,
-      showDividers: false,
-      children: [_buildMobileRuntimeRow()],
+  /// ANGLE 图形库管理块（归属 JVM 后端选项卡片内）：已导入库列表 + 压缩包/目录导入
+  Widget _buildAngleManagementBlock(AppLocalizations l10n) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final activeManagedName = AngleLibrary.nameFromKey(
+      _mobileOptions.bridgeAnglePath,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.related,
+      children: [
+        if (_angleEntries.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.tight,
+            children: [
+              Text(
+                l10n.mrInstalledVersionsTitle,
+                style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+              ),
+              for (final entry in _angleEntries)
+                Row(
+                  spacing: AppSpacing.related,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: colors.itemPrimary,
+                            ),
+                          ),
+                          Text(
+                            l10n.mrAngleEntrySub(
+                              '${entry.soCount}',
+                              formatBytes(entry.bytes),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.itemHint,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (entry.name == activeManagedName)
+                      CuBadge(
+                        label: l10n.commonCurrent,
+                        tone: CuBadgeTone.success,
+                      ),
+                    CuIconButton.compact(
+                      icon: CuIcons.edit,
+                      hint: l10n.commonRename,
+                      onTap: () => _renameAngle(entry),
+                    ),
+                    CuIconButton.compact(
+                      icon: CuIcons.trash,
+                      hint: l10n.commonDelete,
+                      onTap: () => _confirmDeleteAngle(entry),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final archiveBtn = CuButton(
+              label: l10n.mrImportAngleArchiveBtn,
+              icon: CuIcons.fileOpen,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importAngle(fromDirectory: false),
+            );
+            final dirBtn = CuButton(
+              label: l10n.mrImportAngleDirBtn,
+              icon: CuIcons.folder,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importAngle(fromDirectory: true),
+            );
+            if (constraints.maxWidth < 340) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.related,
+                children: [archiveBtn, dirBtn],
+              );
+            }
+            return Row(
+              spacing: AppSpacing.related,
+              children: [
+                Expanded(child: archiveBtn),
+                Expanded(child: dirBtn),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 
-  /// 移动端运行环境入口：整行点击进独立页，副标题显示当前就绪状态
-  Widget _buildMobileRuntimeRow() {
-    _mobileRuntimeFuture ??= BridgeInstaller.readRuntimeStatus();
-    return FutureBuilder<BridgeRuntimeStatus>(
-      future: _mobileRuntimeFuture,
-      builder: (context, snapshot) {
-        final status = snapshot.data;
-        final summary = status == null
-            ? AppLocalizations.of(context).launchSettingMobileRuntimeChecking
-            : status.isReady
-            ? AppLocalizations.of(context).launchSettingMobileRuntimeReady(formatBytes(status.totalBytes))
-            : AppLocalizations.of(context).launchSettingMobileRuntimeIncomplete;
-        return CuEntryTile(
-          icon: CuIcons.smartphone,
-          title: AppLocalizations.of(context).launchSettingMobileRuntimeTitle,
-          subtitle: summary,
-          onTap: () async {
-            await Navigator.pushNamed(context, mobileRuntimePageRouteKey);
-            if (!mounted) return;
+  /// Android 全局 JVM 后端选项（独立卡片）
+  Widget _buildJvmBackendCard({required int order}) {
+    final l10n = AppLocalizations.of(context);
+    final rows = <Widget>[
+      _buildRow(
+        title: l10n.launchSettingBridgeRendererTitle,
+        description: l10n.launchSettingBridgeRendererDesc,
+        controlWidth: VersionSettingRow.controlWidthWide,
+        control: AdaptiveSelect<BridgeGlMode>(
+          options: [
+            CuSelectOption(
+              value: BridgeGlMode.auto,
+              label: l10n.bridgeGlModeAuto,
+            ),
+            const CuSelectOption(value: BridgeGlMode.gl3, label: 'GL3'),
+            const CuSelectOption(value: BridgeGlMode.gl2, label: 'GL2'),
+          ],
+          value: _mobileOptions.bridgeGlMode,
+          onChanged: (mode) {
             setState(() {
-              _mobileRuntimeFuture = BridgeInstaller.readRuntimeStatus();
+              _mobileOptions.bridgeGlMode = mode;
             });
+            unawaited(_mobileOptions.save());
           },
-        );
-      },
+        ),
+      ),
+      _buildBridgeAngleSourceRow(l10n),
+      _buildAngleManagementBlock(l10n),
+      _buildRow(
+        title: l10n.launchSettingBridgeNoJvmArgsTitle,
+        description: l10n.launchSettingBridgeNoJvmArgsDesc,
+        controlMinWidth: 52,
+        control: CuSwitch(
+          value: _mobileOptions.bridgeNoJvmArgs,
+          onChanged: (value) {
+            setState(() {
+              _mobileOptions.bridgeNoJvmArgs = value;
+            });
+            unawaited(_mobileOptions.save());
+          },
+        ),
+      ),
+      _buildRow(
+        title: l10n.launchSettingBridgeLogLevelTitle,
+        description: l10n.launchSettingBridgeLogLevelDesc,
+        controlWidth: VersionSettingRow.controlWidthWide,
+        control: AdaptiveSelect<BridgeLogLevel>(
+          options: [
+            CuSelectOption(
+              value: BridgeLogLevel.normal,
+              label: l10n.bridgeLogLevelNormal,
+            ),
+            CuSelectOption(
+              value: BridgeLogLevel.debug,
+              label: l10n.bridgeLogLevelDebug,
+            ),
+            CuSelectOption(
+              value: BridgeLogLevel.verbose,
+              label: l10n.bridgeLogLevelVerbose,
+            ),
+          ],
+          value: _mobileOptions.bridgeLogLevel,
+          onChanged: (level) {
+            setState(() {
+              _mobileOptions.bridgeLogLevel = level;
+            });
+            unawaited(_mobileOptions.save());
+          },
+        ),
+      ),
+      _buildRow(
+        title: l10n.launchSettingBridgeLogcatTitle,
+        description: l10n.launchSettingBridgeLogcatDesc,
+        controlMinWidth: 52,
+        control: CuSwitch(
+          value: _mobileOptions.bridgeLogcat,
+          onChanged: (value) {
+            setState(() {
+              _mobileOptions.bridgeLogcat = value;
+            });
+            unawaited(_mobileOptions.save());
+          },
+        ),
+      ),
+      _buildRow(
+        title: l10n.launchSettingJvmArgsTitle,
+        description: l10n.launchSettingJvmArgsDesc,
+        stacked: true,
+        control: CuTextField(
+          controller: jvmParameterController,
+          hint: l10n.launchSettingJvmArgsHint,
+          maxLines: 3,
+          minLines: 3,
+          onSubmitted: (_) => _persistJvmParameter(),
+        ),
+      ),
+      _buildRow(
+        title: l10n.launchSettingBridgeExtraArgsTitle,
+        description: l10n.launchSettingBridgeExtraArgsDesc,
+        stacked: true,
+        control: CuTextField(
+          controller: bridgeExtraArgsController,
+          hint: l10n.vsBridgeExtraArgsHint,
+          maxLines: 2,
+          minLines: 2,
+          onSubmitted: (_) => _persistBridgeExtraArgs(),
+        ),
+      ),
+    ];
+    return VersionSettingCard(
+      enterKey: 'launch-setting-jvm-backend',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.launchSettingJvmBackendTitle,
+      subtitle: l10n.launchSettingJvmBackendSubtitle,
+      titleHelpTooltip: l10n.backendTooltipJvm,
+      children: rows,
+    );
+  }
+
+  /// Android 全局 ART 后端选项（独立卡片）
+  Widget _buildArtBackendCard({required int order}) {
+    final l10n = AppLocalizations.of(context);
+    return VersionSettingCard(
+      enterKey: 'launch-setting-art-backend',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.launchSettingArtBackendTitle,
+      subtitle: l10n.launchSettingArtBackendSubtitle,
+      titleHelpTooltip: l10n.backendTooltipArt,
+      children: [
+        _buildRow(
+          title: l10n.launchSettingArtDebugTitle,
+          description: l10n.launchSettingArtDebugDesc,
+          controlMinWidth: 52,
+          control: CuSwitch(
+            value: _mobileOptions.androidWrapperDebug,
+            onChanged: (value) {
+              setState(() {
+                _mobileOptions.androidWrapperDebug = value;
+              });
+              unawaited(_mobileOptions.save());
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -782,6 +1327,43 @@ class _QuickActionGrid extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _AngleDialogNameField extends StatefulWidget {
+  const _AngleDialogNameField({
+    required this.initialValue,
+    required this.hint,
+    required this.onChanged,
+  });
+
+  final String initialValue;
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_AngleDialogNameField> createState() => _AngleDialogNameFieldState();
+}
+
+class _AngleDialogNameFieldState extends State<_AngleDialogNameField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CuTextField(
+      controller: _controller,
+      hint: widget.hint,
+      maxLines: 1,
+      onChanged: widget.onChanged,
     );
   }
 }

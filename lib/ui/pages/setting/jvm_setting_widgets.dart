@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
@@ -17,7 +18,7 @@ import 'package:copper_launcher/util/format/ram_rank_list.dart';
 import 'package:copper_launcher/util/system_info.dart';
 import 'package:flutter/material.dart';
 
-/// 共享的游戏内存分配设置卡片（桌面端在「启动设置」内，移动端收口在「移动端JVM运行环境」二级页内）
+/// 共享的游戏内存分配设置卡片（桌面端与移动端均在「启动设置」直接展开）
 class JvmMemorySettingCard extends StatefulWidget {
   const JvmMemorySettingCard({
     super.key,
@@ -142,7 +143,9 @@ class _JvmMemorySettingCardState extends State<JvmMemorySettingCard> {
       order: widget.order,
       enterEpoch: widget.enterEpoch,
       title: l10n.launchSettingMemoryTitle,
-      subtitle: l10n.launchSettingMemorySubtitle,
+      subtitle: Platform.isAndroid
+          ? l10n.launchSettingMemorySubtitleAndroid
+          : l10n.launchSettingMemorySubtitle,
       showDividers: false,
       children: [
         VersionSettingRow(
@@ -214,7 +217,7 @@ class _JvmMemorySettingCardState extends State<JvmMemorySettingCard> {
   }
 }
 
-/// 独立的 JVM 虚拟机参数设置卡片（用于移动端JVM运行环境二级页）
+/// 独立的 JVM 虚拟机参数设置卡片（保留供外部复用）
 class JvmArgsSettingCard extends StatefulWidget {
   const JvmArgsSettingCard({
     super.key,

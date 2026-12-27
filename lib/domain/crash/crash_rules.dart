@@ -477,6 +477,21 @@ const List<CrashRule> kCrashRules = [
     action: CrashAction.openVersionSettings,
   ),
   CrashRule(
+    id: 'LOADER_RUNTIME_FAILED',
+    title: 'Copper 模组加载器启动失败',
+    severity: CrashSeverity.fatal,
+    fatal: true,
+    weight: 55,
+    reason: 'Copper 模组加载器在初始化游戏或加载模组阶段抛出了未捕获异常并中止启动',
+    suggestions: [
+      '查看运行日志里的异常堆栈，先关掉报错的 Copper 模组再试',
+      '到版本设置里更新或切换 Copper 模组加载器版本',
+      '暂时关闭 Copper 模组加载器，确认原版能先正常启动',
+    ],
+    matcher: _matchLoaderRuntimeFailed,
+    action: CrashAction.openVersionSettings,
+  ),
+  CrashRule(
     id: 'PORT_IN_USE',
     title: '联机端口被占用',
     severity: CrashSeverity.info,
@@ -557,6 +572,12 @@ final _namedModPatterns = [
   RegExp(r'Error loading mod ([\w-]+)'),
   RegExp(r"Failed to load mod '([^']+)'"),
   RegExp(r"Mod '([^']+)' \("),
+  RegExp(r'failed to (?:bootstrap|load|init) mod:\s*([\w.-]+)', caseSensitive: false),
+  RegExp(r'found duplicated mod:\s*([\w.-]+)', caseSensitive: false),
+  RegExp(r'(?:game|loader) version is rejected by\s+([\w.-]+)\s*:', caseSensitive: false),
+  RegExp(r'(?:failed to find dependency for|dependency is not supported by|mod is conflict with)\s+([\w.-]+)\s*:', caseSensitive: false),
+  RegExp(r'missing dependency [\w.-]+ for mod\s+([\w.-]+)', caseSensitive: false),
+  RegExp(r'failed to (?:find|read) mixin config (?:in copper assets of |in )?mod\s+([\w.-]+)\s*:', caseSensitive: false),
 ];
 
 /// 模组名里可能带 `[accent]` 这类颜色标记，展示前去掉
@@ -581,7 +602,12 @@ final _outOfMemoryPatterns = [
 final _loaderUnavailablePatterns = [
   RegExp(r'NoClassDefFoundError:\s*copper/'),
   RegExp(r'ClassNotFoundException:\s*copper\.'),
+  RegExp(r'Could not find or load main class copper\.'),
   RegExp(r'Failed to load Copper loader', caseSensitive: false),
+  RegExp(r'no --bridge-class-path was passed'),
+  RegExp(r'--bridge-class-path is empty'),
+  RegExp(r'failed to read loader version'),
+  RegExp(r'core mod is not found'),
   RegExp(
     r'(?:Invalid or corrupt jarfile|Unable to access jarfile).*copper.*loader',
     caseSensitive: false,
@@ -594,6 +620,8 @@ final _gameJarCorruptPatterns = [
   RegExp(r'ClassNotFoundException:\s*mindustry\.desktop\.DesktopLauncher'),
   RegExp(r'NoClassDefFoundError:\s*mindustry/desktop/DesktopLauncher'),
   RegExp(r'Could not find or load main class mindustry\.'),
+  RegExp(r'failed to read version\.properties from'),
+  RegExp(r'failed to parse version\.properties'),
 ];
 
 final _javaModuleAccessDeniedPatterns = [
@@ -611,6 +639,10 @@ final _modDependencyMissingPatterns = [
   RegExp(r'Circular dependency', caseSensitive: false),
   RegExp(r'Two mods have the same name', caseSensitive: false),
   RegExp(r'Duplicate mod', caseSensitive: false),
+  RegExp(r'found duplicated mod:', caseSensitive: false),
+  RegExp(r'failed to find dependency for ', caseSensitive: false),
+  RegExp(r'dependency is not supported by ', caseSensitive: false),
+  RegExp(r'mod is conflict with ', caseSensitive: false),
   RegExp(r'Mod .* requires .* version', caseSensitive: false),
 ];
 
@@ -635,6 +667,8 @@ final _modVersionMismatchPatterns = [
   RegExp(r'(?:AbstractMethodError|IncompatibleClassChangeError): .*(?:mindustry|arc)\.'),
   RegExp(r'VerifyError: .*(?:mindustry|arc)/'),
   RegExp(r'Error loading mod [\w-]+'),
+  RegExp(r'game version is rejected by ', caseSensitive: false),
+  RegExp(r'loader version is rejected by ', caseSensitive: false),
 ];
 
 /// 游戏把不兼容的模组禁掉而不是崩掉时不再算崩溃
@@ -646,6 +680,8 @@ final _mixinPatterns = [
   RegExp(r'InvalidInjectionException'),
   RegExp(r'ClassMetadataNotFoundException'),
   RegExp(r'MixinTargetContext'),
+  RegExp(r'failed to (?:find|read) mixin config', caseSensitive: false),
+  RegExp(r'failed to define (?:extension )?class in container'),
 ];
 
 final _javaVersionMismatchPatterns = [
@@ -723,9 +759,10 @@ final _audioInitPatterns = [
 
 final _arcNativeMissingPatterns = [
   RegExp(r'NoClassDefFoundError: arc/'),
-  RegExp(r'Failed to locate library: liblwjgl\.so'),
+  RegExp(r'Failed to locate library: lib(?:lwjgl|arc|openal)\.so'),
   RegExp(r'libarc\.so'),
   RegExp(r'UnsatisfiedLinkError: .*liblwjgl'),
+  RegExp(r'no native libraries under '),
 ];
 
 /// 游戏已经明说写不进去，不用再找旁证
@@ -771,7 +808,7 @@ final _bridgeEnvPatterns = [
 
 /// android-wrapper 运行特征（出现在 wrapper_log.txt 或启动异常日志中）
 final _wrapperEnvPatterns = [
-  RegExp(r'copper\.wrapper\.'),
+  RegExp(r'copper\.wrapper\.(?!Main\b|LoaderArgs\b)'),
   RegExp(r'android-wrapper'),
   RegExp(r'wrapper_log\.txt'),
   RegExp(r'WrapperActivity'),
@@ -786,6 +823,7 @@ final _wrapperAbiErrorPatterns = [
 
 final _wrapperRuntimePatterns = [
   RegExp(r'failed to build wrapper'),
+  RegExp(r'Wrapper build failed'),
   RegExp(r'Runtime cache does not exist; call Wrapper\.build first'),
   RegExp(r'wrapper jar not existed'),
   RegExp(r'android-wrapper 启动失败'),
@@ -809,7 +847,146 @@ final _bridgeRuntimePatterns = [
   RegExp(r'libcopperbridge\.so'),
   RegExp(r'桥运行环境'),
   RegExp(r'no matching abi', caseSensitive: false),
+  RegExp(r'failed to start the JVM'),
+  RegExp(r'the native library failed to load'),
+  RegExp(r'cannot locate the bridge jar'),
+  RegExp(r'the options name no bridge library'),
+  RegExp(r'the bridge jar declares no version branch'),
+  RegExp(r'unknown version branch:'),
+  RegExp(r'game boot failed:'),
+  RegExp(r'failed to start the branch entry point:'),
+  RegExp(r'BridgeActivity was created before'),
+  RegExp(r'failed to extract .*\.so'),
+  RegExp(r'failed to stage '),
 ];
+
+/// Copper 模组加载器自身启动或加载阶段的明确报错
+final _loaderRuntimePatterns = [
+  RegExp(r'failed to (?:bootstrap|load|init) mod:', caseSensitive: false),
+  RegExp(r'failed to (?:read|init) game\b', caseSensitive: false),
+  RegExp(r'failed to find game main class:', caseSensitive: false),
+  RegExp(r'failed to get main class of unknown variant of game', caseSensitive: false),
+  RegExp(r'no game jar provided', caseSensitive: false),
+  RegExp(r'unknown language adapter for main class:', caseSensitive: false),
+  RegExp(r'language adapter .* returned null', caseSensitive: false),
+  RegExp(r'failed to initialize language adapter', caseSensitive: false),
+  RegExp(r'failed to setup log output file:', caseSensitive: false),
+];
+
+/// Android 后端（bridge / wrapper / CopperLoader）在 `CrashSender` 接管前或
+/// `System.exit(1)` 直接结束 `:mdt_process` 导致无退出码时的明确致命日志信号
+final _fatalBackendLogSignals = [
+  RegExp(r'failed to start the JVM'),
+  RegExp(r'the native library failed to load'),
+  RegExp(r'cannot locate the bridge jar'),
+  RegExp(r'the bridge jar declares no version branch'),
+  RegExp(r'unknown version branch:'),
+  RegExp(r'game boot failed:'),
+  RegExp(r'failed to start the branch entry point:'),
+  RegExp(r'\bthe game crashed\b'),
+  RegExp(r'Exception in thread "main"'),
+  RegExp(
+    r'Error: (?:Could not find or load main class|LinkageError occurred while loading main class|A JNI error has occurred)',
+  ),
+  RegExp(r'no --bridge-class-path was passed'),
+  RegExp(r'--bridge-class-path is empty'),
+  RegExp(r'no game jar provided'),
+  RegExp(r'failed to read loader version'),
+  RegExp(r'core mod is not found'),
+  RegExp(r'failed to (?:read|init) game\b'),
+  RegExp(r'failed to find game main class:'),
+  RegExp(r'failed to (?:bootstrap|load|init) mod:'),
+  RegExp(r'found duplicated mod:'),
+  RegExp(r'missing dependency [\w.-]+ for mod '),
+  RegExp(r'(?:game|loader) version is rejected by '),
+  RegExp(r'failed to find dependency for '),
+  RegExp(r'dependency is not supported by '),
+  RegExp(r'mod is conflict with '),
+  RegExp(r'failed to (?:find|read) mixin config'),
+  RegExp(r'failed to define (?:extension )?class in container'),
+  RegExp(r'MixinTransformerError'),
+  RegExp(r'Mixin apply failed'),
+  RegExp(r'InvalidInjectionException'),
+  RegExp(r'ClassMetadataNotFoundException'),
+  RegExp(r'UnsupportedClassVersionError'),
+  RegExp(r'Unsupported JNI version'),
+  RegExp(r'NoClassDefFoundError'),
+  RegExp(r'NoSuchMethodError'),
+  RegExp(r'NoSuchFieldError'),
+  RegExp(r'AbstractMethodError'),
+  RegExp(r'IncompatibleClassChangeError'),
+  RegExp(r'VerifyError'),
+  RegExp(r'StackOverflowError'),
+  RegExp(r'Wrapper build failed'),
+  RegExp(r'Wrapper launch failed'),
+  RegExp(r'Runtime cache does not exist; call Wrapper\.build first'),
+  RegExp(r'A fatal error has been detected by the Java Runtime Environment'),
+  RegExp(r'Fatal signal \d+ \(SIG(?:SEGV|ABRT|BUS)\)'),
+  RegExp(r'UnsatisfiedLinkError'),
+  RegExp(r'OutOfMemoryError'),
+];
+
+final _copperLoaderEntryFramePattern = RegExp(
+  r'^\s+at copper\.(?:standalone\.Launcher|wrapper\.Main)\.main\(',
+  multiLine: true,
+);
+
+final _copperLoaderCleanAfterPattern = RegExp(
+  r'Total time to load|the JVM exited with code 0\b',
+);
+
+final _copperLoaderExceptionHeaderPattern = RegExp(
+  r'(?:\[E\]\s*)?[\w$.]+(?:Exception|Error|Throwable)\b',
+);
+
+/// 识别 CopperLoader `Launcher.main` 捕获 `Throwable` 后直接 `System.exit(1)` 的堆栈
+///
+/// 排除 `Mods.read()` 里非致命跳过坏 mod 后游戏仍正常进入主界面/正常退出的场景
+String? _uncaughtCopperLoaderCrashLine(String text) {
+  if (text.isEmpty) return null;
+  RegExpMatch? lastFrame;
+  for (final match in _copperLoaderEntryFramePattern.allMatches(text)) {
+    lastFrame = match;
+  }
+  if (lastFrame == null) return null;
+  final after = text.substring(lastFrame.end);
+  if (_copperLoaderCleanAfterPattern.hasMatch(after)) return null;
+  // 若该异常出现在 `Mods.read()` 且后面仍继续执行到了 `Launching game.`，说明是非致命跳过
+  final before = text.substring(0, lastFrame.start);
+  final blockStart = before.lastIndexOf('[E]');
+  final blockText = blockStart >= 0 ? text.substring(blockStart, lastFrame.end) : before;
+  if (blockText.contains('at copper.loader.mod.Mods.read(') &&
+      after.contains('Launching game.')) {
+    return null;
+  }
+  // 向上回溯找到最近的异常首行作为命中行
+  final lines = text.substring(0, lastFrame.end).split('\n');
+  for (var i = lines.length - 1; i >= 0 && i >= lines.length - 30; i--) {
+    final trimmed = lines[i].trim();
+    if (trimmed.startsWith('at ')) continue;
+    if (_copperLoaderExceptionHeaderPattern.hasMatch(trimmed)) {
+      return trimmed;
+    }
+  }
+  return _lineAt(text, lastFrame.start);
+}
+
+/// 检查本局的 `last_log.txt` 或 `wrapper_log.txt` 中是否出现明确的后端致命启动/运行报错
+bool hasFatalBackendLogSignal(CrashEvidence evidence) {
+  for (final text in [
+    evidence.lastLogOfThisLaunch,
+    evidence.wrapperLogOfThisLaunch,
+  ]) {
+    if (text == null || text.isEmpty) continue;
+    if (_fatalBackendLogSignals.any((pattern) => pattern.hasMatch(text))) {
+      return true;
+    }
+    if (_uncaughtCopperLoaderCrashLine(text) != null) {
+      return true;
+    }
+  }
+  return false;
+}
 
 final _contentInitPatterns = [
   RegExp(r"Couldn't load dependencies of asset"),
@@ -1121,8 +1298,15 @@ String? _matchBridgeAndroidVmConflict(CrashEvidence evidence) {
 String? _matchWrapperAbiIncompatible(CrashEvidence evidence) {
   final text = evidence.diagnosticText;
   if (text.isEmpty) return null;
+  final hasWrapperLog =
+      evidence.wrapperLogOfThisLaunch != null &&
+      evidence.wrapperLogOfThisLaunch!.trim().isNotEmpty;
+  if (!hasWrapperLog &&
+      _bridgeEnvPatterns.any((pattern) => pattern.hasMatch(text))) {
+    return null;
+  }
   final fromWrapper =
-      (evidence.wrapperLog != null && evidence.wrapperLog!.trim().isNotEmpty) ||
+      hasWrapperLog ||
       _wrapperEnvPatterns.any((pattern) => pattern.hasMatch(text));
   if (!fromWrapper) return null;
   return _matchPatterns(text, _wrapperAbiErrorPatterns);
@@ -1130,6 +1314,13 @@ String? _matchWrapperAbiIncompatible(CrashEvidence evidence) {
 
 String? _matchWrapperRuntimeFailed(CrashEvidence evidence) =>
     _matchPatterns(evidence.diagnosticText, _wrapperRuntimePatterns);
+
+String? _matchLoaderRuntimeFailed(CrashEvidence evidence) {
+  final text = evidence.diagnosticText;
+  final hit = _matchPatterns(text, _loaderRuntimePatterns);
+  if (hit != null) return hit;
+  return _uncaughtCopperLoaderCrashLine(text);
+}
 
 String? _matchBridgeRuntime(CrashEvidence evidence) {
   if (!evidence.bridgeReady) return '桥运行环境：不可用';

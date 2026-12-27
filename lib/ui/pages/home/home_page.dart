@@ -15,9 +15,7 @@ import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
 import 'package:copper_launcher/domain/tasks/takeover_session_task.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_frosted_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
-import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
 import 'package:copper_launcher/ui/components/core/cu_skin.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/context_menu/context_menu.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
@@ -27,6 +25,7 @@ import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/pages/home/home_board.dart';
+import 'package:copper_launcher/ui/pages/home/home_canvas_toolbar.dart';
 import 'package:copper_launcher/ui/shell/parts/dynamic_background.dart';
 import 'package:copper_launcher/ui/pages/home/home_guide_strip.dart';
 import 'package:copper_launcher/ui/pages/home/home_launch_dock.dart';
@@ -760,9 +759,9 @@ class _LaunchPageState extends State<LaunchPage> {
     ];
   }
 
-  void _showDockStyleMenu(BuildContext buttonContext) {
+  Future<void> _showDockStyleMenu(BuildContext buttonContext) {
     final l10n = AppLocalizations.of(buttonContext);
-    _showMenuBelow(buttonContext, [
+    return _showMenuBelow(buttonContext, [
       ContextMenuHeader(l10n.homeMenuDockLayout),
       for (final style in HomeDockStyle.values)
         ContextMenuAction(
@@ -774,9 +773,9 @@ class _LaunchPageState extends State<LaunchPage> {
     ]);
   }
 
-  void _showBoardMenu(BuildContext buttonContext) {
+  Future<void> _showBoardMenu(BuildContext buttonContext) {
     final l10n = AppLocalizations.of(buttonContext);
-    _showMenuBelow(buttonContext, [
+    return _showMenuBelow(buttonContext, [
       ContextMenuHeader(l10n.homeMenuBoardCards),
       for (final card in HomeBoardCardId.availableCards)
         ContextMenuAction(
@@ -796,11 +795,11 @@ class _LaunchPageState extends State<LaunchPage> {
     ]);
   }
 
-  void _showBackgroundMenu(BuildContext buttonContext) {
+  Future<void> _showBackgroundMenu(BuildContext buttonContext) {
     final l10n = AppLocalizations.of(buttonContext);
     final currentStyle = DynamicBackground.styleNotifier.value;
     final currentMotion = DynamicBackground.motionNotifier.value;
-    _showMenuBelow(buttonContext, [
+    return _showMenuBelow(buttonContext, [
       ContextMenuHeader(l10n.homeMenuBackground),
       ContextMenuAction(
         icon: CuIcons.gridView,
@@ -865,20 +864,17 @@ class _LaunchPageState extends State<LaunchPage> {
   }
 
   /// 二级菜单：窄屏走底部菜单，桌面宽屏仍走锚点菜单
-  void _showMenuBelow(
+  Future<void> _showMenuBelow(
     BuildContext buttonContext,
     List<ContextMenuEntry> entries,
   ) {
     if (AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(buttonContext))) {
-      unawaited(
-        CuBottomSheetMenu.showFromContextEntries(
-          buttonContext,
-          entries: entries,
-        ),
+      return CuBottomSheetMenu.showFromContextEntries(
+        buttonContext,
+        entries: entries,
       );
-      return;
     }
-    ContextMenu.showBelow(context: buttonContext, entries: entries);
+    return ContextMenu.showBelow(context: buttonContext, entries: entries);
   }
 
   @override
@@ -1086,110 +1082,47 @@ class _LaunchPageState extends State<LaunchPage> {
     );
   }
 
-  /// 竖屏轻量工具栏：折进标题行右侧，不再绝对定位盖住看板
+  /// 竖屏轻量工具栏：默认折叠为铅笔图标，折进标题行右侧，不再绝对定位盖住看板
   Widget _buildCompactToolbar() {
     final l10n = AppLocalizations.of(context);
-    return CuFrostedPanel(
-      style: CuFrostedStyle.subtle,
-      borderRadius: AppRadius.itemShape,
-      blur: AppBlur.subtle,
-      padding: const EdgeInsets.all(AppSpacing.tight),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Builder(
-            builder: (buttonContext) => _buildToolChip(
-              icon: CuIcons.dashboardCustomize,
-              label: l10n.homeToolbarBoard,
-              onTap: () => _showBoardMenu(buttonContext),
-            ),
-          ),
-          _buildToolbarDivider(),
-          Builder(
-            builder: (buttonContext) => _buildToolChip(
-              icon: CuIcons.image,
-              label: l10n.homeToolbarBackground,
-              onTap: () => _showBackgroundMenu(buttonContext),
-            ),
-          ),
-        ],
-      ),
+    return HomeCanvasToolbar(
+      expandHint: l10n.homeMenuEditBoard,
+      items: [
+        HomeCanvasToolbarItem(
+          icon: CuIcons.dashboardCustomize,
+          label: l10n.homeToolbarBoard,
+          onTap: _showBoardMenu,
+        ),
+        HomeCanvasToolbarItem(
+          icon: CuIcons.image,
+          label: l10n.homeToolbarBackground,
+          onTap: _showBackgroundMenu,
+        ),
+      ],
     );
   }
 
   Widget _buildCornerToolbar() {
     final l10n = AppLocalizations.of(context);
-    return CuFrostedPanel(
-      style: CuFrostedStyle.subtle,
-      borderRadius: AppRadius.itemShape,
-      blur: AppBlur.subtle,
-      padding: const EdgeInsets.all(AppSpacing.tight),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Builder(
-            builder: (buttonContext) => _buildToolChip(
-              icon: CuIcons.dashboardCustomize,
-              label: l10n.homeToolbarBoard,
-              onTap: () => _showBoardMenu(buttonContext),
-            ),
-          ),
-          _buildToolbarDivider(),
-          Builder(
-            builder: (buttonContext) => _buildToolChip(
-              icon: CuIcons.dockRight,
-              label: l10n.homeToolbarLayout,
-              onTap: () => _showDockStyleMenu(buttonContext),
-            ),
-          ),
-          _buildToolbarDivider(),
-          Builder(
-            builder: (buttonContext) => _buildToolChip(
-              icon: CuIcons.image,
-              label: l10n.homeToolbarBackground,
-              onTap: () => _showBackgroundMenu(buttonContext),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildToolbarDivider() {
-    final colors = AppColors.of(context);
-    return Container(
-      width: AppBorderWidth.hairline,
-      height: AppSpacing.group,
-      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.inline),
-      color: colors.border,
-    );
-  }
-
-  Widget _buildToolChip({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return CuPressable(
-      onTap: onTap,
-      borderRadius: AppRadius.controlShape,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.related,
-        vertical: AppSpacing.tight,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tight,
-        children: [
-          Icon(icon, size: AppIconSize.inline, color: colors.itemSecondary),
-          Text(
-            label,
-            style: textTheme.bodySmall?.copyWith(color: colors.itemSecondary),
-          ),
-        ],
-      ),
+    return HomeCanvasToolbar(
+      expandHint: l10n.homeMenuEditBoard,
+      items: [
+        HomeCanvasToolbarItem(
+          icon: CuIcons.dashboardCustomize,
+          label: l10n.homeToolbarBoard,
+          onTap: _showBoardMenu,
+        ),
+        HomeCanvasToolbarItem(
+          icon: CuIcons.dockRight,
+          label: l10n.homeToolbarLayout,
+          onTap: _showDockStyleMenu,
+        ),
+        HomeCanvasToolbarItem(
+          icon: CuIcons.image,
+          label: l10n.homeToolbarBackground,
+          onTap: _showBackgroundMenu,
+        ),
+      ],
     );
   }
 }

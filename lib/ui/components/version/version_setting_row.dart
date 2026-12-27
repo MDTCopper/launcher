@@ -184,8 +184,16 @@ class VersionSettingRow extends StatelessWidget {
             !stretchControl &&
             (width < math.max(narrowInlineMinWidth, controlMinWidth + 140) ||
                 width * 0.55 < controlMinWidth);
+        // 开关控件不落到左下角堆叠：若行内说明超过 2 行，改用「标题+右开关 / 下方全宽说明」
+        final switchOverflowToFullWidthDesc =
+            kind == 'switch' &&
+            stacked == null &&
+            inlineLines > maxDescriptionLines;
+        final effectiveFullWidthDescription =
+            fullWidthDescription || switchOverflowToFullWidthDesc;
+
         // 窄屏只强制「可拉伸控件」上下布局；按钮 / 开关等保持左右布局，
-        // 若空间不足以容纳右侧控件或说明超过 2 行，则自动切上下布局
+        // 若空间不足以容纳右侧控件或说明超过 2 行（非开关），则自动切上下布局
         final useStacked =
             (narrow && stretchControl) ||
             (stacked ?? false) ||
@@ -196,7 +204,8 @@ class VersionSettingRow extends StatelessWidget {
                       controlMinWidth: controlMinWidth,
                     )) ||
             narrowInlineTooTight ||
-            inlineLines > maxDescriptionLines;
+            (!switchOverflowToFullWidthDesc &&
+                inlineLines > maxDescriptionLines);
 
         debugInfos.add(
           VersionSettingRowDebugInfo(
@@ -223,6 +232,7 @@ class VersionSettingRow extends StatelessWidget {
           descriptionStyle,
           width,
           effectiveControlWidth,
+          effectiveFullWidthDescription: effectiveFullWidthDescription,
         );
       },
     );
@@ -244,8 +254,9 @@ class VersionSettingRow extends StatelessWidget {
     TextStyle? titleStyle,
     TextStyle? descriptionStyle,
     double width,
-    double? effectiveControlWidth,
-  ) {
+    double? effectiveControlWidth, {
+    bool effectiveFullWidthDescription = false,
+  }) {
     final kind = _controlKindOf(control);
     final stretchControl = _isStretchControl(kind);
     final Widget controlBox;
@@ -264,7 +275,7 @@ class VersionSettingRow extends StatelessWidget {
     } else {
       controlBox = control;
     }
-    if (fullWidthDescription && description.isNotEmpty) {
+    if (effectiveFullWidthDescription && description.isNotEmpty) {
       return ConstrainedBox(
         constraints: const BoxConstraints(minHeight: height),
         child: Padding(

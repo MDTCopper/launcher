@@ -131,6 +131,9 @@ class Mindustry {
   ///走加载器时额外传给 loader 的命令行参数，空格分隔
   String? loaderArgs;
 
+  ///走加载器时是否启用原版模式（`--vanilla`）：null = 跟随全局，true = 开启，false = 关闭
+  bool? loaderVanillaMode;
+
   ///是不是 **Steam 版**（本体里有 `version.properties: modifier=steam`）
   ///
   ///Steam 版要特化：本体原地引用、数据目录绑安装目录下的 `saves/`（见 [externalDataPath]）、
@@ -346,6 +349,7 @@ class Mindustry {
     this.bodyIsUserFile = false,
     this.launcherPath,
     this.loaderArgs,
+    this.loaderVanillaMode,
     this.steam = false,
     this.externalDataPath,
     this.iconPath,

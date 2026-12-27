@@ -41,6 +41,7 @@ void _writeRichModFile(
   String author = 'Tester',
   String description = '',
   bool copper = false,
+  bool hidden = false,
   List<String> dependencies = const [],
   List<String> conflicts = const [],
 }) {
@@ -53,6 +54,7 @@ void _writeRichModFile(
             'version': version,
             'author': author,
             'description': description,
+            if (hidden) 'hidden': true,
             'dependencies': {for (final dep in dependencies) dep: '*'},
             'conflicts': conflicts,
           },
@@ -987,6 +989,96 @@ void main() {
     expect(find.text('更新(1)').last, findsOneWidget);
     expect(find.text('可更新'), findsOneWidget);
     expect(find.text('可更新 2.5.0-long-beta'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('模组页联动原版模式：展示提示条与跳过徽标（忽略隐藏插件与原版模组），可一键关闭且 360px 零溢出', (
+    tester,
+  ) async {
+    final tempDir = Directory.systemTemp.createTempSync('copper_mods_vanilla_');
+    addTearDown(() {
+      if (tempDir.existsSync()) {
+        try {
+          tempDir.deleteSync(recursive: true);
+        } catch (_) {}
+      }
+    });
+
+    config = AppConfig(version: '1');
+    VersionSettingPage.resetTestingHooks();
+    final version = Mindustry(
+      id: 'v150-copper-vanilla',
+      tag: 'v150 Copper',
+      release: 'v150',
+      path: tempDir.path,
+      jarPath: p.join(tempDir.path, 'mindustry-v150.jar'),
+      launcher: LauncherType.copper,
+      isBe: false,
+      isolation: true,
+      addTime: DateTime(2026, 12, 1),
+      versionNumber: 8,
+      loaderVanillaMode: true,
+      loaderArgs: '--verbose --vanilla',
+    );
+    config.versionOptions.versionFolds
+      ..clear()
+      ..add(VersionFold(tag: '默认', path: tempDir.path, versions: [version]));
+    config.versionOptions.selectedVersion = version;
+
+    final copperModsDir = Directory(version.modsPathFor(copper: true))
+      ..createSync(recursive: true);
+    final vanillaModsDir = Directory(version.modsPath)
+      ..createSync(recursive: true);
+
+    _writeRichModFile(
+      p.join(copperModsDir.path, 'copper-content.jar'),
+      name: 'Copper Content',
+      version: '1.0.0',
+      copper: true,
+    );
+    _writeRichModFile(
+      p.join(copperModsDir.path, 'copper-hidden.jar'),
+      name: 'Copper Hidden Helper',
+      version: '1.0.0',
+      copper: true,
+      hidden: true,
+    );
+    _writeRichModFile(
+      p.join(vanillaModsDir.path, 'vanilla-mod.zip'),
+      name: 'Vanilla Mod',
+      version: '1.0.0',
+      copper: false,
+    );
+
+    // 360px 窄屏与 1280px 宽屏均零溢出且准确展示提示条与 1 个「原版模式跳过」徽标
+    for (final size in [const Size(360, 820), const Size(1280, 820)]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await _pumpModsSection(tester, version: version, surfaceSize: size);
+
+      expect(
+        find.byKey(const ValueKey('vs_mods_vanilla_mode_banner')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('当前处于原版模式（--vanilla），有 1 个已启用的 Copper 模组将在启动时被跳过'),
+        findsOneWidget,
+      );
+      expect(find.text('原版模式跳过'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+
+    // 一键关闭原版模式：同步写回 loaderVanillaMode = false 并清理 loaderArgs 中的 --vanilla
+    await tester.tap(find.byKey(const ValueKey('vs_mods_disable_vanilla_btn')));
+    await tester.pumpAndSettle();
+
+    expect(version.loaderVanillaMode, isFalse);
+    expect(version.loaderArgs, '--verbose');
+    expect(
+      find.byKey(const ValueKey('vs_mods_vanilla_mode_banner')),
+      findsNothing,
+    );
+    expect(find.text('原版模式跳过'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

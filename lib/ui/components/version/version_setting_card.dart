@@ -22,6 +22,7 @@ class VersionSettingCard extends StatelessWidget {
     required this.enterKey,
     required this.children,
     this.subtitle,
+    this.titleHelpTooltip,
     this.trailing,
     this.order = 0,
     this.animate = true,
@@ -56,6 +57,7 @@ class VersionSettingCard extends StatelessWidget {
 
   final List<Widget> children;
   final String? subtitle;
+  final String? titleHelpTooltip;
   final String? trailing;
 
   /// 同段内的序号：延迟 = 24 + 42 × order
@@ -94,6 +96,7 @@ class VersionSettingCard extends StatelessWidget {
     final card = CuContentPanel(
       title: title,
       subtitle: subtitle,
+      titleHelpTooltip: titleHelpTooltip,
       trailing: trailing == null ? null : Text(trailing!),
       divider: false,
       margin: EdgeInsets.zero,

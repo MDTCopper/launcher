@@ -148,12 +148,10 @@ void main() {
       expect(status.isReady, isTrue);
       expect(status.jreVersion, '17');
       expect(status.bridgeTag, 'snapshot');
-      expect(status.wrapperVersion, '0.1.0');
       // java/17 目录 = 100（modules）+ 4（bin/java 的桩）
       expect(status.jreBytes, 104);
       expect(status.bridgeBytes, 200);
-      expect(status.wrapperBytes, 50);
-      expect(status.totalBytes, 354);
+      expect(status.totalBytes, 304);
     });
 
     test('现状：缺件时如实报（没装过的项给 null、占用为 0）', () async {
@@ -164,7 +162,6 @@ void main() {
       expect(status.isReady, isFalse);
       expect(status.jreVersion, isNull);
       expect(status.bridgeTag, isNull);
-      expect(status.wrapperVersion, isNull);
       expect(status.totalBytes, 0);
     });
 

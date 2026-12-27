@@ -57,7 +57,8 @@ void main() {
         clientId: 'cid',
       );
       final scope = Uri.parse(url).queryParameters['scope']!;
-      expect(scope.split(' '), equals(['openid', 'profile', 'email']));
+      expect(scope.split(' '), equals(['openid', 'profile']));
+      expect(scope, isNot(contains('email')));
       expect(scope, isNot(contains('game_content.saves')));
       expect(scope, isNot(contains('resource.')));
       expect(scope, isNot(contains('friends.')));
@@ -65,11 +66,11 @@ void main() {
       expect(scope, isNot(contains('multiplayer.')));
     });
 
-    test('scope 列表仅含 openid / profile / email（业务权限由 MindDev 统一管理）', () {
+    test('scope 列表仅含本应用在 MindAuth 已获批的 openid / profile', () {
       expect(
         MdtbbsConfig.scopes,
-        equals(const ['openid', 'profile', 'email']),
-        reason: 'MindAuth 仅接受标准 OIDC scope，旧业务 scope 会触发 invalid_scope',
+        equals(const ['openid', 'profile']),
+        reason: '未配置的 email 或旧业务 scope 都会触发 invalid_scope',
       );
     });
 

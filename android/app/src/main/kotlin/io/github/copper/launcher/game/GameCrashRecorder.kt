@@ -86,7 +86,7 @@ object GameCrashRecorder {
         if (args == null || args.isEmpty()) return null
         for (i in 0 until args.size - 1) {
             val flag = args[i]
-            if (flag == "-D" || flag == "--data" || flag == "--data-dir") {
+            if (flag == "-D" || flag == "--data" || flag == "--data-dir" || flag == "--game-data") {
                 val value = args[i + 1].trim()
                 if (value.isNotEmpty()) return value
             }

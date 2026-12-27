@@ -6,6 +6,7 @@ import 'package:copper_launcher/util/io/copper_io.dart';
 
 import '../../core/app_config.dart';
 import '../../data/models.dart';
+import '../apk_signature_verifier.dart';
 import '../mindustry_body.dart';
 import 'package:copper_launcher/domain/task_log.dart';
 import '../../core/app_paths.dart';
@@ -269,6 +270,9 @@ class MindustryDownloadTask extends Task {
         }
       }
       if (lastError != null) throw lastError;
+      if (file.path.toLowerCase().endsWith('.apk')) {
+        await ApkSignatureVerifier.verifyAndWarn(file.path, label: tag);
+      }
       await _addIntoConfig();
       status = TaskStatus.completed;
 

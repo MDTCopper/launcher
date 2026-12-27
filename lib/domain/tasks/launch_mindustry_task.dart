@@ -7,6 +7,7 @@ import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/be_version.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
 import 'package:copper_launcher/domain/bridge_launch_params.dart';
+import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/bridge_launcher.dart';
 import 'package:copper_launcher/domain/cloud/cloud_auto_sync.dart';
 import 'package:copper_launcher/domain/crash/crash_diagnosis.dart';
@@ -478,17 +479,43 @@ class LaunchMindustryTask extends Task {
     }
 
     BridgeLaunchParams? bridgeParams;
+    String? effectiveBridgeExtraArgs;
     if (Platform.isAndroid && !useAndroidWrapper) {
+      final runtimeOptions = BridgeRuntimeOptions.load();
       bridgeParams = BridgeLaunchParams.loadFor(mindustry);
-      final bridgeGl3 = bridgeParams.resolveGl3(
-        highPerformanceFallback:
-            mindustry.useBetterGPU ??
-            config.setting.launchOptions.javaOptions.useBetterGPU,
+      final bridgeGlMode = bridgeParams.resolveGlMode(
+        globalDefault: runtimeOptions.bridgeGlMode,
+      );
+      final bridgeAngle = bridgeParams.resolveAngle(
+        globalDefault: runtimeOptions.bridgeAngle,
+      );
+      final bridgeAnglePath = bridgeParams.resolveAnglePath(
+        globalDefault: runtimeOptions.bridgeAnglePath,
+      );
+      final bridgeNoJvmArgs = bridgeParams.resolveNoJvmArgs(
+        globalDefault: runtimeOptions.bridgeNoJvmArgs,
+      );
+      final bridgeLogLevel = bridgeParams.resolveLogLevel(
+        globalDefault: runtimeOptions.bridgeLogLevel,
+      );
+      final bridgeLogcat = bridgeParams.resolveLogcat(
+        globalDefault: runtimeOptions.bridgeLogcat,
+      );
+      effectiveBridgeExtraArgs = bridgeParams.resolveExtraArgs(
+        globalDefault: runtimeOptions.bridgeExtraArgs,
       );
       recordTaskLog(
         LogEntry(
           LogType.info,
-          bridgeParams.describeForLaunch(renderGl3: bridgeGl3),
+          bridgeParams.describeForLaunch(
+            glMode: bridgeGlMode,
+            angle: bridgeAngle,
+            anglePath: bridgeAnglePath,
+            noJvmArgs: bridgeNoJvmArgs,
+            logLevel: bridgeLogLevel,
+            logcatEnabled: bridgeLogcat,
+            extraText: effectiveBridgeExtraArgs,
+          ),
         ),
       );
     }
@@ -499,7 +526,7 @@ class LaunchMindustryTask extends Task {
       loaderArgs: !useAndroidWrapper && mindustry.isViaLoader
           ? mindustry.loaderArgs
           : null,
-      bridgeExtraArgs: bridgeParams?.extraArgs,
+      bridgeExtraArgs: effectiveBridgeExtraArgs,
     );
     if (argInspection.hasIgnored) {
       final ignoredSummary = argInspection.formatIgnoredSummary();
@@ -933,21 +960,28 @@ class LaunchMindustryTask extends Task {
     _finished = true;
 
     // 退出码与诊断结论一起落盘：通知几秒就没了，事后诊断靠这份记录
-    final exitCode = parseExitCodeLine(exitLog);
+    final rawExitCode = parseExitCodeLine(exitLog);
+    final diagnosisResult = await _diagnoseRun(exitLog);
+    final diagnosis = diagnosisResult.diagnosis;
+    final evidence = diagnosisResult.evidence;
+    // Android 桥/wrapper 的 exitLog 永远是合成的 `exit 0`（除非主动停止为 -1），
+    // 优先采用从 `last_log.txt` 解析出的真实 JVM 退出码
+    final effectiveExitCode = Platform.isAndroid && rawExitCode != -1
+        ? (evidence?.exitCode ?? rawExitCode)
+        : (rawExitCode ?? evidence?.exitCode);
     final exitKind = _cancelled
         ? LaunchExitKind.stopped
-        : classifyExitCode(exitCode);
-    final diagnosis = await _diagnoseRun(exitLog);
+        : classifyExitCode(effectiveExitCode);
     _lastDiagnosis = diagnosis;
     if (diagnosis != null && diagnosis.fatal) {
       _lastErrorMessage = diagnosis.title;
     } else if (exitKind != LaunchExitKind.normal &&
         exitKind != LaunchExitKind.stopped) {
-      _lastErrorMessage = '游戏异常退出（退出码：$exitLog）';
+      _lastErrorMessage = '游戏异常退出（退出码：${effectiveExitCode ?? exitLog}）';
     }
     unawaited(
       LaunchRecordStore.recordLaunchEnd(
-        exitCode: exitCode,
+        exitCode: effectiveExitCode,
         diagnosis: diagnosis?.code,
       ),
     );
@@ -997,34 +1031,54 @@ class LaunchMindustryTask extends Task {
     } else if (!AppRuntime.headless) {
       _handleShortcutExit();
     }
-    if (exitKind == LaunchExitKind.normal) {
+    if (exitKind == LaunchExitKind.normal &&
+        (diagnosis == null || !diagnosis.fatal)) {
       TaskLogManager.addLog(LogEntry(LogType.info, '正常游戏退出'));
     } else if (exitKind == LaunchExitKind.stopped) {
       TaskLogManager.addLog(LogEntry(LogType.info, '已停止游戏'));
     } else {
-      AppFeedback.notify(
-        tone: FeedbackTone.danger,
-        icon: FeedbackIcon.error,
-        title: '游戏异常退出',
-        content: '退出码 ($exitLog)',
-        groupKey: 'launch_error',
-        action: FeedbackAction(label: '查看日志', onTap: AppFeedback.openTaskDrawer),
+      final exitLabel = effectiveExitCode != null
+          ? 'exit $effectiveExitCode'
+          : exitLog;
+      // 已有明确的致命崩溃诊断时，由 _reportDiagnosis 发一条带排查建议的常驻通知，避免弹出两条重复红框
+      if (diagnosis == null || !diagnosis.fatal) {
+        AppFeedback.notify(
+          tone: FeedbackTone.danger,
+          icon: FeedbackIcon.error,
+          title: '游戏异常退出',
+          content: '退出码 ($exitLabel)',
+          groupKey: 'launch_error',
+          action: FeedbackAction(
+            label: '查看日志',
+            onTap: AppFeedback.openTaskDrawer,
+          ),
+        );
+      }
+      TaskLogManager.addLog(
+        LogEntry(
+          LogType.error,
+          diagnosis != null && diagnosis.fatal && exitKind == LaunchExitKind.normal
+              ? '游戏异常退出（${diagnosis.title}）'
+              : '游戏异常退出，退出码 ($exitLabel)',
+        ),
       );
-      TaskLogManager.addLog(LogEntry(LogType.error, '游戏异常退出，退出码 ($exitLog)'));
     }
-    _reportDiagnosis(diagnosis);
+    _reportDiagnosis(diagnosis, evidence: evidence);
     progress = 1.0;
     status = _cancelled ? TaskStatus.cancel : TaskStatus.completed;
     updateDisplay();
   }
 
   /// 退出时组装证据并诊断；读盘或判定的异常都不挡收尾
-  Future<CrashDiagnosis?> _diagnoseRun(String exitLog) async {
+  Future<({CrashDiagnosis? diagnosis, CrashEvidence? evidence})> _diagnoseRun(
+    String exitLog,
+  ) async {
     try {
-      return diagnose(await _buildCrashEvidence(exitLog));
+      final evidence = await _buildCrashEvidence(exitLog);
+      return (diagnosis: diagnose(evidence), evidence: evidence);
     } catch (error) {
       addLog(.warning, '崩溃诊断失败：${removeNewlines('$error')}', tag: 'Crash');
-      return null;
+      return (diagnosis: null, evidence: null);
     }
   }
 
@@ -1099,8 +1153,11 @@ class LaunchMindustryTask extends Task {
     }
   }
 
-  /// 致命结论发一条通知，非致命只进日志；诊断里的动作不在这里执行
-  void _reportDiagnosis(CrashDiagnosis? diagnosis) {
+  /// 致命结论发一条通知，非致命只进日志；点击动作可查看完整崩溃诊断与原始日志
+  void _reportDiagnosis(
+    CrashDiagnosis? diagnosis, {
+    CrashEvidence? evidence,
+  }) {
     if (diagnosis == null) return;
     final summary = '${diagnosis.code} ${diagnosis.title}';
     if (!diagnosis.fatal) {
@@ -1115,6 +1172,8 @@ class LaunchMindustryTask extends Task {
     final suggestion = diagnosis.suggestions.isEmpty
         ? null
         : diagnosis.suggestions.first;
+    final crashReportPath = evidence?.crashReportPath;
+    final dataDirPath = mindustry.dataPath;
     AppFeedback.notify(
       tone: FeedbackTone.danger,
       icon: FeedbackIcon.warning,
@@ -1126,7 +1185,14 @@ class LaunchMindustryTask extends Task {
       ].join('\r\n'),
       sticky: true,
       groupKey: 'launch_crash_diagnosis',
-      action: FeedbackAction(label: '查看日志', onTap: AppFeedback.openTaskDrawer),
+      action: FeedbackAction(
+        label: '查看详情',
+        onTap: () => AppFeedback.openCrashDiagnosis(
+          diagnosis: diagnosis,
+          dataDirPath: dataDirPath,
+          crashReportPath: crashReportPath,
+        ),
+      ),
     );
   }
 

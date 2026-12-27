@@ -2,7 +2,6 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'dart:io';
 import 'dart:isolate';
@@ -13,13 +12,20 @@ import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
 import 'package:copper_launcher/domain/android_local_game_import.dart';
-import 'package:copper_launcher/domain/bridge_launcher.dart';
+import 'package:copper_launcher/domain/angle_library.dart';
+import 'package:copper_launcher/domain/bridge_launch_params.dart';
+import 'package:copper_launcher/domain/bridge_runtime_options.dart';
+import 'package:copper_launcher/domain/jre_library.dart';
+import 'package:copper_launcher/domain/wrapper_launcher.dart';
 import 'package:copper_launcher/domain/cloud/cloud_manifest.dart';
 import 'package:copper_launcher/domain/cloud/game_version_fill.dart';
 import 'package:copper_launcher/domain/desktop_shortcut.dart';
+import 'package:copper_launcher/domain/bridge_library.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
+import 'package:copper_launcher/domain/wrapper_library.dart';
 import 'package:copper_launcher/domain/local_save_import.dart';
 import 'package:copper_launcher/domain/mindustry_body.dart';
+import 'package:copper_launcher/domain/mindustry_launcher.dart';
 import 'package:copper_launcher/domain/mod_directory_cache.dart';
 import 'package:copper_launcher/domain/mod_install.dart';
 import 'package:copper_launcher/domain/shortcut_launch.dart';
@@ -1238,7 +1244,14 @@ class _VersionSettingState extends State<VersionSettingPage>
         live: true,
       ),
       3 => _About(animate: true, enterEpoch: _sectionEpoch),
-      _ => _Setting(animate: true, enterEpoch: _sectionEpoch, live: true),
+      _ => _Setting(
+        animate: true,
+        enterEpoch: _sectionEpoch,
+        live: true,
+        onVersionChanged: () {
+          if (mounted) setState(() {});
+        },
+      ),
     };
   }
 }

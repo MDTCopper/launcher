@@ -9,7 +9,7 @@ import '../util/format/string_cleaner.dart';
 import '../util/io/copper_io.dart';
 import '../util/io/git_refs.dart';
 import '../util/io/log.dart';
-import '../util/version_strings.dart' as version_strings;
+import 'bridge_runtime_options.dart';
 import 'payload_import.dart';
 
 /// 加载器选择的**结果**（只表达"选了什么"，不负责落地）
@@ -77,16 +77,17 @@ class LoaderChoice {
 ///
 /// 现在只有 Copper 一家；以后接别的加载器时按同样的方式扩展（键是 loader 类型）
 class LoaderLibrary {
-  /// Copper 加载器的仓库：release 里的 `standalone-<版本>.jar`（旧版为 `desktop-<版本>.jar`）就是桌面端 loader
+  /// Copper 加载器的仓库：release 里的 `loader-<版本>.jar`（旧版为 `standalone-<版本>.jar` / `desktop-<版本>.jar`）
+  /// 现已集成 Android 适配入口 `copper.wrapper.Main`，桌面与 Android JVM 后端共用同一份 loader jar
   static const String loaderRepo = 'MDTCopper/loader';
 
-  /// 桌面端 loader jar 的下载地址（按产物命名规则拼，纯函数）
+  /// loader jar 的下载地址（按产物命名规则拼，纯函数）
   ///
-  /// loader 仓库的新 release 产物名是 `standalone-<tag>.jar`（见它的 release workflow
-  /// 与 wiki），所以拿到 tag 就能拼出地址 —— 不用查 API
+  /// loader 仓库的最新 release 产物名是 `loader-<tag>.jar`（已集成 Android loader-wrapper），
+  /// 拿到 tag 就能拼出地址 —— 不用查 API
   @visibleForTesting
   static String desktopAssetUrlOf(String tag) =>
-      '$githubCOM/$loaderRepo/releases/download/$tag/standalone-$tag.jar';
+      '$githubCOM/$loaderRepo/releases/download/$tag/loader-$tag.jar';
 
   /// 查最新一版的桌面 loader；网络 / 解析失败返回 null
   static Future<({String tag, String url})?> fetchLatestDesktop() async {
@@ -128,17 +129,16 @@ class LoaderLibrary {
     }
   }
 
-  /// 从 tag 列表拼出可下载版本（纯函数）：只认版本号形态的 tag、版本高的在前、
-  /// 取前 [limit] 个
+  /// 从 tag 列表拼出可下载版本（纯函数）：支持数字版、预发布版（如 `0.2.0-alpha1` / `v0.2.0`）
+  /// 以及滚动 `snapshot`，版本高的在前、取前 [limit] 个
   @visibleForTesting
   static List<({String tag, String url})> releasesFromTags(
     List<String> tags, {
     int limit = 10,
   }) {
     final versionTags = [
-      for (final tag in tags)
-        if (_versionTagPattern.hasMatch(tag.trim()) || tag == 'snapshot')
-          tag.trim(),
+      for (final raw in tags)
+        if (_isValidReleaseTag(raw.trim())) raw.trim(),
     ]..sort((a, b) => compareVersion(b, a));
 
     return [
@@ -147,7 +147,38 @@ class LoaderLibrary {
     ];
   }
 
-  static final RegExp _versionTagPattern = RegExp(r'^\d+(\.\d+)*$');
+  /// 接受 `0.2.0`、`v0.2.0`、`0.2.0-alpha1`、`0.2.0-snapshot` 等语义化/预发布版本
+  static final RegExp _versionTagPattern = RegExp(
+    r'^v?\d+(?:\.\d+)*(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$',
+  );
+
+  /// 识别 `standalone-` / `desktop-` / `copper-loader-` / `loader-` 等常见前缀
+  static final RegExp _knownJarPrefixPattern = RegExp(
+    r'^(?:standalone|desktop|copper[-_]?loader|loader)[-_]',
+    caseSensitive: false,
+  );
+
+  /// 从任意文件名末尾提取版本号（含预发布后缀，如 `my-copper-0.2.0-alpha1` → `0.2.0-alpha1`）
+  static final RegExp _trailingVersionPattern = RegExp(
+    r'(?:^|[-_\s])v?(\d+(?:\.\d+)*(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)$',
+  );
+
+  static bool _isSnapshotTag(String value) => value.toLowerCase() == 'snapshot';
+
+  static bool _isValidReleaseTag(String value) =>
+      _isSnapshotTag(value) || _versionTagPattern.hasMatch(value);
+
+  /// 归一化版本字符串：去首尾空白，去掉可选前导 `v`；`snapshot` 统一小写
+  static String? normalizeVersion(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    if (_isSnapshotTag(trimmed)) return 'snapshot';
+    if (!_versionTagPattern.hasMatch(trimmed)) return null;
+    return trimmed.startsWith('v') || trimmed.startsWith('V')
+        ? trimmed.substring(1)
+        : trimmed;
+  }
 
   /// 从 release JSON 里挑桌面产物（纯函数，便于用例覆盖）
   @visibleForTesting
@@ -156,21 +187,25 @@ class LoaderLibrary {
     final tag = json['tag_name'];
     final assets = json['assets'];
     if (tag is! String || assets is! List) return null;
-    ({String tag, String url})? legacy;
+    ({String tag, String url})? standaloneFallback;
+    ({String tag, String url})? desktopFallback;
     for (final asset in assets) {
       if (asset is! Map) continue;
       final name = asset['name'];
       final url = asset['browser_download_url'];
       if (name is String && url is String && name.endsWith('.jar')) {
-        if (name.startsWith('standalone-')) {
+        if (name.startsWith('loader-')) {
           return (tag: tag, url: url);
         }
-        if (legacy == null && name.startsWith('desktop-')) {
-          legacy = (tag: tag, url: url);
+        if (standaloneFallback == null && name.startsWith('standalone-')) {
+          standaloneFallback = (tag: tag, url: url);
+        }
+        if (desktopFallback == null && name.startsWith('desktop-')) {
+          desktopFallback = (tag: tag, url: url);
         }
       }
     }
-    return legacy;
+    return standaloneFallback ?? desktopFallback;
   }
 
   /// 从 release 列表 JSON 里挑出所有带桌面产物的版本（纯函数）
@@ -180,33 +215,95 @@ class LoaderLibrary {
     return [for (final release in json) ?parseDesktopAsset(release)];
   }
 
-  /// 库内已有的 loader 版本号集合（`standalone-0.2.0.jar` / `desktop-0.1.1.jar` → `0.2.0` / `0.1.1`）
+  /// 库内已有的 loader 版本号集合（`loader-0.2.0.jar` / `loader-snapshot.jar` → `0.2.0` / `snapshot`）
   static Set<String> localVersions() => {
     for (final jar in list()) ?versionOf(jar),
   };
 
-  /// 下载桌面 loader 到加载器库，返回库内文件的绝对路径
+  /// 下载 Copper loader 到加载器库，返回库内文件的绝对路径
   ///
-  /// 库里已有同名文件（同一版本）时**直接复用、不重复下载**
+  /// 固定版本号且库里已有 `loader-<tag>.jar` 时默认直接复用；
+  /// 滚动 `snapshot` 或显式传 [force] 为 true 时走临时文件原子覆盖，并清掉同版本旧前缀文件
   static Future<String> downloadDesktop({
     required String tag,
     required String url,
+    bool force = false,
     CancelToken? cancelToken,
     HttpStatusCallback? onStatus,
   }) async {
     final libraryDir = Directory(AppPaths.copperLoader);
     await libraryDir.create(recursive: true);
-    final target = File(p.join(libraryDir.path, 'standalone-$tag.jar'));
-    if (await target.exists()) return target.path;
+    final target = File(p.join(libraryDir.path, 'loader-$tag.jar'));
+    final shouldRedownload = force || _isSnapshotTag(tag);
+    if (!shouldRedownload && await target.exists()) return target.path;
 
-    // 状态整份透出去（总大小 / 已下载 / 速度都在里面），调用方要显示具体进度
-    await cio.download(
-      url: url,
-      savePath: target.path,
-      cancelToken: cancelToken,
-      onStatus: onStatus,
+    final tempPath =
+        '${target.path}.tmp.${DateTime.now().microsecondsSinceEpoch}';
+    try {
+      // 状态整份透出去（总大小 / 已下载 / 速度都在里面），调用方要显示具体进度
+      await cio.download(
+        url: url,
+        savePath: tempPath,
+        cancelToken: cancelToken,
+        onStatus: onStatus,
+      );
+      await _replaceFileAtomically(File(tempPath), target);
+    } catch (_) {
+      final leftover = File(tempPath);
+      if (await leftover.exists()) {
+        try {
+          await leftover.delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
+    await _cleanupLegacySameVersionJars(
+      libraryDir: libraryDir,
+      version: normalizeVersion(tag) ?? tag,
+      keepPath: target.path,
     );
     return target.path;
+  }
+
+  static Future<void> _replaceFileAtomically(File tempFile, File target) async {
+    try {
+      await tempFile.rename(target.path);
+      return;
+    } on FileSystemException {
+      // Windows 上 rename 无法直接覆盖已存在文件：先删旧文件再改名
+    }
+    if (await target.exists()) {
+      await target.delete();
+    }
+    await tempFile.rename(target.path);
+  }
+
+  /// 清理同版本的旧前缀产物（`standalone-<ver>.jar` / `desktop-<ver>.jar`），避免库内重复出现
+  static Future<void> _cleanupLegacySameVersionJars({
+    required Directory libraryDir,
+    required String version,
+    required String keepPath,
+  }) async {
+    if (!libraryDir.existsSync()) return;
+    final canonicalKeep = p.canonicalize(keepPath);
+    for (final entity in libraryDir.listSync()) {
+      if (entity is! File) continue;
+      if (!entity.path.toLowerCase().endsWith('.jar')) continue;
+      if (p.canonicalize(entity.path) == canonicalKeep) continue;
+      final name = p.basename(entity.path).toLowerCase();
+      if (!name.startsWith('standalone-') && !name.startsWith('desktop-')) {
+        continue;
+      }
+      if (versionOf(entity) != version) continue;
+      try {
+        await entity.delete();
+        addLog(
+          .info,
+          '加载器库：已移除同版本旧产物 ${p.basename(entity.path)}',
+          tag: 'Loader',
+        );
+      } catch (_) {}
+    }
   }
 
   /// 收进库里：同名文件已存在就直接复用，否则复制过去
@@ -222,26 +319,50 @@ class LoaderLibrary {
     return target.path;
   }
 
-  /// 本地导入桌面 loader jar：校验版本读得出来，收成 `standalone-<版本>.jar`
+  /// 本地导入 Copper loader jar：校验版本读得出来，收成 `loader-<版本>.jar`
   ///
-  /// 版本以 jar 里 `version.properties` 的 `version` 为准，用户给的文件名不必带版本；
-  /// 返回库内路径，写进版本记录时再用 [storedPathForRecord] 转一次
+  /// 版本以 jar 里 `version.properties` 的 `version`（及 `snapshot=true`）为准，
+  /// 用户给的文件名不必带版本；返回库内路径，写进版本记录时再用 [storedPathForRecord] 转一次
   static Future<String> importDesktopJar(File source) async {
-    final version = await readJarProperty(
+    final rawVersion = await readJarProperty(
       source.path,
       'version.properties',
       'version',
     );
-    if (version == null || !_versionTagPattern.hasMatch(version)) {
+    final snapshotFlag = await readJarProperty(
+      source.path,
+      'version.properties',
+      'snapshot',
+    );
+    final normalized = normalizeVersion(rawVersion);
+    if (normalized == null) {
       throw const PayloadImportException(
         '这个 jar 里读不到可用的 loader 版本（version.properties 的 version），'
         '不是 Copper 的桌面 loader',
       );
     }
 
-    final targetPath = p.join(AppPaths.copperLoader, 'standalone-$version.jar');
+    final isSnapshot = snapshotFlag?.trim().toLowerCase() == 'true';
+    final effectiveVersion =
+        isSnapshot && !normalized.toLowerCase().contains('snapshot')
+        ? '$normalized-snapshot'
+        : normalized;
+
+    final targetPath = p.join(
+      AppPaths.copperLoader,
+      'loader-$effectiveVersion.jar',
+    );
     await copyFileAtomically(source, targetPath);
-    addLogAndPrint(.info, '加载器库：本地导入了 standalone-$version.jar', tag: 'Loader');
+    await _cleanupLegacySameVersionJars(
+      libraryDir: Directory(AppPaths.copperLoader),
+      version: effectiveVersion,
+      keepPath: targetPath,
+    );
+    addLogAndPrint(
+      .info,
+      '加载器库：本地导入了 loader-$effectiveVersion.jar',
+      tag: 'Loader',
+    );
     return targetPath;
   }
 
@@ -263,27 +384,129 @@ class LoaderLibrary {
     return jars;
   }
 
-  /// 没指定 loader 时的兜底：库里**版本最高**的那个
-  ///
-  /// 取最高而不是文件名第一个：按名字排第一的往往是最老的一版，
-  /// 指定的 loader 丢了时悄悄退回最老版本很坑
-  static String? fallbackPath() => newestOf(list())?.path;
+  /// 当前全局选中的 loader jar：优先 `runtime.json` 里钉选的版本，未钉或不存在时回落到库里最高版本
+  static File? selectedJar({String? bridgeDirPath}) {
+    final jars = list();
+    if (jars.isEmpty) return null;
+    final pinned = BridgeRuntimeOptions.load(
+      bridgeDirPath: bridgeDirPath,
+    ).copperLoaderVersion;
+    if (pinned != null && pinned.isNotEmpty) {
+      final normalizedPinned = normalizeVersion(pinned) ?? pinned;
+      final matched = [
+        for (final jar in jars)
+          if (versionOf(jar) == normalizedPinned) jar,
+      ];
+      if (matched.isNotEmpty) {
+        matched.sort(_compareJarPreference);
+        return matched.last;
+      }
+    }
+    return newestOf(jars);
+  }
+
+  /// 当前全局选中的 loader 版本（未安装返回 null）
+  static String? selectedVersion({String? bridgeDirPath}) {
+    final jar = selectedJar(bridgeDirPath: bridgeDirPath);
+    return jar == null ? null : versionOf(jar);
+  }
+
+  /// 钉住全局默认 Copper Loader 版本（null = 跟随最新）
+  static Future<void> selectVersion(
+    String? version, {
+    String? bridgeDirPath,
+  }) async {
+    final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
+    options.copperLoaderVersion = version;
+    await options.save(bridgeDirPath: bridgeDirPath);
+  }
+
+  /// 没指定 loader 时的兜底：优先全局钉选版本，其次库里**版本最高**的那个
+  static String? fallbackPath({String? bridgeDirPath}) =>
+      selectedJar(bridgeDirPath: bridgeDirPath)?.path;
 
   /// 从库内文件里挑版本最高的（纯函数，便于用例覆盖）
   @visibleForTesting
   static File? newestOf(List<File> jars) {
     if (jars.isEmpty) return null;
-    final sorted = [...jars]
-      ..sort((a, b) => compareVersion(versionOf(a), versionOf(b)));
+    final sorted = [...jars]..sort(_compareJarPreference);
     return sorted.last;
   }
 
-  /// 比两个版本号：按数字段逐个比，缺的段当 0；解析不出版本的排最前
-  ///
-  /// 库内排序（[newestOf]）与选择页按版本倒序展示都用它；实现在
-  /// [version_strings.compareVersion]（桥那边取最新一版也用同一份）
-  static int compareVersion(String? a, String? b) =>
-      version_strings.compareVersion(a, b);
+  /// 同版本时优先新版统一命名 `loader-*.jar`，其次 `standalone-*.jar`，最后旧版 `desktop-*.jar`
+  static int _compareJarPreference(File a, File b) {
+    final byVersion = compareVersion(versionOf(a), versionOf(b));
+    if (byVersion != 0) return byVersion;
+    return _prefixRank(a).compareTo(_prefixRank(b));
+  }
+
+  static int _prefixRank(File jar) {
+    final name = p.basename(jar.path).toLowerCase();
+    if (name.startsWith('loader-')) return 3;
+    if (name.startsWith('standalone-')) return 2;
+    if (name.startsWith('desktop-')) return 1;
+    return 0;
+  }
+
+  /// 比较两个 loader 版本号：
+  /// - 解析不出版本（`null`）排最前
+  /// - 滚动 `snapshot` 视为最新，排在所有数字版本之后
+  /// - 数字段逐段比较（忽略可选前导 `v`）；数字段相同时，正式版 > 预发布版（带 `-xxx`）
+  static int compareVersion(String? a, String? b) {
+    final left = normalizeVersion(a);
+    final right = normalizeVersion(b);
+    if (left == null || right == null) {
+      if (left == right) return 0;
+      return left == null ? -1 : 1;
+    }
+    if (left == right) return 0;
+    if (left == 'snapshot') return 1;
+    if (right == 'snapshot') return -1;
+
+    final leftDash = left.indexOf('-');
+    final rightDash = right.indexOf('-');
+    final leftCore = leftDash >= 0 ? left.substring(0, leftDash) : left;
+    final rightCore = rightDash >= 0 ? right.substring(0, rightDash) : right;
+    final leftPre = leftDash >= 0 ? left.substring(leftDash + 1) : null;
+    final rightPre = rightDash >= 0 ? right.substring(rightDash + 1) : null;
+
+    final leftNums = leftCore.split('.').map(int.tryParse).toList();
+    final rightNums = rightCore.split('.').map(int.tryParse).toList();
+    final len = leftNums.length > rightNums.length
+        ? leftNums.length
+        : rightNums.length;
+    for (var i = 0; i < len; i++) {
+      final l = i < leftNums.length ? (leftNums[i] ?? 0) : 0;
+      final r = i < rightNums.length ? (rightNums[i] ?? 0) : 0;
+      if (l != r) return l.compareTo(r);
+    }
+
+    if (leftPre == null && rightPre == null) return 0;
+    if (leftPre == null) return 1; // 正式版高于同数字预发布版
+    if (rightPre == null) return -1;
+    return _comparePrerelease(leftPre, rightPre);
+  }
+
+  static int _comparePrerelease(String a, String b) {
+    final leftTokens = RegExp(r'\d+|[A-Za-z]+').allMatches(a).map((m) => m.group(0)!).toList();
+    final rightTokens = RegExp(r'\d+|[A-Za-z]+').allMatches(b).map((m) => m.group(0)!).toList();
+    final len = leftTokens.length < rightTokens.length
+        ? leftTokens.length
+        : rightTokens.length;
+    for (var i = 0; i < len; i++) {
+      final lNum = int.tryParse(leftTokens[i]);
+      final rNum = int.tryParse(rightTokens[i]);
+      if (lNum != null && rNum != null) {
+        if (lNum != rNum) return lNum.compareTo(rNum);
+      } else {
+        final cmp = leftTokens[i].toLowerCase().compareTo(
+          rightTokens[i].toLowerCase(),
+        );
+        if (cmp != 0) return cmp;
+      }
+    }
+    return leftTokens.length.compareTo(rightTokens.length);
+  }
 
   /// 取可用的 loader：优先 [recordedPath] 指定的（文件真在才算），其次库里版本最高的
   static String? usablePath(String? recordedPath) {
@@ -293,12 +516,44 @@ class LoaderLibrary {
     return fallbackPath();
   }
 
-  /// 从文件名里读 loader 版本：`standalone-0.2.0.jar` / `desktop-0.1.1.jar` → `0.2.0` / `0.1.1`
+  /// 删除加载器库里的单个 loader jar
+  static Future<bool> deleteJar(File jar) async {
+    if (!jar.existsSync()) return false;
+    try {
+      await jar.delete();
+      addLogAndPrint(.info, '加载器库：已删除 ${p.basename(jar.path)}', tag: 'Loader');
+      return true;
+    } catch (error) {
+      addLogAndPrint(
+        .warning,
+        '加载器库：删除 ${p.basename(jar.path)} 失败：${removeNewlines('$error')}',
+        tag: 'Loader',
+      );
+      return false;
+    }
+  }
+
+  /// 从文件名里读 loader 版本：
+  /// - `loader-0.2.0.jar`（及旧版 `standalone-0.2.0.jar` / `desktop-0.1.1.jar`）→ `0.2.0` / `0.1.1`
+  /// - `loader-snapshot.jar`（及旧版 `standalone-snapshot.jar` / `desktop-snapshot.jar`）→ `snapshot`
+  /// - `loader-0.2.0-snapshot.jar` / `loader-0.2.0-alpha1.jar` → `0.2.0-snapshot` / `0.2.0-alpha1`
+  /// - `loader-v0.2.0.jar` → `0.2.0`
   ///
-  /// 取不到就返回 null（版本适配表做出来之前，版本号只用于展示与排查）
+  /// 取不到就返回 null
   static String? versionOf(File loader) {
-    final name = p.basenameWithoutExtension(loader.path);
-    final matched = RegExp(r'(\d+(?:\.\d+)*)$').firstMatch(name)?.group(1);
-    return matched;
+    final name = p.basenameWithoutExtension(loader.path).trim();
+    if (name.isEmpty) return null;
+
+    // 1. 先剥离常见前缀（standalone- / desktop- / copper-loader- / loader-）
+    final stripped = name.replaceFirst(_knownJarPrefixPattern, '');
+    final direct = normalizeVersion(stripped);
+    if (direct != null) return direct;
+
+    // 2. 兜底匹配任意自定义文件名末尾的版本号或 snapshot 标记
+    if (RegExp(r'(?:^|[-_\s])snapshot$', caseSensitive: false).hasMatch(name)) {
+      return 'snapshot';
+    }
+    final trailing = _trailingVersionPattern.firstMatch(name)?.group(1);
+    return normalizeVersion(trailing);
   }
 }

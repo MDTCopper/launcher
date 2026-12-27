@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:copper_launcher/domain/app_feedback.dart';
+import 'package:copper_launcher/ui/dialog/game_log_dialog.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
@@ -1347,6 +1348,25 @@ void registerDomainFeedbackBridge() {
     if (navContext == null) return;
     Scaffold.maybeOf(navContext)?.openEndDrawer();
   };
+  AppFeedback.crashDiagnosisOpener =
+      ({
+        required diagnosis,
+        dataDirPath,
+        crashReportPath,
+      }) {
+        final targetContext =
+            PageKeyProvider.shellKey.currentContext ??
+            PageKeyProvider.navigatorKey.currentContext;
+        if (targetContext == null || !targetContext.mounted) return;
+        unawaited(
+          showCrashDiagnosisDialog(
+            targetContext,
+            diagnosis: diagnosis,
+            dataDirPath: dataDirPath,
+            crashReportPath: crashReportPath,
+          ),
+        );
+      };
   AppFeedback.warningConfirmer =
       ({
         required title,

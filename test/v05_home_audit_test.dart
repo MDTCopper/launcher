@@ -70,7 +70,11 @@ void main() {
   });
 
   tearDownAll(() async {
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    if (tempDir.existsSync()) {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    }
   });
 
   testWidgets('Audit HomePage on 360px portrait (empty & populated) and 1280px desktop', (

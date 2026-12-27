@@ -84,7 +84,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get routeLicense => '开源许可';
 
   @override
-  String get routeMobileRuntime => '移动端JVM运行环境';
+  String get routeMobileRuntime => '后端组件与版本管理';
 
   @override
   String get drawerTabTasks => '任务';
@@ -719,8 +719,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launcherSettingLandscapeTitle => '横屏锁定';
 
   @override
-  String get launcherSettingLandscapeDesc =>
-      '开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（游戏横竖屏请在游戏内设置或覆写中调整）';
+  String get launcherSettingLandscapeDesc => '仅固定启动器为横屏，关闭时跟随系统旋转';
 
   @override
   String get launcherSettingBackgroundTitle => '背景';
@@ -886,7 +885,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launchSettingAdvancedSubtitle => '显卡、Steam 唤醒与启动参数';
 
   @override
-  String get launchSettingMobileRuntimeTitle => '移动端JVM运行环境';
+  String get launchSettingMobileRuntimeTitle => '移动端运行环境';
 
   @override
   String get launchSettingMobileRuntimeChecking => '正在检查…';
@@ -900,8 +899,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launchSettingMobileRuntimeIncomplete => '不齐，点开装齐';
 
   @override
-  String get launchSettingMobileRuntimeCardSub =>
-      '仅运行桌面版 .jar 桥接模式生效，APK 原生版无需配置';
+  String get launchSettingMobileRuntimeCardSub => '管理 ART / JVM 后端、加载器与原生库';
 
   @override
   String get mrJvmArgsCardSubtitle => '传给内置 JVM 的附加启动参数';
@@ -2757,10 +2755,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notifyActionFailedTitle => '没成功';
 
   @override
-  String get loaderJarLabel => 'Copper 加载器';
+  String get loaderJarLabel => 'Copper 模组加载器';
 
   @override
-  String get loaderPickerTitle => '选择 Copper 加载器';
+  String get loaderPickerTitle => '选择 Copper 模组加载器';
 
   @override
   String get loaderPickLocal => '选本地 jar…';
@@ -4807,6 +4805,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsLoaderArgsDesc => '传给 Copper Loader 的额外参数';
 
   @override
+  String get vsLoaderVanillaModeTitle => '原版模式';
+
+  @override
+  String get vsLoaderVanillaModeDesc =>
+      '传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议';
+
+  @override
   String get vsBridgeArgsTitle => '安卓桥参数';
 
   @override
@@ -4904,6 +4909,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsModsMultiSelect => '多选';
 
   @override
+  String get vsModsVanillaBanner =>
+      '当前处于原版模式（--vanilla），启动时仅加载原版模组与隐藏 Copper 插件';
+
+  @override
+  String vsModsVanillaBannerSkipped(int count) {
+    return '当前处于原版模式（--vanilla），有 $count 个已启用的 Copper 模组将在启动时被跳过';
+  }
+
+  @override
+  String get vsModsDisableVanillaBtn => '关闭原版模式';
+
+  @override
+  String get vsModsVanillaDisabledToast => '已关闭此版本的原版模式';
+
+  @override
   String vsModsIssueBanner(int count) {
     return '发现 $count 个模组存在版本不兼容或冲突';
   }
@@ -4961,6 +4981,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsModsBadgePlugin => '插件';
+
+  @override
+  String get vsModsBadgeVanillaSkipped => '原版模式跳过';
 
   @override
   String get vsModsBadgeIncompatible => '不兼容';
@@ -5376,7 +5399,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String mrCleanConfirmMsg(String size) {
-    return '会删掉 Java 运行环境、Copper 桥与模组加载器适配层（当前共 $size）；arc 原生库保留，下次启动会自动重新下载';
+    return '将删除 JRE、android-bridge 和 android-wrapper（共 $size）；已安装的加载器与原生库会保留，缺失文件在下次启动时重新下载。';
   }
 
   @override
@@ -5420,54 +5443,52 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrNotAndroidPrefix => '这份运行环境只在 Android 上用得上，当前平台是';
 
   @override
-  String get mrWhatIsThisTitle => '这是什么';
+  String get mrWhatIsThisTitle => '后端说明';
 
   @override
-  String get mrWhatIsThisSub => 'Android 上跑桌面版游戏要的那套载荷';
+  String get mrWhatIsThisSub => '移动端分为 ART 和 JVM 两种后端';
 
   @override
-  String get mrWhatIsThisDesc =>
-      'Android 上跑桌面版游戏要用的一整套运行环境：一份 Java、一层 Copper 桥、一个跑模组时的适配层。与游戏版本无关，装一次所有版本共用。';
+  String get mrWhatIsThisDesc => 'ART 后端：android-wrapper → 游戏 APK\nJVM 后端：JRE + android-bridge → 可选加载器（Copper Loader）→ 游戏 JAR + 游戏安卓移动库';
 
   @override
-  String get mrFaqJarQ => '为什么是 .jar 而不是 apk';
+  String get mrFaqJarQ => 'ART 后端（游戏 APK）';
 
   @override
-  String get mrFaqJarA =>
-      '官方 Android 版是另一套工程，桌面版的模组在它上面跑不了；这里跑的是桌面版本体，所以需要下面这些。';
+  String get mrFaqJarA => '通过 android-wrapper 直接运行游戏 APK，更省电，对依赖反射和动态类加载的模组兼容性更好；不支持 Copper 模组。';
 
   @override
-  String get mrFaqJavaQ => '为什么 Java 是特别定制的';
+  String get mrFaqJavaQ => 'JVM 后端（可选自定义加载器 + 游戏 JAR + 安卓移动库）';
 
   @override
-  String get mrFaqJavaA => '官方 JDK 没有对应 Android 的完整分发，这份是按设备 ABI 重新构建的。';
+  String get mrFaqJavaA => '性能更好，可运行 Copper 模组、原版以及普通原版模组；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。';
 
   @override
-  String get mrFaqBridgeQ => 'Copper 桥是干什么的';
+  String get mrFaqBridgeQ => '可选自定义加载器与安卓移动库';
 
   @override
-  String get mrFaqBridgeA => '负责把这份 Java 拉起来、摆好参数与模组环境，再把游戏画面接到 Android 上。';
+  String get mrFaqBridgeA => '仅运行 Copper 模组时才需要 Copper Loader（已集成 Android 适配入口），原版 JAR 不装也能跑；游戏安卓移动库（Arc / GDX）会在首次启动时自动下载。';
 
   @override
-  String get mrOneClickTitle => '一键准备好';
+  String get mrOneClickTitle => '环境状态';
 
   @override
-  String get mrOneClickSub => '缺什么装什么，已经齐的不重下';
+  String get mrOneClickSub => '移动端提供 ART（直跑 APK，省电且反射模组兼容好）与 JVM（跑桌面版 JAR，性能更高并支持 Copper 模组）两种运行方式';
 
   @override
-  String get mrOneClickCaption => '不想逐项挑版本就用这个：缺什么装什么，已经齐的不重下。';
+  String get mrOneClickCaption => '可按当前所选版本或更新策略补齐 / 更新 JVM 后端（JRE、android-bridge）与 ART 后端（android-wrapper）。';
 
   @override
-  String get mrInstallAllBtn => '把运行环境装齐';
+  String get mrInstallAllBtn => '一键更新 / 补齐环境';
 
   @override
   String get mrJavaTitle => 'Java 运行环境';
 
   @override
-  String get mrJavaSub => '按 Java 大版本管理';
+  String get mrJavaSub => 'JVM 后端必需组件，用于运行桌面版游戏 JAR；支持同一版本多变体并存并自定义命名';
 
   @override
-  String get mrVersionTitle => '版本';
+  String get mrVersionTitle => '全局默认版本';
 
   @override
   String get mrLoadingVersions => '正在读取可下载版本…';
@@ -5485,56 +5506,55 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String mrJavaCaption(String abi) {
-    return '按 Java 大版本管理（17 / 25 …）：跟随最新就用上游最新的那份，钉住别的版本会缺哪份装哪份；上游换构建不会自动重下。设备 ABI：$abi';
+    return '跟随最新会自动选用上游最新大版本；也可导入本地 JRE（如 JBR、OpenJDK）并重命名区分。设备 ABI：$abi';
   }
 
   @override
   String get mrInstallSelectedJavaBtn => '安装 / 重装所选版本';
 
   @override
-  String get mrBridgeTitle => 'Copper 桥';
+  String get mrBridgeTitle => '安卓桥接';
 
   @override
-  String get mrBridgeSub => '启动游戏时真正干活的那层';
+  String get mrBridgeSub => 'JVM 后端核心组件，负责在安卓上承接图形、输入与窗口事件';
 
   @override
   String get mrBridgeVersionDesc => '跟随最新或钉住某个 tag';
 
   @override
-  String get mrBridgeCaption => '启动游戏时真正干活的那层（现在上游只有 snapshot：跟着 main 走）';
+  String get mrBridgeCaption => 'JVM 后端桥接程序，通常保持跟随最新即可。';
 
   @override
-  String get mrReinstallBridgeBtn => '重装 Copper 桥';
+  String get mrReinstallBridgeBtn => '安装 / 重装 android-bridge';
 
   @override
-  String get mrWrapperTitle => '模组加载器适配层';
+  String get mrWrapperTitle => '加载器适配层';
 
   @override
-  String get mrWrapperSub => '跑 Copper 模组的版本才用得上';
+  String get mrWrapperSub => 'JVM 后端可选组件，仅在使用 Copper 模组加载器时需要';
 
   @override
   String mrWrapperCaption(String ver) {
-    return '只有跑 Copper 模组的版本才用得上，原版启动不需要它（版本固定 $ver，与加载器一起编译）';
+    return '仅启用 Copper Loader 时加载（默认版本 $ver）。';
   }
 
   @override
-  String get mrReinstallWrapperBtn => '重装模组加载器适配层';
+  String get mrReinstallWrapperBtn => '安装 / 重装 loader-wrapper';
 
   @override
-  String get mrAndroidWrapperTitle => 'Android 包装器';
+  String get mrAndroidWrapperTitle => 'ART 运行包装器';
 
   @override
-  String get mrAndroidWrapperSub => '在 ART 上直接运行 .apk 实例（无需 JRE）';
+  String get mrAndroidWrapperSub => 'ART 后端组件，直接运行游戏 APK；更省电且对反射与动态类加载模组兼容性更好，不支持 Copper 模组';
 
   @override
   String get mrAndroidWrapperVersionDesc => '跟随最新或钉住某个 tag';
 
   @override
-  String get mrAndroidWrapperCaption =>
-      '仅用于直接启动 .apk 安装包，不支持 Copper 模组加载器（当前上游提供 snapshot 构建）';
+  String get mrAndroidWrapperCaption => '更省电，对反射和动态类加载模组兼容性更好；不支持 Copper 模组。';
 
   @override
-  String get mrReinstallAndroidWrapperBtn => '安装 / 重装 Android 包装器';
+  String get mrReinstallAndroidWrapperBtn => '安装 / 重装 android-wrapper';
 
   @override
   String get mrImportAndroidWrapperBtn => '导入本地 wrapper.jar';
@@ -5548,14 +5568,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrImportAndroidWrapperFailed => '导入 Android 包装器失败';
 
   @override
-  String get mrCleanSectionTitle => '清理';
+  String get mrCleanSectionTitle => '清理运行环境';
 
   @override
-  String get mrCleanSectionSub => '删掉 Java、桥与适配层，arc 原生库保留';
+  String get mrCleanSectionSub => '删除 JRE、android-bridge 与 android-wrapper';
 
   @override
   String mrCleanCaption(String size) {
-    return '删掉上面三项（共 $size），arc 原生库保留；下次启动会自动重新下载';
+    return '删除上述运行环境文件（共 $size），已安装的加载器与原生库会保留；下次启动时自动重下。';
   }
 
   @override
@@ -6607,7 +6627,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loaderModeVanilla => '原版启动';
 
   @override
-  String get loaderModeCopper => 'Copper 加载器';
+  String get loaderModeCopper => 'Copper 模组加载器';
 
   @override
   String get loaderLocalJar => '本地 jar';
@@ -6675,13 +6695,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launchSettingAdvancedSubtitleDesktop => '显卡、Steam 唤醒与启动参数';
 
   @override
-  String get launchSettingAdvancedSubtitleAndroid => '启动参数与移动端运行环境';
+  String get launchSettingAdvancedSubtitleAndroid => 'JVM 后端与 ART 后端的全局运行参数';
 
   @override
   String get settingSectionLaunchSubDesktop => 'Java 运行时与默认启动参数';
 
   @override
-  String get settingSectionLaunchSubAndroid => '版本隔离与移动端JVM运行环境';
+  String get settingSectionLaunchSubAndroid => '版本隔离、游戏内存与后端选项';
 
   @override
   String get settingSectionLauncherSubDesktop => '主题外观、语言与窗口行为';
@@ -6736,18 +6756,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get vsWrapperModeNoticeTitle => 'Android ART 直跑模式（APK）';
+  String get vsWrapperModeNoticeTitle => 'ART 后端（游戏 APK）';
 
   @override
-  String get vsWrapperModeNoticeText =>
-      '此版本通过 android-wrapper 直接运行原生 APK，拥有独立存档与缓存隔离，无需配置 Java、内存上限或桥参数；如需使用 CopperLoader 模组，请改用桌面版 .jar。';
+  String get vsWrapperModeNoticeText => '当前通过 ART 后端（android-wrapper）直接运行游戏 APK，更省电且对反射/动态类加载模组兼容性更好；不支持 Copper Loader。';
 
   @override
-  String get vsAndroidJarNoticeTitle => 'Android 桌面版运行模式（JAR）';
+  String get vsAndroidJarNoticeTitle => 'JVM 后端（游戏 JAR）';
 
   @override
-  String get vsAndroidJarNoticeText =>
-      '此版本通过安卓桥运行桌面版 .jar，支持 CopperLoader 模组与完整启动参数；如需更轻量的原生直跑体验，可改用 APK 版本。';
+  String get vsAndroidJarNoticeText => '当前通过 JVM 后端（JRE + android-bridge）运行游戏 JAR，性能更好，兼容普通原版模组并支持 Copper Loader；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。';
 
   @override
   String get verSelAndroidPickAppTitle => '选择手机上已安装的游戏';
@@ -6802,21 +6820,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsBodyFormatTitle => '本体文件类型';
 
   @override
-  String get vsBodyFormatApkValue => 'APK（ART 直跑 · 推荐）';
+  String get vsBodyFormatApkValue => 'ART 后端（APK）';
 
   @override
-  String get vsBodyFormatJarValue => 'JAR（安卓桥）';
+  String get vsBodyFormatJarValue => 'JVM 后端（JAR）';
 
   @override
-  String get vsBodyFormatApkDesc =>
-      '当前通过 android-wrapper 直接运行原生 APK；如需使用 CopperLoader 模组，可转换为 JAR（安卓桥），存档与云绑定保持不变';
+  String get vsBodyFormatApkDesc => '使用 android-wrapper 运行 APK，省电且兼容反射类模组';
 
   @override
-  String get vsBodyFormatJarDesc =>
-      '当前使用桌面版 .jar 经安卓桥运行（支持 CopperLoader）；原版游玩推荐转换为 APK（ART 直跑），存档与云绑定保持不变';
+  String get vsBodyFormatJarDesc => '使用 android-bridge 运行桌面版 JAR，支持 Copper 模组与 ANGLE';
 
   @override
   String get vsConvertFormatBtn => '转换文件类型';
+
+  @override
+  String get vsBackendRuntimeCardTitle => '后端运行时';
+
+  @override
+  String get vsBackendRuntimeCardSub => '当前实例的运行后端与本体类型，可原地切换并保留存档与云绑定';
+
+  @override
+  String get vsSwitchBackendRuntimeBtn => '切换运行时';
 
   @override
   String get vsConvertToApkTitle => '转换为 APK（ART 直跑）';
@@ -6869,7 +6894,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsLoaderRequiresBridgeMsg =>
-      '当前版本为 APK（ART 直跑模式），不支持 CopperLoader。请先在「版本信息 → 本体文件类型」转换为 JAR（安卓桥）后再使用 CopperLoader。';
+      '当前版本为 APK（ART 后端），不支持 Copper 模组加载器。请先在「启动 → 后端运行时」切换为 JVM 后端（JAR）后再启用。';
 
   @override
   String cloudBodyFormatTagged(String format) {
@@ -6931,7 +6956,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudApkCopperMismatchText =>
-      '当前版本为 APK（ART 直跑），无法加载 CopperLoader 与 Copper 模组。请前往「快捷与诊断 → 本体文件类型」转换为 JAR（安卓桥），存档与云绑定会原样保留。';
+      '当前版本为 APK（ART 后端），无法加载 Copper 模组加载器与 Copper 模组。请前往「启动 → 后端运行时」切换为 JVM 后端（JAR），存档与云绑定会原样保留。';
 
   @override
   String get cloudBodyFormatDesktopJar => '桌面 JAR';
@@ -7063,4 +7088,444 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateAutoDisabledToast => '已关闭自动检查更新，可在「关于」页重新开启';
+
+  @override
+  String get launchSettingMemorySubtitleAndroid => '仅对 JVM 后端（JAR）生效；自动分配会按可用内存和模组大小估算';
+
+  @override
+  String get launchSettingBridgeRendererTitle => '渲染模式';
+
+  @override
+  String get launchSettingBridgeRendererDesc => '选择 OpenGL ES 版本（自动 / GL3 / GL2）；自动将交由系统按设备能力选择';
+
+  @override
+  String get launchSettingBridgeLogcatTitle => '输出到系统日志';
+
+  @override
+  String get launchSettingBridgeLogcatDesc => '同时将启动与游戏日志输出到 Android 系统日志（logcat），默认关闭';
+
+  @override
+  String get launchSettingBridgeExtraArgsTitle => '附加启动参数';
+
+  @override
+  String get launchSettingBridgeExtraArgsDesc => '仅高级排查使用，附加给安卓桥接的额外参数；留空不附加';
+
+  @override
+  String get launchSettingArtDebugTitle => 'APK 启动调试日志';
+
+  @override
+  String get launchSettingArtDebugDesc => '启动游戏 APK 时输出更详细的诊断日志';
+
+  @override
+  String launchSettingMobileRuntimeSummary(String artState, String jvmState, String size) {
+    return 'ART 后端：${artState} · JVM 后端：${jvmState}（${size}）';
+  }
+
+  @override
+  String get mrArtBackendStatus => 'ART 后端状态';
+
+  @override
+  String get mrJvmBackendStatus => 'JVM 后端状态';
+
+  @override
+  String get mrInstallArtBtn => '补齐 ART 后端';
+
+  @override
+  String get mrInstalledVersionsTitle => '已安装';
+
+  @override
+  String mrDeleteVersionConfirmTitle(String name) {
+    return '删除 ${name}？';
+  }
+
+  @override
+  String get mrDeleteVersionConfirmMsg => '删除后随时可以重新下载或从本地导入。';
+
+  @override
+  String mrDeletedVersionToast(String name) {
+    return '已删除 ${name}';
+  }
+
+  @override
+  String get mrImportJreBtn => '导入 JRE 压缩包';
+
+  @override
+  String mrImportJreSuccess(String ver) {
+    return '已导入 JRE：$ver';
+  }
+
+  @override
+  String get mrImportJreFailed => '导入 JRE 失败';
+
+  @override
+  String get mrImportBridgeBtn => '导入本地 bridge.jar';
+
+  @override
+  String mrImportBridgeSuccess(String tag) {
+    return '已导入 android-bridge：${tag}';
+  }
+
+  @override
+  String get mrImportBridgeFailed => '导入 android-bridge 失败';
+
+  @override
+  String get mrWrapperVersionDesc => '跟随最新或钉住某个版本';
+
+  @override
+  String get mrImportWrapperBtn => '导入本地 loader-wrapper.jar';
+
+  @override
+  String mrImportWrapperSuccess(String ver) {
+    return '已导入 loader-wrapper：${ver}';
+  }
+
+  @override
+  String get mrImportWrapperFailed => '导入 loader-wrapper 失败';
+
+  @override
+  String get mrLoaderTitle => 'Copper 模组加载器';
+
+  @override
+  String get mrLoaderSub => '运行 Copper 模组时使用的加载器，不装 Copper 模组时无需安装';
+
+  @override
+  String get mrLoaderCaption => '多个游戏版本共用这里的 Copper Loader；原版 JAR 不需要装。';
+
+  @override
+  String mrLoaderCount(int count) {
+    return '已安装 ${count} 个版本';
+  }
+
+  @override
+  String get mrLoaderRemoteTitle => '可下载版本';
+
+  @override
+  String get mrLoaderRemoteDesc => '从 MDTCopper/loader 下载到本地加载器库';
+
+  @override
+  String get mrLoaderDownloadBtn => '下载版本';
+
+  @override
+  String get mrLoaderImportBtn => '导入本地 Copper 模组加载器 JAR';
+
+  @override
+  String mrLoaderImportSuccess(String ver) {
+    return '已导入 Copper 模组加载器：${ver}';
+  }
+
+  @override
+  String get mrLoaderImportFailed => '导入本地 Copper 模组加载器失败';
+
+  @override
+  String get mrNativeLibsTitle => '游戏原生库缓存';
+
+  @override
+  String get mrNativeLibsSub => 'JVM 后端运行桌面版 JAR 时所需的安卓原生动态库，首次启动对应版本时会自动获取并缓存';
+
+  @override
+  String mrNativeLibsStatus(int count, String size) {
+    return '已缓存 ${count} 个版本 · ${size}';
+  }
+
+  @override
+  String get mrNativeLibsEmpty => '暂无缓存，首次启动 JAR 时自动下载';
+
+  @override
+  String get mrNativeLibsCaption => '不同 Mindustry 版本对应各自的 Arc / GDX 原生库；原生库异常时可清理重下。';
+
+  @override
+  String get mrClearNativeLibsBtn => '清理安卓移动库缓存';
+
+  @override
+  String get mrClearNativeLibsConfirmTitle => '清理游戏安卓移动库缓存？';
+
+  @override
+  String mrClearNativeLibsConfirmMsg(String size) {
+    return '将删除已缓存的 Arc / GDX 原生库（共 ${size}），下次启动游戏 JAR 时会按版本自动重新拉取。';
+  }
+
+  @override
+  String get mrClearNativeLibsToast => '已清理安卓移动库缓存';
+
+  @override
+  String get vsBridgeRendererDesc => '选择 OpenGL ES 版本（自动 / GL3 / GL2），默认跟随全局设置';
+
+  @override
+  String get vsBridgeLogcatDesc => '控制此版本是否把日志输出到 Android logcat';
+
+  @override
+  String get vsBridgeExtraArgsDesc => '仅高级排查使用，留空则跟随全局设置';
+
+  @override
+  String get vsAndroidJreDesc => '指定此版本使用的 JRE（含自定义变体）；默认跟随全局设置';
+
+  @override
+  String get vsArtCardTitle => 'ART 后端选项';
+
+  @override
+  String get vsArtCardSub => '调试日志与运行缓存';
+
+  @override
+  String get vsArtDebugTitle => '调试日志';
+
+  @override
+  String get vsArtDebugDesc => '控制此版本启动 APK 时是否输出详细诊断日志，默认跟随全局设置';
+
+  @override
+  String get vsArtCacheTitle => 'ART 运行缓存';
+
+  @override
+  String vsArtCacheDesc(String size) {
+    return 'APK 解包与优化缓存（当前 ${size}），清理不影响存档与模组';
+  }
+
+  @override
+  String get vsArtClearCacheBtn => '清理缓存';
+
+  @override
+  String get vsArtClearCacheToast => '已清理 ART 运行缓存';
+
+  @override
+  String get bridgeGlModeAuto => '自动';
+
+  @override
+  String get launchSettingBridgeAngleTitle => '使用 ANGLE 渲染';
+
+  @override
+  String get launchSettingBridgeAngleDesc => '将 OpenGL ES 调用转译至 Vulkan 或系统驱动，可改善部分设备的渲染异常';
+
+  @override
+  String get launchSettingBridgeAnglePathTitle => '自定义 ANGLE 库目录';
+
+  @override
+  String get launchSettingBridgeAnglePathDesc => '指定自定义 ANGLE 图形库所在目录；留空则不指定外部目录';
+
+  @override
+  String get launchSettingBridgeAnglePathHint => '留空不使用自定义目录';
+
+  @override
+  String get launchSettingBridgeNoJvmArgsTitle => '禁用默认 JVM 调优参数';
+
+  @override
+  String get launchSettingBridgeNoJvmArgsDesc => '关闭内置的默认垃圾回收与内存预分配等调优参数，仅保留自定义参数';
+
+  @override
+  String get launchSettingBridgeLogLevelTitle => 'JVM 后端日志级别';
+
+  @override
+  String get launchSettingBridgeLogLevelDesc => '标准仅记录常规信息；调试包含游戏调试输出；详细记录完整运行日志';
+
+  @override
+  String get bridgeLogLevelNormal => '标准';
+
+  @override
+  String get bridgeLogLevelDebug => '调试';
+
+  @override
+  String get bridgeLogLevelVerbose => '详细';
+
+  @override
+  String get vsBridgeAngleDesc => '选择此版本使用的 ANGLE 图形库，默认跟随全局设置';
+
+  @override
+  String get vsBridgeAnglePathDesc => '填写自定义 ANGLE 图形库所在目录，留空则跟随全局设置';
+
+  @override
+  String get vsBridgeNoJvmArgsDesc => '控制此版本是否关闭内置默认 JVM 调优参数，默认跟随全局设置';
+
+  @override
+  String get vsBridgeLogLevelDesc => '设置此版本的运行日志详细程度，默认跟随全局设置';
+
+  @override
+  String get commonRename => '重命名';
+
+  @override
+  String get mrImportJreDirBtn => '导入 JRE 目录';
+
+  @override
+  String get mrJreNameDialogTitle => '命名 JRE';
+
+  @override
+  String get mrJreNameDialogMsg => '起个名字方便区分同版本的不同变体，如 jbr-21、openjdk-21。';
+
+  @override
+  String get mrJreNameDialogHint => '例如 jbr-21、openjdk-21';
+
+  @override
+  String get mrRenameJreTitle => '重命名 JRE';
+
+  @override
+  String mrRenameJreSuccess(String name) {
+    return '已重命名为 $name';
+  }
+
+  @override
+  String get mrRenameJreFailed => '重命名失败，名称不可用或已存在';
+
+  @override
+  String get mrAngleTitle => 'ANGLE 图形库';
+
+  @override
+  String get mrAngleSub => 'JVM 后端可选图形库（需包含 libEGL 与 libGLESv2），导入后可在高级选项或版本设置中启用';
+
+  @override
+  String get mrAngleEmpty => '未导入自定义库';
+
+  @override
+  String mrAngleSummary(String count, String size) {
+    return '$count 份 · 共 $size';
+  }
+
+  @override
+  String mrAngleEntrySub(String count, String size) {
+    return '$count 个 .so · $size';
+  }
+
+  @override
+  String get mrAngleCaption => '支持 zip / apk / tar.xz / tar.gz 或已解压目录，需包含 libEGL 与 libGLESv2 动态库；导入后可在下方高级选项或版本设置中选用。';
+
+  @override
+  String get mrImportAngleArchiveBtn => '导入 ANGLE 压缩包';
+
+  @override
+  String get mrImportAngleDirBtn => '导入 ANGLE 目录';
+
+  @override
+  String get mrAngleNameDialogTitle => '命名 ANGLE 库';
+
+  @override
+  String get mrAngleNameDialogMsg => '起个名字方便区分不同版本，如 angle-arm64、angle-vk。';
+
+  @override
+  String get mrAngleNameDialogHint => '例如 angle-arm64、angle-vk';
+
+  @override
+  String get mrRenameAngleTitle => '重命名 ANGLE 库';
+
+  @override
+  String mrImportAngleSuccess(String name) {
+    return '已导入 ANGLE 库：$name';
+  }
+
+  @override
+  String get mrImportAngleFailed => '导入失败，未找到 libEGL 与 libGLESv2';
+
+  @override
+  String get angleModeOff => '关闭（设备原生 GLES）';
+
+  @override
+  String get angleModeSystem => '系统自带 ANGLE';
+
+  @override
+  String get angleModeCustomPath => '自定义目录路径';
+
+  @override
+  String angleModeManaged(String name) {
+    return '已导入：$name';
+  }
+
+  @override
+  String get launchSettingBridgeAngleSourceTitle => 'ANGLE 图形库';
+
+  @override
+  String get launchSettingBridgeAngleSourceDesc => '使用 ANGLE 替代设备原生 GLES 驱动，原生驱动渲染异常时使用';
+
+  @override
+  String mrRenameAngleSuccess(String name) {
+    return '已重命名为「$name」';
+  }
+
+  @override
+  String get mrRenameAngleFailed => '重命名 ANGLE 图形库失败';
+
+  @override
+  String get backendTooltipBoth => 'ART 后端（android-wrapper）：直接运行官方或第三方 Android APK，无需 JRE，启动快但不支持 Copper 模组。\nJVM 后端（android-bridge + JRE）：在独立 Java 虚拟机中运行桌面版 JAR，支持 Copper 模组加载器与 ANGLE 渲染。';
+
+  @override
+  String get backendTooltipArt => 'ART 后端通过 android-wrapper 直接在 Android 运行时中加载游戏 APK，无需 JRE 与原生库缓存，适合原版或第三方修改版 APK。';
+
+  @override
+  String get backendTooltipJvm => 'JVM 后端通过内置 JRE 与 android-bridge 运行桌面版 Mindustry JAR，支持 Copper 模组加载器、自定义内存上限与 ANGLE 渲染层。';
+
+  @override
+  String get mrManageComponentsTitle => '后端组件与版本管理';
+
+  @override
+  String get mrManageComponentsSub => '下载、选择或导入 ART / JVM 后端组件与 Java 运行环境';
+
+  @override
+  String get mrOneClickCheckingToast => '正在检查当前所选版本与更新策略…';
+
+  @override
+  String get mrOneClickUpToDateTitle => '当前环境已是目标版本';
+
+  @override
+  String get mrOneClickUpToDateMsg => '本地已安装的 ART 与 JVM 运行环境与当前所选版本或更新策略一致，是否重新下载并安装？';
+
+  @override
+  String get mrOneClickReinstallBtn => '重新安装';
+
+  @override
+  String get launchSettingJvmBackendTitle => 'JVM 后端选项';
+
+  @override
+  String get launchSettingJvmBackendSubtitle => '仅对运行桌面版 JAR 的实例生效，单版本设置可单独覆盖';
+
+  @override
+  String get launchSettingArtBackendTitle => 'ART 后端选项';
+
+  @override
+  String get launchSettingArtBackendSubtitle => '仅对直跑 Android APK 的实例生效，单版本设置可单独覆盖';
+
+  @override
+  String get mrLoaderDefaultTitle => '全局默认版本';
+
+  @override
+  String get mrLoaderDefaultDesc => '游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本';
+
+  @override
+  String get mrLoaderVanillaModeTitle => '原版模式';
+
+  @override
+  String get mrLoaderVanillaModeDesc =>
+      '默认传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议';
+
+  @override
+  String get vsBridgeVersionTitle => 'JVM 后端桥版本';
+
+  @override
+  String get vsBridgeVersionDesc => '指定该实例使用的 android-bridge 版本；跟随全局时使用启动设置中的选择';
+
+  @override
+  String get vsArtWrapperVersionTitle => 'ART 后端包装器版本';
+
+  @override
+  String get vsArtWrapperVersionDesc => '指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择';
+
+  @override
+  String get vsCopperLoaderVersionTitle => 'Copper 模组加载器版本';
+
+  @override
+  String get vsCopperLoaderVersionDesc => '指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本';
+
+  @override
+  String get mrDownloadVersionBtn => '下载版本';
+
+  @override
+  String mrDownloadDialogTitle(String name) {
+    return '下载 $name';
+  }
+
+  @override
+  String get mrDownloadDialogEmpty => '未获取到可用版本，请检查网络后重试';
+
+  @override
+  String mrDownloadDialogInstalledTag(String ver) {
+    return '$ver（已安装）';
+  }
+
+  @override
+  String mrFollowLatestWithVer(String ver) {
+    return '跟随最新（$ver）';
+  }
 }

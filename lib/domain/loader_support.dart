@@ -23,29 +23,50 @@ class LoaderSupport {
       '$githubRAW/${LoaderLibrary.loaderRepo}/main/support.json';
 
   static LoaderSupport? _cached;
+  static DateTime? _cachedAt;
   static Future<LoaderSupport?>? _loading;
+  static const Duration _cacheTtl = Duration(minutes: 5);
 
-  /// 查一次适配表并缓存
+  /// 查一次适配表并短期缓存（默认 5 分钟过期；传 `refresh: true` 绕过本地与 CDN 缓存）
   ///
   /// 拉不到返回 null：调用方按未知处理，兜底还有 [Mindustry.loaderMinRelease] 那条硬编码下限
   static Future<LoaderSupport?> load({bool refresh = false}) async {
-    if (refresh) {
+    final expired =
+        _cachedAt == null || DateTime.now().difference(_cachedAt!) >= _cacheTtl;
+    if (refresh || expired) {
       _cached = null;
+      _cachedAt = null;
       _loading = null;
     }
     if (_cached != null) return _cached;
     if (_loading != null) return _loading;
 
-    _loading = _fetch();
+    _loading = _fetch(bustCache: refresh);
     final loaded = await _loading;
-    _cached = loaded;
+    if (loaded != null) {
+      _cached = loaded;
+      _cachedAt = DateTime.now();
+    }
     _loading = null;
     return loaded;
   }
 
-  static Future<LoaderSupport?> _fetch() async {
+  static Future<LoaderSupport?> _fetch({bool bustCache = false}) async {
     try {
-      final parsed = parse(await fetchJsonBody(supportUrl));
+      final url = bustCache
+          ? '$supportUrl?t=${DateTime.now().millisecondsSinceEpoch}'
+          : supportUrl;
+      final parsed = parse(
+        await fetchJsonBody(
+          url,
+          headers: bustCache
+              ? const {
+                  'User-Agent': 'CopperLauncher',
+                  'Cache-Control': 'no-cache',
+                }
+              : null,
+        ),
+      );
       addLog(.info, '加载器适配表：${parsed.entries.length} 条规则', tag: 'Loader');
       return parsed;
     } catch (e) {
@@ -87,13 +108,42 @@ class LoaderSupport {
     int? gameMajor,
   }) {
     if (loaderVersion == null || gameVersion == null) return null;
+    final rawLoader = loaderVersion.trim();
+    final normalizedGame = gameVersion.trim().replaceFirst(RegExp(r'^[vV]'), '');
+    if (rawLoader.isEmpty || normalizedGame.isEmpty) return null;
 
+    // 1. 先按原样匹配（兼容精确规则，如专门为 `snapshot` 写的条目）
     var matched = false;
     for (final entry in entries) {
-      if (!entry.loader.matches(loaderVersion)) continue;
+      if (!entry.loader.matches(rawLoader)) continue;
       matched = true;
-      if (entry.game.matches(gameVersion, major: gameMajor)) return true;
+      if (entry.game.matches(normalizedGame, major: gameMajor)) return true;
+    }
+    if (matched) return false;
+
+    // 2. 归一化 `v` 前缀、预发布后缀（如 `v0.2.0-beta.1` → `0.2.0`）以及滚动 `snapshot`
+    final normalizedLoader = _normalizeLoaderVersion(rawLoader);
+    if (normalizedLoader == null || normalizedLoader == rawLoader) return null;
+
+    for (final entry in entries) {
+      if (!entry.loader.matches(normalizedLoader)) continue;
+      matched = true;
+      if (entry.game.matches(normalizedGame, major: gameMajor)) return true;
     }
     return matched ? false : null;
+  }
+
+  /// 将 `v0.2.0`、`0.2.0-alpha.1`、`snapshot` 等形式归一到可参与 SemVer 范围比较的版本
+  static String? _normalizeLoaderVersion(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower == 'snapshot' || lower.endsWith('-snapshot')) {
+      return '999999.0.0';
+    }
+    final stripped = raw
+        .replaceFirst(RegExp(r'^[vV]'), '')
+        .split(RegExp(r'[-+]'))
+        .first
+        .trim();
+    return SemVer.tryParse(stripped) == null ? null : stripped;
   }
 }

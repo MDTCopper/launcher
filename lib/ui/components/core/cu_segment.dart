@@ -51,15 +51,6 @@ class CuSegment extends StatefulWidget {
   State<CuSegment> createState() => _CuSegmentState();
 }
 
-/// 高亮块的渐变两端（tone，上亮下暗 = 抬起）
-///
-/// 暗色取 44 / 38：凹槽底是 tone 20、其上的悬停格约到 L* 30，高亮块要到 L* 40 一带
-/// 才明显高出悬停格，不会被读成第二种选中；亮色取 98 / 96，是中性色阶的上限
-/// （tone > 98 会触发 material_color_utilities 的色度 bug，见 `seed_tones.dart`），
-/// 与凹槽底（90）的差靠 1px 细边 + 投影补足
-(double, double) _highlightTones(CuSkin skin) =>
-    skin.dark ? (44, 38) : (98, 96);
-
 class _CuSegmentState extends State<CuSegment>
     with SingleTickerProviderStateMixin {
   /// 高亮块移动与文字状态变化共用这一条曲线
@@ -123,11 +114,8 @@ class _CuSegmentState extends State<CuSegment>
     final skin = cuSkinOf(context);
     final colors = AppColors.of(context);
     final options = widget.options;
-    final (highlightTop, highlightBottom) = _highlightTones(skin);
-    // 高亮块中点的面：单格要按「坐在高亮块上」算悬停 / 按下叠层
-    final highlightFace = skin.neutralTone(
-      (highlightTop + highlightBottom) / 2,
-    );
+    // 高亮块中点的面：取随主题平滑插值的槽位，避免暗亮切换瞬跳
+    final highlightFace = skin.segmentHighlightFace;
 
     return Container(
       constraints: const BoxConstraints(minHeight: AppControlHeight.standard),
@@ -158,8 +146,6 @@ class _CuSegmentState extends State<CuSegment>
                     _buildHighlight(
                       skin,
                       slotWidth,
-                      highlightTop,
-                      highlightBottom,
                       options.length,
                     ),
                     Row(
@@ -197,8 +183,6 @@ class _CuSegmentState extends State<CuSegment>
   Widget _buildHighlight(
     CuSkin skin,
     double slotWidth,
-    double topTone,
-    double bottomTone,
     int optionCount,
   ) {
     final maxIndex = math.max(0, optionCount - 1).toDouble();
@@ -223,8 +207,8 @@ class _CuSegmentState extends State<CuSegment>
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              skin.neutralTone(topTone),
-              skin.neutralTone(bottomTone),
+              skin.segmentHighlightTop,
+              skin.segmentHighlightBottom,
             ],
           ),
           border: Border.all(

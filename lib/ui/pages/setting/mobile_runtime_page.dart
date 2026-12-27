@@ -1,52 +1,53 @@
 import 'dart:io';
 
+import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/bridge_installer.dart';
-import 'package:copper_launcher/domain/bridge_payload.dart';
 import 'package:copper_launcher/domain/bridge_runtime_options.dart';
+import 'package:copper_launcher/domain/payload_import.dart';
+import 'package:copper_launcher/domain/jre_library.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
 import 'package:copper_launcher/domain/tasks/bridge_runtime_task.dart';
 import 'package:copper_launcher/domain/wrapper_library.dart';
 import 'package:copper_launcher/domain/wrapper_payload.dart';
+import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
-import 'package:copper_launcher/ui/components/core/cu_list_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
+import 'package:copper_launcher/ui/components/core/cu_text_field.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_dialog.dart';
 import 'package:copper_launcher/ui/components/scroll/list_view.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_card.dart';
 import 'package:copper_launcher/ui/components/version/version_setting_row.dart';
+import 'package:copper_launcher/ui/dialog/runtime_version_download_dialog.dart';
+import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/git_refs.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
-import 'package:copper_launcher/l10n/app_localizations.dart';
-import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:copper_launcher/ui/theme/cu_icons.dart';
+import 'package:path/path.dart' as p;
 
-import 'jvm_setting_widgets.dart';
-
-/// 移动端运行环境子路由（从「启动设置 → 高级选项」进）
+/// 移动端运行环境子路由（从「启动设置」进）
 const mobileRuntimePageRouteKey = '/setting/mobile_runtime';
 
-/// Java 运行环境版本的「跟随最新」选项值（下拉里用不到具体值时拿它表示不钉）
+/// 版本的「跟随最新」选项值
 const _followLatest = '';
 
-/// 移动端运行环境：Android 上跑桌面版游戏要的那份载荷（Java + 桥 + 适配层）
+/// 移动端运行环境：统一管理 ART 后端与 JVM 后端组件、自定义加载器及游戏安卓移动库
 ///
-/// 页面分四层：先说清这是什么与三个「为什么」，再给不懂的人一个「一键准备好」，
-/// 然后是各部分的版本与重装，最后是清理；更细的说明留给帮助页
-///
-/// 版面按「多分组设置页」模板：每部分一张卡，独立设置项之间用 1px 分割线，
-/// 强相关联动组（说明 + 主行动）不加线
-class MobileRuntimePage extends StatefulWidget {
+/// 架构层序：
+/// - ART 后端 → android-wrapper → 游戏 APK
+/// - JVM 后端 → Java (JRE) + android-bridge → 可选自定义加载器（Copper Loader）→ 游戏 JAR + 游戏安卓移动库
+class MobileRuntimePage extends StatelessWidget {
   const MobileRuntimePage({super.key});
 
   /// 仅供测试：替换可下载版本列表的来源，避免用例发起真实网络请求
@@ -55,32 +56,128 @@ class MobileRuntimePage extends StatefulWidget {
   Function()?
   debugVersionsLoader;
 
+  /// 内部判断当前是否处于测试注入模式（避免跨文件触发 visibleForTesting 告警）
+  static bool get hasDebugVersionsLoader => debugVersionsLoader != null;
+
+  /// 一键装齐 / 按当前选择与更新策略更新：
+  /// - 有缺失或更新版本时直接入队安装/更新任务（`force: false`）
+  /// - 所有组件已与目标版本一致时弹窗提示用户是否重新安装（`force: true`）
+  static Future<void> runOneClickInstall(
+    BuildContext context, {
+    VoidCallback? onCompleted,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    showToast(
+      context: context,
+      text: l10n.mrOneClickCheckingToast,
+      icon: CuIcons.refresh,
+      tone: CuNoticeTone.info,
+    );
+    final plan = await BridgeInstaller.planOneClickUpdate();
+    if (!context.mounted) return;
+    void enqueue({required bool force}) {
+      final task = BridgeRuntimeTask(
+        target: BridgeRuntimeTarget.all,
+        force: force,
+      );
+      void onTaskChanged() {
+        if (task.status == TaskStatus.process) return;
+        task.removeListener(onTaskChanged);
+        onCompleted?.call();
+      }
+
+      task.addListener(onTaskChanged);
+      addTask(task);
+      showToast(
+        context: context,
+        text: AppL10n.current.mrTaskQueued(BridgeRuntimeTarget.all.label),
+        icon: CuIcons.download,
+        tone: CuNoticeTone.info,
+      );
+    }
+
+    if (plan.allUpToDate) {
+      await CuDialog.show(
+        context,
+        kind: CuDialogKind.confirm,
+        title: l10n.mrOneClickUpToDateTitle,
+        message: l10n.mrOneClickUpToDateMsg,
+        actions: [
+          CuDialogAction(label: l10n.commonCancel),
+          CuDialogAction(
+            label: l10n.mrOneClickReinstallBtn,
+            style: CuDialogActionStyle.primary,
+            onTap: () {
+              if (context.mounted) enqueue(force: true);
+            },
+          ),
+        ],
+      );
+      return;
+    }
+    enqueue(force: false);
+  }
+
   @override
-  State<MobileRuntimePage> createState() => _MobileRuntimePageState();
+  Widget build(BuildContext context) {
+    final narrow = AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context));
+    final padding = narrow ? AppSpacing.group : AppSpacing.section;
+
+    return CuListView(
+      padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
+      children: const [
+        MobileRuntimeSection(
+          startOrder: 1,
+          enterEpoch: 0,
+          showPlatformWarning: true,
+        ),
+        ShellBottomNavSpacer(),
+      ],
+    );
+  }
 }
 
-class _MobileRuntimePageState extends State<MobileRuntimePage> {
-  /// 分项内切换代号：本页没有段内切换，恒为 0；显式传给卡片，
-  /// 让「换段重播、窗口换档不重播」的语义与模板一致
-  final int _enterEpoch = 0;
+/// 移动端运行环境卡片组：可直接内联展开在「启动设置」中，也可由 [MobileRuntimePage] 独立承载
+class MobileRuntimeSection extends StatefulWidget {
+  const MobileRuntimeSection({
+    super.key,
+    this.startOrder = 1,
+    this.enterEpoch = 0,
+    this.showPlatformWarning = false,
+    this.onRuntimeChanged,
+  });
+
+  /// 首张卡片的入场序号
+  final int startOrder;
+
+  /// 卡片入场代号
+  final int enterEpoch;
+
+  /// 非 Android 平台直接打开独立页时提示当前平台用不到
+  final bool showPlatformWarning;
+
+  /// 运行环境变更回调（导入 / 重命名 / 删除 JRE 或 ANGLE 库后通知外层刷新下拉）
+  final VoidCallback? onRuntimeChanged;
+
+  /// 本组件内部卡片数量（便于外层页面续排后续卡片的 order）
+  static const int cardCount = 6;
+
+  @override
+  State<MobileRuntimeSection> createState() => _MobileRuntimeSectionState();
+}
+
+class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
+  int get _enterEpoch => widget.enterEpoch;
 
   BridgeRuntimeStatus? _status;
   BridgeRuntimeOptions _options = BridgeRuntimeOptions();
   String? _abi;
 
-  /// 桥的可选版本（仓库 tag）
-  List<String> _bridgeVersions = const [];
-
-  /// Java 可选的大版本（`jre<版本>` 的 tag，最高的在前）
-  List<String> _jreVersions = const [];
-
-  /// Android 包装器远端可选版本（仓库 tag）
-  List<String> _androidWrapperVersions = const [];
-
-  /// 本地已安装的 Android 包装器 tag
+  /// ART 后端：本地已安装的 android-wrapper tag
   List<String> _localAndroidWrapperTags = const [];
 
-  bool _isLoadingVersions = false;
+  /// JVM 后端：本地已安装的 JRE 详情（含自定义命名变体）
+  List<JreEntry> _localJreEntries = const [];
 
   @override
   void initState() {
@@ -93,46 +190,15 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     final status = await BridgeInstaller.readRuntimeStatus();
     final abi = await BridgeInstaller.detectDeviceAbi();
     final localAndroidWrapperTags = WrapperLibrary.localWrapperTags();
+    final localJreEntries = JreLibrary.listEntries();
     if (!mounted) return;
     setState(() {
       _status = status;
       _abi = abi;
       _localAndroidWrapperTags = localAndroidWrapperTags;
+      _localJreEntries = localJreEntries;
     });
-    _loadVersions();
-  }
-
-  /// 版本列表要联网（仓库 tag），单独加载，失败就只留「跟随最新」
-  Future<void> _loadVersions() async {
-    setState(() => _isLoadingVersions = true);
-    try {
-      final useDebugLoader = MobileRuntimePage.debugVersionsLoader != null;
-      final versions =
-          await (MobileRuntimePage.debugVersionsLoader?.call() ??
-              BridgeInstaller.fetchAvailableVersions());
-      List<String> androidWrapperTags = const [];
-      if (!useDebugLoader) {
-        try {
-          androidWrapperTags = await GitRefs.fetchTags(
-            WrapperPayload.wrapperRepo,
-          );
-        } on Object {
-          // 离线或限流时保留空列表，仍可选「跟随最新」与本地版本
-        }
-      }
-      if (!mounted) return;
-      setState(() {
-        _jreVersions = versions.jreVersions;
-        _bridgeVersions = versions.bridgeTags;
-        _androidWrapperVersions = androidWrapperTags;
-      });
-    } on Object {
-      // 拉取失败保留已加载或空列表（仍可选「跟随最新」）
-    } finally {
-      if (mounted) {
-        setState(() => _isLoadingVersions = false);
-      }
-    }
+    widget.onRuntimeChanged?.call();
   }
 
   Future<void> _saveOptions() async {
@@ -141,9 +207,16 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     await _reload();
   }
 
-  void _startTask(BridgeRuntimeTarget target, {required bool force}) {
-    final task = BridgeRuntimeTask(target: target, force: force);
-    // 任务在抽屉里跑，跑完把这一页的状态刷新一下（否则还显示旧的版本 / 占用）
+  void _startTask(
+    BridgeRuntimeTarget target, {
+    String? version,
+    required bool force,
+  }) {
+    final task = BridgeRuntimeTask(
+      target: target,
+      version: version,
+      force: force,
+    );
     void onTaskChanged() {
       if (task.status == TaskStatus.process) return;
       task.removeListener(onTaskChanged);
@@ -154,10 +227,94 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     addTask(task);
     showToast(
       context: context,
-      text: AppL10n.current.mrTaskQueued(target.label),
+      text: AppL10n.current.mrTaskQueued(
+        version != null && version.isNotEmpty
+            ? '${target.label} ($version)'
+            : target.label,
+      ),
       icon: CuIcons.download,
       tone: CuNoticeTone.info,
     );
+  }
+
+  Future<void> _openAndroidWrapperDownloadDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final installed = _localAndroidWrapperTags.toSet();
+    final picked = await showRuntimeVersionDownloadDialog<String>(
+      context,
+      title: l10n.mrDownloadDialogTitle(l10n.mrAndroidWrapperTitle),
+      initialValue: _options.androidWrapperTag,
+      fetchOptions: () async {
+        final tags = MobileRuntimePage.debugVersionsLoader != null
+            ? const <String>[]
+            : await GitRefs.fetchTags(WrapperPayload.wrapperRepo);
+        return [
+          for (final tag in tags)
+            RuntimeDownloadOption(
+              value: tag,
+              label: tag,
+              installed: installed.contains(tag),
+            ),
+        ];
+      },
+    );
+    if (picked == null || !mounted) return;
+    _startTask(
+      BridgeRuntimeTarget.androidWrapper,
+      version: picked,
+      force: true,
+    );
+  }
+
+  Future<void> _openJreDownloadDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await showRuntimeVersionDownloadDialog<String>(
+      context,
+      title: l10n.mrDownloadDialogTitle(l10n.mrJavaTitle),
+      initialValue: _options.jreVersion,
+      hint: l10n.mrJavaCaption(_abi ?? l10n.commonUnknown),
+      fetchOptions: () async {
+        final versions =
+            await (MobileRuntimePage.debugVersionsLoader?.call() ??
+                BridgeInstaller.fetchAvailableVersions());
+        return [
+          for (final ver in versions.jreVersions)
+            RuntimeDownloadOption(
+              value: ver,
+              label: _formatJreDisplayName(ver),
+              installed: JreLibrary.hasEntryOrMajorVersion(ver),
+            ),
+        ];
+      },
+    );
+    if (picked == null || !mounted) return;
+    _startTask(BridgeRuntimeTarget.jre, version: picked, force: true);
+  }
+
+  Future<void> _openBridgeDownloadDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final installed = (_status?.bridgeTags ?? const <String>[]).toSet();
+    final picked = await showRuntimeVersionDownloadDialog<String>(
+      context,
+      title: l10n.mrDownloadDialogTitle(l10n.mrBridgeTitle),
+      initialValue: _options.bridgeTag,
+      hint: l10n.mrBridgeCaption,
+      fetchOptions: () async {
+        final versions =
+            await (MobileRuntimePage.debugVersionsLoader?.call() ??
+                BridgeInstaller.fetchAvailableVersions());
+        return [
+          for (final tag in versions.bridgeTags)
+            RuntimeDownloadOption(
+              value: tag,
+              label: tag,
+              installed: installed.contains(tag),
+            ),
+        ];
+      },
+    );
+    if (picked == null || !mounted) return;
+    _startTask(BridgeRuntimeTarget.bridge, version: picked, force: true);
   }
 
   void _clear() {
@@ -165,7 +322,9 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
       context,
       kind: CuDialogKind.warning,
       title: AppL10n.current.mrCleanConfirmTitle,
-      message: AppL10n.current.mrCleanConfirmMsg(formatBytes(_status?.totalBytes ?? 0)),
+      message: AppL10n.current.mrCleanConfirmMsg(
+        formatBytes(_status?.totalBytes ?? 0),
+      ),
       actions: [
         CuDialogAction(label: AppL10n.current.commonCancel),
         CuDialogAction(
@@ -180,6 +339,66 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
               icon: CuIcons.check,
               tone: CuNoticeTone.success,
             );
+            await _reload();
+          },
+        ),
+      ],
+    );
+  }
+
+  void _clearNativeLibs() {
+    final bytes = _status?.nativeLibBytes ?? 0;
+    CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
+      title: AppL10n.current.mrClearNativeLibsConfirmTitle,
+      message: AppL10n.current.mrClearNativeLibsConfirmMsg(formatBytes(bytes)),
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(
+          label: AppL10n.current.mrCleanBtn,
+          style: CuDialogActionStyle.danger,
+          onTap: () async {
+            await BridgeLibrary.clearNativeLibs();
+            if (!mounted) return;
+            showToast(
+              context: context,
+              text: AppL10n.current.mrClearNativeLibsToast,
+              icon: CuIcons.check,
+              tone: CuNoticeTone.success,
+            );
+            await _reload();
+          },
+        ),
+      ],
+    );
+  }
+
+  void _confirmDeleteVersion({
+    required String displayName,
+    required Future<bool> Function() onDelete,
+  }) {
+    CuDialog.show(
+      context,
+      kind: CuDialogKind.warning,
+      title: AppL10n.current.mrDeleteVersionConfirmTitle(displayName),
+      message: AppL10n.current.mrDeleteVersionConfirmMsg,
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(
+          label: AppL10n.current.commonDelete,
+          style: CuDialogActionStyle.danger,
+          onTap: () async {
+            final deleted = await onDelete();
+            if (!mounted) return;
+            if (deleted) {
+              showToast(
+                context: context,
+                text: AppL10n.current.mrDeletedVersionToast(displayName),
+                icon: CuIcons.check,
+                tone: CuNoticeTone.success,
+              );
+            }
             await _reload();
           },
         ),
@@ -218,10 +437,169 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     }
   }
 
-  /// Android 包装器下拉候选：远端 tag ∪ 本地已装 tag ∪ 当前钉住的 tag（优先级降序）
+  Future<String?> _promptEntryName({
+    required String title,
+    required String message,
+    required String hint,
+    required String initialValue,
+  }) async {
+    var latestValue = initialValue;
+    final confirmed = await CuDialog.show(
+      context,
+      kind: CuDialogKind.confirm,
+      title: title,
+      message: message,
+      content: _DialogNameField(
+        initialValue: initialValue,
+        hint: hint,
+        onChanged: (value) => latestValue = value,
+      ),
+      actions: [
+        CuDialogAction(label: AppL10n.current.commonCancel),
+        CuDialogAction(
+          label: AppL10n.current.commonConfirm,
+          style: CuDialogActionStyle.primary,
+        ),
+      ],
+    );
+    if (!confirmed) return null;
+    final value = latestValue.trim();
+    return value.isEmpty ? null : value;
+  }
+
+  Future<void> _importJre({bool fromDirectory = false}) async {
+    try {
+      final path = fromDirectory
+          ? await PathSelector.selectDirectory()
+          : await PathSelector.selectFile(
+              acceptedTypeGroups: const [
+                XTypeGroup(
+                  label: 'JRE Archive',
+                  extensions: ['zip', 'tar', 'gz', 'xz', 'tgz'],
+                ),
+              ],
+            );
+      if (path == null || path.isEmpty || !mounted) return;
+      final suggested = JreLibrary.suggestImportName(path);
+      final chosenName = await _promptEntryName(
+        title: AppL10n.current.mrJreNameDialogTitle,
+        message: AppL10n.current.mrJreNameDialogMsg,
+        hint: AppL10n.current.mrJreNameDialogHint,
+        initialValue: suggested,
+      );
+      if (chosenName == null || !mounted) return;
+      final jreRootPath = await BridgeLibrary.importJre(path, name: chosenName);
+      final importedId = p.basename(jreRootPath);
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportJreSuccess(importedId),
+        icon: CuIcons.check,
+        tone: CuNoticeTone.success,
+      );
+      await _reload();
+    } on PayloadImportException catch (error) {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: error.message,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    } on Object {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportJreFailed,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    }
+  }
+
+  Future<void> _renameJre(JreEntry entry) async {
+    final chosenName = await _promptEntryName(
+      title: AppL10n.current.mrRenameJreTitle,
+      message: AppL10n.current.mrJreNameDialogMsg,
+      hint: AppL10n.current.mrJreNameDialogHint,
+      initialValue: entry.id,
+    );
+    if (chosenName == null || chosenName == entry.id || !mounted) return;
+    try {
+      final newId = await JreLibrary.renameVersion(entry.id, chosenName);
+      // 同步更新单版本设置里绑定了旧 JRE 名称的条目
+      final oldKey = JreLibrary.mindustryJavaKey(entry.id);
+      final newKey = JreLibrary.mindustryJavaKey(newId);
+      var configChanged = false;
+      for (final fold in config.versionOptions.versionFolds) {
+        for (final version in fold.versions) {
+          if (version.java == oldKey) {
+            version.java = newKey;
+            configChanged = true;
+          }
+        }
+      }
+      if (configChanged) {
+        await config.save();
+      }
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrRenameJreSuccess(newId),
+        icon: CuIcons.check,
+        tone: CuNoticeTone.success,
+      );
+      await _reload();
+    } on PayloadImportException catch (error) {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: error.message,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    } on Object {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrRenameJreFailed,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    }
+  }
+
+  Future<void> _importBridge() async {
+    try {
+      final path = await PathSelector.selectFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Android Bridge', extensions: ['jar']),
+        ],
+      );
+      if (path == null || path.isEmpty) return;
+      final tag = await BridgeLibrary.importBridgeJar(File(path));
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportBridgeSuccess(tag),
+        icon: CuIcons.check,
+        tone: CuNoticeTone.success,
+      );
+      await _reload();
+    } on Object {
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppL10n.current.mrImportBridgeFailed,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.danger,
+      );
+    }
+  }
+
+  /// ART 后端 android-wrapper 下拉候选：本地已装 ∪ 当前钉住
   List<String> _androidWrapperChoices() {
     final tags = <String>{
-      ..._androidWrapperVersions,
       ..._localAndroidWrapperTags,
       if (_options.androidWrapperTag != null &&
           _options.androidWrapperTag!.isNotEmpty)
@@ -230,39 +608,69 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     return tags;
   }
 
-  /// 一行「版本 · 占用」，没装给「未安装」
-  String _installedLine(String? version, int bytes) =>
-      version == null ? AppL10n.current.mrNotInstalled : '$version · ${formatBytes(bytes)}';
-
-  /// Java 那一行：按大版本显示（`Java 25`），没装给「未安装」
-  String _jreLine(BridgeRuntimeStatus? status) {
-    final version = status?.jreVersion;
-    if (version == null) return AppL10n.current.mrNotInstalled;
-    if (status?.jreInstalled != true) return AppL10n.current.mrJavaNotInstalled(version.toString());
-    return 'Java $version · ${formatBytes(status!.jreBytes)}';
+  /// JVM 后端 android-bridge 下拉候选：本地已装 ∪ 当前钉住
+  List<String> _bridgeChoices(BridgeRuntimeStatus? status) {
+    return <String>{
+      ...?status?.bridgeTags,
+      if (_options.bridgeTag != null && _options.bridgeTag!.isNotEmpty)
+        _options.bridgeTag!,
+    }.toList();
   }
 
-  /// Java 下拉候选：上游 release 的版本 ∪ 本地已装的版本（降序）
+  /// 格式化 JRE 显示名：纯数字大版本显示 `Java 25`，自定义变体直接显示名称
+  String _formatJreDisplayName(String id) =>
+      int.tryParse(id) != null ? 'Java $id' : id;
+
+  /// Java 下拉候选：本地已装（含自定义变体） ∪ 当前钉住
   List<String> _jreChoices(BridgeRuntimeStatus? status) {
-    final versions =
-        <String>{
-            ..._jreVersions,
-            ...?status?.jreVersions,
-            if (_options.jreVersion != null) _options.jreVersion!,
-          }.where((version) => int.tryParse(version) != null).toList()
-          ..sort((a, b) => int.parse(b).compareTo(int.parse(a)));
+    final versions = <String>{
+      ...?status?.jreVersions,
+      if (_options.jreVersion != null && _options.jreVersion!.isNotEmpty)
+        _options.jreVersion!,
+    }.toList();
+    int? majorOf(String id) {
+      final pure = int.tryParse(id);
+      if (pure != null) return pure;
+      for (final entry in _localJreEntries) {
+        if (entry.id == id && entry.majorVersion != null) {
+          return int.tryParse(entry.majorVersion!);
+        }
+      }
+      final m = RegExp(r'(\d+)').firstMatch(id);
+      return m == null ? null : int.tryParse(m.group(1)!);
+    }
+
+    versions.sort((a, b) {
+      final am = majorOf(a);
+      final bm = majorOf(b);
+      if (am != null && bm != null && am != bm) return bm.compareTo(am);
+      if (am != null && bm == null) return -1;
+      if (am == null && bm != null) return 1;
+      return a.toLowerCase().compareTo(b.toLowerCase());
+    });
     return versions;
   }
 
-  /// 下拉里的一项：说清是已装、能下，还是上游根本没有这个版本
-  String _jreOptionLabel(String version, BridgeRuntimeStatus? status) {
-    if ((status?.jreVersions ?? const <String>[]).contains(version)) {
-      return AppL10n.current.mrJavaInstalled(version.toString());
+  /// 本地 JRE 下拉项文案：纯数字显示 `Java 25`，自定义命名附加主版本提示
+  String _jreLocalOptionLabel(String version, BridgeRuntimeStatus? status) {
+    final isInstalled =
+        (status?.jreVersions ?? const <String>[]).contains(version);
+    if (!isInstalled) {
+      return AppL10n.current.mrJavaNotInstalledParen(version);
     }
-    if (_jreVersions.contains(version)) return AppL10n.current.mrJavaDownloadable(version.toString());
-    // 版本列表没取到（离线）时不乱下结论
-    if (_jreVersions.isEmpty) return AppL10n.current.mrJavaNotInstalledParen(version.toString());
-    return AppL10n.current.mrJavaUnavailable(version.toString());
+    if (int.tryParse(version) != null) {
+      return 'Java $version';
+    }
+    JreEntry? matched;
+    for (final entry in _localJreEntries) {
+      if (entry.id == version) {
+        matched = entry;
+        break;
+      }
+    }
+    final majorHint =
+        matched?.majorVersion != null ? ' (Java ${matched!.majorVersion})' : '';
+    return '$version$majorHint';
   }
 
   /// 设置行：标题 + 最多两行说明 + 右侧控件；空间不够时上下排布
@@ -309,7 +717,7 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     );
   }
 
-  /// 卡内说明文字：不占控件的灰字
+  /// 卡内说明文字
   Widget _buildCaption(String text) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
@@ -319,32 +727,106 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     );
   }
 
-  /// 主行动按钮：整卡宽的标准按钮
+  /// 操作按钮：整卡宽（仅顶部一键准备用 solid，其余组件卡用 plain 保持层级克制）
   Widget _buildPrimaryAction({
     required String label,
     required IconData icon,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
+    CuButtonKind kind = CuButtonKind.plain,
   }) {
     return CuButton(
       label: label,
       icon: icon,
-      kind: CuButtonKind.solid,
+      kind: kind,
       expanded: true,
-      onTap: onTap,
+      enabled: onTap != null,
+      onTap: onTap ?? () {},
+    );
+  }
+
+  /// 本地已安装版本列表（支持单项重命名与删除，窄屏安全不溢出）
+  Widget _buildInstalledVersionList({
+    required List<
+      ({
+        String label,
+        String? subtitle,
+        bool active,
+        VoidCallback? onRename,
+        VoidCallback onDelete,
+      })
+    >
+    items,
+  }) {
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.tight,
+      children: [
+        Text(
+          l10n.mrInstalledVersionsTitle,
+          style: textTheme.bodySmall?.copyWith(color: colors.itemHint),
+        ),
+        for (final item in items)
+          Row(
+            spacing: AppSpacing.related,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colors.itemPrimary,
+                      ),
+                    ),
+                    if (item.subtitle != null)
+                      Text(
+                        item.subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.itemHint,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (item.active)
+                CuBadge(
+                  label: l10n.commonCurrent,
+                  tone: CuBadgeTone.success,
+                ),
+              if (item.onRename != null)
+                CuIconButton.compact(
+                  icon: CuIcons.edit,
+                  hint: l10n.commonRename,
+                  onTap: item.onRename!,
+                ),
+              CuIconButton.compact(
+                icon: CuIcons.trash,
+                hint: l10n.commonDelete,
+                onTap: item.onDelete,
+              ),
+            ],
+          ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final status = _status;
-    final isReady = status?.isReady ?? false;
-    final narrow = AppBreakpoints.isPortraitLayout(MediaQuery.sizeOf(context));
-    final padding = narrow ? AppSpacing.group : AppSpacing.section;
 
-    return CuListView(
-      padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
+    var order = widget.startOrder;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!Platform.isAndroid)
+        if (widget.showPlatformWarning && !Platform.isAndroid)
           _stagedBlock(
             0,
             Padding(
@@ -357,29 +839,19 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
               ),
             ),
           ),
-        _buildIntroCard(context),
-        _buildReadyCard(context),
-        JvmMemorySettingCard(
-          enterKey: 'mobile-runtime-memory',
-          order: 3,
-          enterEpoch: _enterEpoch,
-        ),
-        JvmArgsSettingCard(
-          enterKey: 'mobile-runtime-jvm-args',
-          order: 4,
-          enterEpoch: _enterEpoch,
-        ),
-        _buildJreCard(context, status),
-        _buildBridgeCard(context, status),
-        _buildWrapperCard(context, status),
-        _buildAndroidWrapperCard(context, status),
-        _buildClearCard(context, status, isReady),
-        const ShellBottomNavSpacer(),
+        _buildReadyCard(context, status, order: order++),
+        // ── ART 后端 ──
+        _buildAndroidWrapperCard(context, status, order: order++),
+        // ── JVM 后端：基础运行时 → 可选自定义加载器 → 游戏安卓移动库 ──
+        _buildJreCard(context, status, order: order++),
+        _buildBridgeCard(context, status, order: order++),
+        _buildNativeLibsCard(context, status, order: order++),
+        // ── 清理 ──
+        _buildClearCard(context, status, order: order++),
       ],
     );
   }
 
-  /// 页内块级入场：与卡片共用同一条舞台时间轴，slot 按页面顺序排
   Widget _stagedBlock(int slot, Widget child) {
     return StageItem(
       slot: slot,
@@ -391,241 +863,79 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     );
   }
 
-  /// 这是什么：一段总述 + 三个「为什么」
-  Widget _buildIntroCard(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = AppColors.of(context);
-    final hintStyle = textTheme.bodySmall?.copyWith(color: colors.itemHint);
-
-    return VersionSettingCard(
-      enterKey: 'mobile-runtime-intro',
-      order: 1,
-      enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).mrWhatIsThisTitle,
-      subtitle: AppLocalizations.of(context).mrWhatIsThisSub,
-      dividerAfter: const {0, 1, 2},
-      children: [
-        Text(
-          AppLocalizations.of(context).mrWhatIsThisDesc,
-          style: textTheme.bodyMedium,
-        ),
-        _buildQaTile(
-          question: AppLocalizations.of(context).mrFaqJarQ,
-          answer: AppLocalizations.of(context).mrFaqJarA,
-          hintStyle: hintStyle,
-        ),
-        _buildQaTile(
-          question: AppLocalizations.of(context).mrFaqJavaQ,
-          answer: AppLocalizations.of(context).mrFaqJavaA,
-          hintStyle: hintStyle,
-        ),
-        _buildQaTile(
-          question: AppLocalizations.of(context).mrFaqBridgeQ,
-          answer: AppLocalizations.of(context).mrFaqBridgeA,
-          hintStyle: hintStyle,
-        ),
-      ],
-    );
-  }
-
-  /// 问答行：问题 + 说明
-  Widget _buildQaTile({
-    required String question,
-    required String answer,
-    required TextStyle? hintStyle,
+  /// 状态与一键准备：ART / JVM 双后端状态 + 按需补齐
+  Widget _buildReadyCard(
+    BuildContext context,
+    BridgeRuntimeStatus? status, {
+    required int order,
   }) {
-    return CuListTile(
-      borderRadius: BorderRadius.zero,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.related),
-      title: Text(question),
-      subtitle: Text(answer, style: hintStyle),
-    );
-  }
-
-  /// 一键准备好：缺什么装什么
-  Widget _buildReadyCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final artReady = status?.androidWrapperReady ?? false;
+    final jvmReady = status?.isReady ?? false;
     return VersionSettingCard(
       enterKey: 'mobile-runtime-ready',
-      order: 2,
+      order: order,
       enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).mrOneClickTitle,
-      subtitle: AppLocalizations.of(context).mrOneClickSub,
-      dividerAfter: const {},
+      title: l10n.mrOneClickTitle,
+      subtitle: l10n.mrOneClickSub,
+      dividerAfter: const {0, 1},
       children: [
-        _buildCaption(AppLocalizations.of(context).mrOneClickCaption),
+        _buildRow(
+          title: l10n.mrArtBackendStatus,
+          control: CuBadge(
+            label: artReady ? l10n.mrStatusReady : l10n.mrNotInstalled,
+            tone: artReady ? CuBadgeTone.success : CuBadgeTone.warning,
+          ),
+          controlMinWidth: 96,
+        ),
+        _buildRow(
+          title: l10n.mrJvmBackendStatus,
+          control: CuBadge(
+            label: jvmReady ? l10n.mrStatusReady : l10n.mrStatusIncomplete,
+            tone: jvmReady ? CuBadgeTone.success : CuBadgeTone.warning,
+          ),
+          controlMinWidth: 96,
+        ),
         _buildPrimaryAction(
-          label: AppLocalizations.of(context).mrInstallAllBtn,
+          label: l10n.mrInstallAllBtn,
           icon: CuIcons.downloadCircle,
-          onTap: () => _startTask(BridgeRuntimeTarget.all, force: false),
-        ),
-      ],
-    );
-  }
-
-  /// Java 运行环境：当前版本 / 可选版本 / 重装
-  Widget _buildJreCard(BuildContext context, BridgeRuntimeStatus? status) {
-    return VersionSettingCard(
-      enterKey: 'mobile-runtime-jre',
-      order: 5,
-      enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).mrJavaTitle,
-      subtitle: AppLocalizations.of(context).mrJavaSub,
-      dividerAfter: const {0, 1},
-      children: [
-        _buildRow(
-          title: AppLocalizations.of(context).commonCurrent,
-          control: _buildReadOnlyText(_jreLine(status)),
-          controlMinWidth: 140,
-        ),
-        _buildRow(
-          title: AppLocalizations.of(context).mrVersionTitle,
-          description: _isLoadingVersions ? AppLocalizations.of(context).mrLoadingVersions : AppLocalizations.of(context).mrJavaVersionDesc,
-          controlWidth: 320,
-          control: CuSelect<String>(
-            value: _options.jreVersion ?? _followLatest,
-            expanded: true,
-            onChanged: (value) {
-              _options.jreVersion = value.isEmpty ? null : value;
-              _saveOptions();
+          kind: CuButtonKind.solid,
+          onTap: () => MobileRuntimePage.runOneClickInstall(
+            context,
+            onCompleted: () {
+              if (mounted) _reload();
             },
-            options: [
-              CuSelectOption(
-                value: _followLatest,
-                label: (status?.jreVersions.isNotEmpty ?? false)
-                    ? AppLocalizations.of(context).mrFollowLatestJava(status!.jreVersions.first.toString())
-                    : AppLocalizations.of(context).mrFollowLatest,
-              ),
-              for (final version in _jreChoices(status))
-                CuSelectOption(
-                  value: version,
-                  label: _jreOptionLabel(version, status),
-                ),
-            ],
           ),
-        ),
-        _buildCaption(
-          AppLocalizations.of(context).mrJavaCaption(_abi ?? AppLocalizations.of(context).commonUnknown),
-        ),
-        _buildPrimaryAction(
-          label: AppLocalizations.of(context).mrInstallSelectedJavaBtn,
-          icon: CuIcons.toolbox,
-          onTap: () => _startTask(BridgeRuntimeTarget.jre, force: true),
         ),
       ],
     );
   }
 
-  /// Copper 桥：当前版本 / 可选版本 / 重装
-  Widget _buildBridgeCard(BuildContext context, BridgeRuntimeStatus? status) {
-    return VersionSettingCard(
-      enterKey: 'mobile-runtime-bridge',
-      order: 6,
-      enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).mrBridgeTitle,
-      subtitle: AppLocalizations.of(context).mrBridgeSub,
-      dividerAfter: const {0, 1},
-      children: [
-        _buildRow(
-          title: AppLocalizations.of(context).commonCurrent,
-          control: _buildReadOnlyText(
-            _installedLine(status?.bridgeTag, status?.bridgeBytes ?? 0),
-          ),
-          controlMinWidth: 140,
-        ),
-        _buildRow(
-          title: AppLocalizations.of(context).mrVersionTitle,
-          description: _isLoadingVersions ? AppLocalizations.of(context).mrLoadingVersions : AppLocalizations.of(context).mrBridgeVersionDesc,
-          controlWidth: 320,
-          control: CuSelect<String>(
-            value: _options.bridgeTag ?? _followLatest,
-            expanded: true,
-            onChanged: (value) {
-              _options.bridgeTag = value.isEmpty ? null : value;
-              _saveOptions();
-            },
-            options: [
-              CuSelectOption(value: _followLatest, label: AppLocalizations.of(context).mrFollowLatest),
-              if (_options.bridgeTag != null &&
-                  _options.bridgeTag!.isNotEmpty &&
-                  !_bridgeVersions.contains(_options.bridgeTag))
-                CuSelectOption(
-                  value: _options.bridgeTag!,
-                  label: _options.bridgeTag!,
-                ),
-              for (final tag in _bridgeVersions)
-                CuSelectOption(value: tag, label: tag),
-            ],
-          ),
-        ),
-        _buildCaption(AppLocalizations.of(context).mrBridgeCaption),
-        _buildPrimaryAction(
-          label: AppLocalizations.of(context).mrReinstallBridgeBtn,
-          icon: CuIcons.refresh,
-          onTap: () => _startTask(BridgeRuntimeTarget.bridge, force: true),
-        ),
-      ],
-    );
-  }
-
-  /// 模组加载器适配层：当前版本 / 说明 / 重装
-  Widget _buildWrapperCard(BuildContext context, BridgeRuntimeStatus? status) {
-    return VersionSettingCard(
-      enterKey: 'mobile-runtime-wrapper',
-      order: 7,
-      enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).mrWrapperTitle,
-      subtitle: AppLocalizations.of(context).mrWrapperSub,
-      dividerAfter: const {0},
-      children: [
-        _buildRow(
-          title: AppLocalizations.of(context).commonCurrent,
-          control: _buildReadOnlyText(
-            _installedLine(status?.wrapperVersion, status?.wrapperBytes ?? 0),
-          ),
-          controlMinWidth: 140,
-        ),
-        _buildCaption(
-          AppLocalizations.of(context).mrWrapperCaption(BridgePayload.loaderWrapperVersion),
-        ),
-        _buildPrimaryAction(
-          label: AppLocalizations.of(context).mrReinstallWrapperBtn,
-          icon: CuIcons.refresh,
-          onTap: () => _startTask(BridgeRuntimeTarget.wrapper, force: true),
-        ),
-      ],
-    );
-  }
-
-  /// Android 包装器（ART 直跑 .apk）：当前版本 / 可选版本 / 安装重装 / 本地导入
+  /// ART 后端 · android-wrapper（游戏 APK）
   Widget _buildAndroidWrapperCard(
     BuildContext context,
-    BridgeRuntimeStatus? status,
-  ) {
+    BridgeRuntimeStatus? status, {
+    required int order,
+  }) {
     final l10n = AppLocalizations.of(context);
     final choices = _androidWrapperChoices();
+    final localTags = _localAndroidWrapperTags;
+    final activeTag = status?.androidWrapperTag;
+    final followLabel = activeTag != null
+        ? l10n.mrFollowLatestWithVer(activeTag)
+        : l10n.mrFollowLatestWithVer(l10n.mrNotInstalled);
     return VersionSettingCard(
       enterKey: 'mobile-runtime-android-wrapper',
-      order: 8,
+      order: order,
       enterEpoch: _enterEpoch,
       title: l10n.mrAndroidWrapperTitle,
       subtitle: l10n.mrAndroidWrapperSub,
-      dividerAfter: const {0, 1},
+      titleHelpTooltip: l10n.backendTooltipArt,
+      dividerAfter: {0, if (localTags.isNotEmpty) 1},
       children: [
         _buildRow(
-          title: l10n.commonCurrent,
-          control: _buildReadOnlyText(
-            _installedLine(
-              status?.androidWrapperTag,
-              status?.androidWrapperBytes ?? 0,
-            ),
-          ),
-          controlMinWidth: 140,
-        ),
-        _buildRow(
           title: l10n.mrVersionTitle,
-          description: _isLoadingVersions
-              ? l10n.mrLoadingVersions
-              : l10n.mrAndroidWrapperVersionDesc,
+          description: l10n.mrAndroidWrapperVersionDesc,
           controlWidth: 320,
           control: CuSelect<String>(
             value: _options.androidWrapperTag ?? _followLatest,
@@ -637,19 +947,33 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
             options: [
               CuSelectOption(
                 value: _followLatest,
-                label: l10n.mrFollowLatest,
+                label: followLabel,
               ),
               for (final tag in choices)
                 CuSelectOption(value: tag, label: tag),
             ],
           ),
         ),
-        _buildCaption(l10n.mrAndroidWrapperCaption),
+        if (localTags.isNotEmpty)
+          _buildInstalledVersionList(
+            items: [
+              for (final tag in localTags)
+                (
+                  label: tag,
+                  subtitle: null,
+                  active: tag == activeTag,
+                  onRename: null,
+                  onDelete: () => _confirmDeleteVersion(
+                    displayName: 'android-wrapper $tag',
+                    onDelete: () => WrapperLibrary.deleteWrapperTag(tag),
+                  ),
+                ),
+            ],
+          ),
         _buildPrimaryAction(
-          label: l10n.mrReinstallAndroidWrapperBtn,
-          icon: CuIcons.refresh,
-          onTap: () =>
-              _startTask(BridgeRuntimeTarget.androidWrapper, force: true),
+          label: l10n.mrDownloadVersionBtn,
+          icon: CuIcons.download,
+          onTap: _openAndroidWrapperDownloadDialog,
         ),
         CuButton(
           label: l10n.mrImportAndroidWrapperBtn,
@@ -662,33 +986,251 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
     );
   }
 
-  /// 清理：状态 + 危险动作
-  Widget _buildClearCard(
+  /// JVM 后端 · Java 运行环境 (JRE)
+  Widget _buildJreCard(
     BuildContext context,
-    BridgeRuntimeStatus? status,
-    bool isReady,
-  ) {
+    BridgeRuntimeStatus? status, {
+    required int order,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final activeJre = status?.jreInstalled == true ? status?.jreVersion : null;
+    final followLabel = activeJre != null
+        ? l10n.mrFollowLatestWithVer(_formatJreDisplayName(activeJre))
+        : l10n.mrFollowLatestWithVer(l10n.mrNotInstalled);
     return VersionSettingCard(
-      enterKey: 'mobile-runtime-clear',
-      order: 9,
+      enterKey: 'mobile-runtime-jre',
+      order: order,
       enterEpoch: _enterEpoch,
-      title: AppLocalizations.of(context).mrCleanSectionTitle,
-      subtitle: AppLocalizations.of(context).mrCleanSectionSub,
-      dividerAfter: const {1},
+      title: l10n.mrJavaTitle,
+      subtitle: l10n.mrJavaSub,
+      dividerAfter: {0, if (_localJreEntries.isNotEmpty) 1},
       children: [
-        _buildCaption(
-          AppLocalizations.of(context).mrCleanCaption(formatBytes(status?.totalBytes ?? 0)),
-        ),
         _buildRow(
-          title: AppLocalizations.of(context).mrStatusTitle,
-          control: CuBadge(
-            label: isReady ? AppLocalizations.of(context).mrStatusReady : AppLocalizations.of(context).mrStatusIncomplete,
-            tone: isReady ? CuBadgeTone.success : CuBadgeTone.danger,
+          title: l10n.mrVersionTitle,
+          description: l10n.mrJavaVersionDesc,
+          controlWidth: 320,
+          control: CuSelect<String>(
+            value: _options.jreVersion ?? _followLatest,
+            expanded: true,
+            onChanged: (value) {
+              _options.jreVersion = value.isEmpty ? null : value;
+              _saveOptions();
+            },
+            options: [
+              CuSelectOption(
+                value: _followLatest,
+                label: followLabel,
+              ),
+              for (final version in _jreChoices(status))
+                CuSelectOption(
+                  value: version,
+                  label: _jreLocalOptionLabel(version, status),
+                ),
+            ],
           ),
-          controlMinWidth: 110,
+        ),
+        if (_localJreEntries.isNotEmpty)
+          _buildInstalledVersionList(
+            items: [
+              for (final entry in _localJreEntries)
+                (
+                  label: _formatJreDisplayName(entry.id),
+                  subtitle: [
+                    if (entry.majorVersion != null &&
+                        int.tryParse(entry.id) == null)
+                      'Java ${entry.majorVersion}',
+                    if (entry.implementor != null) entry.implementor!,
+                    formatBytes(entry.bytes),
+                  ].join(' · '),
+                  active: entry.id == activeJre,
+                  onRename: () => _renameJre(entry),
+                  onDelete: () => _confirmDeleteVersion(
+                    displayName: _formatJreDisplayName(entry.id),
+                    onDelete: () => JreLibrary.deleteVersion(entry.id),
+                  ),
+                ),
+            ],
+          ),
+        _buildCaption(
+          l10n.mrJavaCaption(_abi ?? l10n.commonUnknown),
+        ),
+        _buildPrimaryAction(
+          label: l10n.mrDownloadVersionBtn,
+          icon: CuIcons.download,
+          onTap: _openJreDownloadDialog,
+        ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final archiveBtn = CuButton(
+              label: l10n.mrImportJreBtn,
+              icon: CuIcons.fileOpen,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importJre(fromDirectory: false),
+            );
+            final dirBtn = CuButton(
+              label: l10n.mrImportJreDirBtn,
+              icon: CuIcons.folder,
+              kind: CuButtonKind.plain,
+              expanded: true,
+              onTap: () => _importJre(fromDirectory: true),
+            );
+            if (constraints.maxWidth < 340) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.related,
+                children: [archiveBtn, dirBtn],
+              );
+            }
+            return Row(
+              spacing: AppSpacing.related,
+              children: [
+                Expanded(child: archiveBtn),
+                Expanded(child: dirBtn),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  /// JVM 后端 · android-bridge
+  Widget _buildBridgeCard(
+    BuildContext context,
+    BridgeRuntimeStatus? status, {
+    required int order,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final choices = _bridgeChoices(status);
+    final localTags = status?.bridgeTags ?? const <String>[];
+    final activeTag = status?.bridgeTag;
+    final followLabel = activeTag != null
+        ? l10n.mrFollowLatestWithVer(activeTag)
+        : l10n.mrFollowLatestWithVer(l10n.mrNotInstalled);
+    return VersionSettingCard(
+      enterKey: 'mobile-runtime-bridge',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.mrBridgeTitle,
+      subtitle: l10n.mrBridgeSub,
+      titleHelpTooltip: l10n.backendTooltipJvm,
+      dividerAfter: {0, if (localTags.isNotEmpty) 1},
+      children: [
+        _buildRow(
+          title: l10n.mrVersionTitle,
+          description: l10n.mrBridgeVersionDesc,
+          controlWidth: 320,
+          control: CuSelect<String>(
+            value: _options.bridgeTag ?? _followLatest,
+            expanded: true,
+            onChanged: (value) {
+              _options.bridgeTag = value.isEmpty ? null : value;
+              _saveOptions();
+            },
+            options: [
+              CuSelectOption(
+                value: _followLatest,
+                label: followLabel,
+              ),
+              for (final tag in choices)
+                CuSelectOption(value: tag, label: tag),
+            ],
+          ),
+        ),
+        if (localTags.isNotEmpty)
+          _buildInstalledVersionList(
+            items: [
+              for (final tag in localTags)
+                (
+                  label: tag,
+                  subtitle: null,
+                  active: tag == activeTag,
+                  onRename: null,
+                  onDelete: () => _confirmDeleteVersion(
+                    displayName: 'android-bridge $tag',
+                    onDelete: () => BridgeLibrary.deleteBridgeTag(tag),
+                  ),
+                ),
+            ],
+          ),
+        _buildCaption(l10n.mrBridgeCaption),
+        _buildPrimaryAction(
+          label: l10n.mrDownloadVersionBtn,
+          icon: CuIcons.download,
+          onTap: _openBridgeDownloadDialog,
         ),
         CuButton(
-          label: AppLocalizations.of(context).mrCleanRuntimeBtn,
+          label: l10n.mrImportBridgeBtn,
+          icon: CuIcons.fileOpen,
+          kind: CuButtonKind.plain,
+          expanded: true,
+          onTap: _importBridge,
+        ),
+      ],
+    );
+  }
+
+  /// JVM 后端 · 游戏安卓移动库 (Arc / GDX 原生库缓存)
+  Widget _buildNativeLibsCard(
+    BuildContext context,
+    BridgeRuntimeStatus? status, {
+    required int order,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final count = status?.nativeLibCount ?? 0;
+    final bytes = status?.nativeLibBytes ?? 0;
+    return VersionSettingCard(
+      enterKey: 'mobile-runtime-native-libs',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.mrNativeLibsTitle,
+      subtitle: l10n.mrNativeLibsSub,
+      dividerAfter: const {0},
+      children: [
+        _buildRow(
+          title: l10n.commonCurrent,
+          control: _buildReadOnlyText(
+            count > 0
+                ? l10n.mrNativeLibsStatus(count, formatBytes(bytes))
+                : l10n.mrNativeLibsEmpty,
+          ),
+          controlMinWidth: 140,
+        ),
+        _buildCaption(l10n.mrNativeLibsCaption),
+        CuButton(
+          label: l10n.mrClearNativeLibsBtn,
+          icon: CuIcons.trash,
+          kind: CuButtonKind.plain,
+          danger: true,
+          expanded: true,
+          enabled: bytes > 0,
+          onTap: _clearNativeLibs,
+        ),
+      ],
+    );
+  }
+
+  /// 清理基础运行环境
+  Widget _buildClearCard(
+    BuildContext context,
+    BridgeRuntimeStatus? status, {
+    required int order,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    return VersionSettingCard(
+      enterKey: 'mobile-runtime-clear',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.mrCleanSectionTitle,
+      subtitle: l10n.mrCleanSectionSub,
+      dividerAfter: const {0},
+      children: [
+        _buildCaption(
+          l10n.mrCleanCaption(formatBytes(status?.totalBytes ?? 0)),
+        ),
+        CuButton(
+          label: l10n.mrCleanRuntimeBtn,
           icon: CuIcons.trash,
           kind: CuButtonKind.plain,
           danger: true,
@@ -697,6 +1239,43 @@ class _MobileRuntimePageState extends State<MobileRuntimePage> {
           onTap: _clear,
         ),
       ],
+    );
+  }
+}
+
+class _DialogNameField extends StatefulWidget {
+  const _DialogNameField({
+    required this.initialValue,
+    required this.hint,
+    required this.onChanged,
+  });
+
+  final String initialValue;
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_DialogNameField> createState() => _DialogNameFieldState();
+}
+
+class _DialogNameFieldState extends State<_DialogNameField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CuTextField(
+      controller: _controller,
+      hint: widget.hint,
+      maxLines: 1,
+      onChanged: widget.onChanged,
     );
   }
 }
