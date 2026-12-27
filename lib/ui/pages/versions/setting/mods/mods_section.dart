@@ -235,7 +235,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   bool _issueOnly = false;
 
   /// 全局默认原版模式缓存（进页与刷新时读取，避免每帧读盘）
-  bool _globalVanillaMode = false;
 
   /// 筛选数据舞台代号（分类页签 / Copper / 只看异常 / 重置筛选时自增，搜索打字与启停开关不重播）
   int _dataEpoch = 0;
@@ -270,7 +269,6 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _globalVanillaMode = BridgeRuntimeOptions.load().copperLoaderVanillaMode;
     _viewMode = PageViewModeStore.read(PageViewModeKeys.versionMods);
     _selectionSlide = AnimationController(
       vsync: this,

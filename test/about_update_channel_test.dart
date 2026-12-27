@@ -1,7 +1,11 @@
+import 'dart:io';
+
+import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/launcher_update.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/pages/setting/about_page.dart';
+import 'package:copper_launcher/ui/pages/setting/launcher_setting_page.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,12 +84,21 @@ void main() {
     });
   });
 
-  group('AboutPage channel UI', () {
-    testWidgets('展示当前构建通道徽标，并可在更新通道卡片切换通道', (tester) async {
-      LauncherUpdate.debugSelectedChannelOverride =
-          LauncherUpdate.currentBuildChannel;
-      addTearDown(() => LauncherUpdate.debugSelectedChannelOverride = null);
+  group('AboutPage & LauncherSettingPage update channel UI', () {
+    late Directory tempDir;
 
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      tempDir = await Directory.systemTemp.createTemp('about_update_channel_');
+      AppPaths.overrideForTesting(tempDir.path);
+      await initAppConfig();
+    });
+
+    tearDownAll(() async {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+
+    testWidgets('关于页保留身份与当前构建通道徽标，不再展示更新设置项', (tester) async {
       final theme = buildTheme(Brightness.dark, ThemeColor.copper);
       await tester.pumpWidget(
         MaterialApp(
@@ -98,26 +111,53 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Copper Launcher 瓦片与更新通道卡片正常展示
       expect(find.text('Copper Launcher'), findsOneWidget);
       expect(find.text('MIT'), findsOneWidget);
+      expect(find.text('更新通道'), findsNothing);
+      expect(find.text('自动检查更新'), findsNothing);
+    });
+
+    testWidgets('启动器设置页展示统一风格的更新通道分段选择并可切换通道', (tester) async {
+      LauncherUpdate.debugSelectedChannelOverride = LauncherChannel.alpha;
+      addTearDown(() => LauncherUpdate.debugSelectedChannelOverride = null);
+
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final theme = buildTheme(Brightness.dark, ThemeColor.copper);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: theme,
+          home: const Scaffold(body: LauncherSettingPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('launcherUpdateChannelSelect')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
       expect(find.text('更新通道'), findsOneWidget);
-      expect(find.text('RELEASE'), findsOneWidget);
-      expect(find.text('BETA'), findsOneWidget);
-      expect(find.text('ALPHA'), findsOneWidget);
-      expect(find.textContaining('经过完整测试的稳定版本'), findsOneWidget);
-      expect(find.textContaining('抢先体验即将发布的新特性'), findsOneWidget);
       expect(find.textContaining('第一时间获取最新功能'), findsOneWidget);
 
-      // 点击切换为正式通道
-      await tester.tap(find.text('RELEASE'));
+      // 点击切换为正式版通道
+      await tester.tap(find.text('正式').last);
       await tester.pumpAndSettle();
       expect(LauncherUpdate.selectedUpdateChannel, LauncherChannel.release);
+      expect(find.textContaining('经过完整测试的稳定版本'), findsOneWidget);
 
-      // 点击切换为公测通道
-      await tester.tap(find.text('BETA'));
+      // 点击切换为公测版通道
+      await tester.tap(find.text('公测').last);
       await tester.pumpAndSettle();
       expect(LauncherUpdate.selectedUpdateChannel, LauncherChannel.beta);
+      expect(find.textContaining('抢先体验即将发布的新特性'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
     });
   });
 }

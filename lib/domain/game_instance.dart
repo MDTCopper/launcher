@@ -8,6 +8,7 @@ import 'package:copper_launcher/domain/game_session.dart';
 import 'package:copper_launcher/domain/shared_data_dir_guard.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
+import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
 import 'package:copper_launcher/domain/tasks/launch_mindustry_task.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -15,7 +16,7 @@ import 'package:path/path.dart' as p;
 import 'package:copper_launcher/domain/app_feedback.dart';
 
 /// 这次启动被什么挡住了
-enum GameLaunchBlock { none, anotherGameRunning, sameDataPath }
+enum GameLaunchBlock { none, anotherGameRunning, sameDataPath, converting }
 
 /// 游戏单实例
 ///
@@ -51,6 +52,9 @@ class GameInstance {
 
   /// 启动前判定：没有冲突返回 [GameLaunchBlock.none]
   static GameLaunchBlock blockReason(Mindustry version) {
+    if (VersionConversionLock.instance.isLocked(version.id)) {
+      return GameLaunchBlock.converting;
+    }
     final running = managedVersions;
     if (running.isEmpty) return GameLaunchBlock.none;
     if (!_multiGameEnabled) return GameLaunchBlock.anotherGameRunning;
@@ -178,6 +182,14 @@ class GameInstance {
           title: '游戏已在运行',
           content: '同一时间只能开一个游戏；想同时开多个，可在设置的高级选项里打开「多游戏运行」',
           duration: const Duration(seconds: 8),
+        );
+      case GameLaunchBlock.converting:
+        addLog(.info, '实例正在更新或转换游戏版本，暂不可启动', tag: 'Launch');
+        AppFeedback.notify(
+          icon: FeedbackIcon.info,
+          title: '实例正在更新中',
+          content: '该实例正在更新或转换游戏版本，请等待任务完成后再启动',
+          duration: const Duration(seconds: 6),
         );
       case GameLaunchBlock.sameDataPath:
         addLog(.info, '这个版本与正在跑的游戏共用数据目录，不再启动', tag: 'Launch');

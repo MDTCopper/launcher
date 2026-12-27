@@ -339,6 +339,7 @@ class _SectionStageState extends State<SectionStage>
       duration: widget.duration,
       curve: StageCurves.enterMotion,
       alignment: Alignment.topCenter,
+      clipBehavior: widget.clipContent ? Clip.hardEdge : Clip.none,
       child: content,
     );
   }

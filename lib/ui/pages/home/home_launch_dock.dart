@@ -112,6 +112,9 @@ enum HomeLaunchButtonState {
 
   /// 出了点问题：红灯全亮静止点阵 +「出了点问题」，点击打开诊断详情
   error,
+
+  /// 版本更新 / 转换中：中性色闪动点阵 +「更新中...」，不可游玩
+  updating,
 }
 
 /// 主页底部可切换样式的启动区
@@ -229,7 +232,8 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
 
   bool get _shouldAnimateSweep =>
       _effectiveLaunchState == HomeLaunchButtonState.syncing ||
-      _effectiveLaunchState == HomeLaunchButtonState.launching;
+      _effectiveLaunchState == HomeLaunchButtonState.launching ||
+      _effectiveLaunchState == HomeLaunchButtonState.updating;
 
   _DockPose get _currentPose =>
       _DockPose.lerp(_fromPose, _toPose, _poseCurve.value);
@@ -268,6 +272,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
     final oldShouldAnimate =
         oldWidget.launchState == HomeLaunchButtonState.syncing ||
         oldWidget.launchState == HomeLaunchButtonState.launching ||
+        oldWidget.launchState == HomeLaunchButtonState.updating ||
         (oldWidget.launchState == HomeLaunchButtonState.idle &&
             oldWidget.launching);
     if (oldShouldAnimate != _shouldAnimateSweep) {
@@ -798,6 +803,16 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
           accentColor: colors.error,
         ),
         widget.onErrorTap,
+      ),
+      HomeLaunchButtonState.updating => (
+        Colors.transparent,
+        Colors.transparent,
+        (context.maybeL10n ?? AppL10n.current).homeLaunchUpdating,
+        DotMatrixLoading(
+          size: 22,
+          accentColor: colors.itemPrimary,
+        ),
+        null,
       ),
     };
 

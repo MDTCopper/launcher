@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:copper_launcher/core/app_constant.dart';
 import 'package:copper_launcher/core/app_runtime.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/loader_library.dart';
+import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
 import 'package:copper_launcher/domain/wrapper_launcher.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -1066,6 +1068,9 @@ class VersionOptions {
   /// 共享检查基于当前配置中的全部版本（跨 fold 统计）；返回 `true` 表示配置删除成功，
   /// 若唯一引用且 jar 删除失败返回 `false`（记录已移除，调用方提示）
   Future<bool> deleteVersion(Mindustry version) async {
+    if (VersionConversionLock.instance.isLocked(version.id)) {
+      return false;
+    }
     // 1. 移除所有折叠中的该版本记录
     for (final fold in versionFolds) {
       fold.versions.removeWhere((v) => v.id == version.id);
@@ -1080,6 +1085,16 @@ class VersionOptions {
 
     // 2.5 清理该实例独享的 android-wrapper 运行缓存（无论是否共享 APK，-C 都是按实例隔离的）
     await WrapperLauncher.deleteCacheFor(version);
+
+    // 2.6 若被删版本使用 Copper 加载器，且其引用的 loader 引用数归零，自动清理所有无引用 loader
+    if (version.isViaLoader) {
+      final remaining = versionFolds.expand((fold) => fold.versions).toList();
+      await LoaderLibrary.cleanupIfDroppedToZero(
+        previousLauncherPath: version.resolvedLauncherPath,
+        wasImplicitFallback: version.resolvedLauncherPath == null,
+        versions: remaining,
+      );
+    }
 
     // 3. jar 仍被其它版本引用（共享本体，变体常见）→ 只删记录，本体留着；
     //    版本目录照删（里面是它自己的隔离数据），但本体就躺在里面时不动目录

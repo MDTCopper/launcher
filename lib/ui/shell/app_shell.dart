@@ -15,7 +15,6 @@ import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
-import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/shell/app_navigation.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
@@ -558,17 +557,21 @@ class AppShellState extends State<AppShell> {
     });
   }
 
-  /// 左侧账户抽屉：单层滚动流（窄屏返回行 + 4 页签选卡 + 切段动画 + 内嵌页面）
+  static double _drawerWidth(double viewportWidth) {
+    final isNarrow = viewportWidth < 420;
+    return isNarrow
+        ? viewportWidth
+        : (viewportWidth * 0.42).clamp(360.0, 620.0).toDouble();
+  }
+
+  /// 左侧账户抽屉：与右侧信息抽屉对齐（固定顶栏 + 分割线 + 独立滚动内容区 + 舞台错峰）
   Widget _buildAccountDrawer() {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
     final l10n = context.maybeL10n ?? AppL10n.current;
     final width = MediaQuery.sizeOf(context).width;
     final isNarrow = width < 420;
-    // 账户抽屉按窗口比例取宽：窄屏仍铺满，桌面端不固定 360
-    final drawerWidth = isNarrow
-        ? width
-        : (width * 0.36).clamp(360.0, 620.0).toDouble();
+    final drawerWidth = _drawerWidth(width);
     return Drawer(
       backgroundColor: colors.pageBackground,
       width: drawerWidth,
@@ -596,78 +599,91 @@ class AppShellState extends State<AppShell> {
             child: SafeArea(
               child: _DrawerEntranceScope(
                 direction: StageDirection.fromLeft.scaled(0.55),
-                child: CuSingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.group,
-                    AppSpacing.group,
-                    AppSpacing.group,
-                    AppSpacing.section,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      StageItem(
-                        slot: 0,
-                        mode: StageItemMode.staged,
-                        transitionBuilder: StageTransitions.depthSlide(
-                          distance: 16,
-                          enterBegin: 0.985,
-                        ),
-                        child: Row(
-                          spacing: AppSpacing.tight,
-                          children: [
-                            if (isNarrow)
-                              CuIconButton(
-                                key: const ValueKey('account-drawer-close'),
-                                icon: CuIcons.arrowBack,
-                                hint: l10n.shellAccountDrawerCloseHint,
-                                onTap: _closeAccountDrawer,
-                              ),
-                            Expanded(
-                              child: Text(
-                                l10n.shellAccountDrawerTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: colors.itemPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        isNarrow ? AppSpacing.group : AppSpacing.section,
+                        AppSpacing.group,
+                        AppSpacing.group,
+                        AppSpacing.group,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.related,
+                        children: [
+                          StageItem(
+                            slot: 0,
+                            mode: StageItemMode.staged,
+                            transitionBuilder: StageTransitions.depthSlide(
+                              distance: 16,
+                              enterBegin: 0.985,
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.group),
-                      StageItem(
-                        slot: 1,
-                        mode: StageItemMode.staged,
-                        transitionBuilder: StageTransitions.depthSlide(
-                          distance: 16,
-                          enterBegin: 0.985,
-                        ),
-                        child: _buildAccountNav(drawerWidth),
-                      ),
-                      const SizedBox(height: AppSpacing.section),
-                      SectionStage.section(
-                        stageId: _accountTab.index,
-                        direction: _accountTabDirection,
-                        parentSlotOffset: 2,
-                        animateHeight: true,
-                        clipContent: false,
-                        child: StageItem(
-                          key: ValueKey(
-                            'account_tab_stage_${_accountTab.index}',
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                if (isNarrow) ...[
+                                  CuIconButton(
+                                    key: const ValueKey('account-drawer-close'),
+                                    icon: CuIcons.close,
+                                    hint: l10n.shellAccountDrawerCloseHint,
+                                    size: 32,
+                                    iconSize: 18,
+                                    onTap: _closeAccountDrawer,
+                                  ),
+                                  const SizedBox(width: AppSpacing.related),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    l10n.shellAccountDrawerTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        (isNarrow
+                                                ? theme.textTheme.titleSmall
+                                                : theme.textTheme.titleMedium)
+                                            ?.copyWith(
+                                              color: colors.itemPrimary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          slot: 0,
-                          transitionBuilder: StageTransitions.depthSlide(
-                            distance: 20,
+                          StageItem(
+                            slot: 1,
+                            mode: StageItemMode.staged,
+                            transitionBuilder: StageTransitions.depthSlide(
+                              distance: 16,
+                              enterBegin: 0.985,
+                            ),
+                            child: _buildAccountNav(drawerWidth),
                           ),
-                          child: _buildAccountTabContent(),
+                        ],
+                      ),
+                    ),
+                    Divider(
+                      height: AppBorderWidth.hairline,
+                      thickness: AppBorderWidth.hairline,
+                      color: colors.border,
+                    ),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => SectionStage.section(
+                          stageId: _accountTab.index,
+                          direction: _accountTabDirection,
+                          parentSlotOffset: 2,
+                          child: SizedBox(
+                            width: constraints.maxWidth,
+                            height: constraints.maxHeight,
+                            child: _buildAccountTabContent(),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -866,9 +882,7 @@ class AppShellState extends State<AppShell> {
         builder: (context) {
           final width = MediaQuery.sizeOf(context).width;
           final isNarrow = width < 420;
-          final endDrawerWidth = isNarrow
-              ? width
-              : (width * 0.42).clamp(360.0, 620.0).toDouble();
+          final endDrawerWidth = _drawerWidth(width);
           return Drawer(
             backgroundColor: colors.pageBackground,
             width: endDrawerWidth,

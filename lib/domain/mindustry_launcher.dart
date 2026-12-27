@@ -776,17 +776,12 @@ class MindustryLauncher {
 
   /// 该版本当前是否实际处于 Copper 模组加载器的原版模式（`--vanilla`）：
   /// 仅对走 Copper 模组加载器的版本生效，综合「手写 `loaderArgs` 包含 `--vanilla`」
-  /// 与「单版本覆写 > 全局默认」开关。
-  static bool isVanillaModeActive(
-    Mindustry version, {
-    bool? globalVanillaMode,
-  }) {
+  /// 与当前版本的 `loaderVanillaMode` 开关。
+  static bool isVanillaModeActive(Mindustry version) {
     if (!version.isViaLoader) return false;
     final guarded = LaunchArgGuard.guardLoaderArgs(version.loaderArgs).args;
     if (guarded.contains('--vanilla')) return true;
-    return version.loaderVanillaMode ??
-        globalVanillaMode ??
-        BridgeRuntimeOptions.load().copperLoaderVanillaMode;
+    return version.loaderVanillaMode == true;
   }
 
   /// 从 `loaderArgs` 文本中移除独立的 `--vanilla` 标志（供模组页一键关闭原版模式时联动清理）
@@ -799,18 +794,12 @@ class MindustryLauncher {
   }
 
   /// 解析版本最终传给 Copper Loader 的参数：
-  /// 先合并「单版本覆写 > 全局默认」的原版模式（开启时注入 `--vanilla`，已手写则不重复），
+  /// 当该版本开启原版模式时注入 `--vanilla`（已手写则不重复），
   /// 再追加版本里手填的 `loaderArgs`（使用 [LaunchArgGuard] 做引号解析与错误格式容错）。
   @visibleForTesting
-  static List<String> resolveLoaderArgs(
-    Mindustry version, {
-    bool? globalVanillaMode,
-  }) {
+  static List<String> resolveLoaderArgs(Mindustry version) {
     final guarded = LaunchArgGuard.guardLoaderArgs(version.loaderArgs).args;
-    final vanillaEnabled =
-        version.loaderVanillaMode ??
-        globalVanillaMode ??
-        BridgeRuntimeOptions.load().copperLoaderVanillaMode;
+    final vanillaEnabled = version.loaderVanillaMode == true;
     if (!vanillaEnabled || guarded.contains('--vanilla')) return guarded;
     return ['--vanilla', ...guarded];
   }

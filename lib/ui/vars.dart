@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/pages/account/friends_page.dart';
 import 'package:copper_launcher/ui/pages/cloud/version_cloud_save_page.dart';
 import 'package:copper_launcher/ui/pages/account/notifications_page.dart';
 import 'package:copper_launcher/ui/pages/versions/select/version_select_page.dart';
+import 'package:copper_launcher/ui/pages/versions/convert/version_convert_page.dart';
 import 'package:copper_launcher/ui/pages/versions/setting/version_setting_page.dart';
 import 'package:copper_launcher/ui/pages/mindustry/mindustry_download_page.dart';
 import 'package:copper_launcher/ui/pages/online/online_page.dart';
@@ -29,6 +30,7 @@ const Map<String, Widget> routeMap = {
   '/': LaunchPage(),
   '/version_select': VersionSelectPage(),
   '/version_setting': VersionSettingPage(),
+  versionConvertPageRouteKey: VersionConvertPage(),
   accountPageRouteKey: AccountPage(),
   onlinePageRouteKey: OnlinePage(),
   friendsPageRouteKey: FriendsPage(),
@@ -85,6 +87,7 @@ String? localizedRouteLabel(String route, AppLocalizations l10n) =>
       '/test' => l10n.navTestPage,
       versionSelectPageRouteKey => l10n.routeVersionSelect,
       versionSettingPageRouteKey => l10n.routeVersionSetting,
+      versionConvertPageRouteKey => l10n.routeVersionConvert,
       accountPageRouteKey => l10n.routeAccount,
       friendsPageRouteKey => l10n.routeFriends,
       notificationsPageRouteKey => l10n.routeNotifications,
@@ -98,6 +101,7 @@ String? localizedRouteLabel(String route, AppLocalizations l10n) =>
 const Map<String, String> routeLabels = {
   versionSelectPageRouteKey: '版本选择',
   versionSettingPageRouteKey: '版本设置',
+  versionConvertPageRouteKey: '更新或转换游戏版本',
   accountPageRouteKey: '账户',
   friendsPageRouteKey: '好友',
   notificationsPageRouteKey: '通知',

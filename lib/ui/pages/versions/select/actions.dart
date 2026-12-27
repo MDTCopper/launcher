@@ -129,6 +129,15 @@ extension _VersionSelectActions on _VersionSelectPageState {
   }
 
   void _delete(Mindustry version) {
+    if (VersionConversionLock.instance.isLocked(version.id)) {
+      showToast(
+        context: context,
+        text: AppLocalizations.of(context).vsLockedBannerTitle,
+        icon: CuIcons.warning,
+        tone: CuNoticeTone.warning,
+      );
+      return;
+    }
     final fold = _versionFolds[_VersionSelectPageState._index];
     final index = fold.versions.indexWhere((v) => v == version);
     if (index == -1) {

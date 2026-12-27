@@ -36,6 +36,10 @@ class CuSingleChildScrollView extends StatefulWidget {
   final bool fadeMask;
   final double fadeSize;
 
+  /// 是否隔离滚动：开启后到顶/到底不再把滚轮或触摸越界拖动透传给外层滚动容器，
+  /// 且拦截 [ScrollNotification] 向上冒泡（适用于下拉菜单、浮层面板等）。
+  final bool isolateScroll;
+
   const CuSingleChildScrollView({
     super.key,
     required this.child,
@@ -57,6 +61,7 @@ class CuSingleChildScrollView extends StatefulWidget {
     this.showScrollbar = true,
     this.fadeMask = true,
     this.fadeSize = ScrollFadeMask.kDefaultFadeSize,
+    this.isolateScroll = false,
   });
 
   @override
@@ -107,6 +112,7 @@ class _CuSingleChildScrollViewState extends State<CuSingleChildScrollView> {
         showScrollbar: widget.showScrollbar,
         fadeMask: widget.fadeMask,
         fadeSize: widget.fadeSize,
+        absorbBoundaryScroll: widget.isolateScroll,
         child: child,
       );
     } else {
@@ -119,8 +125,17 @@ class _CuSingleChildScrollViewState extends State<CuSingleChildScrollView> {
           child: child,
         );
       }
-      child = NestedScrollHandoff(
-        scrollDirection: widget.scrollDirection,
+      if (!widget.isolateScroll) {
+        child = NestedScrollHandoff(
+          scrollDirection: widget.scrollDirection,
+          child: child,
+        );
+      }
+    }
+
+    if (widget.isolateScroll) {
+      child = NotificationListener<ScrollNotification>(
+        onNotification: (_) => true,
         child: child,
       );
     }

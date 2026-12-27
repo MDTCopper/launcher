@@ -70,8 +70,18 @@ class _AboutState extends State<_About> with _VersionFolderActions {
 
   /// 把 loader 指给当前版本（补齐加载器与「下完再指」共用）
   Future<void> _applyLoaderPath(String loaderPath) async {
+    final prevLoaderPath = _mindustry.resolvedLauncherPath;
+    final wasImplicit = _mindustry.isViaLoader && prevLoaderPath == null;
     _mindustry.launcherPath = AppPaths.toStoredPath(loaderPath);
     await config.save();
+    final allVersions = config.versionOptions.versionFolds
+        .expand((fold) => fold.versions)
+        .toList();
+    await LoaderLibrary.cleanupIfDroppedToZero(
+      previousLauncherPath: prevLoaderPath,
+      wasImplicitFallback: wasImplicit,
+      versions: allVersions,
+    );
 
     final version = LoaderLibrary.versionOf(File(loaderPath));
     if (mounted) {
@@ -728,9 +738,27 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     ];
   }
 
-  /// 变体卡：复制记录新建 / 换启动器新建
+  /// 打开「更新或转换游戏版本」独立页面
+  Future<void> _openConvertVersion() async {
+    await Navigator.pushNamed(
+      context,
+      versionConvertPageRouteKey,
+      arguments: _mindustry,
+    );
+    if (mounted) setState(() {});
+  }
+
+  /// 变体与版本转换卡：更新或转换游戏版本 / 复制记录新建 / 换启动器新建
   List<Widget> _buildVariantRows() {
+    final l10n = AppLocalizations.of(context);
     return [
+      _buildActionRow(
+        title: l10n.vsConvertVersionTitle,
+        description: l10n.vsConvertVersionDesc,
+        label: l10n.vsConvertVersionBtn,
+        icon: CuIcons.refresh,
+        onTap: _openConvertVersion,
+      ),
       _buildActionRow(
         title: AppLocalizations.of(context).vsNewVariantTitle,
         description: AppLocalizations.of(context).vsNewVariantDesc,

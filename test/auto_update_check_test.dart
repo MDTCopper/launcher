@@ -1,10 +1,11 @@
+import 'package:copper_launcher/core/app_paths.dart';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/domain/launcher_update.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/dialog/launcher_update_dialog.dart';
-import 'package:copper_launcher/ui/pages/setting/about_page.dart';
+import 'package:copper_launcher/ui/pages/setting/launcher_setting_page.dart';
 import 'package:copper_launcher/ui/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -283,7 +284,19 @@ void main() {
     });
   });
 
-  group('自动更新提醒弹窗与关于页 UI 回归', () {
+  group('自动更新提醒弹窗与启动器设置页 UI 回归', () {
+    late Directory tempDir;
+
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      tempDir = await Directory.systemTemp.createTemp('auto_update_check_');
+      AppPaths.overrideForTesting(tempDir.path);
+      await initAppConfig();
+    });
+
+    tearDownAll(() async {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
     tearDown(() {
       LauncherUpdate.debugAutoUpdateModeOverride = null;
       LauncherUpdate.debugSelectedChannelOverride = null;
@@ -404,7 +417,7 @@ void main() {
       expect(LauncherUpdate.autoUpdateMode, LauncherAutoUpdateMode.off);
     });
 
-    testWidgets('AboutPage 展示 4 档自动检查策略与暂停期恢复按钮', (tester) async {
+    testWidgets('LauncherSettingPage 展示自动检查策略下拉与暂停期恢复按钮', (tester) async {
       final now = DateTime.utc(2026, 12, 24, 12, 0);
       LauncherUpdate.debugClockOverride = () => now;
       LauncherUpdate.debugSelectedChannelOverride = LauncherChannel.release;
@@ -423,23 +436,20 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: theme,
-          home: const Scaffold(body: AboutPage()),
+          home: const Scaffold(body: LauncherSettingPage()),
         ),
       );
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
-        find.text('自动检查更新'),
+        find.byKey(const ValueKey('launcherAutoUpdateSelect')),
         300,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
 
       expect(find.text('自动检查更新'), findsOneWidget);
-      expect(find.text('每次更新都提醒'), findsOneWidget);
       expect(find.text('重要版本更新'), findsOneWidget);
-      expect(find.text('仅严重 Bug 修复'), findsOneWidget);
-      expect(find.text('不提醒'), findsOneWidget);
       expect(find.text('立即恢复'), findsOneWidget);
 
       // 点「立即恢复」清除暂停
@@ -448,7 +458,13 @@ void main() {
       expect(LauncherUpdate.isSnoozedAt(now), isFalse);
       expect(find.text('立即恢复'), findsNothing);
 
-      // 切换为「仅严重 Bug 修复」
+      // 展开下拉框并切换为「仅严重 Bug 修复」
+      await tester.tap(find.byKey(const ValueKey('launcherAutoUpdateSelect')));
+      await tester.pumpAndSettle();
+      expect(find.text('每次更新都提醒'), findsOneWidget);
+      expect(find.text('仅严重 Bug 修复'), findsOneWidget);
+      expect(find.text('不提醒'), findsOneWidget);
+
       await tester.tap(find.text('仅严重 Bug 修复'));
       await tester.pumpAndSettle();
       expect(LauncherUpdate.autoUpdateMode, LauncherAutoUpdateMode.critical);

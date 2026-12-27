@@ -484,8 +484,8 @@
   "gameSettingGameDefault": "游戏默认",
   "gameSettingKeepGame": "不覆盖",
   "gameSettingDoOverride": "覆盖",
-  "gameSettingPreviewVersionTitle": "预览版本",
-  "gameSettingPreviewVersionDesc": "仅用来决定显示哪些可用设置并读取当前游戏值；下方修改对所有版本生效",
+  "gameSettingPreviewVersionTitle": "参考版本",
+  "gameSettingPreviewVersionDesc": "读取该版本当前的游戏设置作为对照与导入来源；下方覆盖项对所有版本生效",
   "gameSettingImportFromVersion": "从 {version} 导入当前设置",
   "@gameSettingImportFromVersion": {
     "placeholders": {
@@ -3084,7 +3084,7 @@
   "vsLoaderArgsTitle": "Copper Loader 参数",
   "vsLoaderArgsDesc": "传给 Copper Loader 的额外参数",
   "vsLoaderVanillaModeTitle": "原版模式",
-  "vsLoaderVanillaModeDesc": "传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议",
+  "vsLoaderVanillaModeDesc": "传入 --vanilla，跳过非隐藏的 Copper 内容模组并禁用扩展网络协议以兼容原版联机；仍保留原版模组、核心模组与隐藏 Copper 插件（hidden: true）",
   "vsBridgeArgsTitle": "安卓桥参数",
   "vsBridgeArgsDialogMsg": "参数按版本保存在桥目录里",
   "vsBridgeArgsDesc": "桥的渲染后端、logcat 与附加参数",
@@ -3149,8 +3149,8 @@
   "vsModsRefreshBtn": "刷新列表",
   "vsModsExitMultiSelect": "退出多选",
   "vsModsMultiSelect": "多选",
-  "vsModsVanillaBanner": "当前处于原版模式（--vanilla），启动时仅加载原版模组与隐藏 Copper 插件",
-  "vsModsVanillaBannerSkipped": "当前处于原版模式（--vanilla），有 {count} 个已启用的 Copper 模组将在启动时被跳过",
+  "vsModsVanillaBanner": "当前处于原版模式（--vanilla），已禁用扩展网络协议以兼容原版联机；仅加载原版模组、核心模组与隐藏 Copper 插件（hidden: true）",
+  "vsModsVanillaBannerSkipped": "当前处于原版模式（--vanilla），有 {count} 个已启用的非隐藏 Copper 内容模组将在启动时被跳过（原版模组与隐藏插件仍生效）",
   "@vsModsVanillaBannerSkipped": {
     "placeholders": {
       "count": {
@@ -4591,7 +4591,7 @@
       }
     }
   },
-  "updateAutoDisabledToast": "已关闭自动检查更新，可在「关于」页重新开启",
+  "updateAutoDisabledToast": "已关闭自动检查更新，可在「启动器设置」中重新开启",
   "launchSettingMemorySubtitleAndroid": "仅对 JVM 后端（JAR）生效；自动分配会按可用内存和模组大小估算",
   "launchSettingBridgeRendererTitle": "渲染模式",
   "launchSettingBridgeRendererDesc": "选择 OpenGL ES 版本（自动 / GL3 / GL2）；自动将交由系统按设备能力选择",
@@ -4844,16 +4844,12 @@
   "launchSettingJvmBackendSubtitle": "仅对运行桌面版 JAR 的实例生效，单版本设置可单独覆盖",
   "launchSettingArtBackendTitle": "ART 后端选项",
   "launchSettingArtBackendSubtitle": "仅对直跑 Android APK 的实例生效，单版本设置可单独覆盖",
-  "mrLoaderDefaultTitle": "全局默认版本",
-  "mrLoaderDefaultDesc": "游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本",
-  "mrLoaderVanillaModeTitle": "原版模式",
-  "mrLoaderVanillaModeDesc": "默认传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议",
   "vsBridgeVersionTitle": "JVM 后端桥版本",
   "vsBridgeVersionDesc": "指定该实例使用的 android-bridge 版本；跟随全局时使用启动设置中的选择",
   "vsArtWrapperVersionTitle": "ART 后端包装器版本",
   "vsArtWrapperVersionDesc": "指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择",
   "vsCopperLoaderVersionTitle": "Copper 模组加载器版本",
-  "vsCopperLoaderVersionDesc": "指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本",
+  "vsCopperLoaderVersionDesc": "指定该实例使用的 Copper 模组加载器版本；跟随最新时自动选用本地最高版本",
   "mrDownloadVersionBtn": "下载版本",
   "mrDownloadDialogTitle": "下载 {name}",
   "@mrDownloadDialogTitle": {
@@ -4879,5 +4875,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "launcherSettingUpdateTitle": "更新",
+  "launcherSettingUpdateSubtitle": "接收的版本通道与启动自动检查策略",
+  "routeVersionConvert": "更新或转换游戏版本",
+  "homeLaunchUpdating": "更新中...",
+  "vsConvertVersionTitle": "更新或转换游戏版本",
+  "vsConvertVersionDesc": "原地更换该实例的游戏版本，并完整列出加载器、模组与存档兼容限制（一般只推荐向上更新）",
+  "vsConvertVersionBtn": "更新或转换",
+  "vsLockedBannerTitle": "该实例正在更新或转换中",
+  "vsLockedBannerBody": "在完成所有更换前，该实例仅允许只读查看，暂不可游玩、修改或删除；任务完成后将自动解锁。"
 }

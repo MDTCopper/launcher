@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/domain/launcher_update.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_pressable.dart';
@@ -40,7 +41,7 @@ import 'package:copper_launcher/ui/theme/cu_icons.dart';
 
 /// 启动器设置页
 ///
-/// 版面按「多分组设置页」：启动器行为、快捷方式启动、主题、日志、显示（Android）
+/// 版面按「多分组设置页」：启动器行为、快捷方式启动、主题、更新、日志、显示（Android）
 /// 各一张卡；日志这类聚合快捷操作统一用标准按钮网格
 class LauncherSettingPage extends StatefulWidget {
   const LauncherSettingPage({super.key});
@@ -57,6 +58,10 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
   /// 系统支持的显示模式（第一项是「自动」）；null = 还没取到
   List<DisplayMode>? _displayModes;
   DisplayMode? _preferredDisplayMode;
+
+  late LauncherChannel _selectedChannel = LauncherUpdate.selectedUpdateChannel;
+  late LauncherAutoUpdateMode _autoUpdateMode = LauncherUpdate.autoUpdateMode;
+  late DateTime? _snoozeUntil = LauncherUpdate.snoozeUntil;
 
   PersonalizationOptions get personalizationOptions =>
       config.setting.personalizationOptions;
@@ -104,6 +109,57 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     config.save();
     LauncherTray.instance.applyMode();
   }
+
+  void _selectChannel(LauncherChannel channel) {
+    if (_selectedChannel == channel) return;
+    LauncherUpdate.setSelectedUpdateChannel(channel);
+    setState(() => _selectedChannel = channel);
+  }
+
+  void _selectAutoUpdateMode(LauncherAutoUpdateMode mode) {
+    final wasSnoozed = LauncherUpdate.isSnoozed;
+    if (_autoUpdateMode == mode && !wasSnoozed) return;
+    if (mode != LauncherAutoUpdateMode.off && wasSnoozed) {
+      LauncherUpdate.clearSnooze();
+    }
+    LauncherUpdate.setAutoUpdateMode(mode);
+    setState(() {
+      _autoUpdateMode = mode;
+      _snoozeUntil = LauncherUpdate.snoozeUntil;
+    });
+  }
+
+  void _resumeAutoUpdate() {
+    LauncherUpdate.clearSnooze();
+    setState(() => _snoozeUntil = null);
+  }
+
+  static String _formatDate(DateTime dateTime) {
+    final local = dateTime.toLocal();
+    final y = local.year.toString().padLeft(4, '0');
+    final m = local.month.toString().padLeft(2, '0');
+    final d = local.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  static String _channelDescription(
+    AppLocalizations l10n,
+    LauncherChannel channel,
+  ) => switch (channel) {
+    LauncherChannel.release => l10n.aboutUpdateChannelReleaseDesc,
+    LauncherChannel.beta => l10n.aboutUpdateChannelBetaDesc,
+    LauncherChannel.alpha => l10n.aboutUpdateChannelAlphaDesc,
+  };
+
+  static String _autoUpdateDesc(
+    AppLocalizations l10n,
+    LauncherAutoUpdateMode mode,
+  ) => switch (mode) {
+    LauncherAutoUpdateMode.every => l10n.aboutAutoUpdateModeEveryDesc,
+    LauncherAutoUpdateMode.major => l10n.aboutAutoUpdateModeMajorDesc,
+    LauncherAutoUpdateMode.critical => l10n.aboutAutoUpdateModeCriticalDesc,
+    LauncherAutoUpdateMode.off => l10n.aboutAutoUpdateModeOffDesc,
+  };
 
   // ── 数据处理 ──
 
@@ -386,6 +442,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
         if (Platform.isAndroid || Platform.isWindows)
           _buildShortcutLaunchCard(order: order++),
         _buildThemeCard(order: order++),
+        _buildUpdateCard(order: order++),
         _buildLogCard(order: order++),
         if (Platform.isAndroid) _buildDisplayCard(order: order++),
         // 竖屏底部浮岛占位：滚到底时最后一张卡不会被导航岛压住
@@ -757,6 +814,98 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
           ],
         );
       },
+    );
+  }
+
+  /// 更新：接收版本通道与启动自动检查策略（含暂停提醒恢复提示）
+  Widget _buildUpdateCard({required int order}) {
+    final l10n = context.maybeL10n ?? AppL10n.current;
+    final snoozeUntil = _snoozeUntil;
+    final snoozed =
+        snoozeUntil != null &&
+        _autoUpdateMode != LauncherAutoUpdateMode.off &&
+        LauncherUpdate.isSnoozed;
+    return VersionSettingCard(
+      enterKey: 'launcher-setting-update',
+      order: order,
+      enterEpoch: _enterEpoch,
+      title: l10n.launcherSettingUpdateTitle,
+      subtitle: l10n.launcherSettingUpdateSubtitle,
+      dividerAfter: snoozed ? const {1} : null,
+      children: [
+        if (snoozed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.related),
+            child: CuNotice(
+              tone: CuNoticeTone.info,
+              icon: CuIcons.clock,
+              text: l10n.aboutAutoUpdateSnoozedNotice(
+                _formatDate(snoozeUntil),
+              ),
+              action: CuButton(
+                label: l10n.aboutAutoUpdateResumeNow,
+                kind: CuButtonKind.plain,
+                size: CuButtonSize.compact,
+                onTap: _resumeAutoUpdate,
+              ),
+            ),
+          ),
+        _buildRow(
+          title: l10n.aboutUpdateChannelTitle,
+          description: _channelDescription(l10n, _selectedChannel),
+          controlWidth: 320,
+          control: AdaptiveSelect<LauncherChannel>(
+            key: const ValueKey('launcherUpdateChannelSelect'),
+            options: [
+              CuSelectOption(
+                value: LauncherChannel.release,
+                label: l10n.aboutChannelRelease,
+              ),
+              CuSelectOption(
+                value: LauncherChannel.beta,
+                label: l10n.aboutChannelBeta,
+              ),
+              CuSelectOption(
+                value: LauncherChannel.alpha,
+                label: l10n.aboutChannelAlpha,
+              ),
+            ],
+            value: _selectedChannel,
+            onChanged: _selectChannel,
+          ),
+        ),
+        _buildRow(
+          title: l10n.aboutAutoUpdateTitle,
+          description: _autoUpdateDesc(l10n, _autoUpdateMode),
+          controlWidth: 260,
+          controlKind: 'select',
+          stretchControl: true,
+          control: CuSelect<LauncherAutoUpdateMode>(
+            key: const ValueKey('launcherAutoUpdateSelect'),
+            options: [
+              CuSelectOption(
+                value: LauncherAutoUpdateMode.every,
+                label: l10n.aboutAutoUpdateModeEvery,
+              ),
+              CuSelectOption(
+                value: LauncherAutoUpdateMode.major,
+                label: l10n.aboutAutoUpdateModeMajor,
+              ),
+              CuSelectOption(
+                value: LauncherAutoUpdateMode.critical,
+                label: l10n.aboutAutoUpdateModeCritical,
+              ),
+              CuSelectOption(
+                value: LauncherAutoUpdateMode.off,
+                label: l10n.aboutAutoUpdateModeOff,
+              ),
+            ],
+            value: _autoUpdateMode,
+            hint: l10n.aboutAutoUpdateModeMajor,
+            onChanged: _selectAutoUpdateMode,
+          ),
+        ),
+      ],
     );
   }
 

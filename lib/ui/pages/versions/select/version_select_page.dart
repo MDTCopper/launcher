@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
 import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/android_local_game_import.dart';

@@ -502,6 +502,7 @@ class _ContextMenuPanelState extends State<ContextMenuPanel>
                           showScrollbar: false,
                           fadeMask: true,
                           fadeSize: 20,
+                          isolateScroll: true,
                           // 换内容（同级菜单替换）时淡入，位置与尺寸交给外面的布局动画
                           child: FadeTransition(
                             opacity: _content,
@@ -530,6 +531,7 @@ class _ContextMenuPanelState extends State<ContextMenuPanel>
             showScrollbar: false,
             fadeMask: true,
             fadeSize: 20,
+            isolateScroll: true,
             child: FadeTransition(opacity: _content, child: _buildEntries()),
           ),
         ),

@@ -1,12 +1,15 @@
 import 'dart:io';
 
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
 import 'package:copper_launcher/ui/feature/images.dart';
+import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:flutter/material.dart';
 
 /// 版本图标：玩家换过的图优先，没换过回落品牌图（Copper / Mindustry）
 ///
-/// 传 [borderRadius] 时按圆角裁剪并铺满图标槽（不传则保持原始贴合）
+/// 传 [borderRadius] 时按圆角裁剪并铺满图标槽（不传则保持原始贴合）；
+/// 当实例正处于版本更新 / 转换锁定时，自动在图标上覆盖「更新中」动态遮罩。
 class VersionIcon extends StatelessWidget {
   const VersionIcon({
     super.key,
@@ -47,10 +50,34 @@ class VersionIcon extends StatelessWidget {
       icon = _brandIcon(resolvedWidth);
     }
 
-    if (borderRadius == null) return icon;
-    return ClipRRect(
-      borderRadius: borderRadius!,
-      child: SizedBox(height: height, width: resolvedWidth, child: icon),
+    final effectiveRadius =
+        borderRadius ?? BorderRadius.circular((height * 0.22).clamp(4.0, 14.0));
+
+    return ListenableBuilder(
+      listenable: VersionConversionLock.instance,
+      builder: (context, _) {
+        final isUpdating = VersionConversionLock.instance.isLocked(version.id);
+        Widget content = SizedBox(
+          height: height,
+          width: resolvedWidth,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              icon,
+              if (isUpdating)
+                _UpdatingIconOverlay(
+                  iconSize: (height * 0.44).clamp(14.0, 28.0),
+                  borderRadius: effectiveRadius,
+                ),
+            ],
+          ),
+        );
+
+        if (borderRadius != null) {
+          content = ClipRRect(borderRadius: borderRadius!, child: content);
+        }
+        return content;
+      },
     );
   }
 
@@ -68,6 +95,61 @@ class VersionIcon extends StatelessWidget {
       height: height,
       width: resolvedWidth,
       child: Center(child: icon),
+    );
+  }
+}
+
+/// 版本更新 / 转换期间覆盖在图标上的「更新中」遮罩层
+class _UpdatingIconOverlay extends StatefulWidget {
+  const _UpdatingIconOverlay({
+    required this.iconSize,
+    required this.borderRadius,
+  });
+
+  final double iconSize;
+  final BorderRadius borderRadius;
+
+  @override
+  State<_UpdatingIconOverlay> createState() => _UpdatingIconOverlayState();
+}
+
+class _UpdatingIconOverlayState extends State<_UpdatingIconOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+    final glyph = Icon(
+      CuIcons.refresh,
+      size: widget.iconSize,
+      color: Colors.white,
+    );
+    return ClipRRect(
+      borderRadius: widget.borderRadius,
+      child: ColoredBox(
+        color: Colors.black.withValues(alpha: 0.56),
+        child: Center(
+          child: disableAnim
+              ? glyph
+              : RotationTransition(turns: _controller, child: glyph),
+        ),
+      ),
     );
   }
 }
