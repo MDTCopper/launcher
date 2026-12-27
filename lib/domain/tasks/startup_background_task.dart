@@ -82,14 +82,26 @@ class StartupBackgroundTask extends Task {
 
   ///执行单个步骤：先更新描述，完成后折算进度
   Future<void> _runStep(String label, Future<void> Function() step) async {
+    final sw = Stopwatch()..start();
     describe = '$label（${_completedSteps + 1}/$_totalSteps）';
     addFlowLog(describe!);
     updateDisplay();
     try {
       await step();
+      sw.stop();
+      addFlowLog(
+        '$label完成',
+        level: TaskFlowLogLevel.success,
+        detail: '耗时 ${sw.elapsedMilliseconds}ms',
+      );
     } catch (e) {
+      sw.stop();
       final errText = removeNewlines('$e');
-      addFlowLog('$label失败', level: TaskFlowLogLevel.warning, detail: errText);
+      addFlowLog(
+        '$label失败',
+        level: TaskFlowLogLevel.warning,
+        detail: '$errText（耗时 ${sw.elapsedMilliseconds}ms）',
+      );
       addLogAndPrint(
         .warning,
         '$label失败：$errText',
@@ -111,6 +123,7 @@ class StartupBackgroundTask extends Task {
       //浅扫即可（环境变量 + 常见安装目录）；深扫是全盘递归，不能放启动路径上
       final found = await JavaFinder.getJavaInstallationsInfo();
       if (found.isEmpty) {
+        addFlowLog('常见位置未发现可用 Java', level: TaskFlowLogLevel.warning);
         addLogAndPrint(
           .warning,
           '常见位置未找到可用 Java：启动游戏前需手动添加或下载',
@@ -120,18 +133,29 @@ class StartupBackgroundTask extends Task {
       }
       javaOptions.javas = found;
       await config.save();
+      addFlowLog(
+        '已自动登记 ${found.length} 个本机 Java',
+        level: TaskFlowLogLevel.info,
+        detail: found.map((j) => 'Java ${j.version}: ${j.path}').join('\n'),
+      );
       addLogAndPrint(.info, '自动登记可用 Java：${found.length} 个', tag: 'Startup');
       return;
     }
 
     final invalid = await JavaFinder.validateConfiguredJavas();
     if (invalid > 0) {
+      addFlowLog(
+        '发现 $invalid 个失效 Java 配置路径',
+        level: TaskFlowLogLevel.warning,
+      );
       addLogAndPrint(
         .warning,
         '$invalid 个 Java 配置路径失效：已标记，选中时回退自动选择',
         tag: 'Startup',
       );
       await config.save();
+    } else {
+      addFlowLog('已登记的 ${javaOptions.javas.length} 个 Java 路径均有效');
     }
   }
 

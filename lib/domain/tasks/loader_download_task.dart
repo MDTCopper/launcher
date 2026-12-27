@@ -87,7 +87,13 @@ class LoaderDownloadTask extends Task {
 
   @override
   Future<void> runTask() async {
-    recordTaskLog(LogEntry(LogType.info, '开始下载加载器 $tag'));
+    recordTaskLog(
+      LogEntry(
+        LogType.info,
+        '开始下载加载器 $tag',
+        detail: '来源：${logSafeUrl(url)} | 强制重下：$force',
+      ),
+    );
     addLog(.info, '下载加载器 [$tag]：${logSafeUrl(url)}', tag: 'Loader');
 
     try {
@@ -99,17 +105,22 @@ class LoaderDownloadTask extends Task {
               force: force,
               cancelToken: cancelToken,
               onStatus: _onDownloadStatus,
+              onLog: logDownloadEvent,
             )
           : await download(cancelToken, _onDownloadStatus);
 
       if (cancelToken.isCancelled) {
         status = TaskStatus.cancel;
+        addFlowLog('已取消下载加载器 $tag', level: TaskFlowLogLevel.warning);
         _finishDoneError(StateError('已取消下载加载器 $tag'));
         updateDisplay();
         return;
       }
 
       loaderPath = path;
+      if (afterDownload != null) {
+        addFlowLog('执行加载器后续配置', detail: path);
+      }
       // 收尾（建变体之类）失败也算这个任务失败：loader 下好了但没落地，
       // 用户看到的应当是"这事没成"
       await afterDownload?.call(path);
@@ -117,19 +128,25 @@ class LoaderDownloadTask extends Task {
       progress = 1.0;
       status = TaskStatus.completed;
       _finishDone(path);
-      recordTaskLog(LogEntry(LogType.success, '加载器 $tag 已就位：$path'));
+      recordTaskLog(LogEntry(LogType.success, '加载器 $tag 已就位', detail: path));
       addLog(.info, '加载器已就位：$path', tag: 'Loader');
     } catch (e) {
+      if (cancelToken.isCancelled) {
+        status = TaskStatus.cancel;
+        _finishDoneError(e);
+        return;
+      }
+      final reason = CopperIO.describeError(e, cancelToken: cancelToken);
       status = TaskStatus.failed;
-      statusText = '下载失败';
+      statusText = '下载失败：$reason';
       _finishDoneError(e);
-      recordTaskLog(LogEntry(LogType.error, '加载器 $tag 下载失败：$e'));
+      recordTaskLog(LogEntry(LogType.error, '加载器 $tag 下载失败', detail: reason));
       addLog(.error, '加载器下载失败：$e', tag: 'Loader');
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.close,
         title: '加载器下载失败',
-        content: 'Copper Loader $tag 没下下来，稍后再试或选本地 jar',
+        content: 'Copper Loader $tag 下载失败：$reason',
         groupKey: 'loader_download_err',
       );
     } finally {

@@ -325,6 +325,86 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     );
   }
 
+  /// 获取最新一份游戏日志（崩溃报告、last_log.txt 或 wrapper_log.txt）
+  File? _latestGameLogFile() {
+    final candidates = <File>[];
+    final dir = Directory(_crashesPath);
+    if (dir.existsSync()) {
+      try {
+        for (final entity in dir.listSync(followLinks: false)) {
+          if (entity is File) candidates.add(entity);
+        }
+      } catch (e) {
+        addLog(.warning, '读取崩溃日志目录失败 [$_crashesPath]：$e', tag: 'Version');
+      }
+    }
+    candidates.add(File(p.join(_mindustry.dataPath, 'last_log.txt')));
+    candidates.add(File(p.join(_mindustry.dataPath, 'wrapper_log.txt')));
+    return latestExistingFile(candidates);
+  }
+
+  Future<void> _dragLatestGameLog(Offset globalPosition) async {
+    await dragOutLogFile(_latestGameLogFile(), globalPosition: globalPosition);
+  }
+
+  /// 快速分享最新游戏日志（手机端走系统分享；桌面端另存为单文件，且支持拖动按钮/卡片直接导出）
+  Future<void> _shareLatestGameLog() async {
+    final latest = _latestGameLogFile();
+    if (latest == null) {
+      showToast(
+        context: mounted ? context : null,
+        text: AppL10n.current.vsNoCrashLogs,
+        icon: CuIcons.info,
+        tone: CuNoticeTone.info,
+      );
+      return;
+    }
+    try {
+      if (!Platform.isAndroid) {
+        final location = await getSaveLocation(
+          suggestedName: p.basename(latest.path),
+          acceptedTypeGroups: [
+            XTypeGroup(
+              label: AppL10n.current.logExportFileType,
+              extensions: const ['log', 'txt'],
+            ),
+          ],
+        );
+        if (location == null || !mounted) return;
+        await latest.copy(location.path);
+        if (!mounted) return;
+        showToast(
+          context: context,
+          text: AppLocalizations.of(context).logExported,
+          icon: CuIcons.check,
+          tone: CuNoticeTone.success,
+        );
+        return;
+      }
+      final copy = copyLogForShare(latest);
+      final ok = await ShareOut.shareFiles(
+        [copy.path],
+        title: AppL10n.current.launcherSettingShareLogTitle,
+        text: AppL10n.current.launcherSettingShareLogText,
+      );
+      if (!mounted || ok) return;
+      showFeedbackNotice(
+        context: context,
+        title: AppLocalizations.of(context).launcherSettingShareNotSentTitle,
+        content: AppLocalizations.of(context).launcherSettingShareNotSentContent(p.basename(latest.path)),
+        tone: CuNoticeTone.warning,
+      );
+    } on Object catch (error) {
+      showFeedbackNotice(
+        context: mounted ? context : null,
+        title: AppL10n.current.launcherSettingShareFailedTitle,
+        content: AppL10n.current.launcherSettingExportCopyFailed,
+        tone: CuNoticeTone.danger,
+      );
+      debugPrint('分享游戏日志失败：$error');
+    }
+  }
+
   /// 定位崩溃日志：打开崩溃日志所在文件夹
   Future<void> _locateCrashLogs() async {
     if (!(await Directory(_crashesPath).exists())) {
@@ -701,39 +781,55 @@ class _AboutState extends State<_About> with _VersionFolderActions {
     );
   }
 
-  /// 诊断卡：崩溃日志的查看、定位与导出
+  /// 诊断卡：崩溃日志的查看、定位、导出与快速分享（桌面端可拖动按钮或整行直接导出最新日志）
   List<Widget> _buildCrashLogRows() {
+    final canDragOut = FileDragOut.isSupported;
+    final row = _buildRow(
+      title: AppLocalizations.of(context).vsCrashLogsTitle,
+      description: AppLocalizations.of(context).vsCrashLogsDesc,
+      controlMinWidth: 260,
+      control: Wrap(
+        spacing: AppSpacing.related,
+        runSpacing: AppSpacing.tight,
+        alignment: WrapAlignment.end,
+        children: [
+          CuButton(
+            kind: CuButtonKind.plain,
+            label: AppLocalizations.of(context).commonView,
+            icon: CuIcons.article,
+            onTap: _viewCrashLogs,
+          ),
+          if (isDesktop)
+            CuButton(
+              kind: CuButtonKind.plain,
+              label: AppLocalizations.of(context).vsLocateBtn,
+              icon: CuIcons.folder,
+              onTap: _locateCrashLogs,
+            ),
+          CuButton(
+            kind: CuButtonKind.plain,
+            label: AppLocalizations.of(context).vsExportBtn,
+            icon: CuIcons.copy,
+            onTap: _exportCrashLogs,
+          ),
+          FileDragOutDetector(
+            enabled: canDragOut,
+            onDragStart: _dragLatestGameLog,
+            child: CuButton(
+              kind: CuButtonKind.plain,
+              label: AppLocalizations.of(context).settingLogShare,
+              icon: CuIcons.share,
+              onTap: _shareLatestGameLog,
+            ),
+          ),
+        ],
+      ),
+    );
     return [
-      _buildRow(
-        title: AppLocalizations.of(context).vsCrashLogsTitle,
-        description: AppLocalizations.of(context).vsCrashLogsDesc,
-        controlMinWidth: 260,
-        control: Wrap(
-          spacing: AppSpacing.related,
-          runSpacing: AppSpacing.tight,
-          alignment: WrapAlignment.end,
-          children: [
-            CuButton(
-              kind: CuButtonKind.plain,
-              label: AppLocalizations.of(context).commonView,
-              icon: CuIcons.article,
-              onTap: _viewCrashLogs,
-            ),
-            if (isDesktop)
-              CuButton(
-                kind: CuButtonKind.plain,
-                label: AppLocalizations.of(context).vsLocateBtn,
-                icon: CuIcons.folder,
-                onTap: _locateCrashLogs,
-              ),
-            CuButton(
-              kind: CuButtonKind.plain,
-              label: AppLocalizations.of(context).vsExportBtn,
-              icon: CuIcons.copy,
-              onTap: _exportCrashLogs,
-            ),
-          ],
-        ),
+      FileDragOutDetector(
+        enabled: canDragOut,
+        onDragStart: _dragLatestGameLog,
+        child: row,
       ),
     ];
   }

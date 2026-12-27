@@ -213,7 +213,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
     vsync: this,
     duration: const Duration(milliseconds: 900),
   );
-  late final Animation<double> _poseCurve = CurvedAnimation(
+  late final CurvedAnimation _poseCurve = CurvedAnimation(
     parent: _poseController,
     curve: Curves.easeInOutCubic,
   );
@@ -291,6 +291,7 @@ class _HomeLaunchDockState extends State<HomeLaunchDock>
   @override
   void dispose() {
     _actionConfirmController.dismiss();
+    _poseCurve.dispose();
     _poseController.dispose();
     _launchSweepController.dispose();
     super.dispose();

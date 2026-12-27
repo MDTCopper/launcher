@@ -5,6 +5,7 @@ import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/animation/stage_scope.dart';
 import 'package:copper_launcher/ui/components/panel/cu_list_panel.dart';
 import 'package:copper_launcher/ui/components/core/cu_entry_tile.dart';
+import 'package:copper_launcher/ui/components/core/cu_help_link_button.dart';
 import 'package:copper_launcher/ui/components/navigation/cu_page_rail.dart';
 import 'package:copper_launcher/ui/page_framework/list_view_page.dart';
 import 'package:copper_launcher/ui/shell/bottom_nav_insets.dart';
@@ -14,7 +15,6 @@ import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/util/route/route_trail.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'download_setting_page.dart';
@@ -127,10 +127,7 @@ class _SettingPageState extends State<SettingPage> {
     AboutPage(),
   ];
 
-  List<_SettingSectionMeta> get _visibleMeta => [
-    for (final meta in _sectionMeta)
-      if (meta.index != 4 || kDebugMode) meta,
-  ];
+  List<_SettingSectionMeta> get _visibleMeta => _sectionMeta;
 
   void moveTo(int i) {
     if (!mounted || i == _index) return;
@@ -201,6 +198,18 @@ class _SettingPageState extends State<SettingPage> {
     });
   }
 
+  void _handleHelpAnchor() {
+    if (HelpNavigation.pendingAnchor.value != null) {
+      moveTo(4);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    HelpNavigation.pendingAnchor.addListener(_handleHelpAnchor);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -233,6 +242,7 @@ class _SettingPageState extends State<SettingPage> {
 
   @override
   void dispose() {
+    HelpNavigation.pendingAnchor.removeListener(_handleHelpAnchor);
     _topBar?.setBackHandler(null);
     _topBar?.setSectionOptions(const []);
     super.dispose();

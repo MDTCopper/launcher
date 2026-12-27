@@ -32,7 +32,11 @@ import 'package:copper_launcher/util/display_rate_probe.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:copper_launcher/util/screen_orientation.dart';
+import 'package:copper_launcher/ui/components/file_drag_out_detector.dart';
+import 'package:copper_launcher/util/file_drag_out.dart';
+import 'package:copper_launcher/util/log_share.dart';
 import 'package:copper_launcher/util/share_out.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
@@ -349,7 +353,7 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     return zip;
   }
 
-  /// 分享当前这次启动的日志（手机端最省事：直接发聊天工具）
+  /// 分享当前这次启动的日志（手机端走系统分享；桌面端支持直接拖出，点击则另存最新日志）
   Future<void> _shareLatestLog() async {
     final latest = _latestLogFile();
     if (latest == null) {
@@ -362,24 +366,39 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       return;
     }
     try {
+      if (!Platform.isAndroid) {
+        final location = await getSaveLocation(
+          suggestedName: p.basename(latest.path),
+          acceptedTypeGroups: [
+            XTypeGroup(
+              label: AppL10n.current.logExportFileType,
+              extensions: const ['log', 'txt'],
+            ),
+          ],
+        );
+        if (location == null || !mounted) return;
+        await latest.copy(location.path);
+        if (!mounted) return;
+        showToast(
+          context: context,
+          text: AppLocalizations.of(context).logExported,
+          icon: CuIcons.check,
+          tone: CuNoticeTone.success,
+        );
+        return;
+      }
       // 复制到缓存再分享：部分系统只给缓存 / 内部目录配了 FileProvider
-      final copy = File(
-        p.join(Directory.systemTemp.path, p.basename(latest.path)),
-      );
-      await latest.copy(copy.path);
+      final copy = copyLogForShare(latest);
       final ok = await ShareOut.shareFiles(
         [copy.path],
         title: AppL10n.current.launcherSettingShareLogTitle,
         text: AppL10n.current.launcherSettingShareLogText,
       );
       if (!mounted || ok) return;
-      final displayPath = (Platform.isAndroid || Platform.isIOS)
-          ? p.basename(latest.path)
-          : latest.path;
       showFeedbackNotice(
         context: context,
         title: AppLocalizations.of(context).launcherSettingShareNotSentTitle,
-        content: AppLocalizations.of(context).launcherSettingShareNotSentContent(displayPath),
+        content: AppLocalizations.of(context).launcherSettingShareNotSentContent(p.basename(latest.path)),
         tone: CuNoticeTone.warning,
       );
     } on Object catch (error) {
@@ -391,6 +410,10 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
       );
       debugPrint('分享日志失败：$error');
     }
+  }
+
+  Future<void> _dragLatestLog(Offset globalPosition) async {
+    await dragOutLogFile(_latestLogFile(), globalPosition: globalPosition);
   }
 
   // ── 构建 ──
@@ -909,10 +932,11 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
     );
   }
 
-  /// 日志：说明 + 查看 / 导出 / 分享日志的快捷操作
+  /// 日志：说明 + 查看 / 导出 / 快速分享（桌面端可拖动按钮或整张卡片导出最新日志）
   Widget _buildLogCard({required int order}) {
     final l10n = context.maybeL10n ?? AppL10n.current;
-    return VersionSettingCard(
+    final canDragOut = FileDragOut.isSupported;
+    final card = VersionSettingCard(
       enterKey: 'launcher-setting-log',
       order: order,
       enterEpoch: _enterEpoch,
@@ -936,16 +960,21 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
                 icon: CuIcons.download,
                 onTap: _exportLogs,
               ),
-              if (Platform.isAndroid)
-                _QuickAction(
-                  label: l10n.settingLogShare,
-                  icon: CuIcons.share,
-                  onTap: _shareLatestLog,
-                ),
+              _QuickAction(
+                label: l10n.settingLogShare,
+                icon: CuIcons.share,
+                onTap: _shareLatestLog,
+                onDragStart: canDragOut ? _dragLatestLog : null,
+              ),
             ],
           ),
         ),
       ],
+    );
+    return FileDragOutDetector(
+      enabled: canDragOut,
+      onDragStart: _dragLatestLog,
+      child: card,
     );
   }
 
@@ -1148,11 +1177,13 @@ class _QuickAction {
     required this.label,
     required this.icon,
     required this.onTap,
+    this.onDragStart,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onTap;
+  final Future<void> Function(Offset globalPosition)? onDragStart;
 }
 
 /// 聚合类快捷操作响应式网格：窄屏或可用宽度 < 460 切 2 列，宽敞最多 4 列
@@ -1191,12 +1222,17 @@ class _QuickActionGrid extends StatelessWidget {
                   for (var c = 0; c < columns; c++)
                     if (r * columns + c < items.length)
                       Expanded(
-                        child: CuButton(
-                          kind: CuButtonKind.plain,
-                          label: items[r * columns + c].label,
-                          icon: items[r * columns + c].icon,
-                          expanded: true,
-                          onTap: items[r * columns + c].onTap,
+                        child: FileDragOutDetector(
+                          enabled: items[r * columns + c].onDragStart != null,
+                          onDragStart: (pos) =>
+                              items[r * columns + c].onDragStart?.call(pos),
+                          child: CuButton(
+                            kind: CuButtonKind.plain,
+                            label: items[r * columns + c].label,
+                            icon: items[r * columns + c].icon,
+                            expanded: true,
+                            onTap: items[r * columns + c].onTap,
+                          ),
                         ),
                       )
                     else

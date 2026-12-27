@@ -78,7 +78,9 @@ class JavaModDownloadTask extends Task {
   Future<void> _download() async {
     final modTag = '${modListMeta.name}(${modMeta.tag})';
 
-    TaskLogManager.addLog(LogEntry(LogType.info, '正在下载模组 [$modTag]'));
+    recordTaskLog(
+      LogEntry(LogType.info, '开始下载 Java 模组 [$modTag]', detail: '保存目录：$savePath'),
+    );
     addLog(.info, '下载模组 [$modTag]：类型 Java', tag: 'ModDownload');
 
     try {
@@ -96,11 +98,13 @@ class JavaModDownloadTask extends Task {
 
       final url = asset.url;
 
+      addFlowLog('准备下载资产：$fileName', detail: logSafeUrl(url));
       await cio.download(
         url: url,
         savePath: file.path,
         cancelToken: cancelToken,
         deleteOnError: false,
+        onLog: logDownloadEvent,
         onStatus: (s) {
           totalSize = s.total;
           downloadedSize = s.downloaded;
@@ -139,8 +143,8 @@ class JavaModDownloadTask extends Task {
 
       status = TaskStatus.completed;
 
-      TaskLogManager.addLog(
-        LogEntry(LogType.info, '[$modTag] 下载完成，存储路径 [$path]'),
+      recordTaskLog(
+        LogEntry(LogType.success, '[$modTag] 下载并校验完成', detail: path),
       );
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
@@ -269,7 +273,9 @@ class ZipModDownloadTask extends Task {
   Future<void> _download() async {
     final modTag = '${modListMeta.name} (${modMeta.tag})';
 
-    TaskLogManager.addLog(LogEntry(LogType.info, '正在下载模组[$modTag]'));
+    recordTaskLog(
+      LogEntry(LogType.info, '开始下载 Zip 模组 [$modTag]', detail: '保存目录：$savePath'),
+    );
     addLog(.info, '下载模组 [$modTag]：类型 Zip', tag: 'ModDownload');
 
     if (modMeta.assets.isEmpty || modMeta.assets.length < mainAssetIndex) {
@@ -297,10 +303,12 @@ class ZipModDownloadTask extends Task {
       if (await file.exists()) await file.delete();
       await file.create(recursive: true);
 
+      addFlowLog('准备下载资产：$fileName', detail: logSafeUrl(url));
       await cio.download(
         url: url,
         savePath: path,
         cancelToken: cancelToken,
+        onLog: logDownloadEvent,
         onStatus: (s) {
           downloadedSize = s.downloaded;
           totalSize = s.total;
@@ -340,8 +348,8 @@ class ZipModDownloadTask extends Task {
       await _progressMoveTo100();
 
       status = TaskStatus.completed;
-      TaskLogManager.addLog(
-        LogEntry(LogType.info, '[$modTag] 下载完成，存储路径 [$file.path]'),
+      recordTaskLog(
+        LogEntry(LogType.success, '[$modTag] 下载并校验完成', detail: file.path),
       );
       addLog(.info, '[$modTag] 下载完成，存储路径 [$file.path]', tag: 'ModDownload');
     } on DioException catch (e) {
@@ -512,7 +520,13 @@ class SourceModDownloadTask extends Task {
         ? modListMeta.name
         : '${modListMeta.name}(${modMeta!.tag})';
 
-    TaskLogManager.addLog(LogEntry(LogType.info, '正在下载源码[$modTag]'));
+    recordTaskLog(
+      LogEntry(
+        LogType.info,
+        '开始下载模组源码 [$modTag]',
+        detail: '仓库：${modListMeta.repo} | 保存目录：$savePath',
+      ),
+    );
     addLog(
       .info,
       '下载源码 [$modTag]：类型 ${modListMeta.hasJava ? 'Java' : 'Zip'}',
@@ -555,10 +569,12 @@ class SourceModDownloadTask extends Task {
       if (await file.exists()) await file.delete();
       await file.create(recursive: true);
 
+      addFlowLog('准备下载源码归档：$fileName', detail: logSafeUrl(url));
       await cio.download(
         url: url,
         savePath: path,
         cancelToken: cancelToken,
+        onLog: logDownloadEvent,
         onStatus: (s) {
           downloadedSize = s.downloaded;
           totalSize = s.total;
@@ -610,8 +626,8 @@ class SourceModDownloadTask extends Task {
       await _progressMoveTo100();
 
       status = TaskStatus.completed;
-      TaskLogManager.addLog(
-        LogEntry(LogType.info, '[$modTag] 源码下载完成，存储路径 [${file.path}]'),
+      recordTaskLog(
+        LogEntry(LogType.success, '[$modTag] 源码下载完成', detail: file.path),
       );
       addLog(.info, '[$modTag] 源码下载完成，存储路径 [${file.path}]', tag: 'ModDownload');
     } on DioException catch (e) {

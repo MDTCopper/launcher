@@ -99,7 +99,7 @@ String resolveModRepo(
 ///
 /// 纯决策：不联网、不起任务、不看门禁，只按云清单记的来源去官方列表里
 /// 按 `repo` 精确匹配，不按显示名猜；再用与模组页同一套规则挑产物，
-/// `hasJava` 取 `.jar`、否则 `.zip`、按体积取最大的，都没有就回落源码
+/// `hasJava` 取 `.jar`（对齐原版：`dexed` 优先，否则按 API 顺序取首个）、否则 `.zip`（按体积取最大），都没有就回落源码
 ///
 /// [internalNameToRepo] 给没写 `repo` 的模组留一条按内部名查仓库的路
 /// [repoOverride] 是调用方已解析好的仓库，给了就不再自己解析
@@ -200,7 +200,7 @@ ModFillPlan? _planFor({
 }) {
   final candidates = release.assetsOfType(extension);
   if (candidates.isEmpty) return null;
-  // 体积最大的那个就是模组本体（与模组页同一个取法）
+  // 与模组页同一个取法：.jar 对齐原版顺序，.zip 取体积最大
   final chosen = candidates.first;
   return ModFillPlan(
     mod: mod,

@@ -70,12 +70,14 @@ class MindustryTopMapApi {
     required String savePath,
     CancelToken? cancelToken,
     HttpStatusCallback? onStatus,
+    DownloadLogCallback? onLog,
   }) async {
     await cio.download(
       url: '$mindustryTopApiBase/maps/$id.msav',
       savePath: savePath,
       cancelToken: cancelToken,
       onStatus: onStatus,
+      onLog: onLog,
     );
   }
 

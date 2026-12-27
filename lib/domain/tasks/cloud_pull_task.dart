@@ -245,17 +245,24 @@ class CloudPullTask extends CloudSyncTask {
       return '账号已切换，这次拉取中止';
     }
     if (needBind) {
-        await CloudSaveService.bindSlot(version, slot.id, slotName: slot.name);
-      }
+      await CloudSaveService.bindSlot(version, slot.id, slotName: slot.name);
+      addFlowLog('已将实例 [${version.tag}] 绑定至云槽位 ${slot.name}');
+    }
     // 新实例绑好才作废旧 profile，中途失败原绑定还在
     if (needBind && staleProfile != null) {
       await CloudSaveService.discardProfileBinding(staleProfile);
+      addFlowLog('已清理旧实例绑定：$staleProfile');
     }
     final head = slot.currentSnapshotId;
     if (head == null) {
+      addFlowLog('云端槽位 ${slot.name} 尚无快照，跳过恢复', level: TaskFlowLogLevel.warning);
       updateQueueItem(item, done: true);
       return '${slot.name} 还没有快照';
     }
+    addFlowLog(
+      '开始下载并恢复云端快照',
+      detail: '目标实例：${version.tag} | 数据目录：${version.dataPath}',
+    );
     final restored = await CloudSaveService.restore(
       accessToken: accessToken,
       version: version,
@@ -266,12 +273,24 @@ class CloudPullTask extends CloudSyncTask {
       cancelToken: cancelToken,
     );
     final report = restored.report;
+    addFlowLog(
+      '快照解压与写入完成，应用模组启用状态',
+      level: TaskFlowLogLevel.success,
+      detail: '清单模组数：${report.manifest.mods.length}',
+    );
     await applyModEnabledStates(
       dataPath: version.dataPath,
       manifest: report.manifest,
     );
     // 默认数据目录同样自动补齐缺失模组（游戏版本本身不在这里重装）
     await _fillMods(version: version, report: report);
+    if (missingMods.isNotEmpty) {
+      addFlowLog(
+        '仍有 ${missingMods.length} 个模组未能自动补齐',
+        level: TaskFlowLogLevel.warning,
+        detail: missingMods.map((m) => '${m.name}：${m.reason}').join('\n'),
+      );
+    }
     final requiresCopper =
         CloudSaveService.usesCopperLoaderOfSlot(slot) ||
         report.manifest.game.requiresCopperLoader ||

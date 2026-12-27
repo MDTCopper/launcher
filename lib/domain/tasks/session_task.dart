@@ -34,6 +34,11 @@ class RemoteSessionTask extends Task {
     if (gamePid == null) return;
     _stopping = true;
     final killed = GameProcessWatch.kill(gamePid);
+    addFlowLog(
+      killed ? '已请求结束游戏进程' : '结束游戏进程失败',
+      level: killed ? TaskFlowLogLevel.warning : TaskFlowLogLevel.error,
+      detail: 'PID：$gamePid | 会话 ID：${session.id}',
+    );
     addLog(
       killed ? .info : .warning,
       '会话卡：结束游戏进程 $gamePid（${killed ? '已发出结束' : '失败'}）',
@@ -44,11 +49,16 @@ class RemoteSessionTask extends Task {
 
   @override
   Future<void> runTask() async {
+    addFlowLog(
+      '已关联后台游戏会话',
+      detail: '会话 ID：${session.id} | PID：${session.gamePid ?? '未知'} | 阶段：${session.phase}',
+    );
     // 只负责显示；生命周期由 GameSessionMonitor 轮询会话文件驱动
   }
 
   void finish() {
     status = TaskStatus.completed;
+    addFlowLog('后台游戏会话已结束', level: TaskFlowLogLevel.success);
     updateDisplay();
   }
 

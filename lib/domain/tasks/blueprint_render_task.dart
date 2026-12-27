@@ -64,6 +64,7 @@ class BlueprintRenderTask extends Task {
 
   @override
   Future<void> runTask() async {
+    addFlowLog('开始批量渲染蓝图预览', detail: '待渲染队列：${_queue.length} 张');
     addLog(.info, '开始渲染蓝图预览：${_queue.length} 张', tag: 'BlueprintPreview');
     _refreshProgress();
     try {
@@ -82,6 +83,11 @@ class BlueprintRenderTask extends Task {
       progress = 1;
       statusText = '已完成 $_completedCount 张';
       status = TaskStatus.completed;
+      addFlowLog(
+        '蓝图预览批量渲染完成',
+        level: TaskFlowLogLevel.success,
+        detail: '共处理 $_completedCount 张',
+      );
       addLog(.info, '蓝图预览渲染完成：$_completedCount 张', tag: 'BlueprintPreview');
     } finally {
       if (identical(_active, this)) _active = null;
@@ -93,10 +99,18 @@ class BlueprintRenderTask extends Task {
 
   /// 游戏运行中不出队；每秒查一次，游戏结束自动继续
   Future<void> _pauseWhileGameRunning() async {
+    var pausedLogged = false;
     while (!_cancelled && _isGameRunning) {
+      if (!pausedLogged) {
+        pausedLogged = true;
+        addFlowLog('检测到游戏运行中，暂停蓝图渲染', level: TaskFlowLogLevel.warning);
+      }
       statusText = '游戏运行中，暂停渲染';
       updateDisplay();
       await Future<void>.delayed(_gamePollInterval);
+    }
+    if (pausedLogged && !_cancelled) {
+      addFlowLog('游戏已退出，恢复蓝图渲染');
     }
     if (!_cancelled) {
       statusText = '渲染中';
@@ -121,6 +135,11 @@ class BlueprintRenderTask extends Task {
         _logResult(entry, rendered: image != null, exported: false);
       }
     } catch (error) {
+      addFlowLog(
+        '渲染蓝图失败 [${entry.name}]',
+        level: TaskFlowLogLevel.error,
+        detail: '$error',
+      );
       addLog(
         .error,
         '渲染蓝图预览失败 [${entry.name}]：$error',
@@ -135,6 +154,10 @@ class BlueprintRenderTask extends Task {
     required bool exported,
   }) {
     if (rendered) {
+      addFlowLog(
+        '${exported ? '已导出' : '已渲染'}蓝图 [${entry.name}]',
+        level: TaskFlowLogLevel.success,
+      );
       addLog(
         .info,
         '${exported ? '已导出' : '已渲染'}蓝图预览 [${entry.name}]',
@@ -143,6 +166,11 @@ class BlueprintRenderTask extends Task {
       return;
     }
     final reason = entry.hasModContent == true ? '含 mod 内容，跳过' : '无法渲染';
+    addFlowLog(
+      '跳过蓝图 [${entry.name}]',
+      level: TaskFlowLogLevel.warning,
+      detail: reason,
+    );
     addLog(.info, '蓝图预览跳过 [${entry.name}]：$reason', tag: 'BlueprintPreview');
   }
 

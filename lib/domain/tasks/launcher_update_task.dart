@@ -6,6 +6,7 @@ import 'package:copper_launcher/domain/launcher_update.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
+import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:copper_launcher/util/launcher_tray.dart';
 import 'package:open_filex/open_filex.dart';
@@ -60,11 +61,18 @@ class LauncherUpdateTask extends Task {
 
   @override
   Future<void> runTask() async {
-    recordTaskLog(LogEntry(LogType.info, '开始下载启动器更新 ${release.tag}'));
+    recordTaskLog(
+      LogEntry(
+        LogType.info,
+        '开始下载启动器更新 ${release.tag}',
+        detail: '安装包：${asset.name} | 来源：${logSafeUrl(asset.url)}',
+      ),
+    );
     try {
       final path = await LauncherUpdate.downloadAsset(
         asset: asset,
         cancelToken: cancelToken,
+        onLog: logDownloadEvent,
         onStatus: (state) {
           totalSize = state.total;
           downloadedSize = state.downloaded;
@@ -85,20 +93,29 @@ class LauncherUpdateTask extends Task {
 
       if (cancelToken.isCancelled) {
         status = TaskStatus.cancel;
+        addFlowLog('已取消下载启动器更新', level: TaskFlowLogLevel.warning);
         updateDisplay();
         return;
       }
 
       downloadedPath = path;
+      addFlowLog('更新包下载并校验完成', level: TaskFlowLogLevel.success, detail: path);
       await _finishUpdate(path);
     } catch (e) {
+      if (cancelToken.isCancelled) {
+        status = TaskStatus.cancel;
+        updateDisplay();
+        return;
+      }
+      final reason = CopperIO.describeError(e, cancelToken: cancelToken);
       status = TaskStatus.failed;
-      recordTaskLog(LogEntry(LogType.error, '启动器更新下载失败：$e'));
+      statusText = '更新下载失败：$reason';
+      recordTaskLog(LogEntry(LogType.error, '启动器更新下载失败', detail: reason));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.close,
         title: '更新下载失败',
-        content: '稍后再试，或到 release 页手动下载',
+        content: reason,
         groupKey: 'launcher_update',
       );
       updateDisplay();

@@ -15,6 +15,7 @@ import 'package:copper_launcher/ui/pages/resource/resource_page.dart';
 import 'package:copper_launcher/ui/pages/home/home_page.dart';
 import 'package:copper_launcher/ui/pages/setting/setting_page.dart';
 import 'package:copper_launcher/ui/pages/setting/license_page.dart';
+import 'package:copper_launcher/ui/pages/setting/mobile_backend_pages.dart';
 import 'package:copper_launcher/ui/pages/setting/mobile_runtime_page.dart';
 import 'package:copper_launcher/ui/pages/debug/test_page.dart';
 import 'package:flutter/cupertino.dart';
@@ -60,6 +61,8 @@ const Map<String, Widget> routeMap = {
   aboutPageRouteKey: SettingPage(),
   licensePageRouteKey: OpenSourceLicensePage(),
   mobileRuntimePageRouteKey: MobileRuntimePage(),
+  mobileArtRuntimePageRouteKey: MobileArtRuntimePage(),
+  mobileJvmRuntimePageRouteKey: MobileJvmRuntimePage(),
 };
 
 /// 顶栏面包屑用的子路由段名
@@ -96,6 +99,10 @@ String? localizedRouteLabel(String route, AppLocalizations l10n) =>
       '/mod_view/download' => l10n.routeModDownload,
       licensePageRouteKey => l10n.routeLicense,
       mobileRuntimePageRouteKey => l10n.routeMobileRuntime,
+      mobileArtRuntimePageRouteKey =>
+        l10n.localeName.startsWith('zh') ? 'APK 运行环境' : 'APK Runtime',
+      mobileJvmRuntimePageRouteKey =>
+        l10n.localeName.startsWith('zh') ? 'JAR 运行环境' : 'JAR Runtime',
       _ => routeLabels[route],
     };
 
@@ -122,6 +129,8 @@ const Map<String, String> routeLabels = {
   aboutPageRouteKey: '设置',
   licensePageRouteKey: '开源许可',
   mobileRuntimePageRouteKey: '后端组件与版本管理',
+  mobileArtRuntimePageRouteKey: 'APK 运行环境',
+  mobileJvmRuntimePageRouteKey: 'JAR 运行环境',
 };
 
 //token 注入统一由 cio 拦截器处理：仅 api.github.com、且 token 非空才附加，

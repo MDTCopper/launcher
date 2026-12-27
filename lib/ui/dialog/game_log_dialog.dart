@@ -13,7 +13,12 @@ import 'package:copper_launcher/ui/util/route/page_key_provider.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/format/date_time_format.dart';
+import 'package:copper_launcher/ui/components/file_drag_out_detector.dart';
+import 'package:copper_launcher/util/file_drag_out.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
+import 'package:copper_launcher/util/log_share.dart';
+import 'package:copper_launcher/util/share_out.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
@@ -352,6 +357,41 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
     showToast(text: AppL10n.current.gameLogCopied, icon: CuIcons.check);
   }
 
+  Future<void> _dragSelectedFile(Offset globalPosition) async {
+    await dragOutLogFile(_selectedFile, globalPosition: globalPosition);
+  }
+
+  Future<void> _shareSelectedFile() async {
+    final file = _selectedFile;
+    if (file == null || !file.existsSync()) return;
+    if (!Platform.isAndroid) {
+      final location = await getSaveLocation(
+        suggestedName: p.basename(file.path),
+        acceptedTypeGroups: [
+          XTypeGroup(
+            label: AppL10n.current.logExportFileType,
+            extensions: const ['log', 'txt'],
+          ),
+        ],
+      );
+      if (location == null || !mounted) return;
+      await file.copy(location.path);
+      if (!mounted) return;
+      showToast(
+        context: context,
+        text: AppLocalizations.of(context).logExported,
+        icon: CuIcons.check,
+      );
+      return;
+    }
+    final copy = copyLogForShare(file);
+    await ShareOut.shareFiles(
+      [copy.path],
+      title: AppL10n.current.launcherSettingShareLogTitle,
+      text: AppL10n.current.launcherSettingShareLogText,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final skin = cuSkinOf(context);
@@ -404,6 +444,13 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
             ],
           );
 
+    final canDragOut = FileDragOut.isSupported;
+    final draggableSelector = FileDragOutDetector(
+      enabled: canDragOut && selected != null,
+      onDragStart: _dragSelectedFile,
+      child: selector,
+    );
+
     final buttons = Wrap(
       spacing: AppSpacing.tight,
       runSpacing: AppSpacing.tight,
@@ -415,6 +462,18 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
           label: AppLocalizations.of(context).commonCopy,
           enabled: !_loading && (_content?.isNotEmpty ?? false),
           onTap: _copyContent,
+        ),
+        FileDragOutDetector(
+          enabled: canDragOut && selected != null,
+          onDragStart: _dragSelectedFile,
+          child: CuButton(
+            size: CuButtonSize.compact,
+            kind: CuButtonKind.plain,
+            icon: CuIcons.share,
+            label: AppLocalizations.of(context).settingLogShare,
+            enabled: selected != null,
+            onTap: _shareSelectedFile,
+          ),
         ),
         if (!Platform.isAndroid && !Platform.isIOS)
           CuButton(
@@ -440,7 +499,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: CuSpace.sm,
                 children: [
-                  selector,
+                  draggableSelector,
                   Align(alignment: Alignment.centerRight, child: buttons),
                 ],
               );
@@ -449,7 +508,7 @@ class _CrashLogsViewerState extends State<_CrashLogsViewer> {
               crossAxisAlignment: CrossAxisAlignment.center,
               spacing: CuSpace.md,
               children: [
-                Expanded(child: selector),
+                Expanded(child: draggableSelector),
                 buttons,
               ],
             );

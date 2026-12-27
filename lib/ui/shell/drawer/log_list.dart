@@ -14,7 +14,10 @@ import 'package:copper_launcher/ui/components/tile/cu_log_tile.dart';
 import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
+import 'package:copper_launcher/ui/components/file_drag_out_detector.dart';
 import 'package:copper_launcher/ui/util/toast.dart';
+import 'package:copper_launcher/util/file_drag_out.dart';
+import 'package:copper_launcher/util/share_out.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -194,6 +197,33 @@ class _TaskLogListState extends State<TaskLogList> {
     );
   }
 
+  File _writeTempLogsFile(List<LogEntry> entries) {
+    final content = entries.map(_formatEntryText).join('\n');
+    final file = File('${Directory.systemTemp.path}${Platform.pathSeparator}copper_logs.txt');
+    file.writeAsStringSync(content);
+    return file;
+  }
+
+  Future<void> _dragLogs(List<LogEntry> entries, Offset globalPosition) async {
+    if (!FileDragOut.isSupported || entries.isEmpty) return;
+    final file = _writeTempLogsFile(entries);
+    await FileDragOut.start([file.path], globalPosition: globalPosition);
+  }
+
+  Future<void> _shareLogs(List<LogEntry> entries) async {
+    if (entries.isEmpty) return;
+    if (!Platform.isAndroid) {
+      await _exportLogs(entries);
+      return;
+    }
+    final file = _writeTempLogsFile(entries);
+    await ShareOut.shareFiles(
+      [file.path],
+      title: AppLocalizations.of(context).launcherSettingShareLogTitle,
+      text: AppLocalizations.of(context).launcherSettingShareLogText,
+    );
+  }
+
   Future<void> _exportLogs(List<LogEntry> entries) async {
     if (entries.isEmpty) return;
     try {
@@ -258,6 +288,18 @@ class _TaskLogListState extends State<TaskLogList> {
         iconSize: 16,
         enabled: filtered.isNotEmpty,
         onTap: () => _copyLogs(filtered),
+      ),
+      FileDragOutDetector(
+        enabled: FileDragOut.isSupported && filtered.isNotEmpty,
+        onDragStart: (pos) => _dragLogs(filtered, pos),
+        child: CuIconButton(
+          icon: CuIcons.share,
+          hint: AppLocalizations.of(context).settingLogShare,
+          size: 32,
+          iconSize: 16,
+          enabled: filtered.isNotEmpty,
+          onTap: () => _shareLogs(filtered),
+        ),
       ),
       if (!Platform.isAndroid && !Platform.isIOS)
         CuIconButton(

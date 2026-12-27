@@ -836,7 +836,9 @@ class _CuDialogState<T> extends State<CuDialog<T>> {
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     // TemplateButton: 水平内边距 16*2 + 图标 18 + 间距 8 + 文字 + 2px 余量
-    return CuSpace.lg * 2 + 18 + CuSpace.sm + painter.width + 2;
+    final width = CuSpace.lg * 2 + 18 + CuSpace.sm + painter.width + 2;
+    painter.dispose();
+    return width;
   }
 
   double _singleLineWidth(List<double> widths, double spacing) {

@@ -121,49 +121,86 @@ class JavaDownloader {
     CancelToken? cancelToken,
     void Function(double progress)? onProgress,
     void Function(String status)? onStatus,
+    HttpStatusCallback? onDownloadState,
+    DownloadLogCallback? onLog,
   }) async {
+    final extractDirPath = path.join(installDirPath, 'jdk-$version');
     //已安装则直接复用，跳过下载解压
-    final existingJava = _findJavaExecutable(path.join(installDirPath, 'jdk-$version'));
+    final existingJava = _findJavaExecutable(extractDirPath);
     if (existingJava != null) {
+      onLog?.call(
+        '检测到本地已安装 Java $version，直接复用',
+        level: DownloadLogLevel.success,
+        detail: existingJava,
+      );
       onStatus?.call('Java $version 已安装');
       onProgress?.call(1.0);
       return existingJava;
     }
 
+    final platformStr = _getPlatformString();
+    final archStr = _getArchString();
+    onLog?.call(
+      '向 Adoptium 查询 Java $version 发行信息',
+      detail: '平台：$platformStr / 架构：$archStr',
+    );
     onStatus?.call('正在获取Java版本信息...');
     final info = await getReleaseInfo(version);
     if (info == null) {
+      onLog?.call(
+        '未能获取 Java $version 发行信息',
+        level: DownloadLogLevel.error,
+        detail: 'Adoptium API 未返回匹配的 $platformStr/$archStr JDK 包',
+      );
       onStatus?.call('无法获取Java $version 的版本信息');
       return null;
     }
 
+    final sizeMb = info.size > 0
+        ? '${(info.size / (1024 * 1024)).toStringAsFixed(1)} MB'
+        : '未知大小';
+    onLog?.call(
+      '已获取发行信息：JDK ${info.version}（$sizeMb）',
+      detail: '下载地址：${logSafeUrl(info.downloadUrl)}',
+    );
     onStatus?.call('正在下载Java ${info.version}...');
 
     final archiveName = Platform.isWindows
         ? 'java-$version-temp.zip'
         : 'java-$version-temp.tar.gz';
     final archivePath = path.join(installDirPath, archiveName);
-    final extractDirPath = path.join(installDirPath, 'jdk-$version');
 
     await Directory(installDirPath).create(recursive: true);
 
-    // 解压出 java 可执行文件才算装好；没装好才清临时包与半份目录
+    // 解压出 java 可执行文件才算装好；网络失败保留 .part 以便下次断点续传，
+    // 仅在用户主动取消或解压失败时清理临时包与半份目录
     var installSucceeded = false;
+    var downloadSucceeded = false;
     try {
       await cio.download(
         url: info.downloadUrl,
         savePath: archivePath,
         cancelToken: cancelToken,
+        deleteOnError: false,
+        onLog: onLog,
         onStatus: (state) {
+          onDownloadState?.call(state);
           onProgress?.call(state.progress);
         },
       );
+      downloadSucceeded = true;
 
+      onLog?.call('开始解压 JDK 归档', detail: '目标目录：$extractDirPath');
       onStatus?.call('正在解压Java...');
       await extractArchive(archivePath, extractDirPath);
 
       final javaExe = _findJavaExecutable(extractDirPath);
       if (javaExe == null) {
+        onLog?.call(
+          '解压完成但未找到 Java 可执行文件',
+          level: DownloadLogLevel.error,
+          detail: '检查目录：$extractDirPath',
+        );
         onStatus?.call('解压完成但未找到Java可执行文件');
         return null;
       }
@@ -171,16 +208,37 @@ class JavaDownloader {
 
       // 先确认解出来的 JDK 可用再清临时包：删不掉只是留一个垃圾文件，不能连累装好的 JDK
       await _deleteQuietly(File(archivePath));
+      onLog?.call(
+        'Java ${info.version} 解压并校验通过',
+        level: DownloadLogLevel.success,
+        detail: javaExe,
+      );
 
       onStatus?.call('Java ${info.version} 安装完成');
       return javaExe;
     } catch (e) {
-      onStatus?.call('安装失败：$e');
+      final cancelled = cancelToken?.isCancelled == true;
+      final reason = CopperIO.describeError(e, cancelToken: cancelToken);
+      if (cancelled) {
+        onLog?.call('用户已取消 Java $version 下载', level: DownloadLogLevel.warning);
+        onStatus?.call('已取消下载');
+      } else {
+        onLog?.call(
+          downloadSucceeded ? 'Java $version 解压失败' : 'Java $version 下载失败',
+          level: DownloadLogLevel.error,
+          detail: reason,
+        );
+        onStatus?.call('安装失败：$reason');
+      }
       return null;
     } finally {
       if (!installSucceeded) {
-        await _deleteQuietly(File(archivePath));
         await _deleteQuietly(Directory(extractDirPath));
+        if (downloadSucceeded || cancelToken?.isCancelled == true) {
+          await _deleteQuietly(File(archivePath));
+          await _deleteQuietly(File('$archivePath.part'));
+          await _deleteQuietly(File('$archivePath.part.json'));
+        }
       }
     }
   }

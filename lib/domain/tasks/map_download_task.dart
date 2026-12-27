@@ -55,7 +55,13 @@ class MapDownloadTask extends Task {
 
   @override
   Future<void> runTask() async {
-    recordTaskLog(LogEntry(LogType.info, '开始下载地图 [${map.name}]'));
+    recordTaskLog(
+      LogEntry(
+        LogType.info,
+        '开始下载地图 [${map.name}]',
+        detail: '地图 ID：${map.id} | 目标版本：${version.tag}\n保存路径：$savePath',
+      ),
+    );
     addLog(
       .info,
       '下载地图 [${map.name}] → [${version.tag}]：$savePath',
@@ -67,6 +73,7 @@ class MapDownloadTask extends Task {
         id: map.id,
         savePath: savePath,
         cancelToken: cancelToken,
+        onLog: logDownloadEvent,
         onStatus: (state) {
           progress = state.progress;
           statusText = _statusText(state);
@@ -80,14 +87,18 @@ class MapDownloadTask extends Task {
         updateDisplay();
         return;
       }
+      final reason = CopperIO.describeError(error, cancelToken: cancelToken);
       MindustryTopMapApi.logFailure(error, context: '下载');
       status = TaskStatus.failed;
-      recordTaskLog(LogEntry(LogType.error, '地图 [${map.name}] 下载失败'));
+      statusText = '下载失败：$reason';
+      recordTaskLog(
+        LogEntry(LogType.error, '地图 [${map.name}] 下载失败', detail: reason),
+      );
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
         title: '地图下载失败',
-        content: '网络或代理问题：稍后重试',
+        content: reason,
         groupKey: 'map_download_err',
       );
       updateDisplay();
@@ -103,7 +114,11 @@ class MapDownloadTask extends Task {
     progress = 1;
     status = TaskStatus.completed;
     recordTaskLog(
-      LogEntry(LogType.success, '地图 [${map.name}] 已下载到 [${version.tag}]'),
+      LogEntry(
+        LogType.success,
+        '地图 [${map.name}] 已下载到 [${version.tag}]',
+        detail: savePath,
+      ),
     );
     updateDisplay();
   }

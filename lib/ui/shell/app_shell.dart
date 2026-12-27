@@ -86,6 +86,9 @@ class AppShellState extends State<AppShell> {
   /// 账户抽屉要从顶栏打开，拿 Scaffold 的 state
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  /// 跨横竖屏布局切换时复用动态背景与导航器外壳，避免拖动过断点反复销毁重建 RepaintBoundary
+  final GlobalKey _pageAreaKey = GlobalKey();
+
   /// 抽屉里当前选中的页签
   _AccountTab _accountTab = _AccountTab.profile;
   StageDirection _accountTabDirection = StageDirection.fromRight.scaled(0.75);
@@ -771,6 +774,7 @@ class AppShellState extends State<AppShell> {
     required double bottomInset,
   }) {
     return ListenableBuilder(
+      key: _pageAreaKey,
       listenable: Listenable.merge([
         DynamicBackground.styleNotifier,
         DynamicBackground.motionNotifier,

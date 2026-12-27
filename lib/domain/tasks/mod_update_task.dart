@@ -333,6 +333,10 @@ class ModUpdateTask extends Task {
       return;
     }
 
+    addFlowLog(
+      '版本检索完成：${updatable.length} 个可更新，$upToDateCount 个已是最新或无兼容新版',
+      detail: '目标游戏版本：${gameVersion.tag}（${gameVersion.gameVersionString}）',
+    );
     var updatedCount = 0;
     var failedCount = 0;
     final failedMods = <String>[];
@@ -344,6 +348,10 @@ class ModUpdateTask extends Task {
       final modName = _nameOf(item.installed, fallback: item.name);
       statusText = '正在更新 $modName (${i + 1}/${updatable.length})';
       progress = 0.2 + 0.8 * (i / updatable.length);
+      addFlowLog(
+        '开始更新模组 (${i + 1}/${updatable.length})：$modName',
+        detail: '${item.installed.version} → ${item.latestVersion}',
+      );
       updateDisplay();
 
       try {
@@ -378,7 +386,8 @@ class ModUpdateTask extends Task {
         if (_isCancelled) break;
         failedCount++;
         failedMods.add(modName);
-        recordTaskLog(LogEntry(LogType.error, '更新 [$modName] 失败：$error'));
+        final reason = CopperIO.describeError(error, cancelToken: cancelToken);
+        recordTaskLog(LogEntry(LogType.error, '更新 [$modName] 失败', detail: reason));
         addLog(.error, '更新模组 [$modName] 失败：$error', tag: 'ModUpdate');
       }
 

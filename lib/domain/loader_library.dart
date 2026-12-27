@@ -230,12 +230,20 @@ class LoaderLibrary {
     bool force = false,
     CancelToken? cancelToken,
     HttpStatusCallback? onStatus,
+    DownloadLogCallback? onLog,
   }) async {
     final libraryDir = Directory(AppPaths.copperLoader);
     await libraryDir.create(recursive: true);
     final target = File(p.join(libraryDir.path, 'loader-$tag.jar'));
     final shouldRedownload = force || _isSnapshotTag(tag);
-    if (!shouldRedownload && await target.exists()) return target.path;
+    if (!shouldRedownload && await target.exists()) {
+      onLog?.call(
+        '复用加载器库缓存：loader-$tag.jar',
+        level: DownloadLogLevel.success,
+        detail: target.path,
+      );
+      return target.path;
+    }
 
     final tempPath =
         '${target.path}.tmp.${DateTime.now().microsecondsSinceEpoch}';
@@ -246,6 +254,7 @@ class LoaderLibrary {
         savePath: tempPath,
         cancelToken: cancelToken,
         onStatus: onStatus,
+        onLog: onLog,
       );
       await _replaceFileAtomically(File(tempPath), target);
     } catch (_) {

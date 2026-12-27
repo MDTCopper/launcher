@@ -74,7 +74,13 @@ class BridgeRuntimeTask extends Task {
   @override
   Future<void> runTask() async {
     recordTaskLog(
-      LogEntry(LogType.info, '开始安装${target.label}${force ? '（重装）' : ''}'),
+      LogEntry(
+        LogType.info,
+        '开始安装${target.label}${force ? '（重装）' : ''}',
+        detail: version != null && version!.isNotEmpty
+            ? '目标版本：$version | 强制重装：$force'
+            : '强制重装：$force',
+      ),
     );
 
     try {
@@ -85,6 +91,7 @@ class BridgeRuntimeTask extends Task {
           cancelToken: cancelToken,
           onStatus: _setStatus,
           onProgress: _setProgress,
+          onLog: logDownloadEvent,
         );
         recordTaskLog(LogEntry(LogType.info, 'Android 包装器版本：$tag'));
       } else {
@@ -92,6 +99,7 @@ class BridgeRuntimeTask extends Task {
         if (abi == null) {
           throw StateError('认不出这台设备的 ABI，选不了对应的 Java 运行环境');
         }
+        addFlowLog('已识别设备架构：$abi');
 
         switch (target) {
           case .all:
@@ -107,6 +115,7 @@ class BridgeRuntimeTask extends Task {
               cancelToken: cancelToken,
               onStatus: _setStatus,
               onProgress: _setProgress,
+              onLog: logDownloadEvent,
             );
           case .jre:
             await BridgeInstaller.installJre(
@@ -133,16 +142,21 @@ class BridgeRuntimeTask extends Task {
     } catch (error) {
       if (cancelToken.isCancelled) {
         status = TaskStatus.cancel;
+        addFlowLog('已取消安装${target.label}', level: TaskFlowLogLevel.warning);
         updateDisplay();
         return;
       }
+      final reason = CopperIO.describeError(error, cancelToken: cancelToken);
       status = TaskStatus.failed;
-      recordTaskLog(LogEntry(LogType.error, '${target.label}安装失败：$error'));
+      statusText = '安装失败：$reason';
+      recordTaskLog(
+        LogEntry(LogType.error, '${target.label}安装失败', detail: reason),
+      );
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
         title: '${target.label}安装失败',
-        content: '检查网络后可在设置里重试',
+        content: reason,
         groupKey: 'bridge_runtime_err',
       );
       updateDisplay();

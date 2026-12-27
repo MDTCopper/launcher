@@ -2,6 +2,15 @@ part of 'copper_io.dart';
 
 typedef HttpStatusCallback = void Function(HttpDownloadState state);
 
+enum DownloadLogLevel { info, success, warning, error }
+
+typedef DownloadLogCallback =
+    void Function(
+      String step, {
+      DownloadLogLevel level,
+      String? detail,
+    });
+
 enum HttpDownloadStatus {
   idle,
   connecting,
@@ -304,11 +313,83 @@ int? _contentRangeStart(String? header) {
 
 /// 节点失败原因（写日志用）：有状态码就报状态码，否则报 dio 的失败类型
 String mirrorFailureReason(Object error) {
+  if (error is ChunkDownloadFailed) {
+    return '分块 ${error.index + 1} ${error.reason}';
+  }
   if (error is DioException) {
     final status = error.response?.statusCode;
     return status == null ? error.type.name : 'HTTP $status';
   }
   return error.runtimeType.toString();
+}
+
+/// 将下载/网络异常格式化为准确可读的中文原因，避免把内部中止误报成用户取消
+String describeDownloadError(Object error, {CancelToken? cancelToken}) {
+  if (cancelToken?.isCancelled == true) return '已取消';
+  if (error is DownloadBudgetExceeded) return '$error';
+  if (error is MirrorUnavailable) return '$error';
+  if (error is ChunkDownloadFailed) {
+    final cause = error.cause;
+    if (cause is DioException &&
+        cause.type == DioExceptionType.receiveTimeout &&
+        (cause.message?.contains('速率过低') ?? false)) {
+      return cause.message!;
+    }
+    if (cause is FileSystemException) {
+      return '写盘失败（${cause.osError?.message ?? cause.message}）';
+    }
+    final causeText = cause is DioException
+        ? describeDownloadError(cause)
+        : (cause is HttpException ? cause.message : null);
+    if (causeText != null && causeText.isNotEmpty && causeText != error.reason) {
+      return '分块 ${error.index + 1} 失败：$causeText';
+    }
+    return '分块 ${error.index + 1} 失败：${error.reason}';
+  }
+  if (error is FileSystemException) {
+    return '文件写入失败（${error.osError?.message ?? error.message}）';
+  }
+  if (error is DioException) {
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+        return '连接超时，请检查网络或代理设置';
+      case DioExceptionType.sendTimeout:
+        return '发送请求超时';
+      case DioExceptionType.receiveTimeout:
+        if (error.message != null && error.message!.contains('速率过低')) {
+          return error.message!;
+        }
+        return '接收数据超时（连接长时间无响应）';
+      case DioExceptionType.connectionError:
+        return '网络连接失败（网络不通或代理不可用）';
+      case DioExceptionType.badCertificate:
+        return 'HTTPS 证书校验失败';
+      case DioExceptionType.badResponse:
+        final status = error.response?.statusCode;
+        return status == null ? '服务器返回异常响应' : '服务器返回异常状态（HTTP $status）';
+      case DioExceptionType.cancel:
+        return '连接被中断（非用户主动取消）';
+      case DioExceptionType.unknown:
+        final inner = error.error;
+        if (inner is FileSystemException) {
+          return '文件写入失败（${inner.osError?.message ?? inner.message}）';
+        }
+        if (inner is SocketException) {
+          return '网络连接中断（${inner.osError?.message ?? inner.message}）';
+        }
+        if (inner is HttpException) {
+          return '连接被对端中断（${inner.message}）';
+        }
+        final msg = error.message;
+        return (msg != null && msg.isNotEmpty) ? '网络传输中断（$msg）' : '网络传输中断';
+      default:
+        final msg = error.message;
+        return (msg != null && msg.isNotEmpty)
+            ? '网络异常（${error.type.name}：$msg）'
+            : '网络异常（${error.type.name}）';
+    }
+  }
+  return '$error'.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
 }
 
 /// 日志里的网络失败描述：类型 + 状态码 + 消息（消息是排查依据，URL 已在调用点脱敏）

@@ -196,6 +196,7 @@ class WrapperLibrary {
     CancelToken? cancelToken,
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
+    DownloadLogCallback? onLog,
     String? bridgeDirPath,
   }) async {
     final targetDir = bridgeDirPath ?? AppPaths.bridge;
@@ -239,6 +240,7 @@ class WrapperLibrary {
         savePath: partPath,
         cancelToken: cancelToken,
         onStatus: onProgress,
+        onLog: onLog,
       );
       if (!partFile.existsSync() || partFile.lengthSync() == 0) {
         throw StateError('下载后的 wrapper.jar 为空');

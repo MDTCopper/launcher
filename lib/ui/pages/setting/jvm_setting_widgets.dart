@@ -18,8 +18,8 @@ import 'package:copper_launcher/util/format/ram_rank_list.dart';
 import 'package:copper_launcher/util/system_info.dart';
 import 'package:flutter/material.dart';
 
-/// 共享的游戏内存分配设置卡片（桌面端与移动端均在「启动设置」直接展开）
-class JvmMemorySettingCard extends StatefulWidget {
+/// 共享的游戏内存分配设置卡片（桌面端独立成卡）
+class JvmMemorySettingCard extends StatelessWidget {
   const JvmMemorySettingCard({
     super.key,
     required this.enterKey,
@@ -34,10 +34,33 @@ class JvmMemorySettingCard extends StatefulWidget {
   final VoidCallback? onRamRead;
 
   @override
-  State<JvmMemorySettingCard> createState() => _JvmMemorySettingCardState();
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return VersionSettingCard(
+      enterKey: enterKey,
+      order: order,
+      enterEpoch: enterEpoch,
+      title: l10n.launchSettingMemoryTitle,
+      subtitle: Platform.isAndroid
+          ? l10n.launchSettingMemorySubtitleAndroid
+          : l10n.launchSettingMemorySubtitle,
+      showDividers: false,
+      children: [JvmMemorySettingRows(onRamRead: onRamRead)],
+    );
+  }
 }
 
-class _JvmMemorySettingCardState extends State<JvmMemorySettingCard> {
+/// 游戏内存分配设置行组（可嵌入「常规启动」卡或独立成卡）
+class JvmMemorySettingRows extends StatefulWidget {
+  const JvmMemorySettingRows({super.key, this.onRamRead});
+
+  final VoidCallback? onRamRead;
+
+  @override
+  State<JvmMemorySettingRows> createState() => _JvmMemorySettingRowsState();
+}
+
+class _JvmMemorySettingRowsState extends State<JvmMemorySettingRows> {
   static Memory _freeMemory = Memory(gb: 12);
   static Memory _totalMemory = Memory(gb: 16);
 
@@ -138,15 +161,8 @@ class _JvmMemorySettingCardState extends State<JvmMemorySettingCard> {
     final displayedMemory = _displayedMemory;
     final overLimit = displayedMemory > _freeMemory;
 
-    return VersionSettingCard(
-      enterKey: widget.enterKey,
-      order: widget.order,
-      enterEpoch: widget.enterEpoch,
-      title: l10n.launchSettingMemoryTitle,
-      subtitle: Platform.isAndroid
-          ? l10n.launchSettingMemorySubtitleAndroid
-          : l10n.launchSettingMemorySubtitle,
-      showDividers: false,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         VersionSettingRow(
           title: l10n.launchSettingMemoryAutoTitle,

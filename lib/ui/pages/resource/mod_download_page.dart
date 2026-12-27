@@ -1438,7 +1438,7 @@ class _ModDownloadState extends ChangeNotifier {
   int selectedAssetIndex = 0;
   bool _disposed = false;
 
-  /// 版本详情下载的同类型候选（.jar 或 .zip，按体积从大到小）；
+  /// 版本详情下载的同类型候选（.jar 对齐原版顺序且 dexed 优先；.zip 按体积从大到小）；
   /// 下载源码时无候选，不展示
   List<GithubApiReleaseAsset> get assetCandidates {
     if (downloadSource) return const <GithubApiReleaseAsset>[];

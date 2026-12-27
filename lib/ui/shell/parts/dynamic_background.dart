@@ -280,7 +280,6 @@ class _DynamicBackgroundState extends State<DynamicBackground>
     _isResizing = true;
     _stopTicking(stopBoost: true);
     _resizeResumeTimer?.cancel();
-    if (!_allowsContinuousDrift && !_wantsLaunchAcceleration) return;
     _resizeResumeTimer = Timer(_resizeResumeDelay, () {
       _isResizing = false;
       if (!mounted) return;
@@ -610,24 +609,28 @@ class _DynamicBackgroundState extends State<DynamicBackground>
       DynamicBackgroundStyle.driftingGrid => _DriftingGridPainter(
         phase: _phase,
         dark: colors.isDark,
+        backgroundColor: colors.pageBackground,
         lineColor: colors.gridLine,
         accentColor: colors.interactive,
       ),
       DynamicBackgroundStyle.hexLattice => _HexLatticePainter(
         phase: _phase,
         dark: colors.isDark,
+        backgroundColor: colors.pageBackground,
         lineColor: colors.gridLine,
         accentColor: colors.interactive,
       ),
       DynamicBackgroundStyle.contourField => _ContourFieldPainter(
         phase: _phase,
         dark: colors.isDark,
+        backgroundColor: colors.pageBackground,
         lineColor: colors.gridLine,
         accentColor: colors.interactive,
       ),
       DynamicBackgroundStyle.starfieldDrift => _StarfieldDriftPainter(
         phase: _phase,
         dark: colors.isDark,
+        backgroundColor: colors.pageBackground,
         lineColor: colors.gridLine,
         accentColor: colors.interactive,
       ),
@@ -699,24 +702,28 @@ class _DynamicBackgroundState extends State<DynamicBackground>
   }
 }
 
-/// 共享的径向边缘消隐遮罩：中心接近不透明，边缘自然融入底色
-const List<Color> _kEdgeMaskColors = [
-  Color(0xF0FFFFFF),
-  Color(0x98FFFFFF),
-  Color(0x18FFFFFF),
+/// 共享的径向边缘消隐叠加层：零 saveLayer 直接用页面底色反相不透明度盖在纹理上，
+/// 与原 saveLayer + BlendMode.dstIn 在纯底色上数学等价，避免窗口缩放与常驻帧循环反复分配全屏离屏缓冲
+const List<int> _kEdgeOverlayAlphas = [
+  0xFF - 0xF0, // 中心约 5.9% 底色覆盖 → 保留 94.1% 纹理
+  0xFF - 0x98, // 中段约 40.4% 底色覆盖 → 保留 59.6% 纹理
+  0xFF - 0x18, // 边缘约 90.6% 底色覆盖 → 保留 9.4% 纹理
 ];
 const List<double> _kEdgeMaskStops = [0.0, 0.58, 1.0];
 
-void _applyEdgeFadeMask(Canvas canvas, Rect rect) {
-  final maskPaint = Paint()
-    ..blendMode = BlendMode.dstIn
-    ..shader = const RadialGradient(
-      center: Alignment(0.15, -0.05),
+void _applyEdgeFadeOverlay(Canvas canvas, Rect rect, Color backgroundColor) {
+  final overlayPaint = Paint()
+    ..shader = RadialGradient(
+      center: const Alignment(0.15, -0.05),
       radius: 0.92,
-      colors: _kEdgeMaskColors,
+      colors: [
+        backgroundColor.withAlpha(_kEdgeOverlayAlphas[0]),
+        backgroundColor.withAlpha(_kEdgeOverlayAlphas[1]),
+        backgroundColor.withAlpha(_kEdgeOverlayAlphas[2]),
+      ],
       stops: _kEdgeMaskStops,
     ).createShader(rect);
-  canvas.drawRect(rect, maskPaint);
+  canvas.drawRect(rect, overlayPaint);
 }
 
 // ════════════════════════════════════════════
@@ -727,12 +734,14 @@ class _DriftingGridPainter extends CustomPainter {
   _DriftingGridPainter({
     required this.phase,
     required this.dark,
+    required this.backgroundColor,
     required this.lineColor,
     required this.accentColor,
   }) : super(repaint: phase);
 
   final ValueNotifier<double> phase;
   final bool dark;
+  final Color backgroundColor;
   final Color lineColor;
   final Color accentColor;
 
@@ -759,8 +768,6 @@ class _DriftingGridPainter extends CustomPainter {
     final dx = progress * _cellSize * _horizontalCellsPerCycle;
     final dy = progress * _cellSize * _verticalCellsPerCycle;
     final rect = Offset.zero & size;
-
-    canvas.saveLayer(rect, Paint());
 
     final linePaint = Paint()
       ..color = lineColor
@@ -807,13 +814,13 @@ class _DriftingGridPainter extends CustomPainter {
       }
     }
 
-    _applyEdgeFadeMask(canvas, rect);
-    canvas.restore();
+    _applyEdgeFadeOverlay(canvas, rect, backgroundColor);
   }
 
   @override
   bool shouldRepaint(covariant _DriftingGridPainter oldDelegate) =>
       oldDelegate.dark != dark ||
+      oldDelegate.backgroundColor != backgroundColor ||
       oldDelegate.lineColor != lineColor ||
       oldDelegate.accentColor != accentColor ||
       oldDelegate.phase != phase;
@@ -827,12 +834,14 @@ class _HexLatticePainter extends CustomPainter {
   _HexLatticePainter({
     required this.phase,
     required this.dark,
+    required this.backgroundColor,
     required this.lineColor,
     required this.accentColor,
   }) : super(repaint: phase);
 
   final ValueNotifier<double> phase;
   final bool dark;
+  final Color backgroundColor;
   final Color lineColor;
   final Color accentColor;
 
@@ -861,8 +870,6 @@ class _HexLatticePainter extends CustomPainter {
     final dx = progress * _colStep * _colsPerCycle;
     final dy = progress * _rowStep * _rowsPerCycle;
     final rect = Offset.zero & size;
-
-    canvas.saveLayer(rect, Paint());
 
     final linePaint = Paint()
       ..color = lineColor
@@ -921,8 +928,7 @@ class _HexLatticePainter extends CustomPainter {
     }
 
     canvas.drawPath(hexPath, linePaint);
-    _applyEdgeFadeMask(canvas, rect);
-    canvas.restore();
+    _applyEdgeFadeOverlay(canvas, rect, backgroundColor);
   }
 
   void _addHexagon(Path path, double cx, double cy, double r) {
@@ -942,6 +948,7 @@ class _HexLatticePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _HexLatticePainter oldDelegate) =>
       oldDelegate.dark != dark ||
+      oldDelegate.backgroundColor != backgroundColor ||
       oldDelegate.lineColor != lineColor ||
       oldDelegate.accentColor != accentColor ||
       oldDelegate.phase != phase;
@@ -955,12 +962,14 @@ class _ContourFieldPainter extends CustomPainter {
   _ContourFieldPainter({
     required this.phase,
     required this.dark,
+    required this.backgroundColor,
     required this.lineColor,
     required this.accentColor,
   }) : super(repaint: phase);
 
   final ValueNotifier<double> phase;
   final bool dark;
+  final Color backgroundColor;
   final Color lineColor;
   final Color accentColor;
 
@@ -976,8 +985,6 @@ class _ContourFieldPainter extends CustomPainter {
     final theta = progress * 2 * math.pi;
     final dy = progress * _bandSpacing * _bandsPerCycle;
     final rect = Offset.zero & size;
-
-    canvas.saveLayer(rect, Paint());
 
     final basePaint = Paint()
       ..color = lineColor
@@ -1036,13 +1043,13 @@ class _ContourFieldPainter extends CustomPainter {
       }
     }
 
-    _applyEdgeFadeMask(canvas, rect);
-    canvas.restore();
+    _applyEdgeFadeOverlay(canvas, rect, backgroundColor);
   }
 
   @override
   bool shouldRepaint(covariant _ContourFieldPainter oldDelegate) =>
       oldDelegate.dark != dark ||
+      oldDelegate.backgroundColor != backgroundColor ||
       oldDelegate.lineColor != lineColor ||
       oldDelegate.accentColor != accentColor ||
       oldDelegate.phase != phase;
@@ -1056,12 +1063,14 @@ class _StarfieldDriftPainter extends CustomPainter {
   _StarfieldDriftPainter({
     required this.phase,
     required this.dark,
+    required this.backgroundColor,
     required this.lineColor,
     required this.accentColor,
   }) : super(repaint: phase);
 
   final ValueNotifier<double> phase;
   final bool dark;
+  final Color backgroundColor;
   final Color lineColor;
   final Color accentColor;
 
@@ -1091,8 +1100,6 @@ class _StarfieldDriftPainter extends CustomPainter {
     final progress = phase.value % 1.0;
     final theta = progress * 2 * math.pi;
     final rect = Offset.zero & size;
-
-    canvas.saveLayer(rect, Paint());
 
     final dotPaint = Paint()..style = PaintingStyle.fill;
     final streakPaint = Paint()
@@ -1133,13 +1140,13 @@ class _StarfieldDriftPainter extends CustomPainter {
       }
     }
 
-    _applyEdgeFadeMask(canvas, rect);
-    canvas.restore();
+    _applyEdgeFadeOverlay(canvas, rect, backgroundColor);
   }
 
   @override
   bool shouldRepaint(covariant _StarfieldDriftPainter oldDelegate) =>
       oldDelegate.dark != dark ||
+      oldDelegate.backgroundColor != backgroundColor ||
       oldDelegate.lineColor != lineColor ||
       oldDelegate.accentColor != accentColor ||
       oldDelegate.phase != phase;

@@ -3,7 +3,6 @@ import 'dart:async';
 
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/task.dart';
-import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 
 /// 同步方向（决定卡片标题与图标）
@@ -252,7 +251,7 @@ class CloudSyncTask extends Task {
       // 用户自己按的取消：状态保持「已取消」，别改写成失败
       if (status != TaskStatus.cancel) {
         status = TaskStatus.failed;
-        _result = removeNewlines('$captured');
+        _result = CopperIO.describeError(captured, cancelToken: cancelToken);
         addFlowLog(
           '$displayTitle失败',
           level: TaskFlowLogLevel.error,

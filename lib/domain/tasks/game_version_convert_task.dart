@@ -16,7 +16,6 @@ import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
 import 'package:copper_launcher/domain/update/version_convert_plan.dart';
 import 'package:copper_launcher/domain/wrapper_launcher.dart';
-import 'package:copper_launcher/util/format/string_cleaner.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/file_reader.dart';
 import 'package:copper_launcher/util/io/log.dart';
@@ -155,9 +154,15 @@ class GameVersionConvertTask extends Task {
 
       // 1.1 准备目标游戏本体（复用本地本体库或下载到本体库）
       _setPhase('正在准备目标游戏本体 ${plan.target.tag}…', nextProgress: 0.05);
+      addFlowLog('开始准备目标游戏本体：${plan.target.tag}');
       final targetBodyPath = prepareBodyOverride != null
           ? await prepareBodyOverride!(cancelToken)
           : await _prepareTargetBody();
+      addFlowLog(
+        '目标游戏本体已就绪',
+        level: TaskFlowLogLevel.success,
+        detail: targetBodyPath,
+      );
       _throwIfCancelled();
 
       int? parsedVersionNumber;
@@ -175,9 +180,20 @@ class GameVersionConvertTask extends Task {
       String? targetLoaderPath;
       if (version.isViaLoader && !willDropLoader) {
         _setPhase('正在准备 Copper Loader…', nextProgress: 0.45);
+        addFlowLog(
+          '开始准备 Copper Loader',
+          detail: '策略：${plan.loaderPlan.status.name}',
+        );
         targetLoaderPath = prepareLoaderOverride != null
             ? await prepareLoaderOverride!(cancelToken)
             : await _prepareTargetLoader();
+        addFlowLog(
+          'Copper Loader 已就绪',
+          level: TaskFlowLogLevel.success,
+          detail: targetLoaderPath ?? '沿用现有配置',
+        );
+      } else if (willDropLoader) {
+        addFlowLog('将移除 Copper Loader 并转为原版启动', level: TaskFlowLogLevel.warning);
       }
       _throwIfCancelled();
 
@@ -199,6 +215,10 @@ class GameVersionConvertTask extends Task {
             nextProgress: stepProgress,
           );
 
+          addFlowLog(
+            '下载适配模组 (${i + 1}/${replaceable.length})：${item.displayName}',
+            detail: '${item.installed.version} → ${item.replacementVersion?.modVersion ?? item.replacementVersion?.tag ?? '新版'}',
+          );
           final stagedPath = stageModOverride != null
               ? await stageModOverride!(item, stagingDir.path, cancelToken)
               : await _downloadModToStaging(item, stagingDir.path);
@@ -358,9 +378,14 @@ class GameVersionConvertTask extends Task {
           tag: 'VersionConvert',
         );
       } else {
-        _lastError = removeNewlines('$e');
+        _lastError = CopperIO.describeError(e, cancelToken: cancelToken);
         status = TaskStatus.failed;
         _phaseText = '失败：$_lastError';
+        addFlowLog(
+          '版本转换失败',
+          level: TaskFlowLogLevel.error,
+          detail: _lastError,
+        );
         addLog(
           .error,
           '实例 [${version.tag}] 版本转换失败：$_lastError',
@@ -431,6 +456,7 @@ class GameVersionConvertTask extends Task {
           savePath: file.path,
           cancelToken: cancelToken,
           deleteOnError: false,
+          onLog: logDownloadEvent,
           onStatus: (s) {
             totalSize = s.total;
             final ratio = s.total > 0 ? s.downloaded / s.total : 0.0;
@@ -480,6 +506,7 @@ class GameVersionConvertTask extends Task {
           tag: tag,
           url: url,
           cancelToken: cancelToken,
+          onLog: logDownloadEvent,
           onStatus: (s) {
             setTransferProgress(
               TaskTransferProgress(
@@ -525,6 +552,7 @@ class GameVersionConvertTask extends Task {
       savePath: outPath,
       cancelToken: cancelToken,
       deleteOnError: true,
+      onLog: logDownloadEvent,
       onStatus: (s) {
         setTransferProgress(
           TaskTransferProgress(

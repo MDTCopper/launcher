@@ -142,8 +142,14 @@ class _PercentSingleBarState extends State<_PercentSingleBar>
     );
   }
 
+  late final CurvedAnimation _colorCurve = CurvedAnimation(
+    parent: colorController,
+    curve: Curves.fastOutSlowIn,
+  );
+
   @override
   void dispose() {
+    _colorCurve.dispose();
     percentController.dispose();
     colorController.dispose();
     super.dispose();
@@ -154,16 +160,17 @@ class _PercentSingleBarState extends State<_PercentSingleBar>
     return AnimatedBuilder(
       animation: Listenable.merge([percentController, colorController]),
       builder: (_, _) {
-        final colorT = ColorTween(begin: lastColor, end: widget.color).animate(
-          CurvedAnimation(parent: colorController, curve: Curves.fastOutSlowIn),
-        );
+        final colorT = ColorTween(
+          begin: lastColor,
+          end: widget.color,
+        ).evaluate(_colorCurve);
         Size currentSize = Size(
           percentController.value * widget.size.width,
           widget.size.height,
         );
         return CustomPaint(
           size: currentSize,
-          painter: _PercentSingleBarPainter(colorT.value!),
+          painter: _PercentSingleBarPainter(colorT ?? widget.color),
         );
       },
     );

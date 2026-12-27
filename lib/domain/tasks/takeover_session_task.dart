@@ -53,7 +53,12 @@ class TakeoverSessionTask extends LaunchMindustryTask {
   @override
   Future<void> runTask() async {
     final pid = session.gamePid;
+    addFlowLog(
+      '已接管运行中的游戏会话 [${mindustry.tag}]',
+      detail: '会话 ID：${session.id} | PID：${pid ?? '无'}',
+    );
     if (pid == null) {
+      addFlowLog('会话未记录游戏 PID，直接进入收尾', level: TaskFlowLogLevel.warning);
       await _finishRun(0);
       return;
     }
@@ -61,7 +66,9 @@ class TakeoverSessionTask extends LaunchMindustryTask {
       if (!GameProcessWatch.isAlive(pid)) break;
       await Future<void>.delayed(const Duration(milliseconds: 800));
     }
-    await _finishRun(DateTime.now().difference(session.startedAt).inSeconds);
+    final playSeconds = DateTime.now().difference(session.startedAt).inSeconds;
+    addFlowLog('检测到游戏进程已退出', detail: 'PID：$pid | 本次游玩 ${playSeconds}s');
+    await _finishRun(playSeconds);
   }
 
   @override
@@ -71,6 +78,11 @@ class TakeoverSessionTask extends LaunchMindustryTask {
     final pid = session.gamePid;
     if (pid != null) {
       final killed = GameProcessWatch.kill(pid);
+      addFlowLog(
+        killed ? '已请求结束接管的游戏进程' : '结束接管的游戏进程失败',
+        level: killed ? TaskFlowLogLevel.warning : TaskFlowLogLevel.error,
+        detail: 'PID：$pid',
+      );
       addLog(
         killed ? .info : .warning,
         '接管任务：结束游戏进程 $pid（${killed ? '已发出结束' : '失败'}）',
@@ -84,10 +96,12 @@ class TakeoverSessionTask extends LaunchMindustryTask {
   Future<void> _finishRun(int playSeconds) async {
     if (_finishing || _finished) return;
     if (await waitHandoffDecision()) {
+      addFlowLog('会话所有权已移交，跳过本地收尾');
       _finished = true;
       return;
     }
     if (_ownershipTransferred) {
+      addFlowLog('会话所有权已移交，跳过本地收尾');
       _finished = true;
       return;
     }
@@ -98,14 +112,17 @@ class TakeoverSessionTask extends LaunchMindustryTask {
       ..playSeconds = playSeconds;
     await GameSessionStore.save(session);
 
+    addFlowLog('触发游戏退出后云存档上传');
     await CloudAutoSync.afterGameExit(mindustry);
     await CloudAutoSync.waitForPending();
+    addFlowLog('云存档上传处理完毕', level: TaskFlowLogLevel.success);
 
     final now = DateTime.now();
     mindustry.lastLaunchTime = now;
     mindustry.playTime =
         (mindustry.playTime ?? Duration.zero) + Duration(seconds: playSeconds);
     await config.save();
+    addFlowLog('已保存游玩时长与启动时间', detail: '本次 ${playSeconds}s');
 
     session
       ..phase = 'done'

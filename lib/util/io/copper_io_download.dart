@@ -27,6 +27,7 @@ extension CopperIODownload on CopperIO {
     CancelToken? cancelToken,
     bool deleteOnError = true,
     HttpStatusCallback? onStatus,
+    DownloadLogCallback? onLog,
     Map<String, String>? headers,
   }) async {
     _ensureInit();
@@ -37,11 +38,17 @@ extension CopperIODownload on CopperIO {
       cancelToken: cancelToken,
       deleteOnError: deleteOnError,
     );
+    final host = Uri.tryParse(url)?.host ?? url;
     addLog(
       .debug,
       '开始下载：${logSafeUrl(url)} → $savePath'
       '（镜像策略 ${_mirrorStrategy.name}，重试上限 $retryLimit）',
       tag: 'Download',
+    );
+    _emitDownloadLog(
+      onLog,
+      '开始下载（$host）',
+      detail: '目标：$savePath\n镜像策略：${_mirrorStrategy.name}',
     );
     try {
       await _githubFallback(
@@ -53,15 +60,25 @@ extension CopperIODownload on CopperIO {
           chunkCount: chunkCount,
           retryLimit: retryLimit,
           onStatus: onStatus,
+          onLog: onLog,
           headers: headers,
         ),
         //下载优先找支持 Range 的节点：能分块并发 + 断点续传
         preferRange: true,
+        onLog: onLog,
       );
     } catch (e) {
       //所有路由都失败才清现场：中途失败要留着给镜像回退 / 用户重试接着下。
       //预算用尽属于「网络太差、下次接着下」：它记着的水位最有价值，别清
       final keepPartial = e is DownloadBudgetExceeded;
+      if (!session.userCancelled) {
+        _emitDownloadLog(
+          onLog,
+          '下载终止（$host）',
+          level: DownloadLogLevel.error,
+          detail: describeDownloadError(e, cancelToken: cancelToken),
+        );
+      }
       if (session.deleteOnError && !session.userCancelled && !keepPartial) {
         await _cleanupPartial(File(session.partialPath), session.metaPath);
       }
@@ -76,6 +93,7 @@ extension CopperIODownload on CopperIO {
     int? chunkCount,
     int retryLimit = 5,
     HttpStatusCallback? onStatus,
+    DownloadLogCallback? onLog,
     Map<String, String>? headers,
   }) async {
     //每开始一条路由就记一次预算：死链路上最多试几次就得放弃
@@ -131,6 +149,16 @@ extension CopperIODownload on CopperIO {
     session.budget.applySize(totalSize, speedLimit: effectiveSpeedLimit);
 
     if (totalSize <= 0 || !rangeSupported || totalSize < 2 * MB) {
+      final reason = totalSize <= 0
+          ? '未知文件大小'
+          : (!rangeSupported ? '服务端不支持 Range' : '文件小于 2MB');
+      _emitDownloadLog(
+        onLog,
+        '使用单流下载（$reason）',
+        detail: totalSize > 0
+            ? '文件大小：${(totalSize / MB).toStringAsFixed(2)} MB | 来源：${Uri.tryParse(url)?.host ?? url}'
+            : '来源：${Uri.tryParse(url)?.host ?? url}',
+      );
       await _downloadSingleStream(
         session: session,
         url: url,
@@ -141,6 +169,7 @@ extension CopperIODownload on CopperIO {
         //不给 0 是因为非 GitHub 单源没有镜像可换，一次抖动就判死太狠
         transportRetryLimit: headLinkBroken ? 1 : null,
         onStatus: onStatus,
+        onLog: onLog,
         headers: headers,
       );
       return;
@@ -155,6 +184,7 @@ extension CopperIODownload on CopperIO {
       etag: etag,
       retryLimit: retryLimit,
       onStatus: onStatus,
+      onLog: onLog,
       headers: headers,
     );
   }
@@ -179,6 +209,7 @@ extension CopperIODownload on CopperIO {
     String? etag,
     int retryLimit = 5,
     HttpStatusCallback? onStatus,
+    DownloadLogCallback? onLog,
     Map<String, String>? headers,
   }) async {
     for (var attempt = 0; ; attempt++) {
@@ -197,6 +228,7 @@ extension CopperIODownload on CopperIO {
           etag: etag,
           retryLimit: retryLimit,
           onStatus: onStatus,
+          onLog: onLog,
           headers: headers,
         );
         return;
@@ -205,6 +237,11 @@ extension CopperIODownload on CopperIO {
           .debug,
           '服务端忽略 Range（带 Range 的 GET 回了整包），退化为单流下载：${logSafeUrl(url)}',
           tag: 'Download',
+        );
+        _emitDownloadLog(
+          onLog,
+          '服务端忽略 Range，退化为单流下载',
+          level: DownloadLogLevel.warning,
         );
         session.budget.notePhaseStart();
         session.budget.noteAttempt('忽略 Range 后退化为单流');
@@ -215,6 +252,7 @@ extension CopperIODownload on CopperIO {
           speedLimit: speedLimit,
           retryLimit: retryLimit,
           onStatus: onStatus,
+          onLog: onLog,
           headers: headers,
         );
         return;
@@ -236,6 +274,12 @@ extension CopperIODownload on CopperIO {
           '带着已下部分整单再来一次：${logSafeUrl(url)}',
           tag: 'Download',
         );
+        _emitDownloadLog(
+          onLog,
+          '分块 ${error.index + 1} 失败，保留进度整单重试',
+          level: DownloadLogLevel.warning,
+          detail: describeDownloadError(error),
+        );
       }
     }
   }
@@ -253,6 +297,7 @@ extension CopperIODownload on CopperIO {
     //连接类失败的重试上限（null = 用默认那档；HEAD 已判链路不通时传 1）
     int? transportRetryLimit,
     HttpStatusCallback? onStatus,
+    DownloadLogCallback? onLog,
     Map<String, String>? headers,
   }) async {
     //单流也走「先写 .part 再改名」：直接截断目标文件的话，下载失败会把原来那份好文件毁掉
@@ -311,6 +356,12 @@ extension CopperIODownload on CopperIO {
         '单流速率过低（${(rate / KB).toStringAsFixed(0)}KB/s 持续 '
         '${CopperIO._lowSpeedWindow.inSeconds}s），断开重连',
         tag: 'Download',
+      );
+      _emitDownloadLog(
+        onLog,
+        '单流速率过低，断开重连',
+        level: DownloadLogLevel.warning,
+        detail: '${(rate / KB).toStringAsFixed(0)} KB/s 持续 ${CopperIO._lowSpeedWindow.inSeconds}s',
       );
     }
 
@@ -446,6 +497,11 @@ extension CopperIODownload on CopperIO {
             '单流下载完成：${session.savePath}（${state.downloaded} 字节）',
             tag: 'Download',
           );
+          _emitDownloadLog(
+            onLog,
+            '单流下载完成（${(state.downloaded / MB).toStringAsFixed(2)} MB）',
+            level: DownloadLogLevel.success,
+          );
           return;
         } catch (e) {
           await sink?.close();
@@ -492,6 +548,12 @@ extension CopperIODownload on CopperIO {
               '（已收 ${state.downloaded} 字节）',
               tag: 'Download',
             );
+            _emitDownloadLog(
+              onLog,
+              '单流中断（$reason），准备第 ${attempt + 1} 次重试',
+              level: DownloadLogLevel.warning,
+              detail: '已收 ${(state.downloaded / MB).toStringAsFixed(2)} MB，退避 ${delay.inMilliseconds}ms',
+            );
             await Future.delayed(delay);
             continue;
           }
@@ -519,6 +581,12 @@ extension CopperIODownload on CopperIO {
             '（${logSafeUrl(url)}）',
             tag: 'Download',
           );
+          _emitDownloadLog(
+            onLog,
+            '单流下载失败',
+            level: DownloadLogLevel.error,
+            detail: describeDownloadError(failure, cancelToken: session.cancelToken),
+          );
           throw failure;
         }
       }
@@ -543,6 +611,7 @@ extension CopperIODownload on CopperIO {
     String? etag,
     int retryLimit = 5,
     HttpStatusCallback? onStatus,
+    DownloadLogCallback? onLog,
     Map<String, String>? headers,
   }) async {
     if (totalSize < 2 * MB) {
@@ -583,6 +652,13 @@ extension CopperIODownload on CopperIO {
       '分块准备：${chunks.length} 个（总 $totalSize 字节），'
       '续传 $resumedChunks 个 / $resumedBytes 字节',
       tag: 'Download',
+    );
+    _emitDownloadLog(
+      onLog,
+      '分块下载计划：${chunks.length} 块（${(totalSize / MB).toStringAsFixed(2)} MB）',
+      detail: resumedBytes > 0
+          ? '断点续传：$resumedChunks 块 / ${(resumedBytes / MB).toStringAsFixed(2)} MB | 来源：${Uri.tryParse(url)?.host ?? url}'
+          : '全新下载 | 来源：${Uri.tryParse(url)?.host ?? url}',
     );
 
     // HttpDownloadState 即缓存 —— 各部分各写各的，不冲突
@@ -784,7 +860,8 @@ extension CopperIODownload on CopperIO {
         //整包写进这一段区间只会拼出错文件
         if (resp.statusCode != 206) {
           rangeIgnored = true;
-          abortToken.cancel();
+          if (!finished.isCompleted) finished.completeError(_RangeIgnored());
+          if (!abortToken.isCancelled) abortToken.cancel();
           throw _RangeIgnored();
         }
 
@@ -860,9 +937,16 @@ extension CopperIODownload on CopperIO {
         //低速看门狗断开的连接不算用户取消：按链路问题重试
         final lowSpeedAbort = chunk.lowSpeedAborted;
         chunk.lowSpeedAborted = false;
-        //用户取消照旧往外抛
-        if (cancelToken?.isCancelled == true ||
-            (e is DioException && CancelToken.isCancel(e) && !lowSpeedAbort)) {
+        //仅当外部调用方真正取消时才按用户取消外抛
+        if (cancelToken?.isCancelled == true) {
+          rethrow;
+        }
+        //被兄弟块失败或 rangeIgnored 经由内部 abortToken 叫停时，静默收手，
+        //绝不能把内部中止误抛成 DioException [request cancelled] 伪装成用户取消
+        if (!lowSpeedAbort && (rangeIgnored || abortToken.isCancelled)) {
+          return;
+        }
+        if (e is DioException && CancelToken.isCancel(e) && !lowSpeedAbort) {
           rethrow;
         }
         //读到一半被对端掐断时，dio 把原始错误（HttpException）直接抛给响应体流，
@@ -880,9 +964,24 @@ extension CopperIODownload on CopperIO {
                   ? (delivered > 0 ? CopperIO._abortedRetryLimit : CopperIO._connectRetryLimit)
                   : retryLimit);
         if (tryTime < limit) {
+          final retryReason = lowSpeedAbort
+              ? '速率过低'
+              : (e is DioException ? e.type.name : e.runtimeType.toString());
           //退避之前先看预算：太久没新字节就别再耗下去
           session.budget.checkStall('分块 ${chunk.index + 1} 重试');
-          await Future.delayed(_retryDelay(tryTime));
+          final delay = _retryDelay(tryTime);
+          _emitDownloadLog(
+            onLog,
+            '分块 ${chunk.index + 1} 重试（${tryTime + 1}/$limit）',
+            level: DownloadLogLevel.warning,
+            detail: '原因：$retryReason | 退避 ${delay.inMilliseconds}ms',
+          );
+          await Future.delayed(delay);
+          if (cancelToken?.isCancelled == true ||
+              rangeIgnored ||
+              abortToken.isCancelled) {
+            return;
+          }
           await downloadPiece(chunk, tryTime: tryTime + 1);
         } else {
           //写盘失败的说明要能直接看懂：磁盘满 / 路径不可写，跟网络无关
@@ -913,10 +1012,17 @@ extension CopperIODownload on CopperIO {
                       '${CopperIO._lowSpeedWindow.inSeconds} 秒）',
                 )
               : e;
-          //终局失败：先把兄弟块叫停，别让它们继续发新请求把收尾拖长
-          //（用户取消时 abortToken 已经跟着取消了，这里只补「分块自己失败」）
+          final failure = ChunkDownloadFailed(chunk.index, reason, cause: cause);
+          _emitDownloadLog(
+            onLog,
+            '分块 ${chunk.index + 1} 下载失败',
+            level: DownloadLogLevel.error,
+            detail: '${describeDownloadError(failure)}（已收 ${(chunk.received / MB).toStringAsFixed(2)}/${(chunk.size / MB).toStringAsFixed(2)} MB）',
+          );
+          //先把真实失败写入 finished 再取消 abortToken，避免兄弟块抢先完成 finished
+          if (!finished.isCompleted) finished.completeError(failure);
           if (!rangeIgnored && !abortToken.isCancelled) abortToken.cancel();
-          throw ChunkDownloadFailed(chunk.index, reason, cause: cause);
+          throw failure;
         }
       } finally {
         chunk.cancelToken = null;
@@ -1215,6 +1321,12 @@ extension CopperIODownload on CopperIO {
         '${CopperIO._lowSpeedWindow.inSeconds}s），断开 $aborted 条连接重连',
         tag: 'Download',
       );
+      _emitDownloadLog(
+        onLog,
+        '整单速率过低，断开 $aborted 条连接重连',
+        level: DownloadLogLevel.warning,
+        detail: '${(rate / KB).toStringAsFixed(0)} KB/s 持续 ${CopperIO._lowSpeedWindow.inSeconds}s',
+      );
     }
 
     //用户自己限了速就别开看门狗：慢是用户要求的（aria2 的 lowest-speed-limit 同理）
@@ -1286,6 +1398,11 @@ extension CopperIODownload on CopperIO {
         '分块下载完成：${chunks.length} 个分块 → ${session.savePath}'
         '（${state.downloaded} 字节）',
         tag: 'Download',
+      );
+      _emitDownloadLog(
+        onLog,
+        '分块下载完成（${chunks.length} 块，${(state.downloaded / MB).toStringAsFixed(2)} MB）',
+        level: DownloadLogLevel.success,
       );
     } on _RangeIgnored {
       //换个下载形态重来，不算失败：`.part` 与元数据一律清掉，单流会整份重写

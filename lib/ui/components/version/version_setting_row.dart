@@ -207,21 +207,27 @@ class VersionSettingRow extends StatelessWidget {
             (!switchOverflowToFullWidthDesc &&
                 inlineLines > maxDescriptionLines);
 
-        debugInfos.add(
-          VersionSettingRowDebugInfo(
-            title: title,
-            controlKind: kind,
-            stretchControl: stretchControl,
-            layout: useStacked ? 'stacked' : 'inline',
-            inlineLines: inlineLines,
-            stackedLines: stackedLines,
-            renderedLines: useStacked
-                ? stackedLines.clamp(0, maxDescriptionLines)
-                : inlineLines.clamp(0, maxDescriptionLines),
-            tooLong: useStacked && stackedLines > maxDescriptionLines,
-            description: description,
-          ),
-        );
+        assert(() {
+          if (debugInfos.length >= 128) {
+            debugInfos.removeAt(0);
+          }
+          debugInfos.add(
+            VersionSettingRowDebugInfo(
+              title: title,
+              controlKind: kind,
+              stretchControl: stretchControl,
+              layout: useStacked ? 'stacked' : 'inline',
+              inlineLines: inlineLines,
+              stackedLines: stackedLines,
+              renderedLines: useStacked
+                  ? stackedLines.clamp(0, maxDescriptionLines)
+                  : inlineLines.clamp(0, maxDescriptionLines),
+              tooLong: useStacked && stackedLines > maxDescriptionLines,
+              description: description,
+            ),
+          );
+          return true;
+        }());
 
         if (useStacked) {
           return _buildStacked(context, titleStyle, descriptionStyle);

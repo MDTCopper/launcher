@@ -91,6 +91,7 @@ class _DragFileFilter extends StatefulWidget {
 class _DragFileFilterState extends State<_DragFileFilter>
     with SingleTickerProviderStateMixin {
   late final AnimationController controller;
+  late final CurvedAnimation _opacityCurve;
 
   @override
   void initState() {
@@ -99,11 +100,13 @@ class _DragFileFilterState extends State<_DragFileFilter>
       vsync: this,
       duration: widget.duration ?? const Duration(milliseconds: 300),
     );
+    _opacityCurve = CurvedAnimation(parent: controller, curve: Curves.ease);
     controller.forward();
   }
 
   @override
   void dispose() {
+    _opacityCurve.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -113,10 +116,8 @@ class _DragFileFilterState extends State<_DragFileFilter>
     final theme = Theme.of(context);
     final color = theme.colorScheme.primaryContainer;
 
-    final animation = CurvedAnimation(parent: controller, curve: Curves.ease);
-
     return FadeTransition(
-      opacity: animation,
+      opacity: _opacityCurve,
       child: BackdropFilter(
         filter: ImageFilter.blur(
           sigmaX: 3,

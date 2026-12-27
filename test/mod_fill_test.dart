@@ -202,6 +202,49 @@ void main() {
       expect(decision.skip, ModFillSkip.noCompiledAsset);
     });
 
+    test('Java 模组对齐原版按 API 顺序取首个 .jar，不按体积误选更大的 server 包', () {
+      final decision = decideModFill(
+        mod: missingMod(source: 'xpdustry/claj', fileName: 'claj-client.jar'),
+        officialList: [listEntry(repo: 'xpdustry/claj', hasJava: true)],
+        releases: [
+          release('v2.3.3', assets: [
+            asset('claj-client.jar', 345 * 1024),
+            asset('claj-server.jar', 1470 * 1024),
+          ]),
+        ],
+      );
+
+      final plan = decision.plan!;
+      expect(plan.kind, ModFillKind.java);
+      expect(plan.mainAssetIndex, 0);
+      expect(plan.release!.assetsOfType('.jar').map((e) => e.name), [
+        'claj-client.jar',
+        'claj-server.jar',
+      ]);
+    });
+
+    test('Java 模组对齐原版优先选 dexed 开头的 .jar，即使它排在后面且体积更小', () {
+      final decision = decideModFill(
+        mod: missingMod(),
+        officialList: [listEntry(hasJava: true)],
+        releases: [
+          release('v1.0.0', assets: [
+            asset('example-desktop.jar', 900),
+            asset('dexed-example.jar', 400),
+            asset('example-server.jar', 1500),
+          ]),
+        ],
+      );
+
+      final plan = decision.plan!;
+      expect(plan.mainAssetIndex, 1);
+      expect(plan.release!.assetsOfType('.jar').map((e) => e.name), [
+        'dexed-example.jar',
+        'example-desktop.jar',
+        'example-server.jar',
+      ]);
+    });
+
     test('release 列表为空 → 回落源码', () {
       final decision = decideModFill(
         mod: missingMod(),

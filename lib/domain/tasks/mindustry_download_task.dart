@@ -154,7 +154,13 @@ class MindustryDownloadTask extends Task {
   }
 
   Future<void> _download() async {
-    TaskLogManager.addLog(LogEntry(LogType.info, '正在下载游戏[$tag]'));
+    recordTaskLog(
+      LogEntry(
+        LogType.info,
+        '开始下载游戏 [$tag]',
+        detail: '发布号：${mindustryMeta.tag} | BE：${mindustryMeta.isBe} | 目录：$path',
+      ),
+    );
 
     try {
       //本体库里已有这个版本的可用 .jar 本体就直接复用，不再下一次（避免误复用 .apk）
@@ -165,6 +171,11 @@ class MindustryDownloadTask extends Task {
       );
       if (reusableVersion != null) {
         file = File(reusableVersion.resolvedJarPath);
+        addFlowLog(
+          '复用本地本体库已有文件',
+          level: TaskFlowLogLevel.success,
+          detail: file.path,
+        );
         addLog(
           .info,
           '本体库中已有 [$tag] 的游戏本体，复用 ${file.path}',
@@ -174,7 +185,7 @@ class MindustryDownloadTask extends Task {
         progress = 1.0;
         status = TaskStatus.completed;
 
-        TaskLogManager.addLog(LogEntry(LogType.info, '复用本体库中已有的 [$tag] 游戏本体'));
+        recordTaskLog(LogEntry(LogType.success, '复用本体库中已有的 [$tag] 游戏本体'));
         return;
       }
 
@@ -215,6 +226,10 @@ class MindustryDownloadTask extends Task {
           }
           isFreshDownload = true;
 
+          addFlowLog(
+            '尝试下载来源 (${index + 1}/${candidateUrls.length})',
+            detail: logSafeUrl(candidateUrl),
+          );
           addLog(.info, '下载游戏 [$tag]：${logSafeUrl(candidateUrl)}', tag: 'GameDownload');
 
           await cio.download(
@@ -222,6 +237,7 @@ class MindustryDownloadTask extends Task {
             savePath: file.path,
             cancelToken: cancelToken,
             deleteOnError: false,
+            onLog: logDownloadEvent,
             onStatus: (s) {
               totalSize = s.total;
               downloadedSize = s.downloaded;
@@ -253,6 +269,7 @@ class MindustryDownloadTask extends Task {
             if (actualSha256.toLowerCase() != expectedSha256.toLowerCase()) {
               throw Exception('游戏本体校验失败：sha256 与来源不一致');
             }
+            addFlowLog('本体 SHA-256 校验通过', level: TaskFlowLogLevel.success);
             addLog(.info, '[$tag] 本体 sha256 校验通过', tag: 'GameDownload');
           }
 
@@ -260,10 +277,19 @@ class MindustryDownloadTask extends Task {
           break;
         } catch (e) {
           //用户取消 / 暂停照旧往上抛，不换来源重试
-          if (e is DioException && CancelToken.isCancel(e)) rethrow;
+          if (cancelToken.isCancelled ||
+              (e is DioException && CancelToken.isCancel(e))) {
+            rethrow;
+          }
 
           lastError = e;
           if (!isLastCandidate) {
+            final reason = CopperIO.describeError(e, cancelToken: cancelToken);
+            addFlowLog(
+              '当前来源下载失败，切换下一来源',
+              level: TaskFlowLogLevel.warning,
+              detail: reason,
+            );
             addLog(
               .warning,
               '[$tag] 这个来源没下成，换下一个来源：${removeNewlines('$e')}',
@@ -279,8 +305,8 @@ class MindustryDownloadTask extends Task {
       await _addIntoConfig();
       status = TaskStatus.completed;
 
-      TaskLogManager.addLog(
-        LogEntry(LogType.info, '[$tag] 下载完成，游戏本体 ${file.path}'),
+      recordTaskLog(
+        LogEntry(LogType.success, '[$tag] 下载并创建版本完成', detail: file.path),
       );
       addLog(
         .info,
@@ -328,28 +354,30 @@ class MindustryDownloadTask extends Task {
           addLog(.info, '已取消下载 [$tag]', tag: 'GameDownload');
         }
       } else {
+        final reason = CopperIO.describeError(e, cancelToken: cancelToken);
         status = TaskStatus.failed;
         debugPrint('网络错误：$e');
-        recordTaskLog(LogEntry(LogType.error, '网络错误：$e'));
+        recordTaskLog(LogEntry(LogType.error, '网络错误', detail: reason));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
           title: '游戏下载失败',
-          content: '网络错误：$e',
+          content: reason,
           groupKey: 'mindustry_download_err',
         );
         addLog(.warning, '网络错误：${removeNewlines('$e')}', tag: 'GameDownload');
         if (isFreshDownload) await file.delete();
       }
     } catch (e) {
+      final reason = CopperIO.describeError(e, cancelToken: cancelToken);
       status = TaskStatus.failed;
       debugPrint('未知错误$e');
-      recordTaskLog(LogEntry(LogType.error, '未知错误：$e'));
+      recordTaskLog(LogEntry(LogType.error, '下载失败', detail: reason));
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
         title: '游戏下载失败',
-        content: '$e',
+        content: reason,
         groupKey: 'mindustry_download_err',
       );
       addLog(.error, '未知错误：${removeNewlines('$e')}', tag: 'GameDownload');
@@ -472,10 +500,12 @@ class MindustryDownloadTask extends Task {
     addLog(.info, '下载加载器 [${remote.tag}]：${logSafeUrl(remote.url)}', tag: 'Loader');
 
     try {
+      addFlowLog('开始下载加载器 ${remote.tag}', detail: logSafeUrl(remote.url));
       final path = await LoaderLibrary.downloadDesktop(
         tag: remote.tag,
         url: remote.url,
         cancelToken: cancelToken,
+        onLog: logDownloadEvent,
         onStatus: (state) {
           // 加载器那一段也把字节数与速度填进去：进度行显示的就是它（本体的那份已经被
           // 上面重置过，两段不会混）

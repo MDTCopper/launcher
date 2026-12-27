@@ -39,6 +39,15 @@ import 'package:path/path.dart' as p;
 /// 移动端运行环境子路由（从「启动设置」进）
 const mobileRuntimePageRouteKey = '/setting/mobile_runtime';
 
+/// APK 运行环境二级页路由（ART 后端）
+const mobileArtRuntimePageRouteKey = '/setting/mobile_runtime/art';
+
+/// JAR 运行环境二级页路由（JVM 后端）
+const mobileJvmRuntimePageRouteKey = '/setting/mobile_runtime/jvm';
+
+/// 运行环境卡片组过滤模式
+enum MobileRuntimeBackendFilter { all, art, jvm }
+
 /// 版本的「跟随最新」选项值
 const _followLatest = '';
 
@@ -48,7 +57,12 @@ const _followLatest = '';
 /// - ART 后端 → android-wrapper → 游戏 APK
 /// - JVM 后端 → Java (JRE) + android-bridge → 可选自定义加载器（Copper Loader）→ 游戏 JAR + 游戏安卓移动库
 class MobileRuntimePage extends StatelessWidget {
-  const MobileRuntimePage({super.key});
+  const MobileRuntimePage({
+    super.key,
+    this.filter = MobileRuntimeBackendFilter.all,
+  });
+
+  final MobileRuntimeBackendFilter filter;
 
   /// 仅供测试：替换可下载版本列表的来源，避免用例发起真实网络请求
   @visibleForTesting
@@ -125,13 +139,14 @@ class MobileRuntimePage extends StatelessWidget {
 
     return CuListView(
       padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
-      children: const [
+      children: [
         MobileRuntimeSection(
           startOrder: 1,
           enterEpoch: 0,
           showPlatformWarning: true,
+          filter: filter,
         ),
-        ShellBottomNavSpacer(),
+        const ShellBottomNavSpacer(),
       ],
     );
   }
@@ -144,6 +159,7 @@ class MobileRuntimeSection extends StatefulWidget {
     this.startOrder = 1,
     this.enterEpoch = 0,
     this.showPlatformWarning = false,
+    this.filter = MobileRuntimeBackendFilter.all,
     this.onRuntimeChanged,
   });
 
@@ -155,6 +171,9 @@ class MobileRuntimeSection extends StatefulWidget {
 
   /// 非 Android 平台直接打开独立页时提示当前平台用不到
   final bool showPlatformWarning;
+
+  /// 按后端过滤展示组件卡片
+  final MobileRuntimeBackendFilter filter;
 
   /// 运行环境变更回调（导入 / 重命名 / 删除 JRE 或 ANGLE 库后通知外层刷新下拉）
   final VoidCallback? onRuntimeChanged;
@@ -839,13 +858,19 @@ class _MobileRuntimeSectionState extends State<MobileRuntimeSection> {
               ),
             ),
           ),
-        _buildReadyCard(context, status, order: order++),
+        if (widget.filter == MobileRuntimeBackendFilter.all)
+          _buildReadyCard(context, status, order: order++),
         // ── ART 后端 ──
-        _buildAndroidWrapperCard(context, status, order: order++),
+        if (widget.filter == MobileRuntimeBackendFilter.all ||
+            widget.filter == MobileRuntimeBackendFilter.art)
+          _buildAndroidWrapperCard(context, status, order: order++),
         // ── JVM 后端：基础运行时 → 可选自定义加载器 → 游戏安卓移动库 ──
-        _buildJreCard(context, status, order: order++),
-        _buildBridgeCard(context, status, order: order++),
-        _buildNativeLibsCard(context, status, order: order++),
+        if (widget.filter == MobileRuntimeBackendFilter.all ||
+            widget.filter == MobileRuntimeBackendFilter.jvm) ...[
+          _buildJreCard(context, status, order: order++),
+          _buildBridgeCard(context, status, order: order++),
+          _buildNativeLibsCard(context, status, order: order++),
+        ],
         // ── 清理 ──
         _buildClearCard(context, status, order: order++),
       ],

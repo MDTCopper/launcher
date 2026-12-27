@@ -99,7 +99,11 @@ class CopperIO {
   ///dio 在两次数据之间计时（`handleResponseStream`），所以这就是「时间戳 + 周期
   ///tick」的现成实现；全局 [_receiveTimeout] 的 60 秒是给普通 API 请求的宽限，
   ///下载照搬会让「连接活着却不发数据」白挂一分钟
-  static const Duration _downloadIdleTimeout = Duration(seconds: 30);
+  static const Duration _downloadIdleTimeout = Duration(seconds: 60);
+
+  /// 将下载/网络异常格式化为准确可读的中文原因
+  static String describeError(Object error, {CancelToken? cancelToken}) =>
+      describeDownloadError(error, cancelToken: cancelToken);
 
   ///「中途被掐」的重试上限
   ///
@@ -302,10 +306,23 @@ class CopperIO {
   /// - [MirrorStrategy.githubOnly]：只用官方源
   ///
   /// [preferRange] 给大文件下载用：挑镜像时优先支持 Range 的节点
+  void _emitDownloadLog(
+    DownloadLogCallback? onLog,
+    String step, {
+    DownloadLogLevel level = DownloadLogLevel.info,
+    String? detail,
+  }) {
+    if (onLog == null) return;
+    try {
+      onLog(step, level: level, detail: detail);
+    } catch (_) {}
+  }
+
   Future<R> _githubFallback<R>(
     String url,
     Future<R> Function(String effectiveUrl) send, {
     bool preferRange = false,
+    DownloadLogCallback? onLog,
   }) async {
     if (!GithubMirror.isGithubUrl(url)) return send(url);
 
@@ -316,12 +333,23 @@ class CopperIO {
       case MirrorStrategy.mirrorFirst:
         if (!GithubMirror.instance.enabled) return send(url);
         try {
-          return await _sendViaMirror(url, send, preferRange: preferRange);
+          return await _sendViaMirror(
+            url,
+            send,
+            preferRange: preferRange,
+            onLog: onLog,
+          );
         } catch (e) {
           //镜像拿到真实 HTTP 响应（404 等）就原样抛出，别再回退直连：
           //否则「资源不存在」会被伪装成连接错误，且直连 raw 在部分网络注定失败
           if (e is DownloadBudgetExceeded) rethrow;
           if (e is DioException && !isTransportFailure(e)) rethrow;
+          _emitDownloadLog(
+            onLog,
+            '镜像不可用，回退官方直连',
+            level: DownloadLogLevel.warning,
+            detail: describeDownloadError(e),
+          );
           //镜像不可用 / 无可用节点 → 回退官方源兜底；直连也没成时把镜像那半带进消息
           try {
             return await send(url);
@@ -339,11 +367,22 @@ class CopperIO {
         if (mirror.enabled &&
             (mirror.shouldSkipDirect(url) || mirror.shouldPreferMirror(url))) {
           try {
-            return await _sendViaMirror(url, send, preferRange: preferRange);
+            return await _sendViaMirror(
+              url,
+              send,
+              preferRange: preferRange,
+              onLog: onLog,
+            );
           } catch (e) {
             //镜像不可用 → 下面直连兜底；镜像拿到真实答复（404 等）仍原样抛
             if (e is DownloadBudgetExceeded) rethrow;
             if (e is DioException && !isTransportFailure(e)) rethrow;
+            _emitDownloadLog(
+              onLog,
+              '镜像回退官方直连',
+              level: DownloadLogLevel.warning,
+              detail: describeDownloadError(e),
+            );
           }
         } else if (mirror.enabled && !mirror.isDirectVerified(url)) {
           //这一族还没有结论：直连与镜像**同时探一次**，谁先答复谁赢 ——
@@ -351,10 +390,21 @@ class CopperIO {
           final isMirrorFaster = await _pickPathByProbe(url);
           if (isMirrorFaster == true) {
             try {
-              return await _sendViaMirror(url, send, preferRange: preferRange);
+              return await _sendViaMirror(
+                url,
+                send,
+                preferRange: preferRange,
+                onLog: onLog,
+              );
             } catch (e) {
               if (e is DownloadBudgetExceeded) rethrow;
               if (e is DioException && !isTransportFailure(e)) rethrow;
+              _emitDownloadLog(
+                onLog,
+                '镜像回退官方直连',
+                level: DownloadLogLevel.warning,
+                detail: describeDownloadError(e),
+              );
             }
           }
         }
@@ -375,8 +425,19 @@ class CopperIO {
             '直连失败（${_routeFailureReason(e)}），改走镜像：${logSafeUrl(url)}',
             tag: 'Mirror',
           );
+          _emitDownloadLog(
+            onLog,
+            '直连失败，改走 GitHub 镜像',
+            level: DownloadLogLevel.warning,
+            detail: describeDownloadError(e),
+          );
           try {
-            return await _sendViaMirror(url, send, preferRange: preferRange);
+            return await _sendViaMirror(
+              url,
+              send,
+              preferRange: preferRange,
+              onLog: onLog,
+            );
           } catch (mirrorError) {
             //预算用尽要原样往上抛，别被下面的「合成两半」吞掉
             if (mirrorError is DownloadBudgetExceeded) rethrow;
@@ -497,6 +558,7 @@ class CopperIO {
     String url,
     Future<R> Function(String effectiveUrl) send, {
     bool preferRange = false,
+    DownloadLogCallback? onLog,
   }) async {
     final mirror = GithubMirror.instance;
     if (!mirror.enabled) throw StateError('镜像未启用');
@@ -518,6 +580,8 @@ class CopperIO {
     Object? lastError;
     final failures = <({String node, String reason})>[];
     for (final prefix in ranked.take(_maxMirrorAttempts)) {
+      final nodeHost = Uri.tryParse(prefix)?.host ?? prefix;
+      _emitDownloadLog(onLog, '尝试镜像节点：$nodeHost');
       try {
         final result = await send('$prefix$url');
         mirror.promoteMirror(url, prefix);
@@ -530,6 +594,12 @@ class CopperIO {
         final reason = mirrorFailureReason(error);
         failures.add((node: prefix, reason: reason));
         addLog(.debug, '镜像节点失败：$prefix（$reason），换下一个', tag: 'Mirror');
+        _emitDownloadLog(
+          onLog,
+          '镜像节点失败，切换下一节点',
+          level: DownloadLogLevel.warning,
+          detail: '$nodeHost：$reason',
+        );
       }
     }
     throw MirrorUnavailable(lastError, attempts: failures);

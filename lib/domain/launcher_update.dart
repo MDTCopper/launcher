@@ -684,6 +684,7 @@ class LauncherUpdate {
     required LauncherAsset asset,
     CancelToken? cancelToken,
     HttpStatusCallback? onStatus,
+    DownloadLogCallback? onLog,
   }) async {
     final dir = downloadDir;
     await dir.create(recursive: true);
@@ -709,6 +710,7 @@ class LauncherUpdate {
       savePath: target.path,
       cancelToken: cancelToken,
       onStatus: onStatus,
+      onLog: onLog,
     );
     if (!await target.exists()) {
       throw FileSystemException('更新包下载后文件缺失', target.path);

@@ -45,7 +45,7 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
   Timer? _transientTimer;
   late final AnimationController _glowController;
   late final AnimationController _styleController;
-  late final Animation<double> _styleCurve;
+  late final CurvedAnimation _styleCurve;
   late final AnimationController _countHopController;
   late final Animation<double> _hopOffsetY;
   late final Animation<double> _hopScale;
@@ -121,6 +121,7 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
   void dispose() {
     _taskSubscription?.cancel();
     _transientTimer?.cancel();
+    _styleCurve.dispose();
     _styleController
       ..removeStatusListener(_handleStyleStatus)
       ..dispose();
@@ -450,9 +451,8 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
   ) {
     final isIncoming = child.key == currentKey;
     if (isIncoming) {
-      final fade = CurvedAnimation(
-        parent: animation,
-        curve: const Interval(0.42, 1.0, curve: Curves.easeOutCubic),
+      final fade = animation.drive(
+        CurveTween(curve: const Interval(0.42, 1.0, curve: Curves.easeOutCubic)),
       );
       final scale = Tween<double>(begin: 0.92, end: 1.0).animate(fade);
       return FadeTransition(
@@ -463,9 +463,8 @@ class _TaskDrawerOpenerState extends State<TaskDrawerOpener>
 
     // AnimatedSwitcher 退场动画由 1.0 倒走到 0.0：
     // [0.58, 1.0] 对应实际时间轴的前 42%（1.0 -> 0.58 时透明归零）
-    final fadeOut = CurvedAnimation(
-      parent: animation,
-      curve: const Interval(0.58, 1.0, curve: Curves.easeInCubic),
+    final fadeOut = animation.drive(
+      CurveTween(curve: const Interval(0.58, 1.0, curve: Curves.easeInCubic)),
     );
     final scaleOut = Tween<double>(begin: 0.94, end: 1.0).animate(fadeOut);
     return FadeTransition(

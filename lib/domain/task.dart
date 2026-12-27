@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:copper_launcher/domain/app_feedback.dart';
 import 'package:copper_launcher/domain/task_log.dart';
 import 'package:copper_launcher/util/format/string_cleaner.dart';
+import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:flutter/foundation.dart';
 
@@ -81,6 +82,36 @@ abstract class Task implements Listenable {
       detail: entry.detail,
       progress: entry.progress,
     );
+  }
+
+  /// 将 [CopperIO.download] 回调的下载明细事件记入本任务流程日志
+  void logDownloadEvent(
+    String step, {
+    DownloadLogLevel level = DownloadLogLevel.info,
+    String? detail,
+  }) {
+    addFlowLog(
+      step,
+      level: switch (level) {
+        DownloadLogLevel.info => TaskFlowLogLevel.info,
+        DownloadLogLevel.success => TaskFlowLogLevel.success,
+        DownloadLogLevel.warning => TaskFlowLogLevel.warning,
+        DownloadLogLevel.error => TaskFlowLogLevel.error,
+      },
+      detail: detail,
+    );
+  }
+
+  DateTime? _startedAt;
+
+  String _formatElapsed(Duration duration) {
+    final totalSeconds = duration.inSeconds;
+    if (totalSeconds < 60) {
+      return '${(duration.inMilliseconds / 1000).toStringAsFixed(1)}s';
+    }
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
+    return '${minutes}m ${seconds}s';
   }
 
   /// 当前传输进度（下载 / 上传字节与速率），由任务卡片统一格式化呈现
@@ -289,28 +320,40 @@ abstract class Task implements Listenable {
       return;
     }
     status = TaskStatus.process;
+    _startedAt = DateTime.now();
     addFlowLog('开始执行', level: TaskFlowLogLevel.info, detail: '任务类型：$runtimeType');
     updateDisplay();
     try {
       await runTask();
+      final elapsed = _startedAt == null
+          ? null
+          : '耗时 ${_formatElapsed(DateTime.now().difference(_startedAt!))}';
       if (status == TaskStatus.completed) {
         addFlowLog(
           '任务完成',
           level: TaskFlowLogLevel.success,
+          detail: elapsed,
           progress: progress,
         );
       } else if (status == TaskStatus.failed) {
         addFlowLog(
           '任务失败',
           level: TaskFlowLogLevel.error,
+          detail: elapsed,
           progress: progress,
         );
       }
     } catch (error) {
+      if (status != TaskStatus.cancel) {
+        status = TaskStatus.failed;
+      }
+      final elapsed = _startedAt == null
+          ? ''
+          : '（耗时 ${_formatElapsed(DateTime.now().difference(_startedAt!))}）';
       addFlowLog(
-        '执行异常',
+        '执行异常$elapsed',
         level: TaskFlowLogLevel.error,
-        detail: removeNewlines('$error'),
+        detail: CopperIO.describeError(error),
         progress: progress,
       );
       rethrow;

@@ -7,16 +7,15 @@ abstract class SwitcherBuilders {
     Offset offset = const Offset(1.0, 0.0),
   ]) {
     Widget function(Widget child, Animation<double> animation) {
-      final opacity = CurvedAnimation(
-        parent: animation,
-        curve: Interval(0.4, 1.0),
+      final opacity = animation.drive(
+        CurveTween(curve: const Interval(0.4, 1.0)),
       );
       final isForward = animation.isForwardOrCompleted;
       final reverseOffset = Offset(-offset.dx, -offset.dy);
       final position = Tween<Offset>(
         begin: isForward ? offset : reverseOffset,
         end: Offset.zero,
-      ).animate(CurvedAnimation(parent: animation, curve: Curves.ease));
+      ).chain(CurveTween(curve: Curves.ease)).animate(animation);
 
       return FadeTransition(
         opacity: opacity,
@@ -44,11 +43,11 @@ abstract class SwitcherBuilders {
         position = Tween<Offset>(
           begin: offset,
           end: Offset.zero,
-        ).animate(CurvedAnimation(parent: animation, curve: Curves.ease));
+        ).chain(CurveTween(curve: Curves.ease)).animate(animation);
         scale = kAlwaysCompleteAnimation;
       } else {
-        position = AlwaysStoppedAnimation(Offset.zero);
-        scale = CurvedAnimation(parent: animation, curve: Curves.ease.flipped);
+        position = const AlwaysStoppedAnimation(Offset.zero);
+        scale = animation.drive(CurveTween(curve: Curves.ease.flipped));
       }
       child = SlideTransition(position: position, child: child);
       child = ScaleTransition(scale: scale, child: child);

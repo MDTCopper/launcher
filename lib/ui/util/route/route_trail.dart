@@ -355,6 +355,7 @@ class CuPageRoute extends PageRouteBuilder<dynamic> {
 
   @override
   void dispose() {
+    trailController.dispose();
     coverTransitionKind.dispose();
     super.dispose();
   }

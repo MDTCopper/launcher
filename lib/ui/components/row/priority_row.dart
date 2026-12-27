@@ -95,6 +95,7 @@ class PriorityRow extends StatelessWidget {
     )..layout();
     final iconWidth = item.icon == null ? 0.0 : iconSize + textIconGap;
     final measured = painter.width + iconWidth;
+    painter.dispose();
     final minWidth = item.minWidth;
     return minWidth == null ? measured : math.max(measured, minWidth);
   }

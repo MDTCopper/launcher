@@ -196,6 +196,7 @@ class _ShellBreadcrumbBarState extends State<ShellBreadcrumbBar>
 
   /// 本次更新来自路由 / tag 变化（需播动画），区别于单纯的窗口改宽（跳过动画）
   bool _pendingRouteAnimation = false;
+  bool _isSyncingLayout = false;
 
   @override
   void initState() {
@@ -242,6 +243,10 @@ class _ShellBreadcrumbBarState extends State<ShellBreadcrumbBar>
 
   void _handleTransitionStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed && _fromLayout != null) {
+      if (_isSyncingLayout) {
+        _fromLayout = null;
+        return;
+      }
       setState(() => _fromLayout = null);
     }
   }
@@ -315,7 +320,9 @@ class _ShellBreadcrumbBarState extends State<ShellBreadcrumbBar>
       maxLines: 1,
     )..layout();
     // 向上取整并留 1px 抗锯齿余量，防止子像素舍入导致文字意外触发省略号
-    return painter.width.ceilToDouble() + 1;
+    final width = painter.width.ceilToDouble() + 1;
+    painter.dispose();
+    return width;
   }
 
   /// 精确测量每个面包屑的自然占用宽度（不含前置分隔符）
@@ -499,9 +506,14 @@ class _ShellBreadcrumbBarState extends State<ShellBreadcrumbBar>
 
     // 窗口宽度变化：直接按新宽度瞬变落位，不拿旧宽度快照播动画
     if (widthChanged) {
-      _transitionController.stop();
-      _transitionController.value = 1.0;
-      _fromLayout = null;
+      _isSyncingLayout = true;
+      try {
+        _fromLayout = null;
+        _transitionController.stop();
+        _transitionController.value = 1.0;
+      } finally {
+        _isSyncingLayout = false;
+      }
       _toLayout = nextLayout;
       _pendingRouteAnimation = false;
       return;
@@ -1253,6 +1265,7 @@ class _BreadcrumbItem extends StatelessWidget {
         maxLines: 1,
       )..layout();
       final labelWidth = labelPainter.width.ceilToDouble() + 1;
+      labelPainter.dispose();
       const minTagVisibleWidth = 28.0;
       if (labelWidth +
               _ShellBreadcrumbBarState._itemInnerSpacing +

@@ -88,6 +88,7 @@ class _SettingState extends State<_Setting> {
   bool? _bridgeLogcatOverride;
   String _savedBridgeExtraArgs = '';
   String? _bridgeTagOverride;
+  bool _advancedExpanded = false;
   List<String> _localBridgeTags = const [];
   List<String> _androidJreVersions = const [];
   List<JreEntry> _androidJreEntries = const [];
@@ -1084,24 +1085,40 @@ class _SettingState extends State<_Setting> {
       enterEpoch: widget.enterEpoch,
       title: l10n.vsBackendRuntimeCardTitle,
       subtitle: l10n.vsBackendRuntimeCardSub,
-      titleHelpTooltip: l10n.backendTooltipBoth,
       trailing: _mindustry.isApk ? 'ART · APK' : 'JVM · JAR',
       children: [
-        _buildRow(
-          title: _mindustry.isApk
-              ? l10n.vsBodyFormatApkValue
-              : l10n.vsBodyFormatJarValue,
-          description: _mindustry.isApk
-              ? l10n.vsBodyFormatApkDesc
-              : l10n.vsBodyFormatJarDesc,
-          controlMinWidth: 112,
-          control: CuButton(
-            kind: CuButtonKind.plain,
-            size: CuButtonSize.compact,
-            icon: CuIcons.swapHoriz,
-            label: l10n.vsSwitchBackendRuntimeBtn,
-            onTap: _convertBodyFormat,
-          ),
+        Row(
+          spacing: AppSpacing.tight,
+          children: [
+            Flexible(
+              child: Text(
+                _mindustry.isApk
+                    ? l10n.vsBodyFormatApkValue
+                    : l10n.vsBodyFormatJarValue,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.of(context).itemPrimary,
+                ),
+              ),
+            ),
+            HelpLinkButton(
+              anchor: _mindustry.isApk
+                  ? HelpAnchor.artBackend
+                  : HelpAnchor.jvmBackend,
+              tooltip: _mindustry.isApk
+                  ? l10n.backendTooltipArt
+                  : l10n.backendTooltipJvm,
+            ),
+            const Spacer(),
+            CuButton(
+              kind: CuButtonKind.plain,
+              size: CuButtonSize.compact,
+              icon: CuIcons.swapHoriz,
+              label: l10n.vsSwitchBackendRuntimeBtn,
+              onTap: _convertBodyFormat,
+            ),
+          ],
         ),
       ],
     );
@@ -1404,30 +1421,26 @@ class _SettingState extends State<_Setting> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+
+    // Android ART（APK）：合并原本孤立的 1 行「启动」卡，收敛为 2 张卡
     if (_isAndroidWrapper) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildAndroidBackendRuntimeCard(order: 0),
           VersionSettingCard(
-            enterKey: 'setting-startup',
+            enterKey: 'setting-art-backend',
             order: 1,
             animate: widget.animate,
             enterEpoch: widget.enterEpoch,
-            title: l10n.vsLaunchCardTitle,
-            subtitle: l10n.vsLaunchCardSub,
-            children: [_buildIsolationRow()],
-          ),
-          VersionSettingCard(
-            enterKey: 'setting-art-backend',
-            order: 2,
-            animate: widget.animate,
-            enterEpoch: widget.enterEpoch,
-            title: l10n.vsArtCardTitle,
-            subtitle: l10n.vsArtCardSub,
-            titleHelpTooltip: l10n.backendTooltipArt,
-            dividerAfter: const {0, 1},
+            title: isZh ? '常规与 ART 选项' : 'General & ART',
+            subtitle: isZh
+                ? '版本隔离、wrapper 版本与调试日志'
+                : 'Isolation, wrapper version, and debug log',
+            dividerAfter: const {0},
             children: [
+              _buildIsolationRow(),
               _buildArtWrapperVersionRow(),
               _buildArtDebugRow(),
               _buildArtCacheRow(),
@@ -1439,7 +1452,6 @@ class _SettingState extends State<_Setting> {
 
     final performanceRows = <Widget>[
       _buildMemoryModeRow(),
-      // 只在「自定义」时展开滑条区域；收起后完全不占位
       SizedBox(
         child: CuExpand(
           expanded: autoMemory == false,
@@ -1453,6 +1465,117 @@ class _SettingState extends State<_Setting> {
       ] else
         _buildGpuRow(),
     ];
+
+    // Android JVM（JAR）：把高频常规与低频高级拆清，高级与调试默认折叠
+    if (_isAndroidBridge) {
+      final startupChildren = <Widget>[
+        _buildIsolationRow(),
+        _buildJavaRow(),
+        _buildBridgeVersionRow(),
+        if (_mindustry.isViaLoader) ...[
+          _buildCopperLoaderVersionRow(),
+          _buildLoaderVanillaModeRow(),
+        ],
+      ];
+      final advancedChildren = <Widget>[
+        _buildBridgeNoJvmArgsRow(),
+        _buildJvmRow(),
+        if (_mindustry.isViaLoader) _buildLoaderArgsRow(),
+        _buildBridgeLogLevelRow(),
+        _buildBridgeLogcatRow(),
+        _buildBridgeExtraArgsRow(),
+        Wrap(
+          spacing: AppSpacing.related,
+          runSpacing: AppSpacing.tight,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _HelpQuickChip(
+              label: isZh ? '渲染器' : 'Renderer',
+              anchor: HelpAnchor.glRenderer,
+            ),
+            _HelpQuickChip(label: 'ANGLE', anchor: HelpAnchor.angle),
+            _HelpQuickChip(
+              label: isZh ? 'JVM 参数' : 'JVM args',
+              anchor: HelpAnchor.jvmArgs,
+            ),
+            _HelpQuickChip(
+              label: isZh ? '附加参数' : 'Extra args',
+              anchor: HelpAnchor.extraArgs,
+            ),
+            _HelpQuickChip(
+              label: isZh ? '日志' : 'Logging',
+              anchor: HelpAnchor.logging,
+            ),
+          ],
+        ),
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildAndroidBackendRuntimeCard(order: 0),
+          VersionSettingCard(
+            enterKey: 'setting-startup',
+            order: 1,
+            animate: widget.animate,
+            enterEpoch: widget.enterEpoch,
+            title: l10n.vsLaunchCardTitle,
+            subtitle: isZh
+                ? '版本隔离、JRE 与组件版本'
+                : 'Isolation, JRE, and component versions',
+            dividerAfter: const {0},
+            children: startupChildren,
+          ),
+          VersionSettingCard(
+            enterKey: 'setting-performance',
+            order: 2,
+            animate: widget.animate,
+            enterEpoch: widget.enterEpoch,
+            title: isZh ? '性能与渲染' : 'Performance & Rendering',
+            subtitle: isZh
+                ? '内存上限与图形渲染设置'
+                : 'Memory limit and graphics rendering',
+            dividerAfter: const {2},
+            children: performanceRows,
+          ),
+          VersionSettingCard(
+            enterKey: 'setting-advanced',
+            order: 3,
+            animate: widget.animate,
+            enterEpoch: widget.enterEpoch,
+            title: isZh ? '高级与调试' : 'Advanced & Debug',
+            subtitle: isZh
+                ? '日常无需改动，排查问题时展开'
+                : 'Rarely needed; expand when troubleshooting',
+            showDividers: false,
+            children: [
+              CuButton(
+                kind: CuButtonKind.plain,
+                icon: _advancedExpanded ? CuIcons.chevronUp : CuIcons.chevronDown,
+                label: _advancedExpanded
+                    ? (isZh ? '收起高级选项' : 'Hide advanced options')
+                    : (isZh ? '展开高级选项' : 'Show advanced options'),
+                expanded: true,
+                onTap: () =>
+                    setState(() => _advancedExpanded = !_advancedExpanded),
+              ),
+              CuExpand(
+                expanded: _advancedExpanded,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.related),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.related,
+                    children: advancedChildren,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    // 桌面端：保持原有 3 卡结构不变
     final noticeVisible = !_advancedNoticeDismissed;
     final advancedChildren = <Widget>[
       if (noticeVisible)
@@ -1465,19 +1588,14 @@ class _SettingState extends State<_Setting> {
             onClose: _dismissAdvancedNotice,
           ),
         ),
-      if (_isAndroidBridge) _buildBridgeNoJvmArgsRow(),
       _buildJvmRow(),
       if (_mindustry.isViaLoader) _buildLoaderArgsRow(),
-      if (_isAndroidBridge) _buildBridgeLogLevelRow(),
-      if (_isAndroidBridge) _buildBridgeLogcatRow(),
-      if (_isAndroidBridge) _buildBridgeExtraArgsRow(),
     ];
     final firstDividerIndex = noticeVisible ? 1 : 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_isAndroidBridge) _buildAndroidBackendRuntimeCard(order: 0),
         VersionSettingCard(
           enterKey: 'setting-performance',
           order: 1,
@@ -1485,7 +1603,6 @@ class _SettingState extends State<_Setting> {
           enterEpoch: widget.enterEpoch,
           title: l10n.vsPerfCardTitle,
           subtitle: l10n.vsPerfCardSub,
-          // 内存一组（0..2），与下方渲染/显卡区以单条分割线隔开
           dividerAfter: const {2},
           children: performanceRows,
         ),
@@ -1494,7 +1611,6 @@ class _SettingState extends State<_Setting> {
             final startupChildren = <Widget>[
               _buildIsolationRow(),
               _buildJavaRow(),
-              if (_isAndroidBridge) _buildBridgeVersionRow(),
               if (_mindustry.isViaLoader) ...[
                 _buildCopperLoaderVersionRow(),
                 _buildLoaderVanillaModeRow(),
@@ -1532,6 +1648,42 @@ class _SettingState extends State<_Setting> {
           children: advancedChildren,
         ),
       ],
+    );
+  }
+}
+
+class _HelpQuickChip extends StatelessWidget {
+  const _HelpQuickChip({required this.label, required this.anchor});
+
+  final String label;
+  final HelpAnchor anchor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.control),
+      onTap: () => HelpNavigation.open(context, anchor),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          border: Border.all(color: colors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Icon(CuIcons.helpCircle, size: 13, color: colors.itemHint),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.itemSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

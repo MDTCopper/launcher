@@ -42,21 +42,45 @@ class JavaDownloadTask extends Task {
 
   @override
   Future<void> runTask() async {
-    recordTaskLog(LogEntry(LogType.info, '开始下载 Java $version'));
+    recordTaskLog(
+      LogEntry(
+        LogType.info,
+        '开始下载 Java $version',
+        detail: '安装目录：${AppPaths.java}',
+      ),
+    );
 
     final javaExe = await JavaDownloader.downloadAndInstall(
       version: version,
       installDirPath: AppPaths.java,
       cancelToken: cancelToken,
+      onLog: logDownloadEvent,
+      onDownloadState: (state) {
+        setTransferProgress(
+          TaskTransferProgress(
+            doneBytes: state.downloaded,
+            totalBytes: state.total,
+            bytesPerSecond: state.speed > 0 ? state.speed.round() : null,
+            phase: state.status == HttpDownloadStatus.merging
+                ? '正在合并分块…'
+                : '正在下载 Java $version',
+          ),
+        );
+      },
       onProgress: (p) {
         progress = p;
         updateDisplay();
       },
       onStatus: (s) {
         statusText = s;
+        if (s.startsWith('正在解压')) {
+          setTransferProgress(null);
+        }
         updateDisplay();
       },
     );
+
+    setTransferProgress(null);
 
     if (cancelToken.isCancelled) {
       status = TaskStatus.cancel;
@@ -66,12 +90,15 @@ class JavaDownloadTask extends Task {
 
     if (javaExe == null) {
       status = TaskStatus.failed;
-      recordTaskLog(LogEntry(LogType.error, 'Java $version 安装失败'));
+      final failureDetail = statusText ?? 'Java $version 安装失败，请检查网络后重试';
+      recordTaskLog(
+        LogEntry(LogType.error, 'Java $version 安装失败', detail: failureDetail),
+      );
       feedbackNotice(
         tone: FeedbackTone.danger,
         icon: FeedbackIcon.error,
         title: 'Java 下载失败',
-        content: 'Java $version 安装失败，请检查网络后重试',
+        content: failureDetail,
         groupKey: 'java_download_err',
       );
       updateDisplay();
@@ -89,10 +116,17 @@ class JavaDownloadTask extends Task {
     );
     javas.add(JavaInfo(path: storedJavaPath, version: version));
     await config.save();
+    addFlowLog(
+      '已将 Java $version 注册到启动器配置',
+      level: TaskFlowLogLevel.info,
+      detail: '配置路径：$storedJavaPath',
+    );
 
     progress = 1.0;
     status = TaskStatus.completed;
-    recordTaskLog(LogEntry(LogType.success, 'Java $version 安装完成'));
+    recordTaskLog(
+      LogEntry(LogType.success, 'Java $version 安装完成', detail: javaExe),
+    );
     updateDisplay();
   }
 
