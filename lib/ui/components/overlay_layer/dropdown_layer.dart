@@ -10,6 +10,7 @@ import 'package:copper_launcher/ui/theme/app_colors.dart';
 import 'package:copper_launcher/ui/theme/design_system.dart';
 import 'package:copper_launcher/ui/components/button/action_button.dart';
 import 'package:copper_launcher/ui/util/animation/animated_opacity_size.dart';
+import 'package:flutter/gestures.dart' show GestureBinding, PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:copper_launcher/ui/theme/cu_icons.dart';
@@ -619,33 +620,41 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
     final topWidget = widget.topWidget?.call(context, controller);
     _ensureMenuFocus();
 
-    return Material(
-      color: Colors.transparent,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: widget.menuHeight),
-        child: Container(
-          width: width,
-          padding: const EdgeInsets.all(CuSpace.xs),
-          decoration: BoxDecoration(
-            color: widget.color ?? skin.surface,
-            borderRadius: radius,
-            border: widget.border ?? Border.all(color: skin.border),
-            boxShadow: [
-              BoxShadow(
-                color: skin.shadow,
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(CuRadius.control),
-            child: Focus(
-              focusNode: _menuFocusNode,
-              onKeyEvent: _handleMenuKey,
-              child: CuSingleChildScrollView(
-                fadeMask: false,
-                child: Column(
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerSignal: (event) {
+        if (event is PointerScrollEvent) {
+          GestureBinding.instance.pointerSignalResolver.register(event, (_) {});
+        }
+      },
+      child: Material(
+        color: Colors.transparent,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: widget.menuHeight),
+          child: Container(
+            width: width,
+            padding: const EdgeInsets.all(CuSpace.xs),
+            decoration: BoxDecoration(
+              color: widget.color ?? skin.surface,
+              borderRadius: radius,
+              border: widget.border ?? Border.all(color: skin.border),
+              boxShadow: [
+                BoxShadow(
+                  color: skin.shadow,
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(CuRadius.control),
+              child: Focus(
+                focusNode: _menuFocusNode,
+                onKeyEvent: _handleMenuKey,
+                child: CuSingleChildScrollView(
+                  fadeMask: false,
+                  isolateScroll: true,
+                  child: Column(
                   spacing: CuSpace.xxs,
                   children: [
                     // 菜单顶部自定义区（场景按需提供，如 全选 / 重置 工具栏）
@@ -656,6 +665,7 @@ class _DropdownLayerState<T> extends State<DropdownLayer<T>>
                       for (var i = 0; i < widget.options.length; i++)
                         _buildOption(skin, colors, widget.options[i], i),
                   ],
+                  ),
                 ),
               ),
             ),

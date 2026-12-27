@@ -157,7 +157,6 @@ extension _ModsActions on _ModsState {
   /// 手动刷新模组列表
   Future<void> _refreshMods() async {
     ModDirectoryCache.invalidate(_cacheKey);
-    _globalVanillaMode = BridgeRuntimeOptions.load().copperLoaderVanillaMode;
     _setState(() => _loading = true);
     await _loadMods();
   }
@@ -789,10 +788,8 @@ extension _ModsActions on _ModsState {
   }
 
   /// 当前实例是否实际处于 Copper 模组加载器的原版模式（`--vanilla`）
-  bool get _vanillaModeActive => MindustryLauncher.isVanillaModeActive(
-    _mindustry,
-    globalVanillaMode: _globalVanillaMode,
-  );
+  bool get _vanillaModeActive =>
+      MindustryLauncher.isVanillaModeActive(_mindustry);
 
   /// 原版模式下该模组是否会在启动时被跳过（非隐藏的非核心 Copper 模组）
   bool _isSkippedByVanillaMode(_ModEntry entry) =>

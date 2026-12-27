@@ -3,7 +3,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
+import 'package:copper_launcher/data/mindustry/settings/adapter.dart';
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/mindustry_body.dart';
 import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/domain/task.dart';
@@ -51,7 +53,7 @@ class StartupBackgroundTask extends Task {
     //镜像节点必须先加载：后面几步要拉 github 文件，直连 raw 不通的网络只能靠镜像兜底
     await _runStep('正在加载镜像节点', GithubMirror.instance.load);
     if (_shouldStop) return;
-    await _runStep('正在刷新远程数据', RemoteData.refresh);
+    await _runStep('正在刷新远程数据', _refreshRemoteAndAdapter);
     if (_shouldStop) return;
     await _runStep('正在同步模组版本门禁', ModVersionGate.instance.loadFromRemote);
     if (_shouldStop) return;
@@ -66,6 +68,16 @@ class StartupBackgroundTask extends Task {
     progress = 1.0;
     status = TaskStatus.completed;
     updateDisplay();
+  }
+
+  ///刷新远程数据，并按本地最高游戏版本水位预热游戏设置适配器
+  Future<void> _refreshRemoteAndAdapter() async {
+    await RemoteData.refresh();
+    final localBuilds = [
+      for (final fold in config.versionOptions.versionFolds)
+        for (final v in fold.versions) v.releaseInt,
+    ];
+    await SettingAdapter.warmupForLocalVersions(localBuilds);
   }
 
   ///执行单个步骤：先更新描述，完成后折算进度
@@ -313,6 +325,16 @@ class StartupBackgroundTask extends Task {
         for (final version in missingVersions) {
           for (final fold in config.versionOptions.versionFolds) {
             fold.versions.remove(version);
+            if (version.isViaLoader) {
+              final remaining = config.versionOptions.versionFolds
+                  .expand((f) => f.versions)
+                  .toList();
+              await LoaderLibrary.cleanupIfDroppedToZero(
+                previousLauncherPath: version.resolvedLauncherPath,
+                wasImplicitFallback: version.resolvedLauncherPath == null,
+                versions: remaining,
+              );
+            }
           }
           addLog(.info, '已删除缺失版本记录 [${version.tag}]', tag: 'Startup');
         }

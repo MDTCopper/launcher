@@ -974,11 +974,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gameSettingDoOverride => '覆盖';
 
   @override
-  String get gameSettingPreviewVersionTitle => '预览版本';
+  String get gameSettingPreviewVersionTitle => '参考版本';
 
   @override
   String get gameSettingPreviewVersionDesc =>
-      '仅用来决定显示哪些可用设置并读取当前游戏值；下方修改对所有版本生效';
+      '读取该版本当前的游戏设置作为对照与导入来源；下方覆盖项对所有版本生效';
 
   @override
   String gameSettingImportFromVersion(String version) {
@@ -4809,7 +4809,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsLoaderVanillaModeDesc =>
-      '传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议';
+      '传入 --vanilla，跳过非隐藏的 Copper 内容模组并禁用扩展网络协议以兼容原版联机；仍保留原版模组、核心模组与隐藏 Copper 插件（hidden: true）';
 
   @override
   String get vsBridgeArgsTitle => '安卓桥参数';
@@ -4910,11 +4910,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsModsVanillaBanner =>
-      '当前处于原版模式（--vanilla），启动时仅加载原版模组与隐藏 Copper 插件';
+      '当前处于原版模式（--vanilla），已禁用扩展网络协议以兼容原版联机；仅加载原版模组、核心模组与隐藏 Copper 插件（hidden: true）';
 
   @override
   String vsModsVanillaBannerSkipped(int count) {
-    return '当前处于原版模式（--vanilla），有 $count 个已启用的 Copper 模组将在启动时被跳过';
+    return '当前处于原版模式（--vanilla），有 $count 个已启用的非隐藏 Copper 内容模组将在启动时被跳过（原版模组与隐藏插件仍生效）';
   }
 
   @override
@@ -7097,7 +7097,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get updateAutoDisabledToast => '已关闭自动检查更新，可在「关于」页重新开启';
+  String get updateAutoDisabledToast => '已关闭自动检查更新，可在「启动器设置」中重新开启';
 
   @override
   String get launchSettingMemorySubtitleAndroid =>
@@ -7508,19 +7508,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '仅对直跑 Android APK 的实例生效，单版本设置可单独覆盖';
 
   @override
-  String get mrLoaderDefaultTitle => '全局默认版本';
-
-  @override
-  String get mrLoaderDefaultDesc => '游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本';
-
-  @override
-  String get mrLoaderVanillaModeTitle => '原版模式';
-
-  @override
-  String get mrLoaderVanillaModeDesc =>
-      '默认传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议';
-
-  @override
   String get vsBridgeVersionTitle => 'JVM 后端桥版本';
 
   @override
@@ -7539,7 +7526,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsCopperLoaderVersionDesc =>
-      '指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本';
+      '指定该实例使用的 Copper 模组加载器版本；跟随最新时自动选用本地最高版本';
 
   @override
   String get mrDownloadVersionBtn => '下载版本';
@@ -7561,4 +7548,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String mrFollowLatestWithVer(String ver) {
     return '跟随最新（$ver）';
   }
+
+  @override
+  String get launcherSettingUpdateTitle => '更新';
+
+  @override
+  String get launcherSettingUpdateSubtitle => '接收的版本通道与启动自动检查策略';
+
+  @override
+  String get routeVersionConvert => '更新或转换游戏版本';
+
+  @override
+  String get homeLaunchUpdating => '更新中...';
+
+  @override
+  String get vsConvertVersionTitle => '更新或转换游戏版本';
+
+  @override
+  String get vsConvertVersionDesc =>
+      '原地更换该实例的游戏版本，并完整列出加载器、模组与存档兼容限制（一般只推荐向上更新）';
+
+  @override
+  String get vsConvertVersionBtn => '更新或转换';
+
+  @override
+  String get vsLockedBannerTitle => '该实例正在更新或转换中';
+
+  @override
+  String get vsLockedBannerBody =>
+      '在完成所有更换前，该实例仅允许只读查看，暂不可游玩、修改或删除；任务完成后将自动解锁。';
 }

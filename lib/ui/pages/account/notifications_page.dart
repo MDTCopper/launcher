@@ -4,6 +4,7 @@ import 'package:copper_launcher/data/net/mdtbbs/mdtbbs_friends_api.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_multiplayer_service.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
@@ -73,40 +74,56 @@ class _NotificationsPageState extends State<NotificationsPage> {
           margin: EdgeInsets.zero,
           children: [
             if (items.isEmpty)
-              Padding(
-                padding: EdgeInsets.all(AppSpacing.group),
-                child: CuEmptyState(
-                  icon: CuIcons.bell,
-                  title: AppLocalizations.of(context).notifyEmptyTitle,
-                  message: AppLocalizations.of(context).notifyEmptyMsg,
+              StageItem(
+                slot: 1,
+                transitionBuilder: StageTransitions.depthSlide(distance: 18),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.group),
+                  child: CuEmptyState(
+                    icon: CuIcons.bell,
+                    title: AppLocalizations.of(context).notifyEmptyTitle,
+                    message: AppLocalizations.of(context).notifyEmptyMsg,
+                  ),
                 ),
               )
             else
-              for (final item in items)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.group,
-                    vertical: AppSpacing.related,
+              for (var i = 0; i < items.length; i++)
+                StageItem(
+                  key: ValueKey('notify_stage_${items[i].id}'),
+                  slot: i < 10 ? i + 1 : 10,
+                  transitionBuilder: StageTransitions.depthSlide(distance: 18),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.group,
+                      vertical: AppSpacing.related,
+                    ),
+                    child: _buildRow(context, items[i]),
                   ),
-                  child: _buildRow(context, item),
                 ),
           ],
         );
-        if (widget.embeddedInDrawer) {
-          return panel;
-        }
+        final stagedPanel = StageItem(
+          slot: 0,
+          transitionBuilder: StageTransitions.depthSlide(distance: 16),
+          child: panel,
+        );
         return CuSingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.block),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                panel,
-                // 独立页在竖屏滚到底时给底部浮岛让位
-                const ShellBottomNavSpacer(),
-              ],
-            ),
+          padding: widget.embeddedInDrawer
+              ? const EdgeInsets.fromLTRB(
+                  AppSpacing.group,
+                  AppSpacing.group,
+                  AppSpacing.group,
+                  AppSpacing.section,
+                )
+              : const EdgeInsets.all(AppSpacing.block),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              stagedPanel,
+              // 独立页在竖屏滚到底时给底部浮岛让位
+              if (!widget.embeddedInDrawer) const ShellBottomNavSpacer(),
+            ],
           ),
         );
       },

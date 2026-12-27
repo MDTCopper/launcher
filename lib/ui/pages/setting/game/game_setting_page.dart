@@ -107,13 +107,56 @@ class _GameSettingPageState extends State<GameSettingPage> {
   void initState() {
     super.initState();
     GameSettingPage.debugInitCount++;
-    _load();
+    _applySyncSnapshot();
+    final version = _version ?? config.versionOptions.selectedVersion;
+    if (!SettingAdapter.isCoveredByCache(version?.releaseInt)) {
+      _load();
+    }
   }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// 同步装配首帧所需状态：内存适配缓存（未命中时按平台过滤兜底目录）、
+  /// 本地版本列表、键位表与 `settings.bin` 现值，避免首帧闪兜底表与二次高度跳变
+  void _applySyncSnapshot({List<SettingSpec>? specsOverride}) {
+    final version = _version ?? config.versionOptions.selectedVersion;
+    MindustrySettings? versionSettings;
+    var hasFile = false;
+    if (version != null) {
+      final path = version.settingPath;
+      hasFile = File(path).existsSync();
+      if (hasFile) {
+        final loaded = MindustrySettings.fromFile(path);
+        if (loaded.readable) {
+          versionSettings = loaded;
+        }
+      }
+    }
+
+    final rawSpecs =
+        specsOverride ?? SettingAdapter.cachedSpecs ?? mindustrySettingCatalog;
+    _specs = rawSpecs.where(_appliesHere).toList();
+    _editableVersions = [
+      for (final fold in config.versionOptions.versionFolds)
+        for (final v in fold.versions)
+          if (_supportedMinBuild == null || v.releaseInt >= _supportedMinBuild!)
+            v,
+    ];
+    _resolvedVersion = version;
+    _versionSettings = versionSettings;
+    _hasVersionSettingsFile = hasFile && versionSettings != null;
+    _keybinds = version == null ? null : keybindCatalogFor(version);
+    final present = <SettingCategory>{
+      ..._specs.expand((s) => s.categories),
+      if (_keybinds != null) SettingCategory.keybind,
+    };
+    if (!present.contains(_category)) {
+      _category = present.isEmpty ? SettingCategory.common : present.first;
+    }
   }
 
   /// 按当前版本的 build 加载适配设置并读取该版本 `settings.bin` 现值
@@ -128,41 +171,10 @@ class _GameSettingPageState extends State<GameSettingPage> {
     }
     _supportedMinBuild = await SettingAdapter.minSupportedBuild();
 
-    MindustrySettings? versionSettings;
-    var hasFile = false;
-    if (version != null) {
-      final path = version.settingPath;
-      hasFile = File(path).existsSync();
-      if (hasFile) {
-        final loaded = MindustrySettings.fromFile(path);
-        if (loaded.readable) {
-          versionSettings = loaded;
-        }
-      }
-    }
-
     // 期间又切了编辑版本：这份结果已经过期
     if (!mounted || epoch != _loadEpoch) return;
     setState(() {
-      _specs = (specs ?? mindustrySettingCatalog).where(_appliesHere).toList();
-      _editableVersions = [
-        for (final fold in config.versionOptions.versionFolds)
-          for (final v in fold.versions)
-            if (_supportedMinBuild == null ||
-                v.releaseInt >= _supportedMinBuild!)
-              v,
-      ];
-      _resolvedVersion = version;
-      _versionSettings = versionSettings;
-      _hasVersionSettingsFile = hasFile && versionSettings != null;
-      _keybinds = version == null ? null : keybindCatalogFor(version);
-      final present = <SettingCategory>{
-        ..._specs.expand((s) => s.categories),
-        if (_keybinds != null) SettingCategory.keybind,
-      };
-      if (!present.contains(_category)) {
-        _category = present.isEmpty ? SettingCategory.common : present.first;
-      }
+      _applySyncSnapshot(specsOverride: specs);
     });
     printOnDebug(
       '[GameSettingPage] build=$build 适配项=${_specs.length} '
@@ -446,6 +458,7 @@ class _GameSettingPageState extends State<GameSettingPage> {
                 ? StageDirection.vertical
                 : _categoryDirection,
             parentSlotOffset: (!isKeybind && !settingsOverride) ? 3 : 2,
+            animateHeight: false,
             child: _buildCategoryContent(),
           ),
         ],
@@ -527,8 +540,14 @@ class _GameSettingPageState extends State<GameSettingPage> {
           value: _version,
           hint: l10n.gameSettingFollowSelected,
           onChanged: (value) {
-            setState(() => _version = value);
-            _load();
+            setState(() {
+              _version = value;
+              _applySyncSnapshot();
+            });
+            final target = value ?? config.versionOptions.selectedVersion;
+            if (!SettingAdapter.isCoveredByCache(target?.releaseInt)) {
+              _load();
+            }
           },
         ),
       ),

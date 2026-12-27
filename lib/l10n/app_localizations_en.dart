@@ -1026,11 +1026,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gameSettingDoOverride => 'Override';
 
   @override
-  String get gameSettingPreviewVersionTitle => 'Preview Version';
+  String get gameSettingPreviewVersionTitle => 'Reference Version';
 
   @override
   String get gameSettingPreviewVersionDesc =>
-      'Used only to list available options and read current values; overrides apply to all versions';
+      'Reads current settings from this version for reference and import; overrides apply to all versions';
 
   @override
   String gameSettingImportFromVersion(String version) {
@@ -5025,7 +5025,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsLoaderVanillaModeDesc =>
-      'Pass --vanilla to load only vanilla mods without Copper mods or extended network packets.';
+      'Pass --vanilla to skip non-hidden Copper content mods and disable extended network packets for vanilla multiplayer compatibility; keeps vanilla mods, core mod, and hidden Copper plugins (hidden: true).';
 
   @override
   String get vsBridgeArgsTitle => 'Android Bridge Arguments';
@@ -5130,11 +5130,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsModsVanillaBanner =>
-      'Vanilla Mode (--vanilla) is active; only vanilla mods and hidden Copper plugins will load.';
+      'Vanilla Mode (--vanilla) is active with extended network packets disabled for vanilla multiplayer; only vanilla mods, core mod, and hidden Copper plugins (hidden: true) will load.';
 
   @override
   String vsModsVanillaBannerSkipped(int count) {
-    return 'Vanilla Mode (--vanilla) is active; $count enabled Copper mod(s) will be skipped on launch.';
+    return 'Vanilla Mode (--vanilla) is active; $count enabled non-hidden Copper content mod(s) will be skipped on launch (vanilla mods and hidden plugins still load).';
   }
 
   @override
@@ -7420,7 +7420,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateAutoDisabledToast =>
-      'Auto-check for updates turned off. You can re-enable it in About.';
+      'Auto-check for updates turned off. You can re-enable it in Launcher Settings.';
 
   @override
   String get launchSettingMemorySubtitleAndroid =>
@@ -7856,20 +7856,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Applies to Android APK instances; can be overridden per instance';
 
   @override
-  String get mrLoaderDefaultTitle => 'Global Default Version';
-
-  @override
-  String get mrLoaderDefaultDesc =>
-      'Used by instances set to Follow Global; defaults to the newest local version';
-
-  @override
-  String get mrLoaderVanillaModeTitle => 'Vanilla Mode';
-
-  @override
-  String get mrLoaderVanillaModeDesc =>
-      'Pass --vanilla by default to load only vanilla mods without Copper mods or extended network packets.';
-
-  @override
   String get vsBridgeVersionTitle => 'JVM Bridge Version';
 
   @override
@@ -7888,7 +7874,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsCopperLoaderVersionDesc =>
-      'Override the Copper Mod Loader version for this instance; Follow Global uses the global default';
+      'Choose the Copper Mod Loader version for this instance; Follow Latest uses the newest local version';
 
   @override
   String get mrDownloadVersionBtn => 'Download Version';
@@ -7911,4 +7897,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String mrFollowLatestWithVer(String ver) {
     return 'Follow latest ($ver)';
   }
+
+  @override
+  String get launcherSettingUpdateTitle => 'Updates';
+
+  @override
+  String get launcherSettingUpdateSubtitle =>
+      'Release channel and automatic startup update checks';
+
+  @override
+  String get routeVersionConvert => 'Update or Convert Game Version';
+
+  @override
+  String get homeLaunchUpdating => 'Updating...';
+
+  @override
+  String get vsConvertVersionTitle => 'Update or Convert Game Version';
+
+  @override
+  String get vsConvertVersionDesc =>
+      'Change this instance\'s game version in place with full loader, mod, and save compatibility checks (upgrading is generally recommended)';
+
+  @override
+  String get vsConvertVersionBtn => 'Update / Convert';
+
+  @override
+  String get vsLockedBannerTitle => 'This instance is updating or converting';
+
+  @override
+  String get vsLockedBannerBody =>
+      'Until all replacements finish, this instance is read-only and cannot be launched, edited, or deleted. It will unlock automatically once the task completes.';
 }

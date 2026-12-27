@@ -143,11 +143,26 @@ class _FriendsPageState extends State<FriendsPage> {
         final loggedIn = _accounts.isLoggedIn;
         final body = loggedIn ? _buildFriendsPanel(friends) : _buildLoginHint();
         if (widget.embeddedInDrawer) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.group,
-            children: [_buildTopBar(loggedIn), body],
+          return CuSingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.group,
+              AppSpacing.group,
+              AppSpacing.group,
+              AppSpacing.section,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.group,
+              children: [
+                StageItem(
+                  slot: 0,
+                  transitionBuilder: StageTransitions.depthSlide(distance: 14),
+                  child: _buildTopBar(loggedIn),
+                ),
+                body,
+              ],
+            ),
           );
         }
         return Column(
@@ -214,7 +229,10 @@ class _FriendsPageState extends State<FriendsPage> {
   }
 
   Widget _buildLoginHint() {
-    return CuContentPanel(
+    return StageItem(
+      slot: 1,
+      transitionBuilder: StageTransitions.depthSlide(distance: 20),
+      child: CuContentPanel(
       title: AppLocalizations.of(context).friendsTitle,
       margin: EdgeInsets.zero,
       child: CuEmptyState(
@@ -229,6 +247,7 @@ class _FriendsPageState extends State<FriendsPage> {
               widget.onGoToAccount ??
               () => AppNavigation.push(accountPageRouteKey),
         ),
+      ),
       ),
     );
   }
@@ -252,8 +271,11 @@ class _FriendsPageState extends State<FriendsPage> {
       spacing: AppSpacing.group,
       children: [
         if (friends.requests.isNotEmpty)
-          CuContentPanel(
-            title: AppLocalizations.of(context).friendsRequestsTitle,
+          StageItem(
+            slot: 1,
+            transitionBuilder: StageTransitions.depthSlide(distance: 20),
+            child: CuContentPanel(
+              title: AppLocalizations.of(context).friendsRequestsTitle,
             subtitle: AppLocalizations.of(context).friendsRequestsPending(friends.requests.length),
             divider: false,
             flush: true,
@@ -268,9 +290,13 @@ class _FriendsPageState extends State<FriendsPage> {
                   child: _buildRequestRow(request),
                 ),
             ],
+            ),
           ),
-        CuContentPanel(
-          title: AppLocalizations.of(context).friendsTitle,
+        StageItem(
+          slot: friends.requests.isNotEmpty ? 2 : 1,
+          transitionBuilder: StageTransitions.depthSlide(distance: 20),
+          child: CuContentPanel(
+            title: AppLocalizations.of(context).friendsTitle,
           subtitle: AppLocalizations.of(context).friendsOnlineSummary(friends.onlineCount, friends.friends.length),
           trailing: CuButton(
             key: const ValueKey('friends-refresh-button'),
@@ -295,7 +321,7 @@ class _FriendsPageState extends State<FriendsPage> {
                   ? 'friends_empty'
                   : 'friends_ready',
               animateHeight: true,
-              clipContent: true,
+              clipContent: false,
               child: StageItem(
                 slot: 0,
                 transitionBuilder: StageTransitions.depthSlide(
@@ -350,6 +376,7 @@ class _FriendsPageState extends State<FriendsPage> {
               ),
             ),
           ],
+        ),
         ),
       ],
     );

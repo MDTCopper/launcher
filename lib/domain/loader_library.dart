@@ -9,7 +9,7 @@ import '../util/format/string_cleaner.dart';
 import '../util/io/copper_io.dart';
 import '../util/io/git_refs.dart';
 import '../util/io/log.dart';
-import 'bridge_runtime_options.dart';
+import '../data/mindustry/mindustry.dart';
 import 'payload_import.dart';
 
 /// 加载器选择的**结果**（只表达"选了什么"，不负责落地）
@@ -384,49 +384,96 @@ class LoaderLibrary {
     return jars;
   }
 
-  /// 当前全局选中的 loader jar：优先 `runtime.json` 里钉选的版本，未钉或不存在时回落到库里最高版本
-  static File? selectedJar({String? bridgeDirPath}) {
-    final jars = list();
-    if (jars.isEmpty) return null;
-    final pinned = BridgeRuntimeOptions.load(
-      bridgeDirPath: bridgeDirPath,
-    ).copperLoaderVersion;
-    if (pinned != null && pinned.isNotEmpty) {
-      final normalizedPinned = normalizeVersion(pinned) ?? pinned;
-      final matched = [
-        for (final jar in jars)
-          if (versionOf(jar) == normalizedPinned) jar,
-      ];
-      if (matched.isNotEmpty) {
-        matched.sort(_compareJarPreference);
-        return matched.last;
+  /// 没指定 loader 时的兜底：库里**版本最高**的那个
+  static String? fallbackPath() => newestOf(list())?.path;
+
+  /// 统计当前所有游戏实例正在引用的 loader jar 规范路径集合：
+  /// - 显式指定了 `launcherPath` 的加载器实例引用对应文件；
+  /// - 未显式指定 `launcherPath` 的加载器实例隐式引用库内最新版本 [newestOf]。
+  static Set<String> referencedCanonicalPaths(
+    Iterable<Mindustry> versions, {
+    List<File>? jars,
+  }) {
+    final available = jars ?? list();
+    final newest = newestOf(available);
+    final referenced = <String>{};
+    for (final version in versions) {
+      if (!version.isViaLoader) continue;
+      final resolved = version.resolvedLauncherPath;
+      if (resolved != null && resolved.trim().isNotEmpty) {
+        referenced.add(p.canonicalize(resolved));
+      } else if (newest != null) {
+        referenced.add(p.canonicalize(newest.path));
       }
     }
-    return newestOf(jars);
+    return referenced;
   }
 
-  /// 当前全局选中的 loader 版本（未安装返回 null）
-  static String? selectedVersion({String? bridgeDirPath}) {
-    final jar = selectedJar(bridgeDirPath: bridgeDirPath);
-    return jar == null ? null : versionOf(jar);
+  /// 统计某个 loader jar 当前被多少个游戏实例引用
+  static int referenceCountOf(
+    File jar,
+    Iterable<Mindustry> versions, {
+    List<File>? jars,
+  }) {
+    final available = jars ?? list();
+    final target = p.canonicalize(jar.path);
+    final newest = newestOf(available);
+    final newestCanonical = newest == null ? null : p.canonicalize(newest.path);
+    var count = 0;
+    for (final version in versions) {
+      if (!version.isViaLoader) continue;
+      final resolved = version.resolvedLauncherPath;
+      if (resolved != null && resolved.trim().isNotEmpty) {
+        if (p.canonicalize(resolved) == target) count++;
+      } else if (newestCanonical != null && newestCanonical == target) {
+        count++;
+      }
+    }
+    return count;
   }
 
-  /// 钉住全局默认 Copper Loader 版本（null = 跟随最新）
-  static Future<void> selectVersion(
-    String? version, {
-    String? bridgeDirPath,
+  /// 清理加载器库中所有无任何游戏实例引用的 loader jar，返回成功删除的文件列表
+  static Future<List<File>> cleanupUnreferencedJars(
+    Iterable<Mindustry> versions,
+  ) async {
+    final jars = list();
+    if (jars.isEmpty) return const [];
+    final referenced = referencedCanonicalPaths(versions, jars: jars);
+    final deleted = <File>[];
+    for (final jar in jars) {
+      if (referenced.contains(p.canonicalize(jar.path))) continue;
+      if (await deleteJar(jar)) {
+        deleted.add(jar);
+      }
+    }
+    return deleted;
+  }
+
+  /// 当某个实例释放了对 loader 的引用（删除实例、切换 loader 版本、切回原版等）时调用：
+  /// 若该被释放的 loader 引用数归零，则自动尝试清理库内**所有**无引用版本。
+  static Future<List<File>> cleanupIfDroppedToZero({
+    required String? previousLauncherPath,
+    required Iterable<Mindustry> versions,
+    bool wasImplicitFallback = false,
   }) async {
-    final options = BridgeRuntimeOptions.load(bridgeDirPath: bridgeDirPath);
-    options.copperLoaderVersion = version;
-    await options.save(bridgeDirPath: bridgeDirPath);
+    final jars = list();
+    if (jars.isEmpty) return const [];
+    final referenced = referencedCanonicalPaths(versions, jars: jars);
+
+    bool droppedToZero = false;
+    if (previousLauncherPath != null && previousLauncherPath.trim().isNotEmpty) {
+      droppedToZero = !referenced.contains(p.canonicalize(previousLauncherPath));
+    } else if (wasImplicitFallback) {
+      final newest = newestOf(jars);
+      if (newest != null) {
+        droppedToZero = !referenced.contains(p.canonicalize(newest.path));
+      }
+    }
+    if (!droppedToZero) return const [];
+    return cleanupUnreferencedJars(versions);
   }
 
-  /// 没指定 loader 时的兜底：优先全局钉选版本，其次库里**版本最高**的那个
-  static String? fallbackPath({String? bridgeDirPath}) =>
-      selectedJar(bridgeDirPath: bridgeDirPath)?.path;
-
-  /// 从库内文件里挑版本最高的（纯函数，便于用例覆盖）
-  @visibleForTesting
+  /// 从库内文件里挑版本最高的（纯函数）
   static File? newestOf(List<File> jars) {
     if (jars.isEmpty) return null;
     final sorted = [...jars]..sort(_compareJarPreference);

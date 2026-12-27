@@ -118,6 +118,48 @@ class DataIndexClient {
   /// 相对数据索引根的路径 → raw 地址（地址带镜像回退，见 [cio]）
   static String urlOf(String relativePath) => '$dataIndexRawBase$relativePath';
 
+  /// 仅读取本地磁盘缓存，不检查 TTL、不发起网络请求；无缓存或读取失败返回 null
+  static Future<String?> readCachedText(String relativePath) async {
+    final safePath = safeRelativePath(relativePath);
+    if (safePath == null) return null;
+    final cacheFile = File(p.join(AppPaths.dataIndexCache, safePath));
+    if (!await cacheFile.exists()) return null;
+    try {
+      return await cacheFile.readAsString();
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  /// 直接拉取远端文本并在 HTTP 200 时写入磁盘缓存；失败返回 null（不回落旧缓存）
+  static Future<String?> fetchAndCacheText(String relativePath) async {
+    final safePath = safeRelativePath(relativePath);
+    if (safePath == null) {
+      addLog(.warning, '数据索引路径不合法：$relativePath', tag: 'DataIndex');
+      return null;
+    }
+    final cacheFile = File(p.join(AppPaths.dataIndexCache, safePath));
+    try {
+      final response = await cio.get<String>(
+        urlOf(safePath),
+        responseType: ResponseType.plain,
+      );
+      final content = response.data;
+      if (response.statusCode != 200 || content == null) {
+        throw HttpException('HTTP ${response.statusCode}');
+      }
+      await _writeCache(cacheFile, content);
+      return content;
+    } catch (error) {
+      addLog(
+        .warning,
+        '拉取数据索引失败（$safePath）：${removeNewlines('$error')}',
+        tag: 'DataIndex',
+      );
+      return null;
+    }
+  }
+
   /// 读一份数据：缓存没过期就用缓存，否则重拉；拉取失败时回落到旧缓存
   ///
   /// [relativePath] 是相对数据索引根的路径；越界路径（绝对路径 / `..`）直接拒绝

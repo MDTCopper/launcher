@@ -807,26 +807,36 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
   @override
   Widget build(BuildContext context) {
     final loggedIn = _accounts.isLoggedIn || _hasTestFixtures;
+    final panels = <Widget>[
+      _buildSwitchPanel(),
+      _buildQuotaPanel(loggedIn: loggedIn),
+      _buildSlotsPanel(loggedIn: loggedIn),
+    ];
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.group,
       children: [
-        _buildSwitchPanel(),
-        _buildQuotaPanel(loggedIn: loggedIn),
-        _buildSlotsPanel(loggedIn: loggedIn),
+        for (var i = 0; i < panels.length; i++)
+          StageItem(
+            slot: i,
+            transitionBuilder: StageTransitions.depthSlide(distance: 20),
+            child: panels[i],
+          ),
         // 独立页（非抽屉内嵌）在竖屏滚到底时给底部浮岛让位
         if (!widget.embeddedInDrawer) const ShellBottomNavSpacer(),
       ],
     );
-    if (widget.embeddedInDrawer) {
-      return content;
-    }
     return CuSingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.group),
-        child: content,
-      ),
+      padding: widget.embeddedInDrawer
+          ? const EdgeInsets.fromLTRB(
+              AppSpacing.group,
+              AppSpacing.group,
+              AppSpacing.group,
+              AppSpacing.section,
+            )
+          : const EdgeInsets.all(AppSpacing.group),
+      child: content,
     );
   }
 
@@ -955,7 +965,7 @@ class _CloudOverviewPageState extends State<CloudOverviewPage> {
               ? 'co_empty'
               : 'co_ready',
           animateHeight: true,
-          clipContent: true,
+          clipContent: false,
           child: StageItem(
             slot: 0,
             transitionBuilder: StageTransitions.depthSlide(

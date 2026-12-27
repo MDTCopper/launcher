@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1918,13 +1915,13 @@ abstract class AppLocalizations {
   /// No description provided for @gameSettingPreviewVersionTitle.
   ///
   /// In zh, this message translates to:
-  /// **'预览版本'**
+  /// **'参考版本'**
   String get gameSettingPreviewVersionTitle;
 
   /// No description provided for @gameSettingPreviewVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'仅用来决定显示哪些可用设置并读取当前游戏值；下方修改对所有版本生效'**
+  /// **'读取该版本当前的游戏设置作为对照与导入来源；下方覆盖项对所有版本生效'**
   String get gameSettingPreviewVersionDesc;
 
   /// No description provided for @gameSettingImportFromVersion.
@@ -8782,7 +8779,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsLoaderVanillaModeDesc.
   ///
   /// In zh, this message translates to:
-  /// **'传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议'**
+  /// **'传入 --vanilla，跳过非隐藏的 Copper 内容模组并禁用扩展网络协议以兼容原版联机；仍保留原版模组、核心模组与隐藏 Copper 插件（hidden: true）'**
   String get vsLoaderVanillaModeDesc;
 
   /// No description provided for @vsBridgeArgsTitle.
@@ -8962,13 +8959,13 @@ abstract class AppLocalizations {
   /// No description provided for @vsModsVanillaBanner.
   ///
   /// In zh, this message translates to:
-  /// **'当前处于原版模式（--vanilla），启动时仅加载原版模组与隐藏 Copper 插件'**
+  /// **'当前处于原版模式（--vanilla），已禁用扩展网络协议以兼容原版联机；仅加载原版模组、核心模组与隐藏 Copper 插件（hidden: true）'**
   String get vsModsVanillaBanner;
 
   /// No description provided for @vsModsVanillaBannerSkipped.
   ///
   /// In zh, this message translates to:
-  /// **'当前处于原版模式（--vanilla），有 {count} 个已启用的 Copper 模组将在启动时被跳过'**
+  /// **'当前处于原版模式（--vanilla），有 {count} 个已启用的非隐藏 Copper 内容模组将在启动时被跳过（原版模组与隐藏插件仍生效）'**
   String vsModsVanillaBannerSkipped(int count);
 
   /// No description provided for @vsModsDisableVanillaBtn.
@@ -12863,7 +12860,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateAutoDisabledToast.
   ///
   /// In zh, this message translates to:
-  /// **'已关闭自动检查更新，可在「关于」页重新开启'**
+  /// **'已关闭自动检查更新，可在「启动器设置」中重新开启'**
   String get updateAutoDisabledToast;
 
   /// No description provided for @launchSettingMemorySubtitleAndroid.
@@ -13578,30 +13575,6 @@ abstract class AppLocalizations {
   /// **'仅对直跑 Android APK 的实例生效，单版本设置可单独覆盖'**
   String get launchSettingArtBackendSubtitle;
 
-  /// No description provided for @mrLoaderDefaultTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'全局默认版本'**
-  String get mrLoaderDefaultTitle;
-
-  /// No description provided for @mrLoaderDefaultDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'游戏实例选择「跟随全局」时使用此版本，留空则自动选用本地最高版本'**
-  String get mrLoaderDefaultDesc;
-
-  /// No description provided for @mrLoaderVanillaModeTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'原版模式'**
-  String get mrLoaderVanillaModeTitle;
-
-  /// No description provided for @mrLoaderVanillaModeDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认传入 --vanilla，仅加载原版模组而不启用 Copper 模组与扩展网络协议'**
-  String get mrLoaderVanillaModeDesc;
-
   /// No description provided for @vsBridgeVersionTitle.
   ///
   /// In zh, this message translates to:
@@ -13635,7 +13608,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsCopperLoaderVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'指定该实例使用的 Copper 模组加载器版本；跟随全局时使用全局默认版本'**
+  /// **'指定该实例使用的 Copper 模组加载器版本；跟随最新时自动选用本地最高版本'**
   String get vsCopperLoaderVersionDesc;
 
   /// No description provided for @mrDownloadVersionBtn.
@@ -13667,6 +13640,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'跟随最新（{ver}）'**
   String mrFollowLatestWithVer(String ver);
+
+  /// No description provided for @launcherSettingUpdateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get launcherSettingUpdateTitle;
+
+  /// No description provided for @launcherSettingUpdateSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'接收的版本通道与启动自动检查策略'**
+  String get launcherSettingUpdateSubtitle;
+
+  /// No description provided for @routeVersionConvert.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新或转换游戏版本'**
+  String get routeVersionConvert;
+
+  /// No description provided for @homeLaunchUpdating.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新中...'**
+  String get homeLaunchUpdating;
+
+  /// No description provided for @vsConvertVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新或转换游戏版本'**
+  String get vsConvertVersionTitle;
+
+  /// No description provided for @vsConvertVersionDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'原地更换该实例的游戏版本，并完整列出加载器、模组与存档兼容限制（一般只推荐向上更新）'**
+  String get vsConvertVersionDesc;
+
+  /// No description provided for @vsConvertVersionBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新或转换'**
+  String get vsConvertVersionBtn;
+
+  /// No description provided for @vsLockedBannerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'该实例正在更新或转换中'**
+  String get vsLockedBannerTitle;
+
+  /// No description provided for @vsLockedBannerBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'在完成所有更换前，该实例仅允许只读查看，暂不可游玩、修改或删除；任务完成后将自动解锁。'**
+  String get vsLockedBannerBody;
 }
 
 class _AppLocalizationsDelegate

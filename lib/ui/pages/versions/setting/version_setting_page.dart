@@ -37,6 +37,8 @@ import 'package:copper_launcher/domain/tasks/mod_update_task.dart';
 import 'package:copper_launcher/domain/update/mod_update.dart';
 import 'package:copper_launcher/domain/update/update_models.dart';
 import 'package:copper_launcher/domain/version_body_converter.dart';
+import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
+import 'package:copper_launcher/ui/pages/versions/convert/version_convert_page.dart';
 import 'package:copper_launcher/domain/version_icon.dart';
 import 'package:copper_launcher/ui/dialog/version_variant_dialog.dart';
 import 'package:copper_launcher/ui/components/animation/loop/dot_matrix_loading.dart';
@@ -1218,11 +1220,34 @@ class _VersionSettingState extends State<VersionSettingPage>
   /// 段内容外壳：交给 [SectionStage.section] 统一驱动页内分项进出、槽位错峰与快切退场队列；
   /// 宽屏随侧栏上下方向推进，标准 / 窄屏随顶部分段左右推进，外层路由顺延排在身份卡与分段条之后
   Widget _buildSectionArea() {
-    return SectionStage.section(
-      stageId: _section,
-      direction: _sectionDirection,
-      parentSlotOffset: 3,
-      child: _buildSection(),
+    return ListenableBuilder(
+      listenable: VersionConversionLock.instance,
+      builder: (context, _) {
+        final isLocked = VersionConversionLock.instance.isLocked(_mindustry.id);
+        final section = SectionStage.section(
+          stageId: _section,
+          direction: _sectionDirection,
+          parentSlotOffset: 3,
+          child: _buildSection(),
+        );
+        if (!isLocked) return section;
+        final l10n = AppLocalizations.of(context);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CuNotice(
+              tone: CuNoticeTone.warning,
+              title: l10n.vsLockedBannerTitle,
+              text: l10n.vsLockedBannerBody,
+            ),
+            const SizedBox(height: AppSpacing.group),
+            AbsorbPointer(
+              absorbing: true,
+              child: Opacity(opacity: 0.62, child: section),
+            ),
+          ],
+        );
+      },
     );
   }
 

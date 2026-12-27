@@ -4,6 +4,7 @@ import 'package:copper_launcher/core/app_config.dart';
 import 'package:copper_launcher/data/mindustry/player_colors.dart';
 import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/ui/components/avatar/user_avatar.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/core/cu_badges.dart';
 import 'package:copper_launcher/ui/components/core/cu_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_content_panel.dart';
@@ -351,26 +352,36 @@ class _AccountPageState extends State<AccountPage> {
     return AnimatedBuilder(
       animation: _accounts.snapshot,
       builder: (context, _) {
+        final cards = <Widget>[
+          _buildIdentityCard(),
+          _buildGameIdentityCard(),
+          _buildAccountCard(),
+        ];
         final content = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.group,
           children: [
-            _buildIdentityCard(),
-            _buildGameIdentityCard(),
-            _buildAccountCard(),
+            for (var i = 0; i < cards.length; i++)
+              StageItem(
+                slot: i,
+                transitionBuilder: StageTransitions.depthSlide(distance: 20),
+                child: cards[i],
+              ),
             // 独立页（非抽屉内嵌）在竖屏滚到底时给底部浮岛让位
             if (!widget.embeddedInDrawer) const ShellBottomNavSpacer(),
           ],
         );
-        if (widget.embeddedInDrawer) {
-          return content;
-        }
         return CuSingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.block),
-            child: content,
-          ),
+          padding: widget.embeddedInDrawer
+              ? const EdgeInsets.fromLTRB(
+                  AppSpacing.group,
+                  AppSpacing.group,
+                  AppSpacing.group,
+                  AppSpacing.section,
+                )
+              : const EdgeInsets.all(AppSpacing.block),
+          child: content,
         );
       },
     );

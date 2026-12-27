@@ -1,3 +1,5 @@
+import 'package:copper_launcher/domain/loader_library.dart';
+import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
 import 'dart:io';
 
 import 'package:copper_launcher/core/app_config.dart';
@@ -30,6 +32,10 @@ class VersionBodyConverter {
     Mindustry version, {
     required String apkPath,
   }) async {
+    if (VersionConversionLock.instance.isLocked(version.id)) {
+      addLog(.warning, '转换为 APK 被拦：实例 [${version.tag}] 正在更新或转换中', tag: 'Wrapper');
+      return false;
+    }
     final source = File(apkPath);
     if (!await source.exists()) {
       addLog(.warning, '转换为 APK 失败：文件不存在 $apkPath', tag: 'Wrapper');
@@ -48,12 +54,23 @@ class VersionBodyConverter {
     version.jarPath = AppPaths.toStoredPath(storedBodyPath);
     version.bodyIsUserFile = false;
     // APK 走 ART wrapper，不支持 CopperLoader / Mixin
+    final prevLoaderPath = version.resolvedLauncherPath;
     if (droppedCopper) {
       version.launcher = LauncherType.mindustry;
       version.launcherPath = null;
     }
 
     await config.save();
+    if (droppedCopper) {
+      final allVersions = config.versionOptions.versionFolds
+          .expand((fold) => fold.versions)
+          .toList();
+      await LoaderLibrary.cleanupIfDroppedToZero(
+        previousLauncherPath: prevLoaderPath,
+        wasImplicitFallback: prevLoaderPath == null,
+        versions: allVersions,
+      );
+    }
     await CloudSaveService.updateLocalBodyFormat(version);
     addLog(
       .info,
@@ -71,6 +88,10 @@ class VersionBodyConverter {
     Mindustry version, {
     required String jarPath,
   }) async {
+    if (VersionConversionLock.instance.isLocked(version.id)) {
+      addLog(.warning, '转换为 JAR 被拦：实例 [${version.tag}] 正在更新或转换中', tag: 'Version');
+      return false;
+    }
     final source = File(jarPath);
     if (!await source.exists()) {
       addLog(.warning, '转换为 JAR 失败：文件不存在 $jarPath', tag: 'Version');

@@ -443,7 +443,7 @@ class _SettingState extends State<_Setting> {
     final selectedValue = isAuto ? 'auto' : (selectedVersion ?? '');
     final versions = <String>{
       ..._androidJreVersions,
-      if (selectedVersion != null) selectedVersion,
+      ?selectedVersion,
     }.toList()
       ..sort((a, b) {
         final ai = int.tryParse(a);
@@ -552,12 +552,19 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// Copper 加载器版本覆盖（桌面端与 Android JVM 后端共用）：跟随全局 + 本地已装版本
+  /// Copper 加载器版本选择（桌面端与 Android JVM 后端共用）：跟随最新 + 本地已装版本
   Widget _buildCopperLoaderVersionRow() {
     final l10n = AppLocalizations.of(context);
     final resolvedCurrent = _mindustry.resolvedLauncherPath;
+    final newestJar = LoaderLibrary.newestOf(_localLoaders);
+    final newestVer = newestJar == null
+        ? null
+        : LoaderLibrary.versionOf(newestJar);
     final options = <CuSelectOption<String>>[
-      CuSelectOption<String>(value: '', label: l10n.vsFollowGlobal),
+      CuSelectOption<String>(
+        value: '',
+        label: l10n.mrFollowLatestWithVer(newestVer ?? l10n.mrNotInstalled),
+      ),
     ];
     final seenPaths = <String>{};
     for (final jar in _localLoaders) {
@@ -591,15 +598,37 @@ class _SettingState extends State<_Setting> {
         expanded: true,
         options: options,
         onChanged: (value) {
+          final prevLoaderPath = _mindustry.resolvedLauncherPath;
+          final wasImplicit = _mindustry.isViaLoader && prevLoaderPath == null;
           setState(() {
             _mindustry.launcherPath = value.isEmpty
                 ? null
                 : LoaderLibrary.storedPathForRecord(value);
-            config.save();
           });
+          unawaited(_saveAndCleanupLoader(prevLoaderPath, wasImplicit));
         },
       ),
     );
+  }
+
+  Future<void> _saveAndCleanupLoader(
+    String? prevLoaderPath,
+    bool wasImplicit,
+  ) async {
+    await config.save();
+    final allVersions = config.versionOptions.versionFolds
+        .expand((fold) => fold.versions)
+        .toList();
+    final deleted = await LoaderLibrary.cleanupIfDroppedToZero(
+      previousLauncherPath: prevLoaderPath,
+      wasImplicitFallback: wasImplicit,
+      versions: allVersions,
+    );
+    if (deleted.isNotEmpty && mounted) {
+      setState(() {
+        _localLoaders = LoaderLibrary.list();
+      });
+    }
   }
 
   /// 内存分配：跟随全局 / 自动分配 / 自定义，三态互斥用分项
@@ -991,27 +1020,20 @@ class _SettingState extends State<_Setting> {
     );
   }
 
-  /// Copper 模组加载器原版模式（`--vanilla`）：跟随全局 / 关闭 / 开启
+  /// Copper 模组加载器原版模式（`--vanilla`）：仅当前实例独立开关
   Widget _buildLoaderVanillaModeRow() {
     final l10n = AppLocalizations.of(context);
-    final value = _mindustry.loaderVanillaMode;
-    final selected = value == null ? 0 : (value ? 2 : 1);
     return KeyedSubtree(
       key: const ValueKey('vs_loader_vanilla_mode_row'),
       child: _buildRow(
         title: l10n.vsLoaderVanillaModeTitle,
         description: l10n.vsLoaderVanillaModeDesc,
-        controlWidth: VersionSettingRow.controlWidthWide,
-        control: CuSegment(
-          options: [l10n.vsFollowGlobal, l10n.commonOff, l10n.commonOn],
-          value: selected,
-          onChanged: (index) {
+        controlMinWidth: 52,
+        control: CuSwitch(
+          value: _mindustry.loaderVanillaMode == true,
+          onChanged: (value) {
             setState(() {
-              _mindustry.loaderVanillaMode = switch (index) {
-                0 => null,
-                1 => false,
-                _ => true,
-              };
+              _mindustry.loaderVanillaMode = value;
               config.save();
             });
           },

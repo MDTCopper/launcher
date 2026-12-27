@@ -81,7 +81,8 @@ class Mindustry {
 
   ///用哪个加载器启动（官方 Jar / Copper 加载器）：可在版本设置里切换
   LauncherType launcher;
-  final bool isBe;
+  /// 是否为 BE 预览版（转换游戏版本跨分支时可原地更新）
+  bool isBe;
 
   final DateTime addTime;
 
@@ -131,7 +132,7 @@ class Mindustry {
   ///走加载器时额外传给 loader 的命令行参数，空格分隔
   String? loaderArgs;
 
-  ///走加载器时是否启用原版模式（`--vanilla`）：null = 跟随全局，true = 开启，false = 关闭
+  ///走加载器时是否启用原版模式（`--vanilla`）：true = 开启，false / null = 关闭
   bool? loaderVanillaMode;
 
   ///是不是 **Steam 版**（本体里有 `version.properties: modifier=steam`）

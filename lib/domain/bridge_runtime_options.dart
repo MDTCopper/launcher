@@ -69,8 +69,6 @@ class BridgeRuntimeOptions {
   BridgeRuntimeOptions({
     this.jreVersion,
     this.bridgeTag,
-    this.copperLoaderVersion,
-    this.copperLoaderVanillaMode = false,
     this.androidWrapperTag,
     this.bridgeGlMode = BridgeGlMode.auto,
     this.bridgeAngle = false,
@@ -87,12 +85,6 @@ class BridgeRuntimeOptions {
 
   /// `android-bridge` 的 release tag（`snapshot` 等）；null = 跟随最新
   String? bridgeTag;
-
-  /// 全局默认 Copper Loader 版本；null = 跟随最新
-  String? copperLoaderVersion;
-
-  /// 全局默认是否启用 Copper Loader 原版模式（`--vanilla`）
-  bool copperLoaderVanillaMode;
 
   /// `android-wrapper`（ART 后端直跑 .apk）的 release tag；null = 跟随最新
   String? androidWrapperTag;
@@ -151,10 +143,6 @@ class BridgeRuntimeOptions {
       return BridgeRuntimeOptions(
         jreVersion: readString('jreVersion'),
         bridgeTag: readString('bridgeTag'),
-        copperLoaderVersion: readString('copperLoaderVersion'),
-        copperLoaderVanillaMode: decoded['copperLoaderVanillaMode'] is bool
-            ? decoded['copperLoaderVanillaMode'] as bool
-            : false,
         androidWrapperTag: readString('androidWrapperTag'),
         bridgeGlMode: readGlMode(),
         bridgeAngle: decoded['bridgeAngle'] is bool
@@ -193,9 +181,6 @@ class BridgeRuntimeOptions {
         'jreVersion': jreVersion!.trim(),
       if (bridgeTag != null && bridgeTag!.trim().isNotEmpty)
         'bridgeTag': bridgeTag!.trim(),
-      if (copperLoaderVersion != null && copperLoaderVersion!.trim().isNotEmpty)
-        'copperLoaderVersion': copperLoaderVersion!.trim(),
-      if (copperLoaderVanillaMode) 'copperLoaderVanillaMode': true,
       if (androidWrapperTag != null && androidWrapperTag!.trim().isNotEmpty)
         'androidWrapperTag': androidWrapperTag!.trim(),
       if (bridgeGlMode != BridgeGlMode.auto)

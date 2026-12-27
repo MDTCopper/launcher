@@ -14,6 +14,7 @@ import 'package:copper_launcher/ui/components/core/cu_icon_button.dart';
 import 'package:copper_launcher/ui/components/core/cu_menu.dart';
 import 'package:copper_launcher/ui/components/core/cu_notice.dart';
 import 'package:copper_launcher/ui/components/core/cu_segment.dart';
+import 'package:copper_launcher/ui/components/core/cu_switch.dart';
 import 'package:copper_launcher/ui/components/core/cu_select.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/cu_bottom_sheet_menu.dart';
 import 'package:copper_launcher/ui/components/version/version_row.dart';
@@ -735,7 +736,7 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
-  testWidgets('启动设置：Copper 模组加载器原版模式开关仅对加载器实例展示并可三态覆写', (tester) async {
+  testWidgets('启动设置：Copper 模组加载器原版模式开关仅对加载器实例展示并可二态切换', (tester) async {
     final tempDir = Directory.systemTemp.createTempSync('copper_vanilla_ui_');
     addTearDown(() {
       if (tempDir.existsSync()) {
@@ -786,26 +787,21 @@ void main() {
     final rowFinder = find.byKey(const ValueKey('vs_loader_vanilla_mode_row'));
     expect(rowFinder, findsOneWidget);
 
-    final segmentFinder = find.descendant(
+    final switchFinder = find.descendant(
       of: rowFinder,
-      matching: find.byType(CuSegment),
+      matching: find.byType(CuSwitch),
     );
-    expect(tester.widget<CuSegment>(segmentFinder).value, 0);
+    expect(tester.widget<CuSwitch>(switchFinder).value, isFalse);
 
     // 切到「开启」→ true
-    tester.widget<CuSegment>(segmentFinder).onChanged(2);
+    tester.widget<CuSwitch>(switchFinder).onChanged!(true);
     await tester.pump();
     expect(copperVersion.loaderVanillaMode, isTrue);
 
     // 切到「关闭」→ false
-    tester.widget<CuSegment>(segmentFinder).onChanged(1);
+    tester.widget<CuSwitch>(switchFinder).onChanged!(false);
     await tester.pump();
     expect(copperVersion.loaderVanillaMode, isFalse);
-
-    // 切回「跟随全局」→ null
-    tester.widget<CuSegment>(segmentFinder).onChanged(0);
-    await tester.pump();
-    expect(copperVersion.loaderVanillaMode, isNull);
     expect(tester.takeException(), isNull);
   });
 }

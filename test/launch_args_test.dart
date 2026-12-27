@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:copper_launcher/domain/bridge_runtime_options.dart';
 import 'package:copper_launcher/domain/mindustry_launcher.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/tasks/mindustry_download_task.dart';
@@ -230,59 +229,37 @@ void main() {
     );
   });
 
-  test('原版模式（--vanilla）：单版本覆写优先于全局默认且不重复注入', () async {
+  test('原版模式（--vanilla）：仅由单版本开关或手写参数控制且不重复注入', () async {
     final version = makeVersion(viaLoader: true)..loaderArgs = '--verbose';
 
-    // 全局默认关闭、单版本跟随全局 → 不注入 --vanilla
-    expect(
-      MindustryLauncher.resolveLoaderArgs(version, globalVanillaMode: false),
-      ['--verbose'],
-    );
+    // 默认（null / false）→ 不注入 --vanilla
+    expect(MindustryLauncher.resolveLoaderArgs(version), ['--verbose']);
 
-    // 全局默认开启、单版本跟随全局 → 自动注入 --vanilla
-    expect(
-      MindustryLauncher.resolveLoaderArgs(version, globalVanillaMode: true),
-      ['--vanilla', '--verbose'],
-    );
-
-    // 全局默认开启、单版本显式关闭 → 不注入 --vanilla
     version.loaderVanillaMode = false;
-    expect(
-      MindustryLauncher.resolveLoaderArgs(version, globalVanillaMode: true),
-      ['--verbose'],
-    );
+    expect(MindustryLauncher.resolveLoaderArgs(version), ['--verbose']);
 
-    // 全局默认关闭、单版本显式开启 → 注入 --vanilla
+    // 单版本开启 → 注入 --vanilla
     version.loaderVanillaMode = true;
-    expect(
-      MindustryLauncher.resolveLoaderArgs(version, globalVanillaMode: false),
-      ['--vanilla', '--verbose'],
-    );
+    expect(MindustryLauncher.resolveLoaderArgs(version), [
+      '--vanilla',
+      '--verbose',
+    ]);
 
     // 已手写 --vanilla 时不重复注入
     version.loaderArgs = '--verbose --vanilla';
-    expect(
-      MindustryLauncher.resolveLoaderArgs(version, globalVanillaMode: false),
-      ['--verbose', '--vanilla'],
-    );
-
-    // 全局选项落盘后由默认读取路径生效
-    final opts = BridgeRuntimeOptions(copperLoaderVanillaMode: true);
-    await opts.save();
-    expect(BridgeRuntimeOptions.load().copperLoaderVanillaMode, isTrue);
-
-    final followGlobal = makeVersion(viaLoader: true);
-    expect(MindustryLauncher.resolveLoaderArgs(followGlobal), ['--vanilla']);
+    expect(MindustryLauncher.resolveLoaderArgs(version), [
+      '--verbose',
+      '--vanilla',
+    ]);
 
     // Mindustry JSON 序列化往返保留 loaderVanillaMode
     final roundTripped = Mindustry.fromJson(version.toJson());
     expect(roundTripped.loaderVanillaMode, isTrue);
 
-    // isVanillaModeActive 综合开关与手写 --vanilla，非加载器版本恒为 false
+    // isVanillaModeActive 综合单版本开关与手写 --vanilla，非加载器版本恒为 false
     expect(
       MindustryLauncher.isVanillaModeActive(
         makeVersion(viaLoader: false)..loaderVanillaMode = true,
-        globalVanillaMode: true,
       ),
       isFalse,
     );
@@ -291,7 +268,6 @@ void main() {
         makeVersion(viaLoader: true)
           ..loaderVanillaMode = false
           ..loaderArgs = '--verbose --vanilla',
-        globalVanillaMode: false,
       ),
       isTrue,
     );

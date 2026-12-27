@@ -6,6 +6,7 @@ import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/mdtbbs/mdtbbs_notification_service.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/components/animation/section_stage.dart';
+import 'package:copper_launcher/ui/components/animation/stage_item.dart';
 import 'package:copper_launcher/ui/components/overlay_layer/hint_layer.dart';
 import 'package:copper_launcher/ui/components/scroll/single_child_scroll_view.dart';
 import 'package:copper_launcher/ui/pages/account/account_page.dart';
@@ -137,7 +138,7 @@ void main() {
     expectNoLayoutOverflow();
   });
 
-  testWidgets('1280x720 宽屏下隐藏返回钮、无 Divider、分项进滚动且按 Esc 可退出左抽屉', (
+  testWidgets('1280x720 宽屏下左右抽屉宽度一致，左抽屉顶栏固定在 Divider 上方且内容带舞台错峰', (
     tester,
   ) async {
     await pumpShell(tester, const Size(1280, 720));
@@ -147,6 +148,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(scaffoldState.isDrawerOpen, isTrue);
+    final leftWidth = tester.getRect(find.byType(Drawer)).width;
 
     expect(find.byKey(const ValueKey('account-drawer-close')), findsNothing);
     expect(
@@ -154,20 +156,44 @@ void main() {
         of: find.byType(Drawer),
         matching: find.byType(Divider),
       ),
-      findsNothing,
+      findsOneWidget,
     );
+    // 顶栏分页栏固定在滚动区之外，与右抽屉对齐
     expect(
       find.ancestor(
         of: find.byKey(const ValueKey('account-drawer-nav')),
         matching: find.byType(CuSingleChildScrollView),
       ),
-      findsOneWidget,
+      findsNothing,
     );
+    // 账户页三张卡片各自拥有独立舞台槽位（0 / 1 / 2）
+    final accountStageItems = tester
+        .widgetList<StageItem>(
+          find.descendant(
+            of: find.byType(AccountPage),
+            matching: find.byType(StageItem),
+          ),
+        )
+        .map((item) => item.slot)
+        .toList();
+    expect(accountStageItems, containsAll([0, 1, 2]));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(scaffoldState.isDrawerOpen, isFalse);
+
+    // 打开右抽屉校验宽度与左抽屉完全一致
+    scaffoldState.openEndDrawer();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(scaffoldState.isEndDrawerOpen, isTrue);
+    final rightWidth = tester.getRect(find.byType(Drawer)).width;
+    expect(rightWidth, closeTo(leftWidth, 0.5));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expectNoLayoutOverflow();
   });
@@ -317,14 +343,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(tester.getRect(railFinder).width, initialRailRect.width);
 
-    // 4 页签 CuSegment 与下方账户卡之间上边距为 AppSpacing.section (16px)
+    // 4 页签 CuSegment 固定在顶栏内，下方经 Divider 与内容区留出呼吸间距
     final navRect = tester.getRect(
       find.byKey(const ValueKey('account-drawer-nav')),
     );
     final cardRect = tester.getRect(
       find.byKey(const ValueKey('account-identity-card')),
     );
-    expect(cardRect.top - navRect.bottom, closeTo(AppSpacing.section, 1.0));
+    expect(cardRect.top - navRect.bottom, greaterThanOrEqualTo(AppSpacing.group));
 
     // 左抽屉页签使用 SectionStage.section，向后/向前切换方向正确
     final stageFinder = find.descendant(
@@ -343,5 +369,27 @@ void main() {
     expect(stageBackward.direction.enter.dx, lessThan(0));
 
     expectNoLayoutOverflow();
+  });
+
+  testWidgets('SectionStage 开启 animateHeight 且 clipContent=false 时不硬裁剪', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark, ThemeColor.copper),
+        home: Scaffold(
+          body: SectionStage.section(
+            stageId: 0,
+            animateHeight: true,
+            clipContent: false,
+            child: SizedBox(width: 200, height: 100),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final animatedSize = tester.widget<AnimatedSize>(find.byType(AnimatedSize));
+    expect(animatedSize.clipBehavior, Clip.none);
   });
 }

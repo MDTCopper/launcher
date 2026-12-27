@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/payload_import.dart';
 import 'package:copper_launcher/domain/update/loader_update.dart';
@@ -193,6 +194,99 @@ void main() {
         () => LoaderLibrary.importDesktopJar(invalidJar),
         throwsA(isA<PayloadImportException>()),
       );
+    });
+  });
+
+  group('引用归零自动清理所有无引用 loader 版本', () {
+    late Directory tempRoot;
+
+    setUp(() async {
+      tempRoot = await Directory.systemTemp.createTemp('loader_gc_test_');
+      AppPaths.overrideForTesting(tempRoot.path);
+    });
+
+    tearDown(() async {
+      AppPaths.overrideForTesting(null);
+      if (tempRoot.existsSync()) {
+        await tempRoot.delete(recursive: true);
+      }
+    });
+
+    File createLoaderJar(String name) {
+      final f = File(p.join(AppPaths.copperLoader, name));
+      f.parent.createSync(recursive: true);
+      f.writeAsBytesSync(const [1, 2, 3, 4]);
+      return f;
+    }
+
+    Mindustry makeInstance(String id, {String? loaderPath, bool viaLoader = true}) {
+      return Mindustry(
+        id: id,
+        tag: id,
+        release: '150',
+        path: tempRoot.path,
+        jarPath: p.join(tempRoot.path, '$id.jar'),
+        launcher: viaLoader ? LauncherType.copper : LauncherType.mindustry,
+        launcherPath: loaderPath == null ? null : AppPaths.toStoredPath(loaderPath),
+        isBe: false,
+        isolation: true,
+        addTime: DateTime(2026, 12, 1),
+      );
+    }
+
+    test('被释放的 loader 引用归零时，自动清理库内全部无引用版本并保留仍在被引用的版本', () async {
+      final orphan = createLoaderJar('loader-0.1.0.jar');
+      final released = createLoaderJar('loader-0.2.0.jar');
+      final kept = createLoaderJar('loader-0.3.0.jar');
+
+      final instKeep = makeInstance('v1', loaderPath: kept.path);
+
+      final deleted = await LoaderLibrary.cleanupIfDroppedToZero(
+        previousLauncherPath: released.path,
+        versions: [instKeep],
+      );
+
+      expect(deleted.map((f) => p.basename(f.path)).toSet(), {
+        'loader-0.1.0.jar',
+        'loader-0.2.0.jar',
+      });
+      expect(orphan.existsSync(), isFalse);
+      expect(released.existsSync(), isFalse);
+      expect(kept.existsSync(), isTrue);
+    });
+
+    test('被释放的 loader 仍有其它实例引用时，不触发清理', () async {
+      final orphan = createLoaderJar('loader-0.1.0.jar');
+      final shared = createLoaderJar('loader-0.2.0.jar');
+
+      final stillUsing = makeInstance('v1', loaderPath: shared.path);
+
+      final deleted = await LoaderLibrary.cleanupIfDroppedToZero(
+        previousLauncherPath: shared.path,
+        versions: [stillUsing],
+      );
+
+      expect(deleted, isEmpty);
+      expect(orphan.existsSync(), isTrue);
+      expect(shared.existsSync(), isTrue);
+    });
+
+    test('最后一个隐式跟随最新版本的实例移除后，自动清理所有无引用版本', () async {
+      final oldJar = createLoaderJar('loader-0.1.0.jar');
+      final newestJar = createLoaderJar('loader-0.2.0.jar');
+
+      final deleted = await LoaderLibrary.cleanupIfDroppedToZero(
+        previousLauncherPath: null,
+        wasImplicitFallback: true,
+        versions: const [],
+      );
+
+      expect(deleted.map((f) => p.basename(f.path)).toSet(), {
+        'loader-0.1.0.jar',
+        'loader-0.2.0.jar',
+      });
+      expect(oldJar.existsSync(), isFalse);
+      expect(newestJar.existsSync(), isFalse);
     });
   });
 }

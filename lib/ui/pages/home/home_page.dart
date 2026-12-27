@@ -7,6 +7,7 @@ import 'package:copper_launcher/domain/account/account_manager.dart';
 import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/domain/crash/crash_diagnosis.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
+import 'package:copper_launcher/domain/update/version_conversion_lock.dart';
 import 'package:copper_launcher/domain/game_session.dart';
 import 'package:copper_launcher/domain/task.dart';
 import 'package:copper_launcher/domain/task_manager.dart';
@@ -102,6 +103,7 @@ class _LaunchPageState extends State<LaunchPage> {
       _onSelectedVersionChanged,
     );
     _taskSub = taskManager.stream.listen((_) => _syncLaunchState());
+    VersionConversionLock.instance.addListener(_syncLaunchState);
     _syncLaunchState();
     unawaited(_refreshExternalSession());
     DynamicBackground.syncFromConfig();
@@ -115,6 +117,7 @@ class _LaunchPageState extends State<LaunchPage> {
     _successHoldTimer = null;
     _observedLaunchTask?.removeListener(_onObservedLaunchTaskChanged);
     _observedLaunchTask = null;
+    VersionConversionLock.instance.removeListener(_syncLaunchState);
     config.versionOptions.selectedVersionNotifier.removeListener(
       _onSelectedVersionChanged,
     );
@@ -460,7 +463,9 @@ class _LaunchPageState extends State<LaunchPage> {
     final syncTask = _activeCloudSyncFor(version);
     late final HomeLaunchButtonState nextState;
 
-    if (syncTask != null) {
+    if (VersionConversionLock.instance.isLocked(version.id)) {
+      nextState = HomeLaunchButtonState.updating;
+    } else if (syncTask != null) {
       nextState = HomeLaunchButtonState.syncing;
     } else if (activeLaunch != null) {
       if (_pendingLaunchVersionId == version.id) {
@@ -513,6 +518,7 @@ class _LaunchPageState extends State<LaunchPage> {
   void _launchSelectedVersion() {
     final version = _selectedVersion;
     if (version == null) return;
+    if (VersionConversionLock.instance.isLocked(version.id)) return;
     if (_activeLaunchTaskFor(version) != null) return;
     final failedTask = _latestFailedLaunchTaskFor(version);
     if (failedTask != null) {

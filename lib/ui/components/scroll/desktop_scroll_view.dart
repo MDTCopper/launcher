@@ -27,6 +27,7 @@ class DesktopScrollViewContainer extends StatefulWidget {
     this.showScrollbar = true,
     this.fadeMask = false,
     this.fadeSize = ScrollFadeMask.kDefaultFadeSize,
+    this.absorbBoundaryScroll = false,
   });
 
   final Widget child;
@@ -59,6 +60,10 @@ class DesktopScrollViewContainer extends StatefulWidget {
 
   /// 淡化遮罩厚度（垂直：高度，水平：宽度）
   final double fadeSize;
+
+  /// 到顶/到底无法继续滚动时，是否依然消费滚轮事件，阻止其冒泡到外层滚动容器
+  /// （适用于浮层/下拉菜单等需要与底层页面滚动隔离的场景）
+  final bool absorbBoundaryScroll;
 
   final ScrollController controller;
 
@@ -602,6 +607,11 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
             event,
             (e) => _handleScroll(e as PointerScrollEvent),
           );
+        } else if (widget.absorbBoundaryScroll) {
+          GestureBinding.instance.pointerSignalResolver.register(
+            event,
+            (_) {},
+          );
         }
       },
       // 触控板：Flutter 桌面端（macOS 等）把两指平移发成 PanZoom 手势，
@@ -815,11 +825,17 @@ class _DesktopScrollViewContainerState extends State<DesktopScrollViewContainer>
             // 且滑到尽头时不再注册处理，让外层容器自然接管
             child: Listener(
               onPointerSignal: (PointerSignalEvent event) {
-                if (event is PointerScrollEvent && _canScroll(event)) {
+                if (event is! PointerScrollEvent) return;
+                if (_canScroll(event)) {
                   GestureBinding.instance.pointerSignalResolver.register(
                     event,
                     (PointerSignalEvent e) =>
                         _handleScroll(e as PointerScrollEvent),
+                  );
+                } else if (widget.absorbBoundaryScroll) {
+                  GestureBinding.instance.pointerSignalResolver.register(
+                    event,
+                    (_) {},
                   );
                 }
               },

@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'dart:async';
 import 'dart:io';
+
+import 'package:copper_launcher/data/mindustry/settings/adapter.dart';
 
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
@@ -414,6 +417,8 @@ class MindustryDownloadTask extends Task {
       config.versionOptions.versionFolds[foldIndex].versions.add(mindustry);
       config.saveAsJson();
       createdVersion = mindustry;
+      // 新版本下载完成后若超过当前适配表水位，后台按需刷新设置适配器
+      unawaited(SettingAdapter.warmupForLocalVersions([mindustry.releaseInt]));
       //版本建在哪、用什么启动、隔离开没开——后续「导入/存档跑到别处去了」都要靠这条对账
       addLog(
         .info,

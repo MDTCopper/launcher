@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:copper_launcher/data/mindustry/settings/adapter.dart';
 import 'package:copper_launcher/data/mindustry/settings/setting_metadata.dart';
+import 'package:copper_launcher/core/app_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -218,6 +220,118 @@ void main() {
       expect(locale.type, SettingType.options);
       expect(locale.categories, [SettingCategory.system]);
       expect(locale.options, containsAll(['default', 'zh_CN']));
+    });
+  });
+
+  group('按版本水位按需拉取与同步缓存', () {
+    late Directory tempDir;
+
+    setUp(() async {
+      SettingAdapter.resetCacheForTesting();
+      tempDir = await Directory.systemTemp.createTemp('setting_adapter_test_');
+      AppPaths.overrideForTesting(tempDir.path);
+    });
+
+    tearDown(() async {
+      SettingAdapter.resetCacheForTesting();
+      AppPaths.overrideForTesting(null);
+      if (tempDir.existsSync()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    File cacheFile() => File(
+      '${AppPaths.dataIndexCache}/${SettingAdapter.dataIndexTablePath}',
+    );
+
+    const table160 = '''
+{
+  "formatVersion": 1,
+  "version": "v160",
+  "build": 160,
+  "settings": [
+    {
+      "key": "uiscale",
+      "name": { "en": "UI Scale", "zh_CN": "界面缩放" },
+      "description": { "en": "", "zh_CN": "" },
+      "type": "int",
+      "categories": ["graphics"],
+      "min": 25,
+      "max": 300
+    }
+  ]
+}
+''';
+
+    const table165 = '''
+{
+  "formatVersion": 1,
+  "version": "v165",
+  "build": 165,
+  "settings": [
+    {
+      "key": "uiscale",
+      "name": { "en": "UI Scale", "zh_CN": "界面缩放" },
+      "description": { "en": "", "zh_CN": "" },
+      "type": "int",
+      "categories": ["graphics"],
+      "min": 25,
+      "max": 300
+    }
+  ]
+}
+''';
+
+    test('本地磁盘缓存 build >= 目标 build 时直接命中，不发网络请求', () async {
+      cacheFile().parent.createSync(recursive: true);
+      cacheFile().writeAsStringSync(table160);
+
+      var fetchCount = 0;
+      SettingAdapter.debugFetchOverride = (_) async {
+        fetchCount++;
+        return table165;
+      };
+
+      final specs = await SettingAdapter.loadForBuild(155);
+      expect(specs, isNotNull);
+      expect(fetchCount, 0);
+      expect(SettingAdapter.cachedSupportedBuild, 160);
+      expect(SettingAdapter.isCoveredByCache(160), isTrue);
+      expect(SettingAdapter.isCoveredByCache(161), isFalse);
+
+      // 再次请求 <= 160 直接走内存，不发请求
+      await SettingAdapter.loadForBuild(160);
+      expect(fetchCount, 0);
+    });
+
+    test('本地版本超过适配器 build 时才拉取一次，未发布新版也不重复刷请求', () async {
+      cacheFile().parent.createSync(recursive: true);
+      cacheFile().writeAsStringSync(table160);
+
+      var fetchCount = 0;
+      SettingAdapter.debugFetchOverride = (_) async {
+        fetchCount++;
+        // 模拟远端还没发布 166，仅更新到 165
+        return table165;
+      };
+
+      // 先从磁盘载入 160
+      await SettingAdapter.loadForBuild(160);
+      expect(fetchCount, 0);
+
+      // 本地升级到 166 > 160 -> 触发 1 次网络拉取
+      await SettingAdapter.loadForBuild(166);
+      expect(fetchCount, 1);
+      expect(SettingAdapter.cachedSupportedBuild, 165);
+      expect(SettingAdapter.isCoveredByCache(166), isTrue);
+
+      // 再次进入 166：同进程已尝试过 166，不再重复请求
+      await SettingAdapter.loadForBuild(166);
+      expect(fetchCount, 1);
+
+      // 如果又装了更新的 167 -> 允许再拉一次
+      await SettingAdapter.loadForBuild(167);
+      expect(fetchCount, 2);
     });
   });
 }
