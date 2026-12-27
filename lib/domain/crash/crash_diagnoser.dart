@@ -43,8 +43,9 @@ bool _looksCrashed(CrashEvidence evidence) {
   if (javaUnavailableHit(evidence) != null) return true;
   if (!evidence.bridgeReady) return true;
   if (evidence.viaLoader && !evidence.loaderReady) return true;
-  if (hasFatalBackendLogSignal(evidence)) return true;
   final code = evidence.exitCode;
+  // 退出码为 0 且无崩溃报告与残留哨兵时属于正常退出，避免把游戏内自动禁用的模组日志误判为崩溃
+  if (code != 0 && hasFatalBackendLogSignal(evidence)) return true;
   // 桥那条路不给退出码；-1 是启动器主动停止
   if (code == null || code == -1) return false;
   return code != 0;

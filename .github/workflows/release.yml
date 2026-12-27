@@ -117,10 +117,11 @@ jobs:
                   --yes --no-open-folder --platform linux)
           if [ -n "$SEQ" ]; then common+=(--seq "$SEQ"); fi
 
-          # 先完整构建出 tar.gz（内置运行 flutter test 质量门禁），再跳过构建单独打 AppImage
-          dart tool/build_release.dart "${common[@]}" --package tarball
+          # 一次构建同时产出 tar.gz 与 AppImage（内置运行 flutter test 质量门禁）
           export APPIMAGETOOL=/usr/local/bin/appimagetool
-          dart tool/build_release.dart "${common[@]}" --no-build --no-check --package appimage
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          export ARCH=x86_64
+          dart tool/build_release.dart "${common[@]}" --package both
 
       - name: 上传到 Release
         uses: softprops/action-gh-release@v2

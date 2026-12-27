@@ -316,8 +316,8 @@ class _ModsState extends State<_Mods> with TickerProviderStateMixin {
     _dirWatcher = null;
     widget.controller?._detach(this);
     HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
-    _selectionSlide.dispose();
     _selectionCurve.dispose();
+    _selectionSlide.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();

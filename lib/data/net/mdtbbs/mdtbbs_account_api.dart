@@ -90,7 +90,7 @@ class MdtbbsAccountApi {
     return _tokensOf(data);
   }
 
-  /// 撤销 token（退出登录时调用；失败不该拦住本地清理）
+  /// 撤销 token（退出登录时调用；超时或失败不拦住本地清理）
   static Future<void> revoke({
     required String token,
     String? clientId,
@@ -99,6 +99,7 @@ class MdtbbsAccountApi {
     await MdtbbsClient.postJson(
       MdtbbsConfig.revokeEndpoint,
       body: {'client_id': clientId ?? MdtbbsConfig.clientId, 'token': token},
+      timeout: const Duration(seconds: 5),
       cancelToken: cancelToken,
     );
   }

@@ -235,15 +235,19 @@ class GameVersionConvertTask extends Task {
 
       // 2.2 跨越 v126 隔离目录边界时迁移数据目录
       final oldDataPath = version.dataPath;
+      final wasIsolated = version.isolation;
       final willBeIsolation =
-          version.isolation ||
+          wasIsolated ||
           plan.target.isBe ||
           (version.isViaLoader && !willDropLoader);
+      // 非隔离版转为强制隔离时，不改写共享默认目录里的模组，免得误伤其它共享实例
+      final switchingFromSharedToIsolated = !wasIsolated && willBeIsolation;
 
       // 2.3 替换暂存模组 & 禁用不兼容模组
-      if (stagedMods.isNotEmpty ||
-          (options.disableIncompatibleMods &&
-              plan.incompatibleMods.isNotEmpty)) {
+      if (!switchingFromSharedToIsolated &&
+          (stagedMods.isNotEmpty ||
+              (options.disableIncompatibleMods &&
+                  plan.incompatibleMods.isNotEmpty))) {
         _setPhase('正在更新模组文件…', nextProgress: 0.93);
         await _applyModChanges(stagedMods: stagedMods);
       }

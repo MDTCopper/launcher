@@ -50,9 +50,14 @@ class VersionBodyConverter {
     if (storedBodyPath == null) return false;
 
     await WrapperLauncher.deleteCacheFor(version);
+    // 保留原隔离状态，防止仅靠 CopperLoader 强制隔离的实例转为 APK 后退回共享目录
+    final wasIsolated = version.isolation;
     final droppedCopper = version.isViaLoader;
     version.jarPath = AppPaths.toStoredPath(storedBodyPath);
     version.bodyIsUserFile = false;
+    if (wasIsolated) {
+      version.isolation = true;
+    }
     // APK 走 ART wrapper，不支持 CopperLoader / Mixin
     final prevLoaderPath = version.resolvedLauncherPath;
     if (droppedCopper) {

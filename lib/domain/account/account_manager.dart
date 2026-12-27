@@ -65,10 +65,17 @@ class AccountManager {
   /// 钩子最多等这么久，别让退出按钮卡住
   static const _logoutHookTimeout = Duration(seconds: 3);
 
-  /// 401 后强制续期：丢掉内存里的 access token 再刷一次
+  /// 401 后强制续期：先同步盘上可能已被其它进程轮换的新令牌，再决定是否刷新
   Future<String?> _renewAccessToken() async {
+    final failedToken = _accessToken;
     _accessToken = null;
     _accessTokenExpiresAt = null;
+    await _syncFromDiskIfChanged();
+    if (_accessToken != null &&
+        _accessToken != failedToken &&
+        !_isAccessTokenExpired()) {
+      return _accessToken;
+    }
     if (!isLoggedIn) return null;
     final ok = await refresh();
     return ok ? _accessToken : null;
@@ -637,6 +644,22 @@ class AccountManager {
     if (stored == null || !stored.isLoggedIn) return false;
     final epoch = _epoch;
     _diskSignature = AccountStore.contentSnapshot();
+
+    // 写盘前核对盘上凭证是否已被另一进程轮换，避免用旧 refresh token 覆盖新凭证
+    final latestDisk = AccountStore.load();
+    if (latestDisk != null &&
+        latestDisk.isLoggedIn &&
+        latestDisk.refreshToken != stored.refreshToken) {
+      _diskSignature = AccountStore.contentSnapshot();
+      _stored = latestDisk;
+      _adoptStoredAccessToken(latestDisk);
+      _seedCachedAccount(latestDisk);
+      if (_accessToken != null && !_isAccessTokenExpired()) {
+        return true;
+      }
+      if (!mayAdoptDiskToken) return false;
+      return _refreshOnce(cancelToken, mayAdoptDiskToken: false);
+    }
 
     final now = DateTime.now();
     final reusePending =

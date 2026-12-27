@@ -67,7 +67,10 @@ void main() {
       );
       expect(script, contains('#!/bin/sh'));
       expect(script, contains('kill -0 99'));
-      expect(script, contains('tar -xzf "\$TAR" -C "\$TARGET"'));
+      expect(
+        script,
+        contains('tar -xzf "\$TAR" --strip-components=1 -C "\$TARGET"'),
+      );
       expect(script, contains('nohup "\$EXE"'));
     });
   });

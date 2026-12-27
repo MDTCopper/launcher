@@ -83,7 +83,9 @@ class GameInstance {
     Mindustry version, {
     bool serviceOwned = false,
   }) async {
-    if (Platform.isAndroid && !BridgeInstaller.isRuntimeReady()) {
+    if (Platform.isAndroid &&
+        !version.usesAndroidWrapper &&
+        !BridgeInstaller.isRuntimeReady()) {
       addLog(
         .warning,
         '启动被拦：Android 运行环境未就绪，需先补充安装',

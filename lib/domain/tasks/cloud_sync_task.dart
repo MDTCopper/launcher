@@ -150,7 +150,8 @@ class CloudSyncTask extends Task {
   void cancelWhenLoggedOut() {
     if (_accountListener != null) return;
     void listener() {
-      if (!AccountManager.instance.isLoggedIn && !cancelToken.isCancelled) {
+      if (!AccountManager.instance.snapshot.value.loggedIn &&
+          !cancelToken.isCancelled) {
         cancel();
       }
     }

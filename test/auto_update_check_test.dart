@@ -295,7 +295,11 @@ void main() {
     });
 
     tearDownAll(() async {
-      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      await config.flushSave();
+      AppPaths.overrideForTesting(null);
+      try {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      } catch (_) {}
     });
     tearDown(() {
       LauncherUpdate.debugAutoUpdateModeOverride = null;
@@ -441,11 +445,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('launcherAutoUpdateSelect')),
-        300,
-        scrollable: find.byType(Scrollable).first,
+      // 桌面 CuListView 禁用手势拖动，改用滚动位置步进定位目标控件
+      final target = find.byKey(const ValueKey('launcherAutoUpdateSelect'));
+      final scrollState = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
       );
+      for (var offset = 0.0;
+          target.evaluate().isEmpty && offset <= scrollState.position.maxScrollExtent + 300;
+          offset += 300) {
+        scrollState.position.jumpTo(
+          offset.clamp(0.0, scrollState.position.maxScrollExtent),
+        );
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(target);
       await tester.pumpAndSettle();
 
       expect(find.text('自动检查更新'), findsOneWidget);
@@ -468,6 +481,7 @@ void main() {
       await tester.tap(find.text('仅严重 Bug 修复'));
       await tester.pumpAndSettle();
       expect(LauncherUpdate.autoUpdateMode, LauncherAutoUpdateMode.critical);
+      await tester.pump(const Duration(seconds: 2));
     });
   });
 }

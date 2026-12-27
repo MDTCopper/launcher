@@ -52,8 +52,18 @@ object AndroidLocalGame {
                 "listInstalledMindustryApps" -> {
                     val includeAll = call.argument<Boolean>("includeAllUserApps") == true
                     Thread {
-                        val apps = listInstalledApps(appContext, includeAllUserApps = includeAll)
-                        mainHandler.post { result.success(apps) }
+                        try {
+                            val apps = listInstalledApps(appContext, includeAllUserApps = includeAll)
+                            mainHandler.post { result.success(apps) }
+                        } catch (error: Exception) {
+                            mainHandler.post {
+                                result.error(
+                                    "LIST_APPS_FAILED",
+                                    error.message ?: "Failed to list installed apps",
+                                    null,
+                                )
+                            }
+                        }
                     }.start()
                 }
                 "extractInstalledApk" -> {

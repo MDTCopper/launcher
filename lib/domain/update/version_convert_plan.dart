@@ -1,10 +1,9 @@
 import 'dart:io';
 
-import 'package:copper_launcher/core/app_paths.dart';
 import 'package:copper_launcher/data/mod_version_gate.dart';
 import 'package:copper_launcher/data/models.dart';
 import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
-import 'package:copper_launcher/domain/cloud/cloud_binding_store.dart';
+import 'package:copper_launcher/domain/cloud/cloud_save_service.dart';
 import 'package:copper_launcher/domain/game_instance.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
 import 'package:copper_launcher/domain/loader_support.dart';
@@ -441,9 +440,7 @@ class VersionConvertPlanner {
 
   static bool _hasCloudBinding(Mindustry source) {
     try {
-      final storePath = p.join(AppPaths.cloudService, 'bindings.json');
-      final store = CloudBindingStore.load(storePath);
-      return store.ownerOf(source.id) != null;
+      return CloudSaveService.ownerOf(source) != null;
     } catch (_) {
       return false;
     }

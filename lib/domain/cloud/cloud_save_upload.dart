@@ -600,6 +600,7 @@ abstract final class _CloudSaveUpload {
         ],
         game: payload.game,
         save: payload.save,
+        mods: payload.mods,
       );
       addLog(
         .info,

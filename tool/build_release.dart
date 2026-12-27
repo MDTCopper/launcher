@@ -91,7 +91,11 @@ enum BuildTarget {
       PackageFormat.setup,
       PackageFormat.both,
     ],
-    BuildTarget.linux => const [PackageFormat.tarball, PackageFormat.appimage],
+    BuildTarget.linux => const [
+      PackageFormat.tarball,
+      PackageFormat.appimage,
+      PackageFormat.both,
+    ],
     BuildTarget.macos => const [PackageFormat.dmg],
     BuildTarget.android => const [],
   };
@@ -1358,7 +1362,12 @@ Future<void> _packageTarget({
         );
       }
     case BuildTarget.linux:
-      if (packageFormat == PackageFormat.appimage) {
+      if (packageFormat == PackageFormat.tarball ||
+          packageFormat == PackageFormat.both) {
+        check(await _packageTarball(sourceFolder, distFolder, baseName));
+      }
+      if (packageFormat == PackageFormat.appimage ||
+          packageFormat == PackageFormat.both) {
         check(
           await _packageAppImage(
             sourceFolder,
@@ -1367,8 +1376,6 @@ Future<void> _packageTarget({
             appVersion,
           ),
         );
-      } else {
-        check(await _packageTarball(sourceFolder, distFolder, baseName));
       }
     case BuildTarget.macos:
       check(await _packageDmg(sourceFolder, distFolder, baseName));
@@ -1819,7 +1826,7 @@ String? _resolveOnPath(String command) {
   for (final folder in pathValue.split(Platform.isWindows ? ';' : ':')) {
     if (folder.trim().isEmpty) continue;
     for (final extension in extensions) {
-      final file = File('$folder$Platform.pathSeparator$command$extension');
+      final file = File('$folder${Platform.pathSeparator}$command$extension');
       if (file.existsSync()) return file.path;
     }
   }

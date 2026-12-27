@@ -374,10 +374,10 @@ class _VersionSettingState extends State<VersionSettingPage>
     _routeAnimation?.removeStatusListener(_onRouteAnimation);
     _routeAnimation = null;
     _scrollController.dispose();
+    _modBatchDockCurve.dispose();
     _modBatchDockController
       ..removeStatusListener(_onModBatchDockStatus)
       ..dispose();
-    _modBatchDockCurve.dispose();
     super.dispose();
   }
 

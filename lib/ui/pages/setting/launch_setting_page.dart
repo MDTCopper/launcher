@@ -34,7 +34,6 @@ import 'package:copper_launcher/util/io/java/java_finder.dart';
 import 'package:copper_launcher/util/format/byte_unit.dart';
 import 'package:copper_launcher/util/io/path_selector.dart';
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
-import 'package:flutter/foundation.dart';
 import 'package:copper_launcher/l10n/app_localizations.dart';
 import 'package:copper_launcher/ui/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -786,12 +785,11 @@ class _LaunchSettingPageState extends State<LaunchSettingPage> {
   /// Java 相关快捷操作：下载 / 手动添加 / 自动搜索，响应式按钮网格
   Widget _buildJavaActionGrid() {
     final items = <_QuickAction>[
-      if (javas.isEmpty || kDebugMode)
-        _QuickAction(
-          label: AppLocalizations.of(context).launchSettingJavaDownload,
-          icon: CuIcons.java,
-          onTap: _downloadJava,
-        ),
+      _QuickAction(
+        label: AppLocalizations.of(context).launchSettingJavaDownload,
+        icon: CuIcons.java,
+        onTap: _downloadJava,
+      ),
       _QuickAction(
         label: AppLocalizations.of(context).launchSettingJavaAddManual,
         icon: CuIcons.folderCopy,

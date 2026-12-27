@@ -1090,7 +1090,7 @@ class LauncherUpdate {
       '  sleep 1',
       '  i=\$((i + 1))',
       'done',
-      'tar -xzf "\$TAR" -C "\$TARGET"',
+      'tar -xzf "\$TAR" --strip-components=1 -C "\$TARGET"',
       'rm -f "\$TAR"',
       'nohup "\$EXE" >/dev/null 2>&1 &',
       'rm -f "\$0"',

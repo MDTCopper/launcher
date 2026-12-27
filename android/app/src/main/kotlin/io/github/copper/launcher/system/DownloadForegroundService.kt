@@ -74,18 +74,23 @@ class DownloadForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_CANCEL -> {
+        val action = intent?.action
+        if (action == ACTION_CANCEL || action == ACTION_STOP) {
+            if (action == ACTION_CANCEL) {
                 AndroidEvent.sendDownloadNotificationCancel()
-                stopForegroundCompat()
-                stopSelf()
-                return START_NOT_STICKY
             }
-            ACTION_STOP -> {
-                stopForegroundCompat()
-                stopSelf()
-                return START_NOT_STICKY
+            if (!foregroundStarted) {
+                // 通过 startForegroundService 拉起后必须先进入前台再停止，避免 Android 11+ 抛超时异常
+                val fallback = buildOngoingNotification(
+                    getString(R.string.download_channel_name),
+                    "",
+                    -1,
+                )
+                promoteToForeground(fallback)
             }
+            stopForegroundCompat()
+            stopSelf()
+            return START_NOT_STICKY
         }
 
         val title = intent?.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() }
@@ -95,20 +100,9 @@ class DownloadForegroundService : Service() {
 
         val notification = buildOngoingNotification(title, subtitle, progressPermille)
         if (!foregroundStarted) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    startForeground(
-                        NOTIFICATION_ID_ONGOING,
-                        notification,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-                    )
-                } else {
-                    startForeground(NOTIFICATION_ID_ONGOING, notification)
-                }
-                foregroundStarted = true
-            } catch (error: Exception) {
-                Log.w(TAG, "启动后台下载前台服务失败：${error.message}")
+            if (!promoteToForeground(notification)) {
                 stopSelf()
+                return START_NOT_STICKY
             }
         } else {
             val manager = getSystemService(NotificationManager::class.java)
@@ -117,8 +111,29 @@ class DownloadForegroundService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun promoteToForeground(notification: Notification): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID_ONGOING,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                )
+            } else {
+                startForeground(NOTIFICATION_ID_ONGOING, notification)
+            }
+            foregroundStarted = true
+            isForegroundActive = true
+            true
+        } catch (error: Exception) {
+            Log.w(TAG, "启动后台下载前台服务失败：${error.message}")
+            false
+        }
+    }
+
     override fun onDestroy() {
         foregroundStarted = false
+        isForegroundActive = false
         releaseLocks()
         super.onDestroy()
     }
@@ -128,6 +143,7 @@ class DownloadForegroundService : Service() {
             stopForeground(STOP_FOREGROUND_REMOVE)
             foregroundStarted = false
         }
+        isForegroundActive = false
         getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID_ONGOING)
     }
 
@@ -239,6 +255,9 @@ class DownloadForegroundService : Service() {
         private const val WIFI_LOCK_TAG = "copper:download_wifi"
         private const val MAX_LOCK_MS = 4 * 60 * 60 * 1000L
 
+        @Volatile
+        private var isForegroundActive = false
+
         fun startOrUpdate(
             context: Context,
             title: String,
@@ -254,7 +273,11 @@ class DownloadForegroundService : Service() {
                 putExtra(EXTRA_PROGRESS_PERMILLE, progressPermille)
             }
             try {
-                app.startForegroundService(intent)
+                if (isForegroundActive) {
+                    app.startService(intent)
+                } else {
+                    app.startForegroundService(intent)
+                }
             } catch (error: Exception) {
                 Log.w(TAG, "拉起后台下载服务失败：${error.message}")
             }
@@ -266,9 +289,23 @@ class DownloadForegroundService : Service() {
             summaryText: String?,
         ) {
             val app = context.applicationContext
-            try {
-                app.stopService(Intent(app, DownloadForegroundService::class.java))
-            } catch (_: Exception) {
+            if (isForegroundActive) {
+                val stopIntent = Intent(app, DownloadForegroundService::class.java).apply {
+                    action = ACTION_STOP
+                }
+                try {
+                    app.startService(stopIntent)
+                } catch (_: Exception) {
+                    try {
+                        app.stopService(Intent(app, DownloadForegroundService::class.java))
+                    } catch (_: Exception) {
+                    }
+                }
+            } else {
+                try {
+                    app.stopService(Intent(app, DownloadForegroundService::class.java))
+                } catch (_: Exception) {
+                }
             }
             val manager = app.getSystemService(NotificationManager::class.java)
             manager?.cancel(NOTIFICATION_ID_ONGOING)
