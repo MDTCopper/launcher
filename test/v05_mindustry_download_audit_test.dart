@@ -105,7 +105,9 @@ void main() {
     MindustryDownloadPage.debugReset();
     AppPaths.overrideForTesting(null);
     if (tempRoot.existsSync()) {
-      await tempRoot.delete(recursive: true);
+      try {
+        await tempRoot.delete(recursive: true);
+      } catch (_) {}
     }
   });
 

@@ -82,7 +82,11 @@ void main() {
 
   tearDownAll(() async {
     BridgeInstallPage.debugVersionsLoader = null;
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    if (tempDir.existsSync()) {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    }
   });
 
   testWidgets('BridgeInstallPage confirm, advanced options, skip & visual render', (

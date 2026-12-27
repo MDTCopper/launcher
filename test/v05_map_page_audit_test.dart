@@ -135,7 +135,11 @@ void main() {
 
   tearDownAll(() {
     MapViewPage.debugDetailLoader = null;
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    if (tempDir.existsSync()) {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    }
   });
 
   testWidgets('MapViewPage 清理颜色标签、宽窄屏详情弹窗零溢出', (tester) async {

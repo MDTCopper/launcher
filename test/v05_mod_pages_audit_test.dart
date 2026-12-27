@@ -165,7 +165,11 @@ void main() {
 
   tearDownAll(() {
     ModDownloadPage.debugSelectedVersionOverride = null;
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    if (tempDir.existsSync()) {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    }
   });
 
   testWidgets('ModDownloadPage 窄屏/宽屏与详情/下载/README 附属弹窗零溢出且清理颜色标签', (
