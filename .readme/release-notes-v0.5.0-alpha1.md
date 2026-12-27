@@ -86,10 +86,10 @@
 
 | 平台 | 产物文件 | 说明 | 下载 |
 | --- | --- | --- | --- |
-| **Windows (x64)** | `copper-launcher-v0.5.0-alpha1-windows-x64-setup.exe` | 安装版（**推荐**），双击安装，支持应用内直接更新 | 待构建后填入 |
-| **Windows (x64)** | `copper-launcher-v0.5.0-alpha1-windows-x64.zip` | 免安装版，解压后双击 exe 运行，退出后自动覆盖更新 | 待构建后填入 |
-| **Linux (x64)** | `copper-launcher-v0.5.0-alpha1-linux-x64.AppImage` | 赋予可执行权限后直接运行 | 待构建后填入 |
-| **Linux (x64)** | `copper-launcher-v0.5.0-alpha1-linux-x64.tar.gz` | 解压后运行目录内的可执行文件 | 待构建后填入 |
-| **Android** | `copper-launcher-v0.5.0-alpha1-android-arm64-v8a.apk` | 绝大多数现代 64 位手机（**推荐**） | 待构建后填入 |
-| **Android** | `copper-launcher-v0.5.0-alpha1-android-armeabi-v7a.apk` | 较老的 32 位设备 | 待构建后填入 |
-| **Android** | `copper-launcher-v0.5.0-alpha1-android-x86_64.apk` | 模拟器与 x86 平板 | 待构建后填入 |
+| **Windows (x64)** | `copper-launcher-v0.5.0-alpha1-windows-x64-setup.exe` | 安装版（**推荐**），双击安装，支持应用内直接更新 | [下载安装包](https://github.com/MDTCopper/launcher/releases/download/v0.5.0-alpha1/copper-launcher-v0.5.0-alpha1-windows-x64-setup.exe) |
+| **Windows (x64)** | `copper-launcher-v0.5.0-alpha1-windows-x64.zip` | 免安装版，解压后双击 exe 运行，退出后自动覆盖更新 | [下载免安装版](https://github.com/MDTCopper/launcher/releases/download/v0.5.0-alpha1/copper-launcher-v0.5.0-alpha1-windows-x64.zip) |
+| **Linux (x64)** | `copper-launcher-v0.5.0-alpha1-linux-x64.AppImage` | 赋予可执行权限后直接运行 | [下载 AppImage](https://github.com/MDTCopper/launcher/releases/download/v0.5.0-alpha1/copper-launcher-v0.5.0-alpha1-linux-x64.AppImage) |
+| **Linux (x64)** | `copper-launcher-v0.5.0-alpha1-linux-x64.tar.gz` | 解压后运行目录内的可执行文件 | [下载 tar.gz](https://github.com/MDTCopper/launcher/releases/download/v0.5.0-alpha1/copper-launcher-v0.5.0-alpha1-linux-x64.tar.gz) |
+| **Android** | `copper-launcher-v0.5.0-alpha1-android-arm64-v8a.apk` | 绝大多数现代 64 位手机（**推荐**） | [下载 arm64-v8a](https://github.com/MDTCopper/launcher/releases/download/v0.5.0-alpha1/copper-launcher-v0.5.0-alpha1-android-arm64-v8a.apk) |
+| **Android** | `copper-launcher-v0.5.0-alpha1-android-armeabi-v7a.apk` | 较老的 32 位设备 | [下载 armeabi-v7a](https://github.com/MDTCopper/launcher/releases/download/v0.5.0-alpha1/copper-launcher-v0.5.0-alpha1-android-armeabi-v7a.apk) |
+| **Android** | `copper-launcher-v0.5.0-alpha1-android-x86_64.apk` | 模拟器与 x86 平板 | [下载 x86_64](https://github.com/MDTCopper/launcher/releases/download/v0.5.0-alpha1/copper-launcher-v0.5.0-alpha1-android-x86_64.apk) |
