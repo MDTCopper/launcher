@@ -755,6 +755,9 @@ void main() {
     expect(find.byKey(const ValueKey('vs_loader_vanilla_mode_row')), findsNothing);
     expect(tester.takeException(), isNull);
 
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
     // 2. Copper 模组加载器版本展示「原版模式」三态开关并正确写回配置
     final copperVersion = Mindustry(
       id: 'v150-copper',
@@ -778,7 +781,7 @@ void main() {
     await _pumpVersionSettingPage(
       tester,
       version: copperVersion,
-      surfaceSize: const Size(1280, 800),
+      surfaceSize: const Size(1280, 1200),
     );
     final rowFinder = find.byKey(const ValueKey('vs_loader_vanilla_mode_row'));
     expect(rowFinder, findsOneWidget);
