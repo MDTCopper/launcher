@@ -777,7 +777,6 @@ class MindustryLauncher {
   /// 该版本当前是否实际处于 Copper 模组加载器的原版模式（`--vanilla`）：
   /// 仅对走 Copper 模组加载器的版本生效，综合「手写 `loaderArgs` 包含 `--vanilla`」
   /// 与「单版本覆写 > 全局默认」开关。
-  @visibleForTesting
   static bool isVanillaModeActive(
     Mindustry version, {
     bool? globalVanillaMode,
@@ -791,11 +790,10 @@ class MindustryLauncher {
   }
 
   /// 从 `loaderArgs` 文本中移除独立的 `--vanilla` 标志（供模组页一键关闭原版模式时联动清理）
-  @visibleForTesting
   static String? stripVanillaFlagFromLoaderArgs(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;
     final cleaned = raw
-        .replaceAll(RegExp(r'(?:^|\s+)--vanilla(?=\s|\$)'), ' ')
+        .replaceAll(RegExp(r'(?:^|\s+)--vanilla(?=\s|$)'), '')
         .trim();
     return cleaned.isEmpty ? null : cleaned;
   }
