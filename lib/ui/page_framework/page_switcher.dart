@@ -9,17 +9,15 @@ class PageSwitcher extends StatelessWidget {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 200),
       transitionBuilder: (c, a) {
+        final curved = a.drive(CurveTween(curve: Curves.ease));
         final Animation<Offset> position;
         if (a.isForwardOrCompleted) {
           position = Tween(
             begin: Offset(0.033, 0.0),
             end: Offset.zero,
-          ).animate(CurvedAnimation(parent: a, curve: Curves.ease));
+          ).animate(curved);
         } else {
-          position = Tween(
-            begin: Offset.zero,
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: a, curve: Curves.ease));
+          position = const AlwaysStoppedAnimation(Offset.zero);
         }
         c = SlideTransition(position: position, child: c);
         return FadeTransition(opacity: a, child: c);

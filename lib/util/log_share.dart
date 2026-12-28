@@ -24,6 +24,24 @@ File? latestExistingFile(Iterable<File> candidates) {
   return latest;
 }
 
+const String _shareTempDirName = 'copper_log_share';
+const Duration _shareTempMaxAge = Duration(hours: 24);
+
+/// 清理超过时效的日志分享临时副本
+void _pruneStaleLogShareCopies(Directory dir) {
+  try {
+    final cutoff = DateTime.now().subtract(_shareTempMaxAge);
+    for (final entity in dir.listSync()) {
+      if (entity is! File) continue;
+      try {
+        if (entity.lastModifiedSync().isBefore(cutoff)) {
+          entity.deleteSync();
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+}
+
 /// 将日志文件同步复制到临时目录，避免写入锁或 FileProvider 目录限制
 File copyLogForShare(File source, {String? fileName}) {
   final rawName = p.basename((fileName ?? p.basename(source.path)).trim());
@@ -31,8 +49,15 @@ File copyLogForShare(File source, {String? fileName}) {
       ? 'log.txt'
       : rawName;
   try {
-    final tempDir = Directory.systemTemp.createTempSync('copper_log_');
-    final copy = File(p.join(tempDir.path, targetName));
+    final shareDir = Directory(
+      p.join(Directory.systemTemp.path, _shareTempDirName),
+    );
+    if (!shareDir.existsSync()) {
+      shareDir.createSync(recursive: true);
+    } else {
+      _pruneStaleLogShareCopies(shareDir);
+    }
+    final copy = File(p.join(shareDir.path, targetName));
     source.copySync(copy.path);
     return copy;
   } catch (error) {

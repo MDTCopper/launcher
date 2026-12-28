@@ -384,9 +384,8 @@ class _TaskLogListState extends State<TaskLogList> {
     Animation<double> animation, {
     bool removing = false,
   }) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: removing ? Curves.easeInCubic : Curves.easeOutCubic,
+    final curved = animation.drive(
+      CurveTween(curve: removing ? Curves.easeInCubic : Curves.easeOutCubic),
     );
     return SizeTransition(
       sizeFactor: curved,

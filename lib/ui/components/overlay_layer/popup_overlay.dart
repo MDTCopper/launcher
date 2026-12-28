@@ -645,6 +645,11 @@ class _PopupOverlayAnimationState extends State<_PopupOverlayAnimation>
     vsync: this,
     duration: widget.duration,
   );
+  late final CurvedAnimation _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
 
   @override
   void initState() {
@@ -669,6 +674,7 @@ class _PopupOverlayAnimationState extends State<_PopupOverlayAnimation>
   @override
   void dispose() {
     widget.placement.removeListener(_onPlacementReady);
+    _curve.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -692,12 +698,7 @@ class _PopupOverlayAnimationState extends State<_PopupOverlayAnimation>
     return ValueListenableBuilder<PopupOverlayPlacement?>(
       valueListenable: widget.placement,
       builder: (context, placement, _) {
-        final curve = CurvedAnimation(
-          parent: _controller,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return widget.animation(context, curve, widget.child, placement);
+        return widget.animation(context, _curve, widget.child, placement);
       },
     );
   }

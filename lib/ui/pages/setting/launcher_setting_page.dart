@@ -964,7 +964,6 @@ class _LauncherSettingPageState extends State<LauncherSettingPage> {
                 label: l10n.settingLogShare,
                 icon: CuIcons.share,
                 onTap: _shareLatestLog,
-                onDragStart: canDragOut ? _dragLatestLog : null,
               ),
             ],
           ),
@@ -1177,13 +1176,11 @@ class _QuickAction {
     required this.label,
     required this.icon,
     required this.onTap,
-    this.onDragStart,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onTap;
-  final Future<void> Function(Offset globalPosition)? onDragStart;
 }
 
 /// 聚合类快捷操作响应式网格：窄屏或可用宽度 < 460 切 2 列，宽敞最多 4 列
@@ -1222,17 +1219,12 @@ class _QuickActionGrid extends StatelessWidget {
                   for (var c = 0; c < columns; c++)
                     if (r * columns + c < items.length)
                       Expanded(
-                        child: FileDragOutDetector(
-                          enabled: items[r * columns + c].onDragStart != null,
-                          onDragStart: (pos) =>
-                              items[r * columns + c].onDragStart?.call(pos),
-                          child: CuButton(
-                            kind: CuButtonKind.plain,
-                            label: items[r * columns + c].label,
-                            icon: items[r * columns + c].icon,
-                            expanded: true,
-                            onTap: items[r * columns + c].onTap,
-                          ),
+                        child: CuButton(
+                          kind: CuButtonKind.plain,
+                          label: items[r * columns + c].label,
+                          icon: items[r * columns + c].icon,
+                          expanded: true,
+                          onTap: items[r * columns + c].onTap,
                         ),
                       )
                     else

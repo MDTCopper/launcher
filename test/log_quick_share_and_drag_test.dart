@@ -151,6 +151,19 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
+    final listScrollable = find
+        .descendant(
+          of: find.byKey(const PageStorageKey<String>('launcher-setting-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final state = tester.state<ScrollableState>(listScrollable);
+    for (var i = 0; i < 6; i++) {
+      state.position.jumpTo(state.position.maxScrollExtent);
+      await tester.pump(const Duration(milliseconds: 50));
+      if (find.text('分享日志').evaluate().isNotEmpty) break;
+    }
+
     expect(find.text('分享日志'), findsOneWidget);
   });
 

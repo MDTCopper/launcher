@@ -770,9 +770,10 @@ class _NoticeItemState extends State<_NoticeItem>
   late final AnimationController _enterController;
   late final AnimationController _exitController;
   late final AnimationController _dragBackController;
-  late final Animation<double> _dragBackCurve;
+  late final CurvedAnimation _dragBackCurve;
   late final CurvedAnimation _enterMotionCurve;
   late final CurvedAnimation _enterOpacityCurve;
+  late final CurvedAnimation _exitCurve;
   late final Animation<double> _enterScaleAnim;
 
   Timer? _timer;
@@ -816,6 +817,10 @@ class _NoticeItemState extends State<_NoticeItem>
               widget.onRemove();
             }
           });
+    _exitCurve = CurvedAnimation(
+      parent: _exitController,
+      curve: Curves.easeInCubic,
+    );
     _dragBackController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 180),
@@ -872,6 +877,8 @@ class _NoticeItemState extends State<_NoticeItem>
     _timer?.cancel();
     _enterMotionCurve.dispose();
     _enterOpacityCurve.dispose();
+    _exitCurve.dispose();
+    _dragBackCurve.dispose();
     _enterController.dispose();
     _exitController.dispose();
     _dragBackController.dispose();
@@ -985,18 +992,14 @@ class _NoticeItemState extends State<_NoticeItem>
         : (widget.stackDepth > 0 && !widget.stackExpanded)
         ? const Offset(0, -0.14)
         : const Offset(0.12, 0);
-    final exitCurve = CurvedAnimation(
-      parent: _exitController,
-      curve: Curves.easeInCubic,
-    );
     final exitPosition = _removing
-        ? Tween(begin: Offset.zero, end: exitOffset).animate(exitCurve)
+        ? Tween(begin: Offset.zero, end: exitOffset).animate(_exitCurve)
         : const AlwaysStoppedAnimation(Offset.zero);
     final exitOpacity = _removing
-        ? Tween(begin: _exitStartOpacity, end: 0.0).animate(exitCurve)
+        ? Tween(begin: _exitStartOpacity, end: 0.0).animate(_exitCurve)
         : const AlwaysStoppedAnimation(1.0);
     final exitScale = _removing
-        ? Tween(begin: _exitStartScale, end: 0.92).animate(exitCurve)
+        ? Tween(begin: _exitStartScale, end: 0.92).animate(_exitCurve)
         : const AlwaysStoppedAnimation(1.0);
 
     final Widget cardWidget;

@@ -28,22 +28,16 @@ matchAnimation(DialogAnimation animationType) {
       return (context, animation1, animation2, child) {
         final position =
             Tween<Offset>(begin: Offset(0.0, 0.15), end: Offset.zero).animate(
-              CurvedAnimation(
-                parent: animation1,
-                curve: Curves.easeOutBack,
-                //reverseCurve: Curves.easeIn,
-              ),
+              animation1.drive(CurveTween(curve: Curves.easeOutBack)),
             );
 
-        final opacity = CurvedAnimation(
-          parent: animation1,
-          curve: Interval(0.2, 0.8),
+        final opacity = animation1.drive(
+          CurveTween(curve: const Interval(0.2, 0.8)),
         );
 
         final turns = Tween(begin: -0.025, end: 0.0).animate(
-          CurvedAnimation(
-            parent: animation1,
-            curve: Interval(0.2, 0.8, curve: Curves.easeOutBack),
+          animation1.drive(
+            CurveTween(curve: const Interval(0.2, 0.8, curve: Curves.easeOutBack)),
           ),
         );
 

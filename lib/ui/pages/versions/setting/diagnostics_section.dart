@@ -812,15 +812,11 @@ class _AboutState extends State<_About> with _VersionFolderActions {
             icon: CuIcons.copy,
             onTap: _exportCrashLogs,
           ),
-          FileDragOutDetector(
-            enabled: canDragOut,
-            onDragStart: _dragLatestGameLog,
-            child: CuButton(
-              kind: CuButtonKind.plain,
-              label: AppLocalizations.of(context).settingLogShare,
-              icon: CuIcons.share,
-              onTap: _shareLatestGameLog,
-            ),
+          CuButton(
+            kind: CuButtonKind.plain,
+            label: AppLocalizations.of(context).settingLogShare,
+            icon: CuIcons.share,
+            onTap: _shareLatestGameLog,
           ),
         ],
       ),

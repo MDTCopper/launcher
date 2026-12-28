@@ -74,8 +74,10 @@ class PageTopBarTrail {
 class PageTopBarController extends ValueNotifier<PageTopBarTrail> {
   PageTopBarController() : super(const PageTopBarTrail());
 
+  bool _disposed = false;
+
   void setSuffix(String? suffix) {
-    if (value.suffix == suffix) return;
+    if (_disposed || value.suffix == suffix) return;
     value = PageTopBarTrail(
       suffix: suffix,
       sections: value.sections,
@@ -85,7 +87,7 @@ class PageTopBarController extends ValueNotifier<PageTopBarTrail> {
   }
 
   void setSections(List<String> sections) {
-    if (listEquals(value.sections, sections)) return;
+    if (_disposed || listEquals(value.sections, sections)) return;
     value = PageTopBarTrail(
       suffix: value.suffix,
       sections: sections,
@@ -95,7 +97,7 @@ class PageTopBarController extends ValueNotifier<PageTopBarTrail> {
   }
 
   void setBackHandler(VoidCallback? onBack) {
-    if (value.onBack == onBack) return;
+    if (_disposed || value.onBack == onBack) return;
     value = PageTopBarTrail(
       suffix: value.suffix,
       sections: value.sections,
@@ -105,13 +107,20 @@ class PageTopBarController extends ValueNotifier<PageTopBarTrail> {
   }
 
   void setSectionOptions(List<PageTopBarSectionOption> options) {
-    if (listEquals(value.sectionOptions, options)) return;
+    if (_disposed || listEquals(value.sectionOptions, options)) return;
     value = PageTopBarTrail(
       suffix: value.suffix,
       sections: value.sections,
       onBack: value.onBack,
       sectionOptions: options,
     );
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    super.dispose();
   }
 }
 

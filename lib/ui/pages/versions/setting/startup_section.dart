@@ -58,17 +58,20 @@ class _SettingState extends State<_Setting> {
 
   String? get jvmParameter => _mindustry.jvmParameter;
 
+  /// 当前是否运行在 Android 平台；测试可显式覆写 debugDefaultTargetPlatformOverride
+  bool get _isAndroidPlatform =>
+      !kIsWeb &&
+      (debugDefaultTargetPlatformOverride != null
+          ? debugDefaultTargetPlatformOverride == TargetPlatform.android
+          : Platform.isAndroid);
+
   /// Android ART 后端模式（.apk 走 android-wrapper）
   bool get _isAndroidWrapper =>
-      !kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.android &&
-      _mindustry.usesAndroidWrapper;
+      _isAndroidPlatform && _mindustry.usesAndroidWrapper;
 
-  /// Android JVM 后端模式（.jar 走 android-bridge）；测试可用 debugDefaultTargetPlatformOverride 覆盖
+  /// Android JVM 后端模式（.jar 走 android-bridge）
   bool get _isAndroidBridge =>
-      !kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.android &&
-      !_mindustry.usesAndroidWrapper;
+      _isAndroidPlatform && !_mindustry.usesAndroidWrapper;
 
   static Memory freeMemory = Memory(gb: 12);
   static Memory totalMemory = Memory(gb: 16);
