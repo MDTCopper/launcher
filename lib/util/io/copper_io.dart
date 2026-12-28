@@ -64,6 +64,23 @@ class CopperIO {
   static const Duration _probeConnectTimeout = Duration(seconds: 8);
   static const Duration _probeReceiveTimeout = Duration(seconds: 12);
 
+  ///下载并行探测每次拉取的样片字节数：比纯 HEAD 多测真实吞吐，又不拖慢起下
+  static const int _downloadProbeBytes = 512 * KB;
+
+  ///下载样片探测的超时上限：只用来决出更快路线，不等死链路
+  static const Duration _downloadProbeTimeout = Duration(seconds: 6);
+
+  ///下载吞吐竞速时同时参与的镜像候选上限：防止排名第一的节点低延迟但限速
+  static const int _maxParallelMirrorCandidates = 2;
+
+  ///直连运行中慢速切源参数：过预热期后窗口均值低于阈值且剩余足够大时，在后台试探镜像
+  static const Duration _slowDirectWarmup = Duration(seconds: 10);
+  static const Duration _slowDirectWindow = Duration(seconds: 10);
+  static const int _slowDirectThresholdBytes = 256 * KB;
+  static const int _slowDirectMinRemainingBytes = 2 * MB;
+  static const int _slowDirectMirrorMinBytes = 512 * KB;
+  static const double _slowDirectMirrorMinRatio = 2.0;
+
   ///下载连接的建立时间
   ///
   ///**不随文件大小放宽**：能连就是能连（建连慢本身是坏信号），被掐就是被掐；
@@ -298,14 +315,6 @@ class CopperIO {
     );
   }
 
-  ///按镜像策略决定 GitHub 请求走哪条路
-  ///
-  /// - [MirrorStrategy.githubFirst]（默认）：直连优先，网络类错误才回退镜像
-  /// - [MirrorStrategy.mirrorFirst]：先走镜像，
-  ///   失败再回退官方源
-  /// - [MirrorStrategy.githubOnly]：只用官方源
-  ///
-  /// [preferRange] 给大文件下载用：挑镜像时优先支持 Range 的节点
   void _emitDownloadLog(
     DownloadLogCallback? onLog,
     String step, {
@@ -318,10 +327,21 @@ class CopperIO {
     } catch (_) {}
   }
 
+  ///按镜像策略决定 GitHub 请求走哪条路
+  ///
+  /// - [MirrorStrategy.githubFirst]（默认）：直连优先，网络类错误才回退镜像
+  /// - [MirrorStrategy.mirrorFirst]：先走镜像，失败再回退官方源
+  /// - [MirrorStrategy.githubOnly]：只用官方源
+  ///
+  /// [preferRange] 给大文件下载用：挑镜像时优先支持 Range 的节点；
+  /// [forDownload] 为 true 时并行探测改走小段 Range 吞吐竞速，并使用独立的下载路由记忆
   Future<R> _githubFallback<R>(
     String url,
     Future<R> Function(String effectiveUrl) send, {
     bool preferRange = false,
+    bool forDownload = false,
+    CancelToken? cancelToken,
+    Map<String, String>? headers,
     DownloadLogCallback? onLog,
   }) async {
     if (!GithubMirror.isGithubUrl(url)) return send(url);
@@ -365,7 +385,8 @@ class CopperIO {
         //或者上次并行探测发现镜像明显更快 —— 这两种记忆分开存，别把「慢」记成「坏」
         final mirror = GithubMirror.instance;
         if (mirror.enabled &&
-            (mirror.shouldSkipDirect(url) || mirror.shouldPreferMirror(url))) {
+            (mirror.shouldSkipDirect(url) ||
+                mirror.shouldPreferMirror(url, forDownload: forDownload))) {
           try {
             return await _sendViaMirror(
               url,
@@ -384,10 +405,19 @@ class CopperIO {
               detail: describeDownloadError(e),
             );
           }
-        } else if (mirror.enabled && !mirror.isDirectVerified(url)) {
-          //这一族还没有结论：直连与镜像**同时探一次**，谁先答复谁赢 ——
-          //网络好时只多一个往返，网络坏时省掉一次直连超时
-          final isMirrorFaster = await _pickPathByProbe(url);
+        } else if (mirror.enabled &&
+            !mirror.isDirectVerified(url, forDownload: forDownload)) {
+          //这一族还没有结论：直连与镜像并行探一次；小请求比响应头，下载比样片吞吐
+          final isMirrorFaster = await _pickPathByProbe(
+            url,
+            forDownload: forDownload,
+            cancelToken: cancelToken,
+            headers: headers,
+            onLog: onLog,
+          );
+          if (cancelToken?.isCancelled == true) {
+            throw _cancelError(cancelToken, url);
+          }
           if (isMirrorFaster == true) {
             try {
               return await _sendViaMirror(
@@ -410,8 +440,32 @@ class CopperIO {
         }
         try {
           final result = await send(url);
-          mirror.markDirectOk(url);
+          mirror.markDirectOk(url, forDownload: forDownload);
           return result;
+        } on _SwitchToMirrorSlowDirect catch (slow) {
+          mirror.promoteMirror(url, slow.mirrorNode);
+          mirror.markMirrorPreferred(url, forDownload: true);
+          final directKb = (slow.directRateBytes / KB).toStringAsFixed(0);
+          final mirrorKb = (slow.mirrorRateBytes / KB).toStringAsFixed(0);
+          addLog(
+            .debug,
+            '直连下载偏慢（${directKb}KB/s），'
+            '镜像 ${slow.mirrorNode} 实测 ${mirrorKb}KB/s，'
+            '保留进度改走镜像：${logSafeUrl(url)}',
+            tag: 'Mirror',
+          );
+          _emitDownloadLog(
+            onLog,
+            '直连下载偏慢，保留进度改走镜像',
+            level: DownloadLogLevel.warning,
+            detail: '直连 ${directKb}KB/s，镜像 ${slow.mirrorNode} 实测 ${mirrorKb}KB/s',
+          );
+          return await _sendViaMirror(
+            url,
+            send,
+            preferRange: preferRange,
+            onLog: onLog,
+          );
         } catch (e) {
           if (e is DownloadBudgetExceeded) rethrow;
           if (!shouldFallbackToMirror(e, url)) rethrow;
@@ -454,12 +508,19 @@ class CopperIO {
 
   ///并行探一次「直连还是镜像快」，只用探测结果决定走哪条路
   ///
-  ///- true：镜像先答复（调用方走镜像）
-  ///- false：直连先答复（调用方照旧走直连）
-  ///- null：探不出结论（没有可用节点 / 两条都不答复）—— 交回原有的顺序回退
+  ///- true：镜像胜出（调用方走镜像）
+  ///- false：直连胜出（调用方照旧走直连）
+  ///- null：探不出结论（没有可用节点 / 全部失败 / 用户取消），交回原有顺序回退
   ///
-  ///探测只发 HEAD、不拉正文；结论写进短期记忆，这一族在窗口内就不必再探
-  Future<bool?> _pickPathByProbe(String url) async {
+  ///普通请求只发 HEAD；大文件下载 [forDownload] 改用 512KB Range 样片竞速，
+  ///同时比对直连与前两个候选镜像，先完整收完样片者赢并立即取消其余路
+  Future<bool?> _pickPathByProbe(
+    String url, {
+    bool forDownload = false,
+    CancelToken? cancelToken,
+    Map<String, String>? headers,
+    DownloadLogCallback? onLog,
+  }) async {
     final mirror = GithubMirror.instance;
     var ranked = mirror.freshRankedFor(url);
     if (ranked.isEmpty) {
@@ -469,54 +530,129 @@ class CopperIO {
         return null;
       }
     }
-    if (ranked.isEmpty) return null;
+    if (ranked.isEmpty || cancelToken?.isCancelled == true) return null;
 
-    final mirrorUrl = '${ranked.first}$url';
-    final winner = await raceReachable([
-      url,
-      mirrorUrl,
-    ], (candidate) => _probeReachable(candidate));
+    if (!forDownload) {
+      final mirrorUrl = '${ranked.first}$url';
+      final winner = await raceReachableWithCancel(
+        [url, mirrorUrl],
+        (candidate, token) => _probeReachable(candidate, cancelToken: token),
+        cancelToken: cancelToken,
+      );
+      if (winner == null) return null;
+
+      final isMirrorFaster = winner == mirrorUrl;
+      addLog(
+        .debug,
+        '并行探测：${isMirrorFaster ? '镜像' : '直连'}先答复，这次走'
+        '${isMirrorFaster ? '镜像' : '直连'}：${logSafeUrl(url)}',
+        tag: 'Mirror',
+      );
+      if (isMirrorFaster) {
+        mirror.markMirrorPreferred(url);
+      } else {
+        mirror.markDirectOk(url);
+      }
+      return isMirrorFaster;
+    }
+
+    final mirrorCandidates = ranked.take(_maxParallelMirrorCandidates).toList();
+    final mirrorByUrl = <String, String>{
+      for (final prefix in mirrorCandidates) '$prefix$url': prefix,
+    };
+    final candidates = <String>[url, ...mirrorByUrl.keys];
+    final stopwatch = Stopwatch()..start();
+    final winner = await raceReachableWithCancel(
+      candidates,
+      (candidate, token) => probeDownloadSample(
+        candidate,
+        cancelToken: token,
+        headers: headers,
+      ),
+      cancelToken: cancelToken,
+    );
     if (winner == null) return null;
 
-    final isMirrorFaster = winner == mirrorUrl;
+    final elapsedMs = stopwatch.elapsedMilliseconds;
+    final winningMirror = mirrorByUrl[winner];
+    final isMirrorFaster = winningMirror != null;
     addLog(
       .debug,
-      '并行探测：${isMirrorFaster ? '镜像' : '直连'}先答复，这次走'
-      '${isMirrorFaster ? '镜像' : '直连'}：${logSafeUrl(url)}',
+      '下载吞吐探测（${_downloadProbeBytes ~/ KB}KB）：'
+      '${isMirrorFaster ? '镜像 $winningMirror' : '直连'}胜出（${elapsedMs}ms），'
+      '这次走${isMirrorFaster ? '镜像' : '直连'}：${logSafeUrl(url)}',
       tag: 'Mirror',
     );
+    _emitDownloadLog(
+      onLog,
+      '吞吐探测：${isMirrorFaster ? '镜像' : '直连'}胜出（${elapsedMs}ms）',
+      detail: isMirrorFaster
+          ? '样片 ${_downloadProbeBytes ~/ KB}KB，选用镜像 $winningMirror'
+          : '样片 ${_downloadProbeBytes ~/ KB}KB，选用官方直连',
+    );
     if (isMirrorFaster) {
-      //只记「这族先偏镜像」，**不能**记成「直连坏了」：直连刚刚答过 probes，
-      //把它当故障会让 5 分钟内所有 GitHub 请求（含 API）都绕道镜像
-      mirror.markMirrorPreferred(url);
+      mirror.promoteMirror(url, winningMirror);
+      mirror.markMirrorPreferred(url, forDownload: true);
     } else {
-      mirror.markDirectOk(url);
+      mirror.markDirectOk(url, forDownload: true);
     }
     return isMirrorFaster;
   }
 
-  ///同时探几条路，先答复的那条赢；全都不答复返回 null
-  ///
-  ///输的那条不再理会：探针只是个 HEAD，dio 自己会按连接超时收口，不影响调用方
+  ///同时探几条路，先成功的那条赢；全都不通返回 null
   @visibleForTesting
   Future<String?> raceReachable(
     List<String> candidates,
     Future<bool> Function(String candidate) probe,
-  ) async {
-    if (candidates.isEmpty) return null;
+  ) => raceReachableWithCancel(
+    candidates,
+    (candidate, _) => probe(candidate),
+  );
+
+  ///带取消联动的并行竞速：先成功者立即胜出并取消其余候选的 [CancelToken]，避免多路白耗流量
+  @visibleForTesting
+  Future<String?> raceReachableWithCancel(
+    List<String> candidates,
+    Future<bool> Function(String candidate, CancelToken cancelToken) probe, {
+    CancelToken? cancelToken,
+  }) async {
+    if (candidates.isEmpty || cancelToken?.isCancelled == true) return null;
     final completer = Completer<String?>();
+    final tokens = <CancelToken>[
+      for (var i = 0; i < candidates.length; i++) CancelToken(),
+    ];
     var pending = candidates.length;
 
-    for (final candidate in candidates) {
+    void cancelOthers([int? keepIndex]) {
+      for (var i = 0; i < tokens.length; i++) {
+        if (i == keepIndex) continue;
+        if (!tokens[i].isCancelled) tokens[i].cancel('probe-settled');
+      }
+    }
+
+    if (cancelToken != null) {
+      unawaited(
+        cancelToken.whenCancel.then((_) {
+          cancelOthers();
+          if (!completer.isCompleted) completer.complete(null);
+        }),
+      );
+    }
+
+    for (var i = 0; i < candidates.length; i++) {
+      final index = i;
+      final candidate = candidates[index];
+      final token = tokens[index];
       unawaited(() async {
         var isReachable = false;
         try {
-          isReachable = await probe(candidate);
+          isReachable = await probe(candidate, token);
         } catch (_) {
           isReachable = false;
         }
         if (completer.isCompleted) return;
         if (isReachable) {
+          cancelOthers(index);
           completer.complete(candidate);
         } else if (--pending == 0) {
           completer.complete(null);
@@ -527,23 +663,162 @@ class CopperIO {
     return completer.future;
   }
 
-  ///这条路通不通：发个 HEAD，**只要有 HTTP 答复就算通**（404 / 405 也说明链路是好的）
-  Future<bool> _probeReachable(String url) async {
+  ///这条路通不通：发个 HEAD，2xx / 3xx / 405 算通；403 / 429 / 5xx 不当成可用节点
+  Future<bool> _probeReachable(String url, {CancelToken? cancelToken}) async {
     _ensureInit();
     try {
-      await _dio!.head(
+      final response = await _dio!.head(
         url,
         options: Options(
           validateStatus: (_) => true,
-          //节点探测：不通就赶紧下一个，别让一条死节点拖住整族人
           connectTimeout: _probeConnectTimeout,
           receiveTimeout: _probeReceiveTimeout,
         ),
+        cancelToken: cancelToken,
       );
-      return true;
+      final code = response.statusCode;
+      return code != null && ((code >= 200 && code < 400) || code == 405);
     } on DioException {
       return false;
     }
+  }
+
+  ///小段 Range 吞吐探测：拉取最多 [sampleBytes] 字节并换算实际速率（字节/秒），失败返回 null
+  ///
+  ///计时从发起请求开始，涵盖 302 跳转、首包与正文传输；若服务端忽略 Range 回 200 整包，
+  ///收满 [sampleBytes] 后立即取消流，不会把整份大文件下下来
+  @visibleForTesting
+  Future<double?> probeDownloadRate(
+    String url, {
+    CancelToken? cancelToken,
+    int sampleBytes = _downloadProbeBytes,
+    Duration timeout = _downloadProbeTimeout,
+    Map<String, String>? headers,
+  }) async {
+    _ensureInit();
+    final localCancel = CancelToken();
+    if (cancelToken != null) {
+      if (cancelToken.isCancelled) return null;
+      unawaited(
+        cancelToken.whenCancel.then((_) {
+          if (!localCancel.isCancelled) localCancel.cancel('parent-cancel');
+        }),
+      );
+    }
+    final timeoutTimer = Timer(timeout, () {
+      if (!localCancel.isCancelled) localCancel.cancel('probe-timeout');
+    });
+
+    final stopwatch = Stopwatch()..start();
+    var received = 0;
+    var reachedTarget = false;
+    try {
+      final response = await _dio!.get<ResponseBody>(
+        url,
+        options: Options(
+          responseType: ResponseType.stream,
+          connectTimeout: _probeConnectTimeout,
+          receiveTimeout: timeout,
+          validateStatus: (code) => code == 200 || code == 206,
+          headers: {
+            ...?headers,
+            'Range': 'bytes=0-${sampleBytes - 1}',
+          },
+        ),
+        cancelToken: localCancel,
+      );
+      final body = response.data;
+      if (body == null) return null;
+
+      await for (final chunk in body.stream) {
+        received += chunk.length;
+        if (received >= sampleBytes) {
+          reachedTarget = true;
+          if (!localCancel.isCancelled) localCancel.cancel('sample-complete');
+          break;
+        }
+      }
+      if (!reachedTarget && (cancelToken?.isCancelled == true || localCancel.isCancelled)) {
+        return null;
+      }
+      if (received <= 0) return null;
+      final seconds = max(stopwatch.elapsedMilliseconds / 1000.0, 0.001);
+      return received / seconds;
+    } on DioException {
+      if (reachedTarget && received > 0) {
+        final seconds = max(stopwatch.elapsedMilliseconds / 1000.0, 0.001);
+        return received / seconds;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      timeoutTimer.cancel();
+    }
+  }
+
+  ///下载样片探测是否成功完成
+  @visibleForTesting
+  Future<bool> probeDownloadSample(
+    String url, {
+    CancelToken? cancelToken,
+    int sampleBytes = _downloadProbeBytes,
+    Map<String, String>? headers,
+  }) async {
+    final rate = await probeDownloadRate(
+      url,
+      cancelToken: cancelToken,
+      sampleBytes: sampleBytes,
+      headers: headers,
+    );
+    return rate != null;
+  }
+
+  ///运行中直连偏慢时后台试探镜像：返回显著更快的节点与实测速率，不够快则返回 null
+  Future<({String node, double rateBytes})?> _probeFasterMirrorForSlowDirect({
+    required String url,
+    required double directRateBytes,
+    CancelToken? cancelToken,
+    Map<String, String>? headers,
+  }) async {
+    final mirror = GithubMirror.instance;
+    if (!mirror.enabled || !GithubMirror.isGithubUrl(url)) return null;
+    var ranked = mirror.freshRankedFor(url);
+    if (ranked.isEmpty) {
+      try {
+        ranked = await mirror.rankFamilyFor(url, preferRange: true);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (ranked.isEmpty || cancelToken?.isCancelled == true) return null;
+
+    final candidates = ranked.take(_maxParallelMirrorCandidates).toList();
+    final results = await Future.wait(
+      candidates.map((node) async {
+        final rate = await probeDownloadRate(
+          '$node$url',
+          cancelToken: cancelToken,
+          headers: headers,
+        );
+        return (node: node, rate: rate);
+      }),
+    );
+
+    ({String node, double rateBytes})? best;
+    for (final item in results) {
+      final rate = item.rate;
+      if (rate == null) continue;
+      if (best == null || rate > best.rateBytes) {
+        best = (node: item.node, rateBytes: rate);
+      }
+    }
+    if (best == null) return null;
+    final requiredRate = max(
+      _slowDirectMirrorMinBytes.toDouble(),
+      directRateBytes * _slowDirectMirrorMinRatio,
+    );
+    return best.rateBytes >= requiredRate ? best : null;
   }
 
   /// 一次请求最多试几个节点：排名表可能很长，前几个都不通就直接回退直连

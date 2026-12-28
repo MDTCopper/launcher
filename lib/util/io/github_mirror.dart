@@ -102,11 +102,21 @@ class GithubMirror {
   ///每族「上次探测发现镜像更快」的时刻：只影响这一小段时间的路径选择
   final Map<MirrorFamily, DateTime> _mirrorPreferredAt = {};
 
+  ///下载场景独立的直连吞吐可用记忆：不与普通小请求的 [_directOkAt] 混用，
+  ///避免一次 HEAD / API 成功导致大文件下载跳过吞吐探测
+  final Map<MirrorFamily, DateTime> _downloadDirectOkAt = {};
+
+  ///下载场景独立的「镜像吞吐更快」记忆
+  final Map<MirrorFamily, DateTime> _downloadMirrorPreferredAt = {};
+
   ///「镜像更快」的记忆保留多久
   ///
   ///比 [_directFailureTtl] 短：链路好坏变化快，而且这只是一个性能偏好，
   ///不是「直连坏了」的结论
   static const _mirrorPreferredTtl = Duration(minutes: 2);
+
+  ///下载吞吐偏好的有效期：比小请求短，既省重复测速又能感知带宽变化
+  static const _downloadPreferenceTtl = Duration(minutes: 3);
 
   ///排名表缓存有效期
   static const _rankingTtl = Duration(minutes: 10);
@@ -151,16 +161,22 @@ class GithubMirror {
     if (family == null) return;
     _directFailedAt[family] = DateTime.now();
     _directOkAt.remove(family);
+    _downloadDirectOkAt.remove(family);
   }
 
-  ///直连这一族刚刚通了：记下来，[_directFailureTtl] 内不再并行探测；
-  ///顺带清掉「镜像更快」的偏好 —— 直连刚成功说明不必绕镜像
-  void markDirectOk(String url) {
+  ///直连这一族刚刚通了：普通请求只记 [_directOkAt]，不污染大文件下载的吞吐判定；
+  ///下载场景 [forDownload] 为 true 时同时记下下载直连有效并清除镜像偏好
+  void markDirectOk(String url, {bool forDownload = false}) {
     final family = mirrorFamilyOf(url);
     if (family == null) return;
-    _directOkAt[family] = DateTime.now();
+    final now = DateTime.now();
+    _directOkAt[family] = now;
     _directFailedAt.remove(family);
     _mirrorPreferredAt.remove(family);
+    if (forDownload) {
+      _downloadDirectOkAt[family] = now;
+      _downloadMirrorPreferredAt.remove(family);
+    }
   }
 
   ///这一族要不要跳过「直连先试」：最近失败过且还在 [_directFailureTtl] 内
@@ -176,14 +192,16 @@ class GithubMirror {
     return true;
   }
 
-  ///这一族的直连最近**确认可用**吗（窗口内）—— 可用就别再并行探测，直接走直连
-  bool isDirectVerified(String url) {
+  ///这一族的直连最近确认可用吗；下载场景走独立的吞吐记忆，不被普通小请求带偏
+  bool isDirectVerified(String url, {bool forDownload = false}) {
     final family = mirrorFamilyOf(url);
     if (family == null) return false;
-    final at = _directOkAt[family];
+    final store = forDownload ? _downloadDirectOkAt : _directOkAt;
+    final ttl = forDownload ? _downloadPreferenceTtl : _directFailureTtl;
+    final at = store[family];
     if (at == null) return false;
-    if (DateTime.now().difference(at) > _directFailureTtl) {
-      _directOkAt.remove(family);
+    if (DateTime.now().difference(at) > ttl) {
+      store.remove(family);
       return false;
     }
     return true;
@@ -191,22 +209,29 @@ class GithubMirror {
 
   ///上一轮并行探测发现镜像更快：这一族短时间内先走镜像
   ///
-  ///和 [markDirectFailed] 分开记：那个意思是「直连坏了（别等它）」，
-  ///这个只表示「直连慢一点」—— 混用会让 API 之类的小请求也白绕镜像
-  void markMirrorPreferred(String url) {
+  ///和 [markDirectFailed] 分开记：那个意思是直连坏了，这里只表示镜像更快；
+  ///[forDownload] 为 true 时仅影响下载吞吐偏好，不连累 API 小请求
+  void markMirrorPreferred(String url, {bool forDownload = false}) {
     final family = mirrorFamilyOf(url);
     if (family == null) return;
+    if (forDownload) {
+      _downloadMirrorPreferredAt[family] = DateTime.now();
+      _downloadDirectOkAt.remove(family);
+      return;
+    }
     _mirrorPreferredAt[family] = DateTime.now();
   }
 
-  ///这一族要不要先走镜像（上次探测镜像更快，且还在窗口内）
-  bool shouldPreferMirror(String url) {
+  ///这一族要不要先走镜像：普通请求与大文件下载各自读各自的偏好窗口
+  bool shouldPreferMirror(String url, {bool forDownload = false}) {
     final family = mirrorFamilyOf(url);
     if (family == null) return false;
-    final at = _mirrorPreferredAt[family];
+    final store = forDownload ? _downloadMirrorPreferredAt : _mirrorPreferredAt;
+    final ttl = forDownload ? _downloadPreferenceTtl : _mirrorPreferredTtl;
+    final at = store[family];
     if (at == null) return false;
-    if (DateTime.now().difference(at) > _mirrorPreferredTtl) {
-      _mirrorPreferredAt.remove(family);
+    if (DateTime.now().difference(at) > ttl) {
+      store.remove(family);
       return false;
     }
     return true;
@@ -265,7 +290,6 @@ class GithubMirror {
     return set.toList();
   }
 
-  ///同步 config 的开关（启动 / 设置页变更时调用）；
   ///应用镜像设置（由调用方注入，不读全局 config）
   void applySettings(MirrorOptions options) {
     _enabled = options.enabled;
@@ -273,6 +297,8 @@ class GithubMirror {
     _directFailedAt.clear();
     _directOkAt.clear();
     _mirrorPreferredAt.clear();
+    _downloadDirectOkAt.clear();
+    _downloadMirrorPreferredAt.clear();
   }
 
   ///仅供测试：直接塞预设节点（正常走 [load] 从 remote 读）
@@ -293,6 +319,18 @@ class GithubMirror {
     _directOkAt[family] = at;
   }
 
+  ///仅供测试：把某族的「下载直连吞吐已验证」记到指定时刻
+  @visibleForTesting
+  void debugMarkDownloadDirectOk(MirrorFamily family, DateTime at) {
+    _downloadDirectOkAt[family] = at;
+  }
+
+  ///仅供测试：把某族的「下载镜像更快」记到指定时刻
+  @visibleForTesting
+  void debugMarkDownloadMirrorPreferred(MirrorFamily family, DateTime at) {
+    _downloadMirrorPreferredAt[family] = at;
+  }
+
   ///仅供测试：直接塞某族的排名表（正常走 [rankFamilyFor] 测速得出）
   @visibleForTesting
   void debugSetRanking(MirrorFamily family, List<String> nodes) {
@@ -311,6 +349,8 @@ class GithubMirror {
     _directFailedAt.clear();
     _directOkAt.clear();
     _mirrorPreferredAt.clear();
+    _downloadDirectOkAt.clear();
+    _downloadMirrorPreferredAt.clear();
     _enabled = true;
   }
 

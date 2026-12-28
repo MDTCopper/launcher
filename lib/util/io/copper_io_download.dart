@@ -63,8 +63,11 @@ extension CopperIODownload on CopperIO {
           onLog: onLog,
           headers: headers,
         ),
-        //下载优先找支持 Range 的节点：能分块并发 + 断点续传
+        //下载优先找支持 Range 的节点：能分块并发 + 断点续传；并行探测走 512KB 样片吞吐竞速
         preferRange: true,
+        forDownload: true,
+        cancelToken: cancelToken,
+        headers: headers,
         onLog: onLog,
       );
     } catch (e) {
@@ -232,6 +235,8 @@ extension CopperIODownload on CopperIO {
           headers: headers,
         );
         return;
+      } on _SwitchToMirrorSlowDirect {
+        rethrow;
       } on _RangeIgnored {
         addLog(
           .debug,
@@ -338,7 +343,30 @@ extension CopperIODownload on CopperIO {
     var lowSpeedWindowAt = DateTime.now();
     var lowSpeedWindowBytes = 0;
 
+    final slowDirectWatcher = _SlowDirectWatcher(
+      enabled:
+          _mirrorStrategy == MirrorStrategy.githubFirst &&
+          GithubMirror.isGithubUrl(url) &&
+          GithubMirror.instance.enabled &&
+          (speedLimit == null || speedLimit <= 0),
+      url: url,
+      headers: headers,
+      parentCancelToken: session.cancelToken,
+      probeFasterMirror: _probeFasterMirrorForSlowDirect,
+      onSwitchReady: () {
+        final current = attemptCancel;
+        if (current != null && !current.isCancelled) {
+          current.cancel('switch-mirror');
+        }
+      },
+    );
+
     void checkLowSpeed() {
+      slowDirectWatcher.tick(
+        downloaded: state.downloaded,
+        totalSize: state.total,
+      );
+      if (slowDirectWatcher.pendingSwitch != null) return;
       final current = attemptCancel;
       if (current == null || current.isCancelled) return;
       final seconds =
@@ -507,6 +535,11 @@ extension CopperIODownload on CopperIO {
           await sink?.close();
           sink = null;
 
+          final switchTarget = slowDirectWatcher.pendingSwitch;
+          if (switchTarget != null && session.cancelToken?.isCancelled != true) {
+            throw switchTarget;
+          }
+
           //读到一半被掐断时 dio 把原始错误直接抛给流，不是 DioException
           final lowSpeed = lowSpeedAborted;
           lowSpeedAborted = false;
@@ -591,6 +624,7 @@ extension CopperIODownload on CopperIO {
         }
       }
     } finally {
+      slowDirectWatcher.dispose();
       periodicTimer?.cancel();
       lowSpeedTimer?.cancel();
       speedCalc.cancel();
@@ -931,6 +965,8 @@ extension CopperIODownload on CopperIO {
         await raf.flush();
         chunk.durableReceived = chunk.received;
         await saveMeta();
+      } on _SwitchToMirrorSlowDirect {
+        rethrow;
       } on _RangeIgnored {
         rethrow;
       } catch (e) {
@@ -1060,7 +1096,9 @@ extension CopperIODownload on CopperIO {
     }
 
     _Chunk? claimNext() {
-      if (finished.isCompleted || rangeIgnored) return null;
+      if (finished.isCompleted || rangeIgnored || abortToken.isCancelled) {
+        return null;
+      }
       if (cancelToken?.isCancelled == true) return null;
       _Chunk? best;
       for (final chunk in chunks) {
@@ -1083,7 +1121,11 @@ extension CopperIODownload on CopperIO {
         while (!finished.isCompleted) {
           final chunk = claimNext();
           if (chunk == null) {
-            if (rangeIgnored || cancelToken?.isCancelled == true) return;
+            if (rangeIgnored ||
+                abortToken.isCancelled ||
+                cancelToken?.isCancelled == true) {
+              return;
+            }
             //续传现场里可能所有块都已经下满：没有活可领也是一种「完成」，
             //否则没人会去置 finished，整单就停在这里等一个永远不来的块
             if (chunks.every((c) => c.status == HttpChunkStatus.complete)) {
@@ -1288,12 +1330,37 @@ extension CopperIODownload on CopperIO {
       scaleIfNeeded(smoothed);
     });
 
+    late final _SlowDirectWatcher slowDirectWatcher;
+    slowDirectWatcher = _SlowDirectWatcher(
+      enabled:
+          _mirrorStrategy == MirrorStrategy.githubFirst &&
+          GithubMirror.isGithubUrl(url) &&
+          GithubMirror.instance.enabled &&
+          (speedLimit == null || speedLimit <= 0),
+      url: url,
+      headers: headers,
+      parentCancelToken: cancelToken,
+      probeFasterMirror: _probeFasterMirrorForSlowDirect,
+      onSwitchReady: () {
+        if (!abortToken.isCancelled) abortToken.cancel('switch-mirror');
+        final target = slowDirectWatcher.pendingSwitch;
+        if (target != null && !finished.isCompleted) {
+          finished.completeError(target);
+        }
+      },
+    );
+
     ///低速看门狗：整单在观察窗口里的平均速率低于阈值就断开重连
     ///
     ///按**整单聚合**算，不逐块比（同 aria2 / curl 的口径）：分块并发时每块只分到
     ///总带宽的几分之一，逐块比会把「多块均分」误判成涓流。命中时把所有在跑的
     ///连接一起断掉，让重试带 Range 从各自水位续
     void checkLowSpeed() {
+      slowDirectWatcher.tick(
+        downloaded: state.downloaded,
+        totalSize: totalSize,
+      );
+      if (slowDirectWatcher.pendingSwitch != null) return;
       final now = DateTime.now();
       final seconds = now.difference(lowSpeedWindowAt).inMilliseconds / 1000;
       if (seconds < CopperIO._lowSpeedWindow.inSeconds) return;
@@ -1343,6 +1410,7 @@ extension CopperIODownload on CopperIO {
     Future<void> stopAndDrain() async {
       if (settled) return;
       settled = true;
+      slowDirectWatcher.dispose();
       periodicTimer.cancel();
       speedCalc.cancel();
       sampleTimer.cancel();
@@ -1416,6 +1484,12 @@ extension CopperIODownload on CopperIO {
         await stopAndDrain();
         await _cleanupPartial(partialFile, metaPath);
         throw _RangeIgnored();
+      }
+      final switchTarget = slowDirectWatcher.pendingSwitch;
+      if (switchTarget != null && cancelToken?.isCancelled != true) {
+        await stopAndDrain();
+        await saveMeta();
+        throw switchTarget;
       }
       //收尾前先把兄弟块叫停：预算中断 / 写盘失败等终局错误也要走这条，
       //否则 stopAndDrain 的 30 秒兜底超时后它们还在开新连接、写 `.part`

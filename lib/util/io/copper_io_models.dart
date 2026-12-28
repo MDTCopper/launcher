@@ -194,6 +194,108 @@ class _Chunk {
 ///换成单流整包重下
 class _RangeIgnored implements Exception {}
 
+/// 运行中直连持续低速、后台实测镜像明显更快时抛出，由外层保留续传进度切到镜像
+class _SwitchToMirrorSlowDirect implements Exception {
+  const _SwitchToMirrorSlowDirect({
+    required this.directRateBytes,
+    required this.mirrorRateBytes,
+    required this.mirrorNode,
+  });
+
+  final double directRateBytes;
+  final double mirrorRateBytes;
+  final String mirrorNode;
+}
+
+/// 直连下载中途的慢速观测器：过预热期后窗口均值低于阈值时在后台试探镜像一次，
+/// 仅在镜像实测显著更快时触发切源，避免误伤本身带宽较低的弱网用户
+class _SlowDirectWatcher {
+  _SlowDirectWatcher({
+    required this.enabled,
+    required this.url,
+    required this.headers,
+    required this.onSwitchReady,
+    required this.probeFasterMirror,
+    CancelToken? parentCancelToken,
+  }) : startedAt = DateTime.now(),
+       _windowAt = DateTime.now() {
+    if (parentCancelToken != null) {
+      unawaited(
+        parentCancelToken.whenCancel.then((_) => dispose()),
+      );
+    }
+  }
+
+  final bool enabled;
+  final String url;
+  final Map<String, String>? headers;
+  final VoidCallback onSwitchReady;
+  final Future<({String node, double rateBytes})?> Function({
+    required String url,
+    required double directRateBytes,
+    CancelToken? cancelToken,
+    Map<String, String>? headers,
+  })
+  probeFasterMirror;
+
+  final DateTime startedAt;
+  final CancelToken _probeCancel = CancelToken();
+
+  DateTime _windowAt;
+  int _windowBytes = 0;
+  bool _checked = false;
+  bool _disposed = false;
+
+  _SwitchToMirrorSlowDirect? pendingSwitch;
+
+  void tick({required int downloaded, required int totalSize}) {
+    if (!enabled || _checked || _disposed || pendingSwitch != null) return;
+    final now = DateTime.now();
+    if (now.difference(startedAt) < CopperIO._slowDirectWarmup) {
+      _windowAt = now;
+      _windowBytes = downloaded;
+      return;
+    }
+    final elapsedSec = now.difference(_windowAt).inMilliseconds / 1000.0;
+    if (elapsedSec < CopperIO._slowDirectWindow.inSeconds) return;
+
+    final bytes = downloaded - _windowBytes;
+    _windowAt = now;
+    _windowBytes = downloaded;
+
+    if (totalSize > 0 &&
+        totalSize - downloaded < CopperIO._slowDirectMinRemainingBytes) {
+      return;
+    }
+    final rate = bytes / elapsedSec;
+    if (rate >= CopperIO._slowDirectThresholdBytes) return;
+
+    _checked = true;
+    unawaited(_probe(rate));
+  }
+
+  Future<void> _probe(double directRate) async {
+    final faster = await probeFasterMirror(
+      url: url,
+      directRateBytes: directRate,
+      cancelToken: _probeCancel,
+      headers: headers,
+    );
+    if (_disposed || faster == null) return;
+    pendingSwitch = _SwitchToMirrorSlowDirect(
+      directRateBytes: directRate,
+      mirrorRateBytes: faster.rateBytes,
+      mirrorNode: faster.node,
+    );
+    onSwitchReady();
+  }
+
+  void dispose() {
+    _disposed = true;
+    if (!_probeCancel.isCancelled) _probeCancel.cancel('watcher-disposed');
+  }
+}
+
 ///某个分块把重试用尽了
 ///
 ///带上原因与原始错误：上层据此判断「要不要带着续传现场整单再来一次」、
