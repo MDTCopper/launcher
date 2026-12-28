@@ -384,9 +384,12 @@ class CopperIO {
         //直连这一族最近失败过（链路问题）就别再白等一次：直接走镜像；
         //或者上次并行探测发现镜像明显更快 —— 这两种记忆分开存，别把「慢」记成「坏」
         final mirror = GithubMirror.instance;
+        var triedMirror = false;
+        Object? earlierMirrorError;
         if (mirror.enabled &&
             (mirror.shouldSkipDirect(url) ||
                 mirror.shouldPreferMirror(url, forDownload: forDownload))) {
+          triedMirror = true;
           try {
             return await _sendViaMirror(
               url,
@@ -398,6 +401,7 @@ class CopperIO {
             //镜像不可用 → 下面直连兜底；镜像拿到真实答复（404 等）仍原样抛
             if (e is DownloadBudgetExceeded) rethrow;
             if (e is DioException && !isTransportFailure(e)) rethrow;
+            earlierMirrorError = e;
             _emitDownloadLog(
               onLog,
               '镜像回退官方直连',
@@ -419,6 +423,7 @@ class CopperIO {
             throw _cancelError(cancelToken, url);
           }
           if (isMirrorFaster == true) {
+            triedMirror = true;
             try {
               return await _sendViaMirror(
                 url,
@@ -429,6 +434,7 @@ class CopperIO {
             } catch (e) {
               if (e is DownloadBudgetExceeded) rethrow;
               if (e is DioException && !isTransportFailure(e)) rethrow;
+              earlierMirrorError = e;
               _emitDownloadLog(
                 onLog,
                 '镜像回退官方直连',
@@ -460,15 +466,48 @@ class CopperIO {
             level: DownloadLogLevel.warning,
             detail: '直连 ${directKb}KB/s，镜像 ${slow.mirrorNode} 实测 ${mirrorKb}KB/s',
           );
-          return await _sendViaMirror(
-            url,
-            send,
-            preferRange: preferRange,
-            onLog: onLog,
-          );
+          try {
+            return await _sendViaMirror(
+              url,
+              send,
+              preferRange: preferRange,
+              onLog: onLog,
+            );
+          } catch (mirrorError) {
+            if (mirrorError is DownloadBudgetExceeded) rethrow;
+            if (cancelToken?.isCancelled == true) rethrow;
+            if (mirrorError is DioException &&
+                !isTransportFailure(mirrorError)) {
+              rethrow;
+            }
+            // 切镜像后节点全部不可用：清掉镜像偏好并保留已下进度回退直连
+            mirror.demoteMirror(url, slow.mirrorNode);
+            _emitDownloadLog(
+              onLog,
+              '切换镜像失败，保留进度回退官方直连',
+              level: DownloadLogLevel.warning,
+              detail: describeDownloadError(mirrorError),
+            );
+            try {
+              final result = await send(url);
+              mirror.markDirectOk(url, forDownload: forDownload);
+              return result;
+            } on DownloadBudgetExceeded {
+              rethrow;
+            } catch (directRetryError) {
+              throw combineRouteFailure(directRetryError, mirrorError);
+            }
+          }
         } catch (e) {
           if (e is DownloadBudgetExceeded) rethrow;
           if (!shouldFallbackToMirror(e, url)) rethrow;
+          // 本次已先试过镜像并回退到直连，直连又失败时不再重复打同一批坏镜像
+          if (triedMirror) {
+            if (earlierMirrorError != null) {
+              throw combineRouteFailure(e, earlierMirrorError);
+            }
+            rethrow;
+          }
           //分块失败也是「直连这条路过不去」：记下来，窗口内先走镜像，别再白等直连
           final directBroken = e is DioException
               ? isTransportFailure(e)
@@ -730,6 +769,15 @@ class CopperIO {
       final body = response.data;
       if (body == null) return null;
 
+      // 拦截坏镜像返回的 200 HTML 拦截页 / 验证页，避免小错误页在吞吐竞速中误胜
+      final contentType =
+          (response.headers.value('content-type') ?? '').toLowerCase();
+      if (contentType.contains('text/html') ||
+          contentType.contains('application/xhtml')) {
+        if (!localCancel.isCancelled) localCancel.cancel('html-response');
+        return null;
+      }
+
       await for (final chunk in body.stream) {
         received += chunk.length;
         if (received >= sampleBytes) {
@@ -742,6 +790,14 @@ class CopperIO {
         return null;
       }
       if (received <= 0) return null;
+      // 忽略 Range 回 200 且正文远小于样片的文本/JSON/XML 通常是镜像限流或错误提示
+      if (!reachedTarget &&
+          response.statusCode == 200 &&
+          (contentType.startsWith('text/') ||
+              contentType.contains('application/json') ||
+              contentType.contains('application/xml'))) {
+        return null;
+      }
       final seconds = max(stopwatch.elapsedMilliseconds / 1000.0, 0.001);
       return received / seconds;
     } on DioException {
@@ -863,6 +919,12 @@ class CopperIO {
         return result;
       } catch (error) {
         if (error is DownloadBudgetExceeded) rethrow;
+        if (error is FileSystemException) rethrow;
+        if (error is ChunkDownloadFailed) {
+          if (error.isWriteError) rethrow;
+          final cause = error.cause;
+          if (cause is DioException && !isMirrorNodeFailure(cause)) rethrow;
+        }
         if (error is DioException && !isMirrorNodeFailure(error)) rethrow;
         lastError = error;
         mirror.demoteMirror(url, prefix);
@@ -904,10 +966,44 @@ class CopperIO {
       )) {
         unawaited(_detectWindowsSystemProxy());
       }
-      return _windowsSystemProxyChecked ? _windowsSystemProxy : null;
+      if (!_windowsSystemProxyChecked || _windowsSystemProxy == null) {
+        return null;
+      }
+      return resolveWindowsProxyForScheme(_windowsSystemProxy!, scheme);
     }
 
     return null;
+  }
+
+  /// 按请求协议解析 Windows `ProxyServer` 串（兼容 `host:port`、`http://host:port` 与 `http=...;https=...`）
+  @visibleForTesting
+  static String? resolveWindowsProxyForScheme(String rawProxy, String scheme) {
+    final trimmed = rawProxy.trim();
+    if (trimmed.isEmpty) return null;
+
+    String? pick;
+    if (trimmed.contains('=')) {
+      final entries = <String, String>{};
+      for (final segment in trimmed.split(';')) {
+        final sep = segment.indexOf('=');
+        if (sep <= 0) continue;
+        final key = segment.substring(0, sep).trim().toLowerCase();
+        final value = segment.substring(sep + 1).trim();
+        if (key.isNotEmpty && value.isNotEmpty) {
+          entries[key] = value;
+        }
+      }
+      final lowerScheme = scheme.toLowerCase();
+      pick = entries[lowerScheme] ?? entries['http'];
+    } else {
+      pick = trimmed;
+    }
+    if (pick == null) return null;
+    final cleaned = pick
+        .replaceFirst(RegExp(r'^https?://', caseSensitive: false), '')
+        .replaceFirst(RegExp(r'/+$'), '')
+        .trim();
+    return cleaned.isEmpty ? null : cleaned;
   }
 
   ///Windows 系统代理检测结果（null = 无代理）；由异步检测填充

@@ -250,6 +250,7 @@ extension CopperIODownload on CopperIO {
         );
         session.budget.notePhaseStart();
         session.budget.noteAttempt('忽略 Range 后退化为单流');
+        session.budget.resetProgress();
         await _downloadSingleStream(
           session: session,
           url: url,
@@ -271,6 +272,7 @@ extension CopperIODownload on CopperIO {
             kind != _DownloadErrorKind.cancelled &&
             kind != _DownloadErrorKind.budget &&
             kind != _DownloadErrorKind.write &&
+            kind != _DownloadErrorKind.upstream &&
             attempt < _chunkedWholeRetryLimit;
         if (!canRetry) rethrow;
         addLog(
@@ -306,6 +308,8 @@ extension CopperIODownload on CopperIO {
     Map<String, String>? headers,
   }) async {
     //单流也走「先写 .part 再改名」：直接截断目标文件的话，下载失败会把原来那份好文件毁掉
+    //跨路由退化为单流时会从 0 起算，重置预算进度基线避免触发误判停滞
+    session.budget.resetProgress();
     final partialPath = session.partialPath;
     final partialFile = File(partialPath);
     await partialFile.parent.create(recursive: true);
@@ -343,30 +347,7 @@ extension CopperIODownload on CopperIO {
     var lowSpeedWindowAt = DateTime.now();
     var lowSpeedWindowBytes = 0;
 
-    final slowDirectWatcher = _SlowDirectWatcher(
-      enabled:
-          _mirrorStrategy == MirrorStrategy.githubFirst &&
-          GithubMirror.isGithubUrl(url) &&
-          GithubMirror.instance.enabled &&
-          (speedLimit == null || speedLimit <= 0),
-      url: url,
-      headers: headers,
-      parentCancelToken: session.cancelToken,
-      probeFasterMirror: _probeFasterMirrorForSlowDirect,
-      onSwitchReady: () {
-        final current = attemptCancel;
-        if (current != null && !current.isCancelled) {
-          current.cancel('switch-mirror');
-        }
-      },
-    );
-
     void checkLowSpeed() {
-      slowDirectWatcher.tick(
-        downloaded: state.downloaded,
-        totalSize: state.total,
-      );
-      if (slowDirectWatcher.pendingSwitch != null) return;
       final current = attemptCancel;
       if (current == null || current.isCancelled) return;
       final seconds =
@@ -535,16 +516,13 @@ extension CopperIODownload on CopperIO {
           await sink?.close();
           sink = null;
 
-          final switchTarget = slowDirectWatcher.pendingSwitch;
-          if (switchTarget != null && session.cancelToken?.isCancelled != true) {
-            throw switchTarget;
-          }
-
           //读到一半被掐断时 dio 把原始错误直接抛给流，不是 DioException
           final lowSpeed = lowSpeedAborted;
           lowSpeedAborted = false;
-          //低速看门狗断的连接不算用户取消：按链路问题重试
-          final cancelled = _isCancelled(session.cancelToken, e) && !lowSpeed;
+          //低速看门狗断的连接不算用户取消；但并发发生真实用户取消时优先按取消处理
+          final cancelled =
+              session.cancelToken?.isCancelled == true ||
+              (_isCancelled(session.cancelToken, e) && !lowSpeed);
           if (cancelled) {
             state.status = HttpDownloadStatus.cancelled;
             if (session.deleteOnError) await _deleteQuietly(partialFile);
@@ -559,11 +537,10 @@ extension CopperIODownload on CopperIO {
           final isTransport =
               lowSpeed || e is! DioException || isTransportFailure(e);
           // 连接类失败按场景分预算（收到过数据⇒断流，没收到⇒建连失败）；
-          // 其它错误（服务端抖动等）按上限重试；写盘失败（磁盘满 / 路径不可写）
-          // 一次都别重试 —— 退避几轮也一样满
+          // 其它错误（服务端抖动等）按上限重试；写盘失败与明确 4xx 不重试
           final delivered = state.downloaded - attemptStartDownloaded;
           final connectLimit = transportRetryLimit ?? CopperIO._connectRetryLimit;
-          final limit = e is FileSystemException
+          final limit = e is FileSystemException || _isPermanentClientError(e)
               ? 0
               : (isTransport
                     ? (delivered > 0 ? CopperIO._abortedRetryLimit : connectLimit)
@@ -624,7 +601,6 @@ extension CopperIODownload on CopperIO {
         }
       }
     } finally {
-      slowDirectWatcher.dispose();
       periodicTimer?.cancel();
       lowSpeedTimer?.cancel();
       speedCalc.cancel();
@@ -707,7 +683,7 @@ extension CopperIODownload on CopperIO {
     //   chunk 状态变更 → state.completedChunks, state.connectingChunks, state.chunks
     //   SpeedCalculator → state.speed
     //   Timer → 只读 state 回调
-    final notifier = ValueNotifier<int>(0);
+    final notifier = ValueNotifier<int>(resumedBytes);
     final speedCalc = SpeedCalculator(
       dataNotifier: notifier,
       updateCallback: (s) => state.speed = s,
@@ -831,7 +807,7 @@ extension CopperIODownload on CopperIO {
     //判饱和时的速率：速率自己抬头就说明链路变宽了，不必等定时复查
     var saturatedRate = 0.0;
     final recentRates = <double>[];
-    var lastSampleBytes = 0;
+    var lastSampleBytes = state.downloaded;
     var lastSampleAt = DateTime.now();
     final finished = Completer<void>();
     final workerFutures = <Future<void>>[];
@@ -847,7 +823,7 @@ extension CopperIODownload on CopperIO {
 
     //低速看门狗的整单窗口（按聚合字节算，不逐块比）
     var lowSpeedWindowAt = DateTime.now();
-    var lowSpeedWindowBytes = 0;
+    var lowSpeedWindowBytes = state.downloaded;
 
     Future<void> downloadPiece(_Chunk chunk, {int tryTime = 0}) async {
       if (rangeIgnored) return;
@@ -994,7 +970,7 @@ extension CopperIODownload on CopperIO {
         // 但「这趟收到过数据」是另一回事：链路是通的、只是中途被掐，
         // 多给几次机会（Range 从断点续，代价只是几次退避）
         final delivered = chunk.received - attemptStart;
-        final limit = e is FileSystemException
+        final limit = e is FileSystemException || _isPermanentClientError(e)
             ? 0
             : (isTransport
                   ? (delivered > 0 ? CopperIO._abortedRetryLimit : CopperIO._connectRetryLimit)
@@ -1333,6 +1309,7 @@ extension CopperIODownload on CopperIO {
     late final _SlowDirectWatcher slowDirectWatcher;
     slowDirectWatcher = _SlowDirectWatcher(
       enabled:
+          !session.slowDirectSwitched &&
           _mirrorStrategy == MirrorStrategy.githubFirst &&
           GithubMirror.isGithubUrl(url) &&
           GithubMirror.instance.enabled &&
@@ -1487,6 +1464,7 @@ extension CopperIODownload on CopperIO {
       }
       final switchTarget = slowDirectWatcher.pendingSwitch;
       if (switchTarget != null && cancelToken?.isCancelled != true) {
+        session.slowDirectSwitched = true;
         await stopAndDrain();
         await saveMeta();
         throw switchTarget;
@@ -1520,6 +1498,7 @@ extension CopperIODownload on CopperIO {
     );
     if (resumed != null) return resumed;
 
+    await partialFile.parent.create(recursive: true);
     await _cleanupPartial(partialFile, metaPath);
 
     final raf = await partialFile.open(mode: FileMode.write);

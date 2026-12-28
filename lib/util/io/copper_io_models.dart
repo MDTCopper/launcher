@@ -618,8 +618,21 @@ class _DownloadSession {
   final bool deleteOnError;
   final DownloadBudget budget;
 
+  ///本次下载是否已经执行过一次“直连低速切镜像”，防止回退直连后重复触发
+  bool slowDirectSwitched = false;
+
   ///只看用户令牌（不是 `_isCancelled` 那套「含内部取消」的判定）
   bool get userCancelled => cancelToken?.isCancelled == true;
+}
+
+/// 明确的客户端永久错误（4xx 且非 408/429）：重试与换源都无意义
+bool _isPermanentClientError(Object error) {
+  if (error is! DioException ||
+      error.type != DioExceptionType.badResponse) {
+    return false;
+  }
+  final code = error.response?.statusCode;
+  return code != null && code >= 400 && code < 500 && code != 408 && code != 429;
 }
 
 /// 一次下载的预算：总尝试次数 + 停滞上限 + 总时限
