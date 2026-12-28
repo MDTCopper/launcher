@@ -649,9 +649,9 @@ abstract final class _CloudSaveUpload {
     var uploadedBytes = 0;
     Future<void> uploadBlobs(Map<String, CloudSaveManifestFile> files) async {
       if (files.isEmpty) return;
-      // 进度按「已传完的 + 当前文件已传的」累计，否则每换一个文件进度条会打回 0
+      // 进度按「本轮已传完的 + 当前文件已传的」累计，避免每换文件归零或补传轮超 100%
       final totalBytes = files.values.fold(0, (sum, file) => sum + file.size);
-      final sentBeforeRound = uploadedBytes;
+      var roundUploadedBytes = 0;
       for (final file in files.values) {
         if (cancelToken?.isCancelled ?? false) {
           throw const MdtbbsException(message: '已取消');
@@ -673,19 +673,23 @@ abstract final class _CloudSaveUpload {
           cancelToken: cancelToken,
         );
         if (!session.noUploadRequired) {
+          final baseBytes = roundUploadedBytes;
           await MdtbbsCloudSaveApi.putBlobBytes(
             accessToken: accessToken,
             upload: session,
             bytes: bytes,
             onSendProgress: onSendProgress == null
                 ? null
-                : (sent, _) =>
-                      onSendProgress(sentBeforeRound + sent, totalBytes),
+                : (sent, _) => onSendProgress(
+                    (baseBytes + sent).clamp(0, totalBytes),
+                    totalBytes,
+                  ),
             cancelToken: cancelToken,
           );
         }
         uploaded++;
         uploadedBytes += file.size;
+        roundUploadedBytes += file.size;
       }
     }
 

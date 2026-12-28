@@ -130,6 +130,7 @@ class BridgeRuntimeTask extends Task {
               cancelToken: cancelToken,
               onStatus: _setStatus,
               onProgress: _setProgress,
+              onLog: logDownloadEvent,
             );
             await WrapperLibrary.installWrapperJar(
               force: force,
@@ -146,6 +147,7 @@ class BridgeRuntimeTask extends Task {
               cancelToken: cancelToken,
               onStatus: _setStatus,
               onProgress: _setProgress,
+              onLog: logDownloadEvent,
             );
           case .bridge:
             final tag = await BridgeInstaller.installBridgeJar(
@@ -154,6 +156,7 @@ class BridgeRuntimeTask extends Task {
               cancelToken: cancelToken,
               onStatus: _setStatus,
               onProgress: _setProgress,
+              onLog: logDownloadEvent,
             );
             recordTaskLog(LogEntry(LogType.info, '桥版本：$tag'));
           case .androidWrapper:

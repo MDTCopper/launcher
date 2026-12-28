@@ -138,15 +138,14 @@ Future<ModInstallOutcome> installModFile({
   final temporary = await _copyToTemp(sourcePath, tempDirPath, destination);
   await Directory(targetDirPath).create(recursive: true);
 
-  //同名的旧目标先挪开、新文件 rename 成功后再删：rename 失败时能还原，
-  //不会出现「旧的删了、新的没落」把 mod 弄丢
+  //同名的旧目标先挪开、新文件落盘成功后再删：支持跨盘符/跨文件系统（Linux tmpfs / Windows 多盘符）
   String? backup;
   try {
     if (await File(destination).exists()) {
       backup = _backupPathOf(destination);
       await File(destination).rename(backup);
     }
-    await File(temporary).rename(destination);
+    await _moveFileAtomically(File(temporary), destination);
   } catch (error) {
     if (backup != null) {
       try {
@@ -378,6 +377,27 @@ Future<String> _copyToTemp(
   );
   await File(sourcePath).copy(temporary);
   return temporary;
+}
+
+/// 原子移动文件到目标路径；跨盘符 / 跨文件系统时在目标目录中转后再改名
+Future<void> _moveFileAtomically(File source, String destination) async {
+  try {
+    await source.rename(destination);
+    return;
+  } on FileSystemException {
+    final staged = p.join(
+      p.dirname(destination),
+      '.mod-stage-${DateTime.now().microsecondsSinceEpoch}-${p.basename(destination)}',
+    );
+    try {
+      await source.copy(staged);
+      await File(staged).rename(destination);
+    } catch (_) {
+      await _deleteQuietly(staged);
+      rethrow;
+    }
+    await _deleteQuietly(source.path);
+  }
 }
 
 Future<bool> _deleteQuietly(String path) async {

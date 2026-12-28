@@ -259,6 +259,7 @@ class BridgeLibrary {
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
     void Function(BridgeInstallStep step)? onStep,
+    DownloadLogCallback? onLog,
   }) async {
     final packageName = BridgePayload.jrePackageFor(abi);
     if (packageName == null) {
@@ -282,6 +283,7 @@ class BridgeLibrary {
       cancelToken: cancelToken,
       onStatus: onStatus,
       onProgress: onProgress,
+      onLog: onLog,
     );
     onStep?.call(BridgeInstallStep.bridge);
     await installBridgeJar(
@@ -290,6 +292,7 @@ class BridgeLibrary {
       cancelToken: cancelToken,
       onStatus: onStatus,
       onProgress: onProgress,
+      onLog: onLog,
     );
     _writeBridgeBuildMarker();
 
@@ -322,6 +325,7 @@ class BridgeLibrary {
     CancelToken? cancelToken,
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
+    DownloadLogCallback? onLog,
   }) async {
     if (BridgePayload.jrePackageFor(abi) == null) {
       throw StateError('不支持的设备 ABI：$abi（JRE 只有 arm64 / arm / x86_64 分包）');
@@ -334,6 +338,7 @@ class BridgeLibrary {
       cancelToken: cancelToken,
       onStatus: onStatus,
       onProgress: onProgress,
+      onLog: onLog,
     );
   }
 
@@ -344,6 +349,7 @@ class BridgeLibrary {
     CancelToken? cancelToken,
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
+    DownloadLogCallback? onLog,
   }) async {
     var target = tag ?? BridgeRuntimeOptions.load().bridgeTag;
     if (target == null) {
@@ -359,6 +365,7 @@ class BridgeLibrary {
       cancelToken: cancelToken,
       onStatus: onStatus,
       onProgress: onProgress,
+      onLog: onLog,
     );
     _writeBridgeBuildMarker();
     return target;
@@ -633,6 +640,7 @@ class BridgeLibrary {
     CancelToken? cancelToken,
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
+    DownloadLogCallback? onLog,
   }) => _BridgeLibraryNatives._installJre(
     abi: abi,
     pinnedVersion: pinnedVersion,
@@ -640,6 +648,7 @@ class BridgeLibrary {
     cancelToken: cancelToken,
     onStatus: onStatus,
     onProgress: onProgress,
+    onLog: onLog,
   );
 
   static Future<String?> fetchLatestJreVersion({
@@ -678,12 +687,14 @@ class BridgeLibrary {
     CancelToken? cancelToken,
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
+    DownloadLogCallback? onLog,
   }) => _BridgeLibraryNatives._installBridgeJar(
     tag: tag,
     force: force,
     cancelToken: cancelToken,
     onStatus: onStatus,
     onProgress: onProgress,
+    onLog: onLog,
   );
 
   /// 按当前选中的版本或「跟随最新」策略，检查一键装齐是否已有需要安装/更新的组件

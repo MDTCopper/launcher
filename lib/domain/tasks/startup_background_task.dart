@@ -39,8 +39,8 @@ class StartupBackgroundTask extends Task {
   ///是否包含 Java 环境检查步骤：仅桌面端
   final bool _includeJavaCheck = isDesktop;
 
-  ///总步骤数，每完成一步进度前进一步
-  int get _totalSteps => _includeJavaCheck ? 4 : 3;
+  ///总步骤数，每完成一步进度前进一步（桌面 5 步，移动 4 步）
+  int get _totalSteps => _includeJavaCheck ? 5 : 4;
 
   StartupBackgroundTask() {
     progress = 0.0;

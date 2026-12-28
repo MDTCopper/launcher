@@ -179,13 +179,18 @@ Future<List<ModRelease>?> _fetchReleases(
 ) async {
   try {
     onStatus?.call('检查模组来源 $repo');
-    final response = await cio.get<List>(
+    final response = await cio.get<String>(
       'https://api.github.com/repos/$repo/releases?page=1&per_page=100',
       headers: const {'User-Agent': 'MindustryModDownloader'},
+      responseType: ResponseType.plain,
     );
+    final decoded = jsonDecode(response.data ?? '');
+    if (decoded is! List) {
+      throw const FormatException('Release list response is not a JSON array');
+    }
     return [
-      for (final item in response.data ?? const [])
-        ModRelease.fromJson((item as Map).cast<String, dynamic>()),
+      for (final item in decoded.whereType<Map>())
+        ModRelease.fromJson(item.cast<String, dynamic>()),
     ];
   } catch (error) {
     addLog(

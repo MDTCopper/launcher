@@ -1,25 +1,51 @@
 import 'dart:io';
+import 'dart:isolate';
 
-import 'package:archive/archive.dart';
+import 'package:archive/archive_io.dart';
 import 'package:path/path.dart' as p;
 
 import 'log.dart';
 
 /// 压缩包解压（zip / tar.gz / tar.xz），桌面 JDK 与 Android 桥的载荷共用
 ///
-/// 解出来的条目权限位一律不带（桥会自己把 `.so` 改成可执行 + 只读；
-/// 桥 0.1.3 及更早的构建要宿主管，见《android-bridge 使用文档》§3.7）
-///
-/// 每个条目先过一遍路径校验：绝对路径 / 盘符 / UNC / 含 `..` 越界的条目跳过并记警告，
-/// 不让一个坏条目把整包解压拖失败
+/// 解压与解码运行在后台 Isolate 中，避免大包（130–220MB JDK/JRE）阻塞主 UI 线程；
+/// zip 使用流式解码避免整包读入内存；Linux / macOS 保留原归档中的可执行权限位；
+/// 每个条目均校验目标路径，越界条目跳过并记警告
 Future<void> extractArchive(String archivePath, String extractDirPath) async {
-  final bytes = await File(archivePath).readAsBytes();
-  final lower = archivePath.toLowerCase();
+  final result = await Isolate.run(
+    () => _extractInBackground(archivePath, extractDirPath),
+  );
+  for (final skipped in result.skippedEntries) {
+    addLog(.warning, '压缩包条目路径不合法，已跳过：$skipped', tag: 'Archive');
+  }
+  if (!Platform.isWindows && result.executablePaths.isNotEmpty) {
+    await _markFilesExecutable(result.executablePaths);
+  }
+}
 
-  final Archive archive;
+({List<String> skippedEntries, List<String> executablePaths})
+_extractInBackground(String archivePath, String extractDirPath) {
+  final lower = archivePath.toLowerCase();
+  final rootPath = p.normalize(p.absolute(extractDirPath));
+  final skipped = <String>[];
+  final executables = <String>[];
+
   if (lower.endsWith('.zip')) {
-    archive = ZipDecoder().decodeBytes(bytes);
-  } else if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz')) {
+    final input = InputFileStream(archivePath);
+    Archive? archive;
+    try {
+      archive = ZipDecoder().decodeStream(input);
+      _writeArchiveEntries(archive, rootPath, skipped, executables);
+    } finally {
+      archive?.clearSync();
+      input.closeSync();
+    }
+    return (skippedEntries: skipped, executablePaths: executables);
+  }
+
+  final bytes = File(archivePath).readAsBytesSync();
+  final Archive archive;
+  if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz')) {
     archive = TarDecoder().decodeBytes(GZipDecoder().decodeBytes(bytes));
   } else if (lower.endsWith('.tar.xz') || lower.endsWith('.txz')) {
     archive = TarDecoder().decodeBytes(XZDecoder().decodeBytes(bytes));
@@ -27,18 +53,27 @@ Future<void> extractArchive(String archivePath, String extractDirPath) async {
     throw ArgumentError('不认识的压缩包：$archivePath');
   }
 
-  await _extractToDisk(archive, extractDirPath);
+  try {
+    _writeArchiveEntries(archive, rootPath, skipped, executables);
+  } finally {
+    archive.clearSync();
+  }
+  return (skippedEntries: skipped, executablePaths: executables);
 }
 
 const int _maxArchiveEntries = 10000;
 const int _maxArchiveEntryBytes = 512 * 1024 * 1024;
 const int _maxArchiveTotalBytes = 2 * 1024 * 1024 * 1024;
 
-Future<void> _extractToDisk(Archive archive, String extractDirPath) async {
+void _writeArchiveEntries(
+  Archive archive,
+  String rootPath,
+  List<String> skipped,
+  List<String> executables,
+) {
   if (archive.files.length > _maxArchiveEntries) {
     throw const FormatException('压缩包条目数量超过安全上限');
   }
-  final rootPath = p.normalize(p.absolute(extractDirPath));
   var totalBytes = 0;
 
   for (final file in archive.files) {
@@ -49,24 +84,50 @@ Future<void> _extractToDisk(Archive archive, String extractDirPath) async {
 
     final targetPath = _safeTargetPath(rootPath, file.name);
     if (targetPath == null) {
-      addLog(.warning, '压缩包条目路径不合法，已跳过：${file.name}', tag: 'Archive');
+      skipped.add(file.name);
       continue;
     }
 
-    final content = file.content as List<int>;
-    if (content.length > _maxArchiveEntryBytes) {
+    final outputFile = File(targetPath);
+    if (!outputFile.parent.existsSync()) {
+      outputFile.parent.createSync(recursive: true);
+    }
+    final output = OutputFileStream(targetPath);
+    try {
+      file.writeContent(output);
+    } finally {
+      output.closeSync();
+    }
+
+    final writtenBytes = outputFile.lengthSync();
+    if (writtenBytes > _maxArchiveEntryBytes) {
+      try {
+        outputFile.deleteSync();
+      } catch (_) {}
       throw const FormatException('压缩包单文件解压体积超过安全上限');
     }
-    totalBytes += content.length;
+    totalBytes += writtenBytes;
     if (totalBytes > _maxArchiveTotalBytes) {
+      try {
+        outputFile.deleteSync();
+      } catch (_) {}
       throw const FormatException('压缩包总解压体积超过安全上限');
     }
 
-    final outputFile = File(targetPath);
-    if (!await outputFile.parent.exists()) {
-      await outputFile.parent.create(recursive: true);
+    if (!Platform.isWindows && (file.mode & 0x111) != 0) {
+      executables.add(targetPath);
     }
-    await outputFile.writeAsBytes(content);
+  }
+}
+
+Future<void> _markFilesExecutable(List<String> paths) async {
+  // 分批 chmod 避免超长命令行限制
+  const batchSize = 100;
+  for (var i = 0; i < paths.length; i += batchSize) {
+    final end = (i + batchSize < paths.length) ? i + batchSize : paths.length;
+    try {
+      await Process.run('chmod', ['+x', ...paths.sublist(i, end)]);
+    } catch (_) {}
   }
 }
 

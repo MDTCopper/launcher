@@ -367,9 +367,7 @@ class GameVersionConvertTask extends Task {
       );
       onCompleted?.call();
     } catch (e) {
-      if (cancelToken.isCancelled ||
-          status == TaskStatus.cancel ||
-          (e is DioException && CancelToken.isCancel(e))) {
+      if (cancelToken.isCancelled || status == TaskStatus.cancel) {
         status = TaskStatus.cancel;
         _phaseText = '已取消，原实例未做任何修改';
         addLog(
@@ -440,15 +438,15 @@ class GameVersionConvertTask extends Task {
     Object? lastError;
     for (var i = 0; i < candidateUrls.length; i++) {
       final url = candidateUrls[i];
+      var promoted = false;
+      File? file;
       try {
         final targetPath = await MindustryBody.downloadPath(
           identity: plan.target.tag,
           sourceUrl: url,
         );
-        final file = File(targetPath);
-        if (!await file.exists()) {
-          await file.create(recursive: true);
-        }
+        file = File(targetPath);
+        await file.parent.create(recursive: true);
 
         int totalSize = 0;
         await cio.download(
@@ -459,7 +457,7 @@ class GameVersionConvertTask extends Task {
           onLog: logDownloadEvent,
           onStatus: (s) {
             totalSize = s.total;
-            final ratio = s.total > 0 ? s.downloaded / s.total : 0.0;
+            final ratio = s.total > 0 ? (s.downloaded / s.total).clamp(0.0, 1.0) : 0.0;
             progress = 0.05 + ratio * 0.38;
             setTransferProgress(
               TaskTransferProgress(
@@ -474,6 +472,7 @@ class GameVersionConvertTask extends Task {
             updateDisplay();
           },
         );
+        promoted = true;
         if (totalSize > 0 && await file.length() != totalSize) {
           throw Exception('游戏本体下载不完整');
         }
@@ -487,7 +486,12 @@ class GameVersionConvertTask extends Task {
         setTransferProgress(null);
         return file.path;
       } catch (e) {
-        if (e is DioException && CancelToken.isCancel(e)) rethrow;
+        if (promoted && file != null) {
+          try {
+            if (await file.exists()) await file.delete();
+          } catch (_) {}
+        }
+        if (cancelToken.isCancelled) rethrow;
         lastError = e;
       }
     }

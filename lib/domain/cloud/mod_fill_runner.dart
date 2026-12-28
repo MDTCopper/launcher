@@ -355,11 +355,15 @@ Future<List<ModFillOutcome>> fillMissingMods({
   final List<ModOfficialListEntry> officialList;
   final internalNameToRepo = <String, String>{};
   try {
-    final response = await cio.get(githubModMetaUrl, headers: headers);
+    final response = await cio.get<String>(
+      githubModMetaUrl,
+      headers: headers,
+      responseType: ResponseType.plain,
+    );
     if (response.statusCode != 200) {
       throw Exception('HTTP ${response.statusCode}');
     }
-    final decoded = jsonDecode('${response.data}');
+    final decoded = jsonDecode(response.data ?? '');
     if (decoded is! List) {
       throw const FormatException('Official mod list response is not a JSON array');
     }
@@ -584,12 +588,17 @@ Future<List<ModRelease>> _fetchReleases(
   void Function(String status)? onStatus,
 ) async {
   onStatus?.call('读取 $repo 的版本');
-  final response = await cio.get<List>(
+  final response = await cio.get<String>(
     'https://api.github.com/repos/$repo/releases?page=1&per_page=100',
     headers: headers,
+    responseType: ResponseType.plain,
   );
+  final decoded = jsonDecode(response.data ?? '');
+  if (decoded is! List) {
+    throw const FormatException('Mod release list response is not a JSON array');
+  }
   return [
-    for (final item in (response.data ?? const []).whereType<Map>())
+    for (final item in decoded.whereType<Map>())
       ModRelease.fromJson(item.cast<String, dynamic>()),
   ];
 }
@@ -625,11 +634,15 @@ Future<Set<String>> officialModKeys({
     return cached;
   }
   try {
-    final response = await cio.get(githubModMetaUrl, headers: headers);
+    final response = await cio.get<String>(
+      githubModMetaUrl,
+      headers: headers,
+      responseType: ResponseType.plain,
+    );
     if (response.statusCode != 200) {
       throw Exception('HTTP ${response.statusCode}');
     }
-    final decoded = jsonDecode('${response.data}');
+    final decoded = jsonDecode(response.data ?? '');
     if (decoded is! List) {
       throw const FormatException('Official mod keys response is not a JSON array');
     }

@@ -36,6 +36,7 @@ class DataIndexClient {
     bool community = false,
     bool refresh = false,
     bool full = false,
+    CancelToken? cancelToken,
   }) async {
     final relativePath = full
         ? (community ? 'community/index-full.json' : 'index-full.json')
@@ -44,6 +45,7 @@ class DataIndexClient {
       relativePath,
       maxAge: modIndexMaxAge,
       refresh: refresh,
+      cancelToken: cancelToken,
     );
     if (content == null) return null;
 
@@ -62,11 +64,13 @@ class DataIndexClient {
   static Future<DataIndexModReleases?> loadModReleases(
     String releasesPath, {
     bool refresh = false,
+    CancelToken? cancelToken,
   }) async {
     final content = await loadText(
       releasesPath,
       maxAge: modReleasesMaxAge,
       refresh: refresh,
+      cancelToken: cancelToken,
     );
     if (content == null) return null;
 
@@ -168,6 +172,7 @@ class DataIndexClient {
     String relativePath, {
     required Duration maxAge,
     bool refresh = false,
+    CancelToken? cancelToken,
   }) async {
     final safePath = safeRelativePath(relativePath);
     final cacheFile = safePath == null ? null : _resolveCacheFile(safePath);
@@ -187,10 +192,13 @@ class DataIndexClient {
       }
     }
 
+    if (cancelToken?.isCancelled == true) return null;
+
     try {
       final response = await cio.get<String>(
         urlOf(safePath),
         responseType: ResponseType.plain,
+        cancelToken: cancelToken,
       );
       final content = response.data;
       if (response.statusCode != 200 || content == null) {
@@ -199,6 +207,7 @@ class DataIndexClient {
       await _writeCache(cacheFile, content);
       return content;
     } catch (error) {
+      if (cancelToken?.isCancelled == true) return null;
       if (hasCache) {
         try {
           final cachedContent = await cacheFile.readAsString();

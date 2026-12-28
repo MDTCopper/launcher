@@ -14,6 +14,7 @@ abstract final class _BridgeLibraryNatives {
     CancelToken? cancelToken,
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
+    DownloadLogCallback? onLog,
   }) async {
     var targetVersion = pinnedVersion;
     // 跟随最新：问上游有哪些 jre<版本> 的 release，取最大的一个。
@@ -55,6 +56,7 @@ abstract final class _BridgeLibraryNatives {
         savePath: savePath,
         cancelToken: cancelToken,
         onStatus: onProgress,
+        onLog: onLog,
       );
       archivePaths.add(savePath);
     }
@@ -235,6 +237,12 @@ abstract final class _BridgeLibraryNatives {
       }
 
       for (final name in moduleNames) {
+        if (cancelToken?.isCancelled == true) {
+          throw DioException.requestCancelled(
+            requestOptions: RequestOptions(path: name),
+            reason: cancelToken?.cancelError?.error ?? 'cancelled',
+          );
+        }
         if (!names.contains(name)) names.add(name);
         final target = File(p.join(arcDir.path, name));
         // 已经在库里就直接复用；要重下时才删旧文件（旧的只读，覆盖写不进去）
@@ -252,6 +260,7 @@ abstract final class _BridgeLibraryNatives {
             cancelToken: cancelToken,
           );
         } catch (error) {
+          if (cancelToken?.isCancelled == true) rethrow;
           // 该 ref 里没有这个文件（404）不该拖垮整份安装：记一条，继续下一个
           names.remove(name);
           addLogAndPrint(
@@ -272,6 +281,7 @@ abstract final class _BridgeLibraryNatives {
     CancelToken? cancelToken,
     void Function(String status)? onStatus,
     void Function(HttpDownloadState state)? onProgress,
+    DownloadLogCallback? onLog,
   }) async {
     final target = File(BridgePayload.bridgeJarFilePath(tag));
     if (target.existsSync()) {
@@ -298,6 +308,7 @@ abstract final class _BridgeLibraryNatives {
       savePath: target.path,
       cancelToken: cancelToken,
       onStatus: onProgress,
+      onLog: onLog,
     );
     addLogAndPrint(.info, 'Android 桥：装好了 $tag', tag: 'Bridge');
   }

@@ -114,6 +114,7 @@ class ModUpdateService {
         index: index,
         installed: installed,
         refresh: refresh,
+        cancelToken: cancelToken,
       );
       if (cancelToken?.isCancelled ?? false) break;
       if (entry == null) {
@@ -129,6 +130,7 @@ class ModUpdateService {
         gameVersion: gameVersion,
         installedVersion: installed.version,
         refresh: refresh,
+        cancelToken: cancelToken,
       );
       if (cancelToken?.isCancelled ?? false) break;
       mods.add(
@@ -156,6 +158,7 @@ class ModUpdateService {
     required DataIndexModIndex index,
     required InstalledModFile installed,
     bool refresh = false,
+    CancelToken? cancelToken,
   }) async {
     final candidates = index.findAllByInternalName(installed.internalName);
     if (candidates.length <= 1) {
@@ -166,6 +169,7 @@ class ModUpdateService {
     DataIndexModEntry? best;
     var bestScore = -1;
     for (final candidate in candidates) {
+      if (cancelToken?.isCancelled ?? false) return null;
       var score = 0;
       final repoName = candidate.repo.toLowerCase().split('/').last;
       if (repoName.isNotEmpty && fileName.contains(repoName)) score += 2;
@@ -177,6 +181,7 @@ class ModUpdateService {
         final releases = await DataIndexClient.loadModReleases(
           releasesPath,
           refresh: refresh,
+          cancelToken: cancelToken,
         );
         if (releases != null &&
             releases.versions.any(
@@ -370,11 +375,16 @@ class ModUpdateService {
     required String? gameVersion,
     required String installedVersion,
     bool refresh = false,
+    CancelToken? cancelToken,
   }) async {
     if (entry.releasesPath == null) return null;
     if (sameModVersion(entry.version, installedVersion)) return null;
 
-    final versions = await _loadAllVersions(entry, refresh: refresh);
+    final versions = await _loadAllVersions(
+      entry,
+      refresh: refresh,
+      cancelToken: cancelToken,
+    );
     return selectTargetVersion(
       versions,
       gameVersion: gameVersion,
@@ -413,6 +423,7 @@ class ModUpdateService {
   static Future<List<DataIndexModVersion>> _loadAllVersions(
     DataIndexModEntry entry, {
     bool refresh = false,
+    CancelToken? cancelToken,
   }) async {
     final releasesPath = entry.releasesPath;
     if (releasesPath == null) return const [];
@@ -425,9 +436,11 @@ class ModUpdateService {
     final versions = <DataIndexModVersion>[];
     final seenTags = <String>{};
     for (final path in paths) {
+      if (cancelToken?.isCancelled ?? false) break;
       final releases = await DataIndexClient.loadModReleases(
         path,
         refresh: refresh,
+        cancelToken: cancelToken,
       );
       if (releases == null) continue;
       for (final version in releases.versions) {

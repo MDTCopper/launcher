@@ -29,7 +29,7 @@ class JavaModDownloadTask extends Task {
   CancelToken cancelToken = CancelToken();
   bool _pausedByUser = false;
 
-  late File file;
+  File? file;
 
   int totalSize = 0;
   int downloadedSize = 0;
@@ -93,8 +93,16 @@ class JavaModDownloadTask extends Task {
     super.resume();
   }
 
+  Future<void> _deleteQuietly(File? target) async {
+    if (target == null) return;
+    try {
+      if (await target.exists()) await target.delete();
+    } catch (_) {}
+  }
+
   Future<void> _download() async {
     final modTag = '${modListMeta.name}(${modMeta.tag})';
+    var downloadCompleted = false;
 
     recordTaskLog(
       LogEntry(LogType.info, '开始下载 Java 模组 [$modTag]', detail: '保存目录：$savePath'),
@@ -102,24 +110,29 @@ class JavaModDownloadTask extends Task {
     addLog(.info, '下载模组 [$modTag]：类型 Java', tag: 'ModDownload');
 
     try {
-      if (modMeta.assets.isEmpty) {
-        throw Exception('模组元数据未提供 assets：${modMeta.assets}');
+      if (modMeta.assets.isEmpty ||
+          mainAssetIndex < 0 ||
+          mainAssetIndex >= modMeta.assets.length) {
+        throw const FormatException('模组元数据未提供可用的下载资产：可能未编译 Java 并发布');
       }
 
       final asset = modMeta.assets[mainAssetIndex];
-
-      var fileName = asset.name;
+      final rawName = p.basename(asset.name.trim().replaceAll('\\', '/'));
+      final fileName = WindowsFileNameValidator.sanitizeFileName(
+        rawName.isEmpty ? '${modListMeta.name}.jar' : rawName,
+      );
 
       var path = p.join(savePath, fileName);
-      file = File(path);
-      if (!await file.exists()) await file.create(recursive: true);
+      final targetFile = File(path);
+      file = targetFile;
+      await targetFile.parent.create(recursive: true);
 
       final url = asset.url;
 
       addFlowLog('准备下载资产：$fileName', detail: logSafeUrl(url));
       await cio.download(
         url: url,
-        savePath: file.path,
+        savePath: targetFile.path,
         cancelToken: cancelToken,
         deleteOnError: false,
         onLog: logDownloadEvent,
@@ -127,7 +140,7 @@ class JavaModDownloadTask extends Task {
           totalSize = s.total;
           downloadedSize = s.downloaded;
           speed = s.speed;
-          progress = s.total > 0 ? s.downloaded / s.total : 0;
+          progress = s.total > 0 ? (s.downloaded / s.total).clamp(0.0, 1.0) : 0;
           chunks = s.chunks;
           setTransferProgress(
             TaskTransferProgress(
@@ -140,9 +153,10 @@ class JavaModDownloadTask extends Task {
           updateDisplay();
         },
       );
+      downloadCompleted = true;
 
       //校验：合并是否损坏 + 能否解析
-      if (totalSize > 0 && await file.length() != totalSize) {
+      if (totalSize > 0 && await targetFile.length() != totalSize) {
         throw Exception('文件可能在合并过程中损坏');
       }
       final reader = await FileReader.fromPath(path);
@@ -164,59 +178,40 @@ class JavaModDownloadTask extends Task {
       recordTaskLog(
         LogEntry(LogType.success, '[$modTag] 下载并校验完成', detail: path),
       );
-    } on DioException catch (e) {
-      if (CancelToken.isCancel(e)) {
-        if (_pausedByUser || e.toString().contains('paused')) {
+    } catch (e) {
+      if (cancelToken.isCancelled) {
+        if (_pausedByUser) {
           status = TaskStatus.paused;
-        } else if (e.toString().contains('cancel')) {
+          recordTaskLog(LogEntry(LogType.info, '已暂停下载'));
+        } else {
           status = TaskStatus.cancel;
-          Future.delayed(Duration(milliseconds: 300), () async {
-            await file.delete();
-          });
+          if (downloadCompleted) {
+            await _deleteQuietly(file);
+          } else if (file != null) {
+            await _deleteQuietly(File('${file!.path}.part'));
+            await _deleteQuietly(File('${file!.path}.part.json'));
+          }
           debugPrint('取消下载：$e');
-
           recordTaskLog(LogEntry(LogType.info, '已取消下载'));
         }
       } else {
+        final reason = CopperIO.describeError(e, cancelToken: cancelToken);
         status = TaskStatus.failed;
-        debugPrint('网络错误：$e');
-        recordTaskLog(LogEntry(LogType.error, '网络错误：$e'));
+        debugPrint('模组下载失败：$reason');
+        recordTaskLog(LogEntry(LogType.error, '模组下载失败', detail: reason));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
           title: '模组下载失败',
-          content: '网络错误：$e',
-          groupKey: 'mod_download_err',
-        );
-
-        await file.delete();
-      }
-    } catch (e) {
-      status = TaskStatus.failed;
-
-      if (e.toString().contains('assets为空')) {
-        recordTaskLog(LogEntry(LogType.error, '模组元数据未提供下载链接：可能未编译 Java 并发布'));
-        feedbackNotice(
-          tone: FeedbackTone.danger,
-          icon: FeedbackIcon.error,
-          title: '模组下载失败',
-          content: '模组元数据未提供下载链接：可能未编译 Java 并发布',
-          groupKey: 'mod_download_err',
-        );
-        addLog(.warning, removeNewlines(e.toString()), tag: 'ModDownload');
-      } else {
-        recordTaskLog(LogEntry(LogType.error, '错误：$e'));
-        feedbackNotice(
-          tone: FeedbackTone.danger,
-          icon: FeedbackIcon.error,
-          title: '模组下载失败',
-          content: '$e',
+          content: reason,
           groupKey: 'mod_download_err',
         );
         addLog(.error, removeNewlines('$e'), tag: 'ModDownload');
+        // 仅清理本次已落盘但校验未通过的新文件，绝不删用户原有的正常模组
+        if (downloadCompleted) {
+          await _deleteQuietly(file);
+        }
       }
-      await file.delete();
-      rethrow;
     } finally {
       updateDisplay();
     }
@@ -238,7 +233,7 @@ class ZipModDownloadTask extends Task {
   final String savePath;
   CancelToken cancelToken = CancelToken();
   bool _pausedByUser = false;
-  late File file;
+  File? file;
 
   /// 去重时要在哪些目录里找同一个 mod 的旧文件；不传就只看 [savePath]
   final List<String>? modsDirs;
@@ -265,8 +260,8 @@ class ZipModDownloadTask extends Task {
   String? get displaySubtitle => super.displaySubtitle ?? modMeta.tag;
 
   void _updateProgress(int size, int total) {
-    if (total != -1) {
-      progress = size / (total + size);
+    if (total > 0) {
+      progress = (size / total).clamp(0.0, 1.0);
       return;
     }
     //没有总大小，只能做一个伪进度
@@ -275,7 +270,12 @@ class ZipModDownloadTask extends Task {
   }
 
   Future<void> _progressMoveTo100() async {
-    final p = progress!;
+    final p = progress ?? 0.0;
+    if (p >= 1.0) {
+      progress = 1.0;
+      updateDisplay();
+      return;
+    }
 
     final times = (8 + 20 * (1 - p)).ceil();
 
@@ -289,15 +289,25 @@ class ZipModDownloadTask extends Task {
     }
   }
 
+  Future<void> _deleteQuietly(File? target) async {
+    if (target == null) return;
+    try {
+      if (await target.exists()) await target.delete();
+    } catch (_) {}
+  }
+
   Future<void> _download() async {
     final modTag = '${modListMeta.name} (${modMeta.tag})';
+    var downloadCompleted = false;
 
     recordTaskLog(
       LogEntry(LogType.info, '开始下载 Zip 模组 [$modTag]', detail: '保存目录：$savePath'),
     );
     addLog(.info, '下载模组 [$modTag]：类型 Zip', tag: 'ModDownload');
 
-    if (modMeta.assets.isEmpty || modMeta.assets.length < mainAssetIndex) {
+    if (modMeta.assets.isEmpty ||
+        mainAssetIndex < 0 ||
+        mainAssetIndex >= modMeta.assets.length) {
       //一般情况不会触发
       feedbackNotice(
         tone: FeedbackTone.danger,
@@ -310,23 +320,27 @@ class ZipModDownloadTask extends Task {
       updateDisplay();
       return;
     }
-    // 有 assets 时文件名用 asset.name（已含 .zip/.jar），不再额外修改
+    // 有 assets 时文件名用 asset.name（清洗路径段后保留原扩展名）
     final asset = modMeta.assets[mainAssetIndex];
-    final fileName = asset.name;
+    final rawName = p.basename(asset.name.trim().replaceAll('\\', '/'));
+    final fileName = WindowsFileNameValidator.sanitizeFileName(
+      rawName.isEmpty ? '${modListMeta.name}.zip' : rawName,
+    );
     final url = asset.url;
 
     try {
       var path = p.join(savePath, fileName);
 
-      file = File(path);
-      if (await file.exists()) await file.delete();
-      await file.create(recursive: true);
+      final targetFile = File(path);
+      file = targetFile;
+      await targetFile.parent.create(recursive: true);
 
       addFlowLog('准备下载资产：$fileName', detail: logSafeUrl(url));
       await cio.download(
         url: url,
         savePath: path,
         cancelToken: cancelToken,
+        deleteOnError: false,
         onLog: logDownloadEvent,
         onStatus: (s) {
           downloadedSize = s.downloaded;
@@ -344,9 +358,10 @@ class ZipModDownloadTask extends Task {
           updateDisplay();
         },
       );
+      downloadCompleted = true;
 
       //校验：合并是否损坏 + 能否解析（未知总大小跳过）
-      if (totalSize > 0 && await file.length() != totalSize) {
+      if (totalSize > 0 && await targetFile.length() != totalSize) {
         throw Exception('文件可能在合并过程中损坏');
       }
 
@@ -368,47 +383,39 @@ class ZipModDownloadTask extends Task {
 
       status = TaskStatus.completed;
       recordTaskLog(
-        LogEntry(LogType.success, '[$modTag] 下载并校验完成', detail: file.path),
+        LogEntry(LogType.success, '[$modTag] 下载并校验完成', detail: file!.path),
       );
-      addLog(.info, '[$modTag] 下载完成，存储路径 [$file.path]', tag: 'ModDownload');
-    } on DioException catch (e) {
-      if (CancelToken.isCancel(e)) {
-        if (_pausedByUser || e.toString().contains('paused')) {
+      addLog(.info, '[$modTag] 下载完成，存储路径 [${file!.path}]', tag: 'ModDownload');
+    } catch (e) {
+      if (cancelToken.isCancelled) {
+        if (_pausedByUser) {
           status = TaskStatus.paused;
-        } else if (e.toString().contains('cancel')) {
+          recordTaskLog(LogEntry(LogType.info, '已暂停下载'));
+        } else {
           status = TaskStatus.cancel;
-          Future.delayed(Duration(milliseconds: 300), () async {
-            await file.delete();
-          });
+          if (downloadCompleted) {
+            await _deleteQuietly(file);
+          } else if (file != null) {
+            await _deleteQuietly(File('${file!.path}.part'));
+            await _deleteQuietly(File('${file!.path}.part.json'));
+          }
           recordTaskLog(LogEntry(LogType.info, '已取消下载'));
           addLog(.info, '取消下载 [$modTag]', tag: 'ModDownload');
         }
       } else {
+        final reason = CopperIO.describeError(e, cancelToken: cancelToken);
         status = TaskStatus.failed;
-        recordTaskLog(LogEntry(LogType.error, '网络错误：$e'));
+        recordTaskLog(LogEntry(LogType.error, '模组下载失败', detail: reason));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
           title: '模组下载失败',
-          content: '网络错误：$e',
+          content: reason,
           groupKey: 'mod_download_err',
         );
-        addLog(.warning, '网络错误：${removeNewlines('$e')}', tag: 'ModDownload');
-        await file.delete();
+        addLog(.error, '模组下载失败：${removeNewlines('$e')}', tag: 'ModDownload');
+        if (downloadCompleted) await _deleteQuietly(file);
       }
-    } catch (e) {
-      status = TaskStatus.failed;
-      recordTaskLog(LogEntry(LogType.error, '错误：$e'));
-      feedbackNotice(
-        tone: FeedbackTone.danger,
-        icon: FeedbackIcon.error,
-        title: '模组下载失败',
-        content: '$e',
-        groupKey: 'mod_download_err',
-      );
-      addLog(.error, '错误：${removeNewlines('$e')}', tag: 'ModDownload');
-      await file.delete();
-      rethrow;
     } finally {
       updateDisplay();
     }
@@ -465,7 +472,7 @@ class SourceModDownloadTask extends Task {
   final String savePath;
   CancelToken cancelToken = CancelToken();
   bool _pausedByUser = false;
-  late File file;
+  File? file;
 
   /// 去重时要在哪些目录里找同一个 mod 的旧文件；不传就只看 [savePath]
   final List<String>? modsDirs;
@@ -533,8 +540,8 @@ class SourceModDownloadTask extends Task {
   }
 
   void _updateProgress(int size, int total) {
-    if (total != -1) {
-      progress = size / (total + size);
+    if (total > 0) {
+      progress = (size / total).clamp(0.0, 1.0);
       return;
     }
     // 源码 zip 无总大小，伪进度
@@ -543,7 +550,12 @@ class SourceModDownloadTask extends Task {
   }
 
   Future<void> _progressMoveTo100() async {
-    final p = progress!;
+    final p = progress ?? 0.0;
+    if (p >= 1.0) {
+      progress = 1.0;
+      updateDisplay();
+      return;
+    }
     final times = (8 + 20 * (1 - p)).ceil();
     for (int i = 0; i < times; i++) {
       final c = CurveTween(
@@ -555,10 +567,18 @@ class SourceModDownloadTask extends Task {
     }
   }
 
+  Future<void> _deleteQuietly(File? target) async {
+    if (target == null) return;
+    try {
+      if (await target.exists()) await target.delete();
+    } catch (_) {}
+  }
+
   Future<void> _download() async {
     final modTag = modMeta == null
         ? modListMeta.name
         : '${modListMeta.name}(${modMeta!.tag})';
+    var downloadCompleted = false;
 
     recordTaskLog(
       LogEntry(
@@ -580,7 +600,7 @@ class SourceModDownloadTask extends Task {
 
     var url = '$githubCOM/${modListMeta.repo}/archive/refs/';
     if (modMeta != null) {
-      url += 'tags/${modMeta!.tag}.zip';
+      url += 'tags/${modMeta!.tag}';
     } else {
       url += 'heads/';
       var branch = modListMeta.mainBranchCache;
@@ -605,15 +625,16 @@ class SourceModDownloadTask extends Task {
 
     try {
       final path = p.join(savePath, fileName);
-      file = File(path);
-      if (await file.exists()) await file.delete();
-      await file.create(recursive: true);
+      var targetFile = File(path);
+      file = targetFile;
+      await targetFile.parent.create(recursive: true);
 
       addFlowLog('准备下载源码归档：$fileName', detail: logSafeUrl(url));
       await cio.download(
         url: url,
         savePath: path,
         cancelToken: cancelToken,
+        deleteOnError: false,
         onLog: logDownloadEvent,
         onStatus: (s) {
           downloadedSize = s.downloaded;
@@ -631,6 +652,7 @@ class SourceModDownloadTask extends Task {
           updateDisplay();
         },
       );
+      downloadCompleted = true;
 
       // 源码 zip 可能无根目录 mod.json，解析失败不阻塞——有则改名成真实 mod 名
       final reader = await FileReader.fromPath(path);
@@ -643,71 +665,65 @@ class SourceModDownloadTask extends Task {
           final newPath = p.join(savePath, newName);
           final newFile = File(newPath);
           try {
-            await file.rename(newPath);
-            file = File(newPath);
+            await targetFile.rename(newPath);
+            targetFile = File(newPath);
           } on FileSystemException {
             //rename 到已存在的名字会失败：改成覆盖复制再删原文件，
             //不能先把目标删了，否则复制失败时新旧都没了
-            await file.copy(newFile.path);
-            await file.delete();
-            file = newFile;
+            await targetFile.copy(newFile.path);
+            await targetFile.delete();
+            targetFile = newFile;
           }
+          file = targetFile;
         }
         //同一个 mod 只留这份：旧版本文件删掉，旧版本是禁用态就沿用禁用名
         final installed = await dedupeInstalledMod(
-          installedPath: file.path,
+          installedPath: targetFile.path,
           mod: mod,
           modsDirs: modsDirs ?? [savePath],
           modStates: await readInstalledModStates(settingsPath),
         );
-        file = File(installed.path);
+        targetFile = File(installed.path);
+        file = targetFile;
       }
 
       await _progressMoveTo100();
 
       status = TaskStatus.completed;
       recordTaskLog(
-        LogEntry(LogType.success, '[$modTag] 源码下载完成', detail: file.path),
+        LogEntry(LogType.success, '[$modTag] 源码下载完成', detail: targetFile.path),
       );
-      addLog(.info, '[$modTag] 源码下载完成，存储路径 [${file.path}]', tag: 'ModDownload');
-    } on DioException catch (e) {
-      if (CancelToken.isCancel(e)) {
-        if (_pausedByUser || e.toString().contains('paused')) {
+      addLog(.info, '[$modTag] 源码下载完成，存储路径 [${targetFile.path}]', tag: 'ModDownload');
+    } catch (e) {
+      if (cancelToken.isCancelled) {
+        if (_pausedByUser) {
           status = TaskStatus.paused;
-        } else if (e.toString().contains('cancel')) {
+          recordTaskLog(LogEntry(LogType.info, '已暂停下载源码'));
+        } else {
           status = TaskStatus.cancel;
-          Future.delayed(Duration(milliseconds: 300), () async {
-            await file.delete();
-          });
+          if (downloadCompleted) {
+            await _deleteQuietly(file);
+          } else if (file != null) {
+            await _deleteQuietly(File('${file!.path}.part'));
+            await _deleteQuietly(File('${file!.path}.part.json'));
+          }
           recordTaskLog(LogEntry(LogType.info, '已取消下载源码'));
           addLog(.info, '取消下载源码 [$modTag]', tag: 'ModDownload');
         }
       } else {
+        final reason = CopperIO.describeError(e, cancelToken: cancelToken);
         status = TaskStatus.failed;
-        recordTaskLog(LogEntry(LogType.error, '网络错误：$e'));
+        recordTaskLog(LogEntry(LogType.error, '源码下载失败', detail: reason));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
           title: '源码下载失败',
-          content: '网络错误：$e',
+          content: reason,
           groupKey: 'mod_download_err',
         );
-        addLog(.warning, '网络错误：${removeNewlines('$e')}', tag: 'ModDownload');
-        await file.delete();
+        addLog(.error, '源码下载失败：${removeNewlines('$e')}', tag: 'ModDownload');
+        if (downloadCompleted) await _deleteQuietly(file);
       }
-    } catch (e) {
-      status = TaskStatus.failed;
-      recordTaskLog(LogEntry(LogType.error, '错误：$e'));
-      feedbackNotice(
-        tone: FeedbackTone.danger,
-        icon: FeedbackIcon.error,
-        title: '源码下载失败',
-        content: '$e',
-        groupKey: 'mod_download_err',
-      );
-      addLog(.error, '错误：${removeNewlines('$e')}', tag: 'ModDownload');
-      await file.delete();
-      rethrow;
     } finally {
       updateDisplay();
     }

@@ -204,6 +204,9 @@ class JavaDownloader {
         onStatus?.call('解压完成但未找到Java可执行文件');
         return null;
       }
+      if (!Platform.isWindows) {
+        await _ensureJdkExecutable(javaExe);
+      }
       installSucceeded = true;
 
       // 先确认解出来的 JDK 可用再清临时包：删不掉只是留一个垃圾文件，不能连累装好的 JDK
@@ -286,10 +289,51 @@ class JavaDownloader {
     return null;
   }
 
+  /// Linux / macOS 兜底确保 JDK bin/* 与 lib/jspawnhelper 具备可执行权限
+  static Future<void> _ensureJdkExecutable(String javaExePath) async {
+    final binDir = Directory(path.dirname(javaExePath));
+    final jdkHome = path.dirname(binDir.path);
+    final targets = <String>[javaExePath];
+    if (binDir.existsSync()) {
+      for (final entity in binDir.listSync()) {
+        if (entity is File && entity.path != javaExePath) {
+          targets.add(entity.path);
+        }
+      }
+    }
+    final jspawnhelper = File(path.join(jdkHome, 'lib', 'jspawnhelper'));
+    if (jspawnhelper.existsSync()) {
+      targets.add(jspawnhelper.path);
+    }
+    try {
+      await Process.run('chmod', ['+x', ...targets]);
+    } catch (_) {}
+  }
+
+  /// 读取 Windows 注册表用户级 PATH（避免把系统 PATH 一并塞回 setx 造成 1024 字符截断）
+  static Future<String?> _readWindowsUserPath() async {
+    try {
+      final res = await Process.run('reg', [
+        'query',
+        r'HKCU\Environment',
+        '/v',
+        'Path',
+      ], runInShell: false).timeout(const Duration(seconds: 5));
+      if (res.exitCode != 0) return '';
+      final match = RegExp(
+        r'Path\s+REG_(?:EXPAND_)?SZ\s+(.*)',
+        caseSensitive: false,
+      ).firstMatch(res.stdout.toString());
+      return match?.group(1)?.trim() ?? '';
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 配置 JAVA_HOME 和 PATH 环境变量
   ///
   /// JAVA_HOME 只能有一个，如果已经存在则不会覆盖；
-  /// PATH 中可以存在多个 Java 路径，如果当前 bin 目录不在 PATH 中则追加
+  /// PATH 仅在用户级 PATH 中追加且受限于 setx 1024 字符安全阈值
   static Future<EnvironmentConfigResult> configureEnvironmentVariables(
     String javaHomePath,
   ) async {
@@ -309,32 +353,42 @@ class JavaDownloader {
         result.existingJavaHome = existingJavaHome;
       } else {
         try {
-          await Process.run('setx', [
+          final res = await Process.run('setx', [
             'JAVA_HOME',
             javaHome,
           ], runInShell: false).timeout(const Duration(seconds: 10));
-          result.javaHomeSet = true;
-          result.javaHome = javaHome;
+          if (res.exitCode == 0) {
+            result.javaHomeSet = true;
+            result.javaHome = javaHome;
+          }
         } catch (_) {}
       }
 
-      // 追加 Java bin 到 PATH
+      // 仅读写用户级 PATH，避免合并系统 PATH 后超过 setx 1024 字符上限导致截断
       final binDir = path.join(javaHome, 'bin');
-      final existingPath = Platform.environment['PATH'] ?? '';
-
-      if (!existingPath.toLowerCase().contains(binDir.toLowerCase())) {
-        try {
-          final newPath = existingPath.endsWith(';')
-              ? '$existingPath$binDir'
-              : '$existingPath;$binDir';
-          await Process.run('setx', [
-            'PATH',
-            newPath,
-          ], runInShell: false).timeout(const Duration(seconds: 10));
+      final userPath = await _readWindowsUserPath();
+      if (userPath != null) {
+        final alreadyInPath = userPath
+            .split(';')
+            .any((entry) => entry.trim().toLowerCase() == binDir.toLowerCase());
+        if (alreadyInPath) {
           result.pathUpdated = true;
-        } catch (_) {}
-      } else {
-        result.pathUpdated = true;
+        } else {
+          final newPath = userPath.isEmpty
+              ? binDir
+              : (userPath.endsWith(';') ? '$userPath$binDir' : '$userPath;$binDir');
+          if (newPath.length <= 1024) {
+            try {
+              final res = await Process.run('setx', [
+                'PATH',
+                newPath,
+              ], runInShell: false).timeout(const Duration(seconds: 10));
+              if (res.exitCode == 0) {
+                result.pathUpdated = true;
+              }
+            } catch (_) {}
+          }
+        }
       }
     } else if (Platform.isLinux || Platform.isMacOS) {
       final existingJavaHome = Platform.environment['JAVA_HOME'];

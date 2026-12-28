@@ -168,6 +168,7 @@ class ModUpdateTask extends Task {
       community: false,
       refresh: true,
       full: true,
+      cancelToken: cancelToken,
     );
     if (cancelToken.isCancelled) return const ModUpdateCheck();
     if (index == null) {

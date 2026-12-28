@@ -166,6 +166,12 @@ class MindustryDownloadTask extends Task {
     super.resume();
   }
 
+  Future<void> _deleteQuietly(File target) async {
+    try {
+      if (await target.exists()) await target.delete();
+    } catch (_) {}
+  }
+
   @override
   Future<void> runTask() async {
     await _download();
@@ -180,6 +186,7 @@ class MindustryDownloadTask extends Task {
       ),
     );
 
+    var bodyDownloaded = false;
     try {
       //本体库里已有这个版本的可用 .jar 本体就直接复用，不再下一次（避免误复用 .apk）
       final reusableVersion = MindustryBody.findUsableLibraryBody(
@@ -224,6 +231,7 @@ class MindustryDownloadTask extends Task {
       for (var index = 0; index < candidateUrls.length; index++) {
         final candidateUrl = candidateUrls[index];
         final isLastCandidate = index == candidateUrls.length - 1;
+        var candidatePromoted = false;
         try {
           //每换一个来源都从头算进度，免得沿用上一档的残值
           totalSize = 0;
@@ -232,16 +240,14 @@ class MindustryDownloadTask extends Task {
           speed = 0;
 
           //本体进本体库集中存放（与导入共用一份，变体直接引用）；文件名带来源 hash，
-          //同一 URL 永远落到同一路径，断点续传不受影响
+          //同一 URL 永远落到同一路径，断点续传不受影响；不预建 0 字节目标文件
           file = File(
             await MindustryBody.downloadPath(
               identity: mindustryMeta.tag,
               sourceUrl: candidateUrl,
             ),
           );
-          if (!await file.exists()) {
-            await file.create(recursive: true);
-          }
+          await file.parent.create(recursive: true);
           isFreshDownload = true;
 
           addFlowLog(
@@ -260,7 +266,7 @@ class MindustryDownloadTask extends Task {
               totalSize = s.total;
               downloadedSize = s.downloaded;
               speed = s.speed;
-              progress = s.total > 0 ? s.downloaded / s.total : 0;
+              progress = s.total > 0 ? (s.downloaded / s.total).clamp(0.0, 1.0) : 0;
               chunks = s.chunks;
               downloadStatus = s.status;
               setTransferProgress(
@@ -276,6 +282,7 @@ class MindustryDownloadTask extends Task {
               updateDisplay();
             },
           );
+          candidatePromoted = true;
           //检查文件完整性
           if (totalSize > 0 && await file.length() != totalSize) {
             throw Exception('文件可能在合并过程中损坏');
@@ -291,12 +298,16 @@ class MindustryDownloadTask extends Task {
             addLog(.info, '[$tag] 本体 sha256 校验通过', tag: 'GameDownload');
           }
 
+          bodyDownloaded = true;
           lastError = null;
           break;
         } catch (e) {
+          // 校验失败时删掉已转正的坏文件，避免污染本体库
+          if (candidatePromoted) {
+            await _deleteQuietly(file);
+          }
           //用户取消 / 暂停照旧往上抛，不换来源重试
-          if (cancelToken.isCancelled ||
-              (e is DioException && CancelToken.isCancel(e))) {
+          if (cancelToken.isCancelled) {
             rethrow;
           }
 
@@ -357,25 +368,26 @@ class MindustryDownloadTask extends Task {
         groupKey: 'mindustry_download_err',
       );
       addLog(.error, '创建版本失败：${removeNewlines('$e')}', tag: 'GameDownload');
-    } on DioException catch (e) {
-      if (CancelToken.isCancel(e)) {
-        if (_pausedByUser || e.toString().contains('paused')) {
+    } catch (e) {
+      if (cancelToken.isCancelled) {
+        if (_pausedByUser) {
           status = TaskStatus.paused;
-        } else if (e.toString().contains('cancel')) {
+          recordTaskLog(LogEntry(LogType.info, '已暂停下载'));
+        } else {
           status = TaskStatus.cancel;
-          Future.delayed(Duration(milliseconds: 300), () async {
-            await _deleteIfFresh(file, isFreshDownload);
-          });
+          if (isFreshDownload) {
+            await _deleteQuietly(File('${file.path}.part'));
+            await _deleteQuietly(File('${file.path}.part.json'));
+          }
           debugPrint('取消下载：$e');
-
           recordTaskLog(LogEntry(LogType.info, '已取消下载'));
           addLog(.info, '已取消下载 [$tag]', tag: 'GameDownload');
         }
       } else {
         final reason = CopperIO.describeError(e, cancelToken: cancelToken);
         status = TaskStatus.failed;
-        debugPrint('网络错误：$e');
-        recordTaskLog(LogEntry(LogType.error, '网络错误', detail: reason));
+        debugPrint('下载失败：$reason');
+        recordTaskLog(LogEntry(LogType.error, '下载失败', detail: reason));
         feedbackNotice(
           tone: FeedbackTone.danger,
           icon: FeedbackIcon.error,
@@ -383,33 +395,15 @@ class MindustryDownloadTask extends Task {
           content: reason,
           groupKey: 'mindustry_download_err',
         );
-        addLog(.warning, '网络错误：${removeNewlines('$e')}', tag: 'GameDownload');
-        await _deleteIfFresh(file, isFreshDownload);
+        addLog(.error, '游戏下载失败：${removeNewlines('$e')}', tag: 'GameDownload');
+        // 本体已完整落盘后才失败（例如配置阶段异常）不再删除本体；未完成时不误删其它文件
+        if (isFreshDownload && !bodyDownloaded) {
+          await _deleteQuietly(file);
+        }
       }
-    } catch (e) {
-      final reason = CopperIO.describeError(e, cancelToken: cancelToken);
-      status = TaskStatus.failed;
-      debugPrint('未知错误$e');
-      recordTaskLog(LogEntry(LogType.error, '下载失败', detail: reason));
-      feedbackNotice(
-        tone: FeedbackTone.danger,
-        icon: FeedbackIcon.error,
-        title: '游戏下载失败',
-        content: reason,
-        groupKey: 'mindustry_download_err',
-      );
-      addLog(.error, '未知错误：${removeNewlines('$e')}', tag: 'GameDownload');
-      await _deleteIfFresh(file, isFreshDownload);
     } finally {
       updateDisplay();
     }
-  }
-
-  Future<void> _deleteIfFresh(File file, bool isFreshDownload) async {
-    if (!isFreshDownload) return;
-    try {
-      if (await file.exists()) await file.delete();
-    } catch (_) {}
   }
 
   /// 把这次的结果记进配置：找到目标 fold 就把版本加进去
@@ -552,8 +546,9 @@ class MindustryDownloadTask extends Task {
       addLog(.info, '加载器已就位：$path', tag: 'Loader');
       return path;
     } catch (e) {
+      if (cancelToken.isCancelled) rethrow;
       throw LoaderSetupException(
-        '加载器 ${remote.tag} 没下下来：${removeNewlines('$e')}',
+        '加载器 ${remote.tag} 没下下来：${CopperIO.describeError(e, cancelToken: cancelToken)}',
       );
     }
   }

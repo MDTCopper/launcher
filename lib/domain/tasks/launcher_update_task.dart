@@ -153,11 +153,18 @@ class LauncherUpdateTask extends Task {
   Future<void> _finishUpdate(String path) async {
     progress = 1.0;
 
-    if (Platform.isWindows) {
-      await windowManager.setPreventClose(false);
-    }
-
     if (LauncherUpdate.shouldRunInstaller(asset)) {
+      if (Platform.isWindows) {
+        await windowManager.setPreventClose(false);
+      }
+      try {
+        await LauncherUpdate.runInstaller(path);
+      } catch (_) {
+        if (Platform.isWindows) {
+          await windowManager.setPreventClose(true);
+        }
+        rethrow;
+      }
       statusText = '正在安装';
       status = TaskStatus.completed;
       recordTaskLog(LogEntry(LogType.success, '更新包已下载，拉起安装程序：$path'));
@@ -171,7 +178,6 @@ class LauncherUpdateTask extends Task {
       );
       updateDisplay();
 
-      await LauncherUpdate.runInstaller(path);
       // 留一点时间让日志与通知落地，再退出（安装器随后要替换本进程的文件）
       await Future.delayed(const Duration(seconds: 1));
       await LauncherTray.instance.quitApp();
@@ -180,6 +186,20 @@ class LauncherUpdateTask extends Task {
     }
 
     if (LauncherUpdate.shouldReplacePortable(asset)) {
+      if (Platform.isWindows) {
+        await windowManager.setPreventClose(false);
+      }
+      try {
+        await LauncherUpdate.runPortableReplace(
+          zipPath: path,
+          toVersion: release.tag,
+        );
+      } catch (_) {
+        if (Platform.isWindows) {
+          await windowManager.setPreventClose(true);
+        }
+        rethrow;
+      }
       statusText = '正在替换文件';
       status = TaskStatus.completed;
       recordTaskLog(LogEntry(LogType.success, '更新包已下载，退出后由脚本覆盖：$path'));
@@ -193,10 +213,6 @@ class LauncherUpdateTask extends Task {
       );
       updateDisplay();
 
-      await LauncherUpdate.runPortableReplace(
-        zipPath: path,
-        toVersion: release.tag,
-      );
       await Future.delayed(const Duration(seconds: 1));
       await LauncherTray.instance.quitApp();
       // 覆盖脚本在等本进程退出，这里同样兜底确保退出

@@ -216,6 +216,7 @@ Future<List<MindustryRelease>?> _fetchGithub(
     final response = await cio.get<String>(
       '$githubMindustryUrl?per_page=$mindustryVersionPageSize',
       headers: headers,
+      responseType: ResponseType.plain,
     );
     final decoded = jsonDecode('${response.data}');
     if (decoded is! List) {
