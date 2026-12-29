@@ -26,9 +26,13 @@ File? latestExistingFile(Iterable<File> candidates) {
 
 /// 将日志文件同步复制到临时目录，避免写入锁或 FileProvider 目录限制
 File copyLogForShare(File source, {String? fileName}) {
-  final targetName = fileName ?? p.basename(source.path);
+  final rawName = p.basename((fileName ?? p.basename(source.path)).trim());
+  final targetName = (rawName.isEmpty || rawName == '.' || rawName == '..')
+      ? 'log.txt'
+      : rawName;
   try {
-    final copy = File(p.join(Directory.systemTemp.path, targetName));
+    final tempDir = Directory.systemTemp.createTempSync('copper_log_');
+    final copy = File(p.join(tempDir.path, targetName));
     source.copySync(copy.path);
     return copy;
   } catch (error) {

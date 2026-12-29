@@ -359,10 +359,17 @@ class JavaDownloader {
         Platform.environment['USERPROFILE'] ??
         '';
     if (home.isEmpty) return;
+    if (javaHome.isEmpty ||
+        javaHome.contains('\n') ||
+        javaHome.contains('\r') ||
+        javaHome.contains('\x00')) {
+      return;
+    }
+    final quotedJavaHome = "'${javaHome.replaceAll("'", "'\\''")}'";
 
     final exportLine =
         '\n# Java - Added by CopperLauncher\n'
-        'export JAVA_HOME="$javaHome"\n'
+        'export JAVA_HOME=$quotedJavaHome\n'
         'export PATH="\$JAVA_HOME/bin:\$PATH"\n';
 
     final profiles = [

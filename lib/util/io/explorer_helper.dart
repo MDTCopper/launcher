@@ -50,7 +50,7 @@ class ExplorerHelper {
   /// 在资源管理器里定位并选中 [path]
   static void locateFile(String path) {
     final normalized = _normalizePath(path);
-    final parameters = '/select, $normalized'.toNativeUtf16();
+    final parameters = '/select,"$normalized"'.toNativeUtf16();
     final operation = 'open'.toNativeUtf16();
     final file = 'explorer.exe'.toNativeUtf16();
     try {

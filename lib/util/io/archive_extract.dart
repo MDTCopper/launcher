@@ -30,11 +30,22 @@ Future<void> extractArchive(String archivePath, String extractDirPath) async {
   await _extractToDisk(archive, extractDirPath);
 }
 
+const int _maxArchiveEntries = 10000;
+const int _maxArchiveEntryBytes = 512 * 1024 * 1024;
+const int _maxArchiveTotalBytes = 2 * 1024 * 1024 * 1024;
+
 Future<void> _extractToDisk(Archive archive, String extractDirPath) async {
+  if (archive.files.length > _maxArchiveEntries) {
+    throw const FormatException('压缩包条目数量超过安全上限');
+  }
   final rootPath = p.normalize(p.absolute(extractDirPath));
+  var totalBytes = 0;
 
   for (final file in archive.files) {
     if (!file.isFile) continue;
+    if (file.size > _maxArchiveEntryBytes) {
+      throw const FormatException('压缩包单文件体积超过安全上限');
+    }
 
     final targetPath = _safeTargetPath(rootPath, file.name);
     if (targetPath == null) {
@@ -42,20 +53,31 @@ Future<void> _extractToDisk(Archive archive, String extractDirPath) async {
       continue;
     }
 
+    final content = file.content as List<int>;
+    if (content.length > _maxArchiveEntryBytes) {
+      throw const FormatException('压缩包单文件解压体积超过安全上限');
+    }
+    totalBytes += content.length;
+    if (totalBytes > _maxArchiveTotalBytes) {
+      throw const FormatException('压缩包总解压体积超过安全上限');
+    }
+
     final outputFile = File(targetPath);
     if (!await outputFile.parent.exists()) {
       await outputFile.parent.create(recursive: true);
     }
-    await outputFile.writeAsBytes(file.content as List<int>);
+    await outputFile.writeAsBytes(content);
   }
 }
 
 /// 把条目名落到目标目录内的绝对路径；绝对路径 / 盘符 / UNC / `..` 越界一律给 null
 String? _safeTargetPath(String rootPath, String entryName) {
   final unified = entryName.trim().replaceAll('\\', '/');
-  if (unified.isEmpty) return null;
-  // `p.posix` 认不出盘符与 UNC，单独拦一次（`C:/x` 在 Windows 上也是绝对路径）
-  if (_driveLetterPath.hasMatch(unified) || unified.startsWith('//')) {
+  if (unified.isEmpty || unified.contains('\x00')) return null;
+  // `p.posix` 认不出盘符与 UNC，单独拦一次（`C:/x`、`C:x`、`//server/share`）
+  if (_driveLetterPath.hasMatch(unified) ||
+      unified.startsWith('//') ||
+      unified.contains(':')) {
     return null;
   }
   if (p.posix.isAbsolute(unified)) return null;
@@ -73,4 +95,4 @@ String? _safeTargetPath(String rootPath, String entryName) {
   return targetPath;
 }
 
-final RegExp _driveLetterPath = RegExp(r'^[A-Za-z]:/');
+final RegExp _driveLetterPath = RegExp(r'^[A-Za-z]:');

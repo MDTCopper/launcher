@@ -346,7 +346,7 @@ class MindustryDownloadTask extends Task {
         } else if (e.toString().contains('cancel')) {
           status = TaskStatus.cancel;
           Future.delayed(Duration(milliseconds: 300), () async {
-            if (isFreshDownload) await file.delete();
+            await _deleteIfFresh(file, isFreshDownload);
           });
           debugPrint('取消下载：$e');
 
@@ -366,7 +366,7 @@ class MindustryDownloadTask extends Task {
           groupKey: 'mindustry_download_err',
         );
         addLog(.warning, '网络错误：${removeNewlines('$e')}', tag: 'GameDownload');
-        if (isFreshDownload) await file.delete();
+        await _deleteIfFresh(file, isFreshDownload);
       }
     } catch (e) {
       final reason = CopperIO.describeError(e, cancelToken: cancelToken);
@@ -381,10 +381,17 @@ class MindustryDownloadTask extends Task {
         groupKey: 'mindustry_download_err',
       );
       addLog(.error, '未知错误：${removeNewlines('$e')}', tag: 'GameDownload');
-      if (isFreshDownload) await file.delete();
+      await _deleteIfFresh(file, isFreshDownload);
     } finally {
       updateDisplay();
     }
+  }
+
+  Future<void> _deleteIfFresh(File file, bool isFreshDownload) async {
+    if (!isFreshDownload) return;
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
   }
 
   /// 把这次的结果记进配置：找到目标 fold 就把版本加进去

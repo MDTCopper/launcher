@@ -122,7 +122,8 @@ class DataIndexClient {
   static Future<String?> readCachedText(String relativePath) async {
     final safePath = safeRelativePath(relativePath);
     if (safePath == null) return null;
-    final cacheFile = File(p.join(AppPaths.dataIndexCache, safePath));
+    final cacheFile = _resolveCacheFile(safePath);
+    if (cacheFile == null) return null;
     if (!await cacheFile.exists()) return null;
     try {
       return await cacheFile.readAsString();
@@ -134,11 +135,11 @@ class DataIndexClient {
   /// 直接拉取远端文本并在 HTTP 200 时写入磁盘缓存；失败返回 null（不回落旧缓存）
   static Future<String?> fetchAndCacheText(String relativePath) async {
     final safePath = safeRelativePath(relativePath);
-    if (safePath == null) {
+    final cacheFile = safePath == null ? null : _resolveCacheFile(safePath);
+    if (safePath == null || cacheFile == null) {
       addLog(.warning, '数据索引路径不合法：$relativePath', tag: 'DataIndex');
       return null;
     }
-    final cacheFile = File(p.join(AppPaths.dataIndexCache, safePath));
     try {
       final response = await cio.get<String>(
         urlOf(safePath),
@@ -169,12 +170,11 @@ class DataIndexClient {
     bool refresh = false,
   }) async {
     final safePath = safeRelativePath(relativePath);
-    if (safePath == null) {
+    final cacheFile = safePath == null ? null : _resolveCacheFile(safePath);
+    if (safePath == null || cacheFile == null) {
       addLog(.warning, '数据索引路径不合法：$relativePath', tag: 'DataIndex');
       return null;
     }
-
-    final cacheFile = File(p.join(AppPaths.dataIndexCache, safePath));
     final hasCache = await cacheFile.exists();
     if (hasCache && !refresh) {
       try {
@@ -224,14 +224,30 @@ class DataIndexClient {
   /// 把相对路径规范成安全的缓存路径；绝对路径、`..` 越界返回 null
   static String? safeRelativePath(String relativePath) {
     final unified = relativePath.trim().replaceAll('\\', '/');
-    if (unified.isEmpty) return null;
-    // `p.posix` 认不出盘符，单独拦一次（`C:/x` 在 Windows 上也是绝对路径）
-    if (_driveLetterPath.hasMatch(unified)) return null;
+    if (unified.isEmpty || unified.contains('\x00')) return null;
+    // `p.posix` 认不出盘符与 UNC，单独拦一次（`C:/x`、`C:x`、`//server/share`）
+    if (_driveLetterPath.hasMatch(unified) || unified.startsWith('//')) {
+      return null;
+    }
+    if (unified.contains(':')) return null;
     if (p.posix.isAbsolute(unified)) return null;
 
     final normalized = p.posix.normalize(unified);
-    if (normalized == '..' || normalized.startsWith('../')) return null;
+    if (normalized == '.' ||
+        normalized == '..' ||
+        normalized.startsWith('../')) {
+      return null;
+    }
     return normalized;
+  }
+
+  static File? _resolveCacheFile(String safePath) {
+    final rootPath = p.normalize(p.absolute(AppPaths.dataIndexCache));
+    final targetPath = p.normalize(
+      p.joinAll([rootPath, ...safePath.split('/')]),
+    );
+    if (!p.isWithin(rootPath, targetPath)) return null;
+    return File(targetPath);
   }
 
   /// 解析坏缓存不往外抛：解析异常一律按「解析失败」返回 null
@@ -243,7 +259,7 @@ class DataIndexClient {
     }
   }
 
-  static final RegExp _driveLetterPath = RegExp(r'^[A-Za-z]:/');
+  static final RegExp _driveLetterPath = RegExp(r'^[A-Za-z]:');
 
   /// 先写同目录临时文件再 rename：中途失败只留一个临时文件，不会送出半截缓存
   static Future<void> _writeCache(File cacheFile, String content) async {

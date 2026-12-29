@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:copper_launcher/core/app_constant.dart';
 import 'package:copper_launcher/core/app_paths.dart';
+import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
 import 'package:copper_launcher/util/io/copper_io.dart';
 import 'package:copper_launcher/util/io/log.dart';
 import 'package:copper_launcher/util/io/print_on_debug.dart';
@@ -74,9 +75,14 @@ class RemoteData {
         for (final rule in rules) {
           final file = (rule as Map<String, dynamic>)['file'] as String?;
           if (file == null) continue;
-          final content = await _fetch('${remoteRawBase}setting_adapter/$file');
+          final safeRel = DataIndexClient.safeRelativePath('setting_adapter/$file');
+          if (safeRel == null || !safeRel.startsWith('setting_adapter/')) {
+            addLog(.warning, '跳过非法 remote 文件路径：$file', tag: 'RemoteData');
+            continue;
+          }
+          final content = await _fetch('$remoteRawBase$safeRel');
           if (content != null) {
-            await _saveCache('setting_adapter/$file', content);
+            await _saveCache(safeRel, content);
           }
         }
       } catch (e) {
@@ -104,16 +110,25 @@ class RemoteData {
   ///   不被缓存 / 远端遮蔽；assets 缺失时回退缓存
   /// - **release**：缓存（AppPaths.remoteData）优先，assets 兜底
   static Future<String?> load(String relativePath) async {
+    final safePath = DataIndexClient.safeRelativePath(relativePath);
+    if (safePath == null) {
+      addLog(.warning, '拒绝非法 remote 路径：$relativePath', tag: 'RemoteData');
+      return null;
+    }
     if (kDebugMode) {
-      final bundled = await _loadAsset(relativePath);
+      final bundled = await _loadAsset(safePath);
       if (bundled != null) {
-        if (relativePath == mindustryVersionsFile) {
-          addLog(.info, '读取快照 $relativePath：命中内置 assets（debug 优先）', tag: 'RemoteData');
+        if (safePath == mindustryVersionsFile) {
+          addLog(.info, '读取快照 $safePath：命中内置 assets（debug 优先）', tag: 'RemoteData');
         }
         return bundled;
       }
     }
-    final cacheFile = File(p.join(AppPaths.remoteData, relativePath));
+    final cacheFile = _resolveCacheFile(safePath);
+    if (cacheFile == null) {
+      addLog(.warning, '拒绝越界 remote 缓存路径：$safePath', tag: 'RemoteData');
+      return null;
+    }
     if (await cacheFile.exists()) {
       if (relativePath == mindustryVersionsFile) {
         try {
@@ -156,10 +171,35 @@ class RemoteData {
     return res.statusCode == 200 ? res.data : null;
   }
 
+  static File? _resolveCacheFile(String safePath) {
+    final rootPath = p.normalize(p.absolute(AppPaths.remoteData));
+    final targetPath = p.normalize(
+      p.joinAll([rootPath, ...safePath.split('/')]),
+    );
+    if (!p.isWithin(rootPath, targetPath)) return null;
+    return File(targetPath);
+  }
+
   static Future<void> _saveCache(String relativePath, String content) async {
-    final file = File(p.join(AppPaths.remoteData, relativePath));
+    final safePath = DataIndexClient.safeRelativePath(relativePath);
+    final file = safePath == null ? null : _resolveCacheFile(safePath);
+    if (file == null) {
+      addLog(.warning, '拒绝写入非法 remote 缓存路径：$relativePath', tag: 'RemoteData');
+      return;
+    }
+    final tempFile = File('${file.path}.$pid.tmp');
     await file.parent.create(recursive: true);
-    await file.writeAsString(content, flush: true);
+    try {
+      await tempFile.writeAsString(content, flush: true);
+      await tempFile.rename(file.path);
+    } catch (_) {
+      if (await tempFile.exists()) {
+        try {
+          await tempFile.delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
   }
 }
 

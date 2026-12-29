@@ -664,7 +664,7 @@ class CopperIO {
       final result = await Process.run('reg', [
         'query',
         r'HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings',
-      ], runInShell: true);
+      ], runInShell: false);
       if (result.exitCode == 0) {
         _windowsSystemProxy = parseWindowsSystemProxy(result.stdout.toString());
       }

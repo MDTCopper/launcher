@@ -104,22 +104,30 @@ class _SettingState extends State<_Setting> {
   List<File> _localLoaders = const [];
 
   Timer? _getMemoryTimer;
+  bool _ramInitInFlight = false;
   void _getRam() async {
-    final free = await SysInfo.getFreePhysicalMemory();
-    freeMemory = Memory(bytes: free);
-    final total = await SysInfo.getTotalPhysicalMemory();
-    totalMemory = Memory(bytes: total);
-    await _loadAutoModTotal();
-    await _refreshAutoMemoryEstimate();
-    // 页面可能在读内存期间就被换下（换段快照 / 直接关页）：别在 dispose 后再起周期定时器
-    if (!mounted) return;
-    setState(() {});
-    _getMemoryTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
+    if (_ramInitInFlight) return;
+    _ramInitInFlight = true;
+    try {
       final free = await SysInfo.getFreePhysicalMemory();
       freeMemory = Memory(bytes: free);
+      final total = await SysInfo.getTotalPhysicalMemory();
+      totalMemory = Memory(bytes: total);
+      await _loadAutoModTotal();
       await _refreshAutoMemoryEstimate();
-      if (mounted) setState(() {});
-    });
+      // 页面可能在读内存期间就被换下（换段快照 / 直接关页）：别在 dispose 后再起周期定时器
+      if (!mounted) return;
+      setState(() {});
+      _getMemoryTimer?.cancel();
+      _getMemoryTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
+        final free = await SysInfo.getFreePhysicalMemory();
+        freeMemory = Memory(bytes: free);
+        await _refreshAutoMemoryEstimate();
+        if (mounted) setState(() {});
+      });
+    } finally {
+      _ramInitInFlight = false;
+    }
   }
 
   /// 加载该版本启用 mod 的体积之和（自动分配的 mod 依据）
@@ -256,7 +264,10 @@ class _SettingState extends State<_Setting> {
     if (_mindustry.isViaLoader) {
       _localLoaders = LoaderLibrary.list();
     }
-    if (widget.live && !_isAndroidWrapper && _getMemoryTimer == null) {
+    if (widget.live &&
+        !_isAndroidWrapper &&
+        _getMemoryTimer == null &&
+        !_ramInitInFlight) {
       _getRam();
     }
   }
