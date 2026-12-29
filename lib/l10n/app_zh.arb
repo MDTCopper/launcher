@@ -225,7 +225,7 @@
   "settingLogShare": "分享日志",
   "settingLogEmptyToast": "暂无日志，启动器还没有写过日志",
   "settingDisplayTitle": "显示",
-  "settingDisplaySubtitle": "屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）",
+  "settingDisplaySubtitle": "帧率、系统栏与屏幕方向",
   "settingRefreshRateTitle": "屏幕帧率",
   "settingRefreshRateLoading": "正在读取系统支持的显示模式…",
   "settingRefreshRateDesc": "使用系统支持的刷新率档位",
@@ -331,7 +331,7 @@
   "launcherSettingCloseRunningDesc": "运行中的游戏会先交接给云服务，再按这里的选择处理启动器",
   "launcherSettingCloseKeepCloud": "关闭启动器（保留云服务）",
   "launcherSettingAfterLaunchTitle": "游戏启动后",
-  "launcherSettingAfterLaunchDesc": "游戏启动成功后，启动器自己做什么；最小化到托盘时游戏退出后恢复窗口",
+  "launcherSettingAfterLaunchDesc": "启动游戏后启动器的动作",
   "launcherSettingNoAction": "无行为",
   "launcherSettingMenuFollowTitle": "菜单跟随移动",
   "launcherSettingMenuFollowDesc": "同级菜单出现时，原菜单平移到新位置并换内容",
@@ -361,7 +361,7 @@
   "launcherSettingSpecialThemeTitle": "特殊主题",
   "launcherSettingSpecialThemeDesc": "调试期占位，暂未接入",
   "launcherSettingDisplayTitle": "显示",
-  "launcherSettingDisplaySubtitle": "屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）",
+  "launcherSettingDisplaySubtitle": "帧率、系统栏与屏幕方向",
   "launcherSettingRefreshRateTitle": "屏幕帧率",
   "launcherSettingRefreshRateLoading": "正在读取系统支持的显示模式…",
   "launcherSettingRefreshRateDesc": "使用系统支持的刷新率档位",
@@ -397,7 +397,7 @@
   "launchSettingOptionsTitle": "启动选项",
   "launchSettingOptionsSubtitle": "下载与导入游戏时的默认隔离、窗口大小与 Java 运行时",
   "launchSettingIsolationTitle": "游戏默认隔离设置",
-  "launchSettingIsolationDesc": "在下载或导入游戏时，给游戏的默认隔离设置；一项都不选就是不隔离",
+  "launchSettingIsolationDesc": "下载或导入时的默认隔离策略",
   "launchSettingIsolationNone": "无隔离",
   "launchSettingEditionBe": "预览版",
   "launchSettingEditionRelease": "正式版",
@@ -406,7 +406,7 @@
   "launchSettingWindowFullscreen": "全屏",
   "launchSettingWindowCustom": "自定义",
   "launchSettingWindowSizeTitle": "游戏窗口大小",
-  "launchSettingWindowSizeDesc": "启动游戏时窗口怎么摆放；默认用游戏自己的窗口，选自定义后可以填具体尺寸",
+  "launchSettingWindowSizeDesc": "游戏启动时的窗口大小",
   "launchSettingCustomWindowTitle": "自定义窗口大小",
   "launchSettingCustomWindowDesc": "宽 × 高（像素），最小 320 × 160",
   "launchSettingWidthHint": "宽度",
@@ -462,7 +462,7 @@
   "gameSettingOverrideTitle": "启动时覆盖游戏内部设置",
   "gameSettingOverrideDesc": "开启后，修改项会在启动时写入游戏",
   "gameSettingTargetVersionTitle": "编辑版本",
-  "gameSettingTargetVersionDesc": "设置按版本保存；默认跟随启动器当前选中的版本",
+  "gameSettingTargetVersionDesc": "按版本保存，默认跟随当前版本",
   "gameSettingFollowSelected": "跟随选中版本",
   "gameSettingSectionVersion": "版本",
   "gameSettingSectionOverride": "覆盖",
@@ -485,7 +485,7 @@
   "gameSettingKeepGame": "不覆盖",
   "gameSettingDoOverride": "覆盖",
   "gameSettingPreviewVersionTitle": "参考版本",
-  "gameSettingPreviewVersionDesc": "读取该版本当前的游戏设置作为对照与导入来源；下方覆盖项对所有版本生效",
+  "gameSettingPreviewVersionDesc": "仅用于对照与导入；覆盖项全局生效",
   "gameSettingImportFromVersion": "从 {version} 导入当前设置",
   "@gameSettingImportFromVersion": {
     "placeholders": {
@@ -529,7 +529,7 @@
       }
     }
   },
-  "gameSettingOverrideOffNotice": "总开关未开启，下方仅预览游戏当前值；开启后即可编辑并在启动时生效",
+  "gameSettingOverrideOffNotice": "总开关未开启，当前仅预览",
   "gameSettingOverrideOffSavedNotice": "已暂存 {count} 项覆盖，但总开关未开启，启动游戏时不会写入",
   "@gameSettingOverrideOffSavedNotice": {
     "placeholders": {
@@ -716,7 +716,7 @@
   "aboutUpdateChannelCurrentInstalled": "当前安装",
   "aboutUpdateChannelReleaseDesc": "经过完整测试的稳定版本，更新频率较低，适合日常长期使用",
   "aboutUpdateChannelBetaDesc": "体验新特性与修复，同时接收正式版更新",
-  "aboutUpdateChannelAlphaDesc": "第一时间获取最新功能与实验改动，更新最频繁，可能不稳定；可接收全部通道更新",
+  "aboutUpdateChannelAlphaDesc": "最早获取实验改动，可能不稳定",
   "updateDialogChannelLine": "更新通道：{channel}",
   "@updateDialogChannelLine": {
     "placeholders": {
@@ -850,15 +850,15 @@
   "versionSelectScanSteam": "扫描 Steam 版",
   "versionSelectImportAndroidLocal": "导入手机版存档",
   "verSelAndroidNotInstalledTitle": "未检测到手机版 Mindustry",
-  "verSelAndroidNotInstalledMsg": "未安装官方手机版 Mindustry。如有导出的 .zip 存档包，请先下载对应版本后再导入。",
+  "verSelAndroidNotInstalledMsg": "未安装官方手机版。如有导出存档，请先下载版本再导入。",
   "verSelAndroidImportAuthTitle": "需要授权读取手机存档",
   "verSelAndroidImportAuthMsg": "请授予存储权限，或手动选择游戏存档目录。",
   "verSelAndroidImportAuthBtn": "去授权",
   "verSelAndroidManualPickWarnTitle": "不建议手动指定目录",
-  "verSelAndroidManualPickWarnMsg": "未能自动读取存档目录。建议在游戏内「设置 → 游戏数据 → 导出数据」导出 .zip 导入。\n若仍手动选择，请指向 Android/data/io.anuke.mindustry/files。",
+  "verSelAndroidManualPickWarnMsg": "自动读取失败，建议导出 .zip 导入；手动选择请指向 Android/data/io.anuke.mindustry/files。",
   "verSelAndroidManualPickContinueBtn": "仍要手动选择",
   "verSelAndroidImportSourceTitle": "选择手机存档导入方式",
-  "verSelAndroidImportSourceMsg": "受 Android 分区存储限制，无法直接读取其他应用的 Android/data。\n推荐在游戏内「设置 → 游戏数据 → 导出数据」生成 .zip 导入；也可尝试授权 Android/data/{packageName}/files。",
+  "verSelAndroidImportSourceMsg": "受分区存储限制，建议在游戏内「设置 → 游戏数据 → 导出数据」导出 .zip 导入，或尝试授权 Android/data/{packageName}/files。",
   "@verSelAndroidImportSourceMsg": {
     "placeholders": {
       "packageName": {
@@ -868,7 +868,7 @@
   },
   "verSelAndroidPickZipBtn": "选择导出压缩包 (.zip)",
   "verSelAndroidPickSafBtn": "授权游戏目录",
-  "verSelAndroidNotInstalledZipMsg": "未检测到官方手机版 Mindustry。若已有游戏内导出的 .zip 存档包，可直接选择导入。",
+  "verSelAndroidNotInstalledZipMsg": "未安装官方手机版，可直接导入游戏导出的 .zip 存档。",
   "verSelAndroidExtractingZip": "正在读取并解压存档压缩包...",
   "verSelAndroidSafReadFailed": "读取目录失败，若系统拦截请改用游戏内导出的 .zip 导入。",
   "verSelAndroidZipReadFailed": "解压存档压缩包失败，请确认选择的是 Mindustry 导出的有效 .zip 文件。",
@@ -901,7 +901,7 @@
       }
     }
   },
-  "versionSelectFolderTooltip": "当前目录 {tag}，{count} 个版本，{liked} 个收藏；点击切换目录",
+  "versionSelectFolderTooltip": "{tag} · {count} 版本 · {liked} 收藏",
   "@versionSelectFolderTooltip": {
     "placeholders": {
       "tag": {
@@ -1101,7 +1101,7 @@
   "gameLogNoCrashLogs": "暂无崩溃日志",
   "gameLogEmptyFile": "（文件为空）",
   "javaMissingTitle": "缺少 Java",
-  "javaMissingBody": "未找到可用 Java（推荐 Java {version}）。可现在下载，或前往「设置 - 启动」手动添加。",
+  "javaMissingBody": "未找到 Java（推荐 {version}），可下载或去「设置 → 启动」添加。",
   "@javaMissingBody": {
     "placeholders": {
       "version": {
@@ -1211,7 +1211,7 @@
   "modListEmptyTitle": "没有找到任何模组",
   "modListEmptyMsg": "换个关键词或调整版本 / 类型筛选试试",
   "modListFetchFailedTitle": "模组列表获取失败",
-  "modListFetchFailedMsg": "检查网络或代理后重试；国内网络可到设置调整 GitHub 镜像策略",
+  "modListFetchFailedMsg": "检查网络或镜像设置后重试",
   "modListSectionTitle": "模组列表",
   "modListSectionStats": "共 {total} 个",
   "@modListSectionStats": {
@@ -1242,12 +1242,12 @@
   "modDlGithubReleases": "在 GitHub 查看发布",
   "modDlIndexNotice": "版本数据来自公共索引（GitHub raw），访问受限时可调整镜像策略。",
   "modDlFetchFailedTitle": "版本数据获取失败",
-  "modDlFetchFailedMsg": "没能从公共数据索引取到该模组的版本文件；检查网络 / 代理后点「重试」",
+  "modDlFetchFailedMsg": "获取版本列表失败，检查网络后重试",
   "modDlNoReleaseTitle": "该模组没有可用的发布版本",
   "modDlNotIndexedTitle": "索引里没有该模组的版本数据",
   "modDlNotIndexedMsg": "公共数据索引还没收录这个模组的版本，稍后再试或从 GitHub 查看",
-  "modDlJavaNoJarMsg": "版本文件里只有已删除的留档版本；Java 模组需要编译后的 jar 才能载入",
-  "modDlSourceFallbackMsg": "可以点「下载最新版本」获取仓库源码；开发中的模组可能无法正常载入",
+  "modDlJavaNoJarMsg": "无可用 JAR（Java 模组需要编译产物）",
+  "modDlSourceFallbackMsg": "可下载仓库源码（开发中版本可能无法加载）",
   "modDlReleasesTitle": "发布版本",
   "modDlReleasesHint": "单击选择下载文件 · 右键更多操作",
   "modDlDownloadCount": "{count} 次",
@@ -1433,7 +1433,7 @@
   "accountLoginFailedTitle": "登录没成功",
   "accountLoginLinkCopied": "已复制登录链接",
   "accountLogoutTitle": "退出 BBS 账号？",
-  "accountLogoutMsg": "会撤销这个启动器的登录凭证并清掉本地账号信息；云端存档不受影响",
+  "accountLogoutMsg": "退出登录并清除本地凭证（保留云端存档）。",
   "accountLogoutBtn": "退出登录",
   "accountCommunityTitle": "社区账号",
   "accountNotSignedIn": "未登录",
@@ -1603,7 +1603,7 @@
       }
     }
   },
-  "loaderMinCompatDesc": "最低兼容 Mindustry v{ver}；库里已有的直接复用，不重复下载",
+  "loaderMinCompatDesc": "最低兼容 v{ver}，已安装的直接复用",
   "@loaderMinCompatDesc": {
     "placeholders": {
       "ver": {
@@ -1688,7 +1688,7 @@
   "onlineLanLinkJoinedTitle": "LanLink 已加入",
   "onlineLanLinkLeave": "离开 LanLink 房间",
   "onlineLanLinkRoomFallback": "LanLink 房间",
-  "onlineLanLinkLocalBridge": "{code}  {name} · 本机桥 {addr}；进游戏在「局域网游戏」里找它",
+  "onlineLanLinkLocalBridge": "{code} {name} · {addr}（局域网游戏）",
   "@onlineLanLinkLocalBridge": {
     "placeholders": {
       "code": {
@@ -1773,7 +1773,7 @@
   "onlineNoRequestsTitle": "还没有待处理的加入申请",
   "onlineNoRequestsMsg": "有人申请加入时，这里会出现同意 / 拒绝按钮",
   "onlineNoInvitesTitle": "还没有收到邀请",
-  "onlineNoInvitesMsg": "好友在「好友」页或房间里点「邀请」；也可以直接把房间码发给朋友",
+  "onlineNoInvitesMsg": "暂无邀请，可让好友发送邀请或房间码",
   "onlineSelfLabel": "我",
   "onlineRequestSent": "已发送",
   "onlineAddFriend": "加好友",
@@ -1803,10 +1803,10 @@
   "onlineRulesSub": "房间码、可见范围与端口占用的说明",
   "onlineCollapseRules": "收起说明与规则",
   "onlineExpandRules": "展开说明与规则",
-  "onlineRule1": "房间码只发给信任的人，不要发到公开场合；房间码只是入口，能不能进看房间的加入方式。",
-  "onlineRule2": "可见范围只决定谁能发现房间，加入方式只决定谁有资格；大厅点击、邀请链接同样只是入口。",
-  "onlineRule3": "房间经社区中继转发，繁忙时连接较慢；进游戏后在「局域网游戏」查找。",
-  "onlineRule4": "开房后无法修改房间设置；如需调整请关房重开（房间码会变更）。",
+  "onlineRule1": "房间码请勿公开分享",
+  "onlineRule2": "可见范围控制谁能发现，加入方式控制谁能进入",
+  "onlineRule3": "经社区中继转发，在游戏「局域网游戏」中查找",
+  "onlineRule4": "修改房间设置需关房重开（房间码会变）",
   "onlineRule5": "LanLink 与官方联机共用 6567 端口，不可同时开启。",
   "onlineMyRoom": "我的房间",
   "onlineNamedRoom": "{name} 的房间",
@@ -1855,7 +1855,7 @@
   "onlineTryAgainShortly": "稍等一下再试",
   "onlineStartRoomFirstTitle": "先开启房间",
   "onlineStartRoomFirstContent": "房间开启后才能邀请好友",
-  "onlineShareTemplate": "【Copper 联机】{name}\n房间码 {code}\n房间码只是入口；能不能进看房间的加入方式\n用 Copper 启动器 → 联机 → 加入房间，输入这个码",
+  "onlineShareTemplate": "【Copper 联机】{name}\n房间码：{code}\n在启动器「联机 → 加入房间」输入加入",
   "@onlineShareTemplate": {
     "placeholders": {
       "name": {
@@ -1983,7 +1983,7 @@
   "onlineCopyRoomCode": "复制房间码",
   "onlineSendingInvite": "正在发送…",
   "onlineSendInvite": "发送邀请",
-  "onlineLanLinkDialogMsg": "填房主给的 MDT-XXXXXX 房间码；加入后进游戏，在「局域网游戏」里找这个房间",
+  "onlineLanLinkDialogMsg": "输入 MDT-XXXXXX 房间码，进游戏「局域网游戏」加入",
   "onlineLanLinkCodeFormatErr": "房间码是 MDT- 加 6 位，例如 MDT-8FB633",
   "onlineLanLinkNotFoundErr": "房间不存在或已关闭",
   "onlineJoinFailedCode": "加入失败（{code}）",
@@ -2023,7 +2023,7 @@
   },
   "cloudTagProcessFailed": "处理版本标签失败",
   "cloudUnisolatedTitle": "该版本未开启数据目录隔离",
-  "cloudUnisolatedContent": "未隔离版本共用默认目录，关联后不会按独立实例区分；如需独立存档请先开启隔离。",
+  "cloudUnisolatedContent": "未隔离版本共用默认目录，需要独立存档请先开启隔离。",
   "cloudVersionAlreadyBound": "「{tag}」当前已关联「{slot}」",
   "@cloudVersionAlreadyBound": {
     "placeholders": {
@@ -2165,7 +2165,7 @@
   "cloudDirDefault": "默认目录",
   "cloudWizardLoading": "正在读取账号下的云端存档…",
   "cloudWizardEmptyTitle": "没有可关联的云端存档",
-  "cloudWizardEmptyMsg": "账号下还没有独立云端槽位；可直接点击「立即新建并上传」创建第一份",
+  "cloudWizardEmptyMsg": "暂无云端存档槽位",
   "cloudWizardNameDiff": "名称不同：本机「{local}」vs 云端「{cloud}」",
   "@cloudWizardNameDiff": {
     "placeholders": {
@@ -2366,7 +2366,7 @@
     }
   },
   "cloudNeedBbsTitle": "需要 BBS 账号",
-  "cloudNeedBbsText": "云存档按账号存；点顶栏账户入口登录 BBS 后即可上传与恢复",
+  "cloudNeedBbsText": "登录 BBS 账号后使用云存档",
   "cloudLoadStateFailedTitle": "读取云端状态失败",
   "cloudSyncingTitle": "同步进行中",
   "cloudAutoSyncGlobalOffDesc": "全局总开关当前关闭；开启此开关时将同时打开全局云同步",
@@ -2483,7 +2483,7 @@
   },
   "cloudDownloadOverwriteBtn": "下载覆盖本机",
   "cloudConflictBannerTitle": "本机与云端均有新进度（存在冲突）",
-  "cloudConflictBannerText": "自动同步已暂停，不会覆盖你的数据；覆盖前会自动留一份本机自备份",
+  "cloudConflictBannerText": "自动同步已暂停，覆盖前会自动备份。",
   "cloudKeepLocalBtn": "保留本机",
   "cloudUseCloudBtn": "采用云端",
   "cloudBoundFirstSyncTitle": "已关联云端「{slot}」，请选择首次同步方向",
@@ -2516,11 +2516,11 @@
     }
   },
   "cloudOwnerOtherAccount": "其他账号",
-  "cloudOwnerLockedSub": "本地仍可正常游玩；接管归属后即可用当前账号同步，不会删除对方云端数据",
+  "cloudOwnerLockedSub": "接管归属后可用当前账号同步（保留对方云端数据）",
   "cloudTakeOwnershipBtn": "接管归属到当前账号",
   "cloudBrokenLinkTitle": "关联的云端存档已不存在",
   "cloudBrokenLinkBadge": "关联失效",
-  "cloudBrokenLinkDesc": "云端槽位可能已被删除或无权访问；可重新新建一份云端存档，或改绑其他槽位",
+  "cloudBrokenLinkDesc": "云端槽位已删除或无权访问，请新建或改绑其他槽位。",
   "cloudRecreateUploadBtn": "重新新建并上传",
   "cloudBindOtherSlotBtn": "关联其他云端存档…",
   "cloudClearBrokenLinkBtn": "解除失效关联",
@@ -2567,7 +2567,7 @@
   },
   "cloudQuotaUsedShort": "云端已用",
   "cloudEstimateShort": "本次约传",
-  "cloudQuotaOverflowWarn": "按未压缩估算超出剩余 {remaining}；上传前会自动清理最旧未固定快照",
+  "cloudQuotaOverflowWarn": "超出剩余空间 {remaining}，上传前将清理最旧快照。",
   "@cloudQuotaOverflowWarn": {
     "placeholders": {
       "remaining": {
@@ -2621,7 +2621,7 @@
   "cloudDataDirTitle": "数据目录",
   "cloudSteamNoticeTitle": "Steam 云同步提醒",
   "cloudDebugTitle": "调试工具",
-  "cloudDebugSub": "仅 debug 模式可见；模拟上传、启动前拉取与冲突，请勿在游戏运行时点击",
+  "cloudDebugSub": "仅 Debug 可见，请勿在游戏运行时点击",
   "cloudDebugActionsTitle": "同步调试动作",
   "cloudDebugActionsDesc": "向数据目录写入假存档或手动触发同步检查",
   "cloudDebugFakeSaveBtn": "伪造假存档",
@@ -2694,7 +2694,7 @@
   "cloudOwnershipTakenToast": "已接管归属到当前账号",
   "cloudOwnershipFailedTitle": "接管归属失败",
   "cloudUploadConfirmTitle": "上传到云端？",
-  "cloudUploadConfirmMsg": "把「{tag}」的数据目录打包传到云端，会新建一个快照；\n只读本机文件，不会改动它们",
+  "cloudUploadConfirmMsg": "打包上传「{tag}」的数据目录并新建云端快照。",
   "@cloudUploadConfirmMsg": {
     "placeholders": {
       "tag": {
@@ -2863,7 +2863,7 @@
   "cloudRollbackFailedTitle": "回档失败",
   "cloudSnapshotDeletedToast": "已删除云端快照",
   "cloudDeleteSnapshotTitle": "确认删除这份快照？",
-  "cloudDeleteSnapshotMsg": "只删云端第 {rev} 版这一份历史快照，本机存档与其它快照不动；删了不可恢复",
+  "cloudDeleteSnapshotMsg": "删除云端第 {rev} 版快照，不可恢复。",
   "@cloudDeleteSnapshotMsg": {
     "placeholders": {
       "rev": {
@@ -2875,7 +2875,7 @@
   "cloudPinNeedsLoginMsg": "固定快照需要登录",
   "cloudPinFailedTitle": "固定状态没改成功",
   "cloudDeleteEntireSlotTitle": "删除整个云端存档？",
-  "cloudDeleteEntireSlotMsg": "会删掉云端「{slot}」这个槽位与它的全部历史快照；本机存档不受影响",
+  "cloudDeleteEntireSlotMsg": "删除云端「{slot}」及全部快照（保留本机存档）。",
   "@cloudDeleteEntireSlotMsg": {
     "placeholders": {
       "slot": {
@@ -3089,7 +3089,7 @@
   "vsBridgeArgsDialogMsg": "参数按版本保存在桥目录里",
   "vsBridgeArgsDesc": "桥的渲染后端、logcat 与附加参数",
   "vsSafetyTipTitle": "安全提示",
-  "vsSafetyTipText": "若不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。",
+  "vsSafetyTipText": "不确定用途时留空。",
   "vsPerfCardTitle": "性能",
   "vsPerfCardSub": "启动时使用的性能相关设置",
   "vsLaunchCardTitle": "启动选项",
@@ -3346,7 +3346,7 @@
       }
     }
   },
-  "vsDeleteVersionMsg": "[{tag}] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除",
+  "vsDeleteVersionMsg": "将删除 [{tag}] 的全部文件、存档与模组。",
   "@vsDeleteVersionMsg": {
     "placeholders": {
       "tag": {
@@ -3574,7 +3574,7 @@
   "mrAndroidWrapperTitle": "ART 运行包装器",
   "mrAndroidWrapperSub": "直跑 APK，省电且兼容反射模组，不支持 Copper 模组",
   "mrAndroidWrapperVersionDesc": "跟随最新或钉住某个 tag",
-  "mrAndroidWrapperCaption": "更省电，对反射和动态类加载模组兼容性更好；不支持 Copper 模组。",
+  "mrAndroidWrapperCaption": "省电且兼容反射模组，不支持 Copper 模组",
   "mrReinstallAndroidWrapperBtn": "安装 / 重装 android-wrapper",
   "mrImportAndroidWrapperBtn": "导入本地 wrapper.jar",
   "mrImportAndroidWrapperSuccess": "已导入 Android 包装器：{tag}",
@@ -3643,7 +3643,7 @@
     }
   },
   "impImportGameTitle": "导入游戏",
-  "impGameImportedMore": "[{tag}] 导入完成；本次还有 {remaining} 个游戏本体未处理",
+  "impGameImportedMore": "[{tag}] 已导入，剩余 {remaining} 个未处理",
   "@impGameImportedMore": {
     "placeholders": {
       "tag": {
@@ -3961,7 +3961,7 @@
   "verSelNewCategoryFailedTitle": "新建失败",
   "verSelNewCategoryFailedMsg": "无法在应用目录下创建分类文件夹",
   "verSelSteamNotFoundTitle": "没找到 Steam 版",
-  "verSelSteamNotFoundMsg": "确认 Steam 里装过 Mindustry；装在别处可以改用「添加新目录」指到它的安装目录",
+  "verSelSteamNotFoundMsg": "未在 Steam 默认位置找到，可「添加新目录」手动指定",
   "verSelSteamFoundTitle": "找到 {count} 个 Steam 版",
   "@verSelSteamFoundTitle": {
     "placeholders": {
@@ -4304,7 +4304,7 @@
   "settingDynamicBgStyleContourField": "等高地形",
   "settingDynamicBgStyleStarfieldDrift": "轨道星尘",
   "settingDynamicBgMotionTitle": "动态背景动效",
-  "settingDynamicBgMotionDesc": "控制背景何时运动；仅切页动平时零后台重绘，切页时长与页面舞台同步",
+  "settingDynamicBgMotionDesc": "控制背景动画时机",
   "settingDynamicBgMotionContinuous": "持续动态",
   "settingDynamicBgMotionTransition": "仅切页动",
   "settingDynamicBgMotionStill": "静止",
@@ -4344,7 +4344,7 @@
   "versionSelectCategoryActions": "分类操作",
   "versionSelectRenameCategory": "重命名分类",
   "versionSelectDeleteCategory": "删除分类",
-  "versionSelectCategoryTooltip": "当前分类 {tag}，{count} 个版本，{liked} 个收藏；点按切换分类",
+  "versionSelectCategoryTooltip": "{tag} · {count} 版本 · {liked} 收藏",
   "@versionSelectCategoryTooltip": {
     "placeholders": {
       "tag": {
@@ -4379,7 +4379,7 @@
   "keyCaptureDefaultHintDesktop": "键盘键、鼠标键、滚轮都可以",
   "keyCaptureDefaultHintAndroid": "当前环境仅支持部分外接键盘按键",
   "keybindCaptureHintDesktop": "键盘键、鼠标键、滚轮都可以；想取消请点下面的按钮",
-  "keybindCaptureHintAndroid": "当前环境仅支持部分外接键盘按键；想取消请点按下面按钮",
+  "keybindCaptureHintAndroid": "仅支持部分外接键盘按键",
   "modDlReleasesHintDesktop": "单击选择下载文件 · 右键更多操作",
   "modDlReleasesHintTouch": "点按选择下载文件 · 长按更多操作",
   "mapSectionHintDesktop": "单击查详情 · 行尾直接下载",
@@ -4465,7 +4465,7 @@
   "vsConvertSuccessApkToast": "已转换为 APK（ART 直跑）",
   "vsConvertSuccessJarToast": "已转换为 JAR（安卓桥）",
   "vsConvertFailedTitle": "转换文件类型失败",
-  "vsConvertNoInstalledApkToast": "未检测到手机上已安装的 Mindustry 应用，请选择本地 APK 文件",
+  "vsConvertNoInstalledApkToast": "未找到已安装的 Mindustry，请选择本地 APK",
   "vsLoaderRequiresBridgeMsg": "当前为 APK（ART），不支持 Copper Loader，请先切换为 JAR（JVM）。",
   "cloudBodyFormatTagged": "云存档标记：{format}",
   "@cloudBodyFormatTagged": {
@@ -4519,7 +4519,7 @@
     }
   },
   "vsIsolationForced": "已强制隔离",
-  "vsIsolationForcedDesc": "BE 与 Copper 版本强制使用独立数据目录，避免污染原版共享存档",
+  "vsIsolationForcedDesc": "BE 与 Copper 版本强制隔离存档",
   "launchSharedUpgradeTitle": "升级共享存档？",
   "launchSharedUpgradeContent": "共享目录当前由 {recordedMajor} 使用，[{tag}]（{currentMajor}）未隔离启动会升级存档格式，旧版本可能无法读取。建议开启版本隔离。",
   "@launchSharedUpgradeContent": {
@@ -4720,13 +4720,13 @@
   "vsBridgeRendererDesc": "OpenGL ES 版本，默认跟随全局",
   "vsBridgeLogcatDesc": "控制此版本是否把日志输出到 Android logcat",
   "vsBridgeExtraArgsDesc": "仅高级排查使用，留空则跟随全局设置",
-  "vsAndroidJreDesc": "指定此版本使用的 JRE（含自定义变体）；默认跟随全局设置",
+  "vsAndroidJreDesc": "选择此版本的 JRE，默认跟随全局",
   "vsArtCardTitle": "ART 后端选项",
   "vsArtCardSub": "调试日志与运行缓存",
   "vsArtDebugTitle": "调试日志",
-  "vsArtDebugDesc": "控制此版本启动 APK 时是否输出详细诊断日志，默认跟随全局设置",
+  "vsArtDebugDesc": "输出详细调试日志，默认跟随全局",
   "vsArtCacheTitle": "ART 运行缓存",
-  "vsArtCacheDesc": "APK 解包与优化缓存（当前 {size}），清理不影响存档与模组",
+  "vsArtCacheDesc": "运行缓存（{size}），清理不影响存档",
   "@vsArtCacheDesc": {
     "placeholders": {
       "size": {
@@ -4745,13 +4745,13 @@
   "launchSettingBridgeNoJvmArgsTitle": "禁用默认 JVM 调优参数",
   "launchSettingBridgeNoJvmArgsDesc": "关闭内置的默认垃圾回收与内存预分配等调优参数，仅保留自定义参数",
   "launchSettingBridgeLogLevelTitle": "JVM 后端日志级别",
-  "launchSettingBridgeLogLevelDesc": "标准仅记录常规信息；调试包含游戏调试输出；详细记录完整运行日志",
+  "launchSettingBridgeLogLevelDesc": "日志输出详细程度",
   "bridgeLogLevelNormal": "标准",
   "bridgeLogLevelDebug": "调试",
   "bridgeLogLevelVerbose": "详细",
   "vsBridgeAngleDesc": "选择此版本使用的 ANGLE 图形库，默认跟随全局设置",
   "vsBridgeAnglePathDesc": "填写自定义 ANGLE 图形库所在目录，留空则跟随全局设置",
-  "vsBridgeNoJvmArgsDesc": "控制此版本是否关闭内置默认 JVM 调优参数，默认跟随全局设置",
+  "vsBridgeNoJvmArgsDesc": "禁用内置 JVM 调优参数，默认跟随全局",
   "vsBridgeLogLevelDesc": "设置此版本的运行日志详细程度，默认跟随全局设置",
   "commonRename": "重命名",
   "mrImportJreDirBtn": "导入 JRE 目录",

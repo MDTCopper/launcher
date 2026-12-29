@@ -757,7 +757,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingDisplaySubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）'**
+  /// **'帧率、系统栏与屏幕方向'**
   String get settingDisplaySubtitle;
 
   /// No description provided for @settingRefreshRateTitle.
@@ -1249,7 +1249,7 @@ abstract class AppLocalizations {
   /// No description provided for @launcherSettingAfterLaunchDesc.
   ///
   /// In zh, this message translates to:
-  /// **'游戏启动成功后，启动器自己做什么；最小化到托盘时游戏退出后恢复窗口'**
+  /// **'启动游戏后启动器的动作'**
   String get launcherSettingAfterLaunchDesc;
 
   /// No description provided for @launcherSettingNoAction.
@@ -1387,7 +1387,7 @@ abstract class AppLocalizations {
   /// No description provided for @launcherSettingDisplaySubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）'**
+  /// **'帧率、系统栏与屏幕方向'**
   String get launcherSettingDisplaySubtitle;
 
   /// No description provided for @launcherSettingRefreshRateTitle.
@@ -1519,7 +1519,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingIsolationDesc.
   ///
   /// In zh, this message translates to:
-  /// **'在下载或导入游戏时，给游戏的默认隔离设置；一项都不选就是不隔离'**
+  /// **'下载或导入时的默认隔离策略'**
   String get launchSettingIsolationDesc;
 
   /// No description provided for @launchSettingIsolationNone.
@@ -1573,7 +1573,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingWindowSizeDesc.
   ///
   /// In zh, this message translates to:
-  /// **'启动游戏时窗口怎么摆放；默认用游戏自己的窗口，选自定义后可以填具体尺寸'**
+  /// **'游戏启动时的窗口大小'**
   String get launchSettingWindowSizeDesc;
 
   /// No description provided for @launchSettingCustomWindowTitle.
@@ -1825,7 +1825,7 @@ abstract class AppLocalizations {
   /// No description provided for @gameSettingTargetVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'设置按版本保存；默认跟随启动器当前选中的版本'**
+  /// **'按版本保存，默认跟随当前版本'**
   String get gameSettingTargetVersionDesc;
 
   /// No description provided for @gameSettingFollowSelected.
@@ -1921,7 +1921,7 @@ abstract class AppLocalizations {
   /// No description provided for @gameSettingPreviewVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'读取该版本当前的游戏设置作为对照与导入来源；下方覆盖项对所有版本生效'**
+  /// **'仅用于对照与导入；覆盖项全局生效'**
   String get gameSettingPreviewVersionDesc;
 
   /// No description provided for @gameSettingImportFromVersion.
@@ -1957,7 +1957,7 @@ abstract class AppLocalizations {
   /// No description provided for @gameSettingOverrideOffNotice.
   ///
   /// In zh, this message translates to:
-  /// **'总开关未开启，下方仅预览游戏当前值；开启后即可编辑并在启动时生效'**
+  /// **'总开关未开启，当前仅预览'**
   String get gameSettingOverrideOffNotice;
 
   /// No description provided for @gameSettingOverrideOffSavedNotice.
@@ -2665,7 +2665,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutUpdateChannelAlphaDesc.
   ///
   /// In zh, this message translates to:
-  /// **'第一时间获取最新功能与实验改动，更新最频繁，可能不稳定；可接收全部通道更新'**
+  /// **'最早获取实验改动，可能不稳定'**
   String get aboutUpdateChannelAlphaDesc;
 
   /// No description provided for @updateDialogChannelLine.
@@ -3115,7 +3115,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidNotInstalledMsg.
   ///
   /// In zh, this message translates to:
-  /// **'未安装官方手机版 Mindustry。如有导出的 .zip 存档包，请先下载对应版本后再导入。'**
+  /// **'未安装官方手机版。如有导出存档，请先下载版本再导入。'**
   String get verSelAndroidNotInstalledMsg;
 
   /// No description provided for @verSelAndroidImportAuthTitle.
@@ -3145,7 +3145,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidManualPickWarnMsg.
   ///
   /// In zh, this message translates to:
-  /// **'未能自动读取存档目录。建议在游戏内「设置 → 游戏数据 → 导出数据」导出 .zip 导入。\n若仍手动选择，请指向 Android/data/io.anuke.mindustry/files。'**
+  /// **'自动读取失败，建议导出 .zip 导入；手动选择请指向 Android/data/io.anuke.mindustry/files。'**
   String get verSelAndroidManualPickWarnMsg;
 
   /// No description provided for @verSelAndroidManualPickContinueBtn.
@@ -3163,7 +3163,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidImportSourceMsg.
   ///
   /// In zh, this message translates to:
-  /// **'受 Android 分区存储限制，无法直接读取其他应用的 Android/data。\n推荐在游戏内「设置 → 游戏数据 → 导出数据」生成 .zip 导入；也可尝试授权 Android/data/{packageName}/files。'**
+  /// **'受分区存储限制，建议在游戏内「设置 → 游戏数据 → 导出数据」导出 .zip 导入，或尝试授权 Android/data/{packageName}/files。'**
   String verSelAndroidImportSourceMsg(String packageName);
 
   /// No description provided for @verSelAndroidPickZipBtn.
@@ -3181,7 +3181,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidNotInstalledZipMsg.
   ///
   /// In zh, this message translates to:
-  /// **'未检测到官方手机版 Mindustry。若已有游戏内导出的 .zip 存档包，可直接选择导入。'**
+  /// **'未安装官方手机版，可直接导入游戏导出的 .zip 存档。'**
   String get verSelAndroidNotInstalledZipMsg;
 
   /// No description provided for @verSelAndroidExtractingZip.
@@ -3253,7 +3253,7 @@ abstract class AppLocalizations {
   /// No description provided for @versionSelectFolderTooltip.
   ///
   /// In zh, this message translates to:
-  /// **'当前目录 {tag}，{count} 个版本，{liked} 个收藏；点击切换目录'**
+  /// **'{tag} · {count} 版本 · {liked} 收藏'**
   String versionSelectFolderTooltip(String tag, int count, int liked);
 
   /// No description provided for @versionSelectLikedCount.
@@ -3727,7 +3727,7 @@ abstract class AppLocalizations {
   /// No description provided for @javaMissingBody.
   ///
   /// In zh, this message translates to:
-  /// **'未找到可用 Java（推荐 Java {version}）。可现在下载，或前往「设置 - 启动」手动添加。'**
+  /// **'未找到 Java（推荐 {version}），可下载或去「设置 → 启动」添加。'**
   String javaMissingBody(String version);
 
   /// No description provided for @variantCopySuffix.
@@ -4081,7 +4081,7 @@ abstract class AppLocalizations {
   /// No description provided for @modListFetchFailedMsg.
   ///
   /// In zh, this message translates to:
-  /// **'检查网络或代理后重试；国内网络可到设置调整 GitHub 镜像策略'**
+  /// **'检查网络或镜像设置后重试'**
   String get modListFetchFailedMsg;
 
   /// No description provided for @modListSectionTitle.
@@ -4183,7 +4183,7 @@ abstract class AppLocalizations {
   /// No description provided for @modDlFetchFailedMsg.
   ///
   /// In zh, this message translates to:
-  /// **'没能从公共数据索引取到该模组的版本文件；检查网络 / 代理后点「重试」'**
+  /// **'获取版本列表失败，检查网络后重试'**
   String get modDlFetchFailedMsg;
 
   /// No description provided for @modDlNoReleaseTitle.
@@ -4207,13 +4207,13 @@ abstract class AppLocalizations {
   /// No description provided for @modDlJavaNoJarMsg.
   ///
   /// In zh, this message translates to:
-  /// **'版本文件里只有已删除的留档版本；Java 模组需要编译后的 jar 才能载入'**
+  /// **'无可用 JAR（Java 模组需要编译产物）'**
   String get modDlJavaNoJarMsg;
 
   /// No description provided for @modDlSourceFallbackMsg.
   ///
   /// In zh, this message translates to:
-  /// **'可以点「下载最新版本」获取仓库源码；开发中的模组可能无法正常载入'**
+  /// **'可下载仓库源码（开发中版本可能无法加载）'**
   String get modDlSourceFallbackMsg;
 
   /// No description provided for @modDlReleasesTitle.
@@ -4669,7 +4669,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountLogoutMsg.
   ///
   /// In zh, this message translates to:
-  /// **'会撤销这个启动器的登录凭证并清掉本地账号信息；云端存档不受影响'**
+  /// **'退出登录并清除本地凭证（保留云端存档）。'**
   String get accountLogoutMsg;
 
   /// No description provided for @accountLogoutBtn.
@@ -5209,7 +5209,7 @@ abstract class AppLocalizations {
   /// No description provided for @loaderMinCompatDesc.
   ///
   /// In zh, this message translates to:
-  /// **'最低兼容 Mindustry v{ver}；库里已有的直接复用，不重复下载'**
+  /// **'最低兼容 v{ver}，已安装的直接复用'**
   String loaderMinCompatDesc(String ver);
 
   /// No description provided for @loaderGameCompatDesc.
@@ -5389,7 +5389,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineLanLinkLocalBridge.
   ///
   /// In zh, this message translates to:
-  /// **'{code}  {name} · 本机桥 {addr}；进游戏在「局域网游戏」里找它'**
+  /// **'{code} {name} · {addr}（局域网游戏）'**
   String onlineLanLinkLocalBridge(String code, String name, String addr);
 
   /// No description provided for @onlineStatusSubtitle.
@@ -5779,7 +5779,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineNoInvitesMsg.
   ///
   /// In zh, this message translates to:
-  /// **'好友在「好友」页或房间里点「邀请」；也可以直接把房间码发给朋友'**
+  /// **'暂无邀请，可让好友发送邀请或房间码'**
   String get onlineNoInvitesMsg;
 
   /// No description provided for @onlineSelfLabel.
@@ -5857,25 +5857,25 @@ abstract class AppLocalizations {
   /// No description provided for @onlineRule1.
   ///
   /// In zh, this message translates to:
-  /// **'房间码只发给信任的人，不要发到公开场合；房间码只是入口，能不能进看房间的加入方式。'**
+  /// **'房间码请勿公开分享'**
   String get onlineRule1;
 
   /// No description provided for @onlineRule2.
   ///
   /// In zh, this message translates to:
-  /// **'可见范围只决定谁能发现房间，加入方式只决定谁有资格；大厅点击、邀请链接同样只是入口。'**
+  /// **'可见范围控制谁能发现，加入方式控制谁能进入'**
   String get onlineRule2;
 
   /// No description provided for @onlineRule3.
   ///
   /// In zh, this message translates to:
-  /// **'房间经社区中继转发，繁忙时连接较慢；进游戏后在「局域网游戏」查找。'**
+  /// **'经社区中继转发，在游戏「局域网游戏」中查找'**
   String get onlineRule3;
 
   /// No description provided for @onlineRule4.
   ///
   /// In zh, this message translates to:
-  /// **'开房后无法修改房间设置；如需调整请关房重开（房间码会变更）。'**
+  /// **'修改房间设置需关房重开（房间码会变）'**
   String get onlineRule4;
 
   /// No description provided for @onlineRule5.
@@ -6025,7 +6025,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineShareTemplate.
   ///
   /// In zh, this message translates to:
-  /// **'【Copper 联机】{name}\n房间码 {code}\n房间码只是入口；能不能进看房间的加入方式\n用 Copper 启动器 → 联机 → 加入房间，输入这个码'**
+  /// **'【Copper 联机】{name}\n房间码：{code}\n在启动器「联机 → 加入房间」输入加入'**
   String onlineShareTemplate(String name, String code);
 
   /// No description provided for @onlineRoomGeneric.
@@ -6301,7 +6301,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineLanLinkDialogMsg.
   ///
   /// In zh, this message translates to:
-  /// **'填房主给的 MDT-XXXXXX 房间码；加入后进游戏，在「局域网游戏」里找这个房间'**
+  /// **'输入 MDT-XXXXXX 房间码，进游戏「局域网游戏」加入'**
   String get onlineLanLinkDialogMsg;
 
   /// No description provided for @onlineLanLinkCodeFormatErr.
@@ -6415,7 +6415,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudUnisolatedContent.
   ///
   /// In zh, this message translates to:
-  /// **'未隔离版本共用默认目录，关联后不会按独立实例区分；如需独立存档请先开启隔离。'**
+  /// **'未隔离版本共用默认目录，需要独立存档请先开启隔离。'**
   String get cloudUnisolatedContent;
 
   /// No description provided for @cloudVersionAlreadyBound.
@@ -6775,7 +6775,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudWizardEmptyMsg.
   ///
   /// In zh, this message translates to:
-  /// **'账号下还没有独立云端槽位；可直接点击「立即新建并上传」创建第一份'**
+  /// **'暂无云端存档槽位'**
   String get cloudWizardEmptyMsg;
 
   /// No description provided for @cloudWizardNameDiff.
@@ -7195,7 +7195,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudNeedBbsText.
   ///
   /// In zh, this message translates to:
-  /// **'云存档按账号存；点顶栏账户入口登录 BBS 后即可上传与恢复'**
+  /// **'登录 BBS 账号后使用云存档'**
   String get cloudNeedBbsText;
 
   /// No description provided for @cloudLoadStateFailedTitle.
@@ -7441,7 +7441,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudConflictBannerText.
   ///
   /// In zh, this message translates to:
-  /// **'自动同步已暂停，不会覆盖你的数据；覆盖前会自动留一份本机自备份'**
+  /// **'自动同步已暂停，覆盖前会自动备份。'**
   String get cloudConflictBannerText;
 
   /// No description provided for @cloudKeepLocalBtn.
@@ -7555,7 +7555,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudOwnerLockedSub.
   ///
   /// In zh, this message translates to:
-  /// **'本地仍可正常游玩；接管归属后即可用当前账号同步，不会删除对方云端数据'**
+  /// **'接管归属后可用当前账号同步（保留对方云端数据）'**
   String get cloudOwnerLockedSub;
 
   /// No description provided for @cloudTakeOwnershipBtn.
@@ -7579,7 +7579,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudBrokenLinkDesc.
   ///
   /// In zh, this message translates to:
-  /// **'云端槽位可能已被删除或无权访问；可重新新建一份云端存档，或改绑其他槽位'**
+  /// **'云端槽位已删除或无权访问，请新建或改绑其他槽位。'**
   String get cloudBrokenLinkDesc;
 
   /// No description provided for @cloudRecreateUploadBtn.
@@ -7639,7 +7639,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudQuotaOverflowWarn.
   ///
   /// In zh, this message translates to:
-  /// **'按未压缩估算超出剩余 {remaining}；上传前会自动清理最旧未固定快照'**
+  /// **'超出剩余空间 {remaining}，上传前将清理最旧快照。'**
   String cloudQuotaOverflowWarn(String remaining);
 
   /// No description provided for @cloudAssocLinkedTo.
@@ -7795,7 +7795,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudDebugSub.
   ///
   /// In zh, this message translates to:
-  /// **'仅 debug 模式可见；模拟上传、启动前拉取与冲突，请勿在游戏运行时点击'**
+  /// **'仅 Debug 可见，请勿在游戏运行时点击'**
   String get cloudDebugSub;
 
   /// No description provided for @cloudDebugActionsTitle.
@@ -7963,7 +7963,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudUploadConfirmMsg.
   ///
   /// In zh, this message translates to:
-  /// **'把「{tag}」的数据目录打包传到云端，会新建一个快照；\n只读本机文件，不会改动它们'**
+  /// **'打包上传「{tag}」的数据目录并新建云端快照。'**
   String cloudUploadConfirmMsg(String tag);
 
   /// No description provided for @cloudUploadBtn.
@@ -8299,7 +8299,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudDeleteSnapshotMsg.
   ///
   /// In zh, this message translates to:
-  /// **'只删云端第 {rev} 版这一份历史快照，本机存档与其它快照不动；删了不可恢复'**
+  /// **'删除云端第 {rev} 版快照，不可恢复。'**
   String cloudDeleteSnapshotMsg(String rev);
 
   /// No description provided for @cloudLoginBbsFirstTitle.
@@ -8329,7 +8329,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudDeleteEntireSlotMsg.
   ///
   /// In zh, this message translates to:
-  /// **'会删掉云端「{slot}」这个槽位与它的全部历史快照；本机存档不受影响'**
+  /// **'删除云端「{slot}」及全部快照（保留本机存档）。'**
   String cloudDeleteEntireSlotMsg(String slot);
 
   /// No description provided for @cloudUnboundCloudToast.
@@ -8809,7 +8809,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsSafetyTipText.
   ///
   /// In zh, this message translates to:
-  /// **'若不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。'**
+  /// **'不确定用途时留空。'**
   String get vsSafetyTipText;
 
   /// No description provided for @vsPerfCardTitle.
@@ -9433,7 +9433,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsDeleteVersionMsg.
   ///
   /// In zh, this message translates to:
-  /// **'[{tag}] 的游戏文件与它的存档 / mod / 整合包 / 蓝图 / 地图都会被删除'**
+  /// **'将删除 [{tag}] 的全部文件、存档与模组。'**
   String vsDeleteVersionMsg(String tag);
 
   /// No description provided for @vsDeleteGameFailedContent.
@@ -10117,7 +10117,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrAndroidWrapperCaption.
   ///
   /// In zh, this message translates to:
-  /// **'更省电，对反射和动态类加载模组兼容性更好；不支持 Copper 模组。'**
+  /// **'省电且兼容反射模组，不支持 Copper 模组'**
   String get mrAndroidWrapperCaption;
 
   /// No description provided for @mrReinstallAndroidWrapperBtn.
@@ -10243,7 +10243,7 @@ abstract class AppLocalizations {
   /// No description provided for @impGameImportedMore.
   ///
   /// In zh, this message translates to:
-  /// **'[{tag}] 导入完成；本次还有 {remaining} 个游戏本体未处理'**
+  /// **'[{tag}] 已导入，剩余 {remaining} 个未处理'**
   String impGameImportedMore(String tag, int remaining);
 
   /// No description provided for @impGameImportedDone.
@@ -11005,7 +11005,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelSteamNotFoundMsg.
   ///
   /// In zh, this message translates to:
-  /// **'确认 Steam 里装过 Mindustry；装在别处可以改用「添加新目录」指到它的安装目录'**
+  /// **'未在 Steam 默认位置找到，可「添加新目录」手动指定'**
   String get verSelSteamNotFoundMsg;
 
   /// No description provided for @verSelSteamFoundTitle.
@@ -11887,7 +11887,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingDynamicBgMotionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'控制背景何时运动；仅切页动平时零后台重绘，切页时长与页面舞台同步'**
+  /// **'控制背景动画时机'**
   String get settingDynamicBgMotionDesc;
 
   /// No description provided for @settingDynamicBgMotionContinuous.
@@ -12127,7 +12127,7 @@ abstract class AppLocalizations {
   /// No description provided for @versionSelectCategoryTooltip.
   ///
   /// In zh, this message translates to:
-  /// **'当前分类 {tag}，{count} 个版本，{liked} 个收藏；点按切换分类'**
+  /// **'{tag} · {count} 版本 · {liked} 收藏'**
   String versionSelectCategoryTooltip(String tag, int count, int liked);
 
   /// No description provided for @verSelRenameCategoryTitle.
@@ -12217,7 +12217,7 @@ abstract class AppLocalizations {
   /// No description provided for @keybindCaptureHintAndroid.
   ///
   /// In zh, this message translates to:
-  /// **'当前环境仅支持部分外接键盘按键；想取消请点按下面按钮'**
+  /// **'仅支持部分外接键盘按键'**
   String get keybindCaptureHintAndroid;
 
   /// No description provided for @modDlReleasesHintDesktop.
@@ -12529,7 +12529,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsConvertNoInstalledApkToast.
   ///
   /// In zh, this message translates to:
-  /// **'未检测到手机上已安装的 Mindustry 应用，请选择本地 APK 文件'**
+  /// **'未找到已安装的 Mindustry，请选择本地 APK'**
   String get vsConvertNoInstalledApkToast;
 
   /// No description provided for @vsLoaderRequiresBridgeMsg.
@@ -12685,7 +12685,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsIsolationForcedDesc.
   ///
   /// In zh, this message translates to:
-  /// **'BE 与 Copper 版本强制使用独立数据目录，避免污染原版共享存档'**
+  /// **'BE 与 Copper 版本强制隔离存档'**
   String get vsIsolationForcedDesc;
 
   /// No description provided for @launchSharedUpgradeTitle.
@@ -13164,7 +13164,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsAndroidJreDesc.
   ///
   /// In zh, this message translates to:
-  /// **'指定此版本使用的 JRE（含自定义变体）；默认跟随全局设置'**
+  /// **'选择此版本的 JRE，默认跟随全局'**
   String get vsAndroidJreDesc;
 
   /// No description provided for @vsArtCardTitle.
@@ -13188,7 +13188,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsArtDebugDesc.
   ///
   /// In zh, this message translates to:
-  /// **'控制此版本启动 APK 时是否输出详细诊断日志，默认跟随全局设置'**
+  /// **'输出详细调试日志，默认跟随全局'**
   String get vsArtDebugDesc;
 
   /// No description provided for @vsArtCacheTitle.
@@ -13200,7 +13200,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsArtCacheDesc.
   ///
   /// In zh, this message translates to:
-  /// **'APK 解包与优化缓存（当前 {size}），清理不影响存档与模组'**
+  /// **'运行缓存（{size}），清理不影响存档'**
   String vsArtCacheDesc(String size);
 
   /// No description provided for @vsArtClearCacheBtn.
@@ -13272,7 +13272,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingBridgeLogLevelDesc.
   ///
   /// In zh, this message translates to:
-  /// **'标准仅记录常规信息；调试包含游戏调试输出；详细记录完整运行日志'**
+  /// **'日志输出详细程度'**
   String get launchSettingBridgeLogLevelDesc;
 
   /// No description provided for @bridgeLogLevelNormal.
@@ -13308,7 +13308,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsBridgeNoJvmArgsDesc.
   ///
   /// In zh, this message translates to:
-  /// **'控制此版本是否关闭内置默认 JVM 调优参数，默认跟随全局设置'**
+  /// **'禁用内置 JVM 调优参数，默认跟随全局'**
   String get vsBridgeNoJvmArgsDesc;
 
   /// No description provided for @vsBridgeLogLevelDesc.

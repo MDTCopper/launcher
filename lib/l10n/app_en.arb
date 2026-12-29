@@ -109,7 +109,7 @@
   "settingLogShare": "Share Log",
   "settingLogEmptyToast": "No launcher logs found yet",
   "settingDisplayTitle": "Display",
-  "settingDisplaySubtitle": "Refresh rate, system bars, and orientation; Auto follows system default",
+  "settingDisplaySubtitle": "Refresh rate, system bars, and orientation",
   "settingRefreshRateTitle": "Refresh Rate",
   "settingRefreshRateLoading": "Reading supported display modes…",
   "settingRefreshRateDesc": "Uses system-supported refresh rates",
@@ -215,7 +215,7 @@
   "launcherSettingCloseRunningDesc": "Hands off active games to cloud sync before closing or minimizing",
   "launcherSettingCloseKeepCloud": "Quit (keep cloud sync)",
   "launcherSettingAfterLaunchTitle": "After Game Launches",
-  "launcherSettingAfterLaunchDesc": "Action once the game starts; tray mode restores when the game exits",
+  "launcherSettingAfterLaunchDesc": "Launcher behavior after game launch",
   "launcherSettingNoAction": "Do nothing",
   "launcherSettingMenuFollowTitle": "Follow-Move Menus",
   "launcherSettingMenuFollowDesc": "Smoothly slides open menus when switching sibling triggers",
@@ -281,7 +281,7 @@
   "launchSettingOptionsTitle": "Launch Options",
   "launchSettingOptionsSubtitle": "Default isolation, window size, and Java runtime",
   "launchSettingIsolationTitle": "Default Data Isolation",
-  "launchSettingIsolationDesc": "Applied to newly downloaded or imported games; empty means shared",
+  "launchSettingIsolationDesc": "Default isolation mode on download or import",
   "launchSettingIsolationNone": "None",
   "launchSettingEditionBe": "Bleeding Edge",
   "launchSettingEditionRelease": "Release",
@@ -290,7 +290,7 @@
   "launchSettingWindowFullscreen": "Full",
   "launchSettingWindowCustom": "Custom",
   "launchSettingWindowSizeTitle": "Game Window Size",
-  "launchSettingWindowSizeDesc": "Initial window layout; choose Custom to set exact dimensions",
+  "launchSettingWindowSizeDesc": "Window size on game launch",
   "launchSettingCustomWindowTitle": "Custom Window Size",
   "launchSettingCustomWindowDesc": "Width × Height (px), minimum 320 × 160",
   "launchSettingWidthHint": "Width",
@@ -346,7 +346,7 @@
   "gameSettingOverrideTitle": "Override In-Game Settings",
   "gameSettingOverrideDesc": "Writes modified values to the game on launch",
   "gameSettingTargetVersionTitle": "Target Version",
-  "gameSettingTargetVersionDesc": "Saved per version; defaults to the currently selected version",
+  "gameSettingTargetVersionDesc": "Saved per version (follows current by default)",
   "gameSettingFollowSelected": "Follow selected version",
   "gameSettingSectionVersion": "Version",
   "gameSettingSectionOverride": "Override",
@@ -369,7 +369,7 @@
   "gameSettingKeepGame": "Keep",
   "gameSettingDoOverride": "Override",
   "gameSettingPreviewVersionTitle": "Reference Version",
-  "gameSettingPreviewVersionDesc": "Reads current settings from this version for reference and import; overrides apply to all versions",
+  "gameSettingPreviewVersionDesc": "Preview/import source only; overrides apply globally",
   "gameSettingImportFromVersion": "Import from {version}",
   "@gameSettingImportFromVersion": {
     "placeholders": {
@@ -413,7 +413,7 @@
       }
     }
   },
-  "gameSettingOverrideOffNotice": "Override is off — values below are read-only previews. Turn it on to edit and apply on launch",
+  "gameSettingOverrideOffNotice": "Override is off — preview only",
   "gameSettingOverrideOffSavedNotice": "{count} overrides are saved but inactive while override is off",
   "@gameSettingOverrideOffSavedNotice": {
     "placeholders": {
@@ -600,7 +600,7 @@
   "aboutUpdateChannelCurrentInstalled": "Installed",
   "aboutUpdateChannelReleaseDesc": "Thoroughly tested stable builds with lower update frequency; recommended for everyday use",
   "aboutUpdateChannelBetaDesc": "Early access to new features and fixes, plus stable releases",
-  "aboutUpdateChannelAlphaDesc": "Earliest access to new features and experimental changes; updates frequently and may be unstable; receives all channels",
+  "aboutUpdateChannelAlphaDesc": "Earliest experimental builds; may be unstable",
   "updateDialogChannelLine": "Update channel: {channel}",
   "@updateDialogChannelLine": {
     "placeholders": {
@@ -734,15 +734,15 @@
   "versionSelectScanSteam": "Scan Steam",
   "versionSelectImportAndroidLocal": "Import Phone Saves",
   "verSelAndroidNotInstalledTitle": "Mindustry Not Installed",
-  "verSelAndroidNotInstalledMsg": "Official Mindustry app not found. Download a matching version first to import a .zip save pack.",
+  "verSelAndroidNotInstalledMsg": "Official mobile app not installed. Download a version first to import saves.",
   "verSelAndroidImportAuthTitle": "Storage Permission Required",
   "verSelAndroidImportAuthMsg": "Grant storage access or select the save folder manually.",
   "verSelAndroidImportAuthBtn": "Authorize",
   "verSelAndroidManualPickWarnTitle": "Manual Folder Selection Not Recommended",
-  "verSelAndroidManualPickWarnMsg": "Could not read saves automatically. Export a .zip in game via Settings → Game Data → Export.\nIf picking manually, select Android/data/io.anuke.mindustry/files.",
+  "verSelAndroidManualPickWarnMsg": "Auto-read failed. Export .zip instead, or select Android/data/io.anuke.mindustry/files manually.",
   "verSelAndroidManualPickContinueBtn": "Pick Manually Anyway",
   "verSelAndroidImportSourceTitle": "Choose Save Import Method",
-  "verSelAndroidImportSourceMsg": "Android scoped storage blocks direct access to Android/data.\nExport a .zip via Settings → Game Data → Export in Mindustry, or try granting access to Android/data/{packageName}/files.",
+  "verSelAndroidImportSourceMsg": "Scoped storage blocks direct access. Export .zip in game (Settings → Game Data → Export Data), or authorize Android/data/{packageName}/files.",
   "@verSelAndroidImportSourceMsg": {
     "placeholders": {
       "packageName": {
@@ -752,7 +752,7 @@
   },
   "verSelAndroidPickZipBtn": "Pick Exported .zip",
   "verSelAndroidPickSafBtn": "Authorize Folder",
-  "verSelAndroidNotInstalledZipMsg": "Official Mindustry app not found. You can still import an exported .zip save pack.",
+  "verSelAndroidNotInstalledZipMsg": "Official mobile app not installed. You can import an exported .zip directly.",
   "verSelAndroidExtractingZip": "Reading and extracting save archive...",
   "verSelAndroidSafReadFailed": "Cannot read folder; use an in-game exported .zip instead.",
   "verSelAndroidZipReadFailed": "Failed to extract the save archive. Make sure you selected a valid .zip exported by Mindustry.",
@@ -785,7 +785,7 @@
       }
     }
   },
-  "versionSelectFolderTooltip": "Folder {tag}: {count} versions, {liked} starred — click to switch",
+  "versionSelectFolderTooltip": "{tag} · {count} versions · {liked} starred",
   "@versionSelectFolderTooltip": {
     "placeholders": {
       "tag": {
@@ -985,7 +985,7 @@
   "gameLogNoCrashLogs": "No crash logs",
   "gameLogEmptyFile": "(Empty file)",
   "javaMissingTitle": "Java Required",
-  "javaMissingBody": "No usable Java found (Java {version} recommended). Download now or add one in Settings → Launch.",
+  "javaMissingBody": "Java not found (recommended: {version}). Download or add in Settings → Launch.",
   "@javaMissingBody": {
     "placeholders": {
       "version": {
@@ -1095,7 +1095,7 @@
   "modListEmptyTitle": "No Mods Found",
   "modListEmptyMsg": "Try another keyword or adjust version / type filters",
   "modListFetchFailedTitle": "Failed to Load Mods",
-  "modListFetchFailedMsg": "Check your network or proxy and retry, or configure GitHub mirrors in Settings",
+  "modListFetchFailedMsg": "Check network or mirror settings and retry",
   "modListSectionTitle": "Mods",
   "modListSectionStats": "{total} total",
   "@modListSectionStats": {
@@ -1126,12 +1126,12 @@
   "modDlGithubReleases": "View Releases on GitHub",
   "modDlIndexNotice": "Mod data comes from the public index (GitHub raw). Adjust mirror settings if blocked.",
   "modDlFetchFailedTitle": "Failed to Load Releases",
-  "modDlFetchFailedMsg": "Could not fetch release metadata from the index. Check network/proxy and retry.",
+  "modDlFetchFailedMsg": "Failed to load versions. Check network and retry.",
   "modDlNoReleaseTitle": "No Available Releases",
   "modDlNotIndexedTitle": "No Indexed Release Data",
   "modDlNotIndexedMsg": "This mod's releases aren't indexed yet. Try again later or check GitHub.",
-  "modDlJavaNoJarMsg": "Only archived entries found; Java mods require a compiled .jar to load.",
-  "modDlSourceFallbackMsg": "You can download the repository source; in-development mods may not load cleanly.",
+  "modDlJavaNoJarMsg": "No JAR available (Java mods require compiled builds)",
+  "modDlSourceFallbackMsg": "Download repo source instead (dev builds may fail to load)",
   "modDlReleasesTitle": "Releases",
   "modDlReleasesHint": "Click to pick file · Right-click for more",
   "modDlDownloadCount": "{count}",
@@ -1317,7 +1317,7 @@
   "accountLoginFailedTitle": "Sign-In Failed",
   "accountLoginLinkCopied": "Sign-in link copied",
   "accountLogoutTitle": "Sign Out of BBS?",
-  "accountLogoutMsg": "Revokes this launcher's session and clears local account info. Cloud saves stay safe.",
+  "accountLogoutMsg": "Sign out and clear local credentials (keeps cloud saves).",
   "accountLogoutBtn": "Sign Out",
   "accountCommunityTitle": "Community Account",
   "accountNotSignedIn": "Not signed in",
@@ -1487,7 +1487,7 @@
       }
     }
   },
-  "loaderMinCompatDesc": "Requires Mindustry v{ver}+; cached loaders are reused automatically",
+  "loaderMinCompatDesc": "Requires v{ver}+; reuses installed copies",
   "@loaderMinCompatDesc": {
     "placeholders": {
       "ver": {
@@ -1572,7 +1572,7 @@
   "onlineLanLinkJoinedTitle": "LanLink Connected",
   "onlineLanLinkLeave": "Leave LanLink",
   "onlineLanLinkRoomFallback": "LanLink Room",
-  "onlineLanLinkLocalBridge": "{code}  {name} · Local relay {addr}; find it under LAN Games",
+  "onlineLanLinkLocalBridge": "{code} {name} · {addr} (LAN)",
   "@onlineLanLinkLocalBridge": {
     "placeholders": {
       "code": {
@@ -1657,7 +1657,7 @@
   "onlineNoRequestsTitle": "No Pending Requests",
   "onlineNoRequestsMsg": "Incoming join requests will appear here",
   "onlineNoInvitesTitle": "No Invites Yet",
-  "onlineNoInvitesMsg": "Ask friends to invite you or share a room code directly",
+  "onlineNoInvitesMsg": "No invites yet. Ask a friend for an invite or room code.",
   "onlineSelfLabel": "You",
   "onlineRequestSent": "Sent",
   "onlineAddFriend": "Add Friend",
@@ -1687,10 +1687,10 @@
   "onlineRulesSub": "Room codes, visibility, and local port usage",
   "onlineCollapseRules": "Hide Guide",
   "onlineExpandRules": "Show Guide",
-  "onlineRule1": "Only share room codes with people you trust. Access still follows the room's join policy.",
-  "onlineRule2": "Visibility controls discovery; Join Policy controls who can enter.",
-  "onlineRule3": "Rooms relay via community servers; may be slow when busy. Find them under LAN Games.",
-  "onlineRule4": "Room settings are locked while open. Close and reopen to change them (room code changes).",
+  "onlineRule1": "Do not share room codes publicly",
+  "onlineRule2": "Visibility controls discovery; join mode controls entry",
+  "onlineRule3": "Relayed by community servers; look under LAN in-game",
+  "onlineRule4": "Close and reopen to change room settings (code changes)",
   "onlineRule5": "LanLink shares port 6567 with official multiplayer; run only one at a time.",
   "onlineMyRoom": "My Room",
   "onlineNamedRoom": "{name}'s Room",
@@ -1739,7 +1739,7 @@
   "onlineTryAgainShortly": "Please try again shortly",
   "onlineStartRoomFirstTitle": "Host a Room First",
   "onlineStartRoomFirstContent": "Create a room before inviting friends",
-  "onlineShareTemplate": "[Copper Online] {name}\nRoom Code: {code}\nOpen Copper Launcher → Online → Join and enter this code",
+  "onlineShareTemplate": "[Copper Multiplayer] {name}\nCode: {code}\nEnter in Launcher → Multiplayer → Join",
   "@onlineShareTemplate": {
     "placeholders": {
       "name": {
@@ -1867,7 +1867,7 @@
   "onlineCopyRoomCode": "Copy Code",
   "onlineSendingInvite": "Sending...",
   "onlineSendInvite": "Send Invite",
-  "onlineLanLinkDialogMsg": "Enter the host's MDT-XXXXXX code, then find the room under LAN Games",
+  "onlineLanLinkDialogMsg": "Enter MDT-XXXXXX code, then join under LAN in-game",
   "onlineLanLinkCodeFormatErr": "Format: MDT- followed by 6 chars, e.g. MDT-8FB633",
   "onlineLanLinkNotFoundErr": "Room not found or closed",
   "onlineJoinFailedCode": "Join failed ({code})",
@@ -1907,7 +1907,7 @@
   },
   "cloudTagProcessFailed": "Failed to process version tag",
   "cloudUnisolatedTitle": "Data Isolation Disabled",
-  "cloudUnisolatedContent": "Unisolated versions share the default data directory. Enable isolation first for an independent save slot.",
+  "cloudUnisolatedContent": "Unisolated versions share the default directory. Enable isolation for separate saves.",
   "cloudVersionAlreadyBound": "[{tag}] is currently bound to [{slot}]",
   "@cloudVersionAlreadyBound": {
     "placeholders": {
@@ -2049,7 +2049,7 @@
   "cloudDirDefault": "Default",
   "cloudWizardLoading": "Loading cloud save slots...",
   "cloudWizardEmptyTitle": "No Cloud Saves to Bind",
-  "cloudWizardEmptyMsg": "No standalone cloud slots yet. Click Create & Upload to start one.",
+  "cloudWizardEmptyMsg": "No cloud save slots yet",
   "cloudWizardNameDiff": "Name mismatch: Local [{local}] vs Cloud [{cloud}]",
   "@cloudWizardNameDiff": {
     "placeholders": {
@@ -2250,7 +2250,7 @@
     }
   },
   "cloudNeedBbsTitle": "BBS Account Required",
-  "cloudNeedBbsText": "Cloud saves are tied to your account. Sign in to BBS from the top bar to upload and restore.",
+  "cloudNeedBbsText": "Sign in to BBS to use cloud saves",
   "cloudLoadStateFailedTitle": "Failed to Load Cloud Status",
   "cloudSyncingTitle": "Sync in Progress",
   "cloudAutoSyncGlobalOffDesc": "Global switch is off; enabling this will also turn on global cloud sync.",
@@ -2367,7 +2367,7 @@
   },
   "cloudDownloadOverwriteBtn": "Download & Overwrite Local",
   "cloudConflictBannerTitle": "Both Local and Cloud Changed (Conflict)",
-  "cloudConflictBannerText": "Auto-sync is paused to protect your data. A local backup is created before overwriting.",
+  "cloudConflictBannerText": "Auto sync paused. Local backup runs before overwrite.",
   "cloudKeepLocalBtn": "Keep Local",
   "cloudUseCloudBtn": "Use Cloud",
   "cloudBoundFirstSyncTitle": "Linked to \"{slot}\" — Choose Initial Sync Direction",
@@ -2400,11 +2400,11 @@
     }
   },
   "cloudOwnerOtherAccount": "another account",
-  "cloudOwnerLockedSub": "Local play still works. Taking ownership lets your current account sync without deleting their cloud data.",
+  "cloudOwnerLockedSub": "Take over ownership to sync with this account (keeps existing cloud data)",
   "cloudTakeOwnershipBtn": "Take Ownership",
   "cloudBrokenLinkTitle": "Linked Cloud Save No Longer Exists",
   "cloudBrokenLinkBadge": "Link Broken",
-  "cloudBrokenLinkDesc": "The cloud slot may have been deleted or become inaccessible. Create a new one or link another slot.",
+  "cloudBrokenLinkDesc": "Cloud slot was deleted or is inaccessible. Create or bind another slot.",
   "cloudRecreateUploadBtn": "Create New & Upload",
   "cloudBindOtherSlotBtn": "Link Another Slot...",
   "cloudClearBrokenLinkBtn": "Clear Broken Link",
@@ -2451,7 +2451,7 @@
   },
   "cloudQuotaUsedShort": "Cloud Used",
   "cloudEstimateShort": "Est. Upload",
-  "cloudQuotaOverflowWarn": "Uncompressed estimate exceeds {remaining} left; oldest unpinned snapshots will be pruned before upload.",
+  "cloudQuotaOverflowWarn": "Exceeds quota by {remaining}. Oldest snapshots will be pruned before upload.",
   "@cloudQuotaOverflowWarn": {
     "placeholders": {
       "remaining": {
@@ -2505,7 +2505,7 @@
   "cloudDataDirTitle": "Data Directory",
   "cloudSteamNoticeTitle": "Steam Cloud Sync Notice",
   "cloudDebugTitle": "Debug Tools",
-  "cloudDebugSub": "Debug builds only; simulate upload, pre-launch pull, and conflicts. Do not click while game is running.",
+  "cloudDebugSub": "Debug only. Do not use while game is running.",
   "cloudDebugActionsTitle": "Sync Debug Actions",
   "cloudDebugActionsDesc": "Write a fake save to the data directory or trigger sync checks manually.",
   "cloudDebugFakeSaveBtn": "Write Fake Save",
@@ -2578,7 +2578,7 @@
   "cloudOwnershipTakenToast": "Ownership transferred to current account",
   "cloudOwnershipFailedTitle": "Failed to Take Ownership",
   "cloudUploadConfirmTitle": "Upload to Cloud?",
-  "cloudUploadConfirmMsg": "Packages \"{tag}\" data directory into a new cloud snapshot.\nLocal files are read-only and will not be modified.",
+  "cloudUploadConfirmMsg": "Upload \"{tag}\" data directory as a new cloud snapshot.",
   "@cloudUploadConfirmMsg": {
     "placeholders": {
       "tag": {
@@ -2747,7 +2747,7 @@
   "cloudRollbackFailedTitle": "Restore Failed",
   "cloudSnapshotDeletedToast": "Cloud snapshot deleted",
   "cloudDeleteSnapshotTitle": "Delete This Snapshot?",
-  "cloudDeleteSnapshotMsg": "Deletes only cloud rev {rev}. Local save and other snapshots stay intact. Cannot be undone.",
+  "cloudDeleteSnapshotMsg": "Delete cloud snapshot rev {rev}. This cannot be undone.",
   "@cloudDeleteSnapshotMsg": {
     "placeholders": {
       "rev": {
@@ -2759,7 +2759,7 @@
   "cloudPinNeedsLoginMsg": "Sign in to pin or unpin snapshots.",
   "cloudPinFailedTitle": "Failed to Update Pin",
   "cloudDeleteEntireSlotTitle": "Delete Entire Cloud Save?",
-  "cloudDeleteEntireSlotMsg": "Deletes cloud slot \"{slot}\" and all its snapshots. Local saves are unaffected.",
+  "cloudDeleteEntireSlotMsg": "Delete cloud slot \"{slot}\" and all snapshots (keeps local saves).",
   "@cloudDeleteEntireSlotMsg": {
     "placeholders": {
       "slot": {
@@ -2973,7 +2973,7 @@
   "vsBridgeArgsDialogMsg": "Options are saved per version inside the bridge directory.",
   "vsBridgeArgsDesc": "Renderer backend, logcat, and extra bridge arguments.",
   "vsSafetyTipTitle": "Safety Notice",
-  "vsSafetyTipText": "If you're unsure what these do, leave them empty.",
+  "vsSafetyTipText": "Leave empty if unsure.",
   "vsPerfCardTitle": "Performance",
   "vsPerfCardSub": "Performance settings used at launch.",
   "vsLaunchCardTitle": "Launch Options",
@@ -3230,7 +3230,7 @@
       }
     }
   },
-  "vsDeleteVersionMsg": "All game files, saves, mods, packs, schematics, and maps for [{tag}] will be permanently deleted.",
+  "vsDeleteVersionMsg": "Delete all files, saves, and mods for [{tag}].",
   "@vsDeleteVersionMsg": {
     "placeholders": {
       "tag": {
@@ -3458,7 +3458,7 @@
   "mrAndroidWrapperTitle": "ART Runtime Wrapper",
   "mrAndroidWrapperSub": "Direct APK launch; battery-friendly, no Copper mods",
   "mrAndroidWrapperVersionDesc": "Follow latest or pin a specific tag.",
-  "mrAndroidWrapperCaption": "Uses less battery and works well with reflection/dynamic-class-loading mods; does not support Copper mods.",
+  "mrAndroidWrapperCaption": "Battery-friendly, supports reflection mods; no Copper mods",
   "mrReinstallAndroidWrapperBtn": "Install / Reinstall android-wrapper",
   "mrImportAndroidWrapperBtn": "Import Local wrapper.jar",
   "mrImportAndroidWrapperSuccess": "Imported Android Wrapper: {tag}",
@@ -3527,7 +3527,7 @@
     }
   },
   "impImportGameTitle": "Import Game",
-  "impGameImportedMore": "[{tag}] imported; {remaining} more game JAR(s) were skipped.",
+  "impGameImportedMore": "[{tag}] imported; {remaining} remaining",
   "@impGameImportedMore": {
     "placeholders": {
       "tag": {
@@ -3779,7 +3779,7 @@
   "verSelNewCategoryFailedTitle": "Creation Failed",
   "verSelNewCategoryFailedMsg": "Unable to create category folder in the app directory.",
   "verSelSteamNotFoundTitle": "No Steam Edition Found",
-  "verSelSteamNotFoundMsg": "Make sure Mindustry is installed in Steam, or use \"Add Folder\" to point to its install directory.",
+  "verSelSteamNotFoundMsg": "Not found in default Steam path. Use Add Folder to locate it.",
   "verSelSteamFoundTitle": "Found {count} Steam Edition(s)",
   "verSelSteamAdded": "Added: {names}",
   "verSelSteamRefreshed": "Refreshed: {names}",
@@ -3991,7 +3991,7 @@
   "settingDynamicBgStyleContourField": "Topo Contours",
   "settingDynamicBgStyleStarfieldDrift": "Orbit Dust",
   "settingDynamicBgMotionTitle": "Background Motion",
-  "settingDynamicBgMotionDesc": "Choose when the background animates; On Switch stays idle with zero redraws and syncs with page transitions",
+  "settingDynamicBgMotionDesc": "When background animation runs",
   "settingDynamicBgMotionContinuous": "Continuous",
   "settingDynamicBgMotionTransition": "On Switch",
   "settingDynamicBgMotionStill": "Static",
@@ -4031,7 +4031,7 @@
   "versionSelectCategoryActions": "Category actions",
   "versionSelectRenameCategory": "Rename category",
   "versionSelectDeleteCategory": "Delete category",
-  "versionSelectCategoryTooltip": "Current category {tag}, {count} versions, {liked} starred; tap to switch",
+  "versionSelectCategoryTooltip": "{tag} · {count} versions · {liked} starred",
   "@versionSelectCategoryTooltip": {
     "placeholders": {
       "tag": {
@@ -4066,7 +4066,7 @@
   "keyCaptureDefaultHintDesktop": "Keyboard keys, mouse buttons, and scroll wheel are supported",
   "keyCaptureDefaultHintAndroid": "Only limited external keyboard keys are supported on mobile",
   "keybindCaptureHintDesktop": "Keyboard keys, mouse buttons, or scroll wheel; click Cancel below to stop",
-  "keybindCaptureHintAndroid": "Only limited external keyboard keys are supported on mobile; tap Cancel below to stop",
+  "keybindCaptureHintAndroid": "Supports some external keyboard keys only",
   "modDlReleasesHintDesktop": "Click to choose download · Right-click for more actions",
   "modDlReleasesHintTouch": "Tap to choose download · Long-press for more actions",
   "mapSectionHintDesktop": "Click for details · Download from row end",
@@ -4152,7 +4152,7 @@
   "vsConvertSuccessApkToast": "Converted to APK (ART Direct)",
   "vsConvertSuccessJarToast": "Converted to JAR (Android Bridge)",
   "vsConvertFailedTitle": "Format Conversion Failed",
-  "vsConvertNoInstalledApkToast": "No installed Mindustry app detected; please pick a local APK file",
+  "vsConvertNoInstalledApkToast": "Installed Mindustry not found. Pick a local APK.",
   "vsLoaderRequiresBridgeMsg": "APK (ART) does not support Copper Loader. Switch to JAR (JVM) first.",
   "cloudBodyFormatTagged": "Cloud tag: {format}",
   "@cloudBodyFormatTagged": {
@@ -4206,7 +4206,7 @@
     }
   },
   "vsIsolationForced": "Forced isolated",
-  "vsIsolationForcedDesc": "BE and Copper versions always use an isolated data directory to avoid polluting vanilla shared saves.",
+  "vsIsolationForcedDesc": "BE and Copper versions always isolate saves",
   "launchSharedUpgradeTitle": "Upgrade shared saves?",
   "launchSharedUpgradeContent": "Shared folder is used by {recordedMajor}. Launching [{tag}] ({currentMajor}) unisolated may upgrade saves and break older versions. Enable isolation.",
   "@launchSharedUpgradeContent": {
@@ -4407,13 +4407,13 @@
   "vsBridgeRendererDesc": "OpenGL ES version; follows global by default",
   "vsBridgeLogcatDesc": "Control Android logcat output for this version",
   "vsBridgeExtraArgsDesc": "For advanced troubleshooting only; leave blank to follow global setting",
-  "vsAndroidJreDesc": "Choose a JRE (including custom variants) for this version; follows global by default",
+  "vsAndroidJreDesc": "JRE for this version (follows global by default)",
   "vsArtCardTitle": "ART Backend Options",
   "vsArtCardSub": "Debug logging and instance cache",
   "vsArtDebugTitle": "Debug Logging",
-  "vsArtDebugDesc": "Control detailed diagnostic logging when launching this APK; follows global by default",
+  "vsArtDebugDesc": "Verbose debug logs (follows global by default)",
   "vsArtCacheTitle": "ART Runtime Cache",
-  "vsArtCacheDesc": "Unpacked APK and dex cache ({size}); clearing keeps saves and mods intact.",
+  "vsArtCacheDesc": "Runtime cache ({size}). Safe to clear.",
   "@vsArtCacheDesc": {
     "placeholders": {
       "size": {
@@ -4432,13 +4432,13 @@
   "launchSettingBridgeNoJvmArgsTitle": "Disable Default JVM Tuning",
   "launchSettingBridgeNoJvmArgsDesc": "Skip built-in garbage collection and memory tuning defaults, keeping only custom JVM arguments",
   "launchSettingBridgeLogLevelTitle": "JVM Backend Log Level",
-  "launchSettingBridgeLogLevelDesc": "Normal logs standard info; Debug includes game debug logs; Verbose logs full runtime details",
+  "launchSettingBridgeLogLevelDesc": "Bridge log verbosity",
   "bridgeLogLevelNormal": "Normal",
   "bridgeLogLevelDebug": "Debug",
   "bridgeLogLevelVerbose": "Verbose",
   "vsBridgeAngleDesc": "Choose the ANGLE library for this version; follows global by default",
   "vsBridgeAnglePathDesc": "Path to a custom ANGLE library folder; leave blank to follow global setting",
-  "vsBridgeNoJvmArgsDesc": "Control skipping built-in JVM tuning defaults for this version; follows global by default",
+  "vsBridgeNoJvmArgsDesc": "Disable built-in JVM tuning flags (follows global by default)",
   "vsBridgeLogLevelDesc": "Log verbosity for this version; follows global setting by default",
   "commonRename": "Rename",
   "mrImportJreDirBtn": "Import JRE directory",
