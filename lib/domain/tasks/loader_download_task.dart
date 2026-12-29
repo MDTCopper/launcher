@@ -62,7 +62,8 @@ class LoaderDownloadTask extends Task {
   )?
   downloader;
 
-  final CancelToken cancelToken = CancelToken();
+  CancelToken cancelToken = CancelToken();
+  bool _pausedByUser = false;
 
   /// 当前状态文案（只有失败时用；下载中的信息看 [lastState]）
   String? statusText;
@@ -77,13 +78,33 @@ class LoaderDownloadTask extends Task {
   bool get keepsAliveInBackground => true;
 
   @override
+  bool get canPause => status == TaskStatus.process;
+
+  @override
+  bool get canResume => status == TaskStatus.paused;
+
+  @override
   void cancel() {
+    _pausedByUser = false;
     super.cancel();
     cancelToken.cancel('cancel');
   }
 
   @override
-  void pause() => cancel();
+  void pause() {
+    if (status != TaskStatus.process) return;
+    _pausedByUser = true;
+    super.pause();
+    cancelToken.cancel('paused');
+  }
+
+  @override
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    _pausedByUser = false;
+    cancelToken = CancelToken();
+    super.resume();
+  }
 
   @override
   Future<void> runTask() async {
@@ -110,9 +131,14 @@ class LoaderDownloadTask extends Task {
           : await download(cancelToken, _onDownloadStatus);
 
       if (cancelToken.isCancelled) {
-        status = TaskStatus.cancel;
-        addFlowLog('已取消下载加载器 $tag', level: TaskFlowLogLevel.warning);
-        _finishDoneError(StateError('已取消下载加载器 $tag'));
+        if (_pausedByUser) {
+          status = TaskStatus.paused;
+          statusText = '已暂停';
+        } else {
+          status = TaskStatus.cancel;
+          addFlowLog('已取消下载加载器 $tag', level: TaskFlowLogLevel.warning);
+          _finishDoneError(StateError('已取消下载加载器 $tag'));
+        }
         updateDisplay();
         return;
       }
@@ -132,8 +158,13 @@ class LoaderDownloadTask extends Task {
       addLog(.info, '加载器已就位：$path', tag: 'Loader');
     } catch (e) {
       if (cancelToken.isCancelled) {
-        status = TaskStatus.cancel;
-        _finishDoneError(e);
+        if (_pausedByUser) {
+          status = TaskStatus.paused;
+          statusText = '已暂停';
+        } else {
+          status = TaskStatus.cancel;
+          _finishDoneError(e);
+        }
         return;
       }
       final reason = CopperIO.describeError(e, cancelToken: cancelToken);

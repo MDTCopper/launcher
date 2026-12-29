@@ -14072,6 +14072,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已开始转换 {source} → {target}，完成前实例已锁定'**
   String vcToastConvertStarted(String source, String target);
+
+  /// No description provided for @taskActionPause.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get taskActionPause;
+
+  /// No description provided for @taskActionResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get taskActionResume;
 }
 
 class _AppLocalizationsDelegate

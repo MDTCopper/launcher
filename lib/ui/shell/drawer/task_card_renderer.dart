@@ -395,6 +395,22 @@ class _TaskCardShell extends StatelessWidget {
                           size: CuButtonSize.compact,
                           onTap: () => callbacks.onRetry(task),
                         ),
+                      if (task.canPause)
+                        CuButton(
+                          label: l10n.taskActionPause,
+                          icon: CuIcons.pauseCircle,
+                          kind: CuButtonKind.quiet,
+                          size: CuButtonSize.compact,
+                          onTap: task.pause,
+                        ),
+                      if (task.canResume)
+                        CuButton(
+                          label: l10n.taskActionResume,
+                          icon: CuIcons.playCircle,
+                          kind: CuButtonKind.plain,
+                          size: CuButtonSize.compact,
+                          onTap: task.resume,
+                        ),
                       if (task.canCancel)
                         CuButton(
                           label: l10n.commonCancel,

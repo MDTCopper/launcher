@@ -38,7 +38,8 @@ class BridgeRuntimeTask extends Task {
   final String? version;
   final bool force;
 
-  final CancelToken cancelToken = CancelToken();
+  CancelToken cancelToken = CancelToken();
+  bool _pausedByUser = false;
 
   /// 当前阶段文案（下载中 / 解压中 / 已就绪…）
   String? statusText;
@@ -63,13 +64,33 @@ class BridgeRuntimeTask extends Task {
   bool get keepsAliveInBackground => true;
 
   @override
+  bool get canPause => status == TaskStatus.process;
+
+  @override
+  bool get canResume => status == TaskStatus.paused;
+
+  @override
   void cancel() {
+    _pausedByUser = false;
     super.cancel();
     cancelToken.cancel('cancel');
   }
 
   @override
-  void pause() => cancel();
+  void pause() {
+    if (status != TaskStatus.process) return;
+    _pausedByUser = true;
+    super.pause();
+    cancelToken.cancel('paused');
+  }
+
+  @override
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    _pausedByUser = false;
+    cancelToken = CancelToken();
+    super.resume();
+  }
 
   @override
   Future<void> runTask() async {
@@ -141,8 +162,13 @@ class BridgeRuntimeTask extends Task {
       }
     } catch (error) {
       if (cancelToken.isCancelled) {
-        status = TaskStatus.cancel;
-        addFlowLog('已取消安装${target.label}', level: TaskFlowLogLevel.warning);
+        if (_pausedByUser) {
+          status = TaskStatus.paused;
+          statusText = '已暂停';
+        } else {
+          status = TaskStatus.cancel;
+          addFlowLog('已取消安装${target.label}', level: TaskFlowLogLevel.warning);
+        }
         updateDisplay();
         return;
       }

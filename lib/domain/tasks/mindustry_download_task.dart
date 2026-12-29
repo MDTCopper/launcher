@@ -92,7 +92,8 @@ class MindustryDownloadTask extends Task {
   /// 覆盖「游戏默认隔离设置」；云存档新建版本时强制隔离，避免共用数据目录
   final bool? isolation;
 
-  final CancelToken cancelToken = CancelToken();
+  CancelToken cancelToken = CancelToken();
+  bool _pausedByUser = false;
   late File file;
 
   /// 下载完成后建好的版本记录；版本没建出来时为 null
@@ -137,15 +138,32 @@ class MindustryDownloadTask extends Task {
   bool get keepsAliveInBackground => true;
 
   @override
+  bool get canPause => status == TaskStatus.process;
+
+  @override
+  bool get canResume => status == TaskStatus.paused;
+
+  @override
   void cancel() {
+    _pausedByUser = false;
     super.cancel();
     cancelToken.cancel('cancel');
   }
 
   @override
   void pause() {
+    if (status != TaskStatus.process) return;
+    _pausedByUser = true;
     super.pause();
-    cancelToken.cancel('pause');
+    cancelToken.cancel('paused');
+  }
+
+  @override
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    _pausedByUser = false;
+    cancelToken = CancelToken();
+    super.resume();
   }
 
   @override
@@ -341,7 +359,7 @@ class MindustryDownloadTask extends Task {
       addLog(.error, '创建版本失败：${removeNewlines('$e')}', tag: 'GameDownload');
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
-        if (e.toString().contains('paused')) {
+        if (_pausedByUser || e.toString().contains('paused')) {
           status = TaskStatus.paused;
         } else if (e.toString().contains('cancel')) {
           status = TaskStatus.cancel;

@@ -12,7 +12,8 @@ import 'package:copper_launcher/domain/app_feedback.dart';
 class JavaDownloadTask extends Task {
   final int version;
 
-  final CancelToken cancelToken = CancelToken();
+  CancelToken cancelToken = CancelToken();
+  bool _pausedByUser = false;
 
   ///当前状态文案（下载中 / 解压中 / 已完成...）
   String? statusText;
@@ -32,13 +33,33 @@ class JavaDownloadTask extends Task {
   bool get keepsAliveInBackground => true;
 
   @override
+  bool get canPause => status == TaskStatus.process;
+
+  @override
+  bool get canResume => status == TaskStatus.paused;
+
+  @override
   void cancel() {
+    _pausedByUser = false;
     super.cancel();
     cancelToken.cancel('cancel');
   }
 
   @override
-  void pause() => cancel();
+  void pause() {
+    if (status != TaskStatus.process) return;
+    _pausedByUser = true;
+    super.pause();
+    cancelToken.cancel('paused');
+  }
+
+  @override
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    _pausedByUser = false;
+    cancelToken = CancelToken();
+    super.resume();
+  }
 
   @override
   Future<void> runTask() async {
@@ -83,7 +104,7 @@ class JavaDownloadTask extends Task {
     setTransferProgress(null);
 
     if (cancelToken.isCancelled) {
-      status = TaskStatus.cancel;
+      status = _pausedByUser ? TaskStatus.paused : TaskStatus.cancel;
       updateDisplay();
       return;
     }

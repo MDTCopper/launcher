@@ -5044,5 +5044,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "taskActionPause": "暂停",
+  "taskActionResume": "继续"
 }

@@ -103,7 +103,8 @@ class ModUpdateTask extends Task {
   final ModUpdateChecker _checker;
   final ModUpdateApplier _applier;
 
-  final CancelToken cancelToken = CancelToken();
+  CancelToken cancelToken = CancelToken();
+  bool _pausedByUser = false;
 
   String? statusText;
   ModUpdateSummary? _summary;
@@ -122,13 +123,33 @@ class ModUpdateTask extends Task {
   bool get keepsAliveInBackground => true;
 
   @override
+  bool get canPause => status == TaskStatus.process;
+
+  @override
+  bool get canResume => status == TaskStatus.paused;
+
+  @override
   void cancel() {
+    _pausedByUser = false;
     super.cancel();
     cancelToken.cancel('cancel');
   }
 
   @override
-  void pause() => cancel();
+  void pause() {
+    if (status != TaskStatus.process) return;
+    _pausedByUser = true;
+    super.pause();
+    cancelToken.cancel('paused');
+  }
+
+  @override
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    _pausedByUser = false;
+    cancelToken = CancelToken();
+    super.resume();
+  }
 
   String _nameOf(InstalledModFile mod, {String? fallback}) {
     final mapped = displayNames[mod.internalName]?.trim();
@@ -222,6 +243,12 @@ class ModUpdateTask extends Task {
       );
     } catch (error) {
       if (_isCancelled) {
+        if (_pausedByUser) {
+          status = TaskStatus.paused;
+          statusText = '已暂停';
+          updateDisplay();
+          return;
+        }
         status = TaskStatus.cancel;
         statusText = '已取消';
         recordTaskLog(LogEntry(LogType.info, '已取消模组更新'));
@@ -396,6 +423,12 @@ class ModUpdateTask extends Task {
     }
 
     if (_isCancelled) {
+      if (_pausedByUser) {
+        status = TaskStatus.paused;
+        statusText = updatedCount > 0 ? '已暂停（已更新 $updatedCount 个）' : '已暂停';
+        updateDisplay();
+        return;
+      }
       status = TaskStatus.cancel;
       statusText = updatedCount > 0 ? '已取消（已更新 $updatedCount 个）' : '已取消';
       recordTaskLog(LogEntry(LogType.info, '已取消模组更新'));

@@ -4731,5 +4731,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "taskActionPause": "Pause",
+  "taskActionResume": "Resume"
 }

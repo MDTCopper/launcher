@@ -265,8 +265,15 @@ abstract class Task implements Listenable {
     return '${(progress! * 100).toStringAsFixed(1)} %';
   }
 
-  ///是否还能取消：只有进行中才有意义，任务结束后请求 / 进程都不在了
-  bool get canCancel => status == TaskStatus.process;
+  ///是否还能取消：进行中或已暂停时都可以取消
+  bool get canCancel =>
+      status == TaskStatus.process || status == TaskStatus.paused;
+
+  ///是否支持暂停（由各下载任务覆写）
+  bool get canPause => false;
+
+  ///是否支持从暂停状态继续（由支持真暂停的任务覆写）
+  bool get canResume => status == TaskStatus.paused && canPause;
 
   ///状态简称，标在卡片标题右侧
   String? get statusLabel => switch (status) {
@@ -307,6 +314,12 @@ abstract class Task implements Listenable {
     status = TaskStatus.paused;
     addFlowLog('任务已暂停', level: TaskFlowLogLevel.warning, progress: progress);
     updateDisplay();
+  }
+
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    addFlowLog('继续任务', level: TaskFlowLogLevel.info, progress: progress);
+    start();
   }
 
   void start() {

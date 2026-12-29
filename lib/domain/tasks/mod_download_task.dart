@@ -26,7 +26,8 @@ class JavaModDownloadTask extends Task {
   final int mainAssetIndex;
   final String savePath;
 
-  final CancelToken cancelToken = CancelToken();
+  CancelToken cancelToken = CancelToken();
+  bool _pausedByUser = false;
 
   late File file;
 
@@ -64,15 +65,32 @@ class JavaModDownloadTask extends Task {
   bool get keepsAliveInBackground => true;
 
   @override
+  bool get canPause => status == TaskStatus.process;
+
+  @override
+  bool get canResume => status == TaskStatus.paused;
+
+  @override
   void cancel() {
+    _pausedByUser = false;
     super.cancel();
     cancelToken.cancel('cancel');
   }
 
   @override
   void pause() {
+    if (status != TaskStatus.process) return;
+    _pausedByUser = true;
     super.pause();
-    cancelToken.cancel('pause');
+    cancelToken.cancel('paused');
+  }
+
+  @override
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    _pausedByUser = false;
+    cancelToken = CancelToken();
+    super.resume();
   }
 
   Future<void> _download() async {
@@ -148,7 +166,7 @@ class JavaModDownloadTask extends Task {
       );
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
-        if (e.toString().contains('paused')) {
+        if (_pausedByUser || e.toString().contains('paused')) {
           status = TaskStatus.paused;
         } else if (e.toString().contains('cancel')) {
           status = TaskStatus.cancel;
@@ -218,7 +236,8 @@ class ZipModDownloadTask extends Task {
   int downloadedSize = 0;
   double speed = 0.0;
   final String savePath;
-  final CancelToken cancelToken = CancelToken();
+  CancelToken cancelToken = CancelToken();
+  bool _pausedByUser = false;
   late File file;
 
   /// 去重时要在哪些目录里找同一个 mod 的旧文件；不传就只看 [savePath]
@@ -354,7 +373,7 @@ class ZipModDownloadTask extends Task {
       addLog(.info, '[$modTag] 下载完成，存储路径 [$file.path]', tag: 'ModDownload');
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
-        if (e.toString().contains('paused')) {
+        if (_pausedByUser || e.toString().contains('paused')) {
           status = TaskStatus.paused;
         } else if (e.toString().contains('cancel')) {
           status = TaskStatus.cancel;
@@ -399,13 +418,33 @@ class ZipModDownloadTask extends Task {
   bool get keepsAliveInBackground => true;
 
   @override
+  bool get canPause => status == TaskStatus.process;
+
+  @override
+  bool get canResume => status == TaskStatus.paused;
+
+  @override
   void cancel() {
+    _pausedByUser = false;
     super.cancel();
     cancelToken.cancel('cancel');
   }
 
   @override
-  void pause() => cancel();
+  void pause() {
+    if (status != TaskStatus.process) return;
+    _pausedByUser = true;
+    super.pause();
+    cancelToken.cancel('paused');
+  }
+
+  @override
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    _pausedByUser = false;
+    cancelToken = CancelToken();
+    super.resume();
+  }
 
   @override
   Future<void> runTask() async {
@@ -424,7 +463,8 @@ class SourceModDownloadTask extends Task {
   int downloadedSize = 0;
   double speed = 0.0;
   final String savePath;
-  final CancelToken cancelToken = CancelToken();
+  CancelToken cancelToken = CancelToken();
+  bool _pausedByUser = false;
   late File file;
 
   /// 去重时要在哪些目录里找同一个 mod 的旧文件；不传就只看 [savePath]
@@ -632,7 +672,7 @@ class SourceModDownloadTask extends Task {
       addLog(.info, '[$modTag] 源码下载完成，存储路径 [${file.path}]', tag: 'ModDownload');
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
-        if (e.toString().contains('paused')) {
+        if (_pausedByUser || e.toString().contains('paused')) {
           status = TaskStatus.paused;
         } else if (e.toString().contains('cancel')) {
           status = TaskStatus.cancel;
@@ -677,14 +717,33 @@ class SourceModDownloadTask extends Task {
   bool get keepsAliveInBackground => true;
 
   @override
+  bool get canPause => status == TaskStatus.process;
+
+  @override
+  bool get canResume => status == TaskStatus.paused;
+
+  @override
   void cancel() {
+    _pausedByUser = false;
     super.cancel();
     cancelToken.cancel('cancel');
   }
 
-  /// 源码下载无法暂停 => [cancel()]
   @override
-  void pause() => cancel();
+  void pause() {
+    if (status != TaskStatus.process) return;
+    _pausedByUser = true;
+    super.pause();
+    cancelToken.cancel('paused');
+  }
+
+  @override
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    _pausedByUser = false;
+    cancelToken = CancelToken();
+    super.resume();
+  }
 
   @override
   Future<void> runTask() async {

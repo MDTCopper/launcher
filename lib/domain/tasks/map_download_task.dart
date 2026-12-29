@@ -26,7 +26,8 @@ class MapDownloadTask extends Task {
   ///地图落盘完整路径
   final String savePath;
 
-  final CancelToken cancelToken = CancelToken();
+  CancelToken cancelToken = CancelToken();
+  bool _pausedByUser = false;
 
   ///当前状态文案（下载中 / 合并分块 / 已完成…）
   String? statusText;
@@ -45,13 +46,33 @@ class MapDownloadTask extends Task {
   bool get keepsAliveInBackground => true;
 
   @override
+  bool get canPause => status == TaskStatus.process;
+
+  @override
+  bool get canResume => status == TaskStatus.paused;
+
+  @override
   void cancel() {
+    _pausedByUser = false;
     super.cancel();
     cancelToken.cancel('cancel');
   }
 
   @override
-  void pause() => cancel();
+  void pause() {
+    if (status != TaskStatus.process) return;
+    _pausedByUser = true;
+    super.pause();
+    cancelToken.cancel('paused');
+  }
+
+  @override
+  void resume() {
+    if (status != TaskStatus.paused) return;
+    _pausedByUser = false;
+    cancelToken = CancelToken();
+    super.resume();
+  }
 
   @override
   Future<void> runTask() async {
@@ -82,8 +103,13 @@ class MapDownloadTask extends Task {
       );
     } catch (error) {
       if (cancelToken.isCancelled) {
-        status = TaskStatus.cancel;
-        recordTaskLog(LogEntry(LogType.info, '已取消下载地图 [${map.name}]'));
+        if (_pausedByUser) {
+          status = TaskStatus.paused;
+          statusText = '已暂停';
+        } else {
+          status = TaskStatus.cancel;
+          recordTaskLog(LogEntry(LogType.info, '已取消下载地图 [${map.name}]'));
+        }
         updateDisplay();
         return;
       }
@@ -106,7 +132,8 @@ class MapDownloadTask extends Task {
     }
 
     if (cancelToken.isCancelled) {
-      status = TaskStatus.cancel;
+      status = _pausedByUser ? TaskStatus.paused : TaskStatus.cancel;
+      if (_pausedByUser) statusText = '已暂停';
       updateDisplay();
       return;
     }

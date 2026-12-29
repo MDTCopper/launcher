@@ -8143,4 +8143,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String vcToastConvertStarted(String source, String target) {
     return 'Started converting $source → $target; instance is locked until completion';
   }
+
+  @override
+  String get taskActionPause => 'Pause';
+
+  @override
+  String get taskActionResume => 'Resume';
 }

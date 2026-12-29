@@ -7735,4 +7735,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String vcToastConvertStarted(String source, String target) {
     return '已开始转换 $source → $target，完成前实例已锁定';
   }
+
+  @override
+  String get taskActionPause => '暂停';
+
+  @override
+  String get taskActionResume => '继续';
 }
