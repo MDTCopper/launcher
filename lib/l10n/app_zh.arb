@@ -228,11 +228,11 @@
   "settingDisplaySubtitle": "屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）",
   "settingRefreshRateTitle": "屏幕帧率",
   "settingRefreshRateLoading": "正在读取系统支持的显示模式…",
-  "settingRefreshRateDesc": "其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置",
+  "settingRefreshRateDesc": "使用系统支持的刷新率档位",
   "settingFullscreenTitle": "全屏（隐藏状态栏）",
   "settingFullscreenDesc": "全屏显示启动器，隐藏状态栏与导航栏",
   "settingLandscapeLockTitle": "横屏锁定",
-  "settingLandscapeLockDesc": "开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（不影响游戏内横竖屏设置）",
+  "settingLandscapeLockDesc": "仅锁定启动器为横屏，不影响游戏",
   "resourceTabMods": "模组",
   "resourceTabPackages": "整合包",
   "resourceTabBlueprints": "蓝图",
@@ -364,7 +364,7 @@
   "launcherSettingDisplaySubtitle": "屏幕帧率、系统栏与屏幕方向；自动 = 不向系统请求帧率（跟随系统）",
   "launcherSettingRefreshRateTitle": "屏幕帧率",
   "launcherSettingRefreshRateLoading": "正在读取系统支持的显示模式…",
-  "launcherSettingRefreshRateDesc": "其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置",
+  "launcherSettingRefreshRateDesc": "使用系统支持的刷新率档位",
   "launcherSettingFullscreenTitle": "横屏隐藏状态栏",
   "launcherSettingFullscreenDesc": "横屏时隐藏状态栏与导航栏；竖屏不可修改",
   "launcherSettingLandscapeTitle": "横屏锁定",
@@ -460,7 +460,7 @@
   "launchSettingOpenVersionSettingTitle": "转到单独版本设置",
   "launchSettingOpenVersionSettingDesc": "按版本单独调整启动参数、内存、模组与云存档",
   "gameSettingOverrideTitle": "启动时覆盖游戏内部设置",
-  "gameSettingOverrideDesc": "关闭时保留各版本自己的游戏设置；开启后，下方修改过的内容会在启动时写入游戏",
+  "gameSettingOverrideDesc": "开启后，修改项会在启动时写入游戏",
   "gameSettingTargetVersionTitle": "编辑版本",
   "gameSettingTargetVersionDesc": "设置按版本保存；默认跟随启动器当前选中的版本",
   "gameSettingFollowSelected": "跟随选中版本",
@@ -583,7 +583,7 @@
   "keybindNewFileNotice": "还没有这个文件，改键位会新建一份",
   "keybindUnreadableError": "settings.bin 读不出来，暂不能改键位",
   "keybindResetAll": "全部恢复默认",
-  "keybindResetAllHint": "把 {count} 个键位都恢复成游戏默认值，改动会写进 settings.bin",
+  "keybindResetAllHint": "恢复 {count} 个键位为默认值",
   "@keybindResetAllHint": {
     "placeholders": {
       "count": {
@@ -625,7 +625,7 @@
     }
   },
   "downloadSettingGameSourceTitle": "本体下载来源",
-  "downloadSettingGameSourceDesc": "国内源支持分块与 sha256 校验，通常更快；选「只用」时版本列表也只列那边有的版本",
+  "downloadSettingGameSourceDesc": "国内源支持分块与校验；选「只用」仅显示该源版本",
   "downloadSettingSourceCnFirst": "优先国内源",
   "downloadSettingSourceOfficialFirst": "优先官方源",
   "downloadSettingSourceCnOnly": "只用国内源",
@@ -699,9 +699,9 @@
   "aboutCreditMirrorsTitle": "GitHub 镜像节点提供者",
   "aboutCreditMirrorsSub": "加速下载",
   "aboutCreditMdtbbsTitle": "国内论坛 MDTBBS",
-  "aboutCreditMdtbbsSub": "Mindustry 中文玩家社区与讨论论坛，提供国内下载节点、模组与地图资源交流及联机互助",
+  "aboutCreditMdtbbsSub": "Mindustry 中文社区，提供国内下载节点与联机支持",
   "aboutCreditAndroidBridgeTitle": "mindustry-oxygen-core",
-  "aboutCreditAndroidBridgeSub": "安卓运行桥核心实现的主要参考仓库（EmmmM9O/mindustry-oxygen-core）",
+  "aboutCreditAndroidBridgeSub": "安卓运行桥参考（EmmmM9O/mindustry-oxygen-core）",
   "aboutSponsorsTitle": "赞助名单",
   "aboutSponsorsEmpty": "暂无赞助名单",
   "aboutJoinUsTitle": "加入我们",
@@ -715,7 +715,7 @@
   "aboutUpdateChannelSubtitle": "选择检查更新时接收的版本通道",
   "aboutUpdateChannelCurrentInstalled": "当前安装",
   "aboutUpdateChannelReleaseDesc": "经过完整测试的稳定版本，更新频率较低，适合日常长期使用",
-  "aboutUpdateChannelBetaDesc": "抢先体验即将发布的新特性与修复，整体较稳定，偶发小问题；可同时接收正式版更新",
+  "aboutUpdateChannelBetaDesc": "体验新特性与修复，同时接收正式版更新",
   "aboutUpdateChannelAlphaDesc": "第一时间获取最新功能与实验改动，更新最频繁，可能不稳定；可接收全部通道更新",
   "updateDialogChannelLine": "更新通道：{channel}",
   "@updateDialogChannelLine": {
@@ -852,7 +852,7 @@
   "verSelAndroidNotInstalledTitle": "未检测到手机版 Mindustry",
   "verSelAndroidNotInstalledMsg": "当前设备未安装官方手机版 Mindustry（io.anuke.mindustry）。如果已有游戏内导出的存档压缩包，请先下载对应版本后再在版本设置中导入。",
   "verSelAndroidImportAuthTitle": "需要授权读取手机存档",
-  "verSelAndroidImportAuthMsg": "未能直接读取手机版 Mindustry 的存档目录。请授予存储访问权限，或在接下来的目录选择器中手动指定存档目录。",
+  "verSelAndroidImportAuthMsg": "请授予存储权限，或手动选择游戏存档目录。",
   "verSelAndroidImportAuthBtn": "去授权",
   "verSelAndroidManualPickWarnTitle": "不建议手动指定目录",
   "verSelAndroidManualPickWarnMsg": "仍未能自动读取手机版 Mindustry 的存档目录。如果你不清楚系统目录结构，不建议继续手动选择。\n\n更推荐的做法：直接打开手机上的 Mindustry 游戏，进入「设置 → 游戏数据 → 导出数据」导出存档压缩包，再回到启动器中导入。\n\n如仍要手动指定，请在下一步选择 Android/data/io.anuke.mindustry/files 目录（内含 saves、maps、mods 等文件夹）。",
@@ -870,7 +870,7 @@
   "verSelAndroidPickSafBtn": "授权游戏目录",
   "verSelAndroidNotInstalledZipMsg": "当前设备未检测到官方手机版 Mindustry（io.anuke.mindustry）。如果你已通过游戏内「设置 → 游戏数据 → 导出数据」导出了存档压缩包，也可以直接选择 .zip 压缩包导入。",
   "verSelAndroidExtractingZip": "正在读取并解压存档压缩包...",
-  "verSelAndroidSafReadFailed": "未能从所选目录读取到存档数据。若系统拦截了 Android/data 授权，请改用游戏内导出的 .zip 压缩包导入。",
+  "verSelAndroidSafReadFailed": "读取目录失败，若系统拦截请改用游戏内导出的 .zip 导入。",
   "verSelAndroidZipReadFailed": "解压存档压缩包失败，请确认选择的是 Mindustry 导出的有效 .zip 文件。",
   "verSelAndroidVersionPromptTitle": "输入手机版 Mindustry 版本号",
   "verSelAndroidVersionPromptLabel": "未能自动识别版本，请输入版本号（如 v146、v154.3）",
@@ -1041,7 +1041,7 @@
     }
   },
   "mindustryDlBuildLabel": "build 号",
-  "mindustryDlBuildHint": "MindustryBuilds 的 tag 即 build 号，例如 27793",
+  "mindustryDlBuildHint": "tag 即 build 号，如 27793",
   "mindustryDlQuerying": "查询中",
   "mindustryDlQueryVersion": "查询版本",
   "updateDialogCurrentVersion": "当前版本：{version} (Build {build})",
@@ -1632,7 +1632,7 @@
   "missingModsTitle": "这些模组没补回来",
   "cloudBackupTargetFallback": "这个版本",
   "cloudBackupTitle": "本机自备份",
-  "cloudBackupDesc": "{target}每次被云端存档覆盖之前，都会先把本机那份留在这里（只保留最近 {keep} 份）。选一份就能把本机覆盖回去 —— 覆盖前还会再留一份新的，所以这一步同样能退回去。",
+  "cloudBackupDesc": "{target}每次被云端覆盖前会自动备份（保留最近 {keep} 份），还原前同样会再备份。",
   "@cloudBackupDesc": {
     "placeholders": {
       "target": {
@@ -1736,9 +1736,9 @@
   "onlineReloadCaps": "重新读取联机能力",
   "onlineRoomCodeLabel": "房间码",
   "onlineRoomCodeHint": "6~12 位房间码，可粘贴整段分享文本",
-  "onlineJoinHint": "向房主要 6 位房间码；房间码只是入口，能不能进看房主设的加入方式。加入后启动游戏，在「局域网游戏」里找房间。",
+  "onlineJoinHint": "输入 6 位房间码，启动后在「局域网游戏」中进入。",
   "onlinePasteCode": "粘贴房间码",
-  "onlineLanLinkDesc": "LanLink 用社区模组的 MDT-XXXXXX 房间码加入；它和官方联机都占本机 6567 端口，两者不能同时开。加入后进游戏，在「局域网游戏」里找房间。",
+  "onlineLanLinkDesc": "使用 MDT-XXXXXX 房间码；与官方联机共用 6567 端口，不可同时开启。",
   "onlineCollapseAdvanced": "收起高级选项",
   "onlineExpandAdvanced": "展开高级选项",
   "onlineLoadingCaps": "正在读取服务端能力…",
@@ -1807,7 +1807,7 @@
   "onlineRule2": "可见范围只决定谁能发现房间，加入方式只决定谁有资格；大厅点击、邀请链接同样只是入口。",
   "onlineRule3": "房间数据由社区中继转发，服务器忙的时候要等一会儿才能连上；进游戏后在「局域网游戏」里找房间，找不到再直连页面提示的地址。",
   "onlineRule4": "房间开启后，房间名 / 人数 / 可见范围 / 加入方式都不能改；要改先关闭房间再重新开房，房间码会跟着换。",
-  "onlineRule5": "LanLink 走社区模组的房间码（MDT-XXXXXX），与官方联机不能同时开：两者都占本机 6567 端口。",
+  "onlineRule5": "LanLink 与官方联机共用 6567 端口，不可同时开启。",
   "onlineMyRoom": "我的房间",
   "onlineNamedRoom": "{name} 的房间",
   "@onlineNamedRoom": {
@@ -1900,7 +1900,7 @@
   "onlineProxyErrorHint": "联机通道没起来，先点上面的「重试」",
   "onlineProxyPreparingHint": "正在准备联机通道…",
   "onlineProxyHostHint": "进游戏并开「主机」房间，好友就能进来",
-  "onlineProxyGuestHint": "进游戏 → 加入游戏 → 在「局域网游戏」里找房间（没出现就直连 {addr}）",
+  "onlineProxyGuestHint": "进游戏 → 局域网游戏（未显示可直连 {addr}）",
   "@onlineProxyGuestHint": {
     "placeholders": {
       "addr": {
@@ -2202,7 +2202,7 @@
   "cloudWizardBindUpload": "关联并上传本机",
   "cloudWizardBindDownload": "关联并下载云端",
   "cloudConflictTitle": "云存档冲突",
-  "cloudConflictMsg": "{target}的存档本机与云端均有改动，请选择保留哪一方（覆盖前会自动留一份本机自备份），或跳过同步直接启动；关闭弹窗则取消启动。",
+  "cloudConflictMsg": "{target}本机与云端均有改动，请选择保留哪一方（覆盖前自动备份）。",
   "@cloudConflictMsg": {
     "placeholders": {
       "target": {
@@ -2335,7 +2335,7 @@
       }
     }
   },
-  "cloudGapManualHint": "（云包没记来源，官方列表里也按内部名对不上 —— 不按显示名猜，同名不同仓库的有好几对）",
+  "cloudGapManualHint": "未记录来源且按内部名无法唯一匹配，请手动选择。",
   "cloudGapRedownloadTitle": "得重新下载云端快照：{names}",
   "@cloudGapRedownloadTitle": {
     "placeholders": {
@@ -2346,7 +2346,7 @@
   },
   "cloudGapRedownloadHint": "（这些是随包带了字节却没落地的）",
   "cloudGapMissingGameTitle": "本机没有这个游戏版本",
-  "cloudGapMissingGameHint": "点「装游戏版本」直接下回来，或去「下载游戏本体」页自己挑；装完这份存档就能开",
+  "cloudGapMissingGameHint": "请先下载对应游戏版本后再打开此存档。",
   "cloudTagConflictTitle": "云端标签与本机不一致",
   "cloudTagConflictMsg": "云签名由槽位决定，两个选项都只改可读名字，不改云存档身份。",
   "cloudTagUseLocal": "使用本地标签",
@@ -2395,7 +2395,7 @@
     }
   },
   "cloudSharedDefaultPrefix": "所有未隔离版本共用默认数据目录；",
-  "cloudDormantSlotRestoreHint": "{prefix}你之前为该版本保留的独立云存档{tag}仍在，开启隔离即可自动切回",
+  "cloudDormantSlotRestoreHint": "{prefix}「{tag}」的独立云存档仍在，开启隔离即可切回",
   "@cloudDormantSlotRestoreHint": {
     "placeholders": {
       "prefix": {
@@ -2406,7 +2406,7 @@
       }
     }
   },
-  "cloudEnableIsolationHint": "{prefix}如需为「{tag}」单独保存进度与云存档，可直接开启存档隔离",
+  "cloudEnableIsolationHint": "{prefix}开启隔离即可为「{tag}」独立保存进度与云存档",
   "@cloudEnableIsolationHint": {
     "placeholders": {
       "prefix": {
@@ -2738,7 +2738,7 @@
     }
   },
   "cloudUploadedTitle": "已上传到云端",
-  "cloudOverwriteRemoteMsg": "云端这份不是本机上次传的那份（可能是另一台设备传的）；\n继续会用本机这份覆盖云端当前版本，云端旧版本仍留在历史里",
+  "cloudOverwriteRemoteMsg": "云端已有新版本，继续将覆盖云端（旧版本保留在历史中）。",
   "cloudOverwriteBtn": "覆盖",
   "cloudGameRunningTitle": "游戏正在运行",
   "cloudRestoreConfirmTitle": "用云端这份覆盖本机？",
@@ -3084,7 +3084,7 @@
   "vsLoaderArgsTitle": "Copper Loader 参数",
   "vsLoaderArgsDesc": "传给 Copper Loader 的额外参数",
   "vsLoaderVanillaModeTitle": "原版模式",
-  "vsLoaderVanillaModeDesc": "传入 --vanilla，跳过非隐藏的 Copper 内容模组并禁用扩展网络协议以兼容原版联机；仍保留原版模组、核心模组与隐藏 Copper 插件（hidden: true）",
+  "vsLoaderVanillaModeDesc": "跳过非隐藏 Copper 内容模组与扩展协议，兼容原版联机",
   "vsBridgeArgsTitle": "安卓桥参数",
   "vsBridgeArgsDialogMsg": "参数按版本保存在桥目录里",
   "vsBridgeArgsDesc": "桥的渲染后端、logcat 与附加参数",
@@ -3149,8 +3149,8 @@
   "vsModsRefreshBtn": "刷新列表",
   "vsModsExitMultiSelect": "退出多选",
   "vsModsMultiSelect": "多选",
-  "vsModsVanillaBanner": "当前处于原版模式（--vanilla），已禁用扩展网络协议以兼容原版联机；仅加载原版模组、核心模组与隐藏 Copper 插件（hidden: true）",
-  "vsModsVanillaBannerSkipped": "当前处于原版模式（--vanilla），有 {count} 个已启用的非隐藏 Copper 内容模组将在启动时被跳过（原版模组与隐藏插件仍生效）",
+  "vsModsVanillaBanner": "原版模式（--vanilla）：仅加载原版模组、核心模组与隐藏插件",
+  "vsModsVanillaBannerSkipped": "原版模式（--vanilla）：启动时将跳过 {count} 个非隐藏 Copper 模组",
   "@vsModsVanillaBannerSkipped": {
     "placeholders": {
       "count": {
@@ -3466,7 +3466,7 @@
     }
   },
   "mrCleanConfirmTitle": "清理移动端运行环境？",
-  "mrCleanConfirmMsg": "将删除 JRE、android-bridge 和 android-wrapper（共 {size}）；已安装的加载器与原生库会保留，缺失文件在下次启动时重新下载。",
+  "mrCleanConfirmMsg": "将删除 JRE、bridge 与 wrapper（共 {size}），加载器与原生库保留。",
   "@mrCleanConfirmMsg": {
     "placeholders": {
       "size": {
@@ -3521,7 +3521,7 @@
   "mrNotAndroidPrefix": "这份运行环境只在 Android 上用得上，当前平台是",
   "mrWhatIsThisTitle": "后端说明",
   "mrWhatIsThisSub": "移动端分为 ART 和 JVM 两种后端",
-  "mrWhatIsThisDesc": "ART 后端：android-wrapper → 游戏 APK\nJVM 后端：JRE + android-bridge → 可选加载器（Copper Loader）→ 游戏 JAR + 游戏安卓移动库",
+  "mrWhatIsThisDesc": "ART：wrapper → APK\nJVM：JRE + bridge → 可选加载器 → JAR",
   "mrFaqJarQ": "ART 后端（游戏 APK）",
   "mrFaqJarA": "通过 android-wrapper 直接运行游戏 APK，更省电，对依赖反射和动态类加载的模组兼容性更好；不支持 Copper 模组。",
   "mrFaqJavaQ": "JVM 后端（可选自定义加载器 + 游戏 JAR + 安卓移动库）",
@@ -3529,11 +3529,11 @@
   "mrFaqBridgeQ": "可选自定义加载器与安卓移动库",
   "mrFaqBridgeA": "仅运行 Copper 模组时才需要 Copper Loader（已集成 Android 适配入口），原版 JAR 不装也能跑；游戏安卓移动库（Arc / GDX）会在首次启动时自动下载。",
   "mrOneClickTitle": "环境状态",
-  "mrOneClickSub": "移动端提供 ART（直跑 APK，省电且反射模组兼容好）与 JVM（跑桌面版 JAR，性能更高并支持 Copper 模组）两种运行方式",
-  "mrOneClickCaption": "可按当前所选版本或更新策略补齐 / 更新 JVM 后端（JRE、android-bridge）与 ART 后端（android-wrapper）。",
+  "mrOneClickSub": "按需安装或更新 ART 与 JVM 运行环境",
+  "mrOneClickCaption": "补齐或更新 JVM（JRE、bridge）与 ART（wrapper）组件。",
   "mrInstallAllBtn": "一键更新 / 补齐环境",
   "mrJavaTitle": "Java 运行环境",
-  "mrJavaSub": "JVM 后端必需组件，用于运行桌面版游戏 JAR；支持同一版本多变体并存并自定义命名",
+  "mrJavaSub": "运行桌面版 JAR 必需，支持多版本并存",
   "mrVersionTitle": "全局默认版本",
   "mrLoadingVersions": "正在读取可下载版本…",
   "mrJavaVersionDesc": "跟随最新或钉住某个大版本",
@@ -3546,7 +3546,7 @@
     }
   },
   "mrFollowLatest": "跟随最新",
-  "mrJavaCaption": "跟随最新会自动选用上游最新大版本；也可导入本地 JRE（如 JBR、OpenJDK）并重命名区分。设备 ABI：{abi}",
+  "mrJavaCaption": "留空自动选最新；也可导入本地 JRE。ABI：{abi}",
   "@mrJavaCaption": {
     "placeholders": {
       "abi": {
@@ -3572,7 +3572,7 @@
   },
   "mrReinstallWrapperBtn": "安装 / 重装 loader-wrapper",
   "mrAndroidWrapperTitle": "ART 运行包装器",
-  "mrAndroidWrapperSub": "ART 后端组件，直接运行游戏 APK；更省电且对反射与动态类加载模组兼容性更好，不支持 Copper 模组",
+  "mrAndroidWrapperSub": "直跑 APK，省电且兼容反射模组，不支持 Copper 模组",
   "mrAndroidWrapperVersionDesc": "跟随最新或钉住某个 tag",
   "mrAndroidWrapperCaption": "更省电，对反射和动态类加载模组兼容性更好；不支持 Copper 模组。",
   "mrReinstallAndroidWrapperBtn": "安装 / 重装 android-wrapper",
@@ -3587,8 +3587,8 @@
   },
   "mrImportAndroidWrapperFailed": "导入 Android 包装器失败",
   "mrCleanSectionTitle": "清理运行环境",
-  "mrCleanSectionSub": "删除 JRE、android-bridge 与 android-wrapper",
-  "mrCleanCaption": "删除上述运行环境文件（共 {size}），已安装的加载器与原生库会保留；下次启动时自动重下。",
+  "mrCleanSectionSub": "删除 JRE、bridge 与 wrapper",
+  "mrCleanCaption": "删除运行环境（共 {size}），保留加载器与原生库。",
   "@mrCleanCaption": {
     "placeholders": {
       "size": {
@@ -4128,7 +4128,7 @@
   "bridgeInstUnknownAbi": "认不出这台设备的 ABI，选不了对应的 Java 运行环境",
   "bridgeInstIncomplete": "装完了但运行环境还不齐，请重试",
   "bridgeInstTitle": "准备运行环境",
-  "bridgeInstDesc": "Android 上要跑桌面版游戏，需要一份 Java 运行环境与 Copper Bridge。只在首次启动下载一次，装好后自动进入启动器。",
+  "bridgeInstDesc": "Android 运行桌面版 JAR 需先安装 JRE 与 Bridge，仅首次下载。",
   "bridgeInstFailed": "安装失败",
   "bridgeInstConfirmStart": "确认并开始准备",
   "bridgeInstAdvancedOptions": "高级选项",
@@ -4136,7 +4136,7 @@
   "bridgeInstSkip": "跳过（不建议）",
   "bridgeInstSkipBack": "暂不启动，返回主页",
   "bridgeInstSkipDialogTitle": "确认跳过运行环境准备？",
-  "bridgeInstSkipDialogMsg": "不建议跳过：缺少 Java 运行环境或 Copper Bridge 时无法启动游戏。你仍可先进入启动器，但启动游戏前必须补充安装。",
+  "bridgeInstSkipDialogMsg": "跳过后暂时无法启动 JAR 游戏，启动前仍需补装。",
   "bridgeInstSkipConfirm": "仍要跳过",
   "bridgeInstContinueSetup": "继续准备",
   "bridgeInstRequiredForLaunch": "启动游戏前必须先补充运行环境（Java 运行环境与 Copper Bridge）。",
@@ -4249,7 +4249,7 @@
   "readmeNotFound": "没有找到 README",
   "dragImportTitle": "导入本地资源",
   "dragImportSubtitle": "拖入资源以导入",
-  "dragImportHint": "支持导入游戏本体\nmod(.zip/.jar)  地图(.msav)  蓝图(.msch)  存档(.zip)\n也可以直接导入文件夹",
+  "dragImportHint": "支持本体、mod(.zip/.jar)、地图(.msav)、蓝图(.msch)、存档(.zip)及文件夹",
   "memoryUsedLabel": "已占用",
   "memoryAllocatedLabel": "将为游戏分配",
   "memoryUsedSummary": "已占用 {used} / {total} GB（{percent}%）",
@@ -4412,7 +4412,7 @@
   "vsAndroidJarNoticeTitle": "JVM 后端（游戏 JAR）",
   "vsAndroidJarNoticeText": "当前通过 JVM 后端（JRE + android-bridge）运行游戏 JAR，性能更好，兼容普通原版模组并支持 Copper Loader；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。",
   "verSelAndroidPickAppTitle": "选择手机上已安装的游戏",
-  "verSelAndroidPickAppSub": "检测到多个 Mindustry 客户端，点选要导入的版本，或直接从文件选择本地 APK",
+  "verSelAndroidPickAppSub": "检测到多个客户端，请选择要导入的版本或本地 APK",
   "verSelAndroidImportApkModeTitle": "选择导入方式",
   "verSelAndroidImportApkModeMsg": "检测到「{name}」（{pkg}）。\n• 直接导入 APK（推荐）：抽取本机 APK 到独立隔离实例，免下载本体、原生 ART 直跑（支持原版与 X 端）。\n• 仅导入存档（内置 JVM）：下载对应桌面版 .jar 走 Android 桥（支持 CopperLoader）。",
   "@verSelAndroidImportApkModeMsg": {
@@ -4428,7 +4428,7 @@
   "verSelAndroidImportApkBtn": "直接导入 APK（推荐）",
   "verSelAndroidImportBridgeBtn": "下载桌面版并导存档",
   "verSelAndroidPickLocalApkBtn": "选择本地 APK 文件",
-  "verSelAndroidSplitApkHint": "该应用为商店分包（Split APK），直接抽取可能缺少原生库，建议选择本地完整 APK 或下载桌面版",
+  "verSelAndroidSplitApkHint": "商店分包（Split APK）可能缺库，建议选完整 APK 或 JAR。",
   "verSelAndroidExtractingApk": "正在提取已安装的 APK，请稍候…",
   "verSelAndroidExtractFailed": "提取已安装 APK 失败，请确认应用未被卸载或改选本地 APK 文件",
   "verSelAndroidMigrateSavePromptTitle": "已导入 {tag}",
@@ -4446,19 +4446,19 @@
   "vsBodyFormatApkValue": "ART 后端（APK）",
   "vsBodyFormatJarValue": "JVM 后端（JAR）",
   "vsBodyFormatApkDesc": "使用 android-wrapper 运行 APK，省电且兼容反射类模组",
-  "vsBodyFormatJarDesc": "使用 android-bridge 运行桌面版 JAR，支持 Copper 模组与 ANGLE",
+  "vsBodyFormatJarDesc": "跑桌面版 JAR，支持 Copper 模组与 ANGLE",
   "vsConvertFormatBtn": "转换文件类型",
   "vsBackendRuntimeCardTitle": "后端运行时",
   "vsBackendRuntimeCardSub": "当前实例的运行后端与本体类型，可原地切换并保留存档与云绑定",
   "vsSwitchBackendRuntimeBtn": "切换运行时",
   "vsConvertToApkTitle": "转换为 APK（ART 直跑）",
-  "vsConvertToApkMsg": "手机端推荐使用 APK（ART 直跑），存档、配置与云存档绑定都会原样保留。\n目前暂未接入在线 APK 获取源，可从手机已安装游戏提取或选择本地 APK 文件。",
-  "vsConvertToApkCopperWarn": "当前版本正在使用 CopperLoader，转换为 APK 后将自动切回原版启动（CopperLoader 需安卓桥 + JAR）。",
+  "vsConvertToApkMsg": "保留存档与云绑定；暂未接入在线 APK 源，可提取已安装应用或选本地 APK。",
+  "vsConvertToApkCopperWarn": "转换为 APK 后将自动切回原版启动（不支持 CopperLoader）。",
   "vsConvertReuseLibraryApkBtn": "复用本体库 APK",
   "vsConvertExtractInstalledApkBtn": "提取已安装 APK",
   "vsConvertPickLocalApkBtn": "选择本地 APK",
   "vsConvertToJarTitle": "转换为 JAR（安卓桥）",
-  "vsConvertToJarMsg": "转换为桌面版 .jar 后可经安卓桥运行并支持 CopperLoader，当前版本的存档、配置与云存档绑定都会保留。",
+  "vsConvertToJarMsg": "保留存档与云绑定；转换后可支持 CopperLoader。",
   "vsConvertReuseLibraryJarBtn": "复用本体库 JAR",
   "vsConvertDownloadJarBtn": "在线下载对应 JAR",
   "vsConvertPickLocalJarBtn": "选择本地 JAR",
@@ -4466,7 +4466,7 @@
   "vsConvertSuccessJarToast": "已转换为 JAR（安卓桥）",
   "vsConvertFailedTitle": "转换文件类型失败",
   "vsConvertNoInstalledApkToast": "未检测到手机上已安装的 Mindustry 应用，请选择本地 APK 文件",
-  "vsLoaderRequiresBridgeMsg": "当前版本为 APK（ART 后端），不支持 Copper 模组加载器。请先在「启动 → 后端运行时」切换为 JVM 后端（JAR）后再启用。",
+  "vsLoaderRequiresBridgeMsg": "当前为 APK（ART），不支持 Copper Loader，请先切换为 JAR（JVM）。",
   "cloudBodyFormatTagged": "云存档标记：{format}",
   "@cloudBodyFormatTagged": {
     "placeholders": {
@@ -4493,11 +4493,11 @@
     }
   },
   "cloudPullSwitchToJarBtn": "改用 JAR 自动下载",
-  "cloudGapMobileApkHint": "手机端推荐使用 APK（ART 直跑）；目前暂未接入在线 APK 获取源，可直接点「装游戏版本」先按 JAR（安卓桥）下载，或在版本页导入本地/已安装 APK",
-  "cloudGapMobileCopperHint": "该云存档使用了 CopperLoader，手机端需通过 JAR（安卓桥）运行，点「装游戏版本」即可下载对应桌面版 .jar",
+  "cloudGapMobileApkHint": "暂未接入在线 APK 源，可先下载 JAR 或导入本地/已安装 APK。",
+  "cloudGapMobileCopperHint": "此存档含 CopperLoader，请按 JAR（JVM）下载运行。",
   "cloudPullFormatDesktopOrigin": "该云存档由桌面端上传（原版 JAR）；手机端默认推荐 APK（ART 直跑），也可以在此切换为 JAR（安卓桥）。",
   "cloudApkCopperMismatchTitle": "云存档已启用 CopperLoader",
-  "cloudApkCopperMismatchText": "当前版本为 APK（ART 后端），无法加载 Copper 模组加载器与 Copper 模组。请前往「启动 → 后端运行时」切换为 JVM 后端（JAR），存档与云绑定会原样保留。",
+  "cloudApkCopperMismatchText": "当前为 APK（ART），不支持 Copper 模组，请切换为 JAR（JVM）。",
   "cloudBodyFormatDesktopJar": "桌面 JAR",
   "launchLegacyUnisolatedTitle": "无法为该版本隔离",
   "launchLegacyUnisolatedContent": "[{tag}] 在当前平台不支持隔离数据目录，无法与默认存档分开存放。启动后会直接读写共享默认存档，可能造成现有存档损坏或版本不兼容；建议先备份存档后再继续。",
@@ -4592,11 +4592,11 @@
     }
   },
   "updateAutoDisabledToast": "已关闭自动检查更新，可在「启动器设置」中重新开启",
-  "launchSettingMemorySubtitleAndroid": "仅对 JVM 后端（JAR）生效；自动分配会按可用内存和模组大小估算",
+  "launchSettingMemorySubtitleAndroid": "JVM 后端可用，按设备内存与模组自动估算",
   "launchSettingBridgeRendererTitle": "渲染模式",
-  "launchSettingBridgeRendererDesc": "选择 OpenGL ES 版本（自动 / GL3 / GL2）；自动将交由系统按设备能力选择",
+  "launchSettingBridgeRendererDesc": "OpenGL ES 版本，默认自动",
   "launchSettingBridgeLogcatTitle": "输出到系统日志",
-  "launchSettingBridgeLogcatDesc": "同时将启动与游戏日志输出到 Android 系统日志（logcat），默认关闭",
+  "launchSettingBridgeLogcatDesc": "同时输出日志到系统 logcat",
   "launchSettingBridgeExtraArgsTitle": "附加启动参数",
   "launchSettingBridgeExtraArgsDesc": "仅高级排查使用，附加给安卓桥接的额外参数；留空不附加",
   "launchSettingArtDebugTitle": "APK 启动调试日志",
@@ -4669,7 +4669,7 @@
   "mrImportWrapperFailed": "导入 loader-wrapper 失败",
   "mrLoaderTitle": "Copper 模组加载器",
   "mrLoaderSub": "运行 Copper 模组时使用的加载器，不装 Copper 模组时无需安装",
-  "mrLoaderCaption": "多个游戏版本共用这里的 Copper Loader；原版 JAR 不需要装。",
+  "mrLoaderCaption": "多个版本共用 Copper Loader；原版无需安装。",
   "mrLoaderCount": "已安装 {count} 个版本",
   "@mrLoaderCount": {
     "placeholders": {
@@ -4692,7 +4692,7 @@
   },
   "mrLoaderImportFailed": "导入本地 Copper 模组加载器失败",
   "mrNativeLibsTitle": "游戏原生库缓存",
-  "mrNativeLibsSub": "JVM 后端运行桌面版 JAR 时所需的安卓原生动态库，首次启动对应版本时会自动获取并缓存",
+  "mrNativeLibsSub": "运行 JAR 所需的安卓原生库，首次启动自动获取",
   "mrNativeLibsStatus": "已缓存 {count} 个版本 · {size}",
   "@mrNativeLibsStatus": {
     "placeholders": {
@@ -4705,7 +4705,7 @@
     }
   },
   "mrNativeLibsEmpty": "暂无缓存，首次启动 JAR 时自动下载",
-  "mrNativeLibsCaption": "不同 Mindustry 版本对应各自的 Arc / GDX 原生库；原生库异常时可清理重下。",
+  "mrNativeLibsCaption": "按游戏版本对应原生库；异常时可清理重下。",
   "mrClearNativeLibsBtn": "清理安卓移动库缓存",
   "mrClearNativeLibsConfirmTitle": "清理游戏安卓移动库缓存？",
   "mrClearNativeLibsConfirmMsg": "将删除已缓存的 Arc / GDX 原生库（共 {size}），下次启动游戏 JAR 时会按版本自动重新拉取。",
@@ -4717,7 +4717,7 @@
     }
   },
   "mrClearNativeLibsToast": "已清理安卓移动库缓存",
-  "vsBridgeRendererDesc": "选择 OpenGL ES 版本（自动 / GL3 / GL2），默认跟随全局设置",
+  "vsBridgeRendererDesc": "OpenGL ES 版本，默认跟随全局",
   "vsBridgeLogcatDesc": "控制此版本是否把日志输出到 Android logcat",
   "vsBridgeExtraArgsDesc": "仅高级排查使用，留空则跟随全局设置",
   "vsAndroidJreDesc": "指定此版本使用的 JRE（含自定义变体）；默认跟随全局设置",
@@ -4738,7 +4738,7 @@
   "vsArtClearCacheToast": "已清理 ART 运行缓存",
   "bridgeGlModeAuto": "自动",
   "launchSettingBridgeAngleTitle": "使用 ANGLE 渲染",
-  "launchSettingBridgeAngleDesc": "将 OpenGL ES 调用转译至 Vulkan 或系统驱动，可改善部分设备的渲染异常",
+  "launchSettingBridgeAngleDesc": "将 OpenGL ES 转为 Vulkan，可改善花屏或闪退",
   "launchSettingBridgeAnglePathTitle": "自定义 ANGLE 库目录",
   "launchSettingBridgeAnglePathDesc": "指定自定义 ANGLE 图形库所在目录；留空则不指定外部目录",
   "launchSettingBridgeAnglePathHint": "留空不使用自定义目录",
@@ -4769,7 +4769,7 @@
   },
   "mrRenameJreFailed": "重命名失败，名称不可用或已存在",
   "mrAngleTitle": "ANGLE 图形库",
-  "mrAngleSub": "JVM 后端可选图形库（需包含 libEGL 与 libGLESv2），导入后可在高级选项或版本设置中启用",
+  "mrAngleSub": "可选图形库（含 libEGL 与 libGLESv2）",
   "mrAngleEmpty": "未导入自定义库",
   "mrAngleSummary": "{count} 份 · 共 {size}",
   "@mrAngleSummary": {
@@ -4793,7 +4793,7 @@
       }
     }
   },
-  "mrAngleCaption": "支持 zip / apk / tar.xz / tar.gz 或已解压目录，需包含 libEGL 与 libGLESv2 动态库；导入后可在下方高级选项或版本设置中选用。",
+  "mrAngleCaption": "支持压缩包或目录（含 libEGL / libGLESv2）。",
   "mrImportAngleArchiveBtn": "导入 ANGLE 压缩包",
   "mrImportAngleDirBtn": "导入 ANGLE 目录",
   "mrAngleNameDialogTitle": "命名 ANGLE 库",
@@ -4831,9 +4831,9 @@
     }
   },
   "mrRenameAngleFailed": "重命名 ANGLE 图形库失败",
-  "backendTooltipBoth": "ART 后端（android-wrapper）：直接运行官方或第三方 Android APK，无需 JRE，启动快但不支持 Copper 模组。\nJVM 后端（android-bridge + JRE）：在独立 Java 虚拟机中运行桌面版 JAR，支持 Copper 模组加载器与 ANGLE 渲染。",
-  "backendTooltipArt": "ART 后端通过 android-wrapper 直接在 Android 运行时中加载游戏 APK，无需 JRE 与原生库缓存，适合原版或第三方修改版 APK。",
-  "backendTooltipJvm": "JVM 后端通过内置 JRE 与 android-bridge 运行桌面版 Mindustry JAR，支持 Copper 模组加载器、自定义内存上限与 ANGLE 渲染层。",
+  "backendTooltipBoth": "ART（APK）：直跑 APK，省电但不支持 Copper 模组。\nJVM（JAR）：跑桌面版 JAR，支持 Copper 模组与 ANGLE。",
+  "backendTooltipArt": "直跑 Mindustry APK，无需 JRE，不支持 Copper 模组。",
+  "backendTooltipJvm": "用内置 JRE 运行桌面版 JAR，支持 Copper 模组、自定义内存与 ANGLE。",
   "mrManageComponentsTitle": "后端组件与版本管理",
   "mrManageComponentsSub": "下载、选择或导入 ART / JVM 后端组件与 Java 运行环境",
   "mrOneClickCheckingToast": "正在检查当前所选版本与更新策略…",
@@ -4845,11 +4845,11 @@
   "launchSettingArtBackendTitle": "ART 后端选项",
   "launchSettingArtBackendSubtitle": "仅对直跑 Android APK 的实例生效，单版本设置可单独覆盖",
   "vsBridgeVersionTitle": "JVM 后端桥版本",
-  "vsBridgeVersionDesc": "指定该实例使用的 android-bridge 版本；跟随全局时使用启动设置中的选择",
+  "vsBridgeVersionDesc": "默认跟随全局设置",
   "vsArtWrapperVersionTitle": "ART 后端包装器版本",
-  "vsArtWrapperVersionDesc": "指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择",
+  "vsArtWrapperVersionDesc": "默认跟随全局设置",
   "vsCopperLoaderVersionTitle": "Copper 模组加载器版本",
-  "vsCopperLoaderVersionDesc": "指定该实例使用的 Copper 模组加载器版本；跟随最新时自动选用本地最高版本",
+  "vsCopperLoaderVersionDesc": "默认使用本地最新版本",
   "mrDownloadVersionBtn": "下载版本",
   "mrDownloadDialogTitle": "下载 {name}",
   "@mrDownloadDialogTitle": {
@@ -4881,7 +4881,7 @@
   "routeVersionConvert": "更新或转换游戏版本",
   "homeLaunchUpdating": "更新中...",
   "vsConvertVersionTitle": "更新或转换游戏版本",
-  "vsConvertVersionDesc": "原地更换该实例的游戏版本，并完整列出加载器、模组与存档兼容限制（一般只推荐向上更新）",
+  "vsConvertVersionDesc": "原地切换版本（建议向上更新）",
   "vsConvertVersionBtn": "更新或转换",
   "vsLockedBannerTitle": "该实例正在更新或转换中",
   "vsLockedBannerBody": "在完成所有更换前，该实例仅允许只读查看，暂不可游玩、修改或删除；任务完成后将自动解锁。",
@@ -4968,7 +4968,7 @@
   "vcSeverityInfo": "说明",
   "vcDropLoaderTitle": "切回原版启动（移除 Copper Loader）",
   "vcDropLoaderDescRequired": "目标版本不支持 Copper Loader，必须开启此项才能继续转换。",
-  "vcDropLoaderDescSuggested": "未找到适配 Loader，建议开启以原版启动；关闭则保留原 Loader 强行转换。",
+  "vcDropLoaderDescSuggested": "未找到适配 Loader，建议开启以原版启动",
   "vcModDetailsTitle": "已装模组兼容明细（{count}）",
   "@vcModDetailsTitle": {
     "placeholders": {
@@ -5005,7 +5005,7 @@
   },
   "vcOptDisableIncompatDesc": "为不兼容模组添加 .disable 后缀，防止转换后启动游戏崩溃。",
   "vcOptBackupTitle": "落盘更换前自动备份存档与设置",
-  "vcOptBackupDesc": "将当前 saves/ 与 settings.bin 备份到实例目录下；降级或跨分支时强烈建议开启。",
+  "vcOptBackupDesc": "备份 saves/ 与 settings.bin，降级时建议开启",
   "vcConfirmRiskCheckbox": "我已知晓上述限制与存档损坏风险，确认原地转换该实例",
   "vcStartUpgradeBtn": "开始更新至 {tag}",
   "@vcStartUpgradeBtn": {

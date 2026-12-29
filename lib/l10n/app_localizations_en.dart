@@ -389,8 +389,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingRefreshRateLoading => 'Reading supported display modes…';
 
   @override
-  String get settingRefreshRateDesc =>
-      'Other entries map directly to system display modes';
+  String get settingRefreshRateDesc => 'Uses system-supported refresh rates';
 
   @override
   String get settingFullscreenTitle => 'Fullscreen';
@@ -403,7 +402,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingLandscapeLockDesc =>
-      'Keep the launcher locked to landscape; off follows system rotation without affecting in-game orientation';
+      'Locks launcher to landscape only; does not affect the game';
 
   @override
   String get resourceTabMods => 'Mods';
@@ -731,7 +730,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launcherSettingRefreshRateDesc =>
-      'System-supported display modes applied directly';
+      'Uses system-supported refresh rates';
 
   @override
   String get launcherSettingFullscreenTitle => 'Hide Status Bar in Landscape';
@@ -966,7 +965,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gameSettingOverrideDesc =>
-      'When off, each version keeps its own settings; when on, overridden items below apply on launch';
+      'Writes modified values to the game on launch';
 
   @override
   String get gameSettingTargetVersionTitle => 'Target Version';
@@ -1152,7 +1151,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String keybindResetAllHint(int count) {
-    return 'Reset all $count keybinds to game defaults in settings.bin';
+    return 'Reset $count keybind(s) to default';
   }
 
   @override
@@ -1223,7 +1222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadSettingGameSourceDesc =>
-      'CN mirror supports chunking & SHA-256; \'Only\' modes filter the version list';
+      'Domestic source supports chunking and checksums; \"Only\" filters the list';
 
   @override
   String get downloadSettingSourceCnFirst => 'CN Mirror First';
@@ -1400,14 +1399,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutCreditMdtbbsSub =>
-      'Chinese Mindustry player community and forum providing domestic download mirrors, mod/map sharing, and multiplayer help';
+      'Chinese Mindustry community providing domestic mirrors and multiplayer relay';
 
   @override
   String get aboutCreditAndroidBridgeTitle => 'mindustry-oxygen-core';
 
   @override
   String get aboutCreditAndroidBridgeSub =>
-      'Primary reference repository for the Android runtime bridge (EmmmM9O/mindustry-oxygen-core)';
+      'Android bridge reference (EmmmM9O/mindustry-oxygen-core)';
 
   @override
   String get aboutSponsorsTitle => 'Sponsors';
@@ -1452,7 +1451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutUpdateChannelBetaDesc =>
-      'Preview upcoming features and fixes with occasional minor issues; also receives Release updates';
+      'Early access to new features and fixes, plus stable releases';
 
   @override
   String get aboutUpdateChannelAlphaDesc =>
@@ -1708,7 +1707,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verSelAndroidImportAuthMsg =>
-      'Could not read the phone Mindustry save directory directly. Grant storage access or pick the save folder manually next.';
+      'Grant storage access or select the save folder manually.';
 
   @override
   String get verSelAndroidImportAuthBtn => 'Authorize';
@@ -1748,7 +1747,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verSelAndroidSafReadFailed =>
-      'Could not read save data from the selected folder. If Android blocked Android/data access, use an exported .zip archive instead.';
+      'Cannot read folder; use an in-game exported .zip instead.';
 
   @override
   String get verSelAndroidZipReadFailed =>
@@ -1990,7 +1989,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mindustryDlBuildLabel => 'Build Number';
 
   @override
-  String get mindustryDlBuildHint => 'MindustryBuilds release tag, e.g. 27793';
+  String get mindustryDlBuildHint => 'tag equals build number, e.g. 27793';
 
   @override
   String get mindustryDlQuerying => 'Querying...';
@@ -2941,7 +2940,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudBackupDesc(String target, int keep) {
-    return 'Before cloud saves overwrite $target, a local copy is saved here (keeps last $keep). Restoring also saves a new backup first, so it\'s always reversible.';
+    return '$target is backed up before every cloud overwrite (keeps $keep). Restoring also creates a backup.';
   }
 
   @override
@@ -3112,14 +3111,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineJoinHint =>
-      'Ask the host for the room code. Once joined, launch the game and find the room under LAN Games.';
+      'Enter the 6-digit code, then join via LAN in game.';
 
   @override
   String get onlinePasteCode => 'Paste Code';
 
   @override
   String get onlineLanLinkDesc =>
-      'Join community LanLink rooms (MDT-XXXXXX). Uses local port 6567 (cannot run alongside official multiplayer).';
+      'Uses MDT-XXXXXX room codes. Shares port 6567 with official multiplayer.';
 
   @override
   String get onlineCollapseAdvanced => 'Hide Advanced';
@@ -3294,7 +3293,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineRule5 =>
-      'LanLink (MDT-XXXXXX) and official multiplayer both use local port 6567 and cannot run together.';
+      'LanLink shares port 6567 with official multiplayer; run only one at a time.';
 
   @override
   String get onlineMyRoom => 'My Room';
@@ -3448,7 +3447,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String onlineProxyGuestHint(String addr) {
-    return 'In game: Join Game → LAN Games (or direct connect to $addr)';
+    return 'Join via LAN in game (or connect directly to $addr)';
   }
 
   @override
@@ -3868,7 +3867,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudConflictMsg(String target) {
-    return 'Both local and cloud saves for $target have changes. Pick which to keep (a local backup is saved first), or skip sync and launch.';
+    return '$target changed locally and in the cloud. Choose which to keep (local copy is backed up).';
   }
 
   @override
@@ -4014,7 +4013,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudGapManualHint =>
-      '(No recorded source and no exact internal-name match in official index)';
+      'No recorded source or unique internal name match; pick manually.';
 
   @override
   String cloudGapRedownloadTitle(String names) {
@@ -4030,7 +4029,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudGapMissingGameHint =>
-      'Click Install Game to download it directly, or pick a version in Mindustry Downloads';
+      'Download the matching game version to open this save.';
 
   @override
   String get cloudTagConflictTitle => 'Cloud & Local Name Mismatch';
@@ -4130,12 +4129,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudDormantSlotRestoreHint(String prefix, String tag) {
-    return '${prefix}your previous isolated cloud save$tag is still intact — enable isolation to reconnect.';
+    return '${prefix}Previous cloud save for \"$tag\" is intact; enable isolation to restore';
   }
 
   @override
   String cloudEnableIsolationHint(String prefix, String tag) {
-    return '${prefix}enable save isolation to keep progress and cloud saves separate for \"$tag\".';
+    return '${prefix}Enable isolation for separate saves and cloud sync on \"$tag\"';
   }
 
   @override
@@ -4587,7 +4586,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudOverwriteRemoteMsg =>
-      'The cloud version differs from your last upload (possibly uploaded from another device).\nContinuing overwrites the current head; the old version stays in history.';
+      'Cloud has a newer version. Continuing overwrites it (history kept).';
 
   @override
   String get cloudOverwriteBtn => 'Overwrite';
@@ -5025,7 +5024,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsLoaderVanillaModeDesc =>
-      'Pass --vanilla to skip non-hidden Copper content mods and disable extended network packets for vanilla multiplayer compatibility; keeps vanilla mods, core mod, and hidden Copper plugins (hidden: true).';
+      'Skips non-hidden Copper content mods for vanilla multiplayer';
 
   @override
   String get vsBridgeArgsTitle => 'Android Bridge Arguments';
@@ -5130,11 +5129,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsModsVanillaBanner =>
-      'Vanilla Mode (--vanilla) is active with extended network packets disabled for vanilla multiplayer; only vanilla mods, core mod, and hidden Copper plugins (hidden: true) will load.';
+      'Vanilla mode (--vanilla): vanilla mods, core mods, and hidden plugins only';
 
   @override
   String vsModsVanillaBannerSkipped(int count) {
-    return 'Vanilla Mode (--vanilla) is active; $count enabled non-hidden Copper content mod(s) will be skipped on launch (vanilla mods and hidden plugins still load).';
+    return 'Vanilla mode (--vanilla): $count non-hidden Copper mod(s) will be skipped';
   }
 
   @override
@@ -5648,7 +5647,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mrCleanConfirmMsg(String size) {
-    return 'Removes JRE, android-bridge, and android-wrapper ($size). Installed loaders and native libs are kept; missing files re-download on next launch.';
+    return 'Delete JRE, bridge, and wrapper ($size). Loaders and native libs are kept.';
   }
 
   @override
@@ -5701,7 +5700,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrWhatIsThisDesc =>
-      'ART backend: android-wrapper → Game APK\nJVM backend: JRE + android-bridge → Optional Loader (Copper Loader) → Game JAR + Android Native Libs';
+      'ART: wrapper → APK\nJVM: JRE + bridge → optional loader → JAR';
 
   @override
   String get mrFaqJarQ => 'ART Backend (Game APK)';
@@ -5729,12 +5728,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrOneClickTitle => 'Runtime Status';
 
   @override
-  String get mrOneClickSub =>
-      'Mobile supports ART (runs APK directly, lower battery & better reflection mod compatibility) and JVM (runs desktop JAR, higher performance & Copper mods)';
+  String get mrOneClickSub => 'Install or update ART and JVM runtimes';
 
   @override
   String get mrOneClickCaption =>
-      'Install or update JVM backend (JRE, android-bridge) and ART backend (android-wrapper) according to your selected version or update strategy.';
+      'Install or update JVM (JRE, bridge) and ART (wrapper).';
 
   @override
   String get mrInstallAllBtn => 'Update / Install Runtime';
@@ -5744,7 +5742,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrJavaSub =>
-      'Required for the JVM backend to run desktop game JARs; supports multiple versions and custom-named variants';
+      'Required for desktop JARs; supports multiple versions';
 
   @override
   String get mrVersionTitle => 'Global Default Version';
@@ -5766,7 +5764,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mrJavaCaption(String abi) {
-    return 'Follow Latest uses the newest upstream version; you can also import local JREs (e.g. JBR, OpenJDK) with custom names. Device ABI: $abi';
+    return 'Defaults to latest; local JRE import supported. ABI: $abi';
   }
 
   @override
@@ -5809,7 +5807,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrAndroidWrapperSub =>
-      'ART backend component for launching game APKs directly; lower battery usage and better reflection/dynamic-class mod compatibility, without Copper mod support';
+      'Direct APK launch; battery-friendly, no Copper mods';
 
   @override
   String get mrAndroidWrapperVersionDesc =>
@@ -5838,12 +5836,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrCleanSectionTitle => 'Clean Runtime';
 
   @override
-  String get mrCleanSectionSub =>
-      'Remove JRE, android-bridge, and android-wrapper';
+  String get mrCleanSectionSub => 'Remove JRE, bridge, and wrapper';
 
   @override
   String mrCleanCaption(String size) {
-    return 'Deletes these runtime files ($size). Loaders and native libs are kept; missing parts re-download on next launch.';
+    return 'Removes runtime files ($size); keeps loaders and native libs.';
   }
 
   @override
@@ -6555,7 +6552,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bridgeInstDesc =>
-      'Running desktop Mindustry on Android requires a Java runtime and Copper Bridge. This downloads once on first launch and opens the launcher automatically.';
+      'Running desktop JARs on Android requires JRE and Bridge (one-time download).';
 
   @override
   String get bridgeInstFailed => 'Installation failed';
@@ -6581,7 +6578,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bridgeInstSkipDialogMsg =>
-      'Skipping is not recommended: games cannot launch without a Java runtime and Copper Bridge. You can still browse the launcher, but you must complete setup before launching a game.';
+      'Skipping prevents launching JAR builds until installed.';
 
   @override
   String get bridgeInstSkipConfirm => 'Skip Anyway';
@@ -6771,7 +6768,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dragImportHint =>
-      'Supports game JARs\nMods (.zip/.jar)  Maps (.msav)  Schematics (.msch)  Saves (.zip)\nYou can also drop folders directly';
+      'Supports game body, mods (.zip/.jar), maps (.msav), schematics (.msch), saves (.zip), and folders';
 
   @override
   String get memoryUsedLabel => 'In use';
@@ -7093,7 +7090,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verSelAndroidPickAppSub =>
-      'Multiple Mindustry clients were found. Choose one to import, or pick a local APK file.';
+      'Multiple clients found; pick one or select a local APK';
 
   @override
   String get verSelAndroidImportApkModeTitle => 'Choose Import Mode';
@@ -7114,7 +7111,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verSelAndroidSplitApkHint =>
-      'This install uses Split APKs, so extracting base.apk may miss native libraries. Pick a full APK file or download desktop .jar instead.';
+      'Split APKs may miss native libs; use a full APK or JAR instead.';
 
   @override
   String get verSelAndroidExtractingApk => 'Extracting installed APK…';
@@ -7153,7 +7150,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsBodyFormatJarDesc =>
-      'Runs desktop JAR via android-bridge; supports Copper mods and ANGLE';
+      'Desktop JAR via bridge; supports Copper mods and ANGLE';
 
   @override
   String get vsConvertFormatBtn => 'Convert Format';
@@ -7173,11 +7170,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsConvertToApkMsg =>
-      'APK (ART Direct) is recommended on Android; saves, settings, and cloud bindings stay intact.\nNo online APK download source is available yet — extract from an installed game or pick a local APK file.';
+      'Keeps saves and cloud binding. No online APK source; pick a local or installed APK.';
 
   @override
   String get vsConvertToApkCopperWarn =>
-      'This version uses CopperLoader. Converting to APK switches it back to vanilla (CopperLoader requires Bridge + JAR).';
+      'Switching to APK reverts to vanilla launch (no CopperLoader).';
 
   @override
   String get vsConvertReuseLibraryApkBtn => 'Reuse Library APK';
@@ -7193,7 +7190,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsConvertToJarMsg =>
-      'Converting to desktop .jar enables Android Bridge and CopperLoader while keeping this version\'s saves, settings, and cloud bindings.';
+      'Keeps saves and cloud binding; enables CopperLoader.';
 
   @override
   String get vsConvertReuseLibraryJarBtn => 'Reuse Library JAR';
@@ -7219,7 +7216,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsLoaderRequiresBridgeMsg =>
-      'This version uses APK (ART backend), which does not support Copper Loader. Convert it to JAR (JVM backend) under Version Info → Game Body Format first.';
+      'APK (ART) does not support Copper Loader. Switch to JAR (JVM) first.';
 
   @override
   String cloudBodyFormatTagged(String format) {
@@ -7267,11 +7264,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudGapMobileApkHint =>
-      'APK (ART Direct) is recommended on Android. Online APK sources are not available yet — tap Install Game to download JAR (Bridge), or import a local/installed APK on the Versions page.';
+      'No online APK source yet; download JAR or import a local/installed APK.';
 
   @override
   String get cloudGapMobileCopperHint =>
-      'This cloud save uses CopperLoader and requires JAR (Android Bridge) on mobile. Tap Install Game to download the matching desktop .jar.';
+      'Uses CopperLoader; download as JAR (JVM) to run on mobile.';
 
   @override
   String get cloudPullFormatDesktopOrigin =>
@@ -7282,7 +7279,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudApkCopperMismatchText =>
-      'This local version runs APK (ART Direct), which cannot load CopperLoader or Copper mods. Convert it to JAR (Android Bridge) under Diagnostics → Game Body Format; saves and cloud bindings stay intact.';
+      'APK (ART) cannot load Copper mods. Switch to JAR (JVM).';
 
   @override
   String get cloudBodyFormatDesktopJar => 'Desktop JAR';
@@ -7424,21 +7421,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launchSettingMemorySubtitleAndroid =>
-      'Applies to the JVM backend (JAR) only; auto-allocates from free RAM and mod size';
+      'JVM backend only; estimated from device RAM and mods';
 
   @override
   String get launchSettingBridgeRendererTitle => 'Renderer Mode';
 
   @override
   String get launchSettingBridgeRendererDesc =>
-      'Choose the OpenGL ES version (Auto / GL3 / GL2); Auto lets the system decide based on device support';
+      'OpenGL ES version; Auto by default';
 
   @override
   String get launchSettingBridgeLogcatTitle => 'Write to System Log';
 
   @override
-  String get launchSettingBridgeLogcatDesc =>
-      'Also write runtime and game logs to Android system logcat; off by default';
+  String get launchSettingBridgeLogcatDesc => 'Mirror logs to Android logcat';
 
   @override
   String get launchSettingBridgeExtraArgsTitle => 'Additional Launch Arguments';
@@ -7534,7 +7530,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrLoaderCaption =>
-      'Shared across game instances; not needed for vanilla JAR.';
+      'Shared Copper Loader for JAR builds; not needed for vanilla.';
 
   @override
   String mrLoaderCount(int count) {
@@ -7568,7 +7564,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrNativeLibsSub =>
-      'Android native libraries required when running desktop JARs on JVM; downloaded and cached automatically on first launch';
+      'Android native libs for JAR builds; fetched on first launch';
 
   @override
   String mrNativeLibsStatus(int count, String size) {
@@ -7581,7 +7577,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrNativeLibsCaption =>
-      'Each Mindustry version uses its own Arc / GDX native libs. Clear to re-download if native graphics or audio fail.';
+      'Per-version native libs; clear to redownload if broken.';
 
   @override
   String get mrClearNativeLibsBtn => 'Clear Native Libs Cache';
@@ -7600,7 +7596,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsBridgeRendererDesc =>
-      'Choose the OpenGL ES version (Auto / GL3 / GL2); follows global setting by default';
+      'OpenGL ES version; follows global by default';
 
   @override
   String get vsBridgeLogcatDesc =>
@@ -7649,7 +7645,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launchSettingBridgeAngleDesc =>
-      'Translate OpenGL ES calls through ANGLE to work around graphics driver issues on some devices';
+      'Translates OpenGL ES to Vulkan; helps with glitches or crashes';
 
   @override
   String get launchSettingBridgeAnglePathTitle => 'Custom ANGLE Directory';
@@ -7731,8 +7727,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrAngleTitle => 'ANGLE Libraries';
 
   @override
-  String get mrAngleSub =>
-      'Optional JVM graphics library (containing libEGL and libGLESv2); enable it in Advanced Options or Version Settings after importing';
+  String get mrAngleSub => 'Optional graphics lib (libEGL + libGLESv2)';
 
   @override
   String get mrAngleEmpty => 'No custom libraries imported';
@@ -7749,7 +7744,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrAngleCaption =>
-      'Supports zip / apk / tar.xz / tar.gz or extracted folders with libEGL and libGLESv2. Select imported libraries in Advanced or version settings.';
+      'Supports archive or folder with libEGL / libGLESv2.';
 
   @override
   String get mrImportAngleArchiveBtn => 'Import ANGLE archive';
@@ -7810,15 +7805,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backendTooltipBoth =>
-      'ART backend (android-wrapper): runs official or third-party Android APKs directly without JRE — fast startup, no Copper mod support.\nJVM backend (android-bridge + JRE): runs desktop JARs in a bundled JVM with Copper Loader and ANGLE rendering support.';
+      'ART (APK): Direct APK launch, battery-friendly, no Copper mods.\nJVM (JAR): Runs desktop JAR, supports Copper mods and ANGLE.';
 
   @override
   String get backendTooltipArt =>
-      'The ART backend loads Android APKs directly via android-wrapper without JRE or native lib caches — ideal for vanilla or modified APKs.';
+      'Runs Mindustry APK directly without JRE; no Copper mod support.';
 
   @override
   String get backendTooltipJvm =>
-      'The JVM backend runs desktop Mindustry JARs via bundled JRE and android-bridge, supporting Copper Loader mods, custom memory limits, and ANGLE rendering.';
+      'Runs desktop JAR with built-in JRE; supports Copper mods, custom memory, and ANGLE.';
 
   @override
   String get mrManageComponentsTitle => 'Backend Components & Versions';
@@ -7859,22 +7854,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vsBridgeVersionTitle => 'JVM Bridge Version';
 
   @override
-  String get vsBridgeVersionDesc =>
-      'Override the android-bridge version for this instance; Follow Global uses the launch setting';
+  String get vsBridgeVersionDesc => 'Follows global setting by default';
 
   @override
   String get vsArtWrapperVersionTitle => 'ART Wrapper Version';
 
   @override
-  String get vsArtWrapperVersionDesc =>
-      'Override the android-wrapper version for this instance; Follow Global uses the launch setting';
+  String get vsArtWrapperVersionDesc => 'Follows global setting by default';
 
   @override
   String get vsCopperLoaderVersionTitle => 'Copper Mod Loader Version';
 
   @override
   String get vsCopperLoaderVersionDesc =>
-      'Choose the Copper Mod Loader version for this instance; Follow Latest uses the newest local version';
+      'Uses latest local version by default';
 
   @override
   String get mrDownloadVersionBtn => 'Download Version';
@@ -7916,7 +7909,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsConvertVersionDesc =>
-      'Change this instance\'s game version in place with full loader, mod, and save compatibility checks (upgrading is generally recommended)';
+      'Switch version in place (upgrades recommended)';
 
   @override
   String get vsConvertVersionBtn => 'Update / Convert';
@@ -8076,7 +8069,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vcDropLoaderDescSuggested =>
-      'No matching loader found. Recommended to switch to vanilla, or keep current loader at your own risk.';
+      'No matching Loader found; recommended to launch vanilla';
 
   @override
   String vcModDetailsTitle(int count) {
@@ -8135,7 +8128,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vcOptBackupDesc =>
-      'Backs up saves/ and settings.bin inside the instance folder; strongly recommended for downgrades or branch switches.';
+      'Backs up saves/ and settings.bin; recommended for downgrades';
 
   @override
   String get vcConfirmRiskCheckbox =>

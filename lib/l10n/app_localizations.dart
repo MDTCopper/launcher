@@ -775,7 +775,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingRefreshRateDesc.
   ///
   /// In zh, this message translates to:
-  /// **'其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置'**
+  /// **'使用系统支持的刷新率档位'**
   String get settingRefreshRateDesc;
 
   /// No description provided for @settingFullscreenTitle.
@@ -799,7 +799,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingLandscapeLockDesc.
   ///
   /// In zh, this message translates to:
-  /// **'开启后仅启动器固定横屏；关闭时跟随手机系统旋转锁（不影响游戏内横竖屏设置）'**
+  /// **'仅锁定启动器为横屏，不影响游戏'**
   String get settingLandscapeLockDesc;
 
   /// No description provided for @resourceTabMods.
@@ -1405,7 +1405,7 @@ abstract class AppLocalizations {
   /// No description provided for @launcherSettingRefreshRateDesc.
   ///
   /// In zh, this message translates to:
-  /// **'其余档位是系统支持的显示模式，由 flutter_displaymode 直接设置'**
+  /// **'使用系统支持的刷新率档位'**
   String get launcherSettingRefreshRateDesc;
 
   /// No description provided for @launcherSettingFullscreenTitle.
@@ -1813,7 +1813,7 @@ abstract class AppLocalizations {
   /// No description provided for @gameSettingOverrideDesc.
   ///
   /// In zh, this message translates to:
-  /// **'关闭时保留各版本自己的游戏设置；开启后，下方修改过的内容会在启动时写入游戏'**
+  /// **'开启后，修改项会在启动时写入游戏'**
   String get gameSettingOverrideDesc;
 
   /// No description provided for @gameSettingTargetVersionTitle.
@@ -2113,7 +2113,7 @@ abstract class AppLocalizations {
   /// No description provided for @keybindResetAllHint.
   ///
   /// In zh, this message translates to:
-  /// **'把 {count} 个键位都恢复成游戏默认值，改动会写进 settings.bin'**
+  /// **'恢复 {count} 个键位为默认值'**
   String keybindResetAllHint(int count);
 
   /// No description provided for @keybindResetAllConfirm.
@@ -2239,7 +2239,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadSettingGameSourceDesc.
   ///
   /// In zh, this message translates to:
-  /// **'国内源支持分块与 sha256 校验，通常更快；选「只用」时版本列表也只列那边有的版本'**
+  /// **'国内源支持分块与校验；选「只用」仅显示该源版本'**
   String get downloadSettingGameSourceDesc;
 
   /// No description provided for @downloadSettingSourceCnFirst.
@@ -2563,7 +2563,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutCreditMdtbbsSub.
   ///
   /// In zh, this message translates to:
-  /// **'Mindustry 中文玩家社区与讨论论坛，提供国内下载节点、模组与地图资源交流及联机互助'**
+  /// **'Mindustry 中文社区，提供国内下载节点与联机支持'**
   String get aboutCreditMdtbbsSub;
 
   /// No description provided for @aboutCreditAndroidBridgeTitle.
@@ -2575,7 +2575,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutCreditAndroidBridgeSub.
   ///
   /// In zh, this message translates to:
-  /// **'安卓运行桥核心实现的主要参考仓库（EmmmM9O/mindustry-oxygen-core）'**
+  /// **'安卓运行桥参考（EmmmM9O/mindustry-oxygen-core）'**
   String get aboutCreditAndroidBridgeSub;
 
   /// No description provided for @aboutSponsorsTitle.
@@ -2659,7 +2659,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutUpdateChannelBetaDesc.
   ///
   /// In zh, this message translates to:
-  /// **'抢先体验即将发布的新特性与修复，整体较稳定，偶发小问题；可同时接收正式版更新'**
+  /// **'体验新特性与修复，同时接收正式版更新'**
   String get aboutUpdateChannelBetaDesc;
 
   /// No description provided for @aboutUpdateChannelAlphaDesc.
@@ -3127,7 +3127,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidImportAuthMsg.
   ///
   /// In zh, this message translates to:
-  /// **'未能直接读取手机版 Mindustry 的存档目录。请授予存储访问权限，或在接下来的目录选择器中手动指定存档目录。'**
+  /// **'请授予存储权限，或手动选择游戏存档目录。'**
   String get verSelAndroidImportAuthMsg;
 
   /// No description provided for @verSelAndroidImportAuthBtn.
@@ -3193,7 +3193,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidSafReadFailed.
   ///
   /// In zh, this message translates to:
-  /// **'未能从所选目录读取到存档数据。若系统拦截了 Android/data 授权，请改用游戏内导出的 .zip 压缩包导入。'**
+  /// **'读取目录失败，若系统拦截请改用游戏内导出的 .zip 导入。'**
   String get verSelAndroidSafReadFailed;
 
   /// No description provided for @verSelAndroidZipReadFailed.
@@ -3595,7 +3595,7 @@ abstract class AppLocalizations {
   /// No description provided for @mindustryDlBuildHint.
   ///
   /// In zh, this message translates to:
-  /// **'MindustryBuilds 的 tag 即 build 号，例如 27793'**
+  /// **'tag 即 build 号，如 27793'**
   String get mindustryDlBuildHint;
 
   /// No description provided for @mindustryDlQuerying.
@@ -5257,7 +5257,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudBackupDesc.
   ///
   /// In zh, this message translates to:
-  /// **'{target}每次被云端存档覆盖之前，都会先把本机那份留在这里（只保留最近 {keep} 份）。选一份就能把本机覆盖回去 —— 覆盖前还会再留一份新的，所以这一步同样能退回去。'**
+  /// **'{target}每次被云端覆盖前会自动备份（保留最近 {keep} 份），还原前同样会再备份。'**
   String cloudBackupDesc(String target, int keep);
 
   /// No description provided for @cloudBackupEmpty.
@@ -5557,7 +5557,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineJoinHint.
   ///
   /// In zh, this message translates to:
-  /// **'向房主要 6 位房间码；房间码只是入口，能不能进看房主设的加入方式。加入后启动游戏，在「局域网游戏」里找房间。'**
+  /// **'输入 6 位房间码，启动后在「局域网游戏」中进入。'**
   String get onlineJoinHint;
 
   /// No description provided for @onlinePasteCode.
@@ -5569,7 +5569,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineLanLinkDesc.
   ///
   /// In zh, this message translates to:
-  /// **'LanLink 用社区模组的 MDT-XXXXXX 房间码加入；它和官方联机都占本机 6567 端口，两者不能同时开。加入后进游戏，在「局域网游戏」里找房间。'**
+  /// **'使用 MDT-XXXXXX 房间码；与官方联机共用 6567 端口，不可同时开启。'**
   String get onlineLanLinkDesc;
 
   /// No description provided for @onlineCollapseAdvanced.
@@ -5881,7 +5881,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineRule5.
   ///
   /// In zh, this message translates to:
-  /// **'LanLink 走社区模组的房间码（MDT-XXXXXX），与官方联机不能同时开：两者都占本机 6567 端口。'**
+  /// **'LanLink 与官方联机共用 6567 端口，不可同时开启。'**
   String get onlineRule5;
 
   /// No description provided for @onlineMyRoom.
@@ -6133,7 +6133,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineProxyGuestHint.
   ///
   /// In zh, this message translates to:
-  /// **'进游戏 → 加入游戏 → 在「局域网游戏」里找房间（没出现就直连 {addr}）'**
+  /// **'进游戏 → 局域网游戏（未显示可直连 {addr}）'**
   String onlineProxyGuestHint(String addr);
 
   /// No description provided for @onlineRetryNowSuffix.
@@ -6853,7 +6853,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudConflictMsg.
   ///
   /// In zh, this message translates to:
-  /// **'{target}的存档本机与云端均有改动，请选择保留哪一方（覆盖前会自动留一份本机自备份），或跳过同步直接启动；关闭弹窗则取消启动。'**
+  /// **'{target}本机与云端均有改动，请选择保留哪一方（覆盖前自动备份）。'**
   String cloudConflictMsg(String target);
 
   /// No description provided for @cloudConflictSkipLaunch.
@@ -7093,7 +7093,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudGapManualHint.
   ///
   /// In zh, this message translates to:
-  /// **'（云包没记来源，官方列表里也按内部名对不上 —— 不按显示名猜，同名不同仓库的有好几对）'**
+  /// **'未记录来源且按内部名无法唯一匹配，请手动选择。'**
   String get cloudGapManualHint;
 
   /// No description provided for @cloudGapRedownloadTitle.
@@ -7117,7 +7117,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudGapMissingGameHint.
   ///
   /// In zh, this message translates to:
-  /// **'点「装游戏版本」直接下回来，或去「下载游戏本体」页自己挑；装完这份存档就能开'**
+  /// **'请先下载对应游戏版本后再打开此存档。'**
   String get cloudGapMissingGameHint;
 
   /// No description provided for @cloudTagConflictTitle.
@@ -7285,13 +7285,13 @@ abstract class AppLocalizations {
   /// No description provided for @cloudDormantSlotRestoreHint.
   ///
   /// In zh, this message translates to:
-  /// **'{prefix}你之前为该版本保留的独立云存档{tag}仍在，开启隔离即可自动切回'**
+  /// **'{prefix}「{tag}」的独立云存档仍在，开启隔离即可切回'**
   String cloudDormantSlotRestoreHint(String prefix, String tag);
 
   /// No description provided for @cloudEnableIsolationHint.
   ///
   /// In zh, this message translates to:
-  /// **'{prefix}如需为「{tag}」单独保存进度与云存档，可直接开启存档隔离'**
+  /// **'{prefix}开启隔离即可为「{tag}」独立保存进度与云存档'**
   String cloudEnableIsolationHint(String prefix, String tag);
 
   /// No description provided for @cloudEnableIsolationBtn.
@@ -8041,7 +8041,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudOverwriteRemoteMsg.
   ///
   /// In zh, this message translates to:
-  /// **'云端这份不是本机上次传的那份（可能是另一台设备传的）；\n继续会用本机这份覆盖云端当前版本，云端旧版本仍留在历史里'**
+  /// **'云端已有新版本，继续将覆盖云端（旧版本保留在历史中）。'**
   String get cloudOverwriteRemoteMsg;
 
   /// No description provided for @cloudOverwriteBtn.
@@ -8779,7 +8779,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsLoaderVanillaModeDesc.
   ///
   /// In zh, this message translates to:
-  /// **'传入 --vanilla，跳过非隐藏的 Copper 内容模组并禁用扩展网络协议以兼容原版联机；仍保留原版模组、核心模组与隐藏 Copper 插件（hidden: true）'**
+  /// **'跳过非隐藏 Copper 内容模组与扩展协议，兼容原版联机'**
   String get vsLoaderVanillaModeDesc;
 
   /// No description provided for @vsBridgeArgsTitle.
@@ -8959,13 +8959,13 @@ abstract class AppLocalizations {
   /// No description provided for @vsModsVanillaBanner.
   ///
   /// In zh, this message translates to:
-  /// **'当前处于原版模式（--vanilla），已禁用扩展网络协议以兼容原版联机；仅加载原版模组、核心模组与隐藏 Copper 插件（hidden: true）'**
+  /// **'原版模式（--vanilla）：仅加载原版模组、核心模组与隐藏插件'**
   String get vsModsVanillaBanner;
 
   /// No description provided for @vsModsVanillaBannerSkipped.
   ///
   /// In zh, this message translates to:
-  /// **'当前处于原版模式（--vanilla），有 {count} 个已启用的非隐藏 Copper 内容模组将在启动时被跳过（原版模组与隐藏插件仍生效）'**
+  /// **'原版模式（--vanilla）：启动时将跳过 {count} 个非隐藏 Copper 模组'**
   String vsModsVanillaBannerSkipped(int count);
 
   /// No description provided for @vsModsDisableVanillaBtn.
@@ -9847,7 +9847,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrCleanConfirmMsg.
   ///
   /// In zh, this message translates to:
-  /// **'将删除 JRE、android-bridge 和 android-wrapper（共 {size}）；已安装的加载器与原生库会保留，缺失文件在下次启动时重新下载。'**
+  /// **'将删除 JRE、bridge 与 wrapper（共 {size}），加载器与原生库保留。'**
   String mrCleanConfirmMsg(String size);
 
   /// No description provided for @mrCleanBtn.
@@ -9925,7 +9925,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrWhatIsThisDesc.
   ///
   /// In zh, this message translates to:
-  /// **'ART 后端：android-wrapper → 游戏 APK\nJVM 后端：JRE + android-bridge → 可选加载器（Copper Loader）→ 游戏 JAR + 游戏安卓移动库'**
+  /// **'ART：wrapper → APK\nJVM：JRE + bridge → 可选加载器 → JAR'**
   String get mrWhatIsThisDesc;
 
   /// No description provided for @mrFaqJarQ.
@@ -9973,13 +9973,13 @@ abstract class AppLocalizations {
   /// No description provided for @mrOneClickSub.
   ///
   /// In zh, this message translates to:
-  /// **'移动端提供 ART（直跑 APK，省电且反射模组兼容好）与 JVM（跑桌面版 JAR，性能更高并支持 Copper 模组）两种运行方式'**
+  /// **'按需安装或更新 ART 与 JVM 运行环境'**
   String get mrOneClickSub;
 
   /// No description provided for @mrOneClickCaption.
   ///
   /// In zh, this message translates to:
-  /// **'可按当前所选版本或更新策略补齐 / 更新 JVM 后端（JRE、android-bridge）与 ART 后端（android-wrapper）。'**
+  /// **'补齐或更新 JVM（JRE、bridge）与 ART（wrapper）组件。'**
   String get mrOneClickCaption;
 
   /// No description provided for @mrInstallAllBtn.
@@ -9997,7 +9997,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrJavaSub.
   ///
   /// In zh, this message translates to:
-  /// **'JVM 后端必需组件，用于运行桌面版游戏 JAR；支持同一版本多变体并存并自定义命名'**
+  /// **'运行桌面版 JAR 必需，支持多版本并存'**
   String get mrJavaSub;
 
   /// No description provided for @mrVersionTitle.
@@ -10033,7 +10033,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrJavaCaption.
   ///
   /// In zh, this message translates to:
-  /// **'跟随最新会自动选用上游最新大版本；也可导入本地 JRE（如 JBR、OpenJDK）并重命名区分。设备 ABI：{abi}'**
+  /// **'留空自动选最新；也可导入本地 JRE。ABI：{abi}'**
   String mrJavaCaption(String abi);
 
   /// No description provided for @mrInstallSelectedJavaBtn.
@@ -10105,7 +10105,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrAndroidWrapperSub.
   ///
   /// In zh, this message translates to:
-  /// **'ART 后端组件，直接运行游戏 APK；更省电且对反射与动态类加载模组兼容性更好，不支持 Copper 模组'**
+  /// **'直跑 APK，省电且兼容反射模组，不支持 Copper 模组'**
   String get mrAndroidWrapperSub;
 
   /// No description provided for @mrAndroidWrapperVersionDesc.
@@ -10153,13 +10153,13 @@ abstract class AppLocalizations {
   /// No description provided for @mrCleanSectionSub.
   ///
   /// In zh, this message translates to:
-  /// **'删除 JRE、android-bridge 与 android-wrapper'**
+  /// **'删除 JRE、bridge 与 wrapper'**
   String get mrCleanSectionSub;
 
   /// No description provided for @mrCleanCaption.
   ///
   /// In zh, this message translates to:
-  /// **'删除上述运行环境文件（共 {size}），已安装的加载器与原生库会保留；下次启动时自动重下。'**
+  /// **'删除运行环境（共 {size}），保留加载器与原生库。'**
   String mrCleanCaption(String size);
 
   /// No description provided for @mrStatusTitle.
@@ -11365,7 +11365,7 @@ abstract class AppLocalizations {
   /// No description provided for @bridgeInstDesc.
   ///
   /// In zh, this message translates to:
-  /// **'Android 上要跑桌面版游戏，需要一份 Java 运行环境与 Copper Bridge。只在首次启动下载一次，装好后自动进入启动器。'**
+  /// **'Android 运行桌面版 JAR 需先安装 JRE 与 Bridge，仅首次下载。'**
   String get bridgeInstDesc;
 
   /// No description provided for @bridgeInstFailed.
@@ -11413,7 +11413,7 @@ abstract class AppLocalizations {
   /// No description provided for @bridgeInstSkipDialogMsg.
   ///
   /// In zh, this message translates to:
-  /// **'不建议跳过：缺少 Java 运行环境或 Copper Bridge 时无法启动游戏。你仍可先进入启动器，但启动游戏前必须补充安装。'**
+  /// **'跳过后暂时无法启动 JAR 游戏，启动前仍需补装。'**
   String get bridgeInstSkipDialogMsg;
 
   /// No description provided for @bridgeInstSkipConfirm.
@@ -11761,7 +11761,7 @@ abstract class AppLocalizations {
   /// No description provided for @dragImportHint.
   ///
   /// In zh, this message translates to:
-  /// **'支持导入游戏本体\nmod(.zip/.jar)  地图(.msav)  蓝图(.msch)  存档(.zip)\n也可以直接导入文件夹'**
+  /// **'支持本体、mod(.zip/.jar)、地图(.msav)、蓝图(.msch)、存档(.zip)及文件夹'**
   String get dragImportHint;
 
   /// No description provided for @memoryUsedLabel.
@@ -12313,7 +12313,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidPickAppSub.
   ///
   /// In zh, this message translates to:
-  /// **'检测到多个 Mindustry 客户端，点选要导入的版本，或直接从文件选择本地 APK'**
+  /// **'检测到多个客户端，请选择要导入的版本或本地 APK'**
   String get verSelAndroidPickAppSub;
 
   /// No description provided for @verSelAndroidImportApkModeTitle.
@@ -12349,7 +12349,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidSplitApkHint.
   ///
   /// In zh, this message translates to:
-  /// **'该应用为商店分包（Split APK），直接抽取可能缺少原生库，建议选择本地完整 APK 或下载桌面版'**
+  /// **'商店分包（Split APK）可能缺库，建议选完整 APK 或 JAR。'**
   String get verSelAndroidSplitApkHint;
 
   /// No description provided for @verSelAndroidExtractingApk.
@@ -12415,7 +12415,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsBodyFormatJarDesc.
   ///
   /// In zh, this message translates to:
-  /// **'使用 android-bridge 运行桌面版 JAR，支持 Copper 模组与 ANGLE'**
+  /// **'跑桌面版 JAR，支持 Copper 模组与 ANGLE'**
   String get vsBodyFormatJarDesc;
 
   /// No description provided for @vsConvertFormatBtn.
@@ -12451,13 +12451,13 @@ abstract class AppLocalizations {
   /// No description provided for @vsConvertToApkMsg.
   ///
   /// In zh, this message translates to:
-  /// **'手机端推荐使用 APK（ART 直跑），存档、配置与云存档绑定都会原样保留。\n目前暂未接入在线 APK 获取源，可从手机已安装游戏提取或选择本地 APK 文件。'**
+  /// **'保留存档与云绑定；暂未接入在线 APK 源，可提取已安装应用或选本地 APK。'**
   String get vsConvertToApkMsg;
 
   /// No description provided for @vsConvertToApkCopperWarn.
   ///
   /// In zh, this message translates to:
-  /// **'当前版本正在使用 CopperLoader，转换为 APK 后将自动切回原版启动（CopperLoader 需安卓桥 + JAR）。'**
+  /// **'转换为 APK 后将自动切回原版启动（不支持 CopperLoader）。'**
   String get vsConvertToApkCopperWarn;
 
   /// No description provided for @vsConvertReuseLibraryApkBtn.
@@ -12487,7 +12487,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsConvertToJarMsg.
   ///
   /// In zh, this message translates to:
-  /// **'转换为桌面版 .jar 后可经安卓桥运行并支持 CopperLoader，当前版本的存档、配置与云存档绑定都会保留。'**
+  /// **'保留存档与云绑定；转换后可支持 CopperLoader。'**
   String get vsConvertToJarMsg;
 
   /// No description provided for @vsConvertReuseLibraryJarBtn.
@@ -12535,7 +12535,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsLoaderRequiresBridgeMsg.
   ///
   /// In zh, this message translates to:
-  /// **'当前版本为 APK（ART 后端），不支持 Copper 模组加载器。请先在「启动 → 后端运行时」切换为 JVM 后端（JAR）后再启用。'**
+  /// **'当前为 APK（ART），不支持 Copper Loader，请先切换为 JAR（JVM）。'**
   String get vsLoaderRequiresBridgeMsg;
 
   /// No description provided for @cloudBodyFormatTagged.
@@ -12613,13 +12613,13 @@ abstract class AppLocalizations {
   /// No description provided for @cloudGapMobileApkHint.
   ///
   /// In zh, this message translates to:
-  /// **'手机端推荐使用 APK（ART 直跑）；目前暂未接入在线 APK 获取源，可直接点「装游戏版本」先按 JAR（安卓桥）下载，或在版本页导入本地/已安装 APK'**
+  /// **'暂未接入在线 APK 源，可先下载 JAR 或导入本地/已安装 APK。'**
   String get cloudGapMobileApkHint;
 
   /// No description provided for @cloudGapMobileCopperHint.
   ///
   /// In zh, this message translates to:
-  /// **'该云存档使用了 CopperLoader，手机端需通过 JAR（安卓桥）运行，点「装游戏版本」即可下载对应桌面版 .jar'**
+  /// **'此存档含 CopperLoader，请按 JAR（JVM）下载运行。'**
   String get cloudGapMobileCopperHint;
 
   /// No description provided for @cloudPullFormatDesktopOrigin.
@@ -12637,7 +12637,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudApkCopperMismatchText.
   ///
   /// In zh, this message translates to:
-  /// **'当前版本为 APK（ART 后端），无法加载 Copper 模组加载器与 Copper 模组。请前往「启动 → 后端运行时」切换为 JVM 后端（JAR），存档与云绑定会原样保留。'**
+  /// **'当前为 APK（ART），不支持 Copper 模组，请切换为 JAR（JVM）。'**
   String get cloudApkCopperMismatchText;
 
   /// No description provided for @cloudBodyFormatDesktopJar.
@@ -12866,7 +12866,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingMemorySubtitleAndroid.
   ///
   /// In zh, this message translates to:
-  /// **'仅对 JVM 后端（JAR）生效；自动分配会按可用内存和模组大小估算'**
+  /// **'JVM 后端可用，按设备内存与模组自动估算'**
   String get launchSettingMemorySubtitleAndroid;
 
   /// No description provided for @launchSettingBridgeRendererTitle.
@@ -12878,7 +12878,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingBridgeRendererDesc.
   ///
   /// In zh, this message translates to:
-  /// **'选择 OpenGL ES 版本（自动 / GL3 / GL2）；自动将交由系统按设备能力选择'**
+  /// **'OpenGL ES 版本，默认自动'**
   String get launchSettingBridgeRendererDesc;
 
   /// No description provided for @launchSettingBridgeLogcatTitle.
@@ -12890,7 +12890,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingBridgeLogcatDesc.
   ///
   /// In zh, this message translates to:
-  /// **'同时将启动与游戏日志输出到 Android 系统日志（logcat），默认关闭'**
+  /// **'同时输出日志到系统 logcat'**
   String get launchSettingBridgeLogcatDesc;
 
   /// No description provided for @launchSettingBridgeExtraArgsTitle.
@@ -13044,7 +13044,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrLoaderCaption.
   ///
   /// In zh, this message translates to:
-  /// **'多个游戏版本共用这里的 Copper Loader；原版 JAR 不需要装。'**
+  /// **'多个版本共用 Copper Loader；原版无需安装。'**
   String get mrLoaderCaption;
 
   /// No description provided for @mrLoaderCount.
@@ -13098,7 +13098,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrNativeLibsSub.
   ///
   /// In zh, this message translates to:
-  /// **'JVM 后端运行桌面版 JAR 时所需的安卓原生动态库，首次启动对应版本时会自动获取并缓存'**
+  /// **'运行 JAR 所需的安卓原生库，首次启动自动获取'**
   String get mrNativeLibsSub;
 
   /// No description provided for @mrNativeLibsStatus.
@@ -13116,7 +13116,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrNativeLibsCaption.
   ///
   /// In zh, this message translates to:
-  /// **'不同 Mindustry 版本对应各自的 Arc / GDX 原生库；原生库异常时可清理重下。'**
+  /// **'按游戏版本对应原生库；异常时可清理重下。'**
   String get mrNativeLibsCaption;
 
   /// No description provided for @mrClearNativeLibsBtn.
@@ -13146,7 +13146,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsBridgeRendererDesc.
   ///
   /// In zh, this message translates to:
-  /// **'选择 OpenGL ES 版本（自动 / GL3 / GL2），默认跟随全局设置'**
+  /// **'OpenGL ES 版本，默认跟随全局'**
   String get vsBridgeRendererDesc;
 
   /// No description provided for @vsBridgeLogcatDesc.
@@ -13230,7 +13230,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSettingBridgeAngleDesc.
   ///
   /// In zh, this message translates to:
-  /// **'将 OpenGL ES 调用转译至 Vulkan 或系统驱动，可改善部分设备的渲染异常'**
+  /// **'将 OpenGL ES 转为 Vulkan，可改善花屏或闪退'**
   String get launchSettingBridgeAngleDesc;
 
   /// No description provided for @launchSettingBridgeAnglePathTitle.
@@ -13374,7 +13374,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrAngleSub.
   ///
   /// In zh, this message translates to:
-  /// **'JVM 后端可选图形库（需包含 libEGL 与 libGLESv2），导入后可在高级选项或版本设置中启用'**
+  /// **'可选图形库（含 libEGL 与 libGLESv2）'**
   String get mrAngleSub;
 
   /// No description provided for @mrAngleEmpty.
@@ -13398,7 +13398,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrAngleCaption.
   ///
   /// In zh, this message translates to:
-  /// **'支持 zip / apk / tar.xz / tar.gz 或已解压目录，需包含 libEGL 与 libGLESv2 动态库；导入后可在下方高级选项或版本设置中选用。'**
+  /// **'支持压缩包或目录（含 libEGL / libGLESv2）。'**
   String get mrAngleCaption;
 
   /// No description provided for @mrImportAngleArchiveBtn.
@@ -13500,19 +13500,19 @@ abstract class AppLocalizations {
   /// No description provided for @backendTooltipBoth.
   ///
   /// In zh, this message translates to:
-  /// **'ART 后端（android-wrapper）：直接运行官方或第三方 Android APK，无需 JRE，启动快但不支持 Copper 模组。\nJVM 后端（android-bridge + JRE）：在独立 Java 虚拟机中运行桌面版 JAR，支持 Copper 模组加载器与 ANGLE 渲染。'**
+  /// **'ART（APK）：直跑 APK，省电但不支持 Copper 模组。\nJVM（JAR）：跑桌面版 JAR，支持 Copper 模组与 ANGLE。'**
   String get backendTooltipBoth;
 
   /// No description provided for @backendTooltipArt.
   ///
   /// In zh, this message translates to:
-  /// **'ART 后端通过 android-wrapper 直接在 Android 运行时中加载游戏 APK，无需 JRE 与原生库缓存，适合原版或第三方修改版 APK。'**
+  /// **'直跑 Mindustry APK，无需 JRE，不支持 Copper 模组。'**
   String get backendTooltipArt;
 
   /// No description provided for @backendTooltipJvm.
   ///
   /// In zh, this message translates to:
-  /// **'JVM 后端通过内置 JRE 与 android-bridge 运行桌面版 Mindustry JAR，支持 Copper 模组加载器、自定义内存上限与 ANGLE 渲染层。'**
+  /// **'用内置 JRE 运行桌面版 JAR，支持 Copper 模组、自定义内存与 ANGLE。'**
   String get backendTooltipJvm;
 
   /// No description provided for @mrManageComponentsTitle.
@@ -13584,7 +13584,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsBridgeVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'指定该实例使用的 android-bridge 版本；跟随全局时使用启动设置中的选择'**
+  /// **'默认跟随全局设置'**
   String get vsBridgeVersionDesc;
 
   /// No description provided for @vsArtWrapperVersionTitle.
@@ -13596,7 +13596,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsArtWrapperVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'指定该实例使用的 android-wrapper 版本；跟随全局时使用启动设置中的选择'**
+  /// **'默认跟随全局设置'**
   String get vsArtWrapperVersionDesc;
 
   /// No description provided for @vsCopperLoaderVersionTitle.
@@ -13608,7 +13608,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsCopperLoaderVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'指定该实例使用的 Copper 模组加载器版本；跟随最新时自动选用本地最高版本'**
+  /// **'默认使用本地最新版本'**
   String get vsCopperLoaderVersionDesc;
 
   /// No description provided for @mrDownloadVersionBtn.
@@ -13674,7 +13674,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsConvertVersionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'原地更换该实例的游戏版本，并完整列出加载器、模组与存档兼容限制（一般只推荐向上更新）'**
+  /// **'原地切换版本（建议向上更新）'**
   String get vsConvertVersionDesc;
 
   /// No description provided for @vsConvertVersionBtn.
@@ -13944,7 +13944,7 @@ abstract class AppLocalizations {
   /// No description provided for @vcDropLoaderDescSuggested.
   ///
   /// In zh, this message translates to:
-  /// **'未找到适配 Loader，建议开启以原版启动；关闭则保留原 Loader 强行转换。'**
+  /// **'未找到适配 Loader，建议开启以原版启动'**
   String get vcDropLoaderDescSuggested;
 
   /// No description provided for @vcModDetailsTitle.
@@ -14040,7 +14040,7 @@ abstract class AppLocalizations {
   /// No description provided for @vcOptBackupDesc.
   ///
   /// In zh, this message translates to:
-  /// **'将当前 saves/ 与 settings.bin 备份到实例目录下；降级或跨分支时强烈建议开启。'**
+  /// **'备份 saves/ 与 settings.bin，降级时建议开启'**
   String get vcOptBackupDesc;
 
   /// No description provided for @vcConfirmRiskCheckbox.
