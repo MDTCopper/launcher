@@ -3115,7 +3115,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidNotInstalledMsg.
   ///
   /// In zh, this message translates to:
-  /// **'当前设备未安装官方手机版 Mindustry（io.anuke.mindustry）。如果已有游戏内导出的存档压缩包，请先下载对应版本后再在版本设置中导入。'**
+  /// **'未安装官方手机版 Mindustry。如有导出的 .zip 存档包，请先下载对应版本后再导入。'**
   String get verSelAndroidNotInstalledMsg;
 
   /// No description provided for @verSelAndroidImportAuthTitle.
@@ -3145,7 +3145,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidManualPickWarnMsg.
   ///
   /// In zh, this message translates to:
-  /// **'仍未能自动读取手机版 Mindustry 的存档目录。如果你不清楚系统目录结构，不建议继续手动选择。\n\n更推荐的做法：直接打开手机上的 Mindustry 游戏，进入「设置 → 游戏数据 → 导出数据」导出存档压缩包，再回到启动器中导入。\n\n如仍要手动指定，请在下一步选择 Android/data/io.anuke.mindustry/files 目录（内含 saves、maps、mods 等文件夹）。'**
+  /// **'未能自动读取存档目录。建议在游戏内「设置 → 游戏数据 → 导出数据」导出 .zip 导入。\n若仍手动选择，请指向 Android/data/io.anuke.mindustry/files。'**
   String get verSelAndroidManualPickWarnMsg;
 
   /// No description provided for @verSelAndroidManualPickContinueBtn.
@@ -3163,7 +3163,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidImportSourceMsg.
   ///
   /// In zh, this message translates to:
-  /// **'受 Android 分区存储限制，启动器无法直接读取其他应用的 Android/data 目录。\n\n推荐：在手机版 Mindustry 中进入「设置 → 游戏数据 → 导出数据」生成 .zip 压缩包，再直接选择该压缩包导入（所有 Android 版本通用）。\n\n也可以尝试「授权游戏目录」直达 Android/data/{packageName}/files 授权读取（部分 Android 13/14+ 系统仍会拦截此目录）。'**
+  /// **'受 Android 分区存储限制，无法直接读取其他应用的 Android/data。\n推荐在游戏内「设置 → 游戏数据 → 导出数据」生成 .zip 导入；也可尝试授权 Android/data/{packageName}/files。'**
   String verSelAndroidImportSourceMsg(String packageName);
 
   /// No description provided for @verSelAndroidPickZipBtn.
@@ -3181,7 +3181,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidNotInstalledZipMsg.
   ///
   /// In zh, this message translates to:
-  /// **'当前设备未检测到官方手机版 Mindustry（io.anuke.mindustry）。如果你已通过游戏内「设置 → 游戏数据 → 导出数据」导出了存档压缩包，也可以直接选择 .zip 压缩包导入。'**
+  /// **'未检测到官方手机版 Mindustry。若已有游戏内导出的 .zip 存档包，可直接选择导入。'**
   String get verSelAndroidNotInstalledZipMsg;
 
   /// No description provided for @verSelAndroidExtractingZip.
@@ -3643,13 +3643,13 @@ abstract class AppLocalizations {
   /// No description provided for @updateDialogConfirmInstaller.
   ///
   /// In zh, this message translates to:
-  /// **'将下载并运行安装程序（{name}）。安装时启动器会退出，装完重新打开即可\n\n更新期间请不要强制关闭启动器'**
+  /// **'将下载并运行安装程序（{name}），安装时自动退出，数据保留。请勿强关。'**
   String updateDialogConfirmInstaller(String name);
 
   /// No description provided for @updateDialogConfirmPackage.
   ///
   /// In zh, this message translates to:
-  /// **'将下载更新包（{name}）。下载完启动器会退出、自动覆盖并重新打开，用户数据不受影响\n\n更新期间请不要强制关闭启动器'**
+  /// **'将下载更新包（{name}），完成后自动覆盖重启，数据保留。请勿强关。'**
   String updateDialogConfirmPackage(String name);
 
   /// No description provided for @updateDialogNow.
@@ -3727,7 +3727,7 @@ abstract class AppLocalizations {
   /// No description provided for @javaMissingBody.
   ///
   /// In zh, this message translates to:
-  /// **'本机没有找到可用的 Java，游戏无法启动。\n可以现在下载一个（推荐 Java {version}，装好会自动加入列表），也可以到「设置 - 启动」里手动添加已有的 Java。'**
+  /// **'未找到可用 Java（推荐 Java {version}）。可现在下载，或前往「设置 - 启动」手动添加。'**
   String javaMissingBody(String version);
 
   /// No description provided for @variantCopySuffix.
@@ -4171,7 +4171,7 @@ abstract class AppLocalizations {
   /// No description provided for @modDlIndexNotice.
   ///
   /// In zh, this message translates to:
-  /// **'模组版本数据来自公共数据索引（GitHub raw），国内访问受限时可去设置调整 GitHub 镜像策略'**
+  /// **'版本数据来自公共索引（GitHub raw），访问受限时可调整镜像策略。'**
   String get modDlIndexNotice;
 
   /// No description provided for @modDlFetchFailedTitle.
@@ -5293,7 +5293,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineNeedAccountText.
   ///
   /// In zh, this message translates to:
-  /// **'创建 / 加入房间需要先登录社区账号；LanLink 用社区模组房间码，不登录也能加入'**
+  /// **'创建/加入房间需登录社区账号；LanLink 免登录。'**
   String get onlineNeedAccountText;
 
   /// No description provided for @onlineServiceDownTitle.
@@ -5455,7 +5455,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineSignedOutPrompt.
   ///
   /// In zh, this message translates to:
-  /// **'创建或加入房间需要先登录社区账号；LanLink 用社区模组的房间码，不登录也能加入。'**
+  /// **'创建/加入房间需登录社区账号；LanLink 免登录。'**
   String get onlineSignedOutPrompt;
 
   /// No description provided for @onlineLanLinkJoin.
@@ -5869,13 +5869,13 @@ abstract class AppLocalizations {
   /// No description provided for @onlineRule3.
   ///
   /// In zh, this message translates to:
-  /// **'房间数据由社区中继转发，服务器忙的时候要等一会儿才能连上；进游戏后在「局域网游戏」里找房间，找不到再直连页面提示的地址。'**
+  /// **'房间经社区中继转发，繁忙时连接较慢；进游戏后在「局域网游戏」查找。'**
   String get onlineRule3;
 
   /// No description provided for @onlineRule4.
   ///
   /// In zh, this message translates to:
-  /// **'房间开启后，房间名 / 人数 / 可见范围 / 加入方式都不能改；要改先关闭房间再重新开房，房间码会跟着换。'**
+  /// **'开房后无法修改房间设置；如需调整请关房重开（房间码会变更）。'**
   String get onlineRule4;
 
   /// No description provided for @onlineRule5.
@@ -6907,7 +6907,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudTimeoutMsg.
   ///
   /// In zh, this message translates to:
-  /// **'{target}的云存档还没同步完。直接启动就用本机现在的存档，退出游戏后还会再传一次。'**
+  /// **'{target}同步未完成，将先用本机存档启动，退出后再上传。'**
   String cloudTimeoutMsg(String target);
 
   /// No description provided for @cloudLaunchAnyway.
@@ -8065,13 +8065,13 @@ abstract class AppLocalizations {
   /// No description provided for @cloudRestoreManifestMsg.
   ///
   /// In zh, this message translates to:
-  /// **'把云端第 {rev} 版按文件清单覆盖到本机数据目录：只覆盖清单里的文件，其它本机文件不动；覆盖前会先自备份；\nsettings.bin、键位、UI 在清单内时按云端落地，游戏内身份启动时恢复\n\n{path}'**
+  /// **'按清单覆盖云端第 {rev} 版到本机（其余文件保留，覆盖前自动备份）。\n\n{path}'**
   String cloudRestoreManifestMsg(String rev, String path);
 
   /// No description provided for @cloudRestoreFullMsg.
   ///
   /// In zh, this message translates to:
-  /// **'把云端第 {rev} 版整份覆盖到本机数据目录；覆盖前会先自备份，出问题可随时还原；\nsettings.bin、键位、UI、身份按云端落地，游戏内身份启动时恢复\n\n{path}'**
+  /// **'将云端第 {rev} 版整份覆盖到本机（覆盖前自动备份）。\n\n{path}'**
   String cloudRestoreFullMsg(String rev, String path);
 
   /// No description provided for @cloudBusyPrepareRestore.
@@ -8257,7 +8257,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudRollbackConfirmMsg.
   ///
   /// In zh, this message translates to:
-  /// **'用 {when} 的本机自备份覆盖当前存档；覆盖前会自动再留一份最新自备份，出问题随时能退回\n\n{path}'**
+  /// **'用 {when} 的本机备份覆盖当前存档（覆盖前会再备份）。\n\n{path}'**
   String cloudRollbackConfirmMsg(String when, String path);
 
   /// No description provided for @cloudBusyRollback.
@@ -9697,7 +9697,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsImportLocalConfirmMsg.
   ///
   /// In zh, this message translates to:
-  /// **'从：{src}\n到：{dst}\n\n会导入{kinds}，同名文件直接覆盖；这个版本里不同名的旧文件会留着。'**
+  /// **'从：{src}\n到：{dst}\n导入{kinds}，同名覆盖，其余保留。'**
   String vsImportLocalConfirmMsg(String src, String dst, String kinds);
 
   /// No description provided for @vsCannotImportLocal.
@@ -9937,7 +9937,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrFaqJarA.
   ///
   /// In zh, this message translates to:
-  /// **'通过 android-wrapper 直接运行游戏 APK，更省电，对依赖反射和动态类加载的模组兼容性更好；不支持 Copper 模组。'**
+  /// **'直跑 APK，省电且兼容反射模组；不支持 Copper 模组。'**
   String get mrFaqJarA;
 
   /// No description provided for @mrFaqJavaQ.
@@ -9949,7 +9949,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrFaqJavaA.
   ///
   /// In zh, this message translates to:
-  /// **'性能更好，可运行 Copper 模组、原版以及普通原版模组；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。'**
+  /// **'性能更好，支持原版与 Copper 模组；反射模组需适配。'**
   String get mrFaqJavaA;
 
   /// No description provided for @mrFaqBridgeQ.
@@ -9961,7 +9961,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrFaqBridgeA.
   ///
   /// In zh, this message translates to:
-  /// **'仅运行 Copper 模组时才需要 Copper Loader（已集成 Android 适配入口），原版 JAR 不装也能跑；游戏安卓移动库（Arc / GDX）会在首次启动时自动下载。'**
+  /// **'仅 Copper 模组需要 Copper Loader；原版 JAR 无需安装，原生库首次启动自动下载。'**
   String get mrFaqBridgeA;
 
   /// No description provided for @mrOneClickTitle.
@@ -12289,7 +12289,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsWrapperModeNoticeText.
   ///
   /// In zh, this message translates to:
-  /// **'当前通过 ART 后端（android-wrapper）直接运行游戏 APK，更省电且对反射/动态类加载模组兼容性更好；不支持 Copper Loader。'**
+  /// **'ART 后端（APK）：省电且兼容反射模组，不支持 Copper Loader。'**
   String get vsWrapperModeNoticeText;
 
   /// No description provided for @vsAndroidJarNoticeTitle.
@@ -12301,7 +12301,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsAndroidJarNoticeText.
   ///
   /// In zh, this message translates to:
-  /// **'当前通过 JVM 后端（JRE + android-bridge）运行游戏 JAR，性能更好，兼容普通原版模组并支持 Copper Loader；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。'**
+  /// **'JVM 后端（JAR）：兼容原版模组与 Copper Loader；依赖反射的模组需适配。'**
   String get vsAndroidJarNoticeText;
 
   /// No description provided for @verSelAndroidPickAppTitle.
@@ -12325,7 +12325,7 @@ abstract class AppLocalizations {
   /// No description provided for @verSelAndroidImportApkModeMsg.
   ///
   /// In zh, this message translates to:
-  /// **'检测到「{name}」（{pkg}）。\n• 直接导入 APK（推荐）：抽取本机 APK 到独立隔离实例，免下载本体、原生 ART 直跑（支持原版与 X 端）。\n• 仅导入存档（内置 JVM）：下载对应桌面版 .jar 走 Android 桥（支持 CopperLoader）。'**
+  /// **'检测到「{name}」（{pkg}）：\n• 直接导入 APK：提取到隔离实例，ART 直跑\n• 仅导入存档：下载桌面版 JAR，走安卓桥（支持 CopperLoader）'**
   String verSelAndroidImportApkModeMsg(String name, String pkg);
 
   /// No description provided for @verSelAndroidImportApkBtn.
@@ -12559,19 +12559,19 @@ abstract class AppLocalizations {
   /// No description provided for @cloudPullFormatRecommendApk.
   ///
   /// In zh, this message translates to:
-  /// **'同步默认使用云存档标记的文件类型，你也可以在此转换。手机端推荐使用 APK（ART 直跑）；如需使用 CopperLoader 则需要 JAR（安卓桥）。'**
+  /// **'默认按云存档格式同步；手机端推荐 APK，使用 CopperLoader 需选 JAR。'**
   String get cloudPullFormatRecommendApk;
 
   /// No description provided for @cloudPullFormatRequiresBridge.
   ///
   /// In zh, this message translates to:
-  /// **'该云存档标记使用了 CopperLoader，手机端必须通过安卓桥（JAR）运行；默认按 JAR 同步。'**
+  /// **'含 CopperLoader，手机端需按 JAR（安卓桥）运行。'**
   String get cloudPullFormatRequiresBridge;
 
   /// No description provided for @cloudPullFormatApkNoSourceHint.
   ///
   /// In zh, this message translates to:
-  /// **'提示：目前暂未接入在线 APK 获取源；如本体库内暂无匹配 APK，下一步可从手机已安装游戏提取、选择本地 APK，或改用 JAR 自动下载。'**
+  /// **'暂无在线 APK 源；无匹配本体时可提取已安装 APK、选本地 APK 或改用 JAR。'**
   String get cloudPullFormatApkNoSourceHint;
 
   /// No description provided for @cloudPullFormatApkLibraryReady.
@@ -12601,7 +12601,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudPullApkSourceMsg.
   ///
   /// In zh, this message translates to:
-  /// **'目前暂未接入在线 APK 获取源，且本体库中暂无 {release} 的 APK。可从手机已安装游戏提取、选择本地 APK，或转换为 JAR（安卓桥）自动下载。'**
+  /// **'暂无在线 APK 源且本体库无 {release} 的 APK。可从已安装应用提取、选本地 APK，或改用 JAR。'**
   String cloudPullApkSourceMsg(String release);
 
   /// No description provided for @cloudPullSwitchToJarBtn.
@@ -12625,7 +12625,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudPullFormatDesktopOrigin.
   ///
   /// In zh, this message translates to:
-  /// **'该云存档由桌面端上传（原版 JAR）；手机端默认推荐 APK（ART 直跑），也可以在此切换为 JAR（安卓桥）。'**
+  /// **'桌面端上传的 JAR 存档；手机端推荐 APK，也可切换为 JAR。'**
   String get cloudPullFormatDesktopOrigin;
 
   /// No description provided for @cloudApkCopperMismatchTitle.
@@ -12655,7 +12655,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchLegacyUnisolatedContent.
   ///
   /// In zh, this message translates to:
-  /// **'[{tag}] 在当前平台不支持隔离数据目录，无法与默认存档分开存放。启动后会直接读写共享默认存档，可能造成现有存档损坏或版本不兼容；建议先备份存档后再继续。'**
+  /// **'[{tag}] 在当前平台不支持隔离，将直接读写共享存档，建议先备份。'**
   String launchLegacyUnisolatedContent(String tag);
 
   /// No description provided for @launchLegacyUnisolatedConfirm.
@@ -12673,7 +12673,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchLegacySharedSavesContent.
   ///
   /// In zh, this message translates to:
-  /// **'[{tag}] 是较老的版本，且当前未开启版本隔离。启动后会直接读写默认共享存档，可能导致现有存档损坏或版本不兼容；建议先开启版本隔离，或备份存档后再继续。'**
+  /// **'[{tag}] 未开启隔离，将直接读写共享存档，建议先开启隔离或备份。'**
   String launchLegacySharedSavesContent(String tag);
 
   /// No description provided for @vsIsolationForced.
@@ -12697,7 +12697,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchSharedUpgradeContent.
   ///
   /// In zh, this message translates to:
-  /// **'默认共享数据目录当前由 {recordedMajor} 使用，使用 [{tag}]（{currentMajor}）未隔离启动会迁移战役区块并升级存档格式，之后退回旧版本可能无法读取。如果只是体验新版，建议直接开启版本隔离启动。'**
+  /// **'共享目录当前由 {recordedMajor} 使用，[{tag}]（{currentMajor}）未隔离启动会升级存档格式，旧版本可能无法读取。建议开启版本隔离。'**
   String launchSharedUpgradeContent(
     String recordedMajor,
     String tag,
@@ -12719,7 +12719,7 @@ abstract class AppLocalizations {
   /// No description provided for @launchLegacySharedSavesWithMaxContent.
   ///
   /// In zh, this message translates to:
-  /// **'默认共享数据目录已由更高版本（{recordedMajor}）使用，[{tag}] 当前未开启版本隔离。直接启动可能损坏现有共享存档或引发版本不兼容；建议开启版本隔离后再启动。'**
+  /// **'共享目录已由更高版本（{recordedMajor}）使用，[{tag}] 未开启隔离，直接启动可能损坏存档。建议开启隔离。'**
   String launchLegacySharedSavesWithMaxContent(
     String recordedMajor,
     String tag,
@@ -13134,7 +13134,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrClearNativeLibsConfirmMsg.
   ///
   /// In zh, this message translates to:
-  /// **'将删除已缓存的 Arc / GDX 原生库（共 {size}），下次启动游戏 JAR 时会按版本自动重新拉取。'**
+  /// **'删除已缓存的原生库（共 {size}），下次启动 JAR 时自动重下。'**
   String mrClearNativeLibsConfirmMsg(String size);
 
   /// No description provided for @mrClearNativeLibsToast.
@@ -13542,7 +13542,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrOneClickUpToDateMsg.
   ///
   /// In zh, this message translates to:
-  /// **'本地已安装的 ART 与 JVM 运行环境与当前所选版本或更新策略一致，是否重新下载并安装？'**
+  /// **'已安装的 ART 与 JVM 环境已是目标版本，是否重新下载安装？'**
   String get mrOneClickUpToDateMsg;
 
   /// No description provided for @mrOneClickReinstallBtn.
@@ -13692,7 +13692,7 @@ abstract class AppLocalizations {
   /// No description provided for @vsLockedBannerBody.
   ///
   /// In zh, this message translates to:
-  /// **'在完成所有更换前，该实例仅允许只读查看，暂不可游玩、修改或删除；任务完成后将自动解锁。'**
+  /// **'变更期间仅支持只读查看，任务完成后自动解锁。'**
   String get vsLockedBannerBody;
 
   /// No description provided for @vcNoVersionTitle.
@@ -13716,7 +13716,7 @@ abstract class AppLocalizations {
   /// No description provided for @vcUpgradeRecommendedBody.
   ///
   /// In zh, this message translates to:
-  /// **'向更高版本更新通常兼容性最好；往低版本降级或跨分支（正式版 ↔ BE）转换存在存档损坏与模组失效风险。如需同时保留旧版本，请改用快捷与诊断中的「新建变体」。'**
+  /// **'建议向上更新；降级或跨分支可能损坏存档或使模组失效。如需保留旧版请「新建变体」。'**
   String get vcUpgradeRecommendedBody;
 
   /// No description provided for @vcLockedTitle.

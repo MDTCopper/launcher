@@ -734,15 +734,15 @@
   "versionSelectScanSteam": "Scan Steam",
   "versionSelectImportAndroidLocal": "Import Phone Saves",
   "verSelAndroidNotInstalledTitle": "Mindustry Not Installed",
-  "verSelAndroidNotInstalledMsg": "No installed phone version of Mindustry (io.anuke.mindustry) was found on this device. If you already exported a save archive from the game, download a version first and import it in version settings.",
+  "verSelAndroidNotInstalledMsg": "Official Mindustry app not found. Download a matching version first to import a .zip save pack.",
   "verSelAndroidImportAuthTitle": "Storage Permission Required",
   "verSelAndroidImportAuthMsg": "Grant storage access or select the save folder manually.",
   "verSelAndroidImportAuthBtn": "Authorize",
   "verSelAndroidManualPickWarnTitle": "Manual Folder Selection Not Recommended",
-  "verSelAndroidManualPickWarnMsg": "Still unable to read the phone Mindustry save directory automatically. If you are not familiar with Android system folders, manual selection is not recommended.\n\nRecommended approach: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a save archive, then import that archive in the launcher.\n\nIf you still want to pick manually, select Android/data/io.anuke.mindustry/files (which contains saves, maps, mods, etc.).",
+  "verSelAndroidManualPickWarnMsg": "Could not read saves automatically. Export a .zip in game via Settings → Game Data → Export.\nIf picking manually, select Android/data/io.anuke.mindustry/files.",
   "verSelAndroidManualPickContinueBtn": "Pick Manually Anyway",
   "verSelAndroidImportSourceTitle": "Choose Save Import Method",
-  "verSelAndroidImportSourceMsg": "Android Scoped Storage blocks direct access to other apps' Android/data folders.\n\nRecommended: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a .zip archive, then select that .zip file below (works on all Android versions).\n\nYou can also try 'Authorize Folder' to jump directly to Android/data/{packageName}/files via SAF (some Android 13/14+ devices still block it).",
+  "verSelAndroidImportSourceMsg": "Android scoped storage blocks direct access to Android/data.\nExport a .zip via Settings → Game Data → Export in Mindustry, or try granting access to Android/data/{packageName}/files.",
   "@verSelAndroidImportSourceMsg": {
     "placeholders": {
       "packageName": {
@@ -752,7 +752,7 @@
   },
   "verSelAndroidPickZipBtn": "Pick Exported .zip",
   "verSelAndroidPickSafBtn": "Authorize Folder",
-  "verSelAndroidNotInstalledZipMsg": "No installed phone version of Mindustry (io.anuke.mindustry) was found. If you already exported a save archive via Settings → Game Data → Export Data, you can select that .zip file directly.",
+  "verSelAndroidNotInstalledZipMsg": "Official Mindustry app not found. You can still import an exported .zip save pack.",
   "verSelAndroidExtractingZip": "Reading and extracting save archive...",
   "verSelAndroidSafReadFailed": "Cannot read folder; use an in-game exported .zip instead.",
   "verSelAndroidZipReadFailed": "Failed to extract the save archive. Make sure you selected a valid .zip exported by Mindustry.",
@@ -943,7 +943,7 @@
   "updateDialogCheckFailed": "Check failed — verify your connection and retry",
   "updateDialogUpToDate": "You're up to date",
   "updateDialogConfirmTitle": "Update Now?",
-  "updateDialogConfirmInstaller": "Downloads and runs installer ({name}). The launcher will close during setup.\n\nDo not force-quit while updating.",
+  "updateDialogConfirmInstaller": "Downloading installer ({name}). The launcher will exit to install; data is kept. Do not force-close.",
   "@updateDialogConfirmInstaller": {
     "placeholders": {
       "name": {
@@ -951,7 +951,7 @@
       }
     }
   },
-  "updateDialogConfirmPackage": "Downloads update package ({name}). The launcher will restart and apply automatically; your data stays intact.\n\nDo not force-quit while updating.",
+  "updateDialogConfirmPackage": "Downloading update ({name}). The launcher will restart automatically; data is kept. Do not force-close.",
   "@updateDialogConfirmPackage": {
     "placeholders": {
       "name": {
@@ -985,7 +985,7 @@
   "gameLogNoCrashLogs": "No crash logs",
   "gameLogEmptyFile": "(Empty file)",
   "javaMissingTitle": "Java Required",
-  "javaMissingBody": "No usable Java runtime found on this device.\nDownload one now (Java {version} recommended; added automatically), or add an existing Java in Settings → Launch.",
+  "javaMissingBody": "No usable Java found (Java {version} recommended). Download now or add one in Settings → Launch.",
   "@javaMissingBody": {
     "placeholders": {
       "version": {
@@ -1124,7 +1124,7 @@
   "modDlRepoLink": "Repository",
   "modDlAuthorLink": "Author Profile",
   "modDlGithubReleases": "View Releases on GitHub",
-  "modDlIndexNotice": "Release data is loaded from the public GitHub index; adjust mirror policy in Settings if needed",
+  "modDlIndexNotice": "Mod data comes from the public index (GitHub raw). Adjust mirror settings if blocked.",
   "modDlFetchFailedTitle": "Failed to Load Releases",
   "modDlFetchFailedMsg": "Could not fetch release metadata from the index. Check network/proxy and retry.",
   "modDlNoReleaseTitle": "No Available Releases",
@@ -1532,7 +1532,7 @@
   "onlinePresetFriends": "Friends",
   "onlinePresetPublic": "Public",
   "onlineNeedAccountTitle": "Account Required",
-  "onlineNeedAccountText": "Sign in to create or join rooms; LanLink rooms work without signing in",
+  "onlineNeedAccountText": "Sign in to create/join rooms. LanLink needs no login.",
   "onlineServiceDownTitle": "Online Unavailable",
   "onlineRelayDownText": "Relay server is currently unavailable",
   "onlineFeatureClosedText": "Multiplayer is currently unavailable",
@@ -1596,7 +1596,7 @@
   "onlineStatusActive": "Active",
   "onlineStatusClosing": "Closing",
   "onlineStatusExpired": "Expired",
-  "onlineSignedOutPrompt": "Sign in to host or join rooms. LanLink room codes work without signing in.",
+  "onlineSignedOutPrompt": "Sign in to create/join rooms. LanLink needs no login.",
   "onlineLanLinkJoin": "Join LanLink",
   "onlineTabCreate": "Host",
   "onlineTabJoin": "Join",
@@ -1689,8 +1689,8 @@
   "onlineExpandRules": "Show Guide",
   "onlineRule1": "Only share room codes with people you trust. Access still follows the room's join policy.",
   "onlineRule2": "Visibility controls discovery; Join Policy controls who can enter.",
-  "onlineRule3": "Traffic routes through the community relay. Find the room under LAN Games, or direct-connect to the local address shown.",
-  "onlineRule4": "Room settings are locked once hosted. Close and recreate the room to change them.",
+  "onlineRule3": "Rooms relay via community servers; may be slow when busy. Find them under LAN Games.",
+  "onlineRule4": "Room settings are locked while open. Close and reopen to change them (room code changes).",
   "onlineRule5": "LanLink shares port 6567 with official multiplayer; run only one at a time.",
   "onlineMyRoom": "My Room",
   "onlineNamedRoom": "{name}'s Room",
@@ -2102,7 +2102,7 @@
   "cloudConflictUseCloud": "Keep Cloud (Overwrite Local)",
   "cloudConflictUseCloudShort": "Cloud",
   "cloudTimeoutTitle": "Cloud Sync Timed Out",
-  "cloudTimeoutMsg": "Cloud sync for {target} hasn't finished. Launch anyway to use local saves; it will upload again on exit.",
+  "cloudTimeoutMsg": "{target} sync incomplete. Launching with local saves; will retry upload on exit.",
   "@cloudTimeoutMsg": {
     "placeholders": {
       "target": {
@@ -2626,7 +2626,7 @@
   "cloudOverwriteBtn": "Overwrite",
   "cloudGameRunningTitle": "Game Is Running",
   "cloudRestoreConfirmTitle": "Overwrite Local with Cloud Save?",
-  "cloudRestoreManifestMsg": "Applies cloud rev {rev} by manifest to local data directory: only listed files are overwritten; auto-backed up first.\nsettings.bin, keybinds, and UI update if listed; in-game ID restores on launch.\n\n{path}",
+  "cloudRestoreManifestMsg": "Overwrite listed files from cloud rev {rev} (other files kept; local backup created).\n\n{path}",
   "@cloudRestoreManifestMsg": {
     "placeholders": {
       "rev": {
@@ -2637,7 +2637,7 @@
       }
     }
   },
-  "cloudRestoreFullMsg": "Overwrites local data directory with cloud rev {rev}; auto-backed up first for easy rollback.\nsettings.bin, keybinds, UI, and identity apply from cloud; in-game ID restores on launch.\n\n{path}",
+  "cloudRestoreFullMsg": "Overwrite local saves with cloud rev {rev} (local backup created).\n\n{path}",
   "@cloudRestoreFullMsg": {
     "placeholders": {
       "rev": {
@@ -2720,7 +2720,7 @@
     }
   },
   "cloudRollbackConfirmTitle": "Restore This Auto-Backup?",
-  "cloudRollbackConfirmMsg": "Overwrites current save with the local auto-backup from {when}. Another backup is saved first so you can undo.\n\n{path}",
+  "cloudRollbackConfirmMsg": "Restore local backup from {when} (current saves are backed up first).\n\n{path}",
   "@cloudRollbackConfirmMsg": {
     "placeholders": {
       "when": {
@@ -3295,7 +3295,7 @@
       }
     }
   },
-  "vsImportLocalConfirmMsg": "From: {src}\nTo: {dst}\n\nImports {kinds} and overwrites files with the same name; other existing files remain untouched.",
+  "vsImportLocalConfirmMsg": "From: {src}\nTo: {dst}\nImporting {kinds}; matching names overwrite.",
   "@vsImportLocalConfirmMsg": {
     "placeholders": {
       "src": {
@@ -3407,11 +3407,11 @@
   "mrWhatIsThisSub": "Mobile supports ART and JVM backends",
   "mrWhatIsThisDesc": "ART: wrapper → APK\nJVM: JRE + bridge → optional loader → JAR",
   "mrFaqJarQ": "ART Backend (Game APK)",
-  "mrFaqJarA": "Runs the game APK via android-wrapper. Uses less battery and handles mods with reflection or dynamic class loading well; does not support Copper mods.",
+  "mrFaqJarA": "Direct APK launch; battery-friendly and compatible with reflection mods, no Copper mods.",
   "mrFaqJavaQ": "JVM Backend (Optional Loader + Game JAR + Android Native Libs)",
-  "mrFaqJavaA": "Higher performance; runs Copper mods, vanilla, and normal vanilla mods. Only mods relying on reflection or dynamic class loading need a Copper adapter mod.",
+  "mrFaqJavaA": "Better performance; supports vanilla and Copper mods. Reflection mods need adaptation.",
   "mrFaqBridgeQ": "Optional Custom Loader & Android Native Libs",
-  "mrFaqBridgeA": "Copper Loader (with built-in Android wrapper support) is only needed for Copper mods; vanilla JAR skips it. Android native libs (Arc / GDX) download automatically on first launch.",
+  "mrFaqBridgeA": "Copper Loader is only needed for Copper mods. Vanilla JARs run without it; native libs download on first launch.",
   "mrOneClickTitle": "Runtime Status",
   "mrOneClickSub": "Install or update ART and JVM runtimes",
   "mrOneClickCaption": "Install or update JVM (JRE, bridge) and ART (wrapper).",
@@ -4095,13 +4095,13 @@
     }
   },
   "vsWrapperModeNoticeTitle": "ART Backend (Game APK)",
-  "vsWrapperModeNoticeText": "Runs the game APK on the ART backend (android-wrapper). Lower battery use and better compatibility with reflection/dynamic-class-loading mods; does not support Copper Loader.",
+  "vsWrapperModeNoticeText": "ART backend (APK): battery-friendly and compatible with reflection mods; no Copper Loader.",
   "vsAndroidJarNoticeTitle": "JVM Backend (Game JAR)",
-  "vsAndroidJarNoticeText": "Runs the game JAR on the JVM backend (JRE + android-bridge) with higher performance, vanilla mod compatibility, and Copper Loader support. Only mods using reflection or dynamic class loading need a Copper adapter mod.",
+  "vsAndroidJarNoticeText": "JVM backend (JAR): supports vanilla mods and Copper Loader; reflection-heavy mods need adaptation.",
   "verSelAndroidPickAppTitle": "Select Installed Game",
   "verSelAndroidPickAppSub": "Multiple clients found; pick one or select a local APK",
   "verSelAndroidImportApkModeTitle": "Choose Import Mode",
-  "verSelAndroidImportApkModeMsg": "Detected \"{name}\" ({pkg}).\n• Import APK directly (Recommended): Copy the installed APK into an isolated ART instance with no extra download (supports official & third-party clients).\n• Saves only (Built-in JVM): Download matching desktop .jar for Android Bridge (supports CopperLoader).",
+  "verSelAndroidImportApkModeMsg": "Found \"{name}\" ({pkg}):\n• Import APK: extract to an isolated instance (ART)\n• Import saves only: download desktop JAR (bridge + CopperLoader)",
   "@verSelAndroidImportApkModeMsg": {
     "placeholders": {
       "name": {
@@ -4164,14 +4164,14 @@
   },
   "cloudBodyFormatUntagged": "Cloud save has no format tag",
   "cloudPullFormatTitle": "Choose Sync Body Format",
-  "cloudPullFormatRecommendApk": "Sync defaults to the cloud save's tagged format and can be converted here. APK (ART Direct) is recommended on mobile; CopperLoader requires JAR (Android Bridge).",
-  "cloudPullFormatRequiresBridge": "This cloud save uses CopperLoader, which requires Android Bridge (JAR) on mobile. Defaulting to JAR.",
-  "cloudPullFormatApkNoSourceHint": "Note: No online APK download source yet. If no matching APK is in your library, you can extract an installed app, pick a local APK, or switch to JAR download.",
+  "cloudPullFormatRecommendApk": "Follows cloud save format by default. APK is recommended on mobile; CopperLoader requires JAR.",
+  "cloudPullFormatRequiresBridge": "Uses CopperLoader; requires JAR (Android bridge) on mobile.",
+  "cloudPullFormatApkNoSourceHint": "No online APK source yet; extract installed APK, pick local APK, or use JAR.",
   "cloudPullFormatApkLibraryReady": "A matching APK is already in your library and will be reused.",
   "cloudPullFormatOptionApk": "APK (ART)",
   "cloudPullFormatOptionJar": "JAR (Bridge)",
   "cloudPullApkSourceTitle": "Choose APK Source",
-  "cloudPullApkSourceMsg": "No online APK download source yet and no cached APK for {release}. Extract from an installed game, pick a local APK, or convert to JAR (Bridge) to download automatically.",
+  "cloudPullApkSourceMsg": "No online APK source and no {release} APK in library. Extract from installed app, pick a local APK, or use JAR.",
   "@cloudPullApkSourceMsg": {
     "placeholders": {
       "release": {
@@ -4182,12 +4182,12 @@
   "cloudPullSwitchToJarBtn": "Switch to JAR Download",
   "cloudGapMobileApkHint": "No online APK source yet; download JAR or import a local/installed APK.",
   "cloudGapMobileCopperHint": "Uses CopperLoader; download as JAR (JVM) to run on mobile.",
-  "cloudPullFormatDesktopOrigin": "This cloud save was uploaded from desktop (vanilla JAR). APK (ART Direct) is recommended by default on mobile, or you can switch to JAR (Android Bridge).",
+  "cloudPullFormatDesktopOrigin": "Uploaded from desktop (JAR). APK is recommended on mobile, or switch to JAR.",
   "cloudApkCopperMismatchTitle": "Cloud Save Uses CopperLoader",
   "cloudApkCopperMismatchText": "APK (ART) cannot load Copper mods. Switch to JAR (JVM).",
   "cloudBodyFormatDesktopJar": "Desktop JAR",
   "launchLegacyUnisolatedTitle": "Isolation unavailable on this platform",
-  "launchLegacyUnisolatedContent": "[{tag}] cannot use an isolated data directory on this platform, so it cannot be separated from your default saves. Launching it will read and write the shared default saves directly, which may corrupt existing saves or cause version conflicts. Back up your saves before continuing.",
+  "launchLegacyUnisolatedContent": "[{tag}] does not support isolation here and will use shared saves. Back up first.",
   "@launchLegacyUnisolatedContent": {
     "placeholders": {
       "tag": {
@@ -4197,7 +4197,7 @@
   },
   "launchLegacyUnisolatedConfirm": "Launch anyway",
   "launchLegacySharedSavesTitle": "Shared saves risk",
-  "launchLegacySharedSavesContent": "[{tag}] is an older version with version isolation turned off. Launching it will read and write the shared default saves directly, which may corrupt existing saves or cause version conflicts. Enable version isolation or back up your saves before continuing.",
+  "launchLegacySharedSavesContent": "[{tag}] is unisolated and will use shared saves. Enable isolation or back up first.",
   "@launchLegacySharedSavesContent": {
     "placeholders": {
       "tag": {
@@ -4208,7 +4208,7 @@
   "vsIsolationForced": "Forced isolated",
   "vsIsolationForcedDesc": "BE and Copper versions always use an isolated data directory to avoid polluting vanilla shared saves.",
   "launchSharedUpgradeTitle": "Upgrade shared saves?",
-  "launchSharedUpgradeContent": "The shared default data directory is currently used by {recordedMajor}. Launching [{tag}] ({currentMajor}) without isolation will migrate campaign sectors and upgrade save formats, which older versions may no longer read. If you just want to try the new version, launching isolated is recommended.",
+  "launchSharedUpgradeContent": "Shared folder is used by {recordedMajor}. Launching [{tag}] ({currentMajor}) unisolated may upgrade saves and break older versions. Enable isolation.",
   "@launchSharedUpgradeContent": {
     "placeholders": {
       "recordedMajor": {
@@ -4224,7 +4224,7 @@
   },
   "launchSharedUpgradeContinue": "Upgrade shared & launch",
   "launchSharedIsolateAndLaunch": "Isolate & launch",
-  "launchLegacySharedSavesWithMaxContent": "The shared default data directory has been used by a newer version ({recordedMajor}), and [{tag}] is not isolated. Launching it directly may corrupt existing saves or cause version conflicts. Enable version isolation before launching.",
+  "launchLegacySharedSavesWithMaxContent": "Shared folder is used by a newer version ({recordedMajor}). Launching [{tag}] unisolated may corrupt saves. Enable isolation.",
   "@launchLegacySharedSavesWithMaxContent": {
     "placeholders": {
       "recordedMajor": {
@@ -4395,7 +4395,7 @@
   "mrNativeLibsCaption": "Per-version native libs; clear to redownload if broken.",
   "mrClearNativeLibsBtn": "Clear Native Libs Cache",
   "mrClearNativeLibsConfirmTitle": "Clear Android Native Libs Cache?",
-  "mrClearNativeLibsConfirmMsg": "Deletes cached Arc / GDX native libraries ({size} total). They will be fetched again automatically on next JAR launch.",
+  "mrClearNativeLibsConfirmMsg": "Delete cached native libs ({size}). They will redownload on next JAR launch.",
   "@mrClearNativeLibsConfirmMsg": {
     "placeholders": {
       "size": {
@@ -4525,7 +4525,7 @@
   "mrManageComponentsSub": "Download, select, or import ART/JVM backend components and Java Runtime",
   "mrOneClickCheckingToast": "Checking selected versions and update strategy…",
   "mrOneClickUpToDateTitle": "Runtime Already Up to Date",
-  "mrOneClickUpToDateMsg": "Installed ART and JVM runtime components already match your selected version or update strategy. Re-download and reinstall anyway?",
+  "mrOneClickUpToDateMsg": "Installed ART and JVM runtimes are already up to date. Reinstall anyway?",
   "mrOneClickReinstallBtn": "Reinstall",
   "launchSettingJvmBackendTitle": "JVM Backend Options",
   "launchSettingJvmBackendSubtitle": "Applies to desktop JAR instances; can be overridden per instance",
@@ -4571,11 +4571,11 @@
   "vsConvertVersionDesc": "Switch version in place (upgrades recommended)",
   "vsConvertVersionBtn": "Update / Convert",
   "vsLockedBannerTitle": "This instance is updating or converting",
-  "vsLockedBannerBody": "Until all replacements finish, this instance is read-only and cannot be launched, edited, or deleted. It will unlock automatically once the task completes.",
+  "vsLockedBannerBody": "Read-only while changes are running; unlocks automatically when done.",
   "vcNoVersionTitle": "No game instance selected",
   "vcNoVersionMsg": "Open Update or Convert Game Version from the version list or version settings.",
   "vcUpgradeRecommendedTitle": "Upgrading to a newer version is generally recommended",
-  "vcUpgradeRecommendedBody": "Upgrading to a newer release usually offers the best compatibility. Downgrading or switching branches (Release ↔ BE) risks save corruption and broken mods. To keep the old version alongside, use Create Variant in Quick Actions & Diagnostics.",
+  "vcUpgradeRecommendedBody": "Upgrades are safest; downgrades or cross-branch switches may break saves/mods. Use \"New Variant\" to keep the old version.",
   "vcLockedTitle": "This instance is updating or converting",
   "vcLockedBody": "A conversion task is already running in the background. This instance stays read-only and locked until the task finishes.",
   "vcCurrentReleaseLabel": "Current version: {release}",

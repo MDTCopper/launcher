@@ -1700,7 +1700,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verSelAndroidNotInstalledMsg =>
-      'No installed phone version of Mindustry (io.anuke.mindustry) was found on this device. If you already exported a save archive from the game, download a version first and import it in version settings.';
+      'Official Mindustry app not found. Download a matching version first to import a .zip save pack.';
 
   @override
   String get verSelAndroidImportAuthTitle => 'Storage Permission Required';
@@ -1718,7 +1718,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verSelAndroidManualPickWarnMsg =>
-      'Still unable to read the phone Mindustry save directory automatically. If you are not familiar with Android system folders, manual selection is not recommended.\n\nRecommended approach: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a save archive, then import that archive in the launcher.\n\nIf you still want to pick manually, select Android/data/io.anuke.mindustry/files (which contains saves, maps, mods, etc.).';
+      'Could not read saves automatically. Export a .zip in game via Settings → Game Data → Export.\nIf picking manually, select Android/data/io.anuke.mindustry/files.';
 
   @override
   String get verSelAndroidManualPickContinueBtn => 'Pick Manually Anyway';
@@ -1728,7 +1728,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String verSelAndroidImportSourceMsg(String packageName) {
-    return 'Android Scoped Storage blocks direct access to other apps\' Android/data folders.\n\nRecommended: open Mindustry on your phone, go to Settings → Game Data → Export Data to export a .zip archive, then select that .zip file below (works on all Android versions).\n\nYou can also try \'Authorize Folder\' to jump directly to Android/data/$packageName/files via SAF (some Android 13/14+ devices still block it).';
+    return 'Android scoped storage blocks direct access to Android/data.\nExport a .zip via Settings → Game Data → Export in Mindustry, or try granting access to Android/data/$packageName/files.';
   }
 
   @override
@@ -1739,7 +1739,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verSelAndroidNotInstalledZipMsg =>
-      'No installed phone version of Mindustry (io.anuke.mindustry) was found. If you already exported a save archive via Settings → Game Data → Export Data, you can select that .zip file directly.';
+      'Official Mindustry app not found. You can still import an exported .zip save pack.';
 
   @override
   String get verSelAndroidExtractingZip =>
@@ -2017,12 +2017,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String updateDialogConfirmInstaller(String name) {
-    return 'Downloads and runs installer ($name). The launcher will close during setup.\n\nDo not force-quit while updating.';
+    return 'Downloading installer ($name). The launcher will exit to install; data is kept. Do not force-close.';
   }
 
   @override
   String updateDialogConfirmPackage(String name) {
-    return 'Downloads update package ($name). The launcher will restart and apply automatically; your data stays intact.\n\nDo not force-quit while updating.';
+    return 'Downloading update ($name). The launcher will restart automatically; data is kept. Do not force-close.';
   }
 
   @override
@@ -2067,7 +2067,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String javaMissingBody(String version) {
-    return 'No usable Java runtime found on this device.\nDownload one now (Java $version recommended; added automatically), or add an existing Java in Settings → Launch.';
+    return 'No usable Java found (Java $version recommended). Download now or add one in Settings → Launch.';
   }
 
   @override
@@ -2312,7 +2312,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modDlIndexNotice =>
-      'Release data is loaded from the public GitHub index; adjust mirror policy in Settings if needed';
+      'Mod data comes from the public index (GitHub raw). Adjust mirror settings if blocked.';
 
   @override
   String get modDlFetchFailedTitle => 'Failed to Load Releases';
@@ -2961,7 +2961,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineNeedAccountText =>
-      'Sign in to create or join rooms; LanLink rooms work without signing in';
+      'Sign in to create/join rooms. LanLink needs no login.';
 
   @override
   String get onlineServiceDownTitle => 'Online Unavailable';
@@ -3053,7 +3053,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineSignedOutPrompt =>
-      'Sign in to host or join rooms. LanLink room codes work without signing in.';
+      'Sign in to create/join rooms. LanLink needs no login.';
 
   @override
   String get onlineLanLinkJoin => 'Join LanLink';
@@ -3285,11 +3285,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineRule3 =>
-      'Traffic routes through the community relay. Find the room under LAN Games, or direct-connect to the local address shown.';
+      'Rooms relay via community servers; may be slow when busy. Find them under LAN Games.';
 
   @override
   String get onlineRule4 =>
-      'Room settings are locked once hosted. Close and recreate the room to change them.';
+      'Room settings are locked while open. Close and reopen to change them (room code changes).';
 
   @override
   String get onlineRule5 =>
@@ -3896,7 +3896,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudTimeoutMsg(String target) {
-    return 'Cloud sync for $target hasn\'t finished. Launch anyway to use local saves; it will upload again on exit.';
+    return '$target sync incomplete. Launching with local saves; will retry upload on exit.';
   }
 
   @override
@@ -4599,12 +4599,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudRestoreManifestMsg(String rev, String path) {
-    return 'Applies cloud rev $rev by manifest to local data directory: only listed files are overwritten; auto-backed up first.\nsettings.bin, keybinds, and UI update if listed; in-game ID restores on launch.\n\n$path';
+    return 'Overwrite listed files from cloud rev $rev (other files kept; local backup created).\n\n$path';
   }
 
   @override
   String cloudRestoreFullMsg(String rev, String path) {
-    return 'Overwrites local data directory with cloud rev $rev; auto-backed up first for easy rollback.\nsettings.bin, keybinds, UI, and identity apply from cloud; in-game ID restores on launch.\n\n$path';
+    return 'Overwrite local saves with cloud rev $rev (local backup created).\n\n$path';
   }
 
   @override
@@ -4713,7 +4713,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudRollbackConfirmMsg(String when, String path) {
-    return 'Overwrites current save with the local auto-backup from $when. Another backup is saved first so you can undo.\n\n$path';
+    return 'Restore local backup from $when (current saves are backed up first).\n\n$path';
   }
 
   @override
@@ -5562,7 +5562,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String vsImportLocalConfirmMsg(String src, String dst, String kinds) {
-    return 'From: $src\nTo: $dst\n\nImports $kinds and overwrites files with the same name; other existing files remain untouched.';
+    return 'From: $src\nTo: $dst\nImporting $kinds; matching names overwrite.';
   }
 
   @override
@@ -5707,7 +5707,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrFaqJarA =>
-      'Runs the game APK via android-wrapper. Uses less battery and handles mods with reflection or dynamic class loading well; does not support Copper mods.';
+      'Direct APK launch; battery-friendly and compatible with reflection mods, no Copper mods.';
 
   @override
   String get mrFaqJavaQ =>
@@ -5715,14 +5715,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrFaqJavaA =>
-      'Higher performance; runs Copper mods, vanilla, and normal vanilla mods. Only mods relying on reflection or dynamic class loading need a Copper adapter mod.';
+      'Better performance; supports vanilla and Copper mods. Reflection mods need adaptation.';
 
   @override
   String get mrFaqBridgeQ => 'Optional Custom Loader & Android Native Libs';
 
   @override
   String get mrFaqBridgeA =>
-      'Copper Loader (with built-in Android wrapper support) is only needed for Copper mods; vanilla JAR skips it. Android native libs (Arc / GDX) download automatically on first launch.';
+      'Copper Loader is only needed for Copper mods. Vanilla JARs run without it; native libs download on first launch.';
 
   @override
   String get mrOneClickTitle => 'Runtime Status';
@@ -7076,14 +7076,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsWrapperModeNoticeText =>
-      'Runs the game APK on the ART backend (android-wrapper). Lower battery use and better compatibility with reflection/dynamic-class-loading mods; does not support Copper Loader.';
+      'ART backend (APK): battery-friendly and compatible with reflection mods; no Copper Loader.';
 
   @override
   String get vsAndroidJarNoticeTitle => 'JVM Backend (Game JAR)';
 
   @override
   String get vsAndroidJarNoticeText =>
-      'Runs the game JAR on the JVM backend (JRE + android-bridge) with higher performance, vanilla mod compatibility, and Copper Loader support. Only mods using reflection or dynamic class loading need a Copper adapter mod.';
+      'JVM backend (JAR): supports vanilla mods and Copper Loader; reflection-heavy mods need adaptation.';
 
   @override
   String get verSelAndroidPickAppTitle => 'Select Installed Game';
@@ -7097,7 +7097,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String verSelAndroidImportApkModeMsg(String name, String pkg) {
-    return 'Detected \"$name\" ($pkg).\n• Import APK directly (Recommended): Copy the installed APK into an isolated ART instance with no extra download (supports official & third-party clients).\n• Saves only (Built-in JVM): Download matching desktop .jar for Android Bridge (supports CopperLoader).';
+    return 'Found \"$name\" ($pkg):\n• Import APK: extract to an isolated instance (ART)\n• Import saves only: download desktop JAR (bridge + CopperLoader)';
   }
 
   @override
@@ -7231,15 +7231,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudPullFormatRecommendApk =>
-      'Sync defaults to the cloud save\'s tagged format and can be converted here. APK (ART Direct) is recommended on mobile; CopperLoader requires JAR (Android Bridge).';
+      'Follows cloud save format by default. APK is recommended on mobile; CopperLoader requires JAR.';
 
   @override
   String get cloudPullFormatRequiresBridge =>
-      'This cloud save uses CopperLoader, which requires Android Bridge (JAR) on mobile. Defaulting to JAR.';
+      'Uses CopperLoader; requires JAR (Android bridge) on mobile.';
 
   @override
   String get cloudPullFormatApkNoSourceHint =>
-      'Note: No online APK download source yet. If no matching APK is in your library, you can extract an installed app, pick a local APK, or switch to JAR download.';
+      'No online APK source yet; extract installed APK, pick local APK, or use JAR.';
 
   @override
   String get cloudPullFormatApkLibraryReady =>
@@ -7256,7 +7256,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudPullApkSourceMsg(String release) {
-    return 'No online APK download source yet and no cached APK for $release. Extract from an installed game, pick a local APK, or convert to JAR (Bridge) to download automatically.';
+    return 'No online APK source and no $release APK in library. Extract from installed app, pick a local APK, or use JAR.';
   }
 
   @override
@@ -7272,7 +7272,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudPullFormatDesktopOrigin =>
-      'This cloud save was uploaded from desktop (vanilla JAR). APK (ART Direct) is recommended by default on mobile, or you can switch to JAR (Android Bridge).';
+      'Uploaded from desktop (JAR). APK is recommended on mobile, or switch to JAR.';
 
   @override
   String get cloudApkCopperMismatchTitle => 'Cloud Save Uses CopperLoader';
@@ -7290,7 +7290,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String launchLegacyUnisolatedContent(String tag) {
-    return '[$tag] cannot use an isolated data directory on this platform, so it cannot be separated from your default saves. Launching it will read and write the shared default saves directly, which may corrupt existing saves or cause version conflicts. Back up your saves before continuing.';
+    return '[$tag] does not support isolation here and will use shared saves. Back up first.';
   }
 
   @override
@@ -7301,7 +7301,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String launchLegacySharedSavesContent(String tag) {
-    return '[$tag] is an older version with version isolation turned off. Launching it will read and write the shared default saves directly, which may corrupt existing saves or cause version conflicts. Enable version isolation or back up your saves before continuing.';
+    return '[$tag] is unisolated and will use shared saves. Enable isolation or back up first.';
   }
 
   @override
@@ -7320,7 +7320,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String tag,
     String currentMajor,
   ) {
-    return 'The shared default data directory is currently used by $recordedMajor. Launching [$tag] ($currentMajor) without isolation will migrate campaign sectors and upgrade save formats, which older versions may no longer read. If you just want to try the new version, launching isolated is recommended.';
+    return 'Shared folder is used by $recordedMajor. Launching [$tag] ($currentMajor) unisolated may upgrade saves and break older versions. Enable isolation.';
   }
 
   @override
@@ -7334,7 +7334,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String recordedMajor,
     String tag,
   ) {
-    return 'The shared default data directory has been used by a newer version ($recordedMajor), and [$tag] is not isolated. Launching it directly may corrupt existing saves or cause version conflicts. Enable version isolation before launching.';
+    return 'Shared folder is used by a newer version ($recordedMajor). Launching [$tag] unisolated may corrupt saves. Enable isolation.';
   }
 
   @override
@@ -7588,7 +7588,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mrClearNativeLibsConfirmMsg(String size) {
-    return 'Deletes cached Arc / GDX native libraries ($size total). They will be fetched again automatically on next JAR launch.';
+    return 'Delete cached native libs ($size). They will redownload on next JAR launch.';
   }
 
   @override
@@ -7831,7 +7831,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrOneClickUpToDateMsg =>
-      'Installed ART and JVM runtime components already match your selected version or update strategy. Re-download and reinstall anyway?';
+      'Installed ART and JVM runtimes are already up to date. Reinstall anyway?';
 
   @override
   String get mrOneClickReinstallBtn => 'Reinstall';
@@ -7919,7 +7919,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsLockedBannerBody =>
-      'Until all replacements finish, this instance is read-only and cannot be launched, edited, or deleted. It will unlock automatically once the task completes.';
+      'Read-only while changes are running; unlocks automatically when done.';
 
   @override
   String get vcNoVersionTitle => 'No game instance selected';
@@ -7934,7 +7934,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vcUpgradeRecommendedBody =>
-      'Upgrading to a newer release usually offers the best compatibility. Downgrading or switching branches (Release ↔ BE) risks save corruption and broken mods. To keep the old version alongside, use Create Variant in Quick Actions & Diagnostics.';
+      'Upgrades are safest; downgrades or cross-branch switches may break saves/mods. Use \"New Variant\" to keep the old version.';
 
   @override
   String get vcLockedTitle => 'This instance is updating or converting';

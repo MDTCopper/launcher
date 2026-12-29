@@ -1619,7 +1619,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get verSelAndroidNotInstalledMsg =>
-      '当前设备未安装官方手机版 Mindustry（io.anuke.mindustry）。如果已有游戏内导出的存档压缩包，请先下载对应版本后再在版本设置中导入。';
+      '未安装官方手机版 Mindustry。如有导出的 .zip 存档包，请先下载对应版本后再导入。';
 
   @override
   String get verSelAndroidImportAuthTitle => '需要授权读取手机存档';
@@ -1635,7 +1635,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get verSelAndroidManualPickWarnMsg =>
-      '仍未能自动读取手机版 Mindustry 的存档目录。如果你不清楚系统目录结构，不建议继续手动选择。\n\n更推荐的做法：直接打开手机上的 Mindustry 游戏，进入「设置 → 游戏数据 → 导出数据」导出存档压缩包，再回到启动器中导入。\n\n如仍要手动指定，请在下一步选择 Android/data/io.anuke.mindustry/files 目录（内含 saves、maps、mods 等文件夹）。';
+      '未能自动读取存档目录。建议在游戏内「设置 → 游戏数据 → 导出数据」导出 .zip 导入。\n若仍手动选择，请指向 Android/data/io.anuke.mindustry/files。';
 
   @override
   String get verSelAndroidManualPickContinueBtn => '仍要手动选择';
@@ -1645,7 +1645,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String verSelAndroidImportSourceMsg(String packageName) {
-    return '受 Android 分区存储限制，启动器无法直接读取其他应用的 Android/data 目录。\n\n推荐：在手机版 Mindustry 中进入「设置 → 游戏数据 → 导出数据」生成 .zip 压缩包，再直接选择该压缩包导入（所有 Android 版本通用）。\n\n也可以尝试「授权游戏目录」直达 Android/data/$packageName/files 授权读取（部分 Android 13/14+ 系统仍会拦截此目录）。';
+    return '受 Android 分区存储限制，无法直接读取其他应用的 Android/data。\n推荐在游戏内「设置 → 游戏数据 → 导出数据」生成 .zip 导入；也可尝试授权 Android/data/$packageName/files。';
   }
 
   @override
@@ -1656,7 +1656,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get verSelAndroidNotInstalledZipMsg =>
-      '当前设备未检测到官方手机版 Mindustry（io.anuke.mindustry）。如果你已通过游戏内「设置 → 游戏数据 → 导出数据」导出了存档压缩包，也可以直接选择 .zip 压缩包导入。';
+      '未检测到官方手机版 Mindustry。若已有游戏内导出的 .zip 存档包，可直接选择导入。';
 
   @override
   String get verSelAndroidExtractingZip => '正在读取并解压存档压缩包...';
@@ -1921,12 +1921,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String updateDialogConfirmInstaller(String name) {
-    return '将下载并运行安装程序（$name）。安装时启动器会退出，装完重新打开即可\n\n更新期间请不要强制关闭启动器';
+    return '将下载并运行安装程序（$name），安装时自动退出，数据保留。请勿强关。';
   }
 
   @override
   String updateDialogConfirmPackage(String name) {
-    return '将下载更新包（$name）。下载完启动器会退出、自动覆盖并重新打开，用户数据不受影响\n\n更新期间请不要强制关闭启动器';
+    return '将下载更新包（$name），完成后自动覆盖重启，数据保留。请勿强关。';
   }
 
   @override
@@ -1971,7 +1971,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String javaMissingBody(String version) {
-    return '本机没有找到可用的 Java，游戏无法启动。\n可以现在下载一个（推荐 Java $version，装好会自动加入列表），也可以到「设置 - 启动」里手动添加已有的 Java。';
+    return '未找到可用 Java（推荐 Java $version）。可现在下载，或前往「设置 - 启动」手动添加。';
   }
 
   @override
@@ -2209,8 +2209,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modDlGithubReleases => '在 GitHub 查看发布';
 
   @override
-  String get modDlIndexNotice =>
-      '模组版本数据来自公共数据索引（GitHub raw），国内访问受限时可去设置调整 GitHub 镜像策略';
+  String get modDlIndexNotice => '版本数据来自公共索引（GitHub raw），访问受限时可调整镜像策略。';
 
   @override
   String get modDlFetchFailedTitle => '版本数据获取失败';
@@ -2829,8 +2828,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onlineNeedAccountTitle => '需要社区账号';
 
   @override
-  String get onlineNeedAccountText =>
-      '创建 / 加入房间需要先登录社区账号；LanLink 用社区模组房间码，不登录也能加入';
+  String get onlineNeedAccountText => '创建/加入房间需登录社区账号；LanLink 免登录。';
 
   @override
   String get onlineServiceDownTitle => '联机服务暂不可用';
@@ -2919,8 +2917,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onlineStatusExpired => '已过期';
 
   @override
-  String get onlineSignedOutPrompt =>
-      '创建或加入房间需要先登录社区账号；LanLink 用社区模组的房间码，不登录也能加入。';
+  String get onlineSignedOutPrompt => '创建/加入房间需登录社区账号；LanLink 免登录。';
 
   @override
   String get onlineLanLinkJoin => 'LanLink 加入';
@@ -3133,12 +3130,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onlineRule2 => '可见范围只决定谁能发现房间，加入方式只决定谁有资格；大厅点击、邀请链接同样只是入口。';
 
   @override
-  String get onlineRule3 =>
-      '房间数据由社区中继转发，服务器忙的时候要等一会儿才能连上；进游戏后在「局域网游戏」里找房间，找不到再直连页面提示的地址。';
+  String get onlineRule3 => '房间经社区中继转发，繁忙时连接较慢；进游戏后在「局域网游戏」查找。';
 
   @override
-  String get onlineRule4 =>
-      '房间开启后，房间名 / 人数 / 可见范围 / 加入方式都不能改；要改先关闭房间再重新开房，房间码会跟着换。';
+  String get onlineRule4 => '开房后无法修改房间设置；如需调整请关房重开（房间码会变更）。';
 
   @override
   String get onlineRule5 => 'LanLink 与官方联机共用 6567 端口，不可同时开启。';
@@ -3717,7 +3712,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String cloudTimeoutMsg(String target) {
-    return '$target的云存档还没同步完。直接启动就用本机现在的存档，退出游戏后还会再传一次。';
+    return '$target同步未完成，将先用本机存档启动，退出后再上传。';
   }
 
   @override
@@ -4382,12 +4377,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String cloudRestoreManifestMsg(String rev, String path) {
-    return '把云端第 $rev 版按文件清单覆盖到本机数据目录：只覆盖清单里的文件，其它本机文件不动；覆盖前会先自备份；\nsettings.bin、键位、UI 在清单内时按云端落地，游戏内身份启动时恢复\n\n$path';
+    return '按清单覆盖云端第 $rev 版到本机（其余文件保留，覆盖前自动备份）。\n\n$path';
   }
 
   @override
   String cloudRestoreFullMsg(String rev, String path) {
-    return '把云端第 $rev 版整份覆盖到本机数据目录；覆盖前会先自备份，出问题可随时还原；\nsettings.bin、键位、UI、身份按云端落地，游戏内身份启动时恢复\n\n$path';
+    return '将云端第 $rev 版整份覆盖到本机（覆盖前自动备份）。\n\n$path';
   }
 
   @override
@@ -4494,7 +4489,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String cloudRollbackConfirmMsg(String when, String path) {
-    return '用 $when 的本机自备份覆盖当前存档；覆盖前会自动再留一份最新自备份，出问题随时能退回\n\n$path';
+    return '用 $when 的本机备份覆盖当前存档（覆盖前会再备份）。\n\n$path';
   }
 
   @override
@@ -5302,7 +5297,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String vsImportLocalConfirmMsg(String src, String dst, String kinds) {
-    return '从：$src\n到：$dst\n\n会导入$kinds，同名文件直接覆盖；这个版本里不同名的旧文件会留着。';
+    return '从：$src\n到：$dst\n导入$kinds，同名覆盖，其余保留。';
   }
 
   @override
@@ -5440,22 +5435,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrFaqJarQ => 'ART 后端（游戏 APK）';
 
   @override
-  String get mrFaqJarA =>
-      '通过 android-wrapper 直接运行游戏 APK，更省电，对依赖反射和动态类加载的模组兼容性更好；不支持 Copper 模组。';
+  String get mrFaqJarA => '直跑 APK，省电且兼容反射模组；不支持 Copper 模组。';
 
   @override
   String get mrFaqJavaQ => 'JVM 后端（可选自定义加载器 + 游戏 JAR + 安卓移动库）';
 
   @override
-  String get mrFaqJavaA =>
-      '性能更好，可运行 Copper 模组、原版以及普通原版模组；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。';
+  String get mrFaqJavaA => '性能更好，支持原版与 Copper 模组；反射模组需适配。';
 
   @override
   String get mrFaqBridgeQ => '可选自定义加载器与安卓移动库';
 
   @override
   String get mrFaqBridgeA =>
-      '仅运行 Copper 模组时才需要 Copper Loader（已集成 Android 适配入口），原版 JAR 不装也能跑；游戏安卓移动库（Arc / GDX）会在首次启动时自动下载。';
+      '仅 Copper 模组需要 Copper Loader；原版 JAR 无需安装，原生库首次启动自动下载。';
 
   @override
   String get mrOneClickTitle => '环境状态';
@@ -6746,14 +6739,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vsWrapperModeNoticeText =>
-      '当前通过 ART 后端（android-wrapper）直接运行游戏 APK，更省电且对反射/动态类加载模组兼容性更好；不支持 Copper Loader。';
+      'ART 后端（APK）：省电且兼容反射模组，不支持 Copper Loader。';
 
   @override
   String get vsAndroidJarNoticeTitle => 'JVM 后端（游戏 JAR）';
 
   @override
   String get vsAndroidJarNoticeText =>
-      '当前通过 JVM 后端（JRE + android-bridge）运行游戏 JAR，性能更好，兼容普通原版模组并支持 Copper Loader；仅依赖反射或动态类加载的模组需要专门的 Copper 模组适配。';
+      'JVM 后端（JAR）：兼容原版模组与 Copper Loader；依赖反射的模组需适配。';
 
   @override
   String get verSelAndroidPickAppTitle => '选择手机上已安装的游戏';
@@ -6766,7 +6759,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String verSelAndroidImportApkModeMsg(String name, String pkg) {
-    return '检测到「$name」（$pkg）。\n• 直接导入 APK（推荐）：抽取本机 APK 到独立隔离实例，免下载本体、原生 ART 直跑（支持原版与 X 端）。\n• 仅导入存档（内置 JVM）：下载对应桌面版 .jar 走 Android 桥（支持 CopperLoader）。';
+    return '检测到「$name」（$pkg）：\n• 直接导入 APK：提取到隔离实例，ART 直跑\n• 仅导入存档：下载桌面版 JAR，走安卓桥（支持 CopperLoader）';
   }
 
   @override
@@ -6894,15 +6887,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudPullFormatRecommendApk =>
-      '同步默认使用云存档标记的文件类型，你也可以在此转换。手机端推荐使用 APK（ART 直跑）；如需使用 CopperLoader 则需要 JAR（安卓桥）。';
+      '默认按云存档格式同步；手机端推荐 APK，使用 CopperLoader 需选 JAR。';
 
   @override
   String get cloudPullFormatRequiresBridge =>
-      '该云存档标记使用了 CopperLoader，手机端必须通过安卓桥（JAR）运行；默认按 JAR 同步。';
+      '含 CopperLoader，手机端需按 JAR（安卓桥）运行。';
 
   @override
   String get cloudPullFormatApkNoSourceHint =>
-      '提示：目前暂未接入在线 APK 获取源；如本体库内暂无匹配 APK，下一步可从手机已安装游戏提取、选择本地 APK，或改用 JAR 自动下载。';
+      '暂无在线 APK 源；无匹配本体时可提取已安装 APK、选本地 APK 或改用 JAR。';
 
   @override
   String get cloudPullFormatApkLibraryReady => '本体库中已有可用 APK，将直接复用并同步云存档。';
@@ -6918,7 +6911,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String cloudPullApkSourceMsg(String release) {
-    return '目前暂未接入在线 APK 获取源，且本体库中暂无 $release 的 APK。可从手机已安装游戏提取、选择本地 APK，或转换为 JAR（安卓桥）自动下载。';
+    return '暂无在线 APK 源且本体库无 $release 的 APK。可从已安装应用提取、选本地 APK，或改用 JAR。';
   }
 
   @override
@@ -6932,7 +6925,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudPullFormatDesktopOrigin =>
-      '该云存档由桌面端上传（原版 JAR）；手机端默认推荐 APK（ART 直跑），也可以在此切换为 JAR（安卓桥）。';
+      '桌面端上传的 JAR 存档；手机端推荐 APK，也可切换为 JAR。';
 
   @override
   String get cloudApkCopperMismatchTitle => '云存档已启用 CopperLoader';
@@ -6949,7 +6942,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String launchLegacyUnisolatedContent(String tag) {
-    return '[$tag] 在当前平台不支持隔离数据目录，无法与默认存档分开存放。启动后会直接读写共享默认存档，可能造成现有存档损坏或版本不兼容；建议先备份存档后再继续。';
+    return '[$tag] 在当前平台不支持隔离，将直接读写共享存档，建议先备份。';
   }
 
   @override
@@ -6960,7 +6953,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String launchLegacySharedSavesContent(String tag) {
-    return '[$tag] 是较老的版本，且当前未开启版本隔离。启动后会直接读写默认共享存档，可能导致现有存档损坏或版本不兼容；建议先开启版本隔离，或备份存档后再继续。';
+    return '[$tag] 未开启隔离，将直接读写共享存档，建议先开启隔离或备份。';
   }
 
   @override
@@ -6978,7 +6971,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String tag,
     String currentMajor,
   ) {
-    return '默认共享数据目录当前由 $recordedMajor 使用，使用 [$tag]（$currentMajor）未隔离启动会迁移战役区块并升级存档格式，之后退回旧版本可能无法读取。如果只是体验新版，建议直接开启版本隔离启动。';
+    return '共享目录当前由 $recordedMajor 使用，[$tag]（$currentMajor）未隔离启动会升级存档格式，旧版本可能无法读取。建议开启版本隔离。';
   }
 
   @override
@@ -6992,7 +6985,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String recordedMajor,
     String tag,
   ) {
-    return '默认共享数据目录已由更高版本（$recordedMajor）使用，[$tag] 当前未开启版本隔离。直接启动可能损坏现有共享存档或引发版本不兼容；建议开启版本隔离后再启动。';
+    return '共享目录已由更高版本（$recordedMajor）使用，[$tag] 未开启隔离，直接启动可能损坏存档。建议开启隔离。';
   }
 
   @override
@@ -7228,7 +7221,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String mrClearNativeLibsConfirmMsg(String size) {
-    return '将删除已缓存的 Arc / GDX 原生库（共 $size），下次启动游戏 JAR 时会按版本自动重新拉取。';
+    return '删除已缓存的原生库（共 $size），下次启动 JAR 时自动重下。';
   }
 
   @override
@@ -7453,8 +7446,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mrOneClickUpToDateTitle => '当前环境已是目标版本';
 
   @override
-  String get mrOneClickUpToDateMsg =>
-      '本地已安装的 ART 与 JVM 运行环境与当前所选版本或更新策略一致，是否重新下载并安装？';
+  String get mrOneClickUpToDateMsg => '已安装的 ART 与 JVM 环境已是目标版本，是否重新下载安装？';
 
   @override
   String get mrOneClickReinstallBtn => '重新安装';
@@ -7536,8 +7528,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vsLockedBannerTitle => '该实例正在更新或转换中';
 
   @override
-  String get vsLockedBannerBody =>
-      '在完成所有更换前，该实例仅允许只读查看，暂不可游玩、修改或删除；任务完成后将自动解锁。';
+  String get vsLockedBannerBody => '变更期间仅支持只读查看，任务完成后自动解锁。';
 
   @override
   String get vcNoVersionTitle => '未指定游戏实例';
@@ -7550,7 +7541,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vcUpgradeRecommendedBody =>
-      '向更高版本更新通常兼容性最好；往低版本降级或跨分支（正式版 ↔ BE）转换存在存档损坏与模组失效风险。如需同时保留旧版本，请改用快捷与诊断中的「新建变体」。';
+      '建议向上更新；降级或跨分支可能损坏存档或使模组失效。如需保留旧版请「新建变体」。';
 
   @override
   String get vcLockedTitle => '该实例正在更新或转换中';
