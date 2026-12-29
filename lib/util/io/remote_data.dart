@@ -34,8 +34,15 @@ class RemoteData {
     }
     try {
       final index = await _fetch(remoteRawBase + settingAdapterIndexFile);
-      if (index == null) return;
-      await _saveCache(settingAdapterIndexFile, index);
+      if (index != null) {
+        await _saveCache(settingAdapterIndexFile, index);
+      } else {
+        addLog(
+          .warning,
+          '拉取 $settingAdapterIndexFile 失败，跳过 setting_adapter 子文件更新',
+          tag: 'RemoteData',
+        );
+      }
 
       // 拉取 github 镜像预设节点
       final mirrorContent = await _fetch(remoteRawBase + githubMirrorsFile);
@@ -55,7 +62,10 @@ class RemoteData {
       );
       if (versionsContent != null) {
         await _saveCache(mindustryVersionsFile, versionsContent);
+        addLog(.info, '已更新快照缓存：$mindustryVersionsFile', tag: 'RemoteData');
       }
+
+      if (index == null) return;
 
       // 按索引拉取各版本设置 json
       try {
@@ -96,13 +106,41 @@ class RemoteData {
   static Future<String?> load(String relativePath) async {
     if (kDebugMode) {
       final bundled = await _loadAsset(relativePath);
-      if (bundled != null) return bundled;
+      if (bundled != null) {
+        if (relativePath == mindustryVersionsFile) {
+          addLog(.info, '读取快照 $relativePath：命中内置 assets（debug 优先）', tag: 'RemoteData');
+        }
+        return bundled;
+      }
     }
     final cacheFile = File(p.join(AppPaths.remoteData, relativePath));
     if (await cacheFile.exists()) {
+      if (relativePath == mindustryVersionsFile) {
+        try {
+          final modified = (await cacheFile.stat()).modified;
+          final ageMinutes = DateTime.now().difference(modified).inMinutes;
+          addLog(
+            .info,
+            '读取快照 $relativePath：命中磁盘缓存（mtime=$modified，距今 ${ageMinutes}m）',
+            tag: 'RemoteData',
+          );
+        } catch (_) {
+          addLog(.info, '读取快照 $relativePath：命中磁盘缓存', tag: 'RemoteData');
+        }
+      }
       return cacheFile.readAsString();
     }
-    return _loadAsset(relativePath);
+    final bundled = await _loadAsset(relativePath);
+    if (relativePath == mindustryVersionsFile) {
+      addLog(
+        .info,
+        bundled != null
+            ? '读取快照 $relativePath：无磁盘缓存，回退内置 assets'
+            : '读取快照 $relativePath：未找到缓存与内置 assets',
+        tag: 'RemoteData',
+      );
+    }
+    return bundled;
   }
 
   static Future<String?> _loadAsset(String relativePath) async {

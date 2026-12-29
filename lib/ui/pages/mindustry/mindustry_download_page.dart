@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:copper_launcher/data/models.dart';
+import 'package:copper_launcher/data/net/data_index/data_index_client.dart';
 import 'package:copper_launcher/data/net/mindustry/mindustry_release_list_snapshot.dart';
 import 'package:copper_launcher/data/net/mindustry/mindustry_release_manifest.dart';
 import 'package:copper_launcher/domain/loader_library.dart';
@@ -206,12 +206,6 @@ class _MindustryDownloadPageState extends State<MindustryDownloadPage> {
       ..removeListener(_onSearchChanged)
       ..dispose();
     super.dispose();
-  }
-
-  /// 异常信息里的响应预览：压成一行并截断，别把整页 HTML 打进日志
-  static String _preview(String raw) {
-    final text = removeNewlines(raw);
-    return text.length <= 120 ? text : '${text.substring(0, 120)}…';
   }
 
   void _setState(VoidCallback fn) => setState(fn);

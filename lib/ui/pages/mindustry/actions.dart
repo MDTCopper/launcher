@@ -4,11 +4,11 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
   // ── 数据 ──
 
   /// 加载一次版本列表并把结果落进缓存；连续刷新用代号丢弃旧回包
-  Future<void> _loadVersionAssets() async {
+  Future<void> _loadVersionAssets({bool manualRefresh = false}) async {
     final generation = ++_loadGeneration;
     bool ok;
     try {
-      ok = await _fetchVersionAssets();
+      ok = await _fetchVersionAssets(manualRefresh: manualRefresh);
     } catch (error) {
       addLogAndPrint(
         .warning,
@@ -26,8 +26,11 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     });
   }
 
-  /// 版本列表：来源策略决定列表从哪来，保证列出来的版本都下得动
-  Future<bool> _fetchVersionAssets() async {
+  /// 版本列表：完全走国内源 manifest 与 `mindustry-data-index`（不再直连 GitHub API）
+  ///
+  /// - `domesticFirst` 下用户手动点击刷新时，先刷国内清单，再额外强制拉取一次
+  ///   `mindustry-data-index`（`mindustry/versions.json`）兜底，补齐国内源可能滞后的新版本。
+  Future<bool> _fetchVersionAssets({bool manualRefresh = false}) async {
     MindustryDownloadPage.debugFetchCount++;
     final customLoader = MindustryDownloadPage.debugFetchLoader;
     if (customLoader != null) {
@@ -38,10 +41,25 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     }
     final bodySource = config.setting.downloadOptions.bodySource;
 
-    if (_MindustryDownloadPageState._versionList.isNotEmpty &&
+    if (!manualRefresh &&
+        _MindustryDownloadPageState._versionList.isNotEmpty &&
         _MindustryDownloadPageState._versionListSource == bodySource) {
+      addLog(
+        .info,
+        '命中内存缓存：source=$bodySource，条数=${_MindustryDownloadPageState._versionList.length}，'
+        'latestBeta=${_MindustryDownloadPageState._latestBeta?.tag ?? 'none'}',
+        tag: 'MindustryDownload',
+      );
       return true;
     }
+
+    final sw = Stopwatch()..start();
+    addLog(
+      .info,
+      '开始获取版本列表：source=$bodySource，manualRefresh=$manualRefresh',
+      tag: 'MindustryDownload',
+    );
+
     _MindustryDownloadPageState._versionList.clear();
     _MindustryDownloadPageState._latestBeta = null;
     _MindustryDownloadPageState._versionListSource = bodySource;
@@ -49,13 +67,28 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
     final snapshot = MindustryReleaseListSnapshot.parse(
       await RemoteData.load(mindustryVersionsFile),
     );
-    final isDomesticOnly = bodySource == BodySourceStrategy.domesticOnly;
+    addLog(
+      .info,
+      '已解析本地快照：${snapshot.length} 条',
+      tag: 'MindustryDownload',
+    );
 
-    List<MindustryRelease> latest;
+    final isDomesticOnly = bodySource == BodySourceStrategy.domesticOnly;
+    List<MindustryRelease> latest = const [];
+    MindustryRelease? latestBeta;
+    String actualSource;
+
     if (isDomesticOnly) {
       try {
         latest = await _fetchManifestReleases();
+        actualSource = 'domestic_manifest';
+        addLog(
+          .info,
+          '国内源 manifest 拉取成功：${latest.length} 条',
+          tag: 'MindustryDownload',
+        );
       } catch (e) {
+        actualSource = 'domestic_failed';
         addLogAndPrint(
           .warning,
           '国内源版本列表拿不到：${removeNewlines('$e')}',
@@ -67,34 +100,63 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
         ..clear()
         ..addAll(latest);
     } else if (bodySource == BodySourceStrategy.githubOnly) {
-      try {
-        latest = await _fetchLatestReleases();
-      } catch (e) {
-        addLogAndPrint(
-          .warning,
-          '获取最新版本列表失败，只列快照里的版本：${removeNewlines('$e')}',
+      final dataIndexAll = await DataIndexClient.loadMindustryVersions(
+        refresh: manualRefresh,
+      );
+      if (dataIndexAll != null && dataIndexAll.isNotEmpty) {
+        final split = _splitReleasesAndBeta(dataIndexAll);
+        latest = split.releases;
+        latestBeta = split.latestBeta;
+        actualSource = 'data_index';
+        addLog(
+          .info,
+          'data-index 拉取成功：正式版=${latest.length} 条，BE=${latestBeta?.tag ?? 'none'}',
           tag: 'MindustryDownload',
         );
-        latest = const [];
+      } else {
+        actualSource = 'snapshot_only';
+        addLogAndPrint(
+          .warning,
+          'data-index 拉取失败或为空，只列快照里的版本',
+          tag: 'MindustryDownload',
+        );
       }
       _MindustryDownloadPageState._versionList
         ..clear()
         ..addAll(MindustryReleaseListSnapshot.merge(snapshot, latest));
-    } else {
-      try {
-        latest = await _fetchManifestReleases();
-      } catch (e) {
+    } else if (bodySource == BodySourceStrategy.githubFirst) {
+      final dataIndexAll = await DataIndexClient.loadMindustryVersions(
+        refresh: manualRefresh,
+      );
+      if (dataIndexAll != null && dataIndexAll.isNotEmpty) {
+        final split = _splitReleasesAndBeta(dataIndexAll);
+        latest = split.releases;
+        latestBeta = split.latestBeta;
+        actualSource = 'data_index';
+        addLog(
+          .info,
+          'GitHub 优先：data-index 拉取成功，正式版=${latest.length} 条，BE=${latestBeta?.tag ?? 'none'}',
+          tag: 'MindustryDownload',
+        );
+      } else {
         addLogAndPrint(
           .warning,
-          '国内源版本列表拿不到，退 GitHub API：${removeNewlines('$e')}',
+          'GitHub 优先：data-index 拉取失败或为空，退国内源 manifest',
           tag: 'MindustryDownload',
         );
         try {
-          latest = await _fetchLatestReleases();
+          latest = await _fetchManifestReleases();
+          actualSource = 'domestic_manifest_fallback';
+          addLog(
+            .info,
+            '回退国内源 manifest 成功：${latest.length} 条',
+            tag: 'MindustryDownload',
+          );
         } catch (e) {
+          actualSource = 'snapshot_only';
           addLogAndPrint(
             .warning,
-            '获取最新版本列表失败，只列快照里的版本：${removeNewlines('$e')}',
+            '国内源 manifest 也失败，只列快照里的版本：${removeNewlines('$e')}',
             tag: 'MindustryDownload',
           );
           latest = const [];
@@ -103,23 +165,121 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
       _MindustryDownloadPageState._versionList
         ..clear()
         ..addAll(MindustryReleaseListSnapshot.merge(snapshot, latest));
-    }
-
-    if (isDomesticOnly) {
-      _MindustryDownloadPageState._latestBeta = null;
     } else {
+      // domesticFirst：先拉国内源 manifest，失败退 data-index；
+      // 手动刷新时额外强制拉取一次 data-index 兜底，避免国内源更新滞后
+      var fetchedDataIndex = false;
       try {
-        _MindustryDownloadPageState._latestBeta = await _fetchLatestBeta();
+        latest = await _fetchManifestReleases();
+        actualSource = 'domestic_manifest';
+        addLog(
+          .info,
+          '国内源优先：manifest 拉取成功，${latest.length} 条',
+          tag: 'MindustryDownload',
+        );
       } catch (e) {
         addLogAndPrint(
           .warning,
-          '获取最新 be 版本失败：${removeNewlines('$e')}',
+          '国内源版本列表拿不到，退 data-index：${removeNewlines('$e')}',
           tag: 'MindustryDownload',
         );
-        _MindustryDownloadPageState._latestBeta = null;
+        fetchedDataIndex = true;
+        final dataIndexAll = await DataIndexClient.loadMindustryVersions(
+          refresh: manualRefresh,
+        );
+        if (dataIndexAll != null && dataIndexAll.isNotEmpty) {
+          final split = _splitReleasesAndBeta(dataIndexAll);
+          latest = split.releases;
+          latestBeta = split.latestBeta;
+          actualSource = 'data_index_fallback';
+          addLog(
+            .info,
+            '回退 data-index 成功：正式版=${latest.length} 条，BE=${latestBeta?.tag ?? 'none'}',
+            tag: 'MindustryDownload',
+          );
+        } else {
+          actualSource = 'snapshot_only';
+          addLogAndPrint(
+            .warning,
+            '获取最新版本列表失败，只列快照里的版本',
+            tag: 'MindustryDownload',
+          );
+          latest = const [];
+        }
+      }
+
+      var merged = MindustryReleaseListSnapshot.merge(snapshot, latest);
+      if (manualRefresh && !fetchedDataIndex) {
+        addLog(
+          .info,
+          '国内源手动刷新：额外请求 mindustry-data-index 兜底检查更新',
+          tag: 'MindustryDownload',
+        );
+        final dataIndexAll = await DataIndexClient.loadMindustryVersions(
+          refresh: true,
+        );
+        if (dataIndexAll != null && dataIndexAll.isNotEmpty) {
+          final split = _splitReleasesAndBeta(dataIndexAll);
+          latestBeta = split.latestBeta;
+          final existingTags = {for (final r in latest) r.tag};
+          final extraTags = [
+            for (final r in split.releases)
+              if (!existingTags.contains(r.tag)) r.tag,
+          ];
+          // 以国内源为准保留镜像地址，仅用 data-index 补齐缺失（通常为滞后的新版本）
+          merged = MindustryReleaseListSnapshot.merge(split.releases, merged);
+          actualSource = '$actualSource+data_index';
+          addLog(
+            .info,
+            'data-index 兜底拉取成功：正式版=${split.releases.length} 条，BE=${latestBeta?.tag ?? 'none'}，'
+            '国内源缺失/滞后补充 ${extraTags.length} 条'
+            '${extraTags.isEmpty ? '' : '（${extraTags.take(5).join(', ')}）'}',
+            tag: 'MindustryDownload',
+          );
+        } else {
+          addLog(
+            .warning,
+            'data-index 兜底拉取失败或为空，保留当前列表',
+            tag: 'MindustryDownload',
+          );
+        }
+      }
+
+      _MindustryDownloadPageState._versionList
+        ..clear()
+        ..addAll(merged);
+    }
+
+    _MindustryDownloadPageState._latestBeta = isDomesticOnly ? null : latestBeta;
+
+    sw.stop();
+    final latestRelease = _latestRelease();
+    addLog(
+      .info,
+      '版本列表加载完成：source=$actualSource，总计=${_MindustryDownloadPageState._versionList.length}，'
+      'BE=${_MindustryDownloadPageState._latestBeta?.tag ?? 'none'}，'
+      '最新=${latestRelease?.tag ?? 'none'}，耗时=${sw.elapsedMilliseconds}ms',
+      tag: 'MindustryDownload',
+    );
+    return _MindustryDownloadPageState._versionList.isNotEmpty;
+  }
+
+  /// 将 data-index 的混合列表拆为正式版列表与最新 BE（按 build 号取最大）
+  ({List<MindustryRelease> releases, MindustryRelease? latestBeta})
+  _splitReleasesAndBeta(List<MindustryRelease> all) {
+    final releases = <MindustryRelease>[];
+    MindustryRelease? latestBeta;
+    for (final item in all) {
+      if (item.isBe) {
+        if (latestBeta == null ||
+            (item.buildNumber ?? -1) > (latestBeta.buildNumber ?? -1)) {
+          latestBeta = item;
+        }
+      } else {
+        releases.add(item);
       }
     }
-    return _MindustryDownloadPageState._versionList.isNotEmpty;
+    return (releases: releases, latestBeta: latestBeta);
   }
 
   Future<List<MindustryRelease>> _fetchManifestReleases() async {
@@ -128,50 +288,6 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
       responseType: ResponseType.plain,
     );
     return parseMindustryManifest(response.data ?? '');
-  }
-
-  Future<List<MindustryRelease>> _fetchLatestReleases() async {
-    final releases = await _fetchReleaseArray(
-      '$githubMindustryUrl?per_page=$mindustryVersionPageSize',
-    );
-    return [
-      for (final release in releases)
-        MindustryRelease.fromGithubJson(release as Map<String, dynamic>),
-    ];
-  }
-
-  Future<MindustryRelease?> _fetchLatestBeta() async {
-    final releases = await _fetchReleaseArray('$githubBeUrl?per_page=1');
-    if (releases.isEmpty || releases.first is! Map<String, dynamic>) {
-      return null;
-    }
-    return MindustryRelease.fromGithubJson(
-      releases.first as Map<String, dynamic>,
-    );
-  }
-
-  Future<List<dynamic>> _fetchReleaseArray(String url) async {
-    final response = await cio.get<String>(
-      url,
-      headers: gameDownloadHeaders,
-      responseType: ResponseType.plain,
-    );
-    final raw = response.data ?? '';
-
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(raw);
-    } catch (_) {
-      throw FormatException(
-        'release 响应不是 JSON：${_MindustryDownloadPageState._preview(raw)}',
-      );
-    }
-    if (decoded is! List) {
-      throw FormatException(
-        'release 响应不是 JSON 数组：${_MindustryDownloadPageState._preview(raw)}',
-      );
-    }
-    return decoded;
   }
 
   /// 全部带可下载资产的版本（正式版 + 最新 BE），作为分类计数、总计与列表的唯一口径
@@ -363,7 +479,7 @@ extension _MindustryDownloadActions on _MindustryDownloadPageState {
       _loading = true;
       _failed = false;
       _dataDirection = StageDirection.vertical;
-      _loadVersionAssets();
+      _loadVersionAssets(manualRefresh: true);
     });
   }
 
