@@ -47,6 +47,7 @@ class BridgeInstallPage extends StatefulWidget {
     required this.onReady,
     this.onSkip,
     this.requiredForLaunch = false,
+    this.revealReady = true,
   }) : debugState = null;
 
   /// 仅样张 / 用例用的注入口：直接渲染指定视觉态，不跑真实安装流程
@@ -56,6 +57,7 @@ class BridgeInstallPage extends StatefulWidget {
     required this.onReady,
     this.onSkip,
     this.requiredForLaunch = false,
+    this.revealReady = true,
     this.debugState = const BridgeInstallDebugState(),
   });
 
@@ -73,6 +75,9 @@ class BridgeInstallPage extends StatefulWidget {
 
   /// 是否因启动游戏时检测到运行环境缺失而被拉起
   final bool requiredForLaunch;
+
+  /// 上层启动遮罩是否已开始退场：false 时先停在首帧等待，避免入场动画在遮罩后白白播完
+  final bool revealReady;
 
   /// 测试注入的视觉态；生产路径为 null
   @visibleForTesting
@@ -185,13 +190,27 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_entranceStarted) return;
-    _entranceStarted = true;
-    if (!cuStageMotionEnabled(context)) {
-      _entrance.value = 1;
-    } else {
-      _entrance.forward();
+    _maybeStartEntrance();
+  }
+
+  @override
+  void didUpdateWidget(covariant BridgeInstallPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.revealReady && widget.revealReady) {
+      _maybeStartEntrance();
     }
+  }
+
+  void _maybeStartEntrance() {
+    if (_entranceStarted) return;
+    if (!cuStageMotionEnabled(context)) {
+      _entranceStarted = true;
+      _entrance.value = 1;
+      return;
+    }
+    if (!widget.revealReady) return;
+    _entranceStarted = true;
+    _entrance.forward();
   }
 
   @override
@@ -526,6 +545,19 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
 
   Widget _buildContent({required bool narrow}) {
     final l10n = AppLocalizations.of(context);
+    final motionEnabled = cuStageMotionEnabled(context);
+
+    final phaseBody = KeyedSubtree(
+      key: ValueKey<BridgeInstallPhase>(_phase),
+      child: switch (_phase) {
+        BridgeInstallPhase.confirm => _buildConfirmSection(
+          l10n,
+          narrow: narrow,
+        ),
+        BridgeInstallPhase.installing => _buildInstallingSection(l10n),
+        BridgeInstallPhase.failed => _buildFailedSection(l10n),
+      },
+    );
 
     return _stagedCard(
       CuContentPanel(
@@ -539,20 +571,41 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
             const SizedBox(height: AppSpacing.section),
             _stagedBlock(2, _buildBrandTitle(l10n)),
             SizedBox(height: narrow ? AppSpacing.section : AppSpacing.block),
-            switch (_phase) {
-              BridgeInstallPhase.confirm => _stagedBlock(
-                3,
-                _buildConfirmSection(l10n, narrow: narrow),
+            _stagedBlock(
+              3,
+              AnimatedSwitcher(
+                duration: motionEnabled
+                    ? const Duration(milliseconds: 280)
+                    : Duration.zero,
+                reverseDuration: motionEnabled
+                    ? const Duration(milliseconds: 200)
+                    : Duration.zero,
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    ...previousChildren,
+                    ?currentChild,
+                  ],
+                ),
+                transitionBuilder: (child, animation) {
+                  final offset = Tween<Offset>(
+                    begin: const Offset(0, 0.04),
+                    end: Offset.zero,
+                  ).animate(animation);
+                  return SizeTransition(
+                    sizeFactor: animation,
+                    alignment: Alignment.topCenter,
+                    child: FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(position: offset, child: child),
+                    ),
+                  );
+                },
+                child: phaseBody,
               ),
-              BridgeInstallPhase.installing => _stagedBlock(
-                3,
-                _buildInstallingSection(l10n),
-              ),
-              BridgeInstallPhase.failed => _stagedBlock(
-                3,
-                _buildFailedSection(l10n),
-              ),
-            },
+            ),
           ],
         ),
       ),
@@ -688,8 +741,10 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
     required AppColors colors,
   }) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
+          flex: 2,
           child: Text(
             label,
             maxLines: 1,
@@ -700,7 +755,8 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
           ),
         ),
         const SizedBox(width: AppSpacing.group),
-        Expanded(
+        Flexible(
+          flex: 3,
           child: Text(
             value,
             maxLines: 1,
@@ -733,6 +789,7 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
         : MirrorStrategy.githubOnly;
 
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: colors.lowBackgroundOnCard,
         borderRadius: AppRadius.panelShape,
@@ -745,7 +802,6 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
             color: Colors.transparent,
             child: InkWell(
               onTap: _toggleAdvanced,
-              borderRadius: AppRadius.panelShape,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.section,
@@ -1098,30 +1154,43 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
                   ),
                 ],
               ),
-              if (percent != null) ...[
-                const SizedBox(height: AppSpacing.section),
-                Row(
-                  spacing: AppSpacing.related,
-                  children: [
-                    Expanded(
-                      child: CuPercentBar(
-                        total: 1,
-                        height: 10,
-                        trackColor: colors.highBackgroundOnCard,
-                        backdropColor: colors.lowBackgroundOnCard,
-                        baseColor: colors.interactive,
-                        segments: [CuPercentBarSegment(value: percent)],
+              CuExpand(
+                expanded: percent != null,
+                slideOffset: 4,
+                child: percent == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.section),
+                        child: Row(
+                          spacing: AppSpacing.related,
+                          children: [
+                            Expanded(
+                              child: CuPercentBar(
+                                total: 1,
+                                height: 10,
+                                trackColor: colors.highBackgroundOnCard,
+                                backdropColor: colors.lowBackgroundOnCard,
+                                baseColor: colors.interactive,
+                                segments: [CuPercentBarSegment(value: percent)],
+                              ),
+                            ),
+                            SizedBox(
+                              width: 38,
+                              child: Text(
+                                '${(percent * 100).round()}%',
+                                textAlign: TextAlign.right,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: colors.itemSecondary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${(percent * 100).round()}%',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colors.itemSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ],
           ),
         ),
@@ -1178,11 +1247,13 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
     if (done) {
       indicator = Icon(
         CuIcons.checkCircle,
+        key: const ValueKey('done'),
         size: 16,
         color: colors.success,
       );
     } else if (active) {
       indicator = Container(
+        key: const ValueKey('active'),
         width: 10,
         height: 10,
         margin: const EdgeInsets.all(3),
@@ -1193,6 +1264,7 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
       );
     } else {
       indicator = Container(
+        key: const ValueKey('pending'),
         width: 8,
         height: 8,
         margin: const EdgeInsets.all(4),
@@ -1205,46 +1277,116 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
 
     return Row(
       children: [
-        indicator,
+        AnimatedSwitcher(
+          duration: cuStageMotionEnabled(context)
+              ? const Duration(milliseconds: 200)
+              : Duration.zero,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(scale: animation, child: child),
+          ),
+          child: indicator,
+        ),
         const SizedBox(width: AppSpacing.related),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: done || active ? colors.itemPrimary : colors.itemHint,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                flex: 3,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: done || active ? colors.itemPrimary : colors.itemHint,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ),
+              if (detail != null && detail.isNotEmpty) ...[
+                const SizedBox(width: AppSpacing.related),
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.itemHint,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        if (detail != null && detail.isNotEmpty) ...[
-          const SizedBox(width: AppSpacing.related),
-          Expanded(
-            child: Text(
-              detail,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.itemHint,
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }
 
   /// 失败态：错误信息 + 重试 + 调整配置 / 复制错误 + 跳过（不建议）
   Widget _buildFailedSection(AppLocalizations l10n) {
+    final colors = AppColors.of(context);
+    final theme = Theme.of(context);
+    final errorMessage = _error ?? l10n.bridgeInstFailed;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 132),
-          child: CuSingleChildScrollView(
-            fadeMask: false,
-            child: CuNotice(
-              title: l10n.bridgeInstFailed,
-              text: _error ?? l10n.bridgeInstFailed,
-              tone: CuNoticeTone.danger,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.lowBackgroundOnCard,
+            borderRadius: AppRadius.panelShape,
+            border: Border(
+              left: BorderSide(color: colors.error, width: 3),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.section,
+              vertical: AppSpacing.group,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.group,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(CuIcons.error, size: 18, color: colors.error),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: AppSpacing.inline,
+                    children: [
+                      Text(
+                        l10n.bridgeInstFailed,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.itemPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 120),
+                        child: CuSingleChildScrollView(
+                          fadeMask: true,
+                          showScrollbar: false,
+                          child: Text(
+                            errorMessage,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.itemSecondary,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1321,9 +1463,9 @@ class _BridgeInstallPageState extends State<BridgeInstallPage>
       slot: slot,
       mode: StageItemMode.staged,
       transitionBuilder: StageTransitions.fadeSlide(
-        distance: 24,
-        enterBegin: 1,
-        exitEnd: 1,
+        distance: 28,
+        enterBegin: 0.97,
+        exitEnd: 0.985,
       ),
       child: child,
     );

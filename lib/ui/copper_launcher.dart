@@ -54,6 +54,7 @@ class CopperLauncherState extends State<CopperLauncher>
       GlobalKey<LocaleSwitchBlackoutHostState>();
   String? _lastResolvedLanguageCode;
   bool _showStartup = Platform.isAndroid;
+  bool _splashRevealing = !Platform.isAndroid;
 
   /// 当前是否正处于语言切换黑屏转场期间
   bool get isLocaleTransitioning =>
@@ -147,7 +148,10 @@ class CopperLauncherState extends State<CopperLauncher>
       await Future<void>.delayed(minimum - elapsed);
     }
     if (!mounted) return;
-    setState(() => isRuntimeReady = ready);
+    setState(() {
+      isRuntimeReady = ready;
+      _splashRevealing = true;
+    });
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
     await _fadeController.forward();
@@ -334,13 +338,34 @@ class CopperLauncherState extends State<CopperLauncher>
   @override
   Widget build(BuildContext context) {
     final effectiveLocale = _resolvedLocale();
-    final home = (isRuntimeReady || _skippedRuntimeSetup)
+    final disableAnimations = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final currentPage = (isRuntimeReady || _skippedRuntimeSetup)
         ? AppShell(key: PageKeyProvider.shellKey)
         : BridgeInstallPage(
+            key: const ValueKey('bridge_install_page'),
             requiredForLaunch: _runtimeRequiredForLaunch,
+            revealReady: _splashRevealing,
             onReady: _onRuntimeReady,
             onSkip: _onRuntimeSkipped,
           );
+    final home = AnimatedSwitcher(
+      duration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 320),
+      reverseDuration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        final scale = Tween<double>(begin: 0.975, end: 1.0).animate(animation);
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(scale: scale, child: child),
+        );
+      },
+      child: currentPage,
+    );
 
     // 启动器不需要无障碍：整棵语义树排除，规避 Windows UIA 客户端在线时
     // engine 序列化 AXTree 的框架级 bug
