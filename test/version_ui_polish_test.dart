@@ -381,10 +381,7 @@ void main() {
       final notice = tester.widget<CuNotice>(noticeFinder);
       expect(notice.tone, CuNoticeTone.note);
       expect(notice.title, '安全提示');
-      expect(
-        notice.text,
-        '若不确定这是什么，说明您并不需要使用该功能，忽略并保持该项为空即可。',
-      );
+      expect(notice.text, '不确定用途时留空。');
       expect(notice.onClose, isNotNull);
 
       // 窄屏下版本身份卡操作按钮可见且在视口内

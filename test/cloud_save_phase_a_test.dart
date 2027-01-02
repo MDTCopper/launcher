@@ -304,7 +304,7 @@ void main() {
     await pumpAtSize(tester, version: v);
 
     expect(find.text('当前正在使用「默认存档」（未开启存档隔离）'), findsOneWidget);
-    expect(find.textContaining('你之前为该版本保留的独立云存档「my-v160」仍在'), findsOneWidget);
+    expect(find.textContaining('「my-v160」的独立云存档仍在，开启隔离即可切回'), findsOneWidget);
     expect(find.text('开启存档隔离'), findsOneWidget);
 
     await tester.tap(find.text('开启存档隔离'));

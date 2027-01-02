@@ -135,7 +135,7 @@ void main() {
       expect(find.text('PIXEL-PHONE'), findsOneWidget);
       expect(find.text('第 7 版'), findsOneWidget);
       expect(find.text('4 个文件变动'), findsOneWidget);
-      expect(find.textContaining('覆盖前会自动留一份本机自备份'), findsOneWidget);
+      expect(find.textContaining('覆盖前自动备份'), findsOneWidget);
 
       await tester.tap(
         find.text('用云端').evaluate().isNotEmpty

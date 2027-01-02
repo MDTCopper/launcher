@@ -93,7 +93,7 @@ extension _VersionCloudSaveStatusCards on _VersionCloudSaveContentState {
         ? AppLocalizations.of(context).cloudSharedWithOthersPrefix(local.sharedOthers)
         : AppLocalizations.of(context).cloudSharedDefaultPrefix;
     final message = dormant != null
-        ? AppLocalizations.of(context).cloudDormantSlotRestoreHint(sharedText, dormant.boundTag != null ? '「${dormant.boundTag}」' : '')
+        ? AppLocalizations.of(context).cloudDormantSlotRestoreHint(sharedText, dormant.boundTag ?? _version.tag)
         : AppLocalizations.of(context).cloudEnableIsolationHint(sharedText, _version.tag);
 
     final actionButton = CuButton(

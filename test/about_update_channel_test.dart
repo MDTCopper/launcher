@@ -157,7 +157,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('更新通道'), findsOneWidget);
-      expect(find.textContaining('第一时间获取最新功能'), findsOneWidget);
+      expect(find.textContaining('最早获取实验改动'), findsOneWidget);
 
       // 点击切换为正式版通道
       await tester.tap(find.text('正式').last);
@@ -169,7 +169,7 @@ void main() {
       await tester.tap(find.text('公测').last);
       await tester.pumpAndSettle();
       expect(LauncherUpdate.selectedUpdateChannel, LauncherChannel.beta);
-      expect(find.textContaining('抢先体验即将发布的新特性'), findsOneWidget);
+      expect(find.textContaining('体验新特性与修复'), findsOneWidget);
       await tester.pump(const Duration(seconds: 2));
     });
   });

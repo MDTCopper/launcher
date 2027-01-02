@@ -333,7 +333,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Mindustry 中文玩家社区与讨论论坛'), findsOneWidget);
+      expect(find.textContaining('Mindustry 中文社区，提供国内下载节点与联机支持'), findsOneWidget);
       expect(find.text('mindustry-oxygen-core'), findsOneWidget);
       expect(find.textContaining('EmmmM9O/mindustry-oxygen-core'), findsOneWidget);
     });

@@ -1061,7 +1061,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('当前处于原版模式（--vanilla），有 1 个已启用的非隐藏 Copper 内容模组将在启动时被跳过（原版模组与隐藏插件仍生效）'),
+        find.text('原版模式（--vanilla）：启动时将跳过 1 个非隐藏 Copper 模组'),
         findsOneWidget,
       );
       expect(find.text('原版模式跳过'), findsOneWidget);
